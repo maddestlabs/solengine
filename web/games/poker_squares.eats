@@ -76,17 +76,58 @@ def ps_eval_hand(z0, z1, z2, z3, z4):
         return 15
     return 0
 
+def ps_score_tag(pts):
+    if pts >= 100:
+        return "RF 100"
+    if pts >= 75:
+        return "SF 75"
+    if pts >= 50:
+        return "4K 50"
+    if pts >= 25:
+        return "FH 25"
+    if pts >= 20:
+        return "FL 20"
+    if pts >= 15:
+        return "ST 15"
+    if pts >= 10:
+        return "3K 10"
+    if pts >= 5:
+        return "2P 5"
+    if pts >= 2:
+        return "1P 2"
+    return "0"
+
+def ps_refresh_widgets(total, placed):
+    set_board_card("scorecard", "POKER SCORES", "right_of_grid")
+    clear_card_rows("scorecard")
+    add_card_bar("scorecard", "GOAL", total, 100)
+    add_card_row("scorecard", "CARDS", str(placed) + "/25")
+    add_card_row("scorecard", "ROYAL FLUSH", "100")
+    add_card_row("scorecard", "STR FLUSH", "75")
+    add_card_row("scorecard", "4 OF A KIND", "50")
+    add_card_row("scorecard", "FULL HOUSE", "25")
+    add_card_row("scorecard", "FLUSH", "20")
+    add_card_row("scorecard", "STRAIGHT", "15")
+    add_card_row("scorecard", "3 OF A KIND", "10")
+    add_card_row("scorecard", "TWO PAIR", "5")
+    add_card_row("scorecard", "ONE PAIR", "2")
+    return True
+
 def ps_recompute_score():
     total = 0
     r = 0
     while r < 5:
         b = 1 + r * 5
-        total = total + ps_eval_hand(b, b + 1, b + 2, b + 3, b + 4)
+        pts = ps_eval_hand(b, b + 1, b + 2, b + 3, b + 4)
+        total = total + pts
+        set_zone_badge(b + 4, "right", ps_score_tag(pts), pts > 0)
         r = r + 1
     c = 0
     while c < 5:
         b = 1 + c
-        total = total + ps_eval_hand(b, b + 5, b + 10, b + 15, b + 20)
+        pts = ps_eval_hand(b, b + 5, b + 10, b + 15, b + 20)
+        total = total + pts
+        set_zone_badge(b + 20, "bottom", ps_score_tag(pts), pts > 0)
         c = c + 1
 
     placed = 0
@@ -96,8 +137,12 @@ def ps_recompute_score():
             placed = placed + 1
         z = z + 1
 
+    prev_score = get_stat("SCORE", 0)
+    if total != prev_score:
+        add_score(total - prev_score)
     set_stat("SCORE", total)
     set_stat("PLACED", placed)
+    ps_refresh_widgets(total, placed)
     return total
 
 def ps_draw_next():
@@ -112,6 +157,7 @@ def ps_on_deal():
     set_stat("SCORE", 0)
     set_stat("PLACED", 0)
     ps_draw_next()
+    ps_recompute_score()
     return True
 
 def ps_can_pick(z, i):
@@ -287,6 +333,7 @@ sol.define_game({
     stock_deal_count: 1,
     max_redeals: 0,
     supports_solver: True,
+    prefer_curated_solvable: True,
     demo_seed: 5,
     demo_seeds: [5, 9, 14, 25, 33],
     eval_heuristic: ps_eval,

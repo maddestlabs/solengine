@@ -343,9 +343,27 @@ sol.define_game({
 #   7..10  : 4 Foundations (3 pre-filled with BEAK_RANK, 1 empty)
 #   11..17 : 7 Tableau Columns (7 cards each = 49 cards)
 
+def penguin_rank_str(r):
+    if r == 1:
+        return "A"
+    if r == 11:
+        return "J"
+    if r == 12:
+        return "Q"
+    if r == 13:
+        return "K"
+    return str(r)
+
 def penguin_top_rank():
     beak = get_stat("BEAK_RANK", 1)
     return ((beak - 2 + 13) % 13) + 1
+
+def penguin_refresh_badges():
+    beak = get_stat("BEAK_RANK", 1)
+    top_r = penguin_top_rank()
+    set_zone_badge(10, "top", "BEAK: " + penguin_rank_str(beak), True)
+    set_zone_badge(7, "top", "SPACE: " + penguin_rank_str(top_r), False)
+    return True
 
 def penguin_on_deal():
     # First card of column 11 is the "Beak" — sets the Foundation base rank
@@ -381,6 +399,7 @@ def penguin_on_deal():
             if not moved:
                 break
         src = src + 1
+    penguin_refresh_badges()
     return True
 
 def penguin_eval():

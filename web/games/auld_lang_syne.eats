@@ -112,6 +112,7 @@ sol.define_game({
     stock_deal_mode: "deal_to_all_columns",
     stock_deal_count: 4,
     max_redeals: 0,
+    prefer_curated_solvable: True,
     # TODO: mine verified solvable demo_seeds (notoriously low win rate!)
     demo_seed: 4753,
     demo_seeds: [4753],

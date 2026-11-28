@@ -529,9 +529,67 @@
             }
         };
 
-        // WebGPU Device Acquisition
+        // Automatic WebGL2 Fallback Detection (for Safari 15.2+ / older iPads / non-WebGPU browsers)
+        function hasWebGL2Support() {
+            try {
+                const probe = document.createElement('canvas');
+                const gl = probe.getContext('webgl2');
+                if (gl) {
+                    const ext = gl.getExtension('WEBGL_lose_context');
+                    if (ext) ext.loseContext();
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        function hasWasmSimdSupport() {
+            try {
+                // Minimal valid WASM module containing a v128.const SIMD instruction
+                return typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([
+                    0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11
+                ]));
+            } catch (e) {
+                return false;
+            }
+        }
+
+        let redirectingToWebGL2 = false;
+        async function tryFallbackToWebGL2(reason) {
+            if (redirectingToWebGL2) return true;
+            if (!hasWebGL2Support()) return false;
+            try {
+                const resp = await fetch('./webgl/index.html', { method: 'HEAD', cache: 'no-store' });
+                if (!resp.ok) return false;
+            } catch (e) {
+                return false;
+            }
+            redirectingToWebGL2 = true;
+            console.log('[SolEngine] Switching to WebGL2 fallback:', reason);
+            if (statusText) {
+                statusText.className = 'sol-status-text';
+                statusText.innerText = 'SWITCHING TO WEBGL2 MODE...';
+            }
+            window.location.replace('./webgl/index.html' + window.location.search + window.location.hash);
+            return true;
+        }
+
+        const initialUrlParams = new URLSearchParams(window.location.search);
+        const forceWebGL2 = (initialUrlParams.get('renderer') || initialUrlParams.get('backend') || '').toLowerCase() === 'webgl' ||
+                            (initialUrlParams.get('renderer') || initialUrlParams.get('backend') || '').toLowerCase() === 'webgl2';
+
+        // WebGPU Device Acquisition (with automatic WebGL2 fallback)
         let webgpuDevicePromise = null;
-        if (navigator.gpu) {
+        if (forceWebGL2) {
+            tryFallbackToWebGL2('URL override');
+        } else if (!hasWasmSimdSupport()) {
+            tryFallbackToWebGL2('WASM SIMD unavailable').then((fellBack) => {
+                if (!fellBack && statusText) {
+                    statusText.className = 'sol-status-text error-msg';
+                    statusText.innerText = 'WebAssembly SIMD is not supported in this browser.';
+                }
+            });
+        } else if (navigator.gpu) {
             webgpuDevicePromise = navigator.gpu.requestAdapter().then((adapter) => {
                 if (!adapter) throw new Error('No compatible GPUAdapter found.');
                 return adapter.requestDevice();
@@ -542,15 +600,22 @@
                     });
                 }
                 return device;
-            }).catch((err) => {
-                console.error('[WebGPU] Failed to acquire device:', err);
-                statusText.className = 'sol-status-text error-msg';
-                statusText.innerText = 'Failed to acquire WebGPU device: ' + err.message;
+            }).catch(async (err) => {
+                console.warn('[WebGPU] Failed to acquire device, trying WebGL2 fallback:', err);
+                const fellBack = await tryFallbackToWebGL2(err && err.message ? err.message : 'WebGPU device failed');
+                if (!fellBack && statusText) {
+                    statusText.className = 'sol-status-text error-msg';
+                    statusText.innerText = 'Failed to acquire WebGPU device: ' + err.message;
+                }
                 return null;
             });
         } else {
-            statusText.className = 'sol-status-text error-msg';
-            statusText.innerText = 'WebGPU is not supported in this browser. Please use a modern browser (Chrome 113+, Edge 113+) with hardware acceleration enabled.';
+            tryFallbackToWebGL2('navigator.gpu unavailable').then((fellBack) => {
+                if (!fellBack && statusText) {
+                    statusText.className = 'sol-status-text error-msg';
+                    statusText.innerText = 'WebGPU is not supported in this browser. Please use a modern browser (Chrome 113+, Edge 113+) with hardware acceleration enabled.';
+                }
+            });
         }
 
         // Drag & Drop Bridge for .eats Files
@@ -1045,43 +1110,49 @@
         }
 
         // Service Worker for Offline PWA & Cross-Origin Isolation (COOP/COEP for SharedArrayBuffer)
-        if (window.crossOriginIsolated) {
-            try { sessionStorage.removeItem('solengine_coi_reloaded_at'); } catch (e) {}
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', loadSolEngineScript, { once: true });
-            } else {
-                loadSolEngineScript();
-            }
-        } else if (window.isSecureContext && 'serviceWorker' in navigator) {
-            if (recentlyReloadedForCoi()) {
-                if (statusText) {
-                    statusText.className = 'sol-status-text error-msg';
-                    statusText.innerText = 'CROSS-ORIGIN ISOLATION REQUIRED — PLEASE RELOAD PAGE';
+        if (!forceWebGL2 && navigator.gpu && hasWasmSimdSupport()) {
+            if (window.crossOriginIsolated) {
+                try { sessionStorage.removeItem('solengine_coi_reloaded_at'); } catch (e) {}
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', loadSolEngineScript, { once: true });
+                } else {
+                    loadSolEngineScript();
+                }
+            } else if (window.isSecureContext && 'serviceWorker' in navigator) {
+                if (recentlyReloadedForCoi()) {
+                    tryFallbackToWebGL2('COOP/COEP unavailable after reload').then((fellBack) => {
+                        if (!fellBack && statusText) {
+                            statusText.className = 'sol-status-text error-msg';
+                            statusText.innerText = 'CROSS-ORIGIN ISOLATION REQUIRED — PLEASE RELOAD PAGE';
+                        }
+                    });
+                } else {
+                    if (statusText) {
+                        statusText.innerText = 'INITIALIZING CROSS-ORIGIN ISOLATION...';
+                    }
+                    navigator.serviceWorker.addEventListener('controllerchange', () => {
+                        triggerCoiReload();
+                    }, { once: true });
                 }
             } else {
-                if (statusText) {
-                    statusText.innerText = 'INITIALIZING CROSS-ORIGIN ISOLATION...';
-                }
-                navigator.serviceWorker.addEventListener('controllerchange', () => {
-                    triggerCoiReload();
-                }, { once: true });
+                tryFallbackToWebGL2('Non-secure context (no COOP/COEP)').then((fellBack) => {
+                    if (!fellBack && statusText) {
+                        statusText.className = 'sol-status-text error-msg';
+                        statusText.innerText = 'CROSS-ORIGIN ISOLATION (HTTPS OR LOCALHOST) REQUIRED';
+                    }
+                });
             }
-        } else {
-            if (statusText) {
-                statusText.className = 'sol-status-text error-msg';
-                statusText.innerText = 'CROSS-ORIGIN ISOLATION (HTTPS OR LOCALHOST) REQUIRED';
-            }
-        }
 
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((reg) => {
-                console.log('[SolEngine PWA] Registered with scope:', reg.scope);
-                if (!window.crossOriginIsolated && window.isSecureContext && (navigator.serviceWorker.controller || reg.active)) {
-                    triggerCoiReload();
-                }
-            }).catch((err) => {
-                console.warn('[SolEngine PWA] ServiceWorker registration failed:', err);
-            });
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((reg) => {
+                    console.log('[SolEngine PWA] Registered with scope:', reg.scope);
+                    if (!window.crossOriginIsolated && window.isSecureContext && (navigator.serviceWorker.controller || reg.active)) {
+                        triggerCoiReload();
+                    }
+                }).catch((err) => {
+                    console.warn('[SolEngine PWA] ServiceWorker registration failed:', err);
+                });
+            }
         }
 
         if (navigator.storage && typeof navigator.storage.persist === 'function') {

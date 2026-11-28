@@ -48,8 +48,13 @@ enum class BlendMode : uint8_t {
 enum class RenderBackendType {
     Filament,
     WebGPU,
+    WebGL2,
     Headless
 };
+
+[[nodiscard]] inline bool isGpuBackend(RenderBackendType type) noexcept {
+    return type == RenderBackendType::WebGPU || type == RenderBackendType::WebGL2;
+}
 
 enum class VectorPatternType : uint8_t {
     None = 0,
@@ -158,6 +163,10 @@ public:
 };
 
 class BatchRenderer2D;
+
+#if defined(EATS_ENABLE_WEBGL2)
+std::unique_ptr<IBatchRenderBackend> createWebGL2BatchBackend();
+#endif
 
 /**
  * @brief RAII Scissor Scope for safe, exception-resilient nested clipping in BatchRenderer2D.

@@ -5597,7 +5597,17 @@ bool BatchRenderer2D::initialize(void* windowHandle, uint32_t width, uint32_t he
     currentWidth_ = static_cast<float>(width);
     currentHeight_ = static_cast<float>(height);
 
-#if defined(__EMSCRIPTEN__) && defined(EATS_ENABLE_WEBGPU)
+#if defined(__EMSCRIPTEN__) && defined(EATS_ENABLE_WEBGL2) && !defined(EATS_ENABLE_WEBGPU)
+    if (backend == RenderBackendType::WebGL2 && windowHandle != nullptr) {
+        backend_ = createWebGL2BatchBackend();
+        bool ok = backend_ && backend_->initialize(windowHandle, width, height);
+        if (ok) {
+            backend_->setAntiAliasingMode(antiAliasingMode_);
+        }
+        return ok;
+    }
+    return false;
+#elif defined(__EMSCRIPTEN__) && defined(EATS_ENABLE_WEBGPU)
     if (backend == RenderBackendType::WebGPU && windowHandle != nullptr) {
         backend_ = std::make_unique<WebGpuBatchBackend>();
         bool ok = backend_->initialize(windowHandle, width, height);
@@ -5608,6 +5618,16 @@ bool BatchRenderer2D::initialize(void* windowHandle, uint32_t width, uint32_t he
     }
     return false;
 #else
+    if (backend == RenderBackendType::WebGL2) {
+#if defined(EATS_ENABLE_WEBGL2)
+        backend_ = createWebGL2BatchBackend();
+        if (backend_ && backend_->initialize(windowHandle, width, height)) {
+            backend_->setAntiAliasingMode(antiAliasingMode_);
+            return true;
+        }
+#endif
+    }
+
     if (backend == RenderBackendType::WebGPU) {
 #if defined(EATS_ENABLE_WEBGPU)
         backend_ = std::make_unique<WebGpuBatchBackend>();

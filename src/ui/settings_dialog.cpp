@@ -973,7 +973,7 @@ void SettingsDialog::render(
 
         r.setRotation(3.0f, backCx, backCy);
         r.drawRectDropShadow(backX, backY, previewCardW, previewCardH, previewRadius, 6.0f, pLightBack, 0.45f);
-        if (r.getBackendType() == eatsbits::ui::RenderBackendType::WebGPU && CardTextureCache::instance().hasGpuAtlas()) {
+        if (eatsbits::ui::isGpuBackend(r.getBackendType()) && CardTextureCache::instance().hasGpuAtlas()) {
             const auto& slotBack = CardTextureCache::instance().getBackAtlasSlot();
             r.drawTexturedRoundedRectGpu(backX, backY, previewCardW, previewCardH, previewRadius,
                                          slotBack.u0, slotBack.v0, slotBack.u1, slotBack.v1,
@@ -998,7 +998,7 @@ void SettingsDialog::render(
 
         r.setRotation(-3.0f, frontCx, frontCy);
         r.drawRectDropShadow(frontX, frontY, previewCardW, previewCardH, previewRadius, 8.0f, pLightFront, 0.55f);
-        if (r.getBackendType() == eatsbits::ui::RenderBackendType::WebGPU && CardTextureCache::instance().hasGpuAtlas()) {
+        if (eatsbits::ui::isGpuBackend(r.getBackendType()) && CardTextureCache::instance().hasGpuAtlas()) {
             const auto& slotFront = CardTextureCache::instance().getPreviewFaceAtlasSlot();
             r.drawTexturedRoundedRectGpu(frontX, frontY, previewCardW, previewCardH, previewRadius,
                                          slotFront.u0, slotFront.v0, slotFront.u1, slotFront.v1,

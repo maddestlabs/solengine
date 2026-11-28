@@ -44,6 +44,12 @@ jobs:
         run: |
           cmake --build build-web --target solengine_web
 
+      - name: Configure & Compile SolEngine WebGL2 Fallback (Safari 15.2+ / Legacy Hardware)
+        run: |
+          emcmake cmake -S web-webgl -B build-webgl -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-webgl --target solengine_webgl
+
       - name: Assemble GitHub Pages Distribution
         run: |
           mkdir -p dist
@@ -68,6 +74,23 @@ jobs:
           cp -f build-web/icon-512-maskable.png dist/
           cp -f build-web/solengine_logo.svg dist/
           cp -f build-web/CNAME dist/ || true
+
+          # Stage WebGL2 fallback under dist/webgl/ (auto-loaded when WebGPU/SIMD/COI is unavailable)
+          mkdir -p dist/webgl
+          cp -f build-webgl/solengine.wasm dist/webgl/
+          cp -f build-webgl/solengine.data dist/webgl/
+          cp -f build-webgl/solengine.js dist/webgl/
+          cp -f build-webgl/solengine.html dist/webgl/
+          cp -f build-webgl/index.html dist/webgl/
+          cp -f build-webgl/manifest.json dist/webgl/
+          cp -f build-webgl/app_icon.png dist/webgl/ || true
+          cp -f build-webgl/apple-touch-icon.png dist/webgl/
+          cp -f build-webgl/favicon.ico dist/webgl/
+          cp -f build-webgl/icon-192.png dist/webgl/
+          cp -f build-webgl/icon-512.png dist/webgl/
+          cp -f build-webgl/icon-192-maskable.png dist/webgl/
+          cp -f build-webgl/icon-512-maskable.png dist/webgl/
+          cp -f build-webgl/solengine_logo.svg dist/webgl/
 
           # Stage on-demand decks, themes, games, sounds, postfx, and ambience (available statically on GitHub Pages)
           mkdir -p dist/decks dist/themes dist/games dist/sounds dist/postfx dist/ambience

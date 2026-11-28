@@ -176,6 +176,7 @@ def cruel_on_deal():
             k = k + 1
         z = z + 1
 
+    cruel_refresh_badges()
     return True
 
 def cruel_eval():
@@ -223,8 +224,7 @@ def cruel_can_drop(from_z, i, to_z):
 
     return False
 
-def cruel_redeal():
-    # Only allow redeal if re-packing in 4s from left to right actually changes pile layout
+def cruel_would_change():
     last_non_empty = -1
     z = 6
     while z <= 17:
@@ -233,15 +233,26 @@ def cruel_redeal():
         z = z + 1
     if last_non_empty < 6:
         return False
-    would_change = False
     z = 6
     while z < last_non_empty:
         if zone_size(z) != 4:
-            would_change = True
+            return True
         z = z + 1
-    if zone_size(last_non_empty) > 4:
-        would_change = True
-    if not would_change:
+    return zone_size(last_non_empty) > 4
+
+def cruel_refresh_badges():
+    if cruel_would_change():
+        set_zone_badge(0, "top", "REDEAL OK", True)
+    else:
+        set_zone_badge(0, "top", "MAKE MOVE", False)
+    return True
+
+def cruel_on_turn_end():
+    cruel_refresh_badges()
+    return True
+
+def cruel_redeal():
+    if not cruel_would_change():
         return False
 
     # Gather from pile 12 (zone 17) down to pile 1 (zone 6), top-to-bottom
@@ -266,6 +277,7 @@ def cruel_redeal():
             k = k + 1
         z = z + 1
 
+    cruel_refresh_badges()
     return True
 
 def cruel_status():
@@ -306,6 +318,7 @@ sol.define_game({
     can_pick: cruel_can_pick,
     can_drop: cruel_can_drop,
     on_stock_click: cruel_redeal,
+    on_turn_end: cruel_on_turn_end,
     get_status: cruel_status,
     doc: {
         meta: [2, "Quick", 2, "Pure Skill", 4, "Strategic"],

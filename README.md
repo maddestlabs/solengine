@@ -6,7 +6,7 @@
 [![Repository](https://img.shields.io/badge/Repository-maddestlabs%2Fsolengine-blue?style=flat-square&logo=github)](https://github.com/maddestlabs/solengine)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](file:///c:/git/solengine/LICENSE.md)
 [![Standard: C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square&logo=c%2B%2B)](file:///c:/git/solengine/CMakeLists.txt)
-[![Graphics: WebGPU](https://img.shields.io/badge/Graphics-WebGPU%20%2F%20WGSL-red?style=flat-square)](file:///c:/git/solengine/src/gfx)
+[![Graphics: WebGPU & WebGL2](https://img.shields.io/badge/Graphics-WebGPU%20%2F%20WebGL2-red?style=flat-square)](file:///c:/git/solengine/src/ui/batch_renderer_2d.cpp)
 [![Audio: miniaudio](https://img.shields.io/badge/Audio-miniaudio-orange?style=flat-square)](file:///c:/git/solengine/src/audio)
 
 ![SolEngine - Klondike with default settings](docs/screenshots/klondike-lighting.jpg)
@@ -26,7 +26,7 @@ Play instantly in your browser:
 
 ### Scripting
 SolEngine is built around **Eatscript**: a Pythonic scripting dialect with access to everything from visuals and audio to gameplay mechanics and layouts.
-- **Classic Solitaries baked in:** *Klondike (Draw 1 & 3)*, *FreeCell*, *Spider (1, 2, & 4 Suits)*, *Yukon*.
+- **Classic Solitaries baked in:** *Klondike*, *FreeCell*, *Spider*, *Yukon*, *Golf*.
 - **Modernized Solitaires baked twice:** *Scoundrel*, *Scoundrel Rookie*.
 - **Custom Variations & Bundles:** Craft your own game rules, tabletop shaders, decks, sound packs, ambience, post-FX, presets, and multi-game series via unified `.eats` scripts (`sol.define_game`, `sol.define_theme`, `sol.define_deck`, `sol.define_ambience`, `sol.define_sound_pack`, `sol.define_postfx`, `sol.define_preset`, `sol.define_series`). Share a single bundled `.eats` file or a multi-file GitHub Gist live on the web via `?gist=<GIST_ID>`. See [docs/eats-v2-revamp.md](docs/eats-v2-revamp.md) for the full format specification.
 
@@ -62,19 +62,39 @@ Compile and launch the native desktop application using PowerShell:
 .\build.ps1 -RenderPreview
 ```
 
-### 2. Web (WebAssembly & WebGPU)
+### 2. Web (WebAssembly & WebGPU with Automatic WebGL2 Fallback)
 
-Compile into WebAssembly using Emscripten and host locally:
+Compile into WebAssembly using Emscripten and host locally. The standard web build automatically bundles the WebGL2 fallback under `build-web/webgl/` and seamlessly redirects browsers without WebGPU, WASM SIMD, or COOP/COEP support (such as Safari 15.2+, older iPads, or Firefox/Linux setups) with full visual parity — including lighting, gobos, card stocks, shadows, backdrop blur, and PostFX shaders.
 
 ```powershell
-# Compile WASM bundle and start local development server with COOP/COEP headers
+# Compile WebGPU + WebGL2 fallback bundles and start local dev server
 .\build-web.ps1
 
 # Compile only without launching the local web server
 .\build-web.ps1 -NoServe
 
+# Skip building the WebGL2 fallback for faster WebGPU-only iteration
+.\build-web.ps1 -SkipWebGL
+
 # Serve on a custom port
 .\build-web.ps1 -Port 9000
+```
+
+You can also force WebGL2 mode on any WebGPU-capable browser by appending `?renderer=webgl` to the URL.
+
+### 3. Standalone WebGL2 Build (Older Hardware / No COOP-COEP)
+
+Build and serve the standalone single-threaded WebGL2 (OpenGL ES 3.0) target directly (omits WASM SIMD and SharedArrayBuffer requirements for Safari 15.2+ / iPadOS 15.2+ and plain HTTP LAN hosting):
+
+```powershell
+# Compile standalone WebGL2 bundle and start local HTTP server (default port 8081)
+.\build-webgl.ps1
+
+# Compile only without launching the local web server
+.\build-webgl.ps1 -NoServe
+
+# Force a clean reconfigure and serve on a custom port
+.\build-webgl.ps1 -Clean -Port 8081
 ```
 
 ---

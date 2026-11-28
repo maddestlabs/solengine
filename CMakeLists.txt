@@ -178,13 +178,15 @@ if(EMSCRIPTEN)
     math(EXPR _total_kib "${SOLENGINE_TOTAL_ASSET_BYTES} / 1024")
     list(LENGTH SOLENGINE_PRELOAD_DEPS _total_count)
     message(STATUS "[SolEngine Web Assets] Total preloaded into solengine.data: ${_total_count} .eats file(s), ${_total_kib} KiB (${SOLENGINE_TOTAL_ASSET_BYTES} bytes)")
-    string(JOIN " " SOLENGINE_PRELOAD_FLAGS_STR ${SOLENGINE_PRELOAD_FLAGS})
+    string(JOIN "\n" SOLENGINE_PRELOAD_FLAGS_RSP ${SOLENGINE_PRELOAD_FLAGS})
+    set(SOLENGINE_PRELOAD_RSP_FILE "${CMAKE_BINARY_DIR}/preload_assets.rsp")
+    file(WRITE "${SOLENGINE_PRELOAD_RSP_FILE}" "${SOLENGINE_PRELOAD_FLAGS_RSP}\n")
 
     set_target_properties(solengine_web PROPERTIES
         OUTPUT_NAME "solengine"
         SUFFIX ".html"
-        LINK_FLAGS "-O3 -msimd128 -flto -pthread -sPTHREAD_POOL_SIZE=2 -sNO_EXIT_RUNTIME=1 -fwasm-exceptions --use-port=emdawnwebgpu -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=134217728 -sEXPORTED_FUNCTIONS=['_main','_solengine_load_file_from_web','_solengine_load_game_from_web','_solengine_set_search_query','_solengine_on_web_resize'] -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] ${SOLENGINE_PRELOAD_FLAGS_STR} --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/web/index.html"
-        LINK_DEPENDS "${SOLENGINE_PRELOAD_DEPS};${CMAKE_CURRENT_SOURCE_DIR}/web/index.html"
+        LINK_FLAGS "-O3 -msimd128 -flto -pthread -sPTHREAD_POOL_SIZE=2 -sNO_EXIT_RUNTIME=1 -fwasm-exceptions --use-port=emdawnwebgpu -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=134217728 -sEXPORTED_FUNCTIONS=['_main','_solengine_load_file_from_web','_solengine_load_game_from_web','_solengine_set_search_query','_solengine_on_web_resize'] -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] @\"${SOLENGINE_PRELOAD_RSP_FILE}\" --shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/web/index.html\""
+        LINK_DEPENDS "${SOLENGINE_PRELOAD_DEPS};${SOLENGINE_PRELOAD_RSP_FILE};${CMAKE_CURRENT_SOURCE_DIR}/web/index.html"
     )
     add_custom_command(TARGET solengine_web POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different

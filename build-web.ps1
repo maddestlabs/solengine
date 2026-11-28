@@ -33,7 +33,8 @@ param (
     [switch]$NoServe,
     [switch]$Serve,
     [int]$Port = 8080,
-    [switch]$BootstrapEmsdk
+    [switch]$BootstrapEmsdk,
+    [switch]$SkipWebGL
 )
 
 $ErrorActionPreference = "Stop"
@@ -201,6 +202,37 @@ function Compress-WebArtifact {
 
 Compress-WebArtifact -FilePath (Join-Path $buildDir "solengine.wasm")
 Compress-WebArtifact -FilePath (Join-Path $buildDir "solengine.data")
+
+# Bundle WebGL2 fallback under build-web/webgl/ for automatic non-WebGPU browser fallback
+if (-not $SkipWebGL) {
+    $webglScript = Join-Path $rootDir "build-webgl.ps1"
+    if (Test-Path $webglScript) {
+        Write-Host "`n[*] STEP 3b: Building & staging WebGL2 fallback (build-web/webgl/)..." -ForegroundColor Yellow
+        & $webglScript -NoServe
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "WebGL2 fallback build failed; continuing with WebGPU-only build."
+        } else {
+            $webglBuildDir = Join-Path $rootDir "build-webgl"
+            $webglDestDir = Join-Path $buildDir "webgl"
+            if (-not (Test-Path $webglDestDir)) {
+                New-Item -ItemType Directory -Path $webglDestDir -Force | Out-Null
+            }
+            $webglFiles = @(
+                "index.html", "solengine.html", "solengine.js", "solengine.wasm", "solengine.data",
+                "manifest.json", "app_icon.png", "apple-touch-icon.png", "favicon.ico",
+                "icon-192.png", "icon-512.png", "icon-192-maskable.png", "icon-512-maskable.png",
+                "solengine_logo.svg"
+            )
+            foreach ($wf in $webglFiles) {
+                $srcWf = Join-Path $webglBuildDir $wf
+                if (Test-Path $srcWf) {
+                    Copy-Item -Path $srcWf -Destination (Join-Path $webglDestDir $wf) -Force
+                }
+            }
+            Write-Host "    [+] Staged WebGL2 fallback at build-web/webgl/ (auto-activated when WebGPU is unavailable)" -ForegroundColor Green
+        }
+    }
+}
 
 # Sync *.eats assets to build-web/ and web/ (removing stale files so deleted assets don't linger)
 function Sync-WebAssetDir {

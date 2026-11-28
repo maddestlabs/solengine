@@ -1,0 +1,446 @@
+# =============================================================================
+# SolEngine Game Family: Memory (.eats)
+# Consolidated variants:
+#   - Memory (8x3, default landscape 24-card)
+#   - Memory (4x4, 16-card quick)
+#   - Memory (13x4, 52-card classic)
+#   - Memory Engine (Seeded Procedural Layouts: Curves + Motifs + Symmetry)
+# =============================================================================
+
+# --- Shared Memory Rules ---
+
+def memory_refresh_card():
+    pairs = get_stat("PAIRS", 0)
+    turns = get_stat("TURNS", 0)
+    total_pairs = math.floor((zone_count() - 1) / 2)
+    if total_pairs < 1:
+        total_pairs = 8
+    set_board_card("mem_stats", "MEMORY", "top_right")
+    clear_card_rows("mem_stats")
+    add_card_bar("mem_stats", "PAIRS", pairs, total_pairs)
+    add_card_row("mem_stats", "TURNS", str(turns))
+    return True
+
+def memory_on_deal():
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("TURNS", 0)
+    set_stat("PAIRS", 0)
+    memory_refresh_card()
+
+def memory_can_pick(z, i):
+    return False
+
+def memory_can_drop(fz, fi, tz):
+    return False
+
+def collect_pair():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        move_cards(z1, 0, 0)
+    if z2 >= 1 and zone_size(z2) > 0:
+        move_cards(z2, 0, 0)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("PAIRS", get_stat("PAIRS", 0) + 1)
+    add_score(20)
+    memory_refresh_card()
+
+def flip_pair_down():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        flip_card(z1, 0, False)
+    if z2 >= 1 and zone_size(z2) > 0:
+        flip_card(z2, 0, False)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    memory_refresh_card()
+
+def memory_on_card_click(z, i):
+    if z < 1 or zone_size(z) == 0 or card_face_up(z, 0):
+        return False
+    first_z = get_stat("FIRST_Z", -1)
+    if first_z == -1:
+        flip_card(z, 0, True)
+        set_stat("FIRST_Z", z)
+        return True
+    if first_z == z:
+        return False
+    flip_card(z, 0, True)
+    set_stat("SECOND_Z", z)
+    set_stat("TURNS", get_stat("TURNS", 0) + 1)
+    memory_refresh_card()
+    if card_rank(first_z, 0) == card_rank(z, 0):
+        schedule_action(0.45, "collect_pair", True)
+    else:
+        schedule_action(0.85, "flip_pair_down", True)
+    return True
+
+def memory_on_demo_step():
+    # Live Auto-Play demo: flip a face-down card, then flip its matching rank partner
+    first_z = get_stat("FIRST_Z", -1)
+    zc = zone_count()
+    if first_z == -1:
+        z = 1
+        while z < zc:
+            if zone_size(z) > 0 and not card_face_up(z, 0):
+                return memory_on_card_click(z, 0)
+            z = z + 1
+        return False
+    target_r = card_rank(first_z, 0)
+    z = 1
+    while z < zc:
+        if z != first_z and zone_size(z) > 0 and not card_face_up(z, 0) and card_rank(z, 0) == target_r:
+            return memory_on_card_click(z, 0)
+        z = z + 1
+    return False
+
+def memory_status_16():
+    if zone_size(0) >= 16:
+        return "victory"
+    return "playing"
+
+def memory_status_18():
+    if zone_size(0) >= 18:
+        return "victory"
+    return "playing"
+
+def memory_status_24():
+    if zone_size(0) >= 24:
+        return "victory"
+    return "playing"
+
+def memory_status_52():
+    if zone_size(0) >= 52:
+        return "victory"
+    return "playing"
+
+# --- Procedural Memory Engine (Curves + Proven-Part Motifs + Symmetry) ---
+
+def mem_exclude_list(k):
+    if k <= 0:
+        return []
+    if k == 1:
+        return [2]
+    if k == 2:
+        return [2, 3]
+    if k == 3:
+        return [2, 3, 4]
+    if k == 4:
+        return [2, 3, 4, 5]
+    if k == 5:
+        return [2, 3, 4, 5, 6]
+    if k == 6:
+        return [2, 3, 4, 5, 6, 7]
+    if k == 7:
+        return [2, 3, 4, 5, 6, 7, 8]
+    if k == 8:
+        return [2, 3, 4, 5, 6, 7, 8, 9]
+    return [2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+def mem_engine_build(lseed):
+    shape = layout_preset("random", lseed)
+    # Enforce zero-overlap OBB clearance and exact even pair count
+    layout_prune_overlaps(0.04, True)
+    n = layout_count()
+    if n > 36:
+        n = 36
+        layout_trim_to(n)
+    if n > 26:
+        n = n - (n % 4)
+        layout_trim_to(n)
+    if n < 12:
+        layout_preset("grid", lseed)
+        layout_prune_overlaps(0.04, True)
+        n = layout_count()
+    return shape
+
+def mem_engine_configure(lseed):
+    mem_engine_build(lseed)
+    n = layout_count()
+    config_tableaus(n, 1)
+    if n <= 26:
+        ranks_needed = math.floor(n / 2)
+        config_deck(1, 2, mem_exclude_list(13 - ranks_needed))
+    else:
+        ranks_needed = math.floor(n / 4)
+        config_deck(1, 4, mem_exclude_list(13 - ranks_needed))
+    return True
+
+def mem_engine_refresh_card():
+    pairs = get_stat("PAIRS", 0)
+    turns = get_stat("TURNS", 0)
+    total_pairs = math.floor((zone_count() - 1) / 2)
+    if total_pairs < 1:
+        total_pairs = 8
+    lseed = get_layout_seed()
+    shape = layout_preset("random", lseed)
+    set_board_card("mem_stats", "MEMORY ENGINE", "top_right")
+    clear_card_rows("mem_stats")
+    add_card_row("mem_stats", "SHAPE", shape)
+    add_card_bar("mem_stats", "PAIRS", pairs, total_pairs)
+    add_card_row("mem_stats", "TURNS", str(turns))
+    return True
+
+def mem_engine_on_deal():
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("TURNS", 0)
+    set_stat("PAIRS", 0)
+    mem_engine_refresh_card()
+    return True
+
+def mem_engine_collect_pair():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        move_cards(z1, 0, 0)
+    if z2 >= 1 and zone_size(z2) > 0:
+        move_cards(z2, 0, 0)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("PAIRS", get_stat("PAIRS", 0) + 1)
+    add_score(20)
+    mem_engine_refresh_card()
+
+def mem_engine_flip_down():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        flip_card(z1, 0, False)
+    if z2 >= 1 and zone_size(z2) > 0:
+        flip_card(z2, 0, False)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    mem_engine_refresh_card()
+
+def mem_engine_on_card_click(z, i):
+    if z < 1 or zone_size(z) == 0 or card_face_up(z, 0):
+        return False
+    first_z = get_stat("FIRST_Z", -1)
+    if first_z == -1:
+        flip_card(z, 0, True)
+        set_stat("FIRST_Z", z)
+        return True
+    if first_z == z:
+        return False
+    flip_card(z, 0, True)
+    set_stat("SECOND_Z", z)
+    set_stat("TURNS", get_stat("TURNS", 0) + 1)
+    mem_engine_refresh_card()
+    if card_rank(first_z, 0) == card_rank(z, 0):
+        schedule_action(0.45, "mem_engine_collect_pair", True)
+    else:
+        schedule_action(0.85, "mem_engine_flip_down", True)
+    return True
+
+def mem_engine_on_demo_step():
+    first_z = get_stat("FIRST_Z", -1)
+    zc = zone_count()
+    if first_z == -1:
+        z = 1
+        while z < zc:
+            if zone_size(z) > 0 and not card_face_up(z, 0):
+                return mem_engine_on_card_click(z, 0)
+            z = z + 1
+        return False
+    target_r = card_rank(first_z, 0)
+    z = 1
+    while z < zc:
+        if z != first_z and zone_size(z) > 0 and not card_face_up(z, 0) and card_rank(z, 0) == target_r:
+            return mem_engine_on_card_click(z, 0)
+        z = z + 1
+    return False
+
+def mem_engine_status():
+    total = zone_count() - 1
+    if total > 0 and zone_size(0) >= total:
+        return "victory"
+    return "playing"
+
+def mem_engine_layout(bw, bh):
+    lseed = get_layout_seed()
+    mem_engine_build(lseed)
+    pad_top = max(36.0, get_safe_top() + 28.0)
+    pad_bot = max(50.0, get_safe_bottom() + 44.0)
+    pad_x = max(24.0, max(get_safe_left(), get_safe_right()) + 20.0)
+    layout_apply(1, bw, bh, pad_top, pad_bot, pad_x)
+    # Fly matched pairs cleanly offscreen top-left so procedural shapes have the full felt
+    cw = get_card_width()
+    ch = get_card_height()
+    set_zone_pose(0, -cw * 1.35, -ch * 0.45, -12.0, -10)
+    return True
+
+# --- Variant Definitions ---
+
+sol.define_game({
+    id: "memory",
+    name: "Memory",
+    family: "Memory",
+    category: "MATCHING",
+    mechanic: "matching",
+    visibility: "closed",
+    tags: ["classic", "memory", "pairs", "grid"],
+    layout: "grid",
+    description: "24-card landscape Memory (9 through Ace, 12 pairs) in an 8x3 grid. Flip pairs of matching rank.",
+    decks: 1,
+    exclude_ranks: [2, 3, 4, 5, 6, 7, 8],
+    tableaus: 24,
+    foundations: 1,
+    freecells: 0,
+    grid_cols: 8,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    stock_deal_mode: "none",
+    supports_solver: False,
+    allow_undo: False,
+    demo_seed: 2026,
+    on_deal: memory_on_deal,
+    can_pick: memory_can_pick,
+    can_drop: memory_can_drop,
+    on_card_click: memory_on_card_click,
+    on_demo_step: memory_on_demo_step,
+    get_status: memory_status_24,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Memory", 3, "Focus"],
+        aliases: ["Concentration", "Memory 8x3", "Pelmanism", "Pairs"],
+        goal: ["Match and collect all 12 pairs (9 through Ace) from the 8x3 grid.", "No lose condition — finish in as few turns as possible."],
+        zones: [
+            { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
+        ],
+        stats: [
+            { key: "TURNS", name: "Turns", desc: "Total pair-flip attempts taken." },
+            { key: "PAIRS", name: "Pairs Found", desc: "Number of matched pairs collected (out of 12)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "memory_4x4",
+    name: "Memory (4x4)",
+    family: "Memory",
+    category: "MATCHING",
+    mechanic: "matching",
+    visibility: "closed",
+    tags: ["quick", "memory", "pairs", "grid"],
+    layout: "grid",
+    description: "Quick 16-card Memory using Aces and Court cards (8 pairs) in a 4x4 grid.",
+    decks: 1,
+    exclude_ranks: [2, 3, 4, 5, 6, 7, 8, 9, 10],
+    tableaus: 16,
+    foundations: 1,
+    freecells: 0,
+    grid_cols: 4,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    stock_deal_mode: "none",
+    supports_solver: False,
+    allow_undo: False,
+    demo_seed: 2026,
+    on_deal: memory_on_deal,
+    can_pick: memory_can_pick,
+    can_drop: memory_can_drop,
+    on_card_click: memory_on_card_click,
+    on_demo_step: memory_on_demo_step,
+    get_status: memory_status_16,
+    doc: {
+        meta: [1, "Very Quick", 1, "Pure Memory", 2, "Focus"],
+        aliases: ["Concentration 4x4", "Mini Memory"],
+        goal: ["Match and collect all 8 pairs (Aces, Jacks, Queens, Kings) from the 4x4 grid.", "No lose condition — finish in as few turns as possible."],
+        zones: [
+            { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
+        ],
+        stats: [
+            { key: "TURNS", name: "Turns", desc: "Total pair-flip attempts taken." },
+            { key: "PAIRS", name: "Pairs Found", desc: "Number of matched pairs collected (out of 8)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "memory_13x4",
+    name: "Memory (13x4)",
+    family: "Memory",
+    category: "MATCHING",
+    mechanic: "matching",
+    visibility: "closed",
+    tags: ["full_deck", "memory", "pairs", "grid"],
+    layout: "grid",
+    description: "Full 52-card Memory (Concentration) in a 13x4 grid. Match all 26 pairs.",
+    decks: 1,
+    tableaus: 52,
+    foundations: 1,
+    freecells: 0,
+    grid_cols: 13,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    stock_deal_mode: "none",
+    supports_solver: False,
+    allow_undo: False,
+    demo_seed: 2026,
+    on_deal: memory_on_deal,
+    can_pick: memory_can_pick,
+    can_drop: memory_can_drop,
+    on_card_click: memory_on_card_click,
+    on_demo_step: memory_on_demo_step,
+    get_status: memory_status_52,
+    doc: {
+        meta: [3, "Medium", 1, "Pure Memory", 3, "Focus"],
+        aliases: ["Concentration 13x4", "Full Deck Memory", "Memory 4x13"],
+        goal: ["Match and collect all 26 pairs of equal-rank cards from the 13x4 grid.", "No lose condition — finish in as few turns as possible."],
+        zones: [
+            { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
+        ],
+        stats: [
+            { key: "TURNS", name: "Turns", desc: "Total pair-flip attempts taken." },
+            { key: "PAIRS", name: "Pairs Found", desc: "Number of matched pairs collected (out of 26)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "memory_engine",
+    name: "Memory Engine",
+    family: "Memory",
+    category: "MATCHING",
+    mechanic: "matching",
+    visibility: "closed",
+    tags: ["procedural", "memory", "pairs", "shaped", "radial", "symmetry"],
+    layout: "grid",
+    description: "Seeded procedural Memory. Generates Clockwork rings, asymmetric Figure-8s, Archways, Twin Waves, carved Diamond Palaces, Symmetry motifs, and compact Grids — always guaranteed exact pairs. Lock any layout in the Seed Dialog to reshuffle cards on your favorite shape.",
+    decks: 1,
+    suit_count: 2,
+    tableaus: 24,
+    foundations: 1,
+    freecells: 0,
+    grid_cols: 8,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    stock_deal_mode: "none",
+    supports_solver: False,
+    allow_undo: False,
+    demo_seed: 25,
+    demo_seeds: [4, 1, 25, 3, 2, 5, 6],
+    on_configure: mem_engine_configure,
+    on_deal: mem_engine_on_deal,
+    on_layout: mem_engine_layout,
+    can_pick: memory_can_pick,
+    can_drop: memory_can_drop,
+    on_card_click: mem_engine_on_card_click,
+    on_demo_step: mem_engine_on_demo_step,
+    get_status: mem_engine_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Memory", 3, "Focus"],
+        aliases: ["Procedural Memory", "Memory Procgen", "Shaped Memory"],
+        goal: ["Match and collect all pairs of equal-rank cards from the procedurally generated layout.", "No lose condition — finish in as few turns as possible."],
+        zones: [
+            { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
+        ],
+        stats: [
+            { key: "TURNS", name: "Turns", desc: "Total pair-flip attempts taken." },
+            { key: "PAIRS", name: "Pairs Found", desc: "Number of matched pairs collected." }
+        ]
+    }
+})

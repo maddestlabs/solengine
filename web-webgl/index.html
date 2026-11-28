@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Solitaire Engine (WebGL2)</title>
+
+    <!-- PWA & Mobile Web App Meta -->
+    <meta name="application-name" content="Solitaire Engine">
+    <meta name="apple-mobile-web-app-title" content="SolEngine">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0d140e">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="Procedural Solitaire Sandbox built in C++20 and WebGL2 with dynamic table lighting and custom Eatscript games, themes, and decks.">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="solengine_logo.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <!-- Fonts (non-render-blocking so loading screen paints immediately) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Montserrat:wght@400;500;600&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'">
+
+    <style>
+        :root {
+            --sat: env(safe-area-inset-top, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+            --sal: env(safe-area-inset-left, 0px);
+            --sar: env(safe-area-inset-right, 0px);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html {
+            width: 100%;
+            height: 100vh;
+            background-color: #0d140e;
+            overflow: hidden;
+        }
+
+        body {
+            position: fixed;
+            inset: 0;
+            background-color: #0d140e;
+            color: #e2e8f0;
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 50% 40%, #152619 0%, #080d09 100%);
+            overflow: hidden;
+        }
+
+        canvas#canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+            cursor: default;
+            touch-action: none;
+        }
+
+        /* Clockwork Brass & Obsidian Loading Screen */
+        #app-loading-screen {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 50% 42%, rgba(184, 139, 58, 0.12) 0%, rgba(18, 13, 9, 0.96) 52%, #090705 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 99999;
+            transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        #app-loading-screen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .sol-loader-box {
+            position: relative;
+            background: radial-gradient(circle at 50% 30%, #1c1510 0%, #0e0a07 100%);
+            border: 1px solid #6b5025;
+            border-radius: 12px;
+            padding: 34px 48px 30px;
+            box-shadow:
+                0 24px 60px rgba(0, 0, 0, 0.9),
+                0 0 0 1px rgba(232, 201, 122, 0.08),
+                inset 0 1px 0 rgba(232, 201, 122, 0.22),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 90vw;
+        }
+
+        .sol-rivet {
+            position: absolute;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #f3da95, #8a6427 70%, #3d2a0d 100%);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+        }
+        .sol-rivet.tl { top: 10px; left: 10px; }
+        .sol-rivet.tr { top: 10px; right: 10px; }
+        .sol-rivet.bl { bottom: 10px; left: 10px; }
+        .sol-rivet.br { bottom: 10px; right: 10px; }
+
+        .sol-clockwork-emblem {
+            width: 84px;
+            height: 84px;
+            margin-bottom: 14px;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.7));
+        }
+
+        .gear-cw {
+            transform-origin: 42px 44px;
+            animation: spin-cw 12s linear infinite;
+            will-change: transform;
+        }
+
+        .gear-ccw {
+            transform-origin: 65px 25px;
+            animation: spin-ccw 8s linear infinite;
+            will-change: transform;
+        }
+
+        .escapement-ring {
+            transform-origin: 42px 44px;
+            animation: spin-ccw 36s linear infinite;
+            will-change: transform;
+        }
+
+        @keyframes spin-cw {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes spin-ccw {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .gear-cw, .gear-ccw, .escapement-ring, .sol-progress-fill {
+                animation: none !important;
+            }
+        }
+
+        .sol-title {
+            font-family: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+            font-size: 25px;
+            font-weight: 700;
+            letter-spacing: 3.5px;
+            color: #e8c97a;
+            text-shadow: 0 2px 12px rgba(232, 201, 122, 0.25);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .sol-subtitle {
+            font-size: 10px;
+            letter-spacing: 2.5px;
+            color: #9e8356;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 22px;
+            text-align: center;
+        }
+
+        .sol-progress-track {
+            width: 280px;
+            max-width: 100%;
+            height: 8px;
+            background: repeating-linear-gradient(
+                90deg,
+                #0a0705 0px,
+                #0a0705 13px,
+                #1b140e 13px,
+                #1b140e 14px
+            );
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid #4d391b;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85);
+            position: relative;
+            margin-bottom: 14px;
+        }
+
+        .sol-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #8c6626, #e8c97a, #f8e4a8, #c49746);
+            background-size: 200% 100%;
+            border-radius: 3px;
+            box-shadow: 0 0 10px rgba(232, 201, 122, 0.45);
+            transition: width 0.2s ease-out;
+            animation: shimmer 2.2s infinite linear;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .sol-status-text {
+            font-family: 'Roboto Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+            font-size: 11px;
+            color: #a89372;
+            text-align: center;
+            letter-spacing: 0.75px;
+        }
+
+        .sol-status-text.error-msg {
+            color: #ef4444;
+            max-width: 320px;
+            margin-top: 10px;
+        }
+
+        #drop-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 25, 15, 0.88);
+            border: 4px dashed #e8d08c;
+            box-sizing: border-box;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            pointer-events: none;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        #drop-overlay.active {
+            display: flex;
+        }
+
+        .drop-title {
+            font-family: 'Cinzel', serif;
+            font-size: 24px;
+            color: #e8d08c;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .drop-desc {
+            font-size: 13px;
+            color: #9cb8a1;
+        }
+
+        #sol-toast {
+            position: fixed;
+            bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #142217;
+            border: 1px solid #4a6b4f;
+            color: #f1f5f9;
+            padding: 10px 22px;
+            border-radius: 8px;
+            font-size: 13px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+            opacity: 0;
+            z-index: 10001;
+            pointer-events: none;
+        }
+
+        #sol-toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .sol-web-btn {
+            background: rgba(13, 23, 15, 0.88);
+            border: 1px solid #3c5440;
+            color: #d1d5db;
+            font-family: 'Cinzel', serif;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            outline: none;
+        }
+
+        .sol-web-btn:hover {
+            border-color: #d4af37;
+            color: #f3e5ab;
+            background: rgba(22, 38, 25, 0.95);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
+        }
+
+        .sol-web-btn:active {
+            transform: translateY(0);
+        }
+
+        #sol-modal-backdrop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 8, 6, 0.75);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10002;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        #sol-modal-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .sol-modal-box {
+            background: radial-gradient(circle at center, #18281b 0%, #0d170f 100%);
+            border: 2px solid #4a664f;
+            border-radius: 12px;
+            padding: 24px 30px;
+            width: 460px;
+            max-width: 90vw;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .sol-modal-title {
+            font-family: 'Cinzel', serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: #e8d08c;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+
+        .sol-modal-desc {
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        .sol-modal-input {
+            width: 100%;
+            background: rgba(8, 13, 9, 0.85);
+            border: 1px solid #3c5440;
+            border-radius: 6px;
+            padding: 10px 14px;
+            color: #f0fdf4;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 12px;
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 0.2s ease;
+        }
+
+        .sol-modal-input:focus {
+            border-color: #d4af37;
+        }
+
+        .sol-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container">
+        <canvas id="canvas" tabindex="-1"></canvas>
+    </div>
+
+    <!-- Drag & Drop Overlay -->
+    <div id="drop-overlay">
+        <div class="drop-title">IMPORT CUSTOM ASSET</div>
+        <div class="drop-desc">Drop .eats card deck or table theme to hot-swap</div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="sol-toast">Notification</div>
+
+    <!-- Clockwork Loading Screen -->
+    <div id="app-loading-screen">
+        <div class="sol-loader-box">
+            <span class="sol-rivet tl" aria-hidden="true"></span>
+            <span class="sol-rivet tr" aria-hidden="true"></span>
+            <span class="sol-rivet bl" aria-hidden="true"></span>
+            <span class="sol-rivet br" aria-hidden="true"></span>
+
+            <svg class="sol-clockwork-emblem" viewBox="0 0 88 88" aria-hidden="true">
+                <defs>
+                    <linearGradient id="brass-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#f3da95"/>
+                        <stop offset="50%" stop-color="#c49746"/>
+                        <stop offset="100%" stop-color="#7a5720"/>
+                    </linearGradient>
+                    <linearGradient id="bronze-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#d8a86a"/>
+                        <stop offset="100%" stop-color="#6e471e"/>
+                    </linearGradient>
+                </defs>
+
+                <g class="escapement-ring">
+                    <circle cx="42" cy="44" r="36" fill="none" stroke="#4d391b" stroke-width="1.25" stroke-dasharray="2 4"/>
+                    <circle cx="42" cy="44" r="31" fill="none" stroke="#8a6427" stroke-width="0.75" opacity="0.6"/>
+                </g>
+
+                <g class="gear-cw" stroke="url(#brass-grad)" fill="none">
+                    <circle cx="42" cy="44" r="20" stroke-width="5" stroke-dasharray="5.236 5.236"/>
+                    <circle cx="42" cy="44" r="16" stroke="#18120c" stroke-width="2.5"/>
+                    <circle cx="42" cy="44" r="15.5" stroke="url(#brass-grad)" stroke-width="2.2"/>
+                    <line x1="42" y1="29" x2="42" y2="59" stroke-width="2"/>
+                    <line x1="27" y1="44" x2="57" y2="44" stroke-width="2"/>
+                    <line x1="31.4" y1="33.4" x2="52.6" y2="54.6" stroke-width="1.5" opacity="0.8"/>
+                    <line x1="52.6" y1="33.4" x2="31.4" y2="54.6" stroke-width="1.5" opacity="0.8"/>
+                    <circle cx="42" cy="44" r="5" fill="#18120c" stroke="url(#brass-grad)" stroke-width="2"/>
+                    <circle cx="42" cy="44" r="2" fill="#f3da95" stroke="none"/>
+                </g>
+
+                <g class="gear-ccw" stroke="url(#bronze-grad)" fill="none">
+                    <circle cx="65" cy="25" r="12" stroke-width="4" stroke-dasharray="4.712 4.712"/>
+                    <circle cx="65" cy="25" r="9.2" stroke="#18120c" stroke-width="1.8"/>
+                    <circle cx="65" cy="25" r="9" stroke="url(#bronze-grad)" stroke-width="1.8"/>
+                    <line x1="65" y1="16.5" x2="65" y2="33.5" stroke-width="1.6"/>
+                    <line x1="56.5" y1="25" x2="73.5" y2="25" stroke-width="1.6"/>
+                    <circle cx="65" cy="25" r="3" fill="#18120c" stroke="url(#bronze-grad)" stroke-width="1.5"/>
+                </g>
+            </svg>
+
+            <div class="sol-title">Solitaire Engine</div>
+            <div class="sol-subtitle">Procedural Solitaire Sandbox &bull; WebGL2</div>
+            <div class="sol-progress-track">
+                <div class="sol-progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="sol-status-text" id="status-text">WINDING MAINSPRING...</div>
+        </div>
+    </div>
+
+    <input type="file" id="eats-file-picker" accept=".eats,.jpg,.jpeg,.png,.svg" style="display: none;">
+
+    <!-- Gist / URL Modal Dialog -->
+    <div id="sol-modal-backdrop">
+        <div class="sol-modal-box">
+            <div class="sol-modal-title">LOAD .EATS RECIPE</div>
+            <div class="sol-modal-desc">
+                Enter a GitHub repo URL, Gist ID, deck name (e.g. <span style="color:#e8d08c; font-family:'Roboto Mono',monospace;">classic</span>), or any raw link:
+            </div>
+            <input type="text" id="sol-modal-url-input" class="sol-modal-input" placeholder="e.g. classic, github.com/.../classic.eats, or Gist ID">
+            <div class="sol-modal-actions">
+                <button id="btn-modal-cancel" class="sol-web-btn">Cancel</button>
+                <button id="btn-modal-submit" class="sol-web-btn" style="border-color:#d4af37; color:#fef08a;">Load Recipe</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const statusText = document.getElementById('status-text');
+        const progressFill = document.getElementById('progress-fill');
+        const dropOverlay = document.getElementById('drop-overlay');
+        const toast = document.getElementById('sol-toast');
+
+        function showToast(msg, durationMs = 3500) {
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, durationMs);
+        }
+
+        window.hideAppLoadingScreen = function() {
+            const screen = document.getElementById('app-loading-screen');
+            if (screen) {
+                screen.classList.add('fade-out');
+                setTimeout(() => screen.remove(), 600);
+            }
+        };
+
+        function checkWebGL2Support() {
+            try {
+                const probe = document.createElement('canvas');
+                const gl = probe.getContext('webgl2');
+                if (gl) {
+                    const ext = gl.getExtension('WEBGL_lose_context');
+                    if (ext) ext.loseContext();
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        const hasWebGL2 = checkWebGL2Support();
+        if (!hasWebGL2 && statusText) {
+            statusText.className = 'sol-status-text error-msg';
+            statusText.innerText = 'WebGL2 is not supported in this browser. Please enable WebGL2 / hardware acceleration or use Safari 15.2+, Chrome, Firefox, or Edge.';
+        }
+
+        // Drag & Drop Bridge for .eats Files
+        let dragCounter = 0;
+        window.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            dragCounter++;
+            dropOverlay.classList.add('active');
+        });
+        window.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dragCounter--;
+            if (dragCounter <= 0) {
+                dragCounter = 0;
+                dropOverlay.classList.remove('active');
+            }
+        });
+        window.addEventListener('dragover', (e) => e.preventDefault());
+
+        window.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            dragCounter = 0;
+            dropOverlay.classList.remove('active');
+
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                const file = e.dataTransfer.files[0];
+                await handleEatsFile(file);
+            }
+        });
+
+        async function handleEatsFile(file) {
+            const lower = file.name.toLowerCase();
+            const isValid = lower.endsWith('.eats') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png') || lower.endsWith('.svg');
+            if (!isValid) {
+                showToast('Please drop a valid .eats, .jpg, .png, or .svg file.');
+                return;
+            }
+
+            try {
+                showToast('Loading ' + file.name + ' ...');
+                const buf = await file.arrayBuffer();
+                const data = new Uint8Array(buf);
+
+                if (typeof FS !== 'undefined') {
+                    try { FS.mkdir('/decks'); } catch (err) {}
+                    try { FS.mkdir('/user'); } catch (err) {}
+                    const vPath = '/user/' + file.name;
+                    FS.writeFile(vPath, data);
+
+                    if (typeof Module !== 'undefined' && Module.ccall) {
+                        const ok = Module.ccall('solengine_load_file_from_web', 'boolean', ['string'], [vPath]);
+                        if (ok) {
+                            showToast('Successfully loaded: ' + file.name);
+                        } else {
+                            showToast('Failed to parse: ' + file.name);
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('[Drop Error]', err);
+                showToast('Error importing file: ' + err.message);
+            }
+        }
+
+        function resolveDeckUrl(input) {
+            let s = input.trim();
+            if (!s.includes('/') && !s.includes(':')) {
+                const stem = s.endsWith('.eats') ? s.slice(0, -5) : s;
+                return {
+                    primary: `./decks/${stem}.eats`,
+                    parentFallback: `../decks/${stem}.eats`,
+                    fallback: `https://raw.githubusercontent.com/maddestlabs/solengine/main/decks/${stem}.eats`,
+                    filename: `${stem}.eats`
+                };
+            }
+            if (s.startsWith('./decks/') || s.startsWith('decks/')) {
+                const fname = s.split('/').pop().split('?')[0];
+                return {
+                    primary: `./decks/${fname}`,
+                    parentFallback: `../decks/${fname}`,
+                    fallback: `https://raw.githubusercontent.com/maddestlabs/solengine/main/decks/${fname}`,
+                    filename: fname
+                };
+            }
+            if (s.includes('github.com/') && s.includes('/blob/')) {
+                const rawUrl = s.replace('github.com/', 'raw.githubusercontent.com/').replace('/blob/', '/');
+                const fname = rawUrl.split('/').pop().split('?')[0];
+                return { primary: rawUrl, fallback: null, filename: fname };
+            }
+            if (!s.startsWith('http://') && !s.startsWith('https://') && s.includes('/')) {
+                const parts = s.split('/');
+                let rawUrl = '';
+                if (parts.length >= 4 && (parts[2] === 'main' || parts[2] === 'master')) {
+                    rawUrl = `https://raw.githubusercontent.com/${s}`;
+                } else if (parts.length >= 3) {
+                    rawUrl = `https://raw.githubusercontent.com/${parts[0]}/${parts[1]}/main/${parts.slice(2).join('/')}`;
+                }
+                if (rawUrl) {
+                    const fname = rawUrl.split('/').pop().split('?')[0];
+                    return { primary: rawUrl, fallback: null, filename: fname };
+                }
+            }
+            const fname = s.split('/').pop().split('?')[0] || 'imported.eats';
+            return { primary: s, fallback: null, filename: fname };
+        }
+
+        async function loadEatsFromUrl(urlInput, displayName = '') {
+            const resolved = resolveDeckUrl(urlInput);
+            let filename = displayName || resolved.filename;
+            if (!filename.endsWith('.eats')) filename += '.eats';
+
+            showToast('Downloading ' + filename + ' ...', 10000);
+
+            try {
+                let response = await fetch(resolved.primary);
+                if (!response.ok && resolved.parentFallback) {
+                    response = await fetch(resolved.parentFallback);
+                }
+                if (!response.ok && resolved.fallback) {
+                    response = await fetch(resolved.fallback);
+                }
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status} ${response.statusText}`);
+                }
+
+                const buf = await response.arrayBuffer();
+                const data = new Uint8Array(buf);
+
+                showToast('Parsing & building GPU atlas for ' + filename + ' ...', 8000);
+
+                if (typeof FS !== 'undefined') {
+                    try { FS.mkdir('/decks'); } catch (err) {}
+                    try { FS.mkdir('/user'); } catch (err) {}
+                    const vPath = '/decks/' + filename;
+                    FS.writeFile(vPath, data);
+
+                    if (typeof Module !== 'undefined' && Module.ccall) {
+                        const ok = Module.ccall('solengine_load_file_from_web', 'boolean', ['string'], [vPath]);
+                        if (ok) {
+                            showToast('Successfully loaded: ' + filename, 4000);
+                            return true;
+                        } else {
+                            showToast('Failed to parse ' + filename, 5000);
+                            return false;
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('[Remote Load Error]', err);
+                showToast('Failed to load ' + filename + ': ' + err.message, 5000);
+                return false;
+            }
+        }
+
+        async function loadFromGist(gistParam) {
+            let gistId = gistParam.trim();
+            if (gistId.includes('githubusercontent.com') && gistId.includes('/raw/')) {
+                return await loadEatsFromUrl(gistId);
+            }
+            const match = gistId.match(/([a-f0-9]{20,32})/i) || gistId.match(/\/([a-f0-9]+)$/i);
+            if (match) {
+                gistId = match[1];
+            }
+
+            showToast('Querying GitHub Gist ' + gistId + '...', 6000);
+            try {
+                const resp = await fetch(`https://api.github.com/gists/${gistId}`);
+                if (!resp.ok) throw new Error(`GitHub Gist API error: ${resp.status}`);
+                const gistData = await resp.json();
+                const files = gistData.files || {};
+                let targetFiles = Object.values(files).filter(f => f && f.filename && f.filename.endsWith('.eats'));
+                if (targetFiles.length === 0) {
+                    const firstKey = Object.keys(files)[0];
+                    if (firstKey && files[firstKey]) targetFiles = [files[firstKey]];
+                }
+                if (targetFiles.length === 0) {
+                    throw new Error('No valid file found in Gist.');
+                }
+
+                if (targetFiles.length === 1 && targetFiles[0].raw_url) {
+                    return await loadEatsFromUrl(targetFiles[0].raw_url, targetFiles[0].filename);
+                }
+
+                let loadedCount = 0;
+                if (typeof FS !== 'undefined') {
+                    try { FS.mkdir('/user'); } catch (e) {}
+                    try { FS.mkdir('/user/gists'); } catch (e) {}
+                    try { FS.mkdir(`/user/gists/${gistId}`); } catch (e) {}
+                }
+                for (const tf of targetFiles) {
+                    if (!tf.raw_url) continue;
+                    const fResp = await fetch(tf.raw_url);
+                    if (!fResp.ok) continue;
+                    const buf = await fResp.arrayBuffer();
+                    const data = new Uint8Array(buf);
+                    if (typeof FS !== 'undefined') {
+                        const vPath = `/user/gists/${gistId}/${tf.filename}`;
+                        FS.writeFile(vPath, data);
+                        if (typeof Module !== 'undefined' && Module.ccall) {
+                            const ok = Module.ccall('solengine_load_file_from_web', 'boolean', ['string'], [vPath]);
+                            if (ok) loadedCount++;
+                        }
+                    }
+                }
+                if (loadedCount > 0) {
+                    showToast(`Loaded ${loadedCount} .eats file(s) from Gist.`, 4000);
+                    return true;
+                }
+                throw new Error('Failed to load any files from Gist.');
+            } catch (err) {
+                console.error('[Gist Error]', err);
+                showToast('Error loading Gist: ' + err.message, 5000);
+                return false;
+            }
+        }
+
+        window.loadDeckByName = async function(name) {
+            const cleanName = name.replace(/\.eats$/, '');
+            const vPath = `/decks/${cleanName}.eats`;
+            if (typeof FS !== 'undefined' && typeof Module !== 'undefined' && Module.ccall) {
+                let exists = false;
+                try {
+                    const stat = FS.stat(vPath);
+                    if (stat && stat.size > 0) exists = true;
+                } catch (e) {}
+                if (exists) {
+                    const ok = Module.ccall('solengine_load_file_from_web', 'boolean', ['string'], [vPath]);
+                    if (ok) {
+                        showToast(`Activated ${cleanName} Deck.`);
+                        return true;
+                    }
+                }
+            }
+            return await loadEatsFromUrl(cleanName, cleanName + '.eats');
+        };
+
+        function setupWebControls() {
+            const modal = document.getElementById('sol-modal-backdrop');
+            const btnCancelModal = document.getElementById('btn-modal-cancel');
+            const btnSubmitModal = document.getElementById('btn-modal-submit');
+            const urlInput = document.getElementById('sol-modal-url-input');
+
+            window.openImportModal = function() {
+                if (modal) {
+                    modal.classList.add('active');
+                    if (urlInput) {
+                        urlInput.value = '';
+                        setTimeout(() => urlInput.focus(), 100);
+                    }
+                }
+            };
+
+            window.closeImportModal = function() {
+                if (modal) modal.classList.remove('active');
+            };
+
+            window.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
+                    e.preventDefault();
+                    window.openImportModal();
+                }
+            });
+
+            if (btnCancelModal && modal) {
+                btnCancelModal.addEventListener('click', window.closeImportModal);
+            }
+
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) window.closeImportModal();
+                });
+            }
+
+            if (btnSubmitModal && urlInput) {
+                const submitAction = async () => {
+                    const val = urlInput.value.trim();
+                    if (!val) return;
+                    window.closeImportModal();
+                    if (val.includes('gist.github.com') || (!val.startsWith('http') && val.length >= 20 && !val.includes('/'))) {
+                        await loadFromGist(val);
+                    } else {
+                        await loadEatsFromUrl(val);
+                    }
+                };
+                btnSubmitModal.addEventListener('click', submitAction);
+                urlInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') submitAction();
+                    if (e.key === 'Escape') window.closeImportModal();
+                });
+            }
+        }
+
+        async function processUrlParameters() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('game')) {
+                const gameSlug = params.get('game').trim();
+                const seedParam = params.has('seed') ? (parseInt(params.get('seed'), 10) || 0) : 0;
+                if (gameSlug && typeof Module !== 'undefined' && typeof Module.ccall === 'function') {
+                    Module.ccall('solengine_load_game_from_web', 'boolean', ['string', 'number'], [gameSlug, seedParam]);
+                }
+            }
+            if (params.has('gist')) {
+                await loadFromGist(params.get('gist'));
+            } else if (params.has('url')) {
+                await loadEatsFromUrl(params.get('url'));
+            } else if (params.has('deck')) {
+                const deck = params.get('deck').trim().toLowerCase();
+                if (deck) {
+                    await window.loadDeckByName(deck);
+                }
+            }
+        }
+
+        var Module = {
+            postRun: [
+                function() {
+                    window.hideAppLoadingScreen();
+                    setupWebControls();
+                    processUrlParameters();
+                }
+            ],
+            print: function(text) {
+                console.log('[SolEngine WebGL2]', text);
+            },
+            printErr: function(text) {
+                console.error('[SolEngine WebGL2 Error]', text);
+            },
+            canvas: (function() {
+                return document.getElementById('canvas');
+            })(),
+            setStatus: function(text) {
+                if (!text || text.length === 0) return;
+                const dlMatch = text.match(/\((\d+)\/(\d+)\)/);
+                if (dlMatch && progressFill) {
+                    const loaded = Number(dlMatch[1]);
+                    const total = Number(dlMatch[2]);
+                    if (total > 0) {
+                        const pct = Math.min(100, Math.round((loaded / total) * 100));
+                        progressFill.style.width = pct + '%';
+                    }
+                }
+                if (statusText) {
+                    statusText.innerText = text.toUpperCase();
+                }
+            },
+            totalDependencies: 0,
+            monitorRunDependencies: function(left) {
+                this.totalDependencies = Math.max(this.totalDependencies, left);
+                const pct = this.totalDependencies ? Math.round(((this.totalDependencies - left) / this.totalDependencies) * 100) : 100;
+                if (progressFill) progressFill.style.width = pct + '%';
+                Module.setStatus(left ? 'LOADING ASSETS... (' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')' : 'STARTING ENGINE...');
+            }
+        };
+
+        window.onerror = function(event) {
+            if (statusText) {
+                statusText.className = 'sol-status-text error-msg';
+                statusText.innerText = 'INITIALIZATION ERROR: ' + event;
+            }
+        };
+
+        window.addEventListener('unhandledrejection', function(event) {
+            if (statusText) {
+                statusText.className = 'sol-status-text error-msg';
+                const reason = event && event.reason ? (event.reason.message || String(event.reason)) : 'Unknown async error';
+                statusText.innerText = 'INITIALIZATION ERROR: ' + reason;
+            }
+        });
+
+        function loadSolEngineScript() {
+            if (!hasWebGL2 || window.__solengineScriptLoaded) return;
+            window.__solengineScriptLoaded = true;
+            const tpl = document.getElementById('solengine-loader-template');
+            if (!tpl) return;
+            const scripts = tpl.content.querySelectorAll('script');
+            scripts.forEach((orig) => {
+                const s = document.createElement('script');
+                for (const attr of orig.attributes) {
+                    s.setAttribute(attr.name, attr.value);
+                }
+                if (orig.textContent) {
+                    s.textContent = orig.textContent;
+                }
+                document.body.appendChild(s);
+            });
+        }
+
+        if (hasWebGL2) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', loadSolEngineScript, { once: true });
+            } else {
+                loadSolEngineScript();
+            }
+        }
+
+        // Mobile Soft Keyboard Input Bridge
+        const mobileSearchInput = document.getElementById('sol-mobile-search-input');
+        if (mobileSearchInput) {
+            mobileSearchInput.addEventListener('input', function(e) {
+                if (typeof Module !== 'undefined' && Module.ccall) {
+                    Module.ccall('solengine_set_search_query', null, ['string'], [e.target.value]);
+                }
+            });
+            mobileSearchInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    mobileSearchInput.blur();
+                }
+            });
+        }
+
+        window.openMobileKeyboard = function(initialText) {
+            if (!mobileSearchInput) return;
+            mobileSearchInput.value = initialText || '';
+            mobileSearchInput.focus();
+            if (mobileSearchInput.setSelectionRange) {
+                const len = mobileSearchInput.value.length;
+                mobileSearchInput.setSelectionRange(len, len);
+            }
+        };
+
+        window.closeMobileKeyboard = function() {
+            if (!mobileSearchInput) return;
+            mobileSearchInput.blur();
+        };
+    </script>
+    <input id="sol-mobile-search-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+           style="position: fixed; top: -100px; left: -100px; width: 1px; height: 1px; opacity: 0; pointer-events: none; z-index: -1;">
+    <template id="solengine-loader-template">{{{ SCRIPT }}}</template>
+</body>
+</html>

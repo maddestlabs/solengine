@@ -930,7 +930,7 @@ void render3DCard(
 
     const float condParam = static_cast<float>(wearLvl) + 10.0f * static_cast<float>(CardTextureCache::instance().cardStock());
 
-    if (r.getBackendType() == eatsbits::ui::RenderBackendType::WebGPU && CardTextureCache::instance().hasGpuAtlas()) {
+    if (eatsbits::ui::isGpuBackend(r.getBackendType()) && CardTextureCache::instance().hasGpuAtlas()) {
         const auto& slot = front
             ? CardTextureCache::instance().getAtlasSlot(c.suit, c.rank)
             : CardTextureCache::instance().getBackAtlasSlot(c.id);
@@ -1227,7 +1227,7 @@ void drawProceduralCard(
     const float condParam = static_cast<float>(wearLvl) + 10.0f * static_cast<float>(CardTextureCache::instance().cardStock());
 
     // Fast GPU Texture Atlas path
-    if (r.getBackendType() == eatsbits::ui::RenderBackendType::WebGPU && CardTextureCache::instance().hasGpuAtlas()) {
+    if (eatsbits::ui::isGpuBackend(r.getBackendType()) && CardTextureCache::instance().hasGpuAtlas()) {
         const auto& slot = showBack
             ? CardTextureCache::instance().getBackAtlasSlot(c.id)
             : CardTextureCache::instance().getAtlasSlot(c.suit, c.rank);
@@ -4018,7 +4018,7 @@ void TableRenderer::renderBoard(
     // Overhead table illumination: dynamic swaying light or centered static default
     const eatsbits::ui::LightSource2D light = dynamicLight ? *dynamicLight : eatsbits::ui::LightSource2D{width * 0.5f, height * 0.28f, 550.0f, 1.0f};
 
-    if (r.getBackendType() == eatsbits::ui::RenderBackendType::WebGPU && CardTextureCache::instance().isAtlasDirty()) {
+    if (eatsbits::ui::isGpuBackend(r.getBackendType()) && CardTextureCache::instance().isAtlasDirty()) {
         CardTextureCache::instance().buildGpuAtlas(r);
     }
 
@@ -5471,7 +5471,7 @@ void TableRenderer::renderMiniBoard(
 ) {
     if (stageW < 16.0f || stageH < 16.0f) return;
 
-    if (r.getBackendType() == eatsbits::ui::RenderBackendType::WebGPU &&
+    if (eatsbits::ui::isGpuBackend(r.getBackendType()) &&
         CardTextureCache::instance().isAtlasDirty()) {
         CardTextureCache::instance().buildGpuAtlas(r);
     }
@@ -9153,7 +9153,7 @@ struct InteractiveContext {
                     if (asyncManager.stagingDeckReady) {
                         CardTextureCache::instance().commitStagedDeck(std::move(asyncManager.stagingDeck));
                         CardTextureCache::instance().setActiveCardBack(effectiveSettings_.cardBackId);
-                        if (renderer.getBackendType() == eatsbits::ui::RenderBackendType::WebGPU) {
+                        if (eatsbits::ui::isGpuBackend(renderer.getBackendType())) {
                             CardTextureCache::instance().buildGpuAtlas(renderer);
                         }
                         if (!settingsDialog.isOpen() && !SettingsManager::instance().hasGameProfile(activeGameId())) {
@@ -11156,10 +11156,15 @@ int TableRenderer::runInteractiveWindow(
     void* nativeHandle = static_cast<void*>(window);
 #endif
 
-#if defined(__EMSCRIPTEN__)
-    if (!ctx.renderer.initialize(nativeHandle, initFbW, initFbH, eatsbits::ui::RenderBackendType::WebGPU)) {
+#if defined(EATS_ENABLE_WEBGL2) && !defined(EATS_ENABLE_WEBGPU)
+    constexpr auto kInteractiveBackend = eatsbits::ui::RenderBackendType::WebGL2;
 #else
-    if (!ctx.renderer.initialize(nativeHandle, width, height, eatsbits::ui::RenderBackendType::WebGPU)) {
+    constexpr auto kInteractiveBackend = eatsbits::ui::RenderBackendType::WebGPU;
+#endif
+#if defined(__EMSCRIPTEN__)
+    if (!ctx.renderer.initialize(nativeHandle, initFbW, initFbH, kInteractiveBackend)) {
+#else
+    if (!ctx.renderer.initialize(nativeHandle, width, height, kInteractiveBackend)) {
 #endif
         std::cerr << "[SolEngine] Failed to initialize 2D batch renderer.\n";
         glfwDestroyWindow(window);
@@ -11174,7 +11179,7 @@ int TableRenderer::runInteractiveWindow(
     ctx.renderer.setAntiAliasingMode(4);
 #endif
     CardTextureCache::instance().initialize();
-    if (ctx.renderer.getBackendType() == eatsbits::ui::RenderBackendType::WebGPU) {
+    if (eatsbits::ui::isGpuBackend(ctx.renderer.getBackendType())) {
         CardTextureCache::instance().buildGpuAtlas(ctx.renderer);
     }
 
