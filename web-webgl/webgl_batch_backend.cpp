@@ -203,12 +203,19 @@ float evalCloudMaskAtProj(vec2 proj) {
     if (cloudOpacity <= 0.005) {
         return 1.0;
     }
-    float t = uTime * 0.016;
-    vec2 cuv = proj * vec2(1.35, 1.05) + vec2(t * 1.05, t * 0.38);
-    float c1 = textureLod(uCloudTexture, cuv, 0.0).r;
-    float c2 = textureLod(uCloudTexture, cuv * 1.85 + vec2(-t * 0.55, t * 0.32), 0.0).r;
-    float cloudMask = smoothstep(0.26, 0.74, c1 * 0.65 + c2 * 0.35);
-    return mix(1.0, cloudMask, cloudOpacity);
+    // Sky-scale overhead cloud swaths drifting along a single prevailing wind (no counter-scrolling smoke)
+    float t = uTime * 0.0055;
+    vec2 wind = vec2(0.88, 0.34);
+    vec2 uvMain = proj * vec2(0.24, 0.19) + wind * t;
+    vec2 uvBillow = proj * vec2(0.46, 0.39) + vec2(0.37, 0.61) + wind * (t * 1.24) + vec2(-0.16, 0.20) * (t * 0.15);
+    // Hardware mip-LOD blur yields wide, soft 1km-altitude sun penumbrae at zero extra GPU cost
+    float cMain = textureLod(uCloudTexture, uvMain, 3.4).r;
+    float cBillow = textureLod(uCloudTexture, uvBillow, 2.6).r;
+    float cloudDensity = cMain * 0.72 + cBillow * 0.28;
+    // Slider scales both coverage (scattered cumulus -> broad overcast) and shadow depth
+    float thresh = mix(0.60, 0.40, cloudOpacity);
+    float cloudShadow = smoothstep(thresh - 0.17, thresh + 0.17, cloudDensity);
+    return 1.0 - cloudShadow * mix(0.38, 0.88, cloudOpacity);
 }
 
 float evalGoboMaskBoard(vec2 boardPos, float zOffset, bool includeClouds) {
@@ -428,12 +435,15 @@ void main() {
         col = tex * vColor;
     } else if (baseMode == 8u) {
         float d = length(vLocalPos);
-        float speck = smoothstep(1.0, 0.12, d);
+        float depth = clamp(vUV.x, 0.0, 1.0);
+        float innerEdge = mix(0.42, 0.02, depth);
+        float speck = smoothstep(1.0, innerEdge, d);
         if (speck <= 0.001) {
             discard;
         }
-        float goboHere = evalGoboMask(vWorldPos, 4.0, true);
-        float lit = smoothstep(0.35, 0.75, goboHere);
+        float goboZ = mix(4.0, 96.0, depth);
+        float goboHere = evalGoboMask(vWorldPos, goboZ, true);
+        float lit = smoothstep(0.32, 0.78, goboHere);
         float a = speck * lit * vColor.a;
         if (a <= 0.001) {
             discard;
@@ -449,11 +459,15 @@ void main() {
         float refR = max(300.0, max(uViewport.x, uViewport.y) * 0.62);
         float r2 = dot(dxy, dxy) / (refR * refR);
         float falloff = 1.0 / (1.0 + 1.25 * r2);
-        float gobo = evalGoboMaskBoard(litBoardPos, (baseMode == 3u) ? 8.0 : 0.0, true);
+        float goboOnly = evalGoboMaskBoard(litBoardPos, (baseMode == 3u) ? 8.0 : 0.0, false);
+        float cloudSun = evalCloudMaskAtProj(projectGoboUVBoard(litBoardPos, 0.0));
+        float cloudShade = 1.0 - cloudSun;
+        float gobo = goboOnly * cloudSun;
         float effFalloff = falloff * mix(0.18, 1.0, gobo);
         float baseAmb = 1.0 - darkness;
         float lightPool = (darkness * strength + (strength - 1.0) * 0.24) * effFalloff;
-        float rawGain = clamp(baseAmb + lightPool, 0.06, 1.45);
+        float cloudDim = mix(1.0, mix(0.60, 0.90, clamp(darkness * 1.35, 0.0, 1.0)), cloudShade);
+        float rawGain = clamp((baseAmb + lightPool) * cloudDim, 0.06, 1.45);
         float gain = rawGain;
         vec3 specHighlight = vec3(0.0);
 
@@ -626,7 +640,8 @@ void main() {
         }
 
         vec3 ambTint = mix(vec3(1.0), uAmbientLight.rgb * 2.1, clamp(darkness * 0.65 * (1.0 - effFalloff), 0.0, 0.65));
-        vec3 tint = mix(ambTint, uLightColor.rgb, clamp(effFalloff * 0.45 * strength, 0.0, 1.0));
+        vec3 cloudCoolTint = mix(vec3(1.0), vec3(0.90, 0.95, 1.04), cloudShade * 0.65);
+        vec3 tint = mix(ambTint, uLightColor.rgb, clamp(effFalloff * 0.45 * strength, 0.0, 1.0)) * cloudCoolTint;
         col = vec4(clamp(col.rgb * gain * tint + specHighlight * gobo, vec3(0.0), vec3(1.0)), col.a);
     }
 

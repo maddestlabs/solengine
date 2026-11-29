@@ -1489,14 +1489,12 @@ void ScriptRuleEngine::registerHostApi() {
             assigned[s2] = pairs[pIdx].second;
         }
 
-        // Write the guaranteed-solvable assignment back to the board piles
+        // Write the guaranteed-solvable assignment back to the board piles (preserving each card's faceUp state!)
         for (size_t i = 0; i < n; ++i) {
             auto& c = piles[activeZones[i]].cards[0];
             c.id = assigned[i].id;
             c.suit = assigned[i].suit;
             c.rank = assigned[i].rank;
-            c.faceUp = true;
-            c.flipAngle = 0.0f;
         }
         return Value(true);
     });
@@ -1983,6 +1981,812 @@ void ScriptRuleEngine::registerHostApi() {
             }
         }
         return Value(std::string(displayName));
+    });
+
+    // =========================================================================
+    // True Generative Procedural Layout Builders (Multiplicative, Non-Hardcoded)
+    // =========================================================================
+
+    evaluator_.registerFunction("layout_gen_partition", [this, statelessMix](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        const uint32_t lseed = (args.size() >= 1)
+            ? static_cast<uint32_t>(std::max(0.0, args[0].asNumber(boundCtx_ ? static_cast<double>(boundCtx_->layoutSeed) : 2026.0)))
+            : (boundCtx_ ? boundCtx_->layoutSeed : kDefaultSeed);
+        const int totalCards = (args.size() >= 2) ? std::clamp(args[1].asInt(51), 6, 104) : 51;
+        const int minD = (args.size() >= 3) ? std::clamp(args[2].asInt(2), 1, 6) : 2;
+        const int maxD = (args.size() >= 4) ? std::clamp(args[3].asInt(4), minD, 8) : 4;
+
+        auto sInt = [&](uint32_t idx, int lo, int hi) -> int {
+            if (hi < lo) std::swap(lo, hi);
+            uint32_t span = static_cast<uint32_t>(hi - lo) + 1u;
+            return lo + static_cast<int>(statelessMix(lseed, idx) % span);
+        };
+
+        const int minP = std::max(3, (totalCards + maxD - 1) / maxD);
+        const int maxP = std::min(24, totalCards / minD);
+        const int numPiles = sInt(101, minP, std::max(minP, maxP));
+        const int profile = sInt(102, 0, 4);
+
+        std::vector<int> counts(static_cast<size_t>(numPiles), minD);
+        int sum = numPiles * minD;
+        int rem = totalCards - sum;
+
+        // Build target weights per pile according to seeded depth profile
+        std::vector<float> weights(static_cast<size_t>(numPiles), 1.0f);
+        for (int i = 0; i < numPiles; ++i) {
+            const float t = (numPiles > 1) ? static_cast<float>(i) / static_cast<float>(numPiles - 1) : 0.5f;
+            const float symT = std::abs(t - 0.5f) * 2.0f; // 0 at center, 1 at ends
+            if (profile == 0) {
+                weights[static_cast<size_t>(i)] = 1.0f; // Uniform / near-uniform
+            } else if (profile == 1) {
+                weights[static_cast<size_t>(i)] = 2.0f - t * 1.4f; // Deep inner / light outer
+            } else if (profile == 2) {
+                weights[static_cast<size_t>(i)] = 0.6f + t * 1.4f; // Light inner / deep outer
+            } else if (profile == 3) {
+                const int period = sInt(103, 2, 4);
+                weights[static_cast<size_t>(i)] = ((i % period) == 0) ? 2.2f : 0.8f; // Alternating gravity wells
+            } else {
+                weights[static_cast<size_t>(i)] = 1.8f - symT * 1.1f; // Palindromic symmetric curve
+            }
+        }
+
+        // Distribute remaining cards greedily by weight (with deterministic tie-break)
+        int guard = 0;
+        while (rem > 0 && guard < 256) {
+            ++guard;
+            int bestIdx = -1;
+            float bestScore = -1e9f;
+            for (int i = 0; i < numPiles; ++i) {
+                if (counts[static_cast<size_t>(i)] >= maxD) continue;
+                const float cur = static_cast<float>(counts[static_cast<size_t>(i)] - minD + 1);
+                const float jitter = static_cast<float>(statelessMix(lseed, static_cast<uint32_t>(200 + guard * 31 + i)) & 0xFFu) / 2550.0f;
+                const float score = weights[static_cast<size_t>(i)] / cur + jitter;
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestIdx = i;
+                }
+            }
+            if (bestIdx < 0) break;
+            counts[static_cast<size_t>(bestIdx)] += 1;
+            --rem;
+        }
+
+        std::vector<Value> out;
+        out.reserve(counts.size());
+        for (int c : counts) out.emplace_back(static_cast<double>(c));
+        return Value(std::move(out));
+    });
+
+    evaluator_.registerFunction("layout_gen_cosmos", [this, statelessMix](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 6 || !boundCtx_ || !boundCtx_->piles) return Value(std::string("COSMOS"));
+        constexpr float kPi = 3.14159265358979323846f;
+        constexpr float kAspect = 1.40f;
+
+        const uint32_t lseed = static_cast<uint32_t>(std::max(0.0, args[0].asNumber(boundCtx_->layoutSeed)));
+        std::vector<int> counts;
+        if (args[1].isList()) {
+            for (const auto& v : args[1].listVal) counts.push_back(std::clamp(v.asInt(3), 1, 8));
+        }
+        const int firstZone = args[2].asInt(0);
+        const int foundZone = args[3].asInt(static_cast<int>(counts.size()));
+        const float bw = static_cast<float>(args[4].asNumber(boundCtx_->viewportW));
+        const float bh = static_cast<float>(args[5].asNumber(boundCtx_->viewportH));
+        const float padTop = (args.size() >= 7) ? static_cast<float>(args[6].asNumber(boundCtx_->safeTop + 14.0f)) : (boundCtx_->safeTop + 14.0f);
+        const float padBot = (args.size() >= 8) ? static_cast<float>(args[7].asNumber(boundCtx_->safeBottom + 42.0f)) : (boundCtx_->safeBottom + 42.0f);
+        const float padX = (args.size() >= 9) ? static_cast<float>(args[8].asNumber(std::max(boundCtx_->safeLeft, boundCtx_->safeRight) + 16.0f))
+                                              : (std::max(boundCtx_->safeLeft, boundCtx_->safeRight) + 16.0f);
+
+        const int P = static_cast<int>(counts.size());
+        if (P <= 0) return Value(std::string("COSMOS"));
+
+        auto sInt = [&](uint32_t idx, int lo, int hi) -> int {
+            if (hi < lo) std::swap(lo, hi);
+            uint32_t span = static_cast<uint32_t>(hi - lo) + 1u;
+            return lo + static_cast<int>(statelessMix(lseed, idx) % span);
+        };
+        auto sFloat = [&](uint32_t idx) -> float {
+            return static_cast<float>(statelessMix(lseed, idx) & 0x00FFFFFFu) / 16777216.0f;
+        };
+
+        const float availW = std::max(200.0f, bw - 2.0f * padX);
+        const float availH = std::max(200.0f, bh - padTop - padBot);
+        const float ar = availW / availH;
+        const float ellipX = (ar > 1.05f) ? std::min(1.38f, 1.0f + (ar - 1.0f) * 0.48f) : 1.0f;
+
+        struct FanSlot {
+            float ux{0.0f};      // center x in card-width units
+            float uy{0.0f};      // center y in card-width units
+            float deg{0.0f};     // rotation in degrees
+            float fanX{0.0f};    // unit fan dir x
+            float fanY{1.0f};    // unit fan dir y
+            int count{3};
+        };
+
+        std::vector<FanSlot> slots(static_cast<size_t>(P));
+        float foundUx = 0.0f, foundUy = 0.0f;
+        const float fanU = 0.24f; // fan step in card-width units (~0.17 * ch)
+        const int topo = sInt(301, 0, 4);
+        std::string label = "ORBITAL RINGS";
+
+        if (topo == 0) {
+            // Concentric Multi-Ring Orbit (2 rings with procedural inner/outer split, stagger & radii)
+            const int innerMin = std::max(4, P / 3 - 1);
+            const int innerMax = std::min(P - 6, P / 2);
+            const int innerN = sInt(302, innerMin, std::max(innerMin, innerMax));
+            const int outerN = P - innerN;
+            const float stagger = sFloat(303) * (2.0f * kPi / static_cast<float>(std::max(1, outerN)));
+            const float rIn = 1.72f + sFloat(304) * 0.22f;
+            const float rOut = rIn + 1.88f + sFloat(305) * 0.30f;
+            label = (innerN <= 5) ? "SOLAR HALO" : "ORBITAL RINGS";
+
+            for (int i = 0; i < innerN; ++i) {
+                const float th = -kPi * 0.5f + static_cast<float>(i) * (2.0f * kPi / static_cast<float>(innerN));
+                const float vx = rIn * ellipX * std::cos(th);
+                const float vy = rIn * std::sin(th);
+                const float d = std::max(0.01f, std::sqrt(vx * vx + vy * vy));
+                slots[static_cast<size_t>(i)] = {vx, vy, std::atan2(vy, vx) * 180.0f / kPi + 90.0f, vx / d, vy / d, counts[static_cast<size_t>(i)]};
+            }
+            for (int j = 0; j < outerN; ++j) {
+                const float th = -kPi * 0.5f + stagger + static_cast<float>(j) * (2.0f * kPi / static_cast<float>(outerN));
+                const float vx = rOut * ellipX * std::cos(th);
+                const float vy = rOut * std::sin(th);
+                const float d = std::max(0.01f, std::sqrt(vx * vx + vy * vy));
+                slots[static_cast<size_t>(innerN + j)] = {vx, vy, std::atan2(vy, vx) * 180.0f / kPi + 90.0f, vx / d, vy / d, counts[static_cast<size_t>(innerN + j)]};
+            }
+        } else if (topo == 1) {
+            // Parametric Spiral Vortex (2, 3, or 4 arms with continuous twist & spin)
+            const int arms = sInt(302, 2, 4);
+            const float spin = (sInt(303, 0, 1) == 0) ? 1.0f : -1.0f;
+            const float twist = (1.15f + sFloat(304) * 0.85f) * kPi;
+            const float rMin = 1.65f + sFloat(305) * 0.25f;
+            const float rMax = 3.75f + sFloat(306) * 0.45f;
+            label = (arms == 2) ? "TWIN SPIRAL" : ((arms == 3) ? "TRI-SPIRAL" : "QUAD VORTEX");
+
+            for (int i = 0; i < P; ++i) {
+                const int arm = i % arms;
+                const int step = i / arms;
+                const int maxStep = std::max(1, (P - 1) / arms);
+                const float t = static_cast<float>(step) / static_cast<float>(maxStep);
+                const float r = rMin + (rMax - rMin) * t;
+                const float th = -kPi * 0.5f + static_cast<float>(arm) * (2.0f * kPi / static_cast<float>(arms)) + spin * t * twist;
+                const float vx = r * ellipX * std::cos(th);
+                const float vy = r * std::sin(th);
+                const float d = std::max(0.01f, std::sqrt(vx * vx + vy * vy));
+                slots[static_cast<size_t>(i)] = {vx, vy, std::atan2(vy, vx) * 180.0f / kPi + 90.0f, vx / d, vy / d, counts[static_cast<size_t>(i)]};
+            }
+        } else if (topo == 2) {
+            // Polar Rose / Superellipse Orbit: r(th) = r0 * (1 + amp * cos(k * th + phase))
+            const int petals = sInt(302, 3, 6);
+            const float amp = 0.16f + sFloat(303) * 0.16f;
+            const float phase = sFloat(304) * kPi;
+            const int innerN = (P >= 15) ? sInt(305, 4, std::min(6, P - 10)) : 0;
+            const int outerN = P - innerN;
+            const float rIn = 1.65f;
+            const float rOutBase = (innerN > 0) ? 3.55f : 2.85f;
+            label = (petals == 3) ? "TRIFOIL ORBIT" : ((petals == 4) ? "NOVA ROSE" : ((petals == 5) ? "STARBURST" : "HEX NEBULA"));
+
+            for (int i = 0; i < innerN; ++i) {
+                const float th = -kPi * 0.5f + static_cast<float>(i) * (2.0f * kPi / static_cast<float>(innerN));
+                const float vx = rIn * ellipX * std::cos(th);
+                const float vy = rIn * std::sin(th);
+                const float d = std::max(0.01f, std::sqrt(vx * vx + vy * vy));
+                slots[static_cast<size_t>(i)] = {vx, vy, std::atan2(vy, vx) * 180.0f / kPi + 90.0f, vx / d, vy / d, counts[static_cast<size_t>(i)]};
+            }
+            for (int j = 0; j < outerN; ++j) {
+                const float th = -kPi * 0.5f + static_cast<float>(j) * (2.0f * kPi / static_cast<float>(outerN));
+                const float r = rOutBase * (1.0f + amp * std::cos(static_cast<float>(petals) * th + phase));
+                const float vx = r * ellipX * std::cos(th);
+                const float vy = r * std::sin(th);
+                const float d = std::max(0.01f, std::sqrt(vx * vx + vy * vy));
+                slots[static_cast<size_t>(innerN + j)] = {vx, vy, std::atan2(vy, vx) * 180.0f / kPi + 90.0f, vx / d, vy / d, counts[static_cast<size_t>(innerN + j)]};
+            }
+        } else if (topo == 3) {
+            // Synthesized Bilateral / Quad Symmetric Motif (true procedural placement with clearance!)
+            const bool quadSym = (sInt(302, 0, 1) == 1) && (P >= 14);
+            const bool horizFan = (sInt(303, 0, 1) == 1);
+            label = quadSym ? "QUAD CLUSTER" : (horizFan ? "TWIN WINGS" : "CONSTELLATION");
+
+            int idx = 0;
+            // If odd P (or remainder after quad), place 1..3 axis fans cleanly above/below center Black Hole
+            const int groupSize = quadSym ? 4 : 2;
+            const int remAxis = P % groupSize;
+            for (int a = 0; a < remAxis && idx < P; ++a) {
+                const float sy = (a == 0) ? -2.25f : ((a == 1) ? 2.25f : -4.15f);
+                const float fy = (sy < 0.0f) ? -1.0f : 1.0f;
+                slots[static_cast<size_t>(idx)] = {0.0f, sy, 0.0f, 0.0f, fy, counts[static_cast<size_t>(idx)]};
+                ++idx;
+            }
+
+            const int groups = (P - idx) / groupSize;
+            const float minDistX = horizFan ? 2.05f : 1.32f;
+            const float minDistY = horizFan ? 1.56f : 2.15f;
+            for (int g = 0; g < groups; ++g) {
+                float bestX = 1.65f + static_cast<float>(g % 3) * minDistX;
+                float bestY = quadSym ? (0.95f + static_cast<float>(g / 3) * minDistY)
+                                      : ((static_cast<float>(g / 2) - 1.5f) * minDistY);
+                for (int attempt = 0; attempt < 48; ++attempt) {
+                    const uint32_t kBase = static_cast<uint32_t>(400 + g * 193 + attempt * 7);
+                    const float cx = 1.45f + sFloat(kBase) * (quadSym ? 4.2f : 4.4f);
+                    const float cy = quadSym ? (0.95f + sFloat(kBase + 1) * 2.65f)
+                                             : ((sFloat(kBase + 1) - 0.5f) * 5.6f);
+                    bool ok = true;
+                    // Keep clear of central Black Hole (0,0)
+                    if (std::abs(cx) < 1.38f && std::abs(cy) < 1.75f) ok = false;
+                    for (int prev = 0; prev < idx && ok; ++prev) {
+                        const auto& ps = slots[static_cast<size_t>(prev)];
+                        if (std::abs(cx - ps.ux) < minDistX && std::abs(cy - ps.uy) < minDistY) ok = false;
+                        if (std::abs(-cx - ps.ux) < minDistX && std::abs(cy - ps.uy) < minDistY) ok = false;
+                        if (quadSym) {
+                            if (std::abs(cx - ps.ux) < minDistX && std::abs(-cy - ps.uy) < minDistY) ok = false;
+                            if (std::abs(-cx - ps.ux) < minDistX && std::abs(-cy - ps.uy) < minDistY) ok = false;
+                        }
+                    }
+                    if (ok) {
+                        bestX = cx;
+                        bestY = cy;
+                        break;
+                    }
+                }
+                const float fxR = horizFan ? 1.0f : 0.0f;
+                const float fyR = horizFan ? 0.0f : 1.0f;
+                const float tilt = horizFan ? std::clamp(bestY * 2.5f, -10.0f, 10.0f) : 0.0f;
+                if (idx < P) { slots[static_cast<size_t>(idx)] = {bestX, bestY, -tilt, fxR, fyR, counts[static_cast<size_t>(idx)]}; ++idx; }
+                if (idx < P) { slots[static_cast<size_t>(idx)] = {-bestX, bestY, tilt, -fxR, fyR, counts[static_cast<size_t>(idx)]}; ++idx; }
+                if (quadSym) {
+                    if (idx < P) { slots[static_cast<size_t>(idx)] = {bestX, -bestY, tilt, fxR, -fyR, counts[static_cast<size_t>(idx)]}; ++idx; }
+                    if (idx < P) { slots[static_cast<size_t>(idx)] = {-bestX, -bestY, -tilt, -fxR, -fyR, counts[static_cast<size_t>(idx)]}; ++idx; }
+                }
+            }
+        } else {
+            // Parametric Terraced / Curved Columns (upright downward fans in 2 curved bands around Black Hole)
+            const int topN = (P / 2) & ~1; // even top row so Black Hole sits dead-center!
+            const int botN = P - topN;
+            const int curveMode = sInt(302, 0, 3); // 0=flat, 1=chevron, 2=arch, 3=wave
+            const float curveAmp = 0.25f + sFloat(303) * 0.45f;
+            const float colGap = 1.18f;
+            const float bandY = 1.48f;
+            label = (curveMode == 0) ? "QUASAR COLUMNS" : ((curveMode == 1) ? "CHEVRON HORIZON" : ((curveMode == 2) ? "ARCHED QUASAR" : "WAVE HORIZON"));
+
+            foundUx = 0.0f;
+            foundUy = -bandY + 0.35f;
+
+            for (int i = 0; i < topN; ++i) {
+                const int slot = (i < topN / 2) ? i : (i + 1);
+                const float rel = static_cast<float>(slot) - 0.5f * static_cast<float>(topN);
+                const float norm = rel / std::max(1.0f, 0.5f * static_cast<float>(topN));
+                float dy = 0.0f;
+                if (curveMode == 1) dy = (1.0f - std::abs(norm)) * curveAmp;
+                else if (curveMode == 2) dy = norm * norm * curveAmp;
+                else if (curveMode == 3) dy = std::sin(norm * kPi) * curveAmp * 0.7f;
+                slots[static_cast<size_t>(i)] = {rel * colGap, -bandY + dy, 0.0f, 0.0f, 1.0f, counts[static_cast<size_t>(i)]};
+            }
+            for (int j = 0; j < botN; ++j) {
+                const float rel = static_cast<float>(j) - 0.5f * static_cast<float>(botN - 1);
+                const float norm = rel / std::max(1.0f, 0.5f * static_cast<float>(botN));
+                float dy = 0.0f;
+                if (curveMode == 1) dy = std::abs(norm) * curveAmp;
+                else if (curveMode == 2) dy = -norm * norm * curveAmp * 0.8f;
+                else if (curveMode == 3) dy = std::sin(norm * kPi) * curveAmp * 0.7f;
+                slots[static_cast<size_t>(topN + j)] = {rel * colGap, bandY + dy, 0.0f, 0.0f, 1.0f, counts[static_cast<size_t>(topN + j)]};
+            }
+        }
+
+        // Fast iterative clearance relaxation so no two fans (or foundation) ever overlap
+        auto slotExtent = [&](const FanSlot& s, float& minX, float& maxX, float& minY, float& maxY) {
+            const float rad = s.deg * kPi / 180.0f;
+            const float hw = 0.5f * std::abs(std::cos(rad)) + 0.5f * kAspect * std::abs(std::sin(rad));
+            const float hh = 0.5f * std::abs(std::sin(rad)) + 0.5f * kAspect * std::abs(std::cos(rad));
+            const float tipX = s.ux + s.fanX * fanU * static_cast<float>(std::max(0, s.count - 1));
+            const float tipY = s.uy + s.fanY * fanU * static_cast<float>(std::max(0, s.count - 1));
+            minX = std::min(s.ux, tipX) - hw;
+            maxX = std::max(s.ux, tipX) + hw;
+            minY = std::min(s.uy, tipY) - hh;
+            maxY = std::max(s.uy, tipY) + hh;
+        };
+
+        for (int iter = 0; iter < 24; ++iter) {
+            bool moved = false;
+            const float pad = 0.14f;
+            for (int i = 0; i < P; ++i) {
+                float ax0, ax1, ay0, ay1;
+                slotExtent(slots[static_cast<size_t>(i)], ax0, ax1, ay0, ay1);
+                // Keep clear of focal Black Hole
+                const float oxF = std::min(ax1, foundUx + 0.5f + pad) - std::max(ax0, foundUx - 0.5f - pad);
+                const float oyF = std::min(ay1, foundUy + 0.5f * kAspect + pad) - std::max(ay0, foundUy - 0.5f * kAspect - pad);
+                if (oxF > 0.0f && oyF > 0.0f) {
+                    float dx = slots[static_cast<size_t>(i)].ux - foundUx;
+                    float dy = slots[static_cast<size_t>(i)].uy - foundUy;
+                    float d = std::max(0.01f, std::sqrt(dx * dx + dy * dy));
+                    const float push = std::min(oxF, oyF) * 0.55f;
+                    slots[static_cast<size_t>(i)].ux += (dx / d) * push;
+                    slots[static_cast<size_t>(i)].uy += (dy / d) * push;
+                    moved = true;
+                }
+                for (int j = i + 1; j < P; ++j) {
+                    float bx0, bx1, by0, by1;
+                    slotExtent(slots[static_cast<size_t>(j)], bx0, bx1, by0, by1);
+                    const float ox = std::min(ax1 + pad, bx1) - std::max(ax0 - pad, bx0);
+                    const float oy = std::min(ay1 + pad, by1) - std::max(ay0 - pad, by0);
+                    if (ox > 0.0f && oy > 0.0f) {
+                        float dx = slots[static_cast<size_t>(j)].ux - slots[static_cast<size_t>(i)].ux;
+                        float dy = slots[static_cast<size_t>(j)].uy - slots[static_cast<size_t>(i)].uy;
+                        float d = std::max(0.01f, std::sqrt(dx * dx + dy * dy));
+                        const float push = std::min(ox, oy) * 0.28f;
+                        slots[static_cast<size_t>(i)].ux -= (dx / d) * push;
+                        slots[static_cast<size_t>(i)].uy -= (dy / d) * push;
+                        slots[static_cast<size_t>(j)].ux += (dx / d) * push;
+                        slots[static_cast<size_t>(j)].uy += (dy / d) * push;
+                        moved = true;
+                    }
+                }
+            }
+            if (!moved) break;
+        }
+
+        // Compute exact global bounding box (all fans + foundation) and uniformly auto-fit
+        float gMinX = foundUx - 0.5f, gMaxX = foundUx + 0.5f;
+        float gMinY = foundUy - 0.5f * kAspect, gMaxY = foundUy + 0.5f * kAspect;
+        for (int i = 0; i < P; ++i) {
+            float x0, x1, y0, y1;
+            slotExtent(slots[static_cast<size_t>(i)], x0, x1, y0, y1);
+            gMinX = std::min(gMinX, x0);
+            gMaxX = std::max(gMaxX, x1);
+            gMinY = std::min(gMinY, y0);
+            gMaxY = std::max(gMaxY, y1);
+        }
+
+        const float spanW = std::max(1.0f, gMaxX - gMinX);
+        const float spanH = std::max(kAspect, gMaxY - gMinY);
+        const float cw = std::clamp(std::min(availW / spanW, availH / spanH), 36.0f, 146.0f);
+        const float ch = std::round(cw * kAspect);
+        boundCtx_->cardW = cw;
+        boundCtx_->cardH = ch;
+
+        const float centerX = padX + availW * 0.5f;
+        const float centerY = padTop + availH * 0.5f;
+        const float midUx = 0.5f * (gMinX + gMaxX);
+        const float midUy = 0.5f * (gMinY + gMaxY);
+
+        if (validZone(boundCtx_, foundZone)) {
+            Pile& fp = (*boundCtx_->piles)[static_cast<size_t>(foundZone)];
+            fp.x = centerX + (foundUx - midUx) * cw - cw * 0.5f;
+            fp.y = centerY + (foundUy - midUy) * cw - ch * 0.5f;
+            fp.angle = 0.0f;
+            fp.zIndex = 30;
+            fp.fanDirX = 0.0f;
+            fp.fanDirY = 0.0f;
+        }
+
+        for (int i = 0; i < P; ++i) {
+            const int zIdx = firstZone + i;
+            if (!validZone(boundCtx_, zIdx)) break;
+            const auto& s = slots[static_cast<size_t>(i)];
+            Pile& p = (*boundCtx_->piles)[static_cast<size_t>(zIdx)];
+            p.x = centerX + (s.ux - midUx) * cw - cw * 0.5f;
+            p.y = centerY + (s.uy - midUy) * cw - ch * 0.5f;
+            p.angle = s.deg * kPi / 180.0f;
+            p.zIndex = 10; // Uniform zIndex across independent fans prevents false cross-pile blocking
+            p.fanDirX = s.fanX;
+            p.fanDirY = s.fanY;
+            p.customFanStepUp = fanU * cw;
+            p.customFanStepDown = fanU * cw * 0.5f;
+        }
+        return Value(label);
+    });
+
+    evaluator_.registerFunction("layout_gen_layered", [this, statelessMix](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        constexpr float kPi = 3.14159265358979323846f;
+        const uint32_t lseed = (args.size() >= 1)
+            ? static_cast<uint32_t>(std::max(0.0, args[0].asNumber(boundCtx_ ? static_cast<double>(boundCtx_->layoutSeed) : 2026.0)))
+            : (boundCtx_ ? boundCtx_->layoutSeed : kDefaultSeed);
+        const int targetCards = (args.size() >= 2) ? std::clamp(args[1].asInt(30), 12, 56) : 30;
+        const int maxLayers = (args.size() >= 3) ? std::clamp(args[2].asInt(4), 2, 6) : 4;
+        std::string mode = (args.size() >= 4) ? args[3].asString() : "cascade";
+        for (char& ch : mode) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+
+        auto sInt = [&](uint32_t idx, int lo, int hi) -> int {
+            if (hi < lo) std::swap(lo, hi);
+            uint32_t span = static_cast<uint32_t>(hi - lo) + 1u;
+            return lo + static_cast<int>(statelessMix(lseed, idx) % span);
+        };
+        auto sFloat = [&](uint32_t idx) -> float {
+            return static_cast<float>(statelessMix(lseed, idx) & 0x00FFFFFFu) / 16777216.0f;
+        };
+
+        layoutSlots_.clear();
+
+        if (mode == "pagoda") {
+            // True Constructive 3D Stacked Pagoda Generator (Mahjong Infinite)
+            // Synthesizes a symmetric footprint on a half-card grid, then extrudes supported upper layers
+            // to an exact multiple of 4 (36..52) with zero floating cards and zero same-layer overlap.
+            const int exactTarget = std::clamp((targetCards / 4) * 4, 24, 52);
+            const int symMode = sInt(501, 0, 3); // 0=quad, 1=bilateral, 2=radial_pagoda, 3=procedural_turtle
+            const int elevStyle = sInt(502, 0, 3); // 0=central_peak, 1=twin_peaks, 2=ring_citadel, 3=stepped_terrace
+
+            if (symMode == 3) {
+                // Procedural Shanghai TURTLE Family: iconic tapered oval shell + protruding head/tail wings
+                // + optional corner legs + 3-4 stepped concentric dome tiers + seeded crown (exact multiple of 4).
+                const float stepX = 0.58f;
+                const float stepY = 0.78f;
+                const bool wideShell = (exactTarget >= 44) && (sInt(503, 0, 1) == 1);
+                const bool hasLegs = (sInt(504, 0, 1) == 1);
+                const bool doubleWing = (sInt(505, 0, 2) == 0);
+                const int crownStyle = sInt(506, 0, 2); // 0=2x2 cap, 1=2x1 spine, 2=4-card diamond
+
+                std::vector<LayoutSlot> built;
+                auto addPairX = [&](float gx, float gy, int L) {
+                    const float offX = -0.10f * static_cast<float>(L);
+                    const float offY = -0.12f * static_cast<float>(L);
+                    built.push_back({-gx * stepX + offX, gy * stepY + offY, 0.0f, L * 10});
+                    built.push_back({ gx * stepX + offX, gy * stepY + offY, 0.0f, L * 10});
+                };
+
+                // Layer 0: Tapered oval shell base (compact 14-card shell when exactTarget <= 26, full 24-32 card shell for Mahjong)
+                if (exactTarget <= 26) {
+                    // Compact Mini-Turtle (14 base + 6 dome + 4 crown = 24 cards)
+                    for (int c = 0; c < 2; ++c) addPairX(1.0f + c * 2.0f, 0.0f, 0);
+                    addPairX(5.0f, 0.0f, 0); // Iconic Head & Tail
+                    for (int c = 0; c < 2; ++c) {
+                        addPairX(1.0f + c * 2.0f, -2.0f, 0);
+                        addPairX(1.0f + c * 2.0f,  2.0f, 0);
+                    }
+                    // Layer 1 (dome: 6 cards)
+                    addPairX(1.0f, -1.0f, 1);
+                    addPairX(1.0f,  1.0f, 1);
+                    addPairX(3.0f,  0.0f, 1);
+                    // Layer 2 (crown: 4 cards)
+                    if (crownStyle == 2) {
+                        addPairX(2.0f, 0.0f, 2);
+                        built.push_back({-0.20f, -2.0f * stepY - 0.24f, 0.0f, 20});
+                        built.push_back({-0.20f,  2.0f * stepY - 0.24f, 0.0f, 20});
+                    } else {
+                        addPairX(1.0f, -1.0f, 2);
+                        addPairX(1.0f,  1.0f, 2);
+                    }
+                    while (static_cast<int>(built.size()) > exactTarget) built.pop_back();
+                    while (built.size() % 4 != 0) built.pop_back();
+                    layoutSlots_ = std::move(built);
+                    return Value(std::string("TURTLE PAGODA"));
+                }
+
+                const int midCols = wideShell ? 4 : 3; // half-count (6 or 8 wide)
+                const int outCols = std::max(2, midCols - 1);
+                // Center row (gy = 0): shell + protruding head/tail tips
+                for (int c = 0; c < midCols; ++c) addPairX(1.0f + c * 2.0f, 0.0f, 0);
+                // Iconic Head & Tail protruding symmetrically left & right
+                addPairX(1.0f + midCols * 2.0f, 0.0f, 0);
+                if (doubleWing && exactTarget >= 48) {
+                    addPairX(1.0f + (midCols + 1) * 2.0f, 0.0f, 0);
+                }
+                // Inner flanks (gy = +-2)
+                for (int c = 0; c < midCols; ++c) {
+                    addPairX(1.0f + c * 2.0f, -2.0f, 0);
+                    addPairX(1.0f + c * 2.0f,  2.0f, 0);
+                }
+                // Outer shell top/bottom (gy = +-4) + optional 4 corner turtle legs
+                for (int c = 0; c < outCols; ++c) {
+                    addPairX(1.0f + c * 2.0f, -4.0f, 0);
+                    addPairX(1.0f + c * 2.0f,  4.0f, 0);
+                }
+                if (hasLegs && static_cast<int>(built.size()) + 4 <= exactTarget - 12) {
+                    addPairX(1.0f + outCols * 2.0f, -4.0f, 0);
+                    addPairX(1.0f + outCols * 2.0f,  4.0f, 0);
+                }
+
+                // Layer 1: Upper shell dome (centered, leaving outer rim + head/tail/legs exposed)
+                const int domeCols = std::max(2, midCols - 1);
+                for (int c = 0; c < domeCols && static_cast<int>(built.size()) + 4 <= exactTarget - 4; ++c) {
+                    addPairX(1.0f + c * 2.0f, -1.0f, 1);
+                    addPairX(1.0f + c * 2.0f,  1.0f, 1);
+                }
+
+                // Layer 2: Inner shell ridge (2x2 or 3x2)
+                const int ridgeCols = (exactTarget >= 44 && domeCols >= 3) ? 2 : 1;
+                for (int c = 0; c < ridgeCols && static_cast<int>(built.size()) + 4 <= exactTarget - 2; ++c) {
+                    addPairX(1.0f + c * 2.0f, -1.0f, 2);
+                    addPairX(1.0f + c * 2.0f,  1.0f, 2);
+                }
+
+                // Layer 3: Turtle Crown (exact fill to exactTarget multiple of 4)
+                if (crownStyle == 0 && static_cast<int>(built.size()) + 4 <= exactTarget) {
+                    addPairX(1.0f, -1.0f, 3);
+                    addPairX(1.0f,  1.0f, 3);
+                } else if (crownStyle == 2 && static_cast<int>(built.size()) + 4 <= exactTarget) {
+                    addPairX(2.0f, 0.0f, 3);
+                    built.push_back({-0.30f, -2.0f * stepY - 0.36f, 0.0f, 30});
+                    built.push_back({-0.30f,  2.0f * stepY - 0.36f, 0.0f, 30});
+                } else if (static_cast<int>(built.size()) + 2 <= exactTarget) {
+                    addPairX(1.0f, 0.0f, 3);
+                }
+
+                while (static_cast<int>(built.size()) > exactTarget) built.pop_back();
+                while (built.size() % 4 != 0) built.pop_back();
+                layoutSlots_ = std::move(built);
+                return Value(std::string(doubleWing ? "WINGED TURTLE" : (hasLegs ? "ROYAL TURTLE" : "TURTLE PAGODA")));
+            }
+
+            if (symMode == 2) {
+                // Procedural Radial Pagoda Stack (guaranteed zero same-layer overlap -> 100% solvable!)
+                const int spokes = (exactTarget <= 26) ? 8 : (sInt(503, 5, 7)) * 2; // 8 (compact) or 10/12/14 outer spokes
+                const int innerN = (exactTarget <= 26) ? 4 : ((spokes >= 14) ? 8 : 6); // 4, 6, or 8 inner ring cards (strictly even)
+                // Mathematically guarantee inner-edge chord >= 1.36 > 1.0 and ring separation >= 1.72 > 1.40
+                const float rIn = 0.78f + 0.68f / std::sin(kPi / static_cast<float>(innerN));
+                const float rOut = std::max(rIn + 1.72f, 0.78f + 0.68f / std::sin(kPi / static_cast<float>(spokes)));
+                const float twist = (sFloat(505) - 0.5f) * 24.0f;
+                std::vector<LayoutSlot> built;
+
+                // Layer 0 (z = 0): wide outer ring + well-separated inner ring (zero same-layer overlap)
+                for (int i = 0; i < spokes; ++i) {
+                    const float deg = -90.0f + static_cast<float>(i) * (360.0f / static_cast<float>(spokes));
+                    const float th = deg * kPi / 180.0f;
+                    built.push_back({std::cos(th) * rOut, std::sin(th) * rOut, deg + 90.0f, 0});
+                }
+                for (int i = 0; i < innerN; ++i) {
+                    const float deg = -90.0f + twist + static_cast<float>(i) * (360.0f / static_cast<float>(innerN));
+                    const float th = deg * kPi / 180.0f;
+                    built.push_back({std::cos(th) * rIn, std::sin(th) * rIn, deg + 90.0f, 0});
+                }
+
+                // Layer 1 (z = 10): stacked symmetrically over outer ring with clean 3D peek-out
+                for (int i = 0; i < spokes / 2 && static_cast<int>(built.size()) + 2 <= exactTarget; ++i) {
+                    const int opp = i + spokes / 2;
+                    const float degA = -90.0f + static_cast<float>(i) * (360.0f / static_cast<float>(spokes));
+                    const float degB = -90.0f + static_cast<float>(opp) * (360.0f / static_cast<float>(spokes));
+                    const float thA = degA * kPi / 180.0f;
+                    const float thB = degB * kPi / 180.0f;
+                    built.push_back({std::cos(thA) * rOut - 0.11f, std::sin(thA) * rOut - 0.12f, degA + 90.0f, 10});
+                    built.push_back({std::cos(thB) * rOut - 0.11f, std::sin(thB) * rOut - 0.12f, degB + 90.0f, 10});
+                }
+
+                // Layer 2 (z = 20): stacked symmetrically over inner ring
+                for (int i = 0; i < innerN / 2 && static_cast<int>(built.size()) + 2 <= exactTarget; ++i) {
+                    const int opp = i + innerN / 2;
+                    const float degA = -90.0f + twist + static_cast<float>(i) * (360.0f / static_cast<float>(innerN));
+                    const float degB = -90.0f + twist + static_cast<float>(opp) * (360.0f / static_cast<float>(innerN));
+                    const float thA = degA * kPi / 180.0f;
+                    const float thB = degB * kPi / 180.0f;
+                    built.push_back({std::cos(thA) * rIn - 0.20f, std::sin(thA) * rIn - 0.22f, degA + 90.0f, 20});
+                    built.push_back({std::cos(thB) * rIn - 0.20f, std::sin(thB) * rIn - 0.22f, degB + 90.0f, 20});
+                }
+
+                // Layer 3 (z = 30): optional 4-card outer compass capstones if target allows
+                if (maxLayers >= 4 && static_cast<int>(built.size()) + 4 <= exactTarget) {
+                    for (int k = 0; k < 4; ++k) {
+                        const float deg = -90.0f + static_cast<float>(k) * 90.0f;
+                        const float th = deg * kPi / 180.0f;
+                        built.push_back({std::cos(th) * rOut - 0.22f, std::sin(th) * rOut - 0.24f, deg + 90.0f, 30});
+                    }
+                }
+
+                // Trim to exact multiple of 4
+                while (built.size() % 4 != 0) built.pop_back();
+                layoutSlots_ = std::move(built);
+                return Value(std::string("RADIAL PAGODA"));
+            }
+
+            // Half-card integer grid: coords in [-halfW..halfW] x [-halfH..halfH]
+            // Same-layer non-overlap constraint: |dx| >= 2 OR |dy| >= 2
+            const int halfW = sInt(503, 5, 7);
+            const int halfH = sInt(504, 3, 4);
+            const float stepX = 0.58f;
+            const float stepY = 0.78f;
+
+            struct Cell { int gx; int gy; int layer; };
+            std::vector<std::vector<Cell>> layers(static_cast<size_t>(maxLayers));
+
+            auto conflicts = [&](const std::vector<Cell>& lay, int gx, int gy) -> bool {
+                for (const auto& c : lay) {
+                    if (std::abs(c.gx - gx) < 2 && std::abs(c.gy - gy) < 2) return true;
+                }
+                return false;
+            };
+
+            // Layer 0: Synthesize symmetric non-overlapping base footprint
+            const int baseTarget = (exactTarget <= 26)
+                ? sInt(505, 12, 16)
+                : std::min(exactTarget - 12, sInt(505, 20, 28));
+            const int baseTarget4 = (baseTarget / 4) * 4;
+            const bool quad = (symMode == 0);
+            const bool hollowCenter = (elevStyle == 2) || (sInt(506, 0, 3) == 0);
+
+            struct Cand { int gx; int gy; float score; };
+            std::vector<Cand> baseCands;
+            const int xStart = quad ? 1 : 0;
+            const int yStart = quad ? 1 : -halfH;
+            for (int gy = yStart; gy <= halfH; gy += 2) {
+                for (int gx = xStart; gx <= halfW; gx += 2) {
+                    if (hollowCenter && std::abs(gx) <= 1 && std::abs(gy) <= 1) continue;
+                    const float dist = std::sqrt(static_cast<float>(gx * gx + gy * gy));
+                    float sc = 0.0f;
+                    if (elevStyle == 0) sc = -dist * 0.6f; // compact core
+                    else if (elevStyle == 1) sc = -std::abs(static_cast<float>(gx) - 3.5f) * 0.7f - std::abs(static_cast<float>(gy)) * 0.4f; // twin wings
+                    else if (elevStyle == 2) sc = -std::abs(dist - 4.2f) * 0.8f; // ring citadel
+                    else sc = -static_cast<float>(std::abs(gy)) * 0.5f; // terrace
+                    sc += sFloat(static_cast<uint32_t>(600 + (gx + 16) * 37 + (gy + 16) * 13)) * 2.2f;
+                    baseCands.push_back({gx, gy, sc});
+                }
+            }
+            std::sort(baseCands.begin(), baseCands.end(), [](const Cand& a, const Cand& b) { return a.score > b.score; });
+
+            for (const auto& c : baseCands) {
+                if (static_cast<int>(layers[0].size()) >= baseTarget4) break;
+                std::vector<std::pair<int, int>> symPts;
+                symPts.push_back({c.gx, c.gy});
+                if (c.gx != 0) symPts.push_back({-c.gx, c.gy});
+                if (quad && c.gy != 0) {
+                    symPts.push_back({c.gx, -c.gy});
+                    if (c.gx != 0) symPts.push_back({-c.gx, -c.gy});
+                }
+                if (static_cast<int>(layers[0].size() + symPts.size()) > exactTarget) continue;
+                bool ok = true;
+                for (const auto& pt : symPts) {
+                    if (conflicts(layers[0], pt.first, pt.second)) { ok = false; break; }
+                }
+                if (ok) {
+                    for (const auto& pt : symPts) layers[0].push_back({pt.first, pt.second, 0});
+                }
+            }
+
+            int totalPlaced = static_cast<int>(layers[0].size());
+
+            // Layers 1..maxLayers-1: Constructively extrude onto supported anchors from Layer L-1
+            for (int L = 1; L < maxLayers && totalPlaced < exactTarget; ++L) {
+                const auto& below = layers[static_cast<size_t>(L - 1)];
+                if (below.empty()) break;
+
+                auto isSupported = [&](int gx, int gy) -> bool {
+                    for (const auto& b : below) {
+                        if (std::abs(b.gx - gx) <= 1 && std::abs(b.gy - gy) <= 1) return true;
+                    }
+                    return false;
+                };
+
+                std::vector<Cand> cands;
+                for (int gy = (quad ? 1 : -halfH); gy <= halfH; ++gy) {
+                    for (int gx = (quad ? 1 : 0); gx <= halfW; ++gx) {
+                        if (!isSupported(gx, gy)) continue;
+                        const float dist = std::sqrt(static_cast<float>(gx * gx + gy * gy));
+                        float sc = 0.0f;
+                        if (elevStyle == 0) sc = -dist * 0.8f;
+                        else if (elevStyle == 1) sc = -std::abs(static_cast<float>(gx) - 3.0f) * 0.9f - std::abs(static_cast<float>(gy)) * 0.5f;
+                        else if (elevStyle == 2) sc = dist * 0.5f;
+                        else sc = -static_cast<float>(std::abs(gy)) * 0.6f;
+                        sc += sFloat(static_cast<uint32_t>(1200 + L * 251 + (gx + 16) * 29 + (gy + 16) * 17)) * 1.9f;
+                        cands.push_back({gx, gy, sc});
+                    }
+                }
+                std::sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) { return a.score > b.score; });
+
+                const int layerCap = std::max(4, static_cast<int>(below.size()) * 2 / 3);
+                for (const auto& c : cands) {
+                    if (totalPlaced >= exactTarget || static_cast<int>(layers[static_cast<size_t>(L)].size()) >= layerCap) break;
+                    std::vector<std::pair<int, int>> symPts;
+                    symPts.push_back({c.gx, c.gy});
+                    if (c.gx != 0) symPts.push_back({-c.gx, c.gy});
+                    if (quad && c.gy != 0) {
+                        symPts.push_back({c.gx, -c.gy});
+                        if (c.gx != 0) symPts.push_back({-c.gx, -c.gy});
+                    }
+                    if (totalPlaced + static_cast<int>(symPts.size()) > exactTarget) continue;
+                    bool ok = true;
+                    for (const auto& pt : symPts) {
+                        if (!isSupported(pt.first, pt.second) || conflicts(layers[static_cast<size_t>(L)], pt.first, pt.second)) {
+                            ok = false; break;
+                        }
+                    }
+                    if (ok) {
+                        for (const auto& pt : symPts) {
+                            layers[static_cast<size_t>(L)].push_back({pt.first, pt.second, L});
+                            ++totalPlaced;
+                        }
+                    }
+                }
+            }
+
+            // Emit slots in layer order with 3D pagoda peek-out offset
+            for (int L = 0; L < maxLayers; ++L) {
+                const float offX = -0.10f * static_cast<float>(L);
+                const float offY = -0.12f * static_cast<float>(L);
+                for (const auto& c : layers[static_cast<size_t>(L)]) {
+                    layoutSlots_.push_back({static_cast<float>(c.gx) * stepX + offX,
+                                            static_cast<float>(c.gy) * stepY + offY,
+                                            0.0f, L * 10});
+                }
+            }
+            while (layoutSlots_.size() % 4 != 0) layoutSlots_.pop_back();
+
+            const char* names[4] = {"PEAK PAGODA", "TWIN PAGODA", "RING CITADEL", "TERRACE STACK"};
+            return Value(std::string(quad ? "QUAD " : "WING ") + names[elevStyle]);
+        }
+
+        // Default mode == "cascade": Constructive Multi-Layer Cascading DAG (Golf Infinite & Black Hole Eclipse)
+        // Lower rows sit at higher zIndex so every buried card's top-left corner stays 100% legible!
+        const int numRows = std::clamp(maxLayers, 3, 5);
+        const int profile = sInt(701, 0, 4); // 0=peaks, 1=valley, 2=diamond/hourglass, 3=twin_islands, 4=stepped_ridge
+        const int warp = sInt(702, 0, 3);    // 0=straight, 1=wave, 2=arch, 3=chevron
+
+        // Procedurally synthesize per-row target widths summing to exact targetCards
+        std::vector<int> rowCounts(static_cast<size_t>(numRows), 4);
+        std::vector<float> rWeights(static_cast<size_t>(numRows), 1.0f);
+        for (int r = 0; r < numRows; ++r) {
+            const float t = (numRows > 1) ? static_cast<float>(r) / static_cast<float>(numRows - 1) : 0.5f;
+            if (profile == 0) rWeights[static_cast<size_t>(r)] = 0.55f + t * 0.95f; // Pyramid / Peaks
+            else if (profile == 1) rWeights[static_cast<size_t>(r)] = 1.45f - t * 0.85f; // Inverted Valley
+            else if (profile == 2) rWeights[static_cast<size_t>(r)] = 0.75f + (1.0f - std::abs(t - 0.5f) * 2.0f) * 0.85f; // Diamond
+            else if (profile == 3) rWeights[static_cast<size_t>(r)] = 0.85f + t * 0.40f; // Twin Islands
+            else rWeights[static_cast<size_t>(r)] = 0.90f + sFloat(static_cast<uint32_t>(710 + r)) * 0.45f; // Organic Ridge
+        }
+        float wSum = 0.0f;
+        for (float w : rWeights) wSum += w;
+        int sum = 0;
+        for (int r = 0; r < numRows; ++r) {
+            rowCounts[static_cast<size_t>(r)] = std::max(2, static_cast<int>(std::round(rWeights[static_cast<size_t>(r)] / wSum * static_cast<float>(targetCards))));
+            sum += rowCounts[static_cast<size_t>(r)];
+        }
+        while (sum > targetCards) {
+            int maxR = 0;
+            for (int r = 1; r < numRows; ++r) if (rowCounts[static_cast<size_t>(r)] > rowCounts[static_cast<size_t>(maxR)]) maxR = r;
+            rowCounts[static_cast<size_t>(maxR)]--;
+            --sum;
+        }
+        while (sum < targetCards) {
+            int minR = numRows - 1;
+            for (int r = 0; r < numRows; ++r) if (rowCounts[static_cast<size_t>(r)] < rowCounts[static_cast<size_t>(minR)]) minR = r;
+            rowCounts[static_cast<size_t>(minR)]++;
+            ++sum;
+        }
+
+        const float dx = 1.06f + sFloat(720) * 0.14f;
+        const float dy = 0.62f + sFloat(721) * 0.14f;
+        const float waveAmp = 0.30f + sFloat(722) * 0.35f;
+        const float waveFreq = (0.75f + sFloat(723) * 0.95f) * 2.0f * kPi;
+        const float wavePhase = sFloat(724) * kPi;
+        const float archBend = (0.45f + sFloat(725) * 0.55f) * kPi; // 80..180 deg span
+        const float chevAmp = 0.25f + sFloat(726) * 0.35f;
+        const bool splitCenter = (profile == 3) || (profile == 0 && sInt(727, 0, 2) == 0);
+        const float splitGap = splitCenter ? (0.45f + sFloat(728) * 0.55f) : 0.0f;
+
+        for (int r = 0; r < numRows; ++r) {
+            const int cnt = rowCounts[static_cast<size_t>(r)];
+            const int zLayer = r * 10;
+            const float yBase = (static_cast<float>(r) - 0.5f * static_cast<float>(numRows - 1)) * dy;
+            const float rowGap = (r < numRows - 1) ? splitGap * (1.0f - static_cast<float>(r) / static_cast<float>(numRows)) : 0.0f;
+
+            for (int i = 0; i < cnt; ++i) {
+                const float u = (cnt > 1) ? (static_cast<float>(i) / static_cast<float>(cnt - 1)) : 0.5f;
+                const float centered = static_cast<float>(i) - 0.5f * static_cast<float>(cnt - 1);
+                float ux = centered * dx;
+                if (rowGap > 0.01f) {
+                    ux += (centered < 0.0f) ? -rowGap : (centered > 0.0f ? rowGap : 0.0f);
+                }
+                float uy = yBase;
+                float deg = 0.0f;
+
+                if (warp == 1) {
+                    // Continuous Sine Wave
+                    const float phase = u * waveFreq + wavePhase;
+                    uy += std::sin(phase) * waveAmp;
+                    deg = std::clamp(std::cos(phase) * 14.0f, -16.0f, 16.0f);
+                } else if (warp == 2) {
+                    // Continuous Polar Arch (concentric around shared origin)
+                    const float rad = 2.85f + static_cast<float>(numRows - 1 - r) * 0.88f;
+                    const float th = -kPi * 0.5f + (u - 0.5f) * archBend;
+                    ux = std::cos(th) * rad;
+                    uy = std::sin(th) * rad + 2.4f;
+                    deg = (th + kPi * 0.5f) * 180.0f / kPi * 0.72f;
+                } else if (warp == 3) {
+                    // Continuous V-Chevron
+                    const float distC = std::abs(u - 0.5f) * 2.0f;
+                    uy += (1.0f - distC) * chevAmp * ((profile == 1) ? -1.0f : 1.0f);
+                    deg = (u < 0.5f ? -1.0f : 1.0f) * (distC * 9.0f);
+                }
+
+                layoutSlots_.push_back({ux, uy, deg, zLayer});
+            }
+        }
+
+        const char* pNames[5] = {"PEAKS", "VALLEY", "DIAMOND", "TWIN RIDGE", "TERRACE"};
+        const char* wNames[4] = {"", "WAVE ", "ARCHED ", "CHEVRON "};
+        return Value(std::string(wNames[warp]) + pNames[profile]);
     });
 
     evaluator_.registerFunction("layout_apply", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {

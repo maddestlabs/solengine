@@ -254,6 +254,15 @@ bool VM::compileShaderFunction(FunctionDef* func) {
     shaderSlots_.u1     = addLocal("u1");
     shaderSlots_.u2     = addLocal("u2");
     shaderSlots_.u3     = addLocal("u3");
+    shaderSlots_.lightX         = addLocal("light_x");
+    shaderSlots_.lightY         = addLocal("light_y");
+    shaderSlots_.lightZ         = addLocal("light_z");
+    shaderSlots_.lightIntensity = addLocal("light_intensity");
+    shaderSlots_.lightU         = addLocal("light_u");
+    shaderSlots_.lightV         = addLocal("light_v");
+    shaderSlots_.lightNx        = addLocal("light_nx");
+    shaderSlots_.lightNy        = addLocal("light_ny");
+    shaderSlots_.lightNz        = addLocal("light_nz");
 
     for (const auto& stmt : func->body) {
         compileStmt(stmt.get());
@@ -942,6 +951,15 @@ void VM::executePixelShader(const ShaderPixelContext& ctx,
     setSlot(shaderSlots_.u1,     ctx.u1);
     setSlot(shaderSlots_.u2,     ctx.u2);
     setSlot(shaderSlots_.u3,     ctx.u3);
+    setSlot(shaderSlots_.lightX,         ctx.lightX);
+    setSlot(shaderSlots_.lightY,         ctx.lightY);
+    setSlot(shaderSlots_.lightZ,         ctx.lightZ);
+    setSlot(shaderSlots_.lightIntensity, ctx.lightIntensity);
+    setSlot(shaderSlots_.lightU,         ctx.lightU);
+    setSlot(shaderSlots_.lightV,         ctx.lightV);
+    setSlot(shaderSlots_.lightNx,        ctx.lightNx);
+    setSlot(shaderSlots_.lightNy,        ctx.lightNy);
+    setSlot(shaderSlots_.lightNz,        ctx.lightNz);
 
     size_t ip = 0;
     size_t sp = 0;

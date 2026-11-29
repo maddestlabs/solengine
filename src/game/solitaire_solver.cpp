@@ -416,7 +416,7 @@ struct CompactCard {
 };
 
 static constexpr size_t kMaxCardsPerPile = 104;
-static constexpr size_t kMaxPiles = 44;
+static constexpr size_t kMaxPiles = 64;
 
 struct CompactPile {
     PileType type{PileType::Tableau};
@@ -560,7 +560,7 @@ GameRules extractGameRules(const SolitaireBoard& board) {
     rules.kingDeadEnd = def.kingDeadEnd;
     rules.isOpenInfo = (def.visibility == "open") || (def.tableauAllFaceUp && def.stockDealMode == "none");
 
-    // Precompute generic OBB spatial blocking bitmask for procedural layered clearing games (e.g. Golf Engine)
+    // Precompute generic OBB spatial blocking bitmask for procedural layered clearing games (e.g. Golf Infinite, Black Hole Infinite)
     if (rules.mechanic == SolverMechanic::Clearing && !rules.triPeaksGraph && board.hasScriptConfigure()) {
         const auto& piles = board.piles();
         const size_t nPiles = std::min<size_t>(piles.size(), 64u);

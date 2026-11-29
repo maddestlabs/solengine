@@ -53,6 +53,18 @@ def leaf_litter_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     b = mix(b, 0.11, moss_patch * 0.28)
 
     # 3. Very slender scattered twigs & pine needles (card-scaled length, much thinner on average)
+    # Light-driven perspective shadow projection vector (away from light source in nx, ny space)
+    lvx = nx - light_nx
+    lvy = ny - light_ny
+    lvz = max(light_nz, 0.22)
+    sh_px = clamp(lvx / lvz, -2.8, 2.8)
+    sh_py = clamp(lvy / lvz, -2.8, 2.8)
+    sh_len = hypot(sh_px, sh_py)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = -lvx * inv_llen
+    ldy = -lvy * inv_llen
+    ldz = lvz * inv_llen
+
     # Layer A: slender twigs
     gx1 = nx * 3.6 + 1.4
     gy1 = ny * 3.6 + 2.8
@@ -61,15 +73,24 @@ def leaf_litter_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     h_n1 = fract(sin(cx1 * 127.1 + cy1 * 311.7) * 43758.5453)
     h_n2 = fract(sin(cx1 * 269.5 + cy1 * 183.3) * 19283.71)
     ang1 = h_n1 * 6.283185
+    c1 = cos(ang1)
+    s1 = sin(ang1)
     dx1 = fract(gx1) - (0.30 + h_n2 * 0.40)
     dy1 = fract(gy1) - (0.30 + h_n1 * 0.40)
-    rx1 = dx1 * cos(ang1) + dy1 * sin(ang1)
-    ry1 = -dx1 * sin(ang1) + dy1 * cos(ang1)
+    rx1 = dx1 * c1 + dy1 * s1
+    ry1 = -dx1 * s1 + dy1 * c1
     bend1 = sin(rx1 * 5.2 + h_n2 * 6.28) * 0.020
     tlen1 = 0.28 + h_n2 * 0.14
+    twig1_present = step(0.32, h_n1)
     seg1 = hypot(max(abs(rx1) - tlen1, 0.0), ry1 - bend1)
-    twig1 = (1.0 - smoothstep(0.0022, 0.0068, seg1)) * step(0.32, h_n1)
-    twig1_sh = (1.0 - smoothstep(0.004, 0.016, hypot(max(abs(rx1) - tlen1, 0.0), ry1 - bend1 - 0.006))) * step(0.32, h_n1)
+    twig1 = (1.0 - smoothstep(0.0022, 0.0068, seg1)) * twig1_present
+    sdx1 = dx1 - sh_px * 0.0060
+    sdy1 = dy1 - sh_py * 0.0060
+    srx1 = sdx1 * c1 + sdy1 * s1
+    sry1 = -sdx1 * s1 + sdy1 * c1
+    sbend1 = sin(srx1 * 5.2 + h_n2 * 6.28) * 0.020
+    seg1_sh = hypot(max(abs(srx1) - tlen1, 0.0), sry1 - sbend1)
+    twig1_sh = (1.0 - smoothstep(0.0025, 0.011 + sh_len * 0.0025, seg1_sh)) * twig1_present
 
     # Layer B: ultra-fine pine needles / wispy twigs
     gx2 = nx * 5.2 + 13.4
@@ -79,22 +100,33 @@ def leaf_litter_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     h_m1 = fract(sin(cx2 * 91.7 + cy2 * 241.3) * 31847.23)
     h_m2 = fract(sin(cx2 * 173.3 + cy2 * 71.9) * 24917.61)
     ang2 = h_m1 * 6.283185
+    c2 = cos(ang2)
+    s2 = sin(ang2)
     dx2 = fract(gx2) - (0.28 + h_m2 * 0.44)
     dy2 = fract(gy2) - (0.28 + h_m1 * 0.44)
-    rx2 = dx2 * cos(ang2) + dy2 * sin(ang2)
-    ry2 = -dx2 * sin(ang2) + dy2 * cos(ang2)
-    seg2 = hypot(max(abs(rx2) - (0.26 + h_m1 * 0.14), 0.0), ry2)
-    twig2 = (1.0 - smoothstep(0.0018, 0.0055, seg2)) * step(0.28, h_m2)
+    rx2 = dx2 * c2 + dy2 * s2
+    ry2 = -dx2 * s2 + dy2 * c2
+    tlen2 = 0.26 + h_m1 * 0.14
+    twig2_present = step(0.28, h_m2)
+    seg2 = hypot(max(abs(rx2) - tlen2, 0.0), ry2)
+    twig2 = (1.0 - smoothstep(0.0018, 0.0055, seg2)) * twig2_present
+    sdx2 = dx2 - sh_px * 0.0040
+    sdy2 = dy2 - sh_py * 0.0040
+    srx2 = sdx2 * c2 + sdy2 * s2
+    sry2 = -sdx2 * s2 + sdy2 * c2
+    seg2_sh = hypot(max(abs(srx2) - tlen2, 0.0), sry2)
+    twig2_sh = (1.0 - smoothstep(0.0020, 0.0085 + sh_len * 0.0018, seg2_sh)) * twig2_present
 
-    r = r * (1.0 - twig1_sh * 0.22)
-    g = g * (1.0 - twig1_sh * 0.22)
-    b = b * (1.0 - twig1_sh * 0.22)
+    twig_sh = clamp(twig1_sh * 0.24 + twig2_sh * 0.14, 0.0, 0.30)
+    r = r * (1.0 - twig_sh)
+    g = g * (1.0 - twig_sh)
+    b = b * (1.0 - twig_sh)
     twig_mask = clamp(twig1 * 0.65 + twig2 * 0.46, 0.0, 0.78)
     r = mix(r, mix(0.36, 0.48, h_n2), twig_mask)
     g = mix(g, mix(0.25, 0.34, h_n2), twig_mask)
     b = mix(b, mix(0.14, 0.19, h_n2), twig_mask)
 
-    # 4. Rare larger fallen branches/sticks (sparse across table, curved with bark shading)
+    # 4. Rare larger fallen branches/sticks (sparse across table, curved with light-driven bark shading & shadow)
     bx = nx * 1.15 + 2.3
     by = ny * 1.15 + 5.7
     bcx = floor(bx)
@@ -103,23 +135,37 @@ def leaf_litter_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     bh2 = fract(sin(bcx * 293.1 + bcy * 107.9) * 28471.93)
     bh3 = fract(sin(bcx * 61.3 + bcy * 389.7) * 19381.47)
     bang = bh1 * 6.283185
+    bc = cos(bang)
+    bs = sin(bang)
     bdx = fract(bx) - (0.36 + bh2 * 0.28)
     bdy = fract(by) - (0.36 + bh3 * 0.28)
-    brx = bdx * cos(bang) + bdy * sin(bang)
-    bry = -bdx * sin(bang) + bdy * cos(bang)
+    brx = bdx * bc + bdy * bs
+    bry = -bdx * bs + bdy * bc
     bbend = sin(brx * 3.8 + bh3 * 6.28) * 0.036
     blen = 0.30 + bh2 * 0.14
     bthick = (0.011 + bh3 * 0.009) * (1.0 - 0.35 * clamp(abs(brx) / blen, 0.0, 1.0))
     bdist = hypot(max(abs(brx) - blen, 0.0), bry - bbend)
     branch_present = step(0.78, bh1)
     branch_mask = (1.0 - smoothstep(bthick * 0.60, bthick * 1.20, bdist)) * branch_present
-    bdist_sh = hypot(max(abs(brx) - blen, 0.0), bry - bbend - 0.014)
-    branch_sh = (1.0 - smoothstep(bthick * 0.5, bthick * 2.1, bdist_sh)) * branch_present
-    bark_cyl = clamp(0.56 - (bry - bbend) / max(bthick, 0.004) * 0.32, 0.22, 1.0)
+    belev = bthick * 0.85
+    sbdx = bdx - sh_px * belev
+    sbdy = bdy - sh_py * belev
+    sbrx = sbdx * bc + sbdy * bs
+    sbry = -sbdx * bs + sbdy * bc
+    sbbend = sin(sbrx * 3.8 + bh3 * 6.28) * 0.036
+    bdist_sh = hypot(max(abs(sbrx) - blen, 0.0), sbry - sbbend)
+    branch_sh = (1.0 - smoothstep(bthick * 0.45, bthick * (1.75 + sh_len * 0.35), bdist_sh)) * branch_present
+    branch_ao = (1.0 - smoothstep(bthick * 0.85, bthick * 1.55, bdist)) * branch_present
+    branch_dark = clamp(branch_sh * 0.34 + branch_ao * 0.14, 0.0, 0.42)
+    ny_cyl = clamp((bry - bbend) / max(bthick, 0.004), -1.0, 1.0)
+    nz_cyl = sqrt(max(0.0, 1.0 - ny_cyl * ny_cyl))
+    bldy = -ldx * bs + ldy * bc
+    bark_ndotl = clamp(ny_cyl * bldy + nz_cyl * ldz, 0.0, 1.0)
+    bark_cyl = mix(0.28, 1.02, bark_ndotl)
     bark_grain = (fbm(brx * 26.0 + bh2 * 10.0, bry * 90.0, 2) - 0.5) * 0.08
-    r = r * (1.0 - branch_sh * 0.34)
-    g = g * (1.0 - branch_sh * 0.34)
-    b = b * (1.0 - branch_sh * 0.34)
+    r = r * (1.0 - branch_dark)
+    g = g * (1.0 - branch_dark)
+    b = b * (1.0 - branch_dark)
     r = mix(r, (0.35 + bark_grain) * bark_cyl, branch_mask * 0.85)
     g = mix(g, (0.26 + bark_grain * 0.85) * bark_cyl, branch_mask * 0.85)
     b = mix(b, (0.17 + bark_grain * 0.70) * bark_cyl, branch_mask * 0.85)

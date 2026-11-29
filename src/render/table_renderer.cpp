@@ -4757,10 +4757,18 @@ void TableRenderer::renderBoard(
                 drawInterCardContactShadow(r, *entry.card, entry.card->x, entry.card->y, cw, ch, light);
             }
             drawProceduralCard(r, *entry.card, entry.card->x, entry.card->y, cw, ch, pal, light, CardRenderPass::BodyOnly);
+            // Stir nearby floating dust motes in the wake of flying or flipping cards
+            const float flipPuff = std::sin(entry.card->flipAngle);
+            r.addDustWake(entry.card->x + cw * 0.5f, entry.card->y + ch * 0.5f,
+                          entry.card->vx, entry.card->vy,
+                          std::max(cw, ch) * 1.15f, flipPuff > 0.20f ? flipPuff : 0.0f);
         }
     }
 
     // 5. Dragged Card Sub-Stack (Elevated on top of all piles and animations; articulated pendulum chain)
+    thread_local bool sWasDraggingForDust = false;
+    thread_local float sPrevDragDustX = 0.0f;
+    thread_local float sPrevDragDustY = 0.0f;
     if (draggedPile >= 0 && draggedPile < static_cast<int>(piles.size()) && draggedCardIdx >= 0) {
         const Pile& p = piles[static_cast<size_t>(draggedPile)];
         const size_t firstDrag = static_cast<size_t>(draggedCardIdx);
@@ -4769,6 +4777,18 @@ void TableRenderer::renderBoard(
             const Card& lead = p.cards[firstDrag];
             const float pivotX = lead.x + dragOffsetX + dragGrabLocalX;
             const float pivotY = lead.y + dragOffsetY + dragGrabLocalY;
+            const float curDragCx = lead.x + dragOffsetX + cw * 0.5f;
+            const float curDragCy = lead.y + dragOffsetY + ch * 0.5f;
+            if (sWasDraggingForDust) {
+                const float dx = curDragCx - sPrevDragDustX;
+                const float dy = curDragCy - sPrevDragDustY;
+                if (dx * dx + dy * dy < 90000.0f) {
+                    r.addDustWake(curDragCx, curDragCy, dx * 60.0f, dy * 60.0f, std::max(cw, ch) * 1.25f, 0.0f);
+                }
+            }
+            sWasDraggingForDust = true;
+            sPrevDragDustX = curDragCx;
+            sPrevDragDustY = curDragCy;
 
             thread_local std::vector<float> chainX;
             thread_local std::vector<float> chainY;
@@ -4821,7 +4841,11 @@ void TableRenderer::renderBoard(
                 }
                 drawProceduralCard(r, c, chainX[k], chainY[k], cw, ch, pal, light, CardRenderPass::BodyOnly);
             }
+        } else {
+            sWasDraggingForDust = false;
         }
+    } else {
+        sWasDraggingForDust = false;
     }
 
     // 6. Hardwood 3.0 3D Victory Cascade / Choreography & Gather-to-Origin Segue
@@ -6868,6 +6892,7 @@ struct InteractiveContext {
             ProceduralBackgroundSystem::instance().clearCustomEatsTheme();
             board.setTableTheme(TableThemeId::PastelTan);
             board.setTableThemeSlug(def.id);
+            foley.setSurfaceMaterialFromTheme(def.id);
             lightController.applyThemeDefault(TableThemeId::PastelTan);
             settings.tableTheme = TableThemeId::PastelTan;
             settings.tableThemeSlug = def.id;
@@ -7865,6 +7890,7 @@ struct InteractiveContext {
             if (def && !def->filePath.empty()) {
                 ProceduralBackgroundSystem::instance().loadCustomEatsTheme(def->filePath);
                 board.setTableThemeSlug(def->id);
+                foley.setSurfaceMaterialFromTheme(def->id);
             }
         }
 
@@ -8484,9 +8510,11 @@ struct InteractiveContext {
                 ProceduralBackgroundSystem::instance().loadCustomEatsTheme(def->filePath);
                 board.setTableTheme(def->legacyId);
                 board.setTableThemeSlug(def->id);
+                foley.setSurfaceMaterialFromTheme(def->id);
             } else {
                 board.setTableTheme(s.tableTheme);
                 board.setTableThemeSlug(s.tableThemeSlug);
+                foley.setSurfaceMaterialFromTheme(s.tableThemeSlug);
             }
             ProceduralBackgroundSystem::instance().invalidateCache();
         };
@@ -9051,7 +9079,10 @@ struct InteractiveContext {
         }
 
         auto screenPan = [&](float x) noexcept -> float {
-            return (width > 0) ? std::clamp(((x / static_cast<float>(width)) * 2.0f - 1.0f) * 0.45f, -0.45f, 0.45f) : 0.0f;
+            return (width > 0) ? std::clamp(((x / static_cast<float>(width)) * 2.0f - 1.0f) * 0.68f, -0.68f, 0.68f) : 0.0f;
+        };
+        auto screenYNorm = [&](float y) noexcept -> float {
+            return (height > 0) ? std::clamp(y / static_cast<float>(height), 0.0f, 1.0f) : 0.55f;
         };
 
         if (asyncManager.opType != AsyncOp::None || asyncManager.isBusy.load() || loadingDialog.isOpen()) {
@@ -9103,6 +9134,7 @@ struct InteractiveContext {
                 } else if (asyncManager.opType == AsyncOp::TableTheme && asyncManager.themeReady) {
                     board.setTableTheme(asyncManager.targetTheme);
                     board.setTableThemeSlug(asyncManager.targetThemeSlug);
+                    foley.setSurfaceMaterialFromTheme(asyncManager.targetThemeSlug);
                     lightController.applyThemeDefault(asyncManager.targetTheme);
                     if (!SettingsManager::instance().hasGameProfile(activeGameId())) {
                         SettingsManager::instance().settings().tableTheme = asyncManager.targetTheme;
@@ -9660,7 +9692,7 @@ struct InteractiveContext {
                                                                   static_cast<uint8_t>(hitPile),
                                                                   static_cast<uint8_t>(hitPile),
                                                                   static_cast<uint8_t>(hitCard)});
-                                foley.triggerSound(FoleySound::Snap, 0.75f, screenPan(fmx));
+                                foley.triggerSound(FoleySound::Snap, 0.75f, screenPan(fmx), 1.0f, screenYNorm(fmy), 0.06f);
                             }
                         } else {
                             draggedPile = hitPile;
@@ -9687,7 +9719,7 @@ struct InteractiveContext {
                             dragGrabLocalX = board.cardWidth() * 0.5f;
                             dragGrabLocalY = board.cardHeight() * 0.5f;
                         }
-                        foley.triggerSound(FoleySound::Snap, 0.75f, screenPan(fmx));
+                        foley.triggerSound(FoleySound::Snap, 0.75f, screenPan(fmx), 1.0f, screenYNorm(fmy), 0.06f);
                         }
                     }
                 } else {
@@ -9781,7 +9813,7 @@ struct InteractiveContext {
             dragSoundAccumulator += std::hypot(dx, dy);
             if (dragSoundAccumulator > 72.0f) {
                 float speed = std::clamp(std::hypot(dx, dy) * 0.08f + 0.65f, 0.6f, 1.4f);
-                foley.triggerSound(FoleySound::Drag, 0.32f * speed, screenPan(fmx));
+                foley.triggerSound(FoleySound::Drag, 0.32f * speed, screenPan(fmx), 1.0f, screenYNorm(fmy), 0.22f);
                 dragSoundAccumulator = 0.0f;
             }
         } else if (leftDown && helpOpen && (helpScroller.isPointerDown() || helpDraggingScrollbar)) {
@@ -9928,10 +9960,11 @@ struct InteractiveContext {
                 }
 
                 float dropPan = screenPan(static_cast<float>(fmx));
+                float dropY = screenYNorm(static_cast<float>(fmy));
                 if (moved) {
-                    foley.triggerSound(FoleySound::Place, 0.85f, dropPan);
+                    foley.triggerSound(FoleySound::Place, 0.85f, dropPan, 1.0f, dropY, 0.0f);
                 } else if (dragDist > 6.0f) {
-                    foley.triggerSound(FoleySound::Place, 0.65f, dropPan);
+                    foley.triggerSound(FoleySound::Place, 0.65f, dropPan, 1.0f, dropY, 0.0f);
                 }
                 draggedPile = -1;
                 draggedCardIdx = -1;
@@ -10010,7 +10043,7 @@ struct InteractiveContext {
                                                           static_cast<uint8_t>(hitPile),
                                                           static_cast<uint8_t>(hitPile),
                                                           static_cast<uint8_t>(hitCard)});
-                        foley.triggerSound(FoleySound::Place, 0.85f, screenPan(fmx));
+                        foley.triggerSound(FoleySound::Place, 0.85f, screenPan(fmx), 1.0f, screenYNorm(fmy), 0.0f);
                     }
                 } else {
                     playMenuOpen = false;
@@ -10280,7 +10313,8 @@ struct InteractiveContext {
             std::array<float, 32> dealPans{};
             const uint8_t dealSoundCount = board.consumePendingDealPans(dealPans.data(), static_cast<uint8_t>(dealPans.size()));
             for (uint8_t i = 0; i < dealSoundCount; ++i) {
-                foley.triggerSound(FoleySound::Deal, 0.82f, dealPans[i]);
+                // Deals launch from the upper board and arc slightly above the felt (z = 0.28)
+                foley.triggerSound(FoleySound::Deal, 0.82f, dealPans[i], 1.0f, 0.30f, 0.28f);
             }
         }
         const AppSettings& activeCfg = settingsDialog.isOpen()
@@ -10291,6 +10325,8 @@ struct InteractiveContext {
         }
         if (lightController.getAngle() != activeCfg.lightAngle) {
             lightController.setAngle(activeCfg.lightAngle);
+            renderer.invalidateChromeCache();
+            ProceduralBackgroundSystem::instance().invalidateCache();
         }
         if (std::abs(lightController.getWaver() - activeCfg.lightWaver) > 0.001f) {
             lightController.setWaver(activeCfg.lightWaver);

@@ -137,6 +137,13 @@ public:
                      float param1 = -1.0f, float param2 = -1.0f, uint32_t tintColor = 0);
 
     // Custom Eatscript Bytecode Pixel Shader Tier (Pure Shader Card Synthesis or Custom Post-Process)
+    void setLightSource(float x, float y, float z, float intensity = 1.0f) noexcept {
+        hasLightSource_ = true;
+        lightX_ = x;
+        lightY_ = y;
+        lightZ_ = z;
+        lightIntensity_ = intensity;
+    }
     void applyShader(eatsbits::eatscript::FunctionDef* funcDef, const std::string& inlineSource = "",
                      int rank = 1, Suit suit = Suit::Spades, float intensity = 1.0f,
                      float u0 = 0.0f, float u1 = 0.0f, float u2 = 0.0f, float u3 = 0.0f);
@@ -195,6 +202,11 @@ private:
     bool symmetryActive_{false};
     bool symmetryMirrorX_{true};
     bool symmetryMirrorY_{true};
+    bool hasLightSource_{false};
+    float lightX_{0.0f};
+    float lightY_{0.0f};
+    float lightZ_{550.0f};
+    float lightIntensity_{1.0f};
     int radialSymmetryNFold_{0};
     float radialSymmetryCx_{180.0f};
     float radialSymmetryCy_{252.0f};

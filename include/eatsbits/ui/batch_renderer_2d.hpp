@@ -1,6 +1,7 @@
 #ifndef EATS_BATCH_RENDERER_2D_HPP
 #define EATS_BATCH_RENDERER_2D_HPP
 
+#include <array>
 #include <cstdint>
 #include <vector>
 #include <memory>
@@ -280,6 +281,7 @@ public:
                             float steadyZ = 550.0f, uint8_t lightAngle = 0,
                             float cloudOpacity = 0.0f);
     void drawSceneAtmospherePass(float width, float height);
+    void addDustWake(float x, float y, float vx, float vy, float radius = 120.0f, float puff = 0.0f) noexcept;
     void setTableSurfaceLighting(float lacquerStrength, float bumpStrength = 2.4f) noexcept;
     void invalidateBgTexture() noexcept;
     [[nodiscard]] float getTableLacquer() const noexcept { return tableLacquer_; }
@@ -655,6 +657,38 @@ private:
     float steadyLightX_{640.0f};
     float steadyLightY_{200.0f};
     float shaderTime_{0.0f};
+
+    static constexpr int kDustMoteCount = 96;
+    static constexpr int kMaxDustWakes = 16;
+    struct DustMote {
+        float x{0.0f};
+        float y{0.0f};
+        float z{0.5f};        // 0.0 = near table felt, 1.0 = high near camera (bokeh)
+        float vx{0.0f};       // Wake / turbulence velocity X (px/s)
+        float vy{0.0f};       // Wake / turbulence velocity Y (px/s)
+        float vz{0.0f};       // Vertical convection / wake velocity (units/s)
+        float phase{0.0f};    // Unique phase for meander & tumbling glint
+        float glintFreq{0.6f};// Slow tumble frequency (rad/s)
+        float sizeSeed{0.5f}; // Per-mote size variation [0..1]
+        float life{0.0f};     // Smooth lifecycle timer (seconds)
+        float maxLife{20.0f}; // Lifecycle duration (seconds)
+    };
+    struct DustWake {
+        float x{0.0f};
+        float y{0.0f};
+        float vx{0.0f};
+        float vy{0.0f};
+        float radius{120.0f};
+        float puff{0.0f};
+    };
+    std::array<DustMote, kDustMoteCount> dustMotes_{};
+    std::array<DustWake, kMaxDustWakes> dustWakes_{};
+    int dustWakeCount_{0};
+    bool dustMotesInitialized_{false};
+    float lastDustTime_{-1.0f};
+    float lastDustWidth_{0.0f};
+    float lastDustHeight_{0.0f};
+    uint32_t dustRngState_{0x9E3779B9u};
     bool hasGlobalLight_{false};
     LightSource2D globalLight_{};
     float globalLightColR_{1.04f};

@@ -1088,8 +1088,10 @@ bool GameBrowserDialog::handleMouseButton(
         float chipX = dialogX_ + 20.0f;
 
         for (const auto& cat : categories) {
+            bool isFavTab = (cat == "FAVORITES");
+            float extraW = isFavTab ? 14.0f : 0.0f;
             float textW = eatsbits::ui::glyph::getVectorTextWidth(10.0f, cat.c_str());
-            float chipW = textW + chipPad * 2.0f;
+            float chipW = textW + chipPad * 2.0f + extraW;
             if (chipX + chipW > dialogX_ + dialogW_ - 20.0f) break;
 
             if (mouseX >= chipX && mouseX <= chipX + chipW && mouseY >= chipY && mouseY <= chipY + chipH) {

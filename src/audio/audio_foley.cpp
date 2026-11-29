@@ -82,6 +82,30 @@ inline AudioFoleyEngine::BiquadCoeffs makeHighshelf(float f0, float gainDb, floa
     };
 }
 
+inline AudioFoleyEngine::BiquadCoeffs makeLowshelf(float f0, float gainDb, float sr) noexcept {
+    float A = std::pow(10.0f, gainDb / 40.0f);
+    float w0 = kTwoPi * std::clamp(f0, 20.0f, sr * 0.45f) / sr;
+    float cosw = std::cos(w0);
+    float sinw = std::sin(w0);
+    float alpha = sinw * 0.70710678f; // S = 1
+    float sqrtA2Alpha = 2.0f * std::sqrt(A) * alpha;
+
+    float a0 = (A + 1.0f) + (A - 1.0f) * cosw + sqrtA2Alpha;
+    float b0 = A * ((A + 1.0f) - (A - 1.0f) * cosw + sqrtA2Alpha);
+    float b1 = 2.0f * A * ((A - 1.0f) - (A + 1.0f) * cosw);
+    float b2 = A * ((A + 1.0f) - (A - 1.0f) * cosw - sqrtA2Alpha);
+    float a1 = -2.0f * ((A - 1.0f) + (A + 1.0f) * cosw);
+    float a2 = (A + 1.0f) + (A - 1.0f) * cosw - sqrtA2Alpha;
+
+    return {
+        b0 / a0,
+        b1 / a0,
+        b2 / a0,
+        a1 / a0,
+        a2 / a0
+    };
+}
+
 inline AudioFoleyEngine::BiquadCoeffs makeNotch(float f0, float Q, float sr) noexcept {
     float w0 = kTwoPi * std::clamp(f0, 20.0f, sr * 0.45f) / sr;
     float alpha = std::sin(w0) / (2.0f * std::max(0.1f, Q));
@@ -422,19 +446,66 @@ void AudioFoleyEngine::shutdown() {
     initialized_ = false;
 }
 
-void AudioFoleyEngine::triggerSound(uint16_t soundId, float intensity, float pan, float pitchScale) {
+void AudioFoleyEngine::triggerSound(uint16_t soundId, float intensity, float pan, float pitchScale, float posY, float posZ) {
     uint32_t w = writeIdx_.load(std::memory_order_relaxed);
     uint32_t r = readIdx_.load(std::memory_order_acquire);
     if (w - r < kQueueCapacity) {
-        cmdQueue_[w % kQueueCapacity] = {soundId, intensity, pan, pitchScale};
+        cmdQueue_[w % kQueueCapacity] = {soundId, intensity, pan, pitchScale, std::clamp(posY, 0.0f, 1.0f), std::clamp(posZ, 0.0f, 1.0f)};
         writeIdx_.store(w + 1, std::memory_order_release);
     }
 }
 
 void AudioFoleyEngine::allocateVoice(const Voice& v) noexcept {
     Voice assigned = v;
-    assigned.gainL = std::clamp(0.5f * (1.0f - assigned.pan), 0.0f, 1.0f);
-    assigned.gainR = std::clamp(0.5f * (1.0f + assigned.pan), 0.0f, 1.0f);
+    assigned.posY = currentTriggerPosY_;
+    assigned.posZ = currentTriggerPosZ_;
+
+    // 3D Top-Down Card Table Spatializer (listener head at bottom-center above the felt)
+    const float sr = (lastAcousticSampleRate_ > 8000.0f) ? lastAcousticSampleRate_ : 48000.0f;
+    const float openAir = currentOpenAirAmount_;
+    const float px = std::clamp(assigned.pan, -1.0f, 1.0f) * 0.56f;
+    const float dy = 0.34f + (1.0f - std::clamp(assigned.posY, 0.0f, 1.0f)) * 0.72f; // 0.34m near bottom .. 1.06m far top
+    const float dz = std::max(0.18f, 0.68f - std::clamp(assigned.posZ, 0.0f, 1.0f) * 0.28f);
+    const float dist = std::sqrt(px * px + dy * dy + dz * dz);
+    constexpr float kRefDist = 0.88f;
+
+    // 1. Environment-aware 3D distance attenuation (steeper free-field drop-off in open air)
+    const float rolloffExp = 0.28f + openAir * 0.46f;
+    const float distAtten = std::clamp(std::pow(kRefDist / std::max(0.42f, dist), rolloffExp), 0.56f, 1.16f);
+
+    // 2. True horizontal azimuth from listener -> constant-power ILD panning
+    const float azimuth = std::atan2(px, dy);
+    const float sinAz = std::clamp(std::sin(azimuth) * 1.18f, -0.92f, 0.92f);
+    const float panAngle = (sinAz + 1.0f) * 0.25f * kPi;
+    assigned.gainL = std::cos(panAngle) * distAtten * 0.72f;
+    assigned.gainR = std::sin(panAngle) * distAtten * 0.72f;
+
+    // 3. Micro-ITD (Interaural Time Difference: 0..0.32ms -> 0..15 samples at 48kHz)
+    const float absSinAz = std::abs(sinAz);
+    const float itdSec = absSinAz * 0.00032f;
+    assigned.itdDelaySamples = static_cast<uint8_t>(std::clamp(std::round(itdSec * sr), 0.0f, static_cast<float>(Voice::kItdBufferSize - 2)));
+    assigned.itdDelayRight = (sinAz < 0.0f); // Sound on left arrives slightly later at right ear
+
+    // 4. Far-ear head-shadow lowpass (gentle 9-16kHz roll-off on the shadowed ear)
+    if (absSinAz > 0.12f) {
+        const float shadowCut = 16500.0f - absSinAz * 7800.0f;
+        const float rc = 1.0f / (kTwoPi * std::max(4500.0f, shadowCut));
+        const float dt = 1.0f / sr;
+        assigned.headShadowAlpha = std::clamp(dt / (rc + dt), 0.22f, 1.0f);
+    } else {
+        assigned.headShadowAlpha = 1.0f;
+    }
+
+    // 5. Distance-dependent air absorption (stronger in OpenAir so far deals/places feel authentically open-air)
+    const float farFactor = std::clamp((dist - 0.75f) / 0.65f, 0.0f, 1.0f);
+    if (farFactor > 0.05f && (openAir > 0.1f || farFactor > 0.35f)) {
+        const float airCut = 16500.0f - farFactor * (2200.0f + openAir * 5200.0f);
+        const float rc = 1.0f / (kTwoPi * std::max(6000.0f, airCut));
+        const float dt = 1.0f / sr;
+        assigned.distAirAlpha = std::clamp(dt / (rc + dt), 0.28f, 1.0f);
+    } else {
+        assigned.distAirAlpha = 1.0f;
+    }
 
     for (auto& slot : voices_) {
         if (!slot.active) {
@@ -455,7 +526,10 @@ void AudioFoleyEngine::allocateVoice(const Voice& v) noexcept {
     voices_[oldestIdx] = assigned;
 }
 
-void AudioFoleyEngine::handleTrigger(uint16_t soundId, float intensity, float pan, float sampleRate, float pitchScale) noexcept {
+void AudioFoleyEngine::handleTrigger(uint16_t soundId, float intensity, float pan, float sampleRate,
+                                     float pitchScale, float posY, float posZ) noexcept {
+    currentTriggerPosY_ = std::clamp(posY, 0.0f, 1.0f);
+    currentTriggerPosZ_ = std::clamp(posZ, 0.0f, 1.0f);
     const float sr = (sampleRate > 8000.0f) ? sampleRate : 48000.0f;
     const auto& bank = soundBanks_[activeBankIndex_.load(std::memory_order_acquire)];
     const float varScale = masterVariance_.load(std::memory_order_relaxed);
@@ -523,22 +597,57 @@ void AudioFoleyEngine::handleTrigger(uint16_t soundId, float intensity, float pa
         const float rigidityRatio = std::clamp(pp.cardRigidityFreq / 3200.0f, 0.55f, 1.85f);
         const float dampingRatio  = std::clamp(pp.feltDampingCutoff / 7500.0f, 0.45f, 1.85f);
         const float edgeRatio     = std::clamp(pp.edgeSnapCrispness / 0.90f, 0.40f, 1.85f);
-        const float tapFreqScale  = v.pitchMod * (0.35f + 0.65f * rigidityRatio);
 
-        float mainFreq = std::clamp(5050.0f * tapFreqScale * (1.0f + nextNoise() * 0.03f * varScale), 2600.0f, 9200.0f);
-        float airFreq  = std::clamp(6650.0f * tapFreqScale * (0.60f + 0.40f * dampingRatio) * (1.0f + nextNoise() * 0.04f * varScale), 3400.0f, 12500.0f);
-        float snapFreq = std::clamp(3450.0f * tapFreqScale * (1.0f + nextNoise() * 0.04f * varScale), 1800.0f, 6400.0f);
-        float bodyFreq = std::clamp(950.0f  * tapFreqScale * (1.0f + nextNoise() * 0.06f * varScale), 520.0f, 1750.0f);
+        // Surface & open-air damping for Tap (avoids hard indoor tabletop resonance on sand/moss/beach)
+        const SurfaceAcousticMaterial tapSurf = surfaceMaterial_.load(std::memory_order_relaxed);
+        float tapSurfFreq = 1.0f;
+        float tapSurfQ = 1.0f;
+        float tapSurfBounce = 1.0f;
+        float tapSurfThump = 1.0f;
+        float tapSurfLen = 1.0f - currentOpenAirAmount_ * 0.16f;
+        switch (tapSurf) {
+            case SurfaceAcousticMaterial::Sand:
+                tapSurfFreq = 0.85f;
+                tapSurfQ = 0.62f;      // Broaden Q so sand tap never rings like a resonant filter
+                tapSurfBounce = 0.20f; // No hard-table micro-bounce on sand
+                tapSurfThump = 0.14f;
+                tapSurfLen *= 0.84f;
+                break;
+            case SurfaceAcousticMaterial::Moss:
+                tapSurfFreq = 0.80f;
+                tapSurfQ = 0.68f;
+                tapSurfBounce = 0.30f;
+                tapSurfThump = 0.35f;
+                tapSurfLen *= 0.88f;
+                break;
+            case SurfaceAcousticMaterial::Stone:
+            case SurfaceAcousticMaterial::Metal:
+                tapSurfFreq = 1.14f;
+                tapSurfBounce = 1.18f;
+                tapSurfThump = 0.25f;
+                break;
+            default: break;
+        }
+        v.tapLengthScale = std::clamp(v.tapLengthScale * tapSurfLen, 0.58f, 1.38f);
+        v.durationSec = std::clamp(0.042f * v.tapLengthScale, 0.022f, 0.060f);
+
+        const float tapFreqScale  = v.pitchMod * tapSurfFreq * (0.35f + 0.65f * rigidityRatio);
+
+        float mainFreq = std::clamp(5050.0f * tapFreqScale * (1.0f + nextNoise() * 0.03f * varScale), 2200.0f, 9200.0f);
+        float airFreq  = std::clamp(6650.0f * tapFreqScale * (0.60f + 0.40f * dampingRatio) * (1.0f + nextNoise() * 0.04f * varScale), 3000.0f, 12500.0f);
+        float snapFreq = std::clamp(3450.0f * tapFreqScale * (1.0f + nextNoise() * 0.04f * varScale), 1500.0f, 6400.0f);
+        float bodyFreq = std::clamp(950.0f  * tapFreqScale * (1.0f + nextNoise() * 0.06f * varScale), 460.0f, 1750.0f);
         float feltCutoff = pp.feltDampingCutoff * (1.0f + nextNoise() * 0.06f * varScale);
 
-        v.biquad1.c = makeBandpass(mainFreq, 2.2f, sr);
-        v.biquad2.c = makeBandpass(airFreq,  2.1f, sr);
-        v.biquad3.c = makeBandpass(snapFreq, 1.8f, sr);
-        v.biquad4.c = makeBandpass(bodyFreq, 1.2f, sr);
+        v.biquad1.c = makeBandpass(mainFreq, std::max(0.70f, 2.2f * tapSurfQ), sr);
+        v.biquad2.c = makeBandpass(airFreq,  std::max(0.70f, 2.1f * tapSurfQ), sr);
+        v.biquad3.c = makeBandpass(snapFreq, std::max(0.65f, 1.8f * tapSurfQ), sr);
+        v.biquad4.c = makeBandpass(bodyFreq, std::max(0.60f, 1.2f * tapSurfQ), sr);
         v.biquad5.c = makeLowpass(feltCutoff, 0.707f, sr);
 
-        v.tapBounceDelaySec = std::clamp((0.0023f + nextNoise() * 0.0005f * varScale) * v.tapLengthScale, 0.0015f, 0.0040f);
-        v.tapBounceGain = std::clamp((0.22f + nextNoise() * 0.06f * varScale) * (0.55f + 0.45f * edgeRatio), 0.08f, 0.44f);
+        v.tapBounceDelaySec = std::clamp((0.0023f + nextNoise() * 0.0005f * varScale) * v.tapLengthScale, 0.0014f, 0.0040f);
+        v.tapBounceGain = std::clamp((0.22f + nextNoise() * 0.06f * varScale) * (0.55f + 0.45f * edgeRatio) * tapSurfBounce, 0.02f, 0.44f);
+        v.tapThumpGain *= tapSurfThump;
         v.tapBodyGain = std::clamp((0.24f + nextNoise() * 0.05f * varScale) * std::clamp(1.22f - 0.22f * rigidityRatio, 0.65f, 1.40f), 0.10f, 0.42f);
         v.tapThumpGain = std::clamp((0.14f + nextNoise() * 0.03f * varScale) * std::clamp(1.25f - 0.25f * rigidityRatio, 0.55f, 1.45f), 0.05f, 0.24f);
 
@@ -567,8 +676,46 @@ void AudioFoleyEngine::handleTrigger(uint16_t soundId, float intensity, float pa
         v.continuousIdx = static_cast<float>(nextRng() % kNoiseBufferSize);
         v.isDealSwell = isDealSwell;
 
-        float feltCutoff = pp.feltDampingCutoff * (1.0f + nextNoise() * 0.06f * varScale);
-        float airBoost = (pp.airBoostDb * 0.45f) + nextNoise() * 0.4f * varScale;
+        const SurfaceAcousticMaterial surf = surfaceMaterial_.load(std::memory_order_relaxed);
+        float surfCutoffMult = 1.0f;
+        float surfAirOffsetDb = 0.0f;
+        float surfVelvetRateMult = 1.0f;
+        switch (surf) {
+            case SurfaceAcousticMaterial::Sand:
+                surfCutoffMult = 0.88f;
+                surfAirOffsetDb = 1.8f;   // Dry micro-grain grit
+                surfVelvetRateMult = 1.24f;
+                break;
+            case SurfaceAcousticMaterial::Stone:
+                surfCutoffMult = 1.28f;
+                surfAirOffsetDb = 1.5f;   // Crisp glassy glide
+                surfVelvetRateMult = 0.86f;
+                break;
+            case SurfaceAcousticMaterial::Metal:
+                surfCutoffMult = 1.38f;
+                surfAirOffsetDb = 2.2f;
+                surfVelvetRateMult = 0.82f;
+                break;
+            case SurfaceAcousticMaterial::Wood:
+                surfCutoffMult = 1.12f;
+                surfAirOffsetDb = 0.6f;
+                break;
+            case SurfaceAcousticMaterial::Moss:
+                surfCutoffMult = 0.68f;
+                surfAirOffsetDb = -2.2f;  // Soft muted organic rustle
+                surfVelvetRateMult = 0.78f;
+                break;
+            case SurfaceAcousticMaterial::Leather:
+                surfCutoffMult = 0.84f;
+                surfAirOffsetDb = -1.0f;
+                surfVelvetRateMult = 0.90f;
+                break;
+            default: break;
+        }
+        v.velvetPlaybackRate = std::clamp(v.velvetPlaybackRate * surfVelvetRateMult, 0.55f, 2.15f);
+
+        float feltCutoff = pp.feltDampingCutoff * surfCutoffMult * (1.0f + nextNoise() * 0.06f * varScale);
+        float airBoost = (pp.airBoostDb * 0.45f) + surfAirOffsetDb + nextNoise() * 0.4f * varScale;
 
         if (isDealSwell) {
             const float rigidityRatio = std::clamp(pp.cardRigidityFreq / 3200.0f, 0.55f, 1.85f);
@@ -702,46 +849,122 @@ void AudioFoleyEngine::handleTrigger(uint16_t soundId, float intensity, float pa
         const float rigidityRatio = std::clamp(pp.cardRigidityFreq / 3200.0f, 0.55f, 1.85f);
         const float dampingRatio = std::clamp(pp.feltDampingCutoff / 7500.0f, 0.45f, 1.85f);
 
+        const SurfaceAcousticMaterial surf = surfaceMaterial_.load(std::memory_order_relaxed);
+        float surfEdgeGain = 1.0f;
+        float surfSlapGain = 1.0f;
+        float surfKnockGain = 1.0f;
+        float surfThudGain = 1.0f;
+        float surfFreqMult = 1.0f;
+        float surfQMult = 1.0f;
+        float surfSplitMult = 1.0f - currentOpenAirAmount_ * 0.14f;
+        float surfThudFreqMult = 1.0f;
+        switch (surf) {
+            case SurfaceAcousticMaterial::Sand:
+                // Beach sand absorbs resonance: lower Q (broadband un-resonant soft pat), softer frequencies, tight split
+                surfEdgeGain = 0.58f;
+                surfSlapGain = 0.78f;
+                surfKnockGain = 0.28f;
+                surfThudGain = 0.08f;
+                surfFreqMult = 0.84f;
+                surfQMult = 0.60f;
+                surfSplitMult *= 0.65f;
+                surfThudFreqMult = 0.76f;
+                break;
+            case SurfaceAcousticMaterial::Stone:
+                // Marble/stone: sharp crisp edge click & slap, almost no wooden cabinet thump
+                surfEdgeGain = 1.32f;
+                surfSlapGain = 1.12f;
+                surfKnockGain = 0.88f;
+                surfThudGain = 0.20f;
+                surfFreqMult = 1.22f;
+                surfQMult = 1.05f;
+                surfThudFreqMult = 1.40f;
+                break;
+            case SurfaceAcousticMaterial::Metal:
+                surfEdgeGain = 1.38f;
+                surfSlapGain = 1.10f;
+                surfKnockGain = 0.98f;
+                surfThudGain = 0.16f;
+                surfFreqMult = 1.28f;
+                surfQMult = 1.08f;
+                surfThudFreqMult = 1.55f;
+                break;
+            case SurfaceAcousticMaterial::Wood:
+                // Hollow wood cabinet resonance + slightly firmer knock
+                surfEdgeGain = 1.10f;
+                surfSlapGain = 1.04f;
+                surfKnockGain = 1.24f;
+                surfThudGain = 1.26f;
+                surfFreqMult = 1.06f;
+                surfThudFreqMult = 1.24f;
+                break;
+            case SurfaceAcousticMaterial::Moss:
+                // Soft earthy forest floor: muted, un-resonant cushioned touchdown
+                surfEdgeGain = 0.52f;
+                surfSlapGain = 0.66f;
+                surfKnockGain = 0.42f;
+                surfThudGain = 0.36f;
+                surfFreqMult = 0.78f;
+                surfQMult = 0.66f;
+                surfSplitMult *= 0.72f;
+                surfThudFreqMult = 0.80f;
+                break;
+            case SurfaceAcousticMaterial::Leather:
+                surfEdgeGain = 0.82f;
+                surfSlapGain = 0.94f;
+                surfKnockGain = 1.08f;
+                surfThudGain = 1.12f;
+                surfFreqMult = 0.92f;
+                surfQMult = 0.88f;
+                surfThudFreqMult = 0.96f;
+                break;
+            default: break;
+        }
+        v.dropSplitSec = std::clamp(v.dropSplitSec * surfSplitMult, 0.0028f, 0.0165f);
+        if (currentOpenAirAmount_ > 0.1f) {
+            v.durationSec = std::max(0.024f, v.durationSec * (1.0f - currentOpenAirAmount_ * 0.18f));
+        }
+
         float tilt = nextNoise() * 0.5f + 0.5f;
-        v.dropEdgeGain = (0.60f + 0.65f * tilt) * (0.35f + 0.65f * edgeRatio);
-        v.dropSlapGain = 1.32f - 0.42f * tilt;
-        v.dropKnockGain = lightDealTouch
+        v.dropEdgeGain = (0.60f + 0.65f * tilt) * (0.35f + 0.65f * edgeRatio) * surfEdgeGain;
+        v.dropSlapGain = (1.32f - 0.42f * tilt) * surfSlapGain;
+        v.dropKnockGain = (lightDealTouch
             ? (0.14f * (1.0f + nextNoise() * 0.12f * varScale))
-            : std::clamp(0.45f * (1.0f + nextNoise() * 0.22f * varScale) * std::clamp(1.18f - 0.18f * rigidityRatio, 0.70f, 1.35f), 0.24f, 0.72f);
-        v.dropThudGain = lightDealTouch
+            : std::clamp(0.45f * (1.0f + nextNoise() * 0.22f * varScale) * std::clamp(1.18f - 0.18f * rigidityRatio, 0.70f, 1.35f), 0.24f, 0.72f)) * surfKnockGain;
+        v.dropThudGain = (lightDealTouch
             ? 0.0f
-            : std::clamp(0.16f * (1.0f + nextNoise() * 0.25f * varScale) * std::clamp(1.25f - 0.25f * rigidityRatio, 0.55f, 1.45f), 0.06f, 0.28f);
+            : std::clamp(0.16f * (1.0f + nextNoise() * 0.25f * varScale) * std::clamp(1.25f - 0.25f * rigidityRatio, 0.55f, 1.45f), 0.06f, 0.28f)) * surfThudGain;
 
         // Filter 1: Main card face air slap bandpass
         float slapFreq = lightDealTouch
-            ? std::clamp(5200.0f * freqScale * (0.45f + 0.55f * rigidityRatio) * (1.0f + nextNoise() * 0.12f * varScale), 2800.0f, 9200.0f)
-            : std::clamp(4150.0f * freqScale * rigidityRatio * (0.60f + 0.40f * dampingRatio) * (1.0f + nextNoise() * 0.10f * varScale), 2000.0f, 8200.0f);
+            ? std::clamp(5200.0f * freqScale * surfFreqMult * (0.45f + 0.55f * rigidityRatio) * (1.0f + nextNoise() * 0.12f * varScale), 2000.0f, 10500.0f)
+            : std::clamp(4150.0f * freqScale * surfFreqMult * rigidityRatio * (0.60f + 0.40f * dampingRatio) * (1.0f + nextNoise() * 0.10f * varScale), 1600.0f, 9600.0f);
         float slapQ = lightDealTouch
-            ? (1.45f * (1.0f + nextNoise() * 0.08f * varScale))
-            : std::clamp(1.45f * (1.0f + nextNoise() * 0.18f * varScale), 1.0f, 2.1f);
+            ? std::max(0.60f, 1.45f * surfQMult * (1.0f + nextNoise() * 0.08f * varScale))
+            : std::clamp(1.45f * surfQMult * (1.0f + nextNoise() * 0.18f * varScale), 0.60f, 2.2f);
         v.biquad1.c = makeBandpass(slapFreq, slapQ, sr);
 
         // Filter 2: Leading edge touch tick bandpass
         float edgeFreq = lightDealTouch
-            ? std::clamp(7400.0f * freqScale * (0.45f + 0.55f * rigidityRatio) * (1.0f + nextNoise() * 0.12f * varScale), 4000.0f, 12500.0f)
-            : std::clamp(6100.0f * freqScale * rigidityRatio * (0.55f + 0.45f * dampingRatio) * (1.0f + nextNoise() * 0.10f * varScale), 3000.0f, 11500.0f);
+            ? std::clamp(7400.0f * freqScale * surfFreqMult * (0.45f + 0.55f * rigidityRatio) * (1.0f + nextNoise() * 0.12f * varScale), 2800.0f, 13800.0f)
+            : std::clamp(6100.0f * freqScale * surfFreqMult * rigidityRatio * (0.55f + 0.45f * dampingRatio) * (1.0f + nextNoise() * 0.10f * varScale), 2200.0f, 12800.0f);
         float edgeQ = lightDealTouch
-            ? (1.9f * (1.0f + nextNoise() * 0.08f * varScale))
-            : std::clamp(1.9f * (1.0f + nextNoise() * 0.15f * varScale), 1.3f, 2.6f);
+            ? std::max(0.65f, 1.9f * surfQMult * (1.0f + nextNoise() * 0.08f * varScale))
+            : std::clamp(1.9f * surfQMult * (1.0f + nextNoise() * 0.15f * varScale), 0.65f, 2.6f);
         v.biquad2.c = makeBandpass(edgeFreq, edgeQ, sr);
 
         // Filter 3: Card body acoustic knock bandpass
         float knockFreq = lightDealTouch
-            ? std::clamp(3300.0f * freqScale * (0.45f + 0.55f * rigidityRatio) * (1.0f + nextNoise() * 0.10f * varScale), 1800.0f, 5600.0f)
-            : std::clamp(2450.0f * freqScale * rigidityRatio * (1.0f + nextNoise() * 0.12f * varScale), 1300.0f, 4800.0f);
+            ? std::clamp(3300.0f * freqScale * surfFreqMult * (0.45f + 0.55f * rigidityRatio) * (1.0f + nextNoise() * 0.10f * varScale), 1200.0f, 6500.0f)
+            : std::clamp(2450.0f * freqScale * surfFreqMult * rigidityRatio * (1.0f + nextNoise() * 0.12f * varScale), 950.0f, 5800.0f);
         float knockQ = lightDealTouch
-            ? (1.8f * (1.0f + nextNoise() * 0.08f * varScale))
-            : std::clamp(1.8f * (1.0f + nextNoise() * 0.15f * varScale), 1.2f, 2.5f);
+            ? std::max(0.65f, 1.8f * surfQMult * (1.0f + nextNoise() * 0.08f * varScale))
+            : std::clamp(1.8f * surfQMult * (1.0f + nextNoise() * 0.15f * varScale), 0.65f, 2.5f);
         v.biquad3.c = makeBandpass(knockFreq, knockQ, sr);
 
         // Low table coupling thump: starts around 88Hz and rapidly settles to 46Hz
-        float fStart = std::clamp((88.0f + nextNoise() * 14.0f * varScale) * (0.90f + 0.10f * freqScale), 65.0f, 118.0f);
-        float fEnd = std::clamp((46.0f + nextNoise() * 7.0f * varScale) * (0.92f + 0.08f * freqScale), 34.0f, 62.0f);
+        float fStart = std::clamp((88.0f + nextNoise() * 14.0f * varScale) * surfThudFreqMult * (0.90f + 0.10f * freqScale), 55.0f, 165.0f);
+        float fEnd = std::clamp((46.0f + nextNoise() * 7.0f * varScale) * surfThudFreqMult * (0.92f + 0.08f * freqScale), 30.0f, 92.0f);
         v.dropFreq = fStart;
         float dropSamples = std::max(1.0f, 0.020f * sr);
         v.dropFreqStep = std::pow(fEnd / fStart, 1.0f / dropSamples);
@@ -1022,26 +1245,47 @@ void AudioFoleyEngine::handleTrigger(uint16_t soundId, float intensity, float pa
         }
 
         case FoleySound::Drag: {
-            // Low-pass filtered pink noise for soft wind-like card dragging
+            // Dual-band airborne card-drag: soft lower air-displacement whoosh + delicate high paper-edge air whisper
+            // (scoops out boxy 1-3 kHz mud while staying half as loud and seamlessly Hann-windowed)
             Voice v{};
             v.reset();
             v.active = true;
             v.type = VoiceType::Drag;
             v.soundId = FoleySound::Drag;
-            v.durationSec = std::clamp(0.14f * (1.0f + nextNoise() * 0.12f * varScale), 0.10f, 0.20f);
+            v.durationSec = std::clamp(0.15f * (1.0f + nextNoise() * 0.14f * varScale), 0.11f, 0.22f);
             v.intensity = intensity * (1.0f + nextNoise() * 0.06f * varScale);
             v.pan = std::clamp(pan + nextNoise() * 0.04f * varScale, -1.0f, 1.0f);
             v.continuousIdx = static_cast<float>(nextRng() % kNoiseBufferSize);
+            v.velvetIdx = static_cast<float>(nextRng() % kNoiseBufferSize);
+            v.velvetPlaybackRate = std::clamp(0.90f + nextNoise() * 0.18f * varScale, 0.65f, 1.35f);
 
-            // Cutoff gently scales with drag speed (intensity ~0.19..0.45), pitchScale, and physical params
+            // Cutoff gently scales with drag speed (intensity ~0.19..0.45), pitchScale, physical params, and surface material
             const float dampingRatio = std::clamp(pp.feltDampingCutoff / 7500.0f, 0.45f, 1.85f);
             const float rigidityRatio = std::clamp(pp.cardRigidityFreq / 3200.0f, 0.55f, 1.85f);
+            const SurfaceAcousticMaterial surf = surfaceMaterial_.load(std::memory_order_relaxed);
+            float dragHp = 110.0f;
+            float dragLpMult = 1.0f;
+            float airBpFreq = 4600.0f;
+            switch (surf) {
+                case SurfaceAcousticMaterial::Sand:    dragHp = 180.0f; dragLpMult = 1.12f; airBpFreq = 5200.0f; break;
+                case SurfaceAcousticMaterial::Stone:   dragHp = 150.0f; dragLpMult = 1.15f; airBpFreq = 5400.0f; break;
+                case SurfaceAcousticMaterial::Metal:   dragHp = 160.0f; dragLpMult = 1.18f; airBpFreq = 5800.0f; break;
+                case SurfaceAcousticMaterial::Wood:    dragHp = 130.0f; dragLpMult = 1.05f; airBpFreq = 4700.0f; break;
+                case SurfaceAcousticMaterial::Moss:    dragHp = 110.0f; dragLpMult = 0.82f; airBpFreq = 3600.0f; break;
+                case SurfaceAcousticMaterial::Leather: dragHp = 100.0f; dragLpMult = 0.90f; airBpFreq = 4100.0f; break;
+                default: break;
+            }
             float speedNorm = std::clamp((intensity - 0.18f) / 0.28f, 0.0f, 1.0f);
-            float baseLp = 780.0f + speedNorm * 580.0f;
-            float lpFreq = std::clamp(baseLp * trigPitch * (0.45f + 0.55f * dampingRatio) * (0.70f + 0.30f * rigidityRatio) * (1.0f + nextNoise() * 0.10f * varScale), 340.0f, 3800.0f);
-            v.biquad1.c = makeHighpass(120.0f, 0.707f, sr);
-            v.biquad2.c = makeLowpass(lpFreq, 0.90f, sr);
-            v.biquad3.c = makeLowpass(lpFreq * 1.35f, 0.707f, sr);
+            // Lower, warmer air-whoosh cutoff (~440..780 Hz) instead of boxy 800..1360 Hz
+            float baseLp = 440.0f + speedNorm * 340.0f;
+            float lpFreq = std::clamp(baseLp * dragLpMult * trigPitch * (0.55f + 0.45f * dampingRatio) * (1.0f + nextNoise() * 0.10f * varScale), 260.0f, 1650.0f);
+            // Parallel high air-whisper bandpass (~3.6..6.8 kHz, gentle broad Q)
+            float hiFreq = std::clamp((airBpFreq + speedNorm * 1400.0f) * trigPitch * (0.65f + 0.35f * rigidityRatio) * (1.0f + nextNoise() * 0.08f * varScale), 2600.0f, 8800.0f);
+
+            v.biquad1.c = makeHighpass(dragHp, 0.707f, sr);
+            v.biquad2.c = makeLowpass(lpFreq, 0.80f, sr);
+            v.biquad3.c = makeLowpass(lpFreq * 1.40f, 0.707f, sr);
+            v.biquad4.c = makeBandpass(hiFreq, 0.95f, sr); // Delicate airy paper-edge whisper
             v.combDelaySamples = 0.0f;
             v.lfoPhase = 0.0f;
             allocateVoice(v);
@@ -1094,7 +1338,7 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
     uint32_t w = writeIdx_.load(std::memory_order_acquire);
     while (r != w) {
         const auto& cmd = cmdQueue_[r % kQueueCapacity];
-        handleTrigger(cmd.soundId, cmd.intensity, cmd.pan, sr, cmd.pitchScale);
+        handleTrigger(cmd.soundId, cmd.intensity, cmd.pan, sr, cmd.pitchScale, cmd.posY, cmd.posZ);
         ++r;
     }
     readIdx_.store(r, std::memory_order_release);
@@ -1111,6 +1355,23 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
     const bool hasVelvet = !velvetNoiseBuffer_.empty();
     const bool hasContinuous = !continuousNoiseBuffer_.empty();
 
+    // Sync space acoustics (open-air EQ + sparse early-reflection FIR) only when ambience or sample rate changes
+    const uint32_t curAmbGen = ambienceGeneration_.load(std::memory_order_acquire);
+    const bool curAmbEnabled = ambienceEnabled_.load(std::memory_order_acquire);
+    if (curAmbGen != lastAcousticGen_ || curAmbEnabled != lastAcousticEnabled_ || std::abs(sr - lastAcousticSampleRate_) > 1.0f) {
+        if (curAmbEnabled) {
+            const auto& env = ambienceBanks_[activeAmbienceBankIdx_.load(std::memory_order_acquire)];
+            SpaceAcousticProfile prof = env.acoustics.hasExplicitOverride ? env.acoustics : inferSpaceAcoustics(env.id);
+            rebuildSpaceAcoustics(prof, sr);
+        } else {
+            SpaceAcousticProfile neutral{};
+            rebuildSpaceAcoustics(neutral, sr);
+        }
+        lastAcousticGen_ = curAmbGen;
+        lastAcousticEnabled_ = curAmbEnabled;
+        lastAcousticSampleRate_ = sr;
+    }
+
     // Fast-path: detect active voices once per mix buffer to eliminate idle overhead
     uint8_t activeVoiceIndices[kMaxVoices];
     uint8_t activeCount = 0;
@@ -1119,7 +1380,12 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
             activeVoiceIndices[activeCount++] = vi;
         }
     }
-    if (activeCount == 0) {
+    if (activeCount > 0) {
+        earlyReflTailSamples_ = (numEarlyReflTaps_ > 0 && earlyReflWetGain_ > 0.001f) ? (earlyReflMaxDelay_ + 256u) : 0u;
+    } else if (earlyReflTailSamples_ > 0) {
+        earlyReflTailSamples_ = (earlyReflTailSamples_ > frameCount) ? (earlyReflTailSamples_ - frameCount) : 0u;
+    }
+    if (activeCount == 0 && earlyReflTailSamples_ == 0) {
         std::fill_n(outInterleavedStereo, frameCount * 2, 0.0f);
         mixAmbience(outInterleavedStereo, frameCount, sr, ambVol);
         mixVoiceWav(outInterleavedStereo, frameCount);
@@ -1473,7 +1739,7 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
                     }
 
                     case VoiceType::Drag: {
-                        // Soft low-pass filtered pink noise for wind-like card dragging
+                        // Dual-band airborne card drag: soft lower air whoosh + delicate high paper-edge whisper
                         float inNoise = nextNoise();
                         if (hasContinuous) {
                             size_t cIdx = static_cast<size_t>(v.continuousIdx) % kNoiseBufferSize;
@@ -1482,12 +1748,14 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
                         }
                         float hpOut = v.biquad1.process(inNoise);
                         float lp1Out = v.biquad2.process(hpOut);
-                        float lp2Out = v.biquad3.process(lp1Out);
+                        float lowWhoosh = v.biquad3.process(lp1Out);
+                        // Parallel airy high-frequency whisper (natural mid-scoop between ~600Hz and ~4.5kHz)
+                        float airWhisper = v.biquad4.process(inNoise) * 0.38f;
 
                         float progress = std::clamp(v.ageSec / std::max(0.001f, v.durationSec), 0.0f, 1.0f);
                         float s = std::sin(kPi * progress);
                         float env = s * s; // Smooth Hann bell for seamless overlap during drag
-                        sample = lp2Out * env * v.intensity * 0.10f;
+                        sample = (lowWhoosh + airWhisper) * env * v.intensity * 0.052f;
 
                         if (pp.flangerDepth > 0.00001f) {
                             v.lfoPhase += pp.flangerRate * kTwoPi * dt;
@@ -1651,8 +1919,61 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
                 }
             }
 
-            mixL += sample * v.gainL;
-            mixR += sample * v.gainR;
+            // Per-voice 3D distance air absorption + micro-ITD & far-ear head shadow
+            if (v.distAirAlpha < 0.995f) {
+                v.distAirLp += v.distAirAlpha * (sample - v.distAirLp);
+                sample = v.distAirLp;
+            }
+            if (v.itdDelaySamples > 0) {
+                v.itdBuf[v.itdWriteIdx] = sample;
+                const uint8_t rIdx = static_cast<uint8_t>((v.itdWriteIdx + Voice::kItdBufferSize - v.itdDelaySamples) & (Voice::kItdBufferSize - 1));
+                float farSample = v.itdBuf[rIdx];
+                v.itdWriteIdx = static_cast<uint8_t>((v.itdWriteIdx + 1) & (Voice::kItdBufferSize - 1));
+                if (v.headShadowAlpha < 0.995f) {
+                    v.headShadowLp += v.headShadowAlpha * (farSample - v.headShadowLp);
+                    farSample = v.headShadowLp;
+                }
+                if (v.itdDelayRight) {
+                    mixL += sample * v.gainL;
+                    mixR += farSample * v.gainR;
+                } else {
+                    mixL += farSample * v.gainL;
+                    mixR += sample * v.gainR;
+                }
+            } else {
+                mixL += sample * v.gainL;
+                mixR += sample * v.gainR;
+            }
+        }
+
+        // Space Acoustics Master Foley Bus (direct open-air EQ + sparse velvet-noise early-reflection FIR)
+        if (directLowShelfActive_) {
+            mixL = directLowShelfL_.process(mixL);
+            mixR = directLowShelfR_.process(mixR);
+        }
+        if (directAirAlpha_ < 0.995f) {
+            directAirLpL_ += directAirAlpha_ * (mixL - directAirLpL_);
+            directAirLpR_ += directAirAlpha_ * (mixR - directAirLpR_);
+            mixL = directAirLpL_;
+            mixR = directAirLpR_;
+        }
+        if (numEarlyReflTaps_ > 0 && earlyReflWetGain_ > 0.001f) {
+            const size_t wIdx = earlyReflWriteIdx_;
+            earlyReflBufL_[wIdx] = mixL;
+            earlyReflBufR_[wIdx] = mixR;
+            float wetL = 0.0f;
+            float wetR = 0.0f;
+            for (uint8_t t = 0; t < numEarlyReflTaps_; ++t) {
+                const auto& tap = earlyReflTaps_[t];
+                const size_t rIdx = (wIdx + kEarlyReflBufferSize - tap.delaySamples) & (kEarlyReflBufferSize - 1);
+                wetL += earlyReflBufL_[rIdx] * tap.gainL;
+                wetR += earlyReflBufR_[rIdx] * tap.gainR;
+            }
+            earlyReflLpL_ += earlyReflDampAlpha_ * (wetL - earlyReflLpL_);
+            earlyReflLpR_ += earlyReflDampAlpha_ * (wetR - earlyReflLpR_);
+            mixL += earlyReflLpL_ * earlyReflWetGain_;
+            mixR += earlyReflLpR_ * earlyReflWetGain_;
+            earlyReflWriteIdx_ = (wIdx + 1) & (kEarlyReflBufferSize - 1);
         }
 
         // Soft saturation limiter to protect against digital clipping
@@ -2391,7 +2712,204 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
             parsedEnv.layers.push_back(layer);
         }
     }
+
+    // Optional environmental space acoustics profile (or auto-inferred from ambience id)
+    parsedEnv.acoustics = inferSpaceAcoustics(parsedEnv.id);
+    if (d.hasKey("acoustics") && d.get("acoustics").isDict()) {
+        const auto& ac = d.get("acoustics");
+        if (ac.hasKey("preset") && ac.get("preset").isString()) {
+            std::string pStr = ac.get("preset").asString();
+            for (char& c : pStr) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (pStr == "open_air" || pStr == "beach" || pStr == "outdoor") {
+                parsedEnv.acoustics = inferSpaceAcoustics("ocean_surf");
+            } else if (pStr == "woodland" || pStr == "forest") {
+                parsedEnv.acoustics = inferSpaceAcoustics("woodlands");
+            } else if (pStr == "warm_room" || pStr == "parlor" || pStr == "room") {
+                parsedEnv.acoustics = inferSpaceAcoustics("fireplace");
+            } else if (pStr == "stone_hall" || pStr == "vault" || pStr == "dungeon") {
+                parsedEnv.acoustics = inferSpaceAcoustics("catacombs");
+            } else {
+                parsedEnv.acoustics = SpaceAcousticProfile{};
+            }
+        }
+        if (ac.hasKey("open_air")) parsedEnv.acoustics.openAirAmount = std::clamp(ac.get("open_air").asFloat(parsedEnv.acoustics.openAirAmount), 0.0f, 1.0f);
+        if (ac.hasKey("reflection_gain")) parsedEnv.acoustics.reflectionGain = std::clamp(ac.get("reflection_gain").asFloat(parsedEnv.acoustics.reflectionGain), 0.0f, 0.55f);
+        if (ac.hasKey("room_size_ms")) parsedEnv.acoustics.roomSizeMs = std::clamp(ac.get("room_size_ms").asFloat(parsedEnv.acoustics.roomSizeMs), 0.0f, 82.0f);
+        if (ac.hasKey("wall_damping_hz")) parsedEnv.acoustics.wallDampingHz = std::clamp(ac.get("wall_damping_hz").asFloat(parsedEnv.acoustics.wallDampingHz), 800.0f, 16000.0f);
+        if (ac.hasKey("air_cutoff_hz")) parsedEnv.acoustics.airCutoffHz = std::clamp(ac.get("air_cutoff_hz").asFloat(parsedEnv.acoustics.airCutoffHz), 3000.0f, 20000.0f);
+        if (ac.hasKey("low_mid_cut_db")) parsedEnv.acoustics.lowMidCutDb = std::clamp(ac.get("low_mid_cut_db").asFloat(parsedEnv.acoustics.lowMidCutDb), -12.0f, 3.0f);
+        parsedEnv.acoustics.hasExplicitOverride = true;
+    }
+
     return !parsedEnv.layers.empty();
+}
+
+void AudioFoleyEngine::setSurfaceMaterialFromTheme(const std::string& themeSlug) noexcept {
+    std::string s;
+    s.reserve(themeSlug.size());
+    for (char c : themeSlug) s += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+
+    SurfaceAcousticMaterial mat = SurfaceAcousticMaterial::Felt;
+    if (s.find("sand") != std::string::npos || s.find("beach") != std::string::npos ||
+        s.find("dune") != std::string::npos || s.find("shore") != std::string::npos) {
+        mat = SurfaceAcousticMaterial::Sand;
+    } else if (s.find("marble") != std::string::npos || s.find("stone") != std::string::npos ||
+               s.find("slate") != std::string::npos || s.find("granite") != std::string::npos) {
+        mat = SurfaceAcousticMaterial::Stone;
+    } else if (s.find("chrome") != std::string::npos || s.find("metal") != std::string::npos ||
+               s.find("steel") != std::string::npos || s.find("iron") != std::string::npos) {
+        mat = SurfaceAcousticMaterial::Metal;
+    } else if (s.find("wood") != std::string::npos || s.find("oak") != std::string::npos ||
+               s.find("mahogany") != std::string::npos || s.find("walnut") != std::string::npos) {
+        mat = SurfaceAcousticMaterial::Wood;
+    } else if (s.find("moss") != std::string::npos || s.find("forest") != std::string::npos ||
+               s.find("grass") != std::string::npos || s.find("meadow") != std::string::npos) {
+        mat = SurfaceAcousticMaterial::Moss;
+    } else if (s.find("leather") != std::string::npos || s.find("cowhide") != std::string::npos ||
+               s.find("hide") != std::string::npos) {
+        mat = SurfaceAcousticMaterial::Leather;
+    }
+    surfaceMaterial_.store(mat, std::memory_order_relaxed);
+}
+
+SpaceAcousticProfile AudioFoleyEngine::inferSpaceAcoustics(const std::string& envId) noexcept {
+    std::string s;
+    s.reserve(envId.size());
+    for (char c : envId) s += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+
+    SpaceAcousticProfile p{};
+    if (s.find("ocean") != std::string::npos || s.find("shore") != std::string::npos ||
+        s.find("cove") != std::string::npos || s.find("beach") != std::string::npos ||
+        s.find("wind") != std::string::npos) {
+        // Wide open coastal air: zero wall reflections, gentle proximity low-mid cut, natural open-air high roll-off
+        p.preset = SpaceAcousticPreset::OpenAir;
+        p.openAirAmount = 1.0f;
+        p.reflectionGain = 0.0f;
+        p.roomSizeMs = 0.0f;
+        p.wallDampingHz = 4000.0f;
+        p.airCutoffHz = 11200.0f;
+        p.lowMidCutDb = -2.6f;
+    } else if (s.find("woodland") != std::string::npos || s.find("river") != std::string::npos ||
+               s.find("campfire") != std::string::npos || s.find("forest") != std::string::npos) {
+        // Semi-open forest clearing: mostly open air with barely-there distant scatter
+        p.preset = SpaceAcousticPreset::Woodland;
+        p.openAirAmount = 0.78f;
+        p.reflectionGain = 0.035f;
+        p.roomSizeMs = 28.0f;
+        p.wallDampingHz = 2600.0f;
+        p.airCutoffHz = 12600.0f;
+        p.lowMidCutDb = -1.8f;
+    } else if (s.find("catacomb") != std::string::npos || s.find("vault") != std::string::npos ||
+               s.find("dungeon") != std::string::npos || s.find("crypt") != std::string::npos) {
+        // Stone hall / vault: crisp, sparse velvet-noise stone early reflections (no washy reverb)
+        p.preset = SpaceAcousticPreset::StoneHall;
+        p.openAirAmount = 0.0f;
+        p.reflectionGain = 0.22f;
+        p.roomSizeMs = 64.0f;
+        p.wallDampingHz = 6400.0f;
+        p.airCutoffHz = 16500.0f;
+        p.lowMidCutDb = 0.0f;
+    } else if (s.find("fireplace") != std::string::npos || s.find("rain") != std::string::npos ||
+               s.find("parlor") != std::string::npos) {
+        // Warm cozy indoor room: tight, intimate wood/fabric early reflections (4-17ms)
+        p.preset = SpaceAcousticPreset::WarmRoom;
+        p.openAirAmount = 0.0f;
+        p.reflectionGain = 0.095f;
+        p.roomSizeMs = 17.0f;
+        p.wallDampingHz = 3400.0f;
+        p.airCutoffHz = 15800.0f;
+        p.lowMidCutDb = 0.0f;
+    }
+    return p;
+}
+
+void AudioFoleyEngine::rebuildSpaceAcoustics(const SpaceAcousticProfile& prof, float sampleRate) noexcept {
+    currentOpenAirAmount_ = std::clamp(prof.openAirAmount, 0.0f, 1.0f);
+    // 1. Direct-path low-mid proximity shelf (strips indoor warmth in open air)
+    if (std::abs(prof.lowMidCutDb) > 0.1f) {
+        const auto c = makeLowshelf(320.0f, prof.lowMidCutDb, sampleRate);
+        directLowShelfL_.c = c;
+        directLowShelfR_.c = c;
+        directLowShelfL_.reset();
+        directLowShelfR_.reset();
+        directLowShelfActive_ = true;
+    } else {
+        directLowShelfActive_ = false;
+    }
+
+    // 2. Direct-path 1-pole air absorption lowpass
+    if (prof.airCutoffHz < sampleRate * 0.34f) {
+        const float rc = 1.0f / (kTwoPi * std::max(1000.0f, prof.airCutoffHz));
+        const float dt = 1.0f / sampleRate;
+        directAirAlpha_ = std::clamp(dt / (rc + dt), 0.05f, 1.0f);
+    } else {
+        directAirAlpha_ = 1.0f;
+    }
+    directAirLpL_ = 0.0f;
+    directAirLpR_ = 0.0f;
+
+    // 3. Sparse Velvet-Noise Early-Reflection FIR (0 taps for open air, 10-20 taps for enclosed spaces)
+    earlyReflBufL_.fill(0.0f);
+    earlyReflBufR_.fill(0.0f);
+    earlyReflWriteIdx_ = 0;
+    earlyReflLpL_ = 0.0f;
+    earlyReflLpR_ = 0.0f;
+    earlyReflMaxDelay_ = 0;
+    earlyReflTailSamples_ = 0;
+
+    if (prof.reflectionGain <= 0.005f || prof.roomSizeMs <= 1.0f) {
+        numEarlyReflTaps_ = 0;
+        earlyReflWetGain_ = 0.0f;
+        return;
+    }
+
+    const float dampRc = 1.0f / (kTwoPi * std::clamp(prof.wallDampingHz, 600.0f, 16000.0f));
+    const float dt = 1.0f / sampleRate;
+    earlyReflDampAlpha_ = std::clamp(dt / (dampRc + dt), 0.05f, 0.95f);
+
+    const uint8_t tapCount = (prof.preset == SpaceAcousticPreset::Woodland) ? 10u
+                           : (prof.preset == SpaceAcousticPreset::WarmRoom) ? 14u
+                           : static_cast<uint8_t>(kMaxEarlyReflTaps);
+    numEarlyReflTaps_ = tapCount;
+    earlyReflWetGain_ = std::clamp(prof.reflectionGain, 0.0f, 0.55f);
+
+    const float minMs = (prof.preset == SpaceAcousticPreset::Woodland) ? 11.0f : 3.5f;
+    const float maxMs = std::clamp(prof.roomSizeMs, minMs + 4.0f, 82.0f);
+    const float spanMs = maxMs - minMs;
+
+    // Deterministic velvet-noise tap placement with alternating signs & stereo decorrelation
+    uint32_t h = 0x2F6E2B1u ^ (static_cast<uint32_t>(prof.preset) * 2654435761u);
+    auto nextU = [&]() noexcept -> float {
+        h ^= (h << 13);
+        h ^= (h >> 17);
+        h ^= (h << 5);
+        return static_cast<float>(h & 0xFFFFu) / 65535.0f;
+    };
+
+    float energySum = 0.0f;
+    for (uint8_t i = 0; i < tapCount; ++i) {
+        const float frac = (static_cast<float>(i) + 0.25f + 0.50f * nextU()) / static_cast<float>(tapCount);
+        // Slightly denser early reflections, sparser late tail
+        const float ms = minMs + spanMs * (frac * frac * 0.45f + frac * 0.55f);
+        const uint16_t dSamp = static_cast<uint16_t>(std::clamp(ms * 0.001f * sampleRate, 16.0f, static_cast<float>(kEarlyReflBufferSize - 2)));
+        if (dSamp > earlyReflMaxDelay_) earlyReflMaxDelay_ = dSamp;
+
+        const float decay = std::exp(-2.3f * frac);
+        const float signL = ((i & 1u) == 0u) ? 1.0f : -1.0f;
+        const float signR = (((i + (nextU() > 0.5f ? 1u : 0u)) & 1u) == 0u) ? 1.0f : -1.0f;
+        const float panBias = 0.72f + 0.28f * nextU();
+        const float gL = signL * decay * ((i & 1u) ? panBias : (1.72f - panBias));
+        const float gR = signR * decay * ((i & 1u) ? (1.72f - panBias) : panBias);
+        earlyReflTaps_[i] = EarlyReflTap{dSamp, gL, gR};
+        energySum += 0.5f * (gL * gL + gR * gR);
+    }
+
+    // Normalize FIR tap energy so reflectionGain is predictable across presets
+    const float norm = (energySum > 0.0001f) ? (1.0f / std::sqrt(energySum)) : 1.0f;
+    for (uint8_t i = 0; i < tapCount; ++i) {
+        earlyReflTaps_[i].gainL *= norm;
+        earlyReflTaps_[i].gainR *= norm;
+    }
 }
 
 namespace {

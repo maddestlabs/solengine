@@ -8,6 +8,14 @@ sol.define_ambience({
     id: "ocean_surf",
     name: "Ocean Surf",
     master_gain: 1.0,
+    acoustics: {
+        preset: "open_air",
+        open_air: 1.0,
+        reflection_gain: 0.0,
+        room_size_ms: 0.0,
+        air_cutoff_hz: 11200.0,
+        low_mid_cut_db: -2.6
+    },
     layers: [
         # 1. Deep rolling ocean swell
         {

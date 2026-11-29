@@ -3953,12 +3953,19 @@ private:
                 if (cloudOpacity <= 0.005) {
                     return 1.0;
                 }
-                let t = uniforms.time * 0.016;
-                let cuv = proj * vec2<f32>(1.35, 1.05) + vec2<f32>(t * 1.05, t * 0.38);
-                let c1 = textureSampleLevel(cloudTexture, cloudSampler, cuv, 0.0).r;
-                let c2 = textureSampleLevel(cloudTexture, cloudSampler, cuv * 1.85 + vec2<f32>(-t * 0.55, t * 0.32), 0.0).r;
-                let cloudMask = smoothstep(0.26, 0.74, c1 * 0.65 + c2 * 0.35);
-                return mix(1.0, cloudMask, cloudOpacity);
+                // Sky-scale overhead cloud swaths drifting along a single prevailing wind (no counter-scrolling smoke)
+                let t = uniforms.time * 0.0055;
+                let wind = vec2<f32>(0.88, 0.34);
+                let uvMain = proj * vec2<f32>(0.24, 0.19) + wind * t;
+                let uvBillow = proj * vec2<f32>(0.46, 0.39) + vec2<f32>(0.37, 0.61) + wind * (t * 1.24) + vec2<f32>(-0.16, 0.20) * (t * 0.15);
+                // Hardware mip-LOD blur yields wide, soft 1km-altitude sun penumbrae at zero extra GPU cost
+                let cMain = textureSampleLevel(cloudTexture, cloudSampler, uvMain, 3.4).r;
+                let cBillow = textureSampleLevel(cloudTexture, cloudSampler, uvBillow, 2.6).r;
+                let cloudDensity = cMain * 0.72 + cBillow * 0.28;
+                // Slider scales both coverage (scattered cumulus -> broad overcast) and shadow depth
+                let thresh = mix(0.60, 0.40, cloudOpacity);
+                let cloudShadow = smoothstep(thresh - 0.17, thresh + 0.17, cloudDensity);
+                return 1.0 - cloudShadow * mix(0.38, 0.88, cloudOpacity);
             }
 
             fn evalGoboMaskBoard(boardPos: vec2<f32>, zOffset: f32, includeClouds: bool) -> f32 {
@@ -4192,14 +4199,17 @@ private:
                     let tex = textureSampleLevel(bgTexture, fontSampler, in.uv, 0.0);
                     col = tex * in.color;
                 } else if (baseMode == 8u) {
-                    // CPU-batched Floating Dust Mote quads
+                    // CPU-batched Floating Dust Mote quads (in.uv.x = normalized height z in [0, 1])
                     let d = length(in.localPos);
-                    let speck = smoothstep(1.0, 0.12, d);
+                    let depth = clamp(in.uv.x, 0.0, 1.0);
+                    let innerEdge = mix(0.42, 0.02, depth);
+                    let speck = smoothstep(1.0, innerEdge, d);
                     if (speck <= 0.001) {
                         discard;
                     }
-                    let goboHere = evalGoboMask(in.worldPos, 4.0, true);
-                    let lit = smoothstep(0.35, 0.75, goboHere);
+                    let goboZ = mix(4.0, 96.0, depth);
+                    let goboHere = evalGoboMask(in.worldPos, goboZ, true);
+                    let lit = smoothstep(0.32, 0.78, goboHere);
                     let a = speck * lit * in.color.a;
                     if (a <= 0.001) {
                         discard;
@@ -4215,11 +4225,16 @@ private:
                     let refR = max(300.0, max(uniforms.viewport.x, uniforms.viewport.y) * 0.62);
                     let r2 = dot(dxy, dxy) / (refR * refR);
                     let falloff = 1.0 / (1.0 + 1.25 * r2);
-                    let gobo = evalGoboMaskBoard(litBoardPos, select(0.0, 8.0, baseMode == 3u), true);
+                    let goboOnly = evalGoboMaskBoard(litBoardPos, select(0.0, 8.0, baseMode == 3u), false);
+                    let cloudSun = evalCloudMaskAtProj(projectGoboUVBoard(litBoardPos, 0.0));
+                    let cloudShade = 1.0 - cloudSun;
+                    let gobo = goboOnly * cloudSun;
                     let effFalloff = falloff * mix(0.18, 1.0, gobo);
                     let baseAmb = 1.0 - darkness;
                     let lightPool = (darkness * strength + (strength - 1.0) * 0.24) * effFalloff;
-                    let rawGain = clamp(baseAmb + lightPool, 0.06, 1.45);
+                    // Real overhead cloud darkening even on bright daytime scenes, without over-darkening moody scenes
+                    let cloudDim = mix(1.0, mix(0.60, 0.90, clamp(darkness * 1.35, 0.0, 1.0)), cloudShade);
+                    let rawGain = clamp((baseAmb + lightPool) * cloudDim, 0.06, 1.45);
                     var gain = rawGain;
                     var specHighlight = vec3<f32>(0.0);
                     if (baseMode == 3u) {
@@ -4417,7 +4432,8 @@ private:
                         }
                     }
                     let ambTint = mix(vec3<f32>(1.0), uniforms.ambientLight.rgb * 2.1, clamp(darkness * 0.65 * (1.0 - effFalloff), 0.0, 0.65));
-                    let tint = mix(ambTint, uniforms.lightColor.rgb, clamp(effFalloff * 0.45 * strength, 0.0, 1.0));
+                    let cloudCoolTint = mix(vec3<f32>(1.0), vec3<f32>(0.90, 0.95, 1.04), cloudShade * 0.65);
+                    let tint = mix(ambTint, uniforms.lightColor.rgb, clamp(effFalloff * 0.45 * strength, 0.0, 1.0)) * cloudCoolTint;
                     col = vec4<f32>(clamp(col.rgb * gain * tint + specHighlight * gobo, vec3<f32>(0.0), vec3<f32>(1.0)), col.a);
                 }
                 if (uniforms.gamma > 1.05) {
@@ -5814,66 +5830,260 @@ void BatchRenderer2D::setSceneAtmosphere(uint8_t goboType, float goboSoftness,
     }
 }
 
+void BatchRenderer2D::addDustWake(float x, float y, float vx, float vy, float radius, float puff) noexcept {
+    if (dustMotesIntensity_ <= 0.005f) return;
+    const float speedSq = vx * vx + vy * vy;
+    if (speedSq < 400.0f && puff < 0.05f) return;
+    if (dustWakeCount_ >= kMaxDustWakes) {
+        // Keep the strongest wakes if more than kMaxDustWakes cards move simultaneously (e.g. deal storm)
+        int weakestIdx = 0;
+        float weakestScore = dustWakes_[0].vx * dustWakes_[0].vx + dustWakes_[0].vy * dustWakes_[0].vy + dustWakes_[0].puff * 40000.0f;
+        for (int i = 1; i < kMaxDustWakes; ++i) {
+            const float s = dustWakes_[i].vx * dustWakes_[i].vx + dustWakes_[i].vy * dustWakes_[i].vy + dustWakes_[i].puff * 40000.0f;
+            if (s < weakestScore) {
+                weakestScore = s;
+                weakestIdx = i;
+            }
+        }
+        const float newScore = speedSq + puff * 40000.0f;
+        if (newScore <= weakestScore) return;
+        dustWakes_[weakestIdx] = DustWake{x, y, vx, vy, std::max(40.0f, radius), puff};
+        return;
+    }
+    dustWakes_[dustWakeCount_++] = DustWake{x, y, vx, vy, std::max(40.0f, radius), puff};
+}
+
 void BatchRenderer2D::drawSceneAtmospherePass(float width, float height) {
-    if (width <= 0.0f || height <= 0.0f) return;
-    if (dustMotesIntensity_ > 0.005f) {
-        // Emit ~96 small drifting dust-mote quads instead of shading a full-screen grid
-        constexpr int kMoteCount = 96;
-        const float refR = std::max(300.0f, std::max(width, height) * 0.62f);
-        const float invRefR2 = 1.0f / (refR * refR);
-        const float t = shaderTime_;
-        for (int i = 0; i < kMoteCount; ++i) {
-            uint32_t h1 = static_cast<uint32_t>(i * 747796405u + 2891336453u);
-            h1 = ((h1 >> ((h1 >> 28u) + 4u)) ^ h1) * 277803737u;
-            h1 ^= (h1 >> 22u);
-            uint32_t h2 = h1 * 1664525u + 1013904223u;
-            const float rx = static_cast<float>(h1 & 0xFFFFu) / 65535.0f;
-            const float ry = static_cast<float>((h1 >> 16) & 0xFFFFu) / 65535.0f;
-            const float rz = static_cast<float>(h2 & 0xFFFFu) / 65535.0f;
+    if (width <= 0.0f || height <= 0.0f) {
+        dustWakeCount_ = 0;
+        return;
+    }
+    if (dustMotesIntensity_ <= 0.005f) {
+        dustWakeCount_ = 0;
+        lastDustTime_ = shaderTime_;
+        return;
+    }
 
-            float mx = std::fmod(rx * width + t * (10.0f + rz * 14.0f) + std::sin(t * 0.65f + ry * 6.283f) * 14.0f, width);
-            float my = std::fmod(ry * height - t * (5.0f + rx * 9.0f) + std::cos(t * 0.55f + rx * 6.283f) * 12.0f, height);
-            if (mx < 0.0f) mx += width;
-            if (my < 0.0f) my += height;
+    auto nextRand = [this]() noexcept -> float {
+        uint32_t x = dustRngState_;
+        x ^= (x << 13);
+        x ^= (x >> 17);
+        x ^= (x << 5);
+        dustRngState_ = (x != 0u) ? x : 0x9E3779B9u;
+        return static_cast<float>(dustRngState_ & 0x00FFFFFFu) / 16777215.0f;
+    };
 
-            const float dx = mx - steadyLightX_;
-            const float dy = my - steadyLightY_;
-            const float falloff = 1.0f / (1.0f + 1.25f * (dx * dx + dy * dy) * invRefR2);
-            const float falloffSmooth = std::clamp((falloff - 0.22f) / 0.33f, 0.0f, 1.0f);
-            const float lightMask = falloffSmooth * falloffSmooth * (3.0f - 2.0f * falloffSmooth);
-            if (lightMask <= 0.01f) continue;
+    auto spawnMote = [&](DustMote& m, bool randomAge) noexcept {
+        m.x = nextRand() * width;
+        m.y = nextRand() * height;
+        // Power-law depth bias: more crisp low/mid motes, fewer large high-altitude bokeh motes
+        const float u = nextRand();
+        m.z = std::clamp(u * u * 0.85f + nextRand() * 0.15f, 0.02f, 0.98f);
+        m.vx = 0.0f;
+        m.vy = 0.0f;
+        m.vz = 0.0f;
+        m.phase = nextRand() * 6.2831853f;
+        m.glintFreq = 0.35f + nextRand() * 0.75f;
+        m.sizeSeed = nextRand();
+        m.maxLife = 15.0f + nextRand() * 19.0f;
+        m.life = randomAge ? (nextRand() * m.maxLife) : 0.0f;
+    };
 
-            const float flickerA = 0.5f + 0.5f * std::sin(t * (2.2f + rx * 3.8f) + ry * 18.0f);
-            const float flickerB = 0.72f + 0.28f * std::cos(t * 7.5f + rx * 9.0f);
-            const float softTwinkle = 0.28f + 0.52f * flickerA * flickerB;
-            const float strobeWave = std::max(0.0f, std::sin(t * (3.2f + ry * 4.5f) + rx * 27.3f));
-            const float s2 = strobeWave * strobeWave;
-            const float s4 = s2 * s2;
-            const float strobePeak = s4 * s4 * s2 * 0.85f;
-            const float twinkle = std::clamp(softTwinkle + strobePeak, 0.0f, 1.35f);
-            const float alpha = std::clamp(twinkle * lightMask * dustMotesIntensity_ * 0.58f, 0.0f, 0.85f);
-            if (alpha <= 0.005f) continue;
+    if (!dustMotesInitialized_) {
+        dustRngState_ = 0x517CC1B7u;
+        for (int i = 0; i < kDustMoteCount; ++i) {
+            spawnMote(dustMotes_[i], true);
+        }
+        dustMotesInitialized_ = true;
+        lastDustWidth_ = width;
+        lastDustHeight_ = height;
+        lastDustTime_ = shaderTime_;
+    } else if (lastDustWidth_ > 1.0f && lastDustHeight_ > 1.0f &&
+               (std::abs(width - lastDustWidth_) > 1.0f || std::abs(height - lastDustHeight_) > 1.0f)) {
+        // Proportionally rescale mote positions on window resize so they never pop
+        const float scaleX = width / lastDustWidth_;
+        const float scaleY = height / lastDustHeight_;
+        for (int i = 0; i < kDustMoteCount; ++i) {
+            dustMotes_[i].x *= scaleX;
+            dustMotes_[i].y *= scaleY;
+        }
+        lastDustWidth_ = width;
+        lastDustHeight_ = height;
+    }
 
-            float sx = mx;
-            float sy = my;
-            applyTransform(sx, sy);
-            const float rad = (3.0f + rz * 3.5f) * (cameraActive_ ? cameraZoom_ : 1.0f);
-            if (sx + rad < 0.0f || sx - rad > width || sy + rad < 0.0f || sy - rad > height) {
+    const float t = shaderTime_;
+    float dt = (lastDustTime_ >= 0.0f) ? (t - lastDustTime_) : 0.0f;
+    lastDustTime_ = t;
+    if (dt < 0.0f || dt > 0.25f) {
+        dt = 0.016f;
+    }
+    dt = std::min(dt, 0.05f);
+
+    const float refR = std::max(300.0f, std::max(width, height) * 0.62f);
+    const float invRefR2 = 1.0f / (refR * refR);
+    const float airDrag = (dt > 0.0f) ? std::exp(-2.6f * dt) : 1.0f;
+
+    // Tint motes by actual scene light color (Mie scattering of the active light source)
+    const float tintR = std::clamp(globalLightColR_ * 0.84f + 0.16f, 0.45f, 1.0f);
+    const float tintG = std::clamp(globalLightColG_ * 0.84f + 0.16f, 0.45f, 1.0f);
+    const float tintB = std::clamp(globalLightColB_ * 0.84f + 0.16f, 0.45f, 1.0f);
+    const float edgeMargin = 48.0f;
+
+    for (int i = 0; i < kDustMoteCount; ++i) {
+        DustMote& m = dustMotes_[i];
+
+        if (dt > 0.0f) {
+            // 1. Divergence-free 2D curl-like indoor convection eddies (zero uniform global drift),
+            //    stratified by z so different altitudes drift in independent directions.
+            const float sx1 = m.x * 0.0042f + m.z * 2.15f + t * 0.075f;
+            const float sy1 = m.y * 0.0042f - m.z * 1.75f - t * 0.060f;
+            const float sx2 = m.x * 0.0096f - m.z * 3.25f - t * 0.125f;
+            const float sy2 = m.y * 0.0096f + m.z * 2.65f + t * 0.105f;
+            float flowX = (-std::sin(sx1) * std::sin(sy1) * 9.0f) + (std::cos(sx2) * std::cos(sy2) * 4.8f);
+            float flowY = (-std::cos(sx1) * std::cos(sy1) * 9.0f) + (std::sin(sx2) * std::sin(sy2) * 4.8f);
+
+            // Subtle Brownian-like individual meander
+            flowX += std::cos(t * 0.41f + m.phase) * 2.4f;
+            flowY += std::sin(t * 0.37f + m.phase * 1.37f) * 2.4f;
+
+            // 2. Subtle thermal convection near the primary light pool:
+            //    warm air rises gently (positive vz); low air draws slightly inward, high air spreads slightly out.
+            const float ldx = m.x - steadyLightX_;
+            const float ldy = m.y - steadyLightY_;
+            const float lDistSq = ldx * ldx + ldy * ldy;
+            const float thermal = 1.0f / (1.0f + 2.2f * lDistSq * invRefR2);
+            float flowZ = (thermal - 0.36f) * 0.022f + std::sin(t * 0.31f + m.phase * 0.7f) * 0.012f;
+            if (lDistSq > 16.0f && thermal > 0.25f) {
+                const float invLDist = 1.0f / std::sqrt(lDistSq);
+                const float radialSign = (m.z - 0.45f) * 2.8f * thermal;
+                flowX += (ldx * invLDist) * radialSign;
+                flowY += (ldy * invLDist) * radialSign;
+            }
+
+            // 3. Card-wake turbulence (dragged, flying, and flipping cards stir nearby air)
+            if (dustWakeCount_ > 0) {
+                // Cards move close to the felt; low motes react strongly, high bokeh motes barely budge
+                const float zCoupling = 1.0f - 0.68f * m.z;
+                for (int wIdx = 0; wIdx < dustWakeCount_; ++wIdx) {
+                    const DustWake& w = dustWakes_[wIdx];
+                    const float wx = m.x - w.x;
+                    const float wy = m.y - w.y;
+                    const float r2 = w.radius * w.radius;
+                    const float d2 = wx * wx + wy * wy;
+                    if (d2 >= r2) continue;
+
+                    const float dist = std::sqrt(d2);
+                    const float falloff = 1.0f - (dist / w.radius);
+                    const float weight = falloff * falloff * zCoupling;
+                    const float invDist = (dist > 1.0f) ? (1.0f / dist) : 0.0f;
+                    const float nx = wx * invDist;
+                    const float ny = wy * invDist;
+
+                    // Slipstream entrainment along card velocity
+                    const float speed = std::min(1600.0f, std::sqrt(w.vx * w.vx + w.vy * w.vy));
+                    const float slipScale = 0.24f * weight * dt * 60.0f;
+                    m.vx += std::clamp(w.vx, -1200.0f, 1200.0f) * slipScale * 0.14f;
+                    m.vy += std::clamp(w.vy, -1200.0f, 1200.0f) * slipScale * 0.14f;
+
+                    // Lateral vortex swirl + outward push from displaced air
+                    const float cross = (nx * w.vy - ny * w.vx);
+                    const float swirlDir = (cross >= 0.0f) ? 1.0f : -1.0f;
+                    const float swirlMag = (speed * 0.11f + w.puff * 75.0f) * weight * dt * 10.0f;
+                    m.vx += (nx * 0.55f - ny * swirlDir * 0.85f) * swirlMag;
+                    m.vy += (ny * 0.55f + nx * swirlDir * 0.85f) * swirlMag;
+
+                    // Gentle upward puff so cards kick dust up into the light beam
+                    m.vz += (speed * 0.00018f + w.puff * 0.16f) * weight * dt * 6.0f;
+                }
+            }
+
+            // Viscous air drag decays wake velocities smoothly back to lazy ambient drift
+            m.vx *= airDrag;
+            m.vy *= airDrag;
+            m.vz *= airDrag;
+            m.vx = std::clamp(m.vx, -260.0f, 260.0f);
+            m.vy = std::clamp(m.vy, -260.0f, 260.0f);
+            m.vz = std::clamp(m.vz, -0.45f, 0.45f);
+
+            // Perspective speed scaling: motes closer to the camera appear to move slightly faster
+            const float depthSpeed = 0.72f + m.z * 0.65f;
+            m.x += (flowX * depthSpeed + m.vx) * dt;
+            m.y += (flowY * depthSpeed + m.vy) * dt;
+            m.z += (flowZ + m.vz) * dt;
+            m.life += dt;
+
+            // Respawn smoothly when lifecycle ends, or if a mote drifts out of bounds / ceiling
+            if (m.life >= m.maxLife ||
+                m.x < -edgeMargin || m.x > width + edgeMargin ||
+                m.y < -edgeMargin || m.y > height + edgeMargin ||
+                m.z < 0.01f || m.z > 1.02f) {
+                spawnMote(m, false);
                 continue;
             }
-            const uint32_t col = packColor(1.0f, 0.98f, 0.92f, alpha);
-            Vertex2D m0{sx - rad, sy - rad, 0.0f, 0.0f, col, 8u, {-1.0f, -1.0f}};
-            Vertex2D m1{sx + rad, sy - rad, 1.0f, 0.0f, col, 8u, { 1.0f, -1.0f}};
-            Vertex2D m2{sx + rad, sy + rad, 1.0f, 1.0f, col, 8u, { 1.0f,  1.0f}};
-            Vertex2D m3{sx - rad, sy + rad, 0.0f, 1.0f, col, 8u, {-1.0f,  1.0f}};
-            vertices_.push_back(m0);
-            vertices_.push_back(m1);
-            vertices_.push_back(m2);
-            vertices_.push_back(m0);
-            vertices_.push_back(m2);
-            vertices_.push_back(m3);
         }
+
+        // Smooth lifecycle fade-in (2.5s) and fade-out (3.0s) so motes never pop
+        const float fadeIn = std::clamp(m.life / 2.5f, 0.0f, 1.0f);
+        const float fadeOut = std::clamp((m.maxLife - m.life) / 3.0f, 0.0f, 1.0f);
+        const float lifeFade = fadeIn * fadeOut;
+        if (lifeFade <= 0.005f) continue;
+
+        // Soft Z-boundary fade near the table felt and near the camera lens
+        const float zFade = std::clamp(m.z / 0.10f, 0.0f, 1.0f) * std::clamp((1.0f - m.z) / 0.12f, 0.0f, 1.0f);
+        if (zFade <= 0.005f) continue;
+
+        const float dx = m.x - steadyLightX_;
+        const float dy = m.y - steadyLightY_;
+        const float falloff = 1.0f / (1.0f + 1.25f * (dx * dx + dy * dy) * invRefR2);
+        const float falloffSmooth = std::clamp((falloff - 0.20f) / 0.35f, 0.0f, 1.0f);
+        const float lightMask = falloffSmooth * falloffSmooth * (3.0f - 2.0f * falloffSmooth);
+        if (lightMask <= 0.01f) continue;
+
+        // Realistic slow tumbling glint: steady soft base + occasional slow specular catch
+        const float slowWave = 0.5f + 0.5f * std::sin(t * (0.45f + m.sizeSeed * 0.45f) + m.phase);
+        const float tumbleRaw = std::max(0.0f, std::sin(t * m.glintFreq + m.phase * 2.13f));
+        const float t2 = tumbleRaw * tumbleRaw;
+        const float glint = t2 * t2 * t2 * 0.48f; // 6th-power slow catch of light
+        const float twinkle = std::clamp(0.36f + 0.32f * slowWave + glint, 0.0f, 1.15f);
+
+        // High defocused bokeh motes spread their light over a wider disc -> lower peak opacity
+        const float bokehAlpha = 1.0f - 0.52f * (m.z * m.z);
+        const float alpha = std::clamp(twinkle * lightMask * lifeFade * zFade * bokehAlpha * dustMotesIntensity_ * 0.58f, 0.0f, 0.78f);
+        if (alpha <= 0.005f) continue;
+
+        float sx = m.x;
+        float sy = m.y;
+        applyTransform(sx, sy);
+
+        // Subtle 3D depth parallax when zoomed/panned so elevated motes float above the cards
+        if (cameraActive_) {
+            const float parallax = m.z * 0.14f;
+            sx += (sx - cameraViewCenterX_) * parallax;
+            sy += (sy - cameraViewCenterY_) * parallax;
+        }
+
+        // Power-law size distribution: mostly crisp tiny specks (1.6..3.2px), few larger soft bokeh discs (4.5..7.5px)
+        const float baseRad = (1.55f + m.sizeSeed * 1.05f) * (0.78f + m.z * m.z * 1.95f);
+        const float rad = baseRad * (cameraActive_ ? cameraZoom_ : 1.0f);
+        if (sx + rad < 0.0f || sx - rad > width || sy + rad < 0.0f || sy - rad > height) {
+            continue;
+        }
+
+        const uint32_t col = packColor(tintR, tintG, tintB, alpha);
+        // Pass normalized height m.z in u (unused by baseMode 8u) for shader bokeh softness & 3D gobo shaft height
+        Vertex2D m0{sx - rad, sy - rad, m.z, 0.0f, col, 8u, {-1.0f, -1.0f}};
+        Vertex2D m1{sx + rad, sy - rad, m.z, 0.0f, col, 8u, { 1.0f, -1.0f}};
+        Vertex2D m2{sx + rad, sy + rad, m.z, 0.0f, col, 8u, { 1.0f,  1.0f}};
+        Vertex2D m3{sx - rad, sy + rad, m.z, 0.0f, col, 8u, {-1.0f,  1.0f}};
+        vertices_.push_back(m0);
+        vertices_.push_back(m1);
+        vertices_.push_back(m2);
+        vertices_.push_back(m0);
+        vertices_.push_back(m2);
+        vertices_.push_back(m3);
     }
+
+    dustWakeCount_ = 0;
 }
 
 void BatchRenderer2D::setShaderTime(float timeSeconds) {

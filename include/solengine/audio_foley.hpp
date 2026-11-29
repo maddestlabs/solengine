@@ -232,11 +232,41 @@ struct AmbienceLayerDef {
     bool tonal{false};
 };
 
+enum class SurfaceAcousticMaterial : uint8_t {
+    Felt    = 0, // Classic tournament baize
+    Wood    = 1, // Painted / lacquered wood table
+    Stone   = 2, // Marble / slate slab
+    Sand    = 3, // Beach sand (heavily damped, zero cabinet resonance, granular grit)
+    Moss    = 4, // Forest floor / moss (soft organic damping)
+    Leather = 5, // Leather / cowhide (warm firm matte contact)
+    Metal   = 6  // Brushed chrome / metal (crisp bright click & smooth glide)
+};
+
+enum class SpaceAcousticPreset : uint8_t {
+    NeutralRoom = 0, // Default balanced room (ambience off)
+    OpenAir     = 1, // Beach / coast / wind: zero wall reflections, dry open-air EQ
+    Woodland    = 2, // Forest / riverbed: mostly open air + very sparse soft distant scatter
+    WarmRoom    = 3, // Parlor / fireplace / indoor rain: tight warm early reflections (4-24ms)
+    StoneHall   = 4  // Catacombs / vault / dungeon: crisp stone early reflections (6-82ms)
+};
+
+struct SpaceAcousticProfile {
+    SpaceAcousticPreset preset{SpaceAcousticPreset::NeutralRoom};
+    bool hasExplicitOverride{false};
+    float openAirAmount{0.0f};    // 0.0 = enclosed, 1.0 = wide open sky
+    float reflectionGain{0.0f};   // 0.0 (open air) .. 0.45 (stone hall)
+    float roomSizeMs{0.0f};       // Early reflection span in ms (0..85)
+    float wallDampingHz{5200.0f}; // Lowpass cutoff on reflected energy
+    float airCutoffHz{16500.0f};  // Direct-path air absorption lowpass
+    float lowMidCutDb{0.0f};      // Low-shelf cut (<= 0 dB) to strip indoor proximity outdoors
+};
+
 struct AmbienceEnvDef {
     std::string id{"off"};
     std::string name{"Off"};
     float masterGain{1.0f};
     std::vector<AmbienceLayerDef> layers;
+    SpaceAcousticProfile acoustics{};
 };
 
 struct SoundPackDef {
@@ -263,7 +293,8 @@ public:
     bool init(bool enableHardwareDevice = true);
     void shutdown();
 
-    void triggerSound(uint16_t soundId, float intensity = 1.0f, float pan = 0.0f, float pitchScale = 1.0f);
+    void triggerSound(uint16_t soundId, float intensity = 1.0f, float pan = 0.0f, float pitchScale = 1.0f,
+                      float posY = 0.55f, float posZ = 0.0f);
     void mixSamples(float* outInterleavedStereo, uint32_t frameCount, uint32_t sampleRate = 48000) noexcept;
 
     // External narration / voice-over WAV playback (mixed cleanly on the audio thread)
@@ -300,6 +331,12 @@ public:
 
     void setAmbienceVolume(float vol) noexcept { ambienceVolume_.store(std::clamp(vol, 0.0f, 1.0f), std::memory_order_relaxed); }
     [[nodiscard]] float getAmbienceVolume() const noexcept { return ambienceVolume_.load(std::memory_order_relaxed); }
+
+    // Tabletop Surface Acoustic Material (driven by active background theme)
+    void setSurfaceMaterial(SurfaceAcousticMaterial mat) noexcept { surfaceMaterial_.store(mat, std::memory_order_relaxed); }
+    void setSurfaceMaterialFromTheme(const std::string& themeSlug) noexcept;
+    [[nodiscard]] SurfaceAcousticMaterial getSurfaceMaterial() const noexcept { return surfaceMaterial_.load(std::memory_order_relaxed); }
+    static SpaceAcousticProfile inferSpaceAcoustics(const std::string& envId) noexcept;
 
     void setSoundPackId(const std::string& packId);
     [[nodiscard]] std::string getSoundPackId() const { return activeSoundPackId_; }
@@ -382,9 +419,22 @@ private:
         float durationSec{0.045f};
         float intensity{1.0f};
         float pitchMod{1.0f};
-        float pan{0.0f}; // -1.0 left to +1.0 right
+        float pan{0.0f}; // -1.0 left to +1.0 right (board X)
+        float posY{0.55f}; // 0.0 top/far edge to 1.0 bottom/near edge
+        float posZ{0.0f};  // 0.0 resting on table to 1.0 lifted/arcing high
         float gainL{0.5f};
         float gainR{0.5f};
+
+        // 3D Binaural / Table Spatializer state (micro-ITD + far-ear head shadow + distance air roll-off)
+        static constexpr size_t kItdBufferSize = 32; // Up to ~0.66ms at 48kHz
+        std::array<float, kItdBufferSize> itdBuf{};
+        uint8_t itdWriteIdx{0};
+        uint8_t itdDelaySamples{0};
+        bool itdDelayRight{false};
+        float headShadowAlpha{1.0f};
+        float headShadowLp{0.0f};
+        float distAirAlpha{1.0f};
+        float distAirLp{0.0f};
 
         // Sweep state & control-rate sub-counter for DSP efficiency
         uint8_t subCounter{0};
@@ -495,8 +545,18 @@ private:
             intensity = 1.0f;
             pitchMod = 1.0f;
             pan = 0.0f;
+            posY = 0.55f;
+            posZ = 0.0f;
             gainL = 0.5f;
             gainR = 0.5f;
+            itdBuf.fill(0.0f);
+            itdWriteIdx = 0;
+            itdDelaySamples = 0;
+            itdDelayRight = false;
+            headShadowAlpha = 1.0f;
+            headShadowLp = 0.0f;
+            distAirAlpha = 1.0f;
+            distAirLp = 0.0f;
             subCounter = 0;
             triFreq = 1760.0f;
             triFreqStep = 1.0f;
@@ -535,10 +595,13 @@ private:
         float intensity{1.0f};
         float pan{0.0f};
         float pitchScale{1.0f};
+        float posY{0.55f};
+        float posZ{0.0f};
     };
 
     void allocateVoice(const Voice& v) noexcept;
-    void handleTrigger(uint16_t soundId, float intensity, float pan, float sampleRate, float pitchScale = 1.0f) noexcept;
+    void handleTrigger(uint16_t soundId, float intensity, float pan, float sampleRate,
+                       float pitchScale = 1.0f, float posY = 0.55f, float posZ = 0.0f) noexcept;
     uint32_t nextRng() noexcept {
         rngState_ ^= rngState_ << 13;
         rngState_ ^= rngState_ >> 17;
@@ -577,8 +640,42 @@ private:
     std::atomic<float> masterVariance_{1.0f};
     std::atomic<bool> muted_{false};
     std::atomic<float> ambienceVolume_{0.55f};
+    std::atomic<SurfaceAcousticMaterial> surfaceMaterial_{SurfaceAcousticMaterial::Felt};
     std::string activeSoundPackId_{"default"};
     std::string activeAmbienceId_{"off"};
+
+    // Space Acoustics & Sparse Velvet-Noise Early-Reflection FIR (audio-thread only, zero heap alloc)
+    static constexpr size_t kEarlyReflBufferSize = 4096; // ~85ms at 48kHz, fits in L1 cache
+    static constexpr size_t kMaxEarlyReflTaps = 20;
+    struct EarlyReflTap {
+        uint16_t delaySamples{1};
+        float gainL{0.0f};
+        float gainR{0.0f};
+    };
+    std::array<float, kEarlyReflBufferSize> earlyReflBufL_{};
+    std::array<float, kEarlyReflBufferSize> earlyReflBufR_{};
+    size_t earlyReflWriteIdx_{0};
+    std::array<EarlyReflTap, kMaxEarlyReflTaps> earlyReflTaps_{};
+    uint8_t numEarlyReflTaps_{0};
+    float earlyReflWetGain_{0.0f};
+    float earlyReflDampAlpha_{0.35f};
+    float earlyReflLpL_{0.0f};
+    float earlyReflLpR_{0.0f};
+    float directAirAlpha_{1.0f};
+    float directAirLpL_{0.0f};
+    float directAirLpR_{0.0f};
+    bool directLowShelfActive_{false};
+    BiquadFilter directLowShelfL_{};
+    BiquadFilter directLowShelfR_{};
+    uint32_t lastAcousticGen_{0xFFFFFFFFu};
+    bool lastAcousticEnabled_{false};
+    float lastAcousticSampleRate_{0.0f};
+    uint32_t earlyReflMaxDelay_{0};
+    uint32_t earlyReflTailSamples_{0};
+    float currentOpenAirAmount_{0.0f};
+    float currentTriggerPosY_{0.55f};
+    float currentTriggerPosZ_{0.0f};
+    void rebuildSpaceAcoustics(const SpaceAcousticProfile& prof, float sampleRate) noexcept;
 
     // Double-buffered Procedural Ambience state (single miniaudio thread, zero-lock swap)
     static constexpr size_t kMaxAmbienceLayers = 6;

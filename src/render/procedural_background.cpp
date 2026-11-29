@@ -696,6 +696,7 @@ bool bakeCanvasSurface(
 
     CardCanvas canvas(bakeW, bakeH);
     canvas.setCornerRadius(0.0f);
+    canvas.setLightSource(light.x, light.y, light.z, light.intensity);
 
     eatsbits::eatscript::Evaluator evaluator;
     eatsbits::eatscript::registerStandardLibrary(evaluator);
@@ -714,6 +715,16 @@ bool bakeCanvasSurface(
     evaluator.setVariable("light_y", eatsbits::eatscript::Value(static_cast<double>(light.y)));
     evaluator.setVariable("light_z", eatsbits::eatscript::Value(static_cast<double>(light.z)));
     evaluator.setVariable("light_intensity", eatsbits::eatscript::Value(static_cast<double>(light.intensity)));
+    {
+        const double lAspect = static_cast<double>(bakeH) / static_cast<double>(std::max(1, bakeW));
+        const double lu = static_cast<double>(light.x) / static_cast<double>(std::max(1, bakeW - 1));
+        const double lv = static_cast<double>(light.y) / static_cast<double>(std::max(1, bakeH - 1));
+        evaluator.setVariable("light_u", eatsbits::eatscript::Value(lu));
+        evaluator.setVariable("light_v", eatsbits::eatscript::Value(lv));
+        evaluator.setVariable("light_nx", eatsbits::eatscript::Value(lu * 2.0 - 1.0));
+        evaluator.setVariable("light_ny", eatsbits::eatscript::Value((lv * 2.0 - 1.0) * lAspect));
+        evaluator.setVariable("light_nz", eatsbits::eatscript::Value((static_cast<double>(light.z) * 2.0) / static_cast<double>(std::max(1, bakeW))));
+    }
 
     if (optChoice) {
         float u0 = optChoice->u[0];
@@ -1844,6 +1855,7 @@ void ProceduralBackgroundSystem::renderBackground(
                                           impl_->cachedBakedRgba, impl_->cachedW, impl_->cachedH,
                                           optChoice, impl_->currentTint,
                                           &impl_->activeLacquer, &impl_->activeReliefBump)) {
+                        r.invalidateBgTexture();
                         impl_->cachedCustom = false;
                         impl_->cachedSlug = themeDef->id;
                         impl_->cachedTint = impl_->currentTint;

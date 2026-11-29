@@ -5,7 +5,7 @@ sol.define_preset({
     name: "Mobile Jumbo",
     description: "High-contrast oversized Jumbo cards on royal blue gingham for tiny mobile screens and effortless readability.",
     deck: "solpoly_jumbo",
-    low_poly_seed: 80,
+    low_poly_seed: 85,
     card_back: "solpoly_jumbo",
     card_wear: 0,
     card_stock: 0,

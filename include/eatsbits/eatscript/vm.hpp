@@ -18,6 +18,9 @@ struct ShaderPixelContext {
     double height{0.0}, mask{0.0};
     double rank{1.0}, suit{0.0}, isRed{0.0};
     double u0{0.0}, u1{0.0}, u2{0.0}, u3{0.0};
+    double lightX{0.0}, lightY{0.0}, lightZ{500.0}, lightIntensity{1.0};
+    double lightU{0.5}, lightV{0.28};
+    double lightNx{0.0}, lightNy{-0.25}, lightNz{0.55};
     const uint8_t* srcRgba{nullptr};
     int width{0}, heightPx{0};
 };
@@ -31,6 +34,9 @@ struct ShaderSlotBindings {
     int height{-1}, elev{-1}, mask{-1};
     int rank{-1}, suit{-1}, isRed{-1};
     int u0{-1}, u1{-1}, u2{-1}, u3{-1};
+    int lightX{-1}, lightY{-1}, lightZ{-1}, lightIntensity{-1};
+    int lightU{-1}, lightV{-1};
+    int lightNx{-1}, lightNy{-1}, lightNz{-1};
 };
 
 /**

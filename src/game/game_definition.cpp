@@ -1146,6 +1146,13 @@ std::vector<SolitaireGameDef> GameRegistry::search(
 #else
             continue;
 #endif
+        } else if (cat == "infinite") {
+            bool isInf = false;
+            for (const auto& tag : g.tags) {
+                std::string t = toLowerStr(tag);
+                if (t == "infinite" || t == "procedural") { isInf = true; break; }
+            }
+            if (!isInf) continue;
         } else if (cat == "series") {
             if (g.seriesId.empty()) continue;
         } else if (cat != "all" && !cat.empty()) {
@@ -1192,6 +1199,7 @@ std::vector<std::string> GameRegistry::categories() const {
     std::vector<std::string> cats;
     cats.push_back("ALL");
     cats.push_back("FAVORITES");
+    cats.push_back("INFINITE");
     if (!series_.empty()) {
         cats.push_back("SERIES");
     }
