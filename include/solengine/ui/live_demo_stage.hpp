@@ -14,6 +14,13 @@ namespace solengine {
 class AudioFoleyEngine;
 struct ThemePalette;
 
+struct LiveDemoStageRenderOptions {
+    bool compactTopControls{false}; // Place controls at top-right (mobile Game Library) instead of bottom-right
+    bool showSpeedButton{true};
+    bool showCollapseButton{false};
+    const char* titleSuffix{nullptr}; // Optional game name appended to top-left status pill
+};
+
 /**
  * Reusable live auto-playing mini-table preview widget.
  * Runs an isolated SolitaireBoard + AutoPlayController (never touches the active game),
@@ -23,18 +30,13 @@ struct ThemePalette;
  */
 class LiveDemoStage {
 public:
+    using RenderOptions = LiveDemoStageRenderOptions;
+
     struct RectF {
         float x{0.0f}, y{0.0f}, w{0.0f}, h{0.0f};
         [[nodiscard]] bool contains(float px, float py) const noexcept {
             return w > 0.0f && h > 0.0f && px >= x && px <= x + w && py >= y && py <= y + h;
         }
-    };
-
-    struct RenderOptions {
-        bool compactTopControls{false}; // Place controls at top-right (mobile Game Library) instead of bottom-right
-        bool showSpeedButton{true};
-        bool showCollapseButton{false};
-        const char* titleSuffix{nullptr}; // Optional game name appended to top-left status pill
     };
 
     LiveDemoStage() = default;

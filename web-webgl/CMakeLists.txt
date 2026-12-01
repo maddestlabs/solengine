@@ -99,8 +99,10 @@ add_library(solengine_render STATIC
     ${SOLENGINE_ROOT}/src/ui/svg_icon_renderer.cpp
     ${SOLENGINE_ROOT}/src/ui/settings_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/option_list_dialog.cpp
+    ${SOLENGINE_ROOT}/src/ui/preset_manager_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/seed_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/loading_dialog.cpp
+    ${SOLENGINE_ROOT}/src/ui/live_demo_stage.cpp
     ${SOLENGINE_ROOT}/src/ui/game_browser_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/command_palette_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/clockwork_theme.cpp
