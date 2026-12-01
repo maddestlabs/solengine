@@ -1,0 +1,39 @@
+# SolEngine Built-in Preset (.eats)
+
+sol.define_preset({
+    id: "8_bits",
+    name: "8-bits",
+    description: "Dithered arcane parchment tabletop with SolPoly Dark cards, campfire ambience, and wavering candlelight.",
+    deck: "solpoly_dark",
+    low_poly_seed: 42,
+    card_back: "solpoly",
+    card_wear: 2,
+    card_stock: 3,
+    card_color_mode: 0,
+    card_corners: 3,
+    card_deviation: 0.5,
+    theme: "shader_arcane_parchment",
+    theme_option: "",
+    table_tint: "auto",
+    postfx: "dither",
+    postfx_intensity: 1,
+    show_table_markings: false,
+    sound_pack: "default",
+    ambience: "campfire",
+    ambience_volume: 0.0744681,
+    music: "off",
+    music_volume: 0.322064,
+    lighting: {
+        preset: 5,
+        angle: 2,
+        shadow_gobo: 1,
+        waver: 1,
+        waver_speed: 0.720365,
+        flicker: 0.416413,
+        gobo_softness: 0.45,
+        cloud_opacity: 0.617021,
+        dust_motes: 0.674772,
+        scene_darkness: 0.382371,
+        light_strength: 2
+    }
+})

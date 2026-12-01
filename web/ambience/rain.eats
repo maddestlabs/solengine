@@ -7,8 +7,18 @@ sol.define_ambience({
     id: "rain",
     name: "Rain",
     master_gain: 1.0,
+    acoustics: {
+        preset: "warm_room",
+        open_air: 0.0,
+        reflection_gain: 0.085,
+        room_size_ms: 19.0,
+        wall_damping_hz: 3600.0,
+        air_cutoff_hz: 15500.0,
+        low_mid_cut_db: 0.0
+    },
     layers: [
         {
+            name: "Rainfall Sheet",
             type: "noise_bed",
             color: "pink",
             filter: "lowpass",
@@ -20,6 +30,7 @@ sol.define_ambience({
             amp_mod: 0.14
         },
         {
+            name: "Distant Rain Warmth",
             type: "noise_bed",
             color: "brown",
             filter: "lowpass",
@@ -30,30 +41,42 @@ sol.define_ambience({
             lfo_depth: 50.0,
             amp_mod: 0.10
         },
-        # Crisp upper droplet patters (softened Q to avoid harsh tinny ring)
         {
+            name: "Upper Droplets",
             type: "stochastic_grains",
             rate: 28.0,
             freq_min: 1500.0,
             freq_max: 5200.0,
             decay: 0.011,
             q: 2.2,
-            gain: 0.22,
-            stereo_spread: 0.85
+            gain: 0.23,
+            stereo_spread: 0.85,
+            azimuth: 0.0,
+            azimuth_spread: 150.0,
+            elevation: 44.0,
+            elevation_spread: 24.0,
+            distance: 3.2,
+            distance_spread: 1.6
         },
-        # Mid-range rain patter (porch/shingle texture)
         {
+            name: "Porch Patter",
             type: "stochastic_grains",
             rate: 14.0,
             freq_min: 650.0,
             freq_max: 1650.0,
             decay: 0.014,
             q: 1.5,
-            gain: 0.20,
-            stereo_spread: 0.75
+            gain: 0.21,
+            stereo_spread: 0.75,
+            azimuth: 20.0,
+            azimuth_spread: 75.0,
+            elevation: -6.0,
+            elevation_spread: 12.0,
+            distance: 3.6,
+            distance_spread: 1.8
         },
-        # Warm low-end rain on wood (decking / timber)
         {
+            name: "Rain on Wood",
             type: "stochastic_grains",
             rate: 12.0,
             freq_min: 260.0,
@@ -61,18 +84,30 @@ sol.define_ambience({
             decay: 0.018,
             q: 1.9,
             gain: 0.24,
-            stereo_spread: 0.80
+            stereo_spread: 0.80,
+            azimuth: -25.0,
+            azimuth_spread: 65.0,
+            elevation: 18.0,
+            elevation_spread: 16.0,
+            distance: 2.8,
+            distance_spread: 1.2
         },
-        # Fine high-frequency mist & foliage drizzle
         {
+            name: "Mist & Drizzle",
             type: "stochastic_grains",
             rate: 22.0,
             freq_min: 3800.0,
             freq_max: 8500.0,
             decay: 0.006,
             q: 1.1,
-            gain: 0.14,
-            stereo_spread: 0.90
+            gain: 0.15,
+            stereo_spread: 0.90,
+            azimuth: 0.0,
+            azimuth_spread: 175.0,
+            elevation: 16.0,
+            elevation_spread: 26.0,
+            distance: 5.2,
+            distance_spread: 2.8
         }
     ]
 })

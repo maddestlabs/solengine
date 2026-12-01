@@ -22,6 +22,7 @@ struct PostFxDef {
     std::string filePath;     // Path to .eats file (empty for "none")
     std::string shaderFunc;   // Eatscript shader function name (optional)
     std::string builtinFilter;// Built-in filter name if using ctx.apply_filter / filter: "..."
+    std::string mouseWarp;    // Optional CPU mouse-warp mode (e.g. "crt")
     std::string wgslSource;   // Compiled/generated WGSL source for GPU post-FX pass
     std::string optionLabel;  // e.g. "Stock", "Palette", "Focus"
     std::vector<PostFxOptionChoice> options;

@@ -1,0 +1,18 @@
+// PySol / PySolFC Classic Tracker Soundtrack Playlist
+// Drop additional .eats playlists here (or inside any custom game .eats bundle).
+// You can also embed self-contained tracker modules inline via:
+//   sol.define_music({ id: "my_song", name: "My Song", data_base64: "data:audio/x-mod;base64,..." })
+
+sol.define_playlist({
+    id: "pysol_classics",
+    name: "PySolFC Classics",
+    description: "The iconic 5-track PySol / PySolFC tracker soundtrack by Carl Larsson (Nightbeat)",
+    mode: "shuffle",
+    tracks: [
+        "astral_dreams",
+        "past_and_future",
+        "bye_for_now",
+        "ranger_song",
+        "subsequential"
+    ]
+})

@@ -7,30 +7,54 @@ sol.define_ambience({
     id: "wind",
     name: "Wind",
     master_gain: 1.0,
+    acoustics: {
+        preset: "open_air",
+        open_air: 1.0,
+        reflection_gain: 0.0,
+        room_size_ms: 0.0,
+        wall_damping_hz: 4000.0,
+        air_cutoff_hz: 11200.0,
+        low_mid_cut_db: -2.6
+    },
     layers: [
         {
+            name: "Low Wind Gusts",
             type: "noise_bed",
             color: "pink",
             filter: "bandpass",
             cutoff: 340.0,
             q: 2.4,
-            gain: 0.42,
+            gain: 0.44,
             lfo_rate: 0.07,
             lfo_depth: 220.0,
-            amp_mod: 0.45
+            amp_mod: 0.45,
+            azimuth: 0.0,
+            elevation: 8.0,
+            distance: 4.5,
+            stereo_spread: 0.65,
+            drift_rate: 0.035,
+            drift_arc: 95.0
         },
         {
+            name: "High Wind Sweeps",
             type: "noise_bed",
             color: "pink",
             filter: "bandpass",
             cutoff: 920.0,
             q: 3.2,
-            gain: 0.22,
+            gain: 0.24,
             lfo_rate: 0.13,
             lfo_depth: 480.0,
-            amp_mod: 0.35
+            amp_mod: 0.35,
+            azimuth: 35.0,
+            elevation: 36.0,
+            distance: 5.5,
+            stereo_spread: 0.55,
+            drift_rate: 0.055,
+            drift_arc: 120.0
         },
         {
+            name: "Atmospheric Pressure",
             type: "noise_bed",
             color: "brown",
             filter: "lowpass",

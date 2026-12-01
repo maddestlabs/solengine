@@ -96,18 +96,19 @@ void PostFxSystem::warpMouseCoords(const std::string& effectId,
                                    float height,
                                    float& ioX,
                                    float& ioY) const {
-    if (effectId.empty() || effectId == "none" || intensity <= 0.05f || width <= 1.0f || height <= 1.0f) {
+    const float inten = std::clamp(intensity, 0.0f, 1.0f);
+    if (effectId.empty() || effectId == "none" || inten <= 0.001f || width <= 1.0f || height <= 1.0f) {
         return;
     }
     const PostFxDef* def = getEffectById(effectId);
-    if (!def || def->builtinFilter != "crt") {
+    if (!def || (def->mouseWarp != "crt" && def->builtinFilter != "crt")) {
         return;
     }
 
     float u[4]{};
     float p1 = 0.0f, p2 = 0.0f;
     resolveParams(effectId, optionId, u, p1, p2);
-    const float curveStrength = (p1 > 0.0f) ? p1 : 0.95f;
+    const float curveStrength = ((p1 > 0.0f) ? p1 : 0.95f) * inten;
 
     const float nu = ioX / width;
     const float nv = ioY / height;
@@ -119,7 +120,8 @@ void PostFxSystem::warpMouseCoords(const std::string& effectId,
     const float wu = nu + dx * warp;
     const float wv = nv + dy * warp;
 
-    const float frame = 20.0f / width;
+    // Resolution-independent UV bezel fraction matching the CRT shader
+    const float frame = 0.015f * inten;
     const float denom = std::max(1.0f - 2.0f * frame, 0.001f);
     const float su = (wu - frame) / denom;
     const float sv = (wv - frame) / denom;
@@ -198,6 +200,7 @@ bool PostFxSystem::loadEatsFile(const std::string& filePath, PostFxDef& outDef, 
 
     eatsbits::eatscript::Evaluator eval;
     bool hasMeta = false;
+    std::string inlineWgsl;
 
     auto handleMeta = [&](const std::vector<eatsbits::eatscript::Value>& args,
                           const std::map<std::string, eatsbits::eatscript::Value>&) -> eatsbits::eatscript::Value {
@@ -218,6 +221,8 @@ bool PostFxSystem::loadEatsFile(const std::string& filePath, PostFxDef& outDef, 
         outDef.description = getStr("description");
         outDef.shaderFunc = getStr("shader");
         outDef.builtinFilter = getStr("filter");
+        outDef.mouseWarp = getStr("mouse_warp");
+        inlineWgsl = getStr("wgsl");
         outDef.optionLabel = getStr("option_label", "Preset");
         outDef.gpuCost = getStr("gpu_cost", "Low");
         outDef.defaultParam1 = getFloat("param1", 0.0f);
@@ -284,6 +289,15 @@ bool PostFxSystem::loadEatsFile(const std::string& filePath, PostFxDef& outDef, 
         return false;
     }
 
+    if (!inlineWgsl.empty()) {
+        if (inlineWgsl.find("struct PostFxUniforms") != std::string::npos) {
+            outDef.wgslSource = inlineWgsl;
+        } else {
+            outDef.wgslSource = eatsbits::eatscript::WgslShaderTranspiler::buildPostFxPreamble() + "\n" + inlineWgsl;
+        }
+        return true;
+    }
+
     if (!outDef.builtinFilter.empty()) {
         outDef.wgslSource = buildBuiltinFilterWgsl(outDef.builtinFilter);
         if (outDef.wgslSource.empty()) {
@@ -314,37 +328,42 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let focusY: f32 = select(0.50, ufx.param1, ufx.param1 > 0.0 && ufx.param1 <= 1.0);
     let focusHalfW: f32 = select(0.20, ufx.param2, ufx.param2 > 0.0 && ufx.param2 <= 1.0);
     let dist: f32 = abs(in.uv.y - focusY);
-    let blurT: f32 = smoothstep(focusHalfW * 0.65, focusHalfW + 0.28, dist);
+    let blurT: f32 = smoothstep(focusHalfW * 0.70, focusHalfW + 0.36, dist);
 
     if (blurT <= 0.005) {
         return base;
     }
 
-    let radius: f32 = (1.5 + 7.5 * clamp(ufx.intensity, 0.0, 1.0)) * blurT;
-    var acc: vec3<f32> = vec3<f32>(0.0);
-    var wsum: f32 = 0.0;
-    // 13-tap Poisson/disc blur scaled by blurT
-    let offsets = array<vec2<f32>, 12>(
-        vec2<f32>(-0.326, -0.405), vec2<f32>(-0.840, -0.073),
-        vec2<f32>(-0.695,  0.457), vec2<f32>(-0.203,  0.620),
-        vec2<f32>( 0.962, -0.194), vec2<f32>( 0.473, -0.480),
-        vec2<f32>( 0.519,  0.767), vec2<f32>( 0.185, -0.893),
-        vec2<f32>( 0.507,  0.064), vec2<f32>( 0.896,  0.412),
-        vec2<f32>(-0.321, -0.932), vec2<f32>(-0.791, -0.597)
-    );
-    acc = acc + base.rgb;
-    wsum = wsum + 1.0;
+    let inten: f32 = clamp(ufx.intensity, 0.0, 1.0);
+    // Tame two-ring weighted disc blur (max ~3.6px) to avoid sparse-tap ghosting and edge artifacts
+    let radius: f32 = (0.45 + 3.15 * inten) * blurT;
     let texel = vec2<f32>(ufx.texel_x, ufx.texel_y) * radius;
-    for (var i: i32 = 0; i < 12; i = i + 1) {
-        acc = acc + sample_scene(in.uv + offsets[i] * texel).rgb;
-        wsum = wsum + 1.0;
+    let innerOffsets = array<vec2<f32>, 4>(
+        vec2<f32>( 0.45,  0.00), vec2<f32>(-0.45,  0.00),
+        vec2<f32>( 0.00,  0.45), vec2<f32>( 0.00, -0.45)
+    );
+    let outerOffsets = array<vec2<f32>, 8>(
+        vec2<f32>( 1.00,  0.00), vec2<f32>(-1.00,  0.00),
+        vec2<f32>( 0.00,  1.00), vec2<f32>( 0.00, -1.00),
+        vec2<f32>( 0.707,  0.707), vec2<f32>(-0.707,  0.707),
+        vec2<f32>( 0.707, -0.707), vec2<f32>(-0.707, -0.707)
+    );
+    var acc: vec3<f32> = base.rgb * 2.0;
+    var wsum: f32 = 2.0;
+    for (var i: i32 = 0; i < 4; i = i + 1) {
+        acc = acc + sample_scene(in.uv + innerOffsets[i] * texel).rgb * 1.25;
+        wsum = wsum + 1.25;
+    }
+    for (var i: i32 = 0; i < 8; i = i + 1) {
+        acc = acc + sample_scene(in.uv + outerOffsets[i] * texel).rgb * 0.75;
+        wsum = wsum + 0.75;
     }
     var blurred = acc / wsum;
     // Slight miniature saturation boost in focused zone
     let luma = dot(blurred, vec3<f32>(0.299, 0.587, 0.114));
-    let satBoost = 1.0 + 0.14 * (1.0 - blurT) * clamp(ufx.intensity, 0.0, 1.0);
+    let satBoost = 1.0 + 0.12 * (1.0 - blurT) * inten;
     blurred = clamp(vec3<f32>(luma) + (blurred - vec3<f32>(luma)) * satBoost, vec3<f32>(0.0), vec3<f32>(1.0));
-    return vec4<f32>(mix(base.rgb, blurred, clamp(ufx.intensity, 0.0, 1.0)), base.a);
+    return vec4<f32>(mix(base.rgb, blurred, inten), base.a);
 }
 )";
     }
@@ -460,16 +479,19 @@ fn crt_tex(uv_in: vec2<f32>, bSize: f32, bColor: vec3<f32>, isFrame: bool, fSize
 
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
-    let base = sample_scene(in.uv);
+    let inten: f32 = clamp(ufx.intensity, 0.0, 1.0);
+    if (inten <= 0.001) {
+        return sample_scene(in.uv);
+    }
+
     let center = vec2<f32>(0.5, 0.5);
     let distFromCenter = length(in.uv - center);
     let pxSize = vec2<f32>(ufx.texel_x, ufx.texel_y);
 
-    let curveStrength: f32 = select(0.95, ufx.param1, ufx.param1 > 0.0);
+    let curveStrength: f32 = select(0.95, ufx.param1, ufx.param1 > 0.0) * inten;
     let curveDistance: f32 = 5.0;
     let uv = in.uv + (in.uv - center) * pow(distFromCenter, curveDistance) * curveStrength;
 
-    let frameSize: f32 = 20.0;
     let frameHue: f32 = 0.025;
     let frameSat: f32 = 0.10;
     let frameLight: f32 = 0.025;
@@ -478,7 +500,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let borderSize: f32 = 0.0;
 
     let bColor = vec3<f32>(0.0, 0.0, 0.0);
-    let frame = frameSize * pxSize.x;
+    // Resolution-independent bezel fraction matching PostFxSystem::warpMouseCoords
+    let frame: f32 = 0.015 * inten;
     let border = borderSize * pxSize.x;
     let suv = (uv - vec2<f32>(frame, frame)) / max(1.0 - 2.0 * frame, 0.001);
 
@@ -492,7 +515,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let distX = min(uv.x, 1.0 - uv.x);
         let distY = min(uv.y, 1.0 - uv.y);
         let minDist = min(distX, distY);
-        let intensity = mix(frameLight, 0.0, clamp(minDist / max(nX, nY) * 4.0, 0.0, 1.0));
+        let fIntensity = mix(frameLight, 0.0, clamp(minDist / max(nX, nY) * 4.0, 0.0, 1.0));
 
         let f = vec2<f32>(borderSize * pxSize.x, borderSize * pxSize.y);
         var reflectedUV = suv;
@@ -517,17 +540,22 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         }
         blurred = blurred / 18.0;
 
-        color = crt_hsl2rgb(vec3<f32>(frameHue, frameSat, intensity));
+        color = crt_hsl2rgb(vec3<f32>(frameHue, frameSat, fIntensity));
         color = color * (1.0 - frameGrain * crt_rnd(suv));
         color = color + blurred * frameReflect * 0.5;
 
         let lf = crt_light_factor(uv, ufx.time);
         color = color * vec3<f32>(1.0, 0.98, 0.95) * lf;
     } else {
-        color = crt_tex(suv, border, bColor, false, frame);
+        let crtCol = crt_tex(suv, border, bColor, false, frame);
+        if (inten < 0.999) {
+            color = mix(sample_scene(suv).rgb, crtCol, inten);
+        } else {
+            color = crtCol;
+        }
     }
 
-    return vec4<f32>(mix(base.rgb, clamp(color, vec3<f32>(0.0), vec3<f32>(1.0)), clamp(ufx.intensity, 0.0, 1.0)), base.a);
+    return vec4<f32>(clamp(color, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
 }
 )";
     }

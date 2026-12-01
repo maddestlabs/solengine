@@ -12,6 +12,7 @@
 #include "solengine/ui/settings_dialog.hpp"
 #include "solengine/ui/seed_dialog.hpp"
 #include "solengine/ui/loading_dialog.hpp"
+#include "solengine/ui/live_demo_stage.hpp"
 #include "solengine/ui/game_browser_dialog.hpp"
 #include "solengine/ui/command_palette_dialog.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
@@ -24,7 +25,6 @@
 #include "eatsbits/ui/blit_fonts.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 #include "eatsbits/ui/base64.hpp"
-#include "stb_image.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -41,10 +41,6 @@
 #include <random>
 #ifdef _WIN32
 #include <windows.h>
-#include <shellapi.h>
-#if !defined(__EMSCRIPTEN__)
-#include <winhttp.h>
-#endif
 #include <io.h>
 #include <fcntl.h>
 #endif
@@ -112,15 +108,38 @@ enum HudButtonId : int {
     BtnGuidedToggle = 32,
     BtnRewindBranch = 33,
     BtnAutoPlayFxToggle = 34,
-    BtnAutoPlayFxMenu = 35
+    BtnAutoPlayFxMenu = 35,
+    BtnJumpEnd = 36,
+    BtnCopyMoves = 37,
+    BtnCopyMovesMenu = 38
+};
+
+struct StatCardButtonHit {
+    float x{0.0f};
+    float y{0.0f};
+    float w{0.0f};
+    float h{0.0f};
+    std::string actionId;
 };
 
 struct StatHudHitState {
     float mouseX{-1000.0f};
     float mouseY{-1000.0f};
     std::vector<std::array<float, 4>> toggleRects;
+    std::vector<StatCardButtonHit> buttonRects;
+    float lastCardX{0.0f};
+    float lastCardY{0.0f};
+    float lastCardW{0.0f};
+    float lastCardH{0.0f};
+    bool hasLastCard{false};
 };
 static StatHudHitState s_statHudHit;
+
+struct TransportUiTransient {
+    bool copyFeedbackActive{false};
+    bool scrubberHovered{false};
+};
+static TransportUiTransient s_transportUi;
 
 struct HudButtonRect {
     int id;
@@ -186,10 +205,10 @@ ClockworkBarLayout computeClockworkBarLayout(
         sDefs.push_back({ BtnNewDeal,      "[N]ew Game (Hold for Options)", "▶" });
     }
     if (flags & ToolbarItem_Undo) {
-        sDefs.push_back({ BtnUndo,         "[z]Undo",                 "<" });
+        sDefs.push_back({ BtnUndo,         "[z]Undo (Hold / Right-Click: History)", "<" });
     }
     if (flags & ToolbarItem_Redo) {
-        sDefs.push_back({ BtnRedo,         "[y]Redo",                 ">" });
+        sDefs.push_back({ BtnRedo,         "[y]Redo (Hold / Right-Click: History)", ">" });
     }
     if (flags & ToolbarItem_AutoPlay) {
         sDefs.push_back({ BtnAutoPlay,     "[A]uto-Play",             ">>" });
@@ -254,14 +273,21 @@ ClockworkBarLayout computeClockworkBarLayout(
     }
 
     // Ergonometric clearance: avoid overlapping bottom stock/waste piles if present
-    if ((board.variant() == GameVariant::KlondikeDraw1 || board.variant() == GameVariant::KlondikeDraw3) && !board.piles().empty()) {
-        if (board.piles()[0].y > height * 0.5f) {
-            const bool stockOnRight = (board.piles()[0].x > width * 0.5f);
-            if (!isVertical) {
+    const bool isKlondikeColumnLayout =
+        (board.variant() == GameVariant::KlondikeDraw1 || board.variant() == GameVariant::KlondikeDraw3) &&
+        (board.activeGameDef().layout.empty() || board.activeGameDef().layout == "columns");
+    if (isKlondikeColumnLayout && !board.piles().empty()) {
+        const auto& stockPile = board.piles()[0];
+        if (stockPile.y > height * 0.5f) {
+            const bool stockOnRight = (stockPile.x > width * 0.5f);
+            const float stockLeft = stockPile.x;
+            const float stockRight = stockPile.x + board.cardWidth();
+            const bool overlapsHoriz = (layout.barX < stockRight + 8.0f) && (layout.barX + layout.barW > stockLeft - 8.0f);
+            if (!isVertical && overlapsHoriz) {
                 if (anchor == MenuAnchor::BottomRight && stockOnRight) {
-                    layout.barY = std::max(6.0f + insetTop, board.piles()[0].y - layout.barH - 8.0f);
+                    layout.barY = std::max(6.0f + insetTop, stockPile.y - layout.barH - 8.0f);
                 } else if (anchor == MenuAnchor::BottomLeft && !stockOnRight) {
-                    layout.barY = std::max(6.0f + insetTop, board.piles()[0].y - layout.barH - 8.0f);
+                    layout.barY = std::max(6.0f + insetTop, stockPile.y - layout.barH - 8.0f);
                 }
             }
         }
@@ -413,21 +439,37 @@ std::vector<HudButtonRect> buildTransportButtons(
         return btns;
     }
 
+    const bool isHistory = controller.isHistoryMode();
     const bool showGuidedBtn = controller.isReplayMode();
+    const bool showJumpEnd = isHistory && controller.totalMoves() > 0;
+    const bool showFxSplit = !isHistory;
+    const bool showCopySplit = !controller.isLiveDemoMode() && controller.totalMoves() > 0;
+
     const float guidedW = showGuidedBtn ? 56.0f : 0.0f;
+    const float jumpEndW = showJumpEnd ? btnW : 0.0f;
     constexpr float fxMainW = 36.0f;
     constexpr float fxMenuW = 16.0f;
+    const float fxSplitW = showFxSplit ? (fxMainW + fxMenuW) : 0.0f;
+    constexpr float copyMainW = 34.0f;
+    constexpr float copyMenuW = 16.0f;
+    const float copySplitW = showCopySplit ? (copyMainW + copyMenuW) : 0.0f;
     const float takeOverW = btnW;
-    const float extraW = showGuidedBtn ? (guidedW + gap) : 0.0f;
-    const float fxSplitW = fxMainW + fxMenuW;
-    const float totalW = 5.0f * btnW + fxSplitW + takeOverW + extraW + 6.0f * gap + 24.0f;
+
+    int groupCount = 6; // Restart, StepBack, PlayPause, StepFwd, Speed, Stop
+    if (showJumpEnd) ++groupCount;
+    if (showGuidedBtn) ++groupCount;
+    if (showFxSplit) ++groupCount;
+    if (showCopySplit) ++groupCount;
+
+    const float totalW = 5.0f * btnW + jumpEndW + guidedW + fxSplitW + copySplitW + takeOverW
+                       + static_cast<float>(groupCount - 1) * gap + 24.0f;
     const float barX = (width - totalW) * 0.5f;
     const float barY = height - 52.0f - safeBottom;
 
     float curX = barX + 12.0f;
     float curY = barY + 5.0f;
 
-    // 1. Restart Deal
+    // 1. Restart Deal / Jump to Start
     btns.push_back(makeBtn(BtnPlayRestart, curX, curY, btnW, btnH, "", SvgIconId::Restart));
     curX += btnW + gap;
 
@@ -444,6 +486,12 @@ std::vector<HudButtonRect> buildTransportButtons(
     btns.push_back(makeBtn(BtnStepFwd, curX, curY, btnW, btnH, "", SvgIconId::StepForward));
     curX += btnW + gap;
 
+    // 4b. Jump to End (Latest move in History mode)
+    if (showJumpEnd) {
+        btns.push_back(makeBtn(BtnJumpEnd, curX, curY, jumpEndW, btnH, "", SvgIconId::FastForward));
+        curX += jumpEndW + gap;
+    }
+
     // 5. Speed Toggle (1x, 2x, 4x)
     btns.push_back(makeBtn(BtnSpeedToggle, curX, curY, btnW, btnH, controller.speedLabel(), SvgIconId::None));
     curX += btnW + gap;
@@ -456,15 +504,62 @@ std::vector<HudButtonRect> buildTransportButtons(
     }
 
     // 5c. Auto-Play FX Split Button (Master toggle + attached upward popover chevron)
-    btns.push_back(makeBtn(BtnAutoPlayFxToggle, curX, curY, fxMainW, btnH, "FX", SvgIconId::None));
-    curX += fxMainW;
-    btns.push_back(makeBtn(BtnAutoPlayFxMenu, curX, curY, fxMenuW, btnH, "", SvgIconId::None));
-    curX += fxMenuW + gap;
+    if (showFxSplit) {
+        btns.push_back(makeBtn(BtnAutoPlayFxToggle, curX, curY, fxMainW, btnH, "FX", SvgIconId::None));
+        curX += fxMainW;
+        btns.push_back(makeBtn(BtnAutoPlayFxMenu, curX, curY, fxMenuW, btnH, "", SvgIconId::None));
+        curX += fxMenuW + gap;
+    }
+
+    // 5d. Export / Copy Moves Split Button (Quick copy text + upward popover chevron)
+    if (showCopySplit) {
+        btns.push_back(makeBtn(BtnCopyMoves, curX, curY, copyMainW, btnH, "", SvgIconId::Copy));
+        curX += copyMainW;
+        btns.push_back(makeBtn(BtnCopyMovesMenu, curX, curY, copyMenuW, btnH, "", SvgIconId::None));
+        curX += copyMenuW + gap;
+    }
 
     // 6. Stop / Take Over
     btns.push_back(makeBtn(BtnTakeOver, curX, curY, takeOverW, btnH, "", SvgIconId::Stop));
 
     return btns;
+}
+
+struct TransportScrubberRect {
+    float trackX{0.0f};
+    float trackY{0.0f};
+    float trackW{0.0f};
+    float trackH{4.0f};
+    float hitX{0.0f};
+    float hitY{0.0f};
+    float hitW{0.0f};
+    float hitH{16.0f};
+    bool visible{false};
+};
+
+TransportScrubberRect computeTransportScrubberRect(
+    const std::vector<HudButtonRect>& buttons,
+    const AutoPlayController& controller
+) noexcept {
+    TransportScrubberRect sc{};
+    if (buttons.empty() || !controller.isActive() || controller.isBranched() ||
+        controller.isLiveDemoMode() || controller.totalMoves() == 0) {
+        return sc;
+    }
+    const float barX = buttons.front().x - 12.0f;
+    const float barY = buttons.front().y - 5.0f;
+    const float barW = (buttons.back().x + buttons.back().w + 12.0f) - barX;
+
+    sc.visible = true;
+    sc.trackX = barX + 14.0f;
+    sc.trackW = std::max(80.0f, barW - 28.0f);
+    sc.trackH = 4.0f;
+    sc.trackY = barY - 12.0f;
+    sc.hitX = sc.trackX - 6.0f;
+    sc.hitW = sc.trackW + 12.0f;
+    sc.hitY = sc.trackY - 7.0f;
+    sc.hitH = 18.0f;
+    return sc;
 }
 
 int hitTestTransportButtons(
@@ -1140,6 +1235,16 @@ void drawPhysicalDeckRim(
         baseR = 0.88f;
         baseG = 0.72f;
         baseB = 0.34f;
+    } else if (stock == CardStock::FrostedGold) {
+        // Bright 24K frosted gold-foil PVC deck edges
+        baseR = 0.93f;
+        baseG = 0.79f;
+        baseB = 0.36f;
+    } else if (stock == CardStock::ObsidianPVC) {
+        // Sleek waterproof jet-black PVC deck edges
+        baseR = 0.13f;
+        baseG = 0.14f;
+        baseB = 0.16f;
     }
 
     // 1. Cut paper cardstock rim base
@@ -1625,7 +1730,9 @@ void drawTransportBar(
     const std::vector<HudButtonRect>& buttons,
     int hoveredBtnId,
     const ThemePalette& pal,
-    const eatsbits::ui::LightSource2D& light
+    const eatsbits::ui::LightSource2D& light,
+    bool copyFeedbackActive = false,
+    bool scrubberHovered = false
 ) {
     (void)height;
     if (buttons.empty() || !controller.isActive()) return;
@@ -1635,11 +1742,13 @@ void drawTransportBar(
     const float barW = (buttons.back().x + buttons.back().w + 12.0f) - barX;
     const float barH = 42.0f;
 
-    // Status Banner above transport bar
+    const TransportScrubberRect scrubber = computeTransportScrubberRect(buttons, controller);
+
+    // Status Banner above transport bar (and above scrubber when visible)
     const float bannerH = 26.0f;
     const float bannerW = std::max(barW, 380.0f);
     const float bannerX = (width - bannerW) * 0.5f;
-    const float bannerY = barY - bannerH - 8.0f;
+    const float bannerY = scrubber.visible ? (scrubber.trackY - bannerH - 10.0f) : (barY - bannerH - 8.0f);
 
     // 1. Draw Banner
     r.drawRoundedRectGradient(
@@ -1648,19 +1757,65 @@ void drawTransportBar(
         pal.woodR1 * 0.3f + 0.02f, pal.woodG1 * 0.3f + 0.02f, pal.woodB1 * 0.3f + 0.02f,
         0.94f, 4
     );
+    const float outlineR = controller.isHistoryMode() ? pal.trimR : pal.accentR;
+    const float outlineG = controller.isHistoryMode() ? pal.trimG : pal.accentG;
+    const float outlineB = controller.isHistoryMode() ? pal.trimB : pal.accentB;
     r.drawRoundedRectOutline(bannerX, bannerY, bannerW, bannerH, 6.0f,
-                             pal.accentR, pal.accentG, pal.accentB, 0.88f, 1.4f, 4);
+                             outlineR, outlineG, outlineB, 0.88f, 1.4f, 4);
 
-    std::string status = controller.getStatusText();
-    std::string moveDesc = controller.getCurrentMoveDescription();
-    if (!moveDesc.empty() && controller.isPlaying()) {
-        status += " [" + moveDesc + "]";
+    std::string status = copyFeedbackActive ? "Copied to Clipboard!" : controller.getStatusText();
+    if (!copyFeedbackActive) {
+        std::string moveDesc = controller.getCurrentMoveDescription();
+        if (!moveDesc.empty() && (controller.isPlaying() || controller.isHistoryMode())) {
+            status += " [" + moveDesc + "]";
+        }
     }
     float textW = eatsbits::ui::glyph::getVectorTextWidth(11.0f, status.c_str());
     float textX = bannerX + (bannerW - textW) * 0.5f;
     float textY = bannerY + (bannerH - 11.0f) * 0.5f;
     eatsbits::ui::glyph::drawVectorText(r, status.c_str(), textX, textY, 11.0f,
                                         pal.accentR, pal.accentG, pal.accentB, 1.0f);
+
+    // 1b. Draw Timeline Scrubber
+    if (scrubber.visible) {
+        const size_t total = controller.totalMoves();
+        const float t = (total > 0)
+            ? std::clamp(static_cast<float>(controller.currentMoveIndex()) / static_cast<float>(total), 0.0f, 1.0f)
+            : 0.0f;
+
+        // Scrubber pill backing
+        r.drawRoundedRect(
+            barX + 4.0f, scrubber.trackY - 6.0f, barW - 8.0f, 16.0f, 6.0f,
+            pal.woodR1 * 0.45f + 0.03f, pal.woodG1 * 0.45f + 0.03f, pal.woodB1 * 0.45f + 0.03f,
+            0.88f, 4
+        );
+        // Track groove
+        r.drawRoundedRect(
+            scrubber.trackX, scrubber.trackY, scrubber.trackW, scrubber.trackH, 2.0f,
+            0.10f, 0.09f, 0.08f, 0.88f, 3
+        );
+        // Filled progress
+        const float fillW = scrubber.trackW * t;
+        if (fillW > 1.0f) {
+            r.drawRoundedRect(
+                scrubber.trackX, scrubber.trackY, fillW, scrubber.trackH, 2.0f,
+                pal.accentR, pal.accentG, pal.accentB, 0.92f, 3
+            );
+        }
+        // Optional marker separating player history from solver moves
+        const size_t histCnt = controller.historyMoveCount();
+        if (!controller.isHistoryMode() && histCnt > 0 && histCnt < total) {
+            const float splitX = scrubber.trackX + scrubber.trackW * (static_cast<float>(histCnt) / static_cast<float>(total));
+            r.drawLine(splitX, scrubber.trackY - 2.5f, splitX, scrubber.trackY + scrubber.trackH + 2.5f,
+                       pal.trimR, pal.trimG, pal.trimB, 0.85f, 1.5f);
+        }
+        // Brass thumb knob
+        const float thumbX = scrubber.trackX + fillW;
+        const float thumbY = scrubber.trackY + scrubber.trackH * 0.5f;
+        const float thumbR = scrubberHovered ? 6.2f : 5.0f;
+        r.drawCircle(thumbX, thumbY, thumbR + 1.0f, pal.woodR1 * 0.25f, pal.woodG1 * 0.25f, pal.woodB1 * 0.25f, 0.85f, 12);
+        r.drawCircle(thumbX, thumbY, thumbR, pal.accentR, pal.accentG, pal.accentB, 1.0f, 12);
+    }
 
     // 2. Draw Transport Bar
     r.drawRectDropShadow(barX, barY, barW, barH, 8.0f, 10.0f, light, 0.5f);
@@ -1698,9 +1853,17 @@ void drawTransportBar(
             }
             continue;
         }
-        if (b.id == BtnAutoPlayFxMenu) {
+        if (b.id == BtnCopyMoves) {
+            HudButtonRect copyBtn = b;
+            if (copyFeedbackActive) {
+                copyBtn.iconId = SvgIconId::Check;
+            }
+            drawCarvedButton(r, copyBtn, hov, copyFeedbackActive, pal);
+            continue;
+        }
+        if (b.id == BtnAutoPlayFxMenu || b.id == BtnCopyMovesMenu) {
             drawCarvedButton(r, b, hov, false, pal);
-            // Crisp upward chevron (▴) centered inside the 16px split-menu half
+            // Crisp upward chevron (^) centered inside the 16px split-menu half
             const float cx = b.x + b.w * 0.5f;
             const float cy = b.y + b.h * 0.5f;
             const float chevR = hov ? pal.accentR : pal.trimR;
@@ -2120,25 +2283,6 @@ std::vector<std::string> wrapHelpText(const std::string& text, float maxWidthPx,
     return lines;
 }
 
-void openYouTubeVideo(const std::string& videoId) {
-    if (videoId.empty() || videoId.size() > 32) return;
-    for (unsigned char ch : videoId) {
-        if (!std::isalnum(ch) && ch != '-' && ch != '_') return;
-    }
-    const std::string url = "https://www.youtube.com/watch?v=" + videoId;
-#if defined(__EMSCRIPTEN__)
-    EM_ASM({ window.open(UTF8ToString($0), '_blank', 'noopener'); }, url.c_str());
-#elif defined(_WIN32)
-    ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-#elif defined(__APPLE__)
-    std::string cmd = "open \"" + url + "\" &";
-    std::system(cmd.c_str());
-#else
-    std::string cmd = "xdg-open \"" + url + "\" >/dev/null 2>&1 &";
-    std::system(cmd.c_str());
-#endif
-}
-
 struct HelpZoneHit {
     uint8_t zoneIndex{0};
     float x{0.0f}, y{0.0f}, w{0.0f}, h{0.0f};
@@ -2149,7 +2293,7 @@ struct HelpSidebarLayout {
     float viewY{0.0f};
     float viewH{0.0f};
     float contentH{0.0f};
-    float videoX{0.0f}, videoY{0.0f}, videoW{0.0f}, videoH{0.0f};
+    float demoX{0.0f}, demoY{0.0f}, demoW{0.0f}, demoH{0.0f};
     float analyzeX{0.0f}, analyzeY{0.0f}, analyzeW{0.0f}, analyzeH{24.0f};
     float hintX{0.0f}, hintY{0.0f}, hintW{0.0f}, hintH{26.0f};
     float solvableX{0.0f}, solvableY{0.0f}, solvableW{0.0f}, solvableH{26.0f};
@@ -2162,8 +2306,7 @@ HelpSidebarLayout buildHelpSidebarLayout(
     float width,
     float height,
     float helpScrollY,
-    const HelpOddsInfo* odds,
-    bool hasVideoThumb = false
+    const HelpOddsInfo* odds
 ) {
     HelpSidebarLayout out{};
     out.sb = computeHelpSidebarRect(width, height);
@@ -2183,14 +2326,18 @@ HelpSidebarLayout buildHelpSidebarLayout(
     float cy = out.viewY + 4.0f - helpScrollY;
     const float startCy = cy;
 
-    // 0. Optional Centered YouTube Thumbnail Card (only shown when thumbnail is ready)
-    if (hasVideoThumb && !manifest.videoId.empty()) {
-        out.videoW = std::min(240.0f, maxTextW);
-        out.videoH = std::round(out.videoW * (9.0f / 16.0f));
-        out.videoX = out.sb.x + (out.sb.w - out.videoW) * 0.5f;
-        out.videoY = cy;
-        cy += out.videoH + 10.0f;
+    // 0. Live Auto-Playing Mini-Table Demo Stage
+    if (out.sb.isBottomSheet) {
+        out.demoH = std::clamp(out.viewH * 0.68f, 110.0f, 170.0f);
+        out.demoW = std::min(maxTextW, std::round(out.demoH * (640.0f / 400.0f)));
+        out.demoX = out.sb.x + (out.sb.w - out.demoW) * 0.5f;
+    } else {
+        out.demoW = maxTextW;
+        out.demoH = std::clamp(std::round(out.demoW * (400.0f / 640.0f)), 140.0f, 210.0f);
+        out.demoX = lx;
     }
+    out.demoY = cy;
+    cy += out.demoH + 10.0f;
 
     // 1. Optional Odds/Skill/Time section
     if (odds && odds->hasResults && !odds->running) {
@@ -2316,12 +2463,11 @@ void drawHelpSidebar(
     float mouseX,
     float mouseY,
     const HelpOddsInfo* odds,
-    const HelpVideoThumb* videoThumb
+    const LiveDemoStage* helpLiveDemo
 ) {
-    const bool hasVideoThumb = (videoThumb && videoThumb->ready() && videoThumb->videoId == board.docManifest().videoId);
-    const HelpSidebarLayout rawHl = buildHelpSidebarLayout(board, width, height, 0.0f, odds, hasVideoThumb);
+    const HelpSidebarLayout rawHl = buildHelpSidebarLayout(board, width, height, 0.0f, odds);
     const float maxScrollY = std::max(0.0f, rawHl.contentH - rawHl.viewH);
-    const HelpSidebarLayout hl = buildHelpSidebarLayout(board, width, height, helpScrollY, odds, hasVideoThumb);
+    const HelpSidebarLayout hl = buildHelpSidebarLayout(board, width, height, helpScrollY, odds);
     const HelpSidebarRect& sb = hl.sb;
     r.drawRoundedRectGradient(sb.x, sb.y, sb.w, sb.h, 8.0f,
                               pal.woodR0 * 0.92f, pal.woodG0 * 0.92f, pal.woodB0 * 0.92f,
@@ -2373,28 +2519,32 @@ void drawHelpSidebar(
         auto scissor = r.makeScissorScope(sb.x + 2.0f, hl.viewY, sb.w - 4.0f, hl.viewH);
         float cy = hl.viewY + 4.0f - helpScrollY;
 
-        // 0. Optional Centered YouTube Thumbnail Card (only shown when thumbnail is ready)
-        if (hasVideoThumb) {
-            const bool vHov = (mouseX >= hl.videoX && mouseX <= hl.videoX + hl.videoW &&
-                               mouseY >= cy && mouseY <= cy + hl.videoH &&
-                               mouseY >= hl.viewY && mouseY <= hl.viewY + hl.viewH);
-            r.drawRgbaBitmap(hl.videoX, cy, hl.videoW, hl.videoH,
-                             videoThumb->rgba.data(), videoThumb->width, videoThumb->height,
-                             vHov ? 1.0f : 0.94f);
-            r.drawRoundedRectOutline(hl.videoX, cy, hl.videoW, hl.videoH, 4.0f,
-                                     vHov ? pal.accentR : pal.trimR, vHov ? pal.accentG : pal.trimG, vHov ? pal.accentB : pal.trimB,
-                                     vHov ? 0.95f : 0.70f, vHov ? 1.6f : 1.1f, 3);
-            // Centered YouTube play button overlay
-            const float badgeW = 42.0f;
-            const float badgeH = 28.0f;
-            const float badgeX = hl.videoX + (hl.videoW - badgeW) * 0.5f;
-            const float badgeY = cy + (hl.videoH - badgeH) * 0.5f;
-            r.drawRoundedRect(badgeX, badgeY, badgeW, badgeH, 7.0f,
-                              vHov ? 0.92f : 0.80f, 0.12f, 0.12f, vHov ? 0.96f : 0.86f, 2);
-            const float px = badgeX + 16.0f;
-            const float py = badgeY + 7.5f;
-            r.drawTriangle(px, py, px, py + 13.0f, px + 12.0f, py + 6.5f, 0.98f, 0.98f, 0.98f, 1.0f);
-            cy += hl.videoH + 10.0f;
+        // 0. Live Auto-Playing Mini-Table Demo Stage
+        if (hl.demoW > 0.0f && hl.demoH > 0.0f) {
+            const bool demoVisible = (cy + hl.demoH >= hl.viewY && cy <= hl.viewY + hl.viewH);
+            if (helpLiveDemo && demoVisible) {
+                const bool inView = (mouseY >= hl.viewY && mouseY <= hl.viewY + hl.viewH);
+                LiveDemoStage::RenderOptions opts{};
+                opts.compactTopControls = false;
+                opts.showSpeedButton = true;
+                opts.showCollapseButton = false;
+                helpLiveDemo->render(
+                    r, hl.demoX, cy, hl.demoW, hl.demoH,
+                    inView ? mouseX : -1.0f, inView ? mouseY : -1.0f,
+                    pal, opts
+                );
+            } else {
+                if (helpLiveDemo) {
+                    helpLiveDemo->clearHitRects();
+                }
+                if (demoVisible) {
+                    r.drawRoundedRect(hl.demoX, cy, hl.demoW, hl.demoH, 6.0f,
+                                      pal.feltR1, pal.feltG1, pal.feltB1, 0.90f, 4);
+                    r.drawRoundedRectOutline(hl.demoX, cy, hl.demoW, hl.demoH, 6.0f,
+                                             pal.trimR, pal.trimG, pal.trimB, 0.50f, 1.0f, 4);
+                }
+            }
+            cy += hl.demoH + 10.0f;
         }
 
         // 1. On-Demand Solver Odds / Skill / Time
@@ -3389,9 +3539,10 @@ void updateShowcaseCamera(
     if (activeMove) {
         const auto& apFx = SettingsManager::instance().settings();
         const bool isAutoPlayMove = (autoPlayMove != nullptr);
-        const bool fxOutline = !isAutoPlayMove || (apFx.autoPlayFxEnabled && apFx.autoPlayFxOutline);
-        const bool fxDim     = !isAutoPlayMove || (apFx.autoPlayFxEnabled && apFx.autoPlayFxDim);
-        const bool fxZoomPan = !isAutoPlayMove || (apFx.autoPlayFxEnabled && apFx.autoPlayFxZoomPan);
+        const bool calmHistory = isAutoPlayMove && autoPlay.isHistoryMode();
+        const bool fxOutline = !isAutoPlayMove || (calmHistory ? true : (apFx.autoPlayFxEnabled && apFx.autoPlayFxOutline));
+        const bool fxDim     = !isAutoPlayMove || (!calmHistory && apFx.autoPlayFxEnabled && apFx.autoPlayFxDim);
+        const bool fxZoomPan = !isAutoPlayMove || (!calmHistory && apFx.autoPlayFxEnabled && apFx.autoPlayFxZoomPan);
 
         const SolverMove* mv = activeMove;
         cam.hasFocusHighlight = (fxDim || fxOutline);
@@ -4010,7 +4161,7 @@ void TableRenderer::renderBoard(
     const float* dragChainAngles,
     size_t dragChainCount,
     const std::vector<GhostCardCue>* ghostCards,
-    const HelpVideoThumb* helpVideoThumb,
+    const LiveDemoStage* helpLiveDemo,
     const VictoryGatherState* victoryGather,
     bool flushPostFxBeforeHud
 ) {
@@ -4106,6 +4257,8 @@ void TableRenderer::renderBoard(
     // 2b. Diegetic Tabletop Zone Badges & Info/Score Cards (responsive world-space, beneath moving/dragged cards)
     if (!hideHud) {
         s_statHudHit.toggleRects.clear();
+        s_statHudHit.buttonRects.clear();
+        s_statHudHit.hasLastCard = false;
         const auto& bb = board.blackboard();
         const int statMode = std::clamp(SettingsManager::instance().settings().statCardMode, 0, 2);
 
@@ -4271,9 +4424,18 @@ void TableRenderer::renderBoard(
             float padX = std::clamp(cw * 0.09f, 5.0f, 10.0f);
             float padY = std::clamp(ch * 0.055f, 4.0f, 8.0f);
             float rowH = fontSz + std::clamp(cw * 0.075f, 4.5f, 8.0f);
+            float btnRowH = rowH + 4.5f;
             float headerH = wc.title.empty() ? 0.0f : (fontSz + padY + 4.0f);
-            float hudW = (wc.w > 10.0f) ? wc.w : std::clamp(cw * 1.55f, 112.0f, 210.0f);
-            float hudH = (wc.h > 10.0f) ? wc.h : (padY * 2.0f + headerH + static_cast<float>(wc.rows.size()) * rowH);
+            size_t btnRowCount = 0;
+            for (const auto& rItem : wc.rows) {
+                if (rItem.kind == BoardCardRow::Kind::Button) ++btnRowCount;
+            }
+            float minHudW = (btnRowCount > 0) ? 148.0f : 112.0f;
+            float hudW = (wc.w > 10.0f) ? wc.w : std::clamp(cw * 1.55f, minHudW, 210.0f);
+            float totalRowsH = static_cast<float>(wc.rows.size() - btnRowCount) * rowH
+                             + static_cast<float>(btnRowCount) * btnRowH
+                             + (btnRowCount > 0 ? 3.0f : 0.0f);
+            float hudH = (wc.h > 10.0f) ? wc.h : (padY * 2.0f + headerH + totalRowsH);
             float hudX = width - board.safeRight() - hudW - 12.0f;
             float hudY = board.safeTop() + 14.0f;
             float placedOverlap = 0.0f;
@@ -4397,7 +4559,14 @@ void TableRenderer::renderBoard(
             const bool bodyHov = !colBtnHov &&
                                  (s_statHudHit.mouseX >= hudX && s_statHudHit.mouseX <= hudX + hudW &&
                                   s_statHudHit.mouseY >= hudY && s_statHudHit.mouseY <= hudY + hudH);
-            const float hudAlpha = (placedOverlap > 0.0f && bodyHov) ? 0.26f : 1.0f;
+            const float hudAlpha = (placedOverlap > 0.0f && bodyHov && btnRowCount == 0) ? 0.26f : 1.0f;
+            if (btnRowCount > 0 || !s_statHudHit.hasLastCard) {
+                s_statHudHit.lastCardX = hudX;
+                s_statHudHit.lastCardY = hudY;
+                s_statHudHit.lastCardW = hudW;
+                s_statHudHit.lastCardH = hudH;
+                s_statHudHit.hasLastCard = true;
+            }
 
             r.drawRectDropShadow(hudX, hudY, hudW, hudH, cardRad, 4.0f, light, 0.44f * hudAlpha);
             r.drawRoundedRect(hudX, hudY, hudW, hudH, cardRad,
@@ -4477,6 +4646,35 @@ void TableRenderer::renderBoard(
                                                             row.active ? 0.52f : 0.44f,
                                                             row.active ? 0.22f : 0.40f, 0.96f);
                     }
+                } else if (row.kind == BoardCardRow::Kind::Button) {
+                    const float bH = std::max(15.0f, btnRowH - 3.5f);
+                    const float bY = curY + 1.5f;
+                    const bool bHov = (s_statHudHit.mouseX >= rx && s_statHudHit.mouseX <= rx + rrw &&
+                                       s_statHudHit.mouseY >= bY && s_statHudHit.mouseY <= bY + bH);
+                    const float bgR = row.active ? (bHov ? 0.78f : 0.68f) : (bHov ? 0.88f : 0.82f);
+                    const float bgG = row.active ? (bHov ? 0.44f : 0.36f) : (bHov ? 0.80f : 0.74f);
+                    const float bgB = row.active ? (bHov ? 0.14f : 0.10f) : (bHov ? 0.64f : 0.58f);
+                    const float brR = row.active ? 0.94f : (bHov ? 0.68f : 0.52f);
+                    const float brG = row.active ? 0.72f : (bHov ? 0.56f : 0.42f);
+                    const float brB = row.active ? 0.28f : (bHov ? 0.36f : 0.28f);
+                    r.drawRoundedRect(rx, bY, rrw, bH, 3.5f, bgR, bgG, bgB, 0.96f * hudAlpha, 3);
+                    r.drawRoundedRectOutline(rx, bY, rrw, bH, 3.5f, brR, brG, brB, 0.92f * hudAlpha, 1.1f, 3);
+                    const float txtR = row.active ? 0.98f : 0.20f;
+                    const float txtG = row.active ? 0.95f : 0.15f;
+                    const float txtB = row.active ? 0.86f : 0.10f;
+                    if (usePixel360Font) {
+                        const float tw = eatsbits::ui::blitfont::measureWidth(row.label, texel360);
+                        eatsbits::ui::blitfont::drawPixelText(r, row.label, rx + std::max(2.0f, (rrw - tw) * 0.5f),
+                                                              bY + std::max(0.0f, (bH - bmpH) * 0.5f),
+                                                              texel360, txtR, txtG, txtB, 0.98f * hudAlpha, texel360);
+                    } else {
+                        const float bFont = fontSz * 0.86f;
+                        const float tw = static_cast<float>(row.label.size()) * bFont * 0.60f;
+                        eatsbits::ui::glyph::drawVectorText(r, row.label, rx + std::max(3.0f, (rrw - tw) * 0.5f),
+                                                            bY + std::max(1.0f, (bH - bFont) * 0.5f), bFont,
+                                                            txtR, txtG, txtB, 0.98f * hudAlpha);
+                    }
+                    s_statHudHit.buttonRects.push_back(StatCardButtonHit{rx, bY, rrw, bH, row.actionId});
                 } else {
                     if (usePixel360Font) {
                         const float ty = curY + std::max(0.0f, (rowH - bmpH) * 0.5f);
@@ -4530,9 +4728,14 @@ void TableRenderer::renderBoard(
                     drawSingleRow(*kvRows[idx], rx, colW, ry + static_cast<float>(rIdx) * rowH);
                 }
             } else {
+                bool addedBtnGap = false;
                 for (const auto& row : wc.rows) {
+                    if (row.kind == BoardCardRow::Kind::Button && !addedBtnGap) {
+                        ry += 3.0f;
+                        addedBtnGap = true;
+                    }
                     drawSingleRow(row, hudX + padX, innerW, ry);
-                    ry += rowH;
+                    ry += (row.kind == BoardCardRow::Kind::Button) ? btnRowH : rowH;
                 }
             }
         }
@@ -4947,11 +5150,11 @@ void TableRenderer::renderBoard(
 
             const char* hintStr = nullptr;
             if (std::abs(gdx) > std::abs(gdy) * 1.25f) {
-                hintStr = (gdx < 0.0f) ? "<-- UNDO [Z]" : "REDO [Y] -->";
+                hintStr = (gdx < 0.0f) ? "(Z)Undo" : "(Y)Redo";
             } else if (gdy < -30.0f && std::abs(gdy) > std::abs(gdx) * 1.25f) {
-                hintStr = "^^^ AUTO-STEP [A]";
+                hintStr = "[A]uto-play";
             } else if (gdy > 30.0f && std::abs(gdy) > std::abs(gdx) * 1.25f) {
-                hintStr = "vvv NETHER SIGHT [H]";
+                hintStr = "[H]int";
             }
 
             if (hintStr) {
@@ -5362,7 +5565,8 @@ void TableRenderer::renderBoard(
     // 9. Floating Auto-Play Transport Bar & Contextual Replay/Tutorial Captions
     if (autoPlay && autoPlay->isActive()) {
         auto tBtns = buildTransportButtons(width, height, *autoPlay, board.safeBottom());
-        drawTransportBar(r, width, height, *autoPlay, tBtns, hoveredButtonId, pal, light);
+        drawTransportBar(r, width, height, *autoPlay, tBtns, hoveredButtonId, pal, light,
+                         s_transportUi.copyFeedbackActive, s_transportUi.scrubberHovered);
         drawReplayCommentaryCaption(r, board, *autoPlay, width, height, pal, light);
     }
     } else if (screensaverMode) {
@@ -5389,7 +5593,7 @@ void TableRenderer::renderBoard(
 
     // 10. Responsive Help Sidebar
     if (helpOpen) {
-        drawHelpSidebar(r, board, width, height, pal, highlightedHelpZone, helpScrollY, helpMouseX, helpMouseY, helpOdds, helpVideoThumb);
+        drawHelpSidebar(r, board, width, height, pal, highlightedHelpZone, helpScrollY, helpMouseX, helpMouseY, helpOdds, helpLiveDemo);
     }
 }
 
@@ -5735,6 +5939,184 @@ bool TableRenderer::renderToPng(
 }
 
 namespace {
+
+struct LayoutFilterPopoverMetrics {
+    float x{0.0f};
+    float y{0.0f};
+    float w{236.0f};
+    float h{200.0f};
+    float closeX{0.0f};
+    float closeY{0.0f};
+    float closeS{20.0f};
+    float allX{0.0f};
+    float allY{0.0f};
+    float allW{0.0f};
+    float allH{22.0f};
+    float onlyX{0.0f};
+    float onlyY{0.0f};
+    float onlyW{0.0f};
+    float onlyH{22.0f};
+    float listY{0.0f};
+    float itemH{24.0f};
+    float dealX{0.0f};
+    float dealY{0.0f};
+    float dealW{0.0f};
+    float dealH{26.0f};
+};
+
+LayoutFilterPopoverMetrics computeLayoutFilterMetrics(
+    float screenW,
+    float screenH,
+    size_t familyCount
+) {
+    LayoutFilterPopoverMetrics m{};
+    constexpr float pad = 10.0f;
+    constexpr float headerH = 26.0f;
+    constexpr float quickH = 22.0f;
+    constexpr float gap = 6.0f;
+    m.w = 238.0f;
+    m.itemH = (familyCount > 9) ? 21.0f : 24.0f;
+    m.h = pad + headerH + gap + quickH + gap + static_cast<float>(familyCount) * m.itemH + gap + m.dealH + pad;
+
+    if (s_statHudHit.hasLastCard) {
+        if (s_statHudHit.lastCardX - m.w - 10.0f >= 8.0f) {
+            m.x = s_statHudHit.lastCardX - m.w - 10.0f;
+        } else {
+            m.x = s_statHudHit.lastCardX + s_statHudHit.lastCardW + 10.0f;
+        }
+        m.y = s_statHudHit.lastCardY;
+    } else {
+        m.x = screenW - m.w - 16.0f;
+        m.y = 56.0f;
+    }
+    m.x = std::clamp(m.x, 8.0f, std::max(8.0f, screenW - m.w - 8.0f));
+    m.y = std::clamp(m.y, 8.0f, std::max(8.0f, screenH - m.h - 8.0f));
+
+    m.closeS = 20.0f;
+    m.closeX = m.x + m.w - pad - m.closeS;
+    m.closeY = m.y + pad + 1.0f;
+
+    const float innerW = m.w - pad * 2.0f;
+    m.allY = m.y + pad + headerH + gap;
+    m.allX = m.x + pad;
+    m.allW = (innerW - 6.0f) * 0.42f;
+    m.allH = quickH;
+
+    m.onlyX = m.allX + m.allW + 6.0f;
+    m.onlyY = m.allY;
+    m.onlyW = innerW - m.allW - 6.0f;
+    m.onlyH = quickH;
+
+    m.listY = m.allY + quickH + gap;
+
+    m.dealX = m.x + pad;
+    m.dealW = innerW;
+    m.dealY = m.listY + static_cast<float>(familyCount) * m.itemH + gap;
+    return m;
+}
+
+void drawLayoutFilterPopover(
+    eatsbits::ui::BatchRenderer2D& r,
+    float screenW,
+    float screenH,
+    float mouseX,
+    float mouseY,
+    const std::string& gameId,
+    const std::vector<std::string>& families,
+    const std::string& currentFamily
+) {
+    if (families.empty()) return;
+    const auto m = computeLayoutFilterMetrics(screenW, screenH, families.size());
+    const auto& cPal = clockwork_ui::palette();
+    const auto& sm = SettingsManager::instance();
+
+    r.drawRectDropShadow(m.x, m.y, m.w, m.h, 10.0f, 16.0f,
+                         eatsbits::ui::LightSource2D{m.x + m.w * 0.5f, -200.0f, 1.0f}, 0.62f);
+    r.drawRoundedRectGradient(m.x, m.y, m.w, m.h, 8.0f,
+                              cPal.chassisLightR, cPal.chassisLightG, cPal.chassisLightB,
+                              cPal.chassisDarkR, cPal.chassisDarkG, cPal.chassisDarkB,
+                              0.96f, 6);
+    r.drawRoundedRectOutline(m.x, m.y, m.w, m.h, 8.0f,
+                             cPal.brassMidR, cPal.brassMidG, cPal.brassMidB, 0.90f, 1.5f, 6);
+    clockwork_ui::drawRivetedBorder(r, m.x, m.y, m.w, m.h, 8.0f, 34.0f, 2.0f, false);
+
+    const int32_t enabledCnt = sm.enabledLayoutFamilyCount(gameId, families);
+    std::string hdr = "LAYOUTS (" + std::to_string(enabledCnt) + "/" + std::to_string(families.size()) + ")";
+    eatsbits::ui::glyph::drawVectorText(r, hdr, m.x + 12.0f, m.y + 15.0f, 11.5f,
+                                        cPal.brassBrightR, cPal.brassBrightG, cPal.brassBrightB, 0.96f);
+
+    const bool closeHov = (mouseX >= m.closeX && mouseX <= m.closeX + m.closeS &&
+                           mouseY >= m.closeY && mouseY <= m.closeY + m.closeS);
+    clockwork_ui::drawPewterButton(r, m.closeX, m.closeY, m.closeS, m.closeS, 4.0f, "X", closeHov, false, 10.0f);
+
+    const bool allHov = (mouseX >= m.allX && mouseX <= m.allX + m.allW &&
+                         mouseY >= m.allY && mouseY <= m.allY + m.allH);
+    const bool allActive = (enabledCnt == static_cast<int32_t>(families.size()));
+    clockwork_ui::drawBrassButton(r, m.allX, m.allY, m.allW, m.allH, 4.0f, "ALL", allHov, allActive, 9.5f);
+
+    const bool onlyHov = (mouseX >= m.onlyX && mouseX <= m.onlyX + m.onlyW &&
+                          mouseY >= m.onlyY && mouseY <= m.onlyY + m.onlyH);
+    const bool onlyActive = (enabledCnt == 1 && !currentFamily.empty() && sm.isLayoutFamilyEnabled(gameId, currentFamily));
+    clockwork_ui::drawPewterButton(r, m.onlyX, m.onlyY, m.onlyW, m.onlyH, 4.0f, "ONLY CURRENT", onlyHov, onlyActive, 9.5f);
+
+    for (size_t i = 0; i < families.size(); ++i) {
+        const std::string& fam = families[i];
+        const float iy = m.listY + static_cast<float>(i) * m.itemH;
+        const float ix = m.x + 10.0f;
+        const float iw = m.w - 20.0f;
+        const bool enabled = sm.isLayoutFamilyEnabled(gameId, fam);
+        const bool isCurrent = (!currentFamily.empty() && fam == currentFamily);
+        const bool hov = (mouseX >= ix && mouseX <= ix + iw && mouseY >= iy && mouseY <= iy + m.itemH);
+
+        if (hov || isCurrent) {
+            r.drawRoundedRect(ix, iy + 1.0f, iw, m.itemH - 2.0f, 4.0f,
+                              hov ? cPal.brassMidR : cPal.brassDarkR,
+                              hov ? cPal.brassMidG : cPal.brassDarkG,
+                              hov ? cPal.brassMidB : cPal.brassDarkB,
+                              hov ? 0.30f : 0.18f, 3);
+        }
+
+        const float boxS = 13.0f;
+        const float boxX = ix + 5.0f;
+        const float boxY = iy + (m.itemH - boxS) * 0.5f;
+        r.drawRoundedRect(boxX, boxY, boxS, boxS, 3.0f,
+                          enabled ? cPal.furnaceAmberR : 0.14f,
+                          enabled ? cPal.furnaceAmberG : 0.12f,
+                          enabled ? cPal.furnaceAmberB : 0.10f,
+                          enabled ? 0.92f : 0.85f, 3);
+        r.drawRoundedRectOutline(boxX, boxY, boxS, boxS, 3.0f,
+                                 enabled ? cPal.brassBrightR : cPal.brassDarkR,
+                                 enabled ? cPal.brassBrightG : cPal.brassDarkG,
+                                 enabled ? cPal.brassBrightB : cPal.brassDarkB,
+                                 0.90f, 1.0f, 3);
+        if (enabled) {
+            r.drawLine(boxX + 3.0f, boxY + boxS * 0.54f, boxX + boxS * 0.44f, boxY + boxS - 3.0f,
+                       0.12f, 0.08f, 0.04f, 0.98f, 1.8f);
+            r.drawLine(boxX + boxS * 0.44f, boxY + boxS - 3.0f, boxX + boxS - 2.5f, boxY + 3.0f,
+                       0.12f, 0.08f, 0.04f, 0.98f, 1.8f);
+        }
+
+        const float txtX = boxX + boxS + 8.0f;
+        const float txtSz = (families.size() > 9) ? 9.5f : 10.0f;
+        const float txtY = iy + (m.itemH - txtSz) * 0.5f;
+        const float alpha = enabled ? 0.96f : 0.48f;
+        eatsbits::ui::glyph::drawVectorText(
+            r, fam, txtX, txtY, txtSz,
+            isCurrent ? cPal.brassBrightR : cPal.dialParchmentR,
+            isCurrent ? cPal.brassBrightG : cPal.dialParchmentG,
+            isCurrent ? cPal.brassBrightB : cPal.dialParchmentB,
+            alpha
+        );
+        if (isCurrent) {
+            r.drawCircle(ix + iw - 8.0f, iy + m.itemH * 0.5f, 3.0f,
+                         cPal.furnaceAmberR, cPal.furnaceAmberG, cPal.furnaceAmberB, 0.95f, 12);
+        }
+    }
+
+    const bool dealHov = (mouseX >= m.dealX && mouseX <= m.dealX + m.dealW &&
+                          mouseY >= m.dealY && mouseY <= m.dealY + m.dealH);
+    clockwork_ui::drawFurnaceButton(r, m.dealX, m.dealY, m.dealW, m.dealH, 4.0f, "DEAL NEW LAYOUT", dealHov, false, 10.0f);
+}
 
 void drawPlayContextMenu(
     eatsbits::ui::BatchRenderer2D& r,
@@ -6213,6 +6595,122 @@ void drawAutoPlayFxMenu(
     drawFooterPill(l.allOffX, "All Off");
 }
 
+struct CopyMovesMenuLayout {
+    float menuX{0.0f};
+    float menuY{0.0f};
+    float menuW{228.0f};
+    float menuH{0.0f};
+    float pad{8.0f};
+    float headerH{26.0f};
+    float itemH{26.0f};
+    float itemsStartY{0.0f};
+};
+
+CopyMovesMenuLayout computeCopyMovesMenuLayout(
+    float screenW,
+    float screenH,
+    float anchorX,
+    float anchorY
+) noexcept {
+    CopyMovesMenuLayout l{};
+    constexpr int kNumItems = 3;
+    l.menuH = l.headerH + 6.0f + static_cast<float>(kNumItems) * l.itemH + l.pad;
+    l.menuX = std::clamp(anchorX - l.menuW * 0.5f, 8.0f, std::max(8.0f, screenW - l.menuW - 8.0f));
+    l.menuY = std::clamp(anchorY - l.menuH - 10.0f, 8.0f, std::max(8.0f, screenH - l.menuH - 8.0f));
+    l.itemsStartY = l.menuY + l.headerH + 6.0f;
+    return l;
+}
+
+void drawCopyMovesMenu(
+    eatsbits::ui::BatchRenderer2D& r,
+    float screenW,
+    float screenH,
+    float anchorX,
+    float anchorY,
+    float mouseX,
+    float mouseY,
+    const AutoPlayController& controller
+) {
+    const auto& cpal = clockwork_ui::palette();
+    const CopyMovesMenuLayout l = computeCopyMovesMenuLayout(screenW, screenH, anchorX, anchorY);
+
+    eatsbits::ui::LightSource2D light{screenW * 0.5f, -200.0f, 500.0f};
+    r.drawRectDropShadow(l.menuX, l.menuY, l.menuW, l.menuH, 8.0f, 16.0f, light, 0.72f);
+
+    r.drawRoundedRectGradient(
+        l.menuX, l.menuY, l.menuW, l.menuH, 8.0f,
+        cpal.chassisLightR, cpal.chassisLightG, cpal.chassisLightB,
+        cpal.chassisDarkR, cpal.chassisDarkG, cpal.chassisDarkB,
+        0.97f, 6
+    );
+    r.drawRoundedRectOutline(
+        l.menuX, l.menuY, l.menuW, l.menuH, 8.0f,
+        cpal.brassMidR, cpal.brassMidG, cpal.brassMidB, 0.95f, 1.4f, 6
+    );
+
+    eatsbits::ui::glyph::drawVectorText(
+        r, "EXPORT MOVES", l.menuX + 12.0f, l.menuY + 7.5f, 10.0f,
+        cpal.furnaceAmberR, cpal.furnaceAmberG, cpal.furnaceAmberB, 0.95f
+    );
+    const std::string countTag = std::to_string(controller.totalMoves()) + " mv";
+    const float tagW = eatsbits::ui::glyph::getVectorTextWidth(9.0f, countTag.c_str());
+    eatsbits::ui::glyph::drawVectorText(
+        r, countTag.c_str(), l.menuX + l.menuW - l.pad - tagW - 4.0f, l.menuY + 8.0f, 9.0f,
+        cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 0.85f
+    );
+    r.drawLine(l.menuX + 10.0f, l.menuY + l.headerH, l.menuX + l.menuW - 10.0f, l.menuY + l.headerH,
+               cpal.brassDarkR, cpal.brassDarkG, cpal.brassDarkB, 0.75f, 1.0f);
+
+    const std::string upToLabel = "Copy Up to Move " + std::to_string(controller.currentMoveIndex());
+    const char* labels[3] = {
+        "Copy Move List (All)",
+        upToLabel.c_str(),
+        "Copy Replay Code (sol1:)"
+    };
+    const bool enabled[3] = {
+        controller.totalMoves() > 0,
+        controller.currentMoveIndex() > 0,
+        controller.totalMoves() > 0
+    };
+
+    float curY = l.itemsStartY;
+    for (int i = 0; i < 3; ++i) {
+        const bool hovered = enabled[i] &&
+                             (mouseX >= l.menuX + l.pad && mouseX <= l.menuX + l.menuW - l.pad &&
+                              mouseY >= curY && mouseY <= curY + l.itemH);
+        if (hovered) {
+            r.drawRoundedRect(
+                l.menuX + l.pad, curY, l.menuW - l.pad * 2.0f, l.itemH, 4.0f,
+                cpal.furnaceAmberR, cpal.furnaceAmberG, cpal.furnaceAmberB, 0.18f, 4
+            );
+        }
+        eatsbits::ui::glyph::drawVectorText(
+            r, labels[i], l.menuX + l.pad + 8.0f, curY + 7.0f, 10.0f,
+            hovered ? cpal.brassHighlightR : (enabled[i] ? 0.92f : 0.48f),
+            hovered ? cpal.brassHighlightG : (enabled[i] ? 0.89f : 0.46f),
+            hovered ? cpal.brassHighlightB : (enabled[i] ? 0.82f : 0.42f),
+            1.0f
+        );
+        curY += l.itemH;
+    }
+}
+
+void copyTransportTextToClipboard(const std::string& text, GLFWwindow* window) {
+#if !defined(__EMSCRIPTEN__)
+    if (window) {
+        glfwSetClipboardString(window, text.c_str());
+    }
+#else
+    (void)window;
+    EM_ASM({
+        const str = UTF8ToString($0);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(str).catch(function() {});
+        }
+    }, text.c_str());
+#endif
+}
+
 } // namespace
 
 #if defined(__EMSCRIPTEN__)
@@ -6385,210 +6883,7 @@ struct InteractiveContext {
     std::thread oddsThread;
 #endif
 
-    HelpVideoThumb helpVideoThumb{};
-    std::string videoThumbRequestedId;
-    std::mutex videoThumbMutex;
-#if !defined(__EMSCRIPTEN__) || defined(__EMSCRIPTEN_PTHREADS__)
-    std::thread videoThumbThread;
-#endif
-
-    static std::string getVideoThumbCachePath(const std::string& videoId) {
-        std::filesystem::path dir;
-#if defined(_WIN32)
-        if (const char* appdata = std::getenv("APPDATA")) {
-            dir = std::filesystem::path(appdata) / "SolEngine" / "cache";
-        }
-#else
-        if (const char* home = std::getenv("HOME")) {
-            dir = std::filesystem::path(home) / ".config" / "solengine" / "cache";
-        }
-#endif
-        if (dir.empty()) {
-            dir = std::filesystem::path("cache");
-        }
-        return (dir / ("yt_" + videoId + ".jpg")).string();
-    }
-
-    static bool isValidYouTubeId(const std::string& videoId) {
-        if (videoId.empty() || videoId.size() > 32) return false;
-        for (unsigned char ch : videoId) {
-            if (!std::isalnum(ch) && ch != '-' && ch != '_') return false;
-        }
-        return true;
-    }
-
-    static bool decodeThumbBytes(const uint8_t* bytes, size_t len, const std::string& videoId, HelpVideoThumb& out) {
-        if (!bytes || len == 0) return false;
-        int w = 0, h = 0, comp = 0;
-        unsigned char* pixels = stbi_load_from_memory(bytes, static_cast<int>(len), &w, &h, &comp, 4);
-        if (!pixels || w <= 0 || h <= 0) {
-            if (pixels) stbi_image_free(pixels);
-            return false;
-        }
-        out.videoId = videoId;
-        out.width = w;
-        out.height = h;
-        out.rgba.assign(pixels, pixels + static_cast<size_t>(w) * static_cast<size_t>(h) * 4u);
-        stbi_image_free(pixels);
-        return true;
-    }
-
-    static bool fetchYouTubeThumbBytes(const std::string& videoId, std::vector<uint8_t>& outBytes) {
-        outBytes.clear();
-#if defined(_WIN32) && !defined(__EMSCRIPTEN__)
-        HINTERNET hSession = WinHttpOpen(L"SolEngine/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
-                                         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-        if (!hSession) return false;
-        WinHttpSetTimeouts(hSession, 3500, 3500, 3500, 4500);
-        HINTERNET hConnect = WinHttpConnect(hSession, L"i.ytimg.com", INTERNET_DEFAULT_HTTPS_PORT, 0);
-        if (!hConnect) {
-            WinHttpCloseHandle(hSession);
-            return false;
-        }
-        std::wstring path = L"/vi/";
-        for (char c : videoId) path.push_back(static_cast<wchar_t>(c));
-        path += L"/mqdefault.jpg";
-        HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"GET", path.c_str(), nullptr,
-                                                WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
-                                                WINHTTP_FLAG_SECURE);
-        bool ok = false;
-        if (hRequest &&
-            WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
-            WinHttpReceiveResponse(hRequest, nullptr)) {
-            DWORD statusCode = 0;
-            DWORD statusLen = sizeof(statusCode);
-            if (WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-                                    WINHTTP_HEADER_NAME_BY_INDEX, &statusCode, &statusLen, WINHTTP_NO_HEADER_INDEX) &&
-                statusCode == 200) {
-                constexpr size_t kMaxBytes = 512u * 1024u;
-                DWORD avail = 0;
-                while (WinHttpQueryDataAvailable(hRequest, &avail) && avail > 0) {
-                    if (outBytes.size() + avail > kMaxBytes) {
-                        outBytes.clear();
-                        break;
-                    }
-                    const size_t prevSize = outBytes.size();
-                    outBytes.resize(prevSize + avail);
-                    DWORD read = 0;
-                    if (!WinHttpReadData(hRequest, outBytes.data() + prevSize, avail, &read)) {
-                        outBytes.clear();
-                        break;
-                    }
-                    outBytes.resize(prevSize + read);
-                }
-                ok = !outBytes.empty();
-            }
-        }
-        if (hRequest) WinHttpCloseHandle(hRequest);
-        WinHttpCloseHandle(hConnect);
-        WinHttpCloseHandle(hSession);
-        return ok;
-#elif !defined(__EMSCRIPTEN__)
-        const std::string cmd = "curl -fsSL --max-time 4 \"https://i.ytimg.com/vi/" + videoId + "/mqdefault.jpg\"";
-        FILE* pipe = popen(cmd.c_str(), "r");
-        if (!pipe) return false;
-        uint8_t buf[4096];
-        size_t n = 0;
-        constexpr size_t kMaxBytes = 512u * 1024u;
-        while ((n = std::fread(buf, 1, sizeof(buf), pipe)) > 0) {
-            if (outBytes.size() + n > kMaxBytes) {
-                outBytes.clear();
-                break;
-            }
-            outBytes.insert(outBytes.end(), buf, buf + n);
-        }
-        const int rc = pclose(pipe);
-        return (rc == 0 && !outBytes.empty());
-#else
-        (void)videoId;
-        return false;
-#endif
-    }
-
-    void cancelVideoThumb() {
-#if !defined(__EMSCRIPTEN__) || defined(__EMSCRIPTEN_PTHREADS__)
-        if (videoThumbThread.joinable()) {
-            videoThumbThread.join();
-        }
-#endif
-    }
-
-    void ensureHelpVideoThumb(const std::string& videoId, const std::string& base64Fallback) {
-        if (!isValidYouTubeId(videoId)) {
-            if (!videoThumbRequestedId.empty()) {
-                cancelVideoThumb();
-                std::lock_guard<std::mutex> lk(videoThumbMutex);
-                helpVideoThumb = {};
-                videoThumbRequestedId.clear();
-            }
-            return;
-        }
-        if (videoThumbRequestedId == videoId) {
-            return;
-        }
-        cancelVideoThumb();
-        {
-            std::lock_guard<std::mutex> lk(videoThumbMutex);
-            helpVideoThumb = {};
-            videoThumbRequestedId = videoId;
-        }
-        if (!base64Fallback.empty()) {
-            std::vector<uint8_t> raw = eatsbits::ui::base64Decode(base64Fallback);
-            HelpVideoThumb decoded;
-            if (decodeThumbBytes(raw.data(), raw.size(), videoId, decoded)) {
-                std::lock_guard<std::mutex> lk(videoThumbMutex);
-                helpVideoThumb = std::move(decoded);
-                return;
-            }
-        }
-#if !defined(__EMSCRIPTEN__) || defined(__EMSCRIPTEN_PTHREADS__)
-        videoThumbThread = std::thread([this, videoId]() {
-            const std::string cachePath = getVideoThumbCachePath(videoId);
-            std::vector<uint8_t> jpgBytes;
-            {
-                std::ifstream ifs(cachePath, std::ios::binary | std::ios::ate);
-                if (ifs.is_open()) {
-                    const std::streamsize sz = ifs.tellg();
-                    if (sz > 0 && sz <= 512 * 1024) {
-                        jpgBytes.resize(static_cast<size_t>(sz));
-                        ifs.seekg(0);
-                        if (!ifs.read(reinterpret_cast<char*>(jpgBytes.data()), sz)) {
-                            jpgBytes.clear();
-                        }
-                    }
-                }
-            }
-            HelpVideoThumb decoded;
-            if (!jpgBytes.empty() && decodeThumbBytes(jpgBytes.data(), jpgBytes.size(), videoId, decoded)) {
-                std::lock_guard<std::mutex> lk(videoThumbMutex);
-                if (videoThumbRequestedId == videoId) {
-                    helpVideoThumb = std::move(decoded);
-                }
-                return;
-            }
-            if (fetchYouTubeThumbBytes(videoId, jpgBytes) &&
-                decodeThumbBytes(jpgBytes.data(), jpgBytes.size(), videoId, decoded)) {
-                try {
-                    std::filesystem::create_directories(std::filesystem::path(cachePath).parent_path());
-                    std::ofstream ofs(cachePath, std::ios::binary);
-                    if (ofs.is_open()) {
-                        ofs.write(reinterpret_cast<const char*>(jpgBytes.data()),
-                                  static_cast<std::streamsize>(jpgBytes.size()));
-                    }
-                } catch (...) {}
-                std::lock_guard<std::mutex> lk(videoThumbMutex);
-                if (videoThumbRequestedId == videoId) {
-                    helpVideoThumb = std::move(decoded);
-                }
-            }
-        });
-#endif
-    }
-
-    bool hasHelpVideoThumb() {
-        std::lock_guard<std::mutex> lk(videoThumbMutex);
-        return helpVideoThumb.ready() && helpVideoThumb.videoId == board.docManifest().videoId;
-    }
+    LiveDemoStage helpLiveDemo;
 
     void cancelOddsAnalysis() {
         oddsCancel.store(true);
@@ -6760,6 +7055,8 @@ struct InteractiveContext {
     float playMenuAnchorX = 0.0f;
     float playMenuAnchorY = 0.0f;
 
+    bool layoutFilterOpen = false;
+
     bool toolbarConfigOpen = false;
     float toolbarConfigAnchorX = 0.0f;
     float toolbarConfigAnchorY = 0.0f;
@@ -6767,6 +7064,12 @@ struct InteractiveContext {
     bool autoPlayFxMenuOpen = false;
     float autoPlayFxMenuAnchorX = 0.0f;
     float autoPlayFxMenuAnchorY = 0.0f;
+
+    bool copyMovesMenuOpen = false;
+    float copyMovesMenuAnchorX = 0.0f;
+    float copyMovesMenuAnchorY = 0.0f;
+    float copyMovesFeedbackTimer = 0.0f;
+    bool draggingTransportScrubber = false;
 
     void anchorAutoPlayFxMenuToButton() {
         auto btns = buildTransportButtons(static_cast<float>(width), static_cast<float>(height), autoPlayController, board.safeBottom());
@@ -6779,6 +7082,57 @@ struct InteractiveContext {
         }
         autoPlayFxMenuAnchorX = static_cast<float>(width) * 0.5f;
         autoPlayFxMenuAnchorY = static_cast<float>(height) - 52.0f - board.safeBottom();
+    }
+
+    void anchorCopyMovesMenuToButton() {
+        auto btns = buildTransportButtons(static_cast<float>(width), static_cast<float>(height), autoPlayController, board.safeBottom());
+        for (const auto& b : btns) {
+            if (b.id == BtnCopyMoves) {
+                copyMovesMenuAnchorX = b.x + (b.w + 16.0f) * 0.5f;
+                copyMovesMenuAnchorY = b.y;
+                return;
+            }
+        }
+        copyMovesMenuAnchorX = static_cast<float>(width) * 0.5f;
+        copyMovesMenuAnchorY = static_cast<float>(height) - 52.0f - board.safeBottom();
+    }
+
+    void performCopyMoves(int exportMode) {
+        if (!autoPlayController.isActive() || autoPlayController.totalMoves() == 0) return;
+        const std::string gname = !board.activeGameDef().name.empty()
+            ? board.activeGameDef().name
+            : std::string(SolitaireBoard::variantName(board.variant()));
+        std::string payload;
+        if (exportMode == 1) {
+            if (autoPlayController.currentMoveIndex() == 0) return;
+            payload = autoPlayController.formatMoveListText(gname, board.seed(), true);
+        } else if (exportMode == 2) {
+            ReplayTrack track = autoPlayController.buildReplayTrack(activeGameId(), gname, false);
+            payload = ReplayCodec::encode(track);
+        } else {
+            payload = autoPlayController.formatMoveListText(gname, board.seed(), false);
+        }
+        copyTransportTextToClipboard(payload, window);
+        copyMovesFeedbackTimer = 1.8f;
+        copyMovesMenuOpen = false;
+        foley.triggerSound(FoleySound::WoodClick, 0.85f);
+    }
+
+    void openHistoryTransport() {
+        autoCascadeActive = false;
+        playMenuOpen = false;
+        toolbarConfigOpen = false;
+        autoPlayFxMenuOpen = false;
+        copyMovesMenuOpen = false;
+        draggingTransportScrubber = false;
+        if (autoPlayController.isHistoryMode()) {
+            autoPlayController.stop();
+            foley.triggerSound(FoleySound::WoodClick, 0.72f);
+        } else if (autoPlayController.startHistory(board)) {
+            foley.triggerSound(FoleySound::Flip, 0.82f);
+        } else {
+            foley.triggerSound(FoleySound::WoodClick, 0.55f);
+        }
     }
 
     bool autoCascadeActive = false;
@@ -6804,6 +7158,7 @@ struct InteractiveContext {
         Conditioning,
         DeckLoad,
         TableTheme,
+        PresetLoad,
         FileDrop,
         SolvableDeal
     };
@@ -6824,6 +7179,20 @@ struct InteractiveContext {
         TableThemeId targetTheme{TableThemeId::EmeraldLawn};
         std::string targetThemeSlug;
         bool themeReady{false};
+        std::string presetId;
+        std::string presetName;
+        bool presetPerGameScope{false};
+        std::string presetGameId;
+        AppSettings presetTargetSettings{};
+        bool presetReady{false};
+        bool presetHasThemeBake{false};
+        bool presetHasDeckWork{false};
+        std::string presetWebDeckId;
+        TableThemeId presetPrevTheme{TableThemeId::EmeraldLawn};
+        std::string presetPrevThemeSlug;
+        TableTintPreset presetPrevTint{TableTintPreset::Auto};
+        std::string presetPrevOption;
+        uint32_t presetPrevLowPolySeed{0};
         uint32_t solvableSeed{0};
         bool solvableSeedReady{false};
         SolitaireGameDef solvableDef;
@@ -6862,6 +7231,17 @@ struct InteractiveContext {
             customAudioReady = false;
             pendingEatsResult = EatsLoadResult{};
             pendingEatsReady = false;
+            presetId.clear();
+            presetName.clear();
+            presetPerGameScope = false;
+            presetGameId.clear();
+            presetTargetSettings = AppSettings{};
+            presetReady = false;
+            presetHasThemeBake = false;
+            presetHasDeckWork = false;
+            presetWebDeckId.clear();
+            presetPrevThemeSlug.clear();
+            presetPrevOption.clear();
             solvableSeedReady = false;
             silent = false;
             cancelRequested.store(false);
@@ -6972,7 +7352,10 @@ struct InteractiveContext {
         }
     }
 
-    void startAsyncConditioning(CardWearLevel wear, CardStock stock, bool silent = false) {
+    void startAsyncConditioning(CardWearLevel wear, CardStock stock, bool silent = false, CardColorMode colorMode = CardColorMode::Count) {
+        if (colorMode == CardColorMode::Count) {
+            colorMode = CardTextureCache::instance().cardColorMode();
+        }
         asyncManager.stopWorker();
         asyncManager.silent = silent;
 
@@ -7007,14 +7390,15 @@ struct InteractiveContext {
                     asyncManager.statusText = msg;
                 }
                 return !asyncManager.cancelRequested.load();
-            }
+            },
+            colorMode
         );
         if (ok && !asyncManager.cancelRequested.load()) {
             asyncManager.stagingDeckReady = true;
         }
         asyncManager.isBusy.store(false);
 #else
-        asyncManager.workerThread = std::thread([this, wear, stock]() {
+        asyncManager.workerThread = std::thread([this, wear, stock, colorMode]() {
             bool ok = CardTextureCache::instance().bakeStagedConditioning(
                 asyncManager.stagingDeck, wear, stock,
                 [this](float p, const std::string& msg) -> bool {
@@ -7024,7 +7408,8 @@ struct InteractiveContext {
                         asyncManager.statusText = msg;
                     }
                     return !asyncManager.cancelRequested.load();
-                }
+                },
+                colorMode
             );
             if (ok && !asyncManager.cancelRequested.load()) {
                 asyncManager.stagingDeckReady = true;
@@ -7034,7 +7419,10 @@ struct InteractiveContext {
 #endif
     }
 
-    void startAsyncDeckTheme(DeckThemeId theme, CardWearLevel wear, CardStock stock, bool silent = false) {
+    void startAsyncDeckTheme(DeckThemeId theme, CardWearLevel wear, CardStock stock, bool silent = false, CardColorMode colorMode = CardColorMode::Count) {
+        if (colorMode == CardColorMode::Count) {
+            colorMode = CardTextureCache::instance().cardColorMode();
+        }
         asyncManager.stopWorker();
         asyncManager.silent = silent;
 
@@ -7064,14 +7452,15 @@ struct InteractiveContext {
                     asyncManager.statusText = msg;
                 }
                 return !asyncManager.cancelRequested.load();
-            }
+            },
+            colorMode
         );
         if (ok && !asyncManager.cancelRequested.load()) {
             asyncManager.stagingDeckReady = true;
         }
         asyncManager.isBusy.store(false);
 #else
-        asyncManager.workerThread = std::thread([this, theme, wear, stock]() {
+        asyncManager.workerThread = std::thread([this, theme, wear, stock, colorMode]() {
             bool ok = CardTextureCache::instance().loadStagedDeckTheme(
                 asyncManager.stagingDeck, theme, wear, stock,
                 CardTextureCache::kDefaultCardW, CardTextureCache::kDefaultCardH,
@@ -7082,7 +7471,8 @@ struct InteractiveContext {
                         asyncManager.statusText = msg;
                     }
                     return !asyncManager.cancelRequested.load();
-                }
+                },
+                colorMode
             );
             if (ok && !asyncManager.cancelRequested.load()) {
                 asyncManager.stagingDeckReady = true;
@@ -7092,7 +7482,10 @@ struct InteractiveContext {
 #endif
     }
 
-    void startAsyncDeckDef(const CardTextureCache::DeckDef& def, CardWearLevel wear, CardStock stock, bool silent = false) {
+    void startAsyncDeckDef(const CardTextureCache::DeckDef& def, CardWearLevel wear, CardStock stock, bool silent = false, CardColorMode colorMode = CardColorMode::Count) {
+        if (colorMode == CardColorMode::Count) {
+            colorMode = CardTextureCache::instance().cardColorMode();
+        }
 #if defined(__EMSCRIPTEN__)
         const bool isProceduralBuiltin = (def.legacyId == DeckThemeId::SolEngineClassic ||
                                           def.legacyId == DeckThemeId::SolPolyWhite ||
@@ -7142,14 +7535,15 @@ struct InteractiveContext {
                     asyncManager.statusText = msg;
                 }
                 return !asyncManager.cancelRequested.load();
-            }
+            },
+            colorMode
         );
         if (ok && !asyncManager.cancelRequested.load()) {
             asyncManager.stagingDeckReady = true;
         }
         asyncManager.isBusy.store(false);
 #else
-        asyncManager.workerThread = std::thread([this, def, wear, stock]() {
+        asyncManager.workerThread = std::thread([this, def, wear, stock, colorMode]() {
             bool ok = CardTextureCache::instance().loadStagedDeckByDef(
                 asyncManager.stagingDeck, def, wear, stock,
                 CardTextureCache::kDefaultCardW, CardTextureCache::kDefaultCardH,
@@ -7160,13 +7554,300 @@ struct InteractiveContext {
                         asyncManager.statusText = msg;
                     }
                     return !asyncManager.cancelRequested.load();
-                }
+                },
+                colorMode
             );
             if (ok && !asyncManager.cancelRequested.load()) {
                 asyncManager.stagingDeckReady = true;
             }
             asyncManager.isBusy.store(false);
         });
+#endif
+    }
+
+    void commitPresetToSettings(const std::string& presetId, bool perGameScope, const std::string& gameId, const std::string& resolvedThemeOption = "") {
+        auto& mgr = SettingsManager::instance();
+        const auto* preset = mgr.findPreset(presetId);
+        if (!preset) return;
+        if (perGameScope && !gameId.empty()) {
+            mgr.setGamePreset(gameId, presetId);
+            mgr.setGameProfile(gameId, GameSceneProfile{});
+        } else {
+            SettingsManager::applyProfileToSettings(preset->profile, mgr.settings());
+            mgr.settings().defaultPresetId = presetId;
+            if (!resolvedThemeOption.empty()) {
+                mgr.settings().tableThemeOption = resolvedThemeOption;
+                if (!mgr.settings().tableThemeSlug.empty()) {
+                    mgr.settings().tableThemeOptions[mgr.settings().tableThemeSlug] = resolvedThemeOption;
+                }
+            }
+        }
+        mgr.save();
+    }
+
+    void rollbackPresetPreviewState() {
+        if (asyncManager.presetHasThemeBake) {
+            auto& bg = ProceduralBackgroundSystem::instance();
+            bg.setTableTint(asyncManager.presetPrevTint);
+            bg.setThemeOption(asyncManager.presetPrevOption);
+            bg.clearCustomEatsTheme();
+            size_t prevIdx = bg.findThemeIndex(asyncManager.presetPrevThemeSlug, asyncManager.presetPrevTheme);
+            if (const auto* prevDef = bg.getThemeDef(prevIdx); prevDef && !prevDef->filePath.empty()) {
+                bg.loadCustomEatsTheme(prevDef->filePath);
+            }
+            bg.invalidateCache();
+        }
+        CardTextureCache::instance().setLowPolySeed(asyncManager.presetPrevLowPolySeed);
+    }
+
+    void startAsyncPreset(const std::string& presetId, bool perGameScope, const std::string& gameId) {
+        auto& mgr = SettingsManager::instance();
+        const auto* preset = mgr.findPreset(presetId);
+        if (!preset) return;
+
+        AppSettings targetSettings = mgr.settings();
+        SettingsManager::applyProfileToSettings(preset->profile, targetSettings);
+
+        auto& cache = CardTextureCache::instance();
+        auto& bg = ProceduralBackgroundSystem::instance();
+
+        // Normalize deck def & legacy id
+        const auto& decks = cache.availableDecks();
+        size_t dIdx = cache.findDeckIndex(targetSettings.deckSlug, targetSettings.deckTheme);
+        bool hasDeckDef = (dIdx < decks.size());
+        CardTextureCache::DeckDef deckDef{};
+        if (hasDeckDef) {
+            deckDef = decks[dIdx];
+            targetSettings.deckTheme = deckDef.legacyId;
+        }
+
+        // Resolve table theme def & default option
+        size_t tIdx = bg.findThemeIndex(targetSettings.tableThemeSlug, targetSettings.tableTheme);
+        const auto* tDefPtr = bg.getThemeDef(tIdx);
+        TableThemeDef themeDef = tDefPtr
+            ? *tDefPtr
+            : TableThemeDef{targetSettings.tableThemeSlug, SolitaireBoard::themeName(targetSettings.tableTheme), "", targetSettings.tableTheme, false};
+        if (!themeDef.options.empty() && targetSettings.tableThemeOption.empty()) {
+            auto it = mgr.settings().tableThemeOptions.find(themeDef.id);
+            targetSettings.tableThemeOption = (it != mgr.settings().tableThemeOptions.end())
+                ? it->second
+                : themeDef.options[0].id;
+        }
+
+        const bool isLowPoly = (targetSettings.deckTheme == DeckThemeId::SolPolyWhite ||
+                                targetSettings.deckTheme == DeckThemeId::SolPolyDark ||
+                                targetSettings.deckTheme == DeckThemeId::ScoundrelLowPoly ||
+                                targetSettings.deckTheme == DeckThemeId::MemoryLowPoly ||
+                                targetSettings.deckTheme == DeckThemeId::SolPolyClassic ||
+                                targetSettings.deckTheme == DeckThemeId::SolPolyMobile ||
+                                targetSettings.deckTheme == DeckThemeId::LowPolyWar ||
+                                targetSettings.deckTheme == DeckThemeId::SolPolyJumbo);
+        const bool backUsesSeed = cache.cardBackSupportsSeed(targetSettings.cardBackId);
+        const bool deckSeedChanged = isLowPoly && (targetSettings.lowPolySeed != cache.lowPolySeed());
+        const bool backSeedChanged = backUsesSeed && (targetSettings.lowPolySeed != cache.lowPolySeed());
+        const bool deckChanged = deckSeedChanged || ((!targetSettings.deckSlug.empty())
+            ? (targetSettings.deckSlug != cache.currentDeckId())
+            : (targetSettings.deckTheme != cache.currentDeckTheme()));
+        const bool wearChanged = (targetSettings.cardWear != cache.cardWearLevel());
+        const bool stockChanged = (targetSettings.cardStock != cache.cardStock());
+        const bool colorModeChanged = (targetSettings.cardColorMode != cache.cardColorMode());
+        const bool cardBackChanged = (targetSettings.cardBackId != cache.currentCardBackId());
+
+        const bool themeChanged = !targetSettings.tableThemeSlug.empty()
+            ? (targetSettings.tableThemeSlug != board.tableThemeSlug())
+            : (targetSettings.tableTheme != board.tableTheme() || !board.tableThemeSlug().empty());
+        const bool tintChanged = (targetSettings.tableTint != bg.tableTint());
+        const bool optionChanged = (targetSettings.tableThemeOption != bg.themeOption());
+        const bool needThemeBake = (themeChanged || tintChanged || optionChanged) && !themeDef.filePath.empty();
+
+        std::string webDeckId;
+        bool needDeckLoad = deckChanged;
+#if defined(__EMSCRIPTEN__)
+        if (needDeckLoad && hasDeckDef) {
+            const bool isProceduralBuiltin = (deckDef.legacyId == DeckThemeId::SolEngineClassic ||
+                                              deckDef.legacyId == DeckThemeId::SolPolyWhite ||
+                                              deckDef.legacyId == DeckThemeId::SolPolyDark ||
+                                              deckDef.legacyId == DeckThemeId::ScoundrelLowPoly ||
+                                              deckDef.legacyId == DeckThemeId::MemoryLowPoly ||
+                                              deckDef.legacyId == DeckThemeId::SolPolyClassic ||
+                                              deckDef.legacyId == DeckThemeId::SolPolyMobile ||
+                                              deckDef.legacyId == DeckThemeId::LowPolyWar ||
+                                              deckDef.legacyId == DeckThemeId::SolPolyJumbo);
+            if (deckDef.filePath.empty() && !isProceduralBuiltin) {
+                webDeckId = deckDef.id;
+                needDeckLoad = false;
+            }
+        }
+#endif
+        const bool needConditioning = (!deckChanged && (wearChanged || stockChanged || colorModeChanged));
+        const bool needDeckWork = (needDeckLoad || needConditioning);
+
+        if (!needThemeBake && !needDeckWork) {
+            asyncManager.stopWorker();
+            asyncManager.resetState();
+            if (deckSeedChanged || backSeedChanged) {
+                cache.setLowPolySeed(targetSettings.lowPolySeed);
+            }
+            if (cardBackChanged) {
+                cache.setActiveCardBack(targetSettings.cardBackId);
+            }
+            if (themeChanged) {
+                bg.clearCustomEatsTheme();
+                board.setTableTheme(targetSettings.tableTheme);
+                board.setTableThemeSlug(targetSettings.tableThemeSlug);
+                foley.setSurfaceMaterialFromTheme(targetSettings.tableThemeSlug);
+                bg.invalidateCache();
+            }
+            commitPresetToSettings(presetId, perGameScope, gameId, targetSettings.tableThemeOption);
+            applyEffectiveSettings(false);
+#if defined(__EMSCRIPTEN__)
+            if (!webDeckId.empty()) {
+                EM_ASM({
+                    if (window.loadDeckByName) {
+                        window.loadDeckByName(UTF8ToString($0));
+                    }
+                }, webDeckId.c_str());
+            }
+#endif
+            if (settingsDialog.isOpen()) {
+                settingsDialog.syncFromSavedSettings();
+            }
+            foley.triggerSound(FoleySound::Shuffle, 0.85f);
+            return;
+        }
+
+        asyncManager.stopWorker();
+        asyncManager.resetState();
+
+        // Snapshot live state for clean cancellation rollback
+        asyncManager.presetPrevTheme = board.tableTheme();
+        asyncManager.presetPrevThemeSlug = board.tableThemeSlug();
+        asyncManager.presetPrevTint = bg.tableTint();
+        asyncManager.presetPrevOption = bg.themeOption();
+        asyncManager.presetPrevLowPolySeed = cache.lowPolySeed();
+
+        asyncManager.presetId = presetId;
+        asyncManager.presetName = preset->name;
+        asyncManager.presetPerGameScope = perGameScope;
+        asyncManager.presetGameId = gameId;
+        asyncManager.presetTargetSettings = targetSettings;
+        asyncManager.presetHasThemeBake = needThemeBake;
+        asyncManager.presetHasDeckWork = needDeckWork;
+        asyncManager.presetWebDeckId = webDeckId;
+        asyncManager.targetTheme = (themeDef.legacyId != TableThemeId::Count) ? themeDef.legacyId : TableThemeId::PaintedWood;
+        asyncManager.targetThemeSlug = themeDef.id;
+
+        if (needThemeBake) {
+            bg.setTableTint(targetSettings.tableTint);
+            bg.setThemeOption(targetSettings.tableThemeOption);
+        }
+        if (deckSeedChanged || backSeedChanged) {
+            cache.setLowPolySeed(targetSettings.lowPolySeed);
+        }
+        if (needConditioning) {
+            asyncManager.stagingDeck = CardTextureCache::StagingDeck{};
+            asyncManager.stagingDeck.hasNewBase = false;
+            asyncManager.stagingDeck.theme = cache.currentDeckTheme();
+            asyncManager.stagingDeck.deckId = cache.currentDeckId();
+            asyncManager.stagingDeck.cardW = cache.cardWidth();
+            asyncManager.stagingDeck.cardH = cache.cardHeight();
+        }
+
+        asyncManager.opType = AsyncOp::PresetLoad;
+        asyncManager.dialogTitle = "APPLYING PRESET";
+        asyncManager.dialogInitialStatus = "Loading preset: " + preset->name + "...";
+        asyncManager.dialogCancellable = true;
+        asyncManager.silent = false;
+        asyncManager.startTime = glfwGetTime();
+        asyncManager.debounceSeconds = 0.0;
+        asyncManager.isBusy.store(true);
+        {
+            std::lock_guard<std::mutex> lock(asyncManager.mutex);
+            asyncManager.statusText = "Loading preset: " + preset->name + "...";
+        }
+
+        const float curW = static_cast<float>(width);
+        const float curH = static_cast<float>(height);
+        const CardWearLevel wear = targetSettings.cardWear;
+        const CardStock stock = targetSettings.cardStock;
+        const CardColorMode colorMode = targetSettings.cardColorMode;
+        const DeckThemeId deckTheme = targetSettings.deckTheme;
+
+        auto runPresetWork = [this, themeDef, curW, curH, needThemeBake, needDeckLoad, needConditioning, hasDeckDef, deckDef, deckTheme, wear, stock, colorMode]() {
+            const float themeEnd = (needThemeBake && (needDeckLoad || needConditioning)) ? 0.40f : 1.0f;
+            const float deckStart = needThemeBake ? themeEnd : 0.0f;
+
+            if (needThemeBake) {
+                bool ok = ProceduralBackgroundSystem::instance().prebakeThemeDef(
+                    themeDef, curW, curH,
+                    eatsbits::ui::LightSource2D{curW * 0.5f, -200.0f, 1.0f},
+                    [this, themeEnd](float p, const std::string& msg) -> bool {
+                        asyncManager.progress.store(p * themeEnd);
+                        {
+                            std::lock_guard<std::mutex> lock(asyncManager.mutex);
+                            asyncManager.statusText = msg;
+                        }
+                        return !asyncManager.cancelRequested.load();
+                    }
+                );
+                if (!ok || asyncManager.cancelRequested.load()) {
+                    asyncManager.isBusy.store(false);
+                    return;
+                }
+                asyncManager.themeReady = true;
+            }
+
+            if (needDeckLoad) {
+                auto deckProgress = [this, deckStart](float p, const std::string& msg) -> bool {
+                    asyncManager.progress.store(deckStart + p * (1.0f - deckStart));
+                    {
+                        std::lock_guard<std::mutex> lock(asyncManager.mutex);
+                        asyncManager.statusText = msg;
+                    }
+                    return !asyncManager.cancelRequested.load();
+                };
+                bool ok = hasDeckDef
+                    ? CardTextureCache::instance().loadStagedDeckByDef(
+                          asyncManager.stagingDeck, deckDef, wear, stock,
+                          CardTextureCache::kDefaultCardW, CardTextureCache::kDefaultCardH, deckProgress, colorMode)
+                    : CardTextureCache::instance().loadStagedDeckTheme(
+                          asyncManager.stagingDeck, deckTheme, wear, stock,
+                          CardTextureCache::kDefaultCardW, CardTextureCache::kDefaultCardH, deckProgress, colorMode);
+                if (!ok || asyncManager.cancelRequested.load()) {
+                    asyncManager.isBusy.store(false);
+                    return;
+                }
+                asyncManager.stagingDeckReady = true;
+            } else if (needConditioning) {
+                bool ok = CardTextureCache::instance().bakeStagedConditioning(
+                    asyncManager.stagingDeck, wear, stock,
+                    [this, deckStart](float p, const std::string& msg) -> bool {
+                        asyncManager.progress.store(deckStart + p * (1.0f - deckStart));
+                        {
+                            std::lock_guard<std::mutex> lock(asyncManager.mutex);
+                            asyncManager.statusText = msg;
+                        }
+                        return !asyncManager.cancelRequested.load();
+                    },
+                    colorMode
+                );
+                if (!ok || asyncManager.cancelRequested.load()) {
+                    asyncManager.isBusy.store(false);
+                    return;
+                }
+                asyncManager.stagingDeckReady = true;
+            }
+
+            if (!asyncManager.cancelRequested.load()) {
+                asyncManager.presetReady = true;
+            }
+            asyncManager.isBusy.store(false);
+        };
+
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+        runPresetWork();
+#else
+        asyncManager.workerThread = std::thread(std::move(runPresetWork));
 #endif
     }
 
@@ -7609,9 +8290,28 @@ struct InteractiveContext {
 
         if (startSeed == 0) {
             startSeed = generateRandomSeed();
+            if (board.layoutSeed() == 0u && def.id == activeGameId() && board.hasLayoutFamilies()) {
+                startSeed = findFilteredSeedForBoard(startSeed, false);
+            }
+        }
+
+        const uint32_t lockedLayoutSeed = board.layoutSeed();
+        const std::string lockedFamily = (lockedLayoutSeed == 0u && def.id == activeGameId())
+            ? board.lockedLayoutFamily()
+            : std::string{};
+        std::vector<std::string> disabledFamilies;
+        if (lockedLayoutSeed == 0u && lockedFamily.empty() && !def.id.empty()) {
+            const auto& dlfMap = SettingsManager::instance().settings().disabledLayoutFamilies;
+            auto dlfIt = dlfMap.find(def.id);
+            if (dlfIt != dlfMap.end()) {
+                disabledFamilies = dlfIt->second;
+            }
         }
 
         if (!def.supportsSolver) {
+            if (lockedLayoutSeed == 0u && (!lockedFamily.empty() || !disabledFamilies.empty()) && def.id == activeGameId() && board.hasLayoutFamilies()) {
+                startSeed = findFilteredSeedForBoard(startSeed, false);
+            }
             if (victoryGather.active || pendingGatherDeal || (screensaverActive && board.isVictory())) {
                 pendingGatherSeed = startSeed;
                 pendingGatherSeedReady = true;
@@ -7653,23 +8353,45 @@ struct InteractiveContext {
 
 #if !defined(__EMSCRIPTEN__) || defined(__EMSCRIPTEN_PTHREADS__)
         const uint32_t prevBoardSeed = board.seed();
-        asyncManager.workerThread = std::thread([this, def, startSeed, prevBoardSeed]() {
+        const float vpW = board.viewportWidth();
+        const float vpH = board.viewportHeight();
+        const float sTop = board.safeTop();
+        const float sRight = board.safeRight();
+        const float sBot = board.safeBottom();
+        const float sLeft = board.safeLeft();
+        asyncManager.workerThread = std::thread([this, def, startSeed, prevBoardSeed, vpW, vpH, sTop, sRight, sBot, sLeft, lockedLayoutSeed, lockedFamily, disabledFamilies]() {
             SolitaireSolver solver;
             uint32_t currentSeed = startSeed;
             const uint32_t maxAttempts = 150;
             uint32_t attempts = 0;
+            uint32_t filterSkips = 0;
             bool found = false;
 
+            SolitaireBoard testBoard;
+            testBoard.setLayoutSeed(lockedLayoutSeed);
+            testBoard.setSafeAreaInsets(sTop, sRight, sBot, sLeft);
+            testBoard.computeLayout(vpW, vpH);
+
             while (attempts < maxAttempts && !asyncManager.cancelRequested.load()) {
+                testBoard.newDeal(currentSeed, def);
+                if (lockedLayoutSeed == 0u && (!lockedFamily.empty() || !disabledFamilies.empty()) && testBoard.hasLayoutFamilies() && filterSkips < 512u) {
+                    const std::string fam = testBoard.layoutFamilyForSeed(currentSeed);
+                    const bool rejected = !lockedFamily.empty()
+                        ? (fam != lockedFamily)
+                        : (!fam.empty() && std::find(disabledFamilies.begin(), disabledFamilies.end(), fam) != disabledFamilies.end());
+                    if (rejected) {
+                        ++filterSkips;
+                        currentSeed = (currentSeed * 1664525u + 1013904223u) & 0x7FFFFFFFu;
+                        if (currentSeed == 0) currentSeed = 2026u;
+                        continue;
+                    }
+                }
                 ++attempts;
                 {
                     std::lock_guard<std::mutex> lock(asyncManager.mutex);
                     asyncManager.statusText = "Testing deal #" + std::to_string(currentSeed) + " (" + std::to_string(attempts) + "/" + std::to_string(maxAttempts) + ")...";
                 }
                 asyncManager.progress.store(static_cast<float>(attempts) / static_cast<float>(maxAttempts));
-
-                SolitaireBoard testBoard;
-                testBoard.newDeal(currentSeed, def);
 
                 SolveResult res = solver.solve(testBoard, 25000, 350.0f, &asyncManager.cancelRequested);
                 if (res.solved) {
@@ -7720,6 +8442,7 @@ struct InteractiveContext {
         menuOpen = false;
         playMenuOpen = false;
         toolbarConfigOpen = false;
+        layoutFilterOpen = false;
         helpOpen = false;
         draggedPile = -1;
         draggedCardIdx = -1;
@@ -7736,10 +8459,118 @@ struct InteractiveContext {
         foley.triggerSound(FoleySound::Flip, 0.75f);
     }
 
+    void syncBoardLayoutFilterStats(bool refreshCard = false) {
+        const std::string gid = activeGameId();
+        if (board.hasLayoutFamilies()) {
+            const auto& fams = board.layoutFamilies();
+            const auto& sm = SettingsManager::instance();
+            const int32_t enabled = sm.enabledLayoutFamilyCount(gid, fams);
+            const bool active = sm.isLayoutFilterActive(gid, fams);
+            board.setLayoutFilterStats(active, enabled, static_cast<int32_t>(fams.size()));
+        } else {
+            board.setLayoutFilterStats(false, 0, 0);
+            layoutFilterOpen = false;
+        }
+        if (refreshCard && board.hasScriptCardAction()) {
+            board.invokeCardAction("__refresh");
+        }
+    }
+
+    uint32_t findFilteredSeedForBoard(uint32_t startSeed, bool avoidCurrent = false) const {
+        uint32_t cand = (startSeed != 0u) ? startSeed : generateRandomSeed();
+        const std::string gid = activeGameId();
+        if (!board.hasLayoutFamilies()) return cand;
+        const auto& fams = board.layoutFamilies();
+        const auto& sm = SettingsManager::instance();
+        const std::string lockedFam = board.lockedLayoutFamily();
+        const bool famLocked = !lockedFam.empty();
+        const bool filterActive = famLocked || sm.isLayoutFilterActive(gid, fams);
+        const uint32_t curLseed = board.effectiveLayoutSeed();
+        if (!filterActive && (!avoidCurrent || cand != curLseed)) return cand;
+
+        std::vector<std::string> enabledFams;
+        if (famLocked) {
+            enabledFams.push_back(lockedFam);
+        } else {
+            enabledFams.reserve(fams.size());
+            for (const auto& f : fams) {
+                if (sm.isLayoutFamilyEnabled(gid, f)) {
+                    enabledFams.push_back(f);
+                }
+            }
+        }
+        if (enabledFams.empty()) return cand;
+
+        // Pick a target family uniformly from the enabled pool so rare families
+        // (e.g. 4% Spiral vs 20% Clockwork) appear at equal 1/K frequency.
+        const std::string curFam = board.layoutFamilyForSeed(curLseed);
+        size_t pickIdx = static_cast<size_t>(generateRandomSeed()) % enabledFams.size();
+        if (enabledFams.size() >= 2u && enabledFams[pickIdx] == curFam) {
+            pickIdx = static_cast<size_t>(generateRandomSeed()) % enabledFams.size();
+        }
+        const std::string targetFam = enabledFams[pickIdx];
+
+        for (uint32_t attempt = 0; attempt < 1024u; ++attempt) {
+            if (!avoidCurrent || cand != curLseed) {
+                const std::string f = board.layoutFamilyForSeed(cand);
+                if (f == targetFam) {
+                    return cand;
+                }
+            }
+            cand = (cand * 1664525u + 1013904223u) & 0x7FFFFFFFu;
+            if (cand == 0u) cand = 2026u;
+        }
+        // Fallback: accept any enabled family
+        for (uint32_t attempt = 0; attempt < 512u; ++attempt) {
+            if (!avoidCurrent || cand != curLseed) {
+                const std::string f = board.layoutFamilyForSeed(cand);
+                if (famLocked ? (f == lockedFam) : sm.isLayoutFamilyEnabled(gid, f)) {
+                    return cand;
+                }
+            }
+            cand = (cand * 1664525u + 1013904223u) & 0x7FFFFFFFu;
+            if (cand == 0u) cand = 2026u;
+        }
+        return cand;
+    }
+
+    void dealNewFilteredLayout() {
+        autoCascadeActive = false;
+        autoPlayController.stop();
+        uint32_t newLseed = findFilteredSeedForBoard(generateRandomSeed(), true);
+        const bool wasLocked = board.isLayoutLocked();
+        if (wasLocked) {
+            board.setLayoutSeed(newLseed);
+        }
+        const auto& def = board.activeGameDef();
+        if (SettingsManager::instance().settings().guaranteeSolvable && def.supportsSolver) {
+            startAsyncSolvableDeal(def, wasLocked ? generateRandomSeed() : newLseed, false);
+        } else {
+            uint32_t dealSeed = wasLocked ? generateRandomSeed() : newLseed;
+            applyNewDealWithAnimation(dealSeed, def, false);
+        }
+    }
+
+    void handleCardEngineAction(const std::string& engineAction) {
+        if (engineAction == "open_layout_filter") {
+            if (board.hasLayoutFamilies()) {
+                layoutFilterOpen = !layoutFilterOpen;
+                playMenuOpen = false;
+                toolbarConfigOpen = false;
+                autoPlayFxMenuOpen = false;
+                copyMovesMenuOpen = false;
+                foley.triggerSound(FoleySound::WoodClick, 0.72f);
+            }
+        } else if (engineAction == "new_layout") {
+            dealNewFilteredLayout();
+        }
+    }
+
     void applyNewDealWithAnimation(uint32_t seed, const SolitaireGameDef& def, bool silent) {
         autoCascadeActive = false;
         autoPlayController.stop();
         board.newDeal(seed, def);
+        syncBoardLayoutFilterStats(true);
         board.computeLayout(static_cast<float>(width), static_cast<float>(height));
         board.triggerDealAnimation();
         if (!screensaverActive) {
@@ -7904,10 +8735,14 @@ struct InteractiveContext {
             } else {
                 board.newDeal(s, board.variant());
             }
+            syncBoardLayoutFilterStats(true);
             board.computeLayout(static_cast<float>(width), static_cast<float>(height));
             recordCurrentDealToSeedHistory();
             SessionManager::instance().clearSession();
             foley.triggerSound(FoleySound::Shuffle, 0.9f);
+        };
+        seedDialog.onRollLayoutSeed = [this](uint32_t cand) -> uint32_t {
+            return findFilteredSeedForBoard(cand, true);
         };
         seedDialog.onReplayHistory = [this](uint32_t s, const std::string& gameId) {
             autoCascadeActive = false;
@@ -7945,6 +8780,7 @@ struct InteractiveContext {
                     s = generateRandomSeed();
                 }
                 board.newDeal(s, def);
+                syncBoardLayoutFilterStats(true);
                 board.computeLayout(static_cast<float>(width), static_cast<float>(height));
                 recordCurrentDealToSeedHistory();
                 SettingsManager::instance().settings().variant = def.nativeVariant;
@@ -8000,6 +8836,10 @@ struct InteractiveContext {
             syncDeckAndConditioning(s, true);
         };
 
+        settingsDialog.onApplyPreset = [this](const std::string& presetId, bool perGameScope, const std::string& gameId) {
+            startAsyncPreset(presetId, perGameScope, gameId);
+        };
+
         commandPaletteDialog.setRegistry(&commandRegistry);
         commandPaletteDialog.onBeforeOpen = [this]() {
             populateCommandRegistry();
@@ -8034,6 +8874,8 @@ struct InteractiveContext {
                 case CardStock::SmoothParchment: return "Smooth Parchment";
                 case CardStock::PlasticGloss:    return "Plastic Gloss";
                 case CardStock::GildedFoil:      return "Gilded Foil";
+                case CardStock::FrostedGold:     return "Frosted Gold";
+                case CardStock::ObsidianPVC:     return "Obsidian PVC";
                 default:                         return "None";
             }
         };
@@ -8484,10 +9326,17 @@ struct InteractiveContext {
         foley.setSoundPackId(s.soundPackId);
         foley.setAmbienceVolume(s.ambienceVolume);
         foley.setAmbience(s.ambienceId);
+        if (auto it = s.ambienceLayerLevels.find(s.ambienceId); it != s.ambienceLayerLevels.end()) {
+            foley.applyAmbienceLayerOverrides(it->second);
+        } else {
+            foley.resetAmbienceLayerGains();
+        }
         CardTextureCache::instance().setCornerStyle(s.cardCorners);
 
         auto& cache = CardTextureCache::instance();
-        bool themeChanged = (s.tableTheme != board.tableTheme() || s.tableThemeSlug != board.tableThemeSlug());
+        bool themeChanged = !s.tableThemeSlug.empty()
+            ? (s.tableThemeSlug != board.tableThemeSlug())
+            : (s.tableTheme != board.tableTheme() || !board.tableThemeSlug().empty());
         bool tintChanged = (s.tableTint != ProceduralBackgroundSystem::instance().tableTint());
         if (tintChanged) {
             ProceduralBackgroundSystem::instance().setTableTint(s.tableTint);
@@ -8508,7 +9357,7 @@ struct InteractiveContext {
             const auto* def = ProceduralBackgroundSystem::instance().getThemeDef(idx);
             if (def && !def->filePath.empty()) {
                 ProceduralBackgroundSystem::instance().loadCustomEatsTheme(def->filePath);
-                board.setTableTheme(def->legacyId);
+                board.setTableTheme((def->legacyId != TableThemeId::Count) ? def->legacyId : TableThemeId::PaintedWood);
                 board.setTableThemeSlug(def->id);
                 foley.setSurfaceMaterialFromTheme(def->id);
             } else {
@@ -8554,6 +9403,7 @@ struct InteractiveContext {
             : (s.deckTheme != cache.currentDeckTheme()));
         bool wearChanged = (s.cardWear != cache.cardWearLevel());
         bool stockChanged = (s.cardStock != cache.cardStock());
+        bool colorModeChanged = (s.cardColorMode != cache.cardColorMode());
         bool cardBackChanged = (s.cardBackId != cache.currentCardBackId());
 
         if (deckChanged) {
@@ -8561,15 +9411,15 @@ struct InteractiveContext {
             const auto& decks = cache.availableDecks();
             size_t dIdx = cache.findDeckIndex(s.deckSlug, s.deckTheme);
             if (dIdx < decks.size()) {
-                startAsyncDeckDef(decks[dIdx], s.cardWear, s.cardStock, silent);
+                startAsyncDeckDef(decks[dIdx], s.cardWear, s.cardStock, silent, s.cardColorMode);
             } else {
-                startAsyncDeckTheme(s.deckTheme, s.cardWear, s.cardStock, silent);
+                startAsyncDeckTheme(s.deckTheme, s.cardWear, s.cardStock, silent, s.cardColorMode);
             }
             return true;
         }
-        if (wearChanged || stockChanged) {
+        if (wearChanged || stockChanged || colorModeChanged) {
             if (beforeLoad) beforeLoad();
-            startAsyncConditioning(s.cardWear, s.cardStock, silent);
+            startAsyncConditioning(s.cardWear, s.cardStock, silent, s.cardColorMode);
             return true;
         }
         if (cardBackChanged) {
@@ -8747,6 +9597,9 @@ struct InteractiveContext {
                         if (SettingsManager::instance().settings().randomizeOnNewDeal) {
                             nextSeed = generateRandomSeed();
                         }
+                        if (!board.isLayoutLocked()) {
+                            nextSeed = findFilteredSeedForBoard(nextSeed, false);
+                        }
                         pendingGatherSeed = nextSeed;
                         pendingGatherSeedReady = true;
                     }
@@ -8760,6 +9613,9 @@ struct InteractiveContext {
                     uint32_t nextSeed = board.seed() + 1u;
                     if (SettingsManager::instance().settings().randomizeOnNewDeal) {
                         nextSeed = generateRandomSeed();
+                    }
+                    if (!board.isLayoutLocked()) {
+                        nextSeed = findFilteredSeedForBoard(nextSeed, false);
                     }
                     applyNewDealWithAnimation(nextSeed, board.activeGameDef(), false);
                 }
@@ -8845,11 +9701,15 @@ struct InteractiveContext {
             case BtnRollSeed: {
                 autoCascadeActive = false;
                 uint32_t nextSeed = generateRandomSeed();
+                if (!board.isLayoutLocked()) {
+                    nextSeed = findFilteredSeedForBoard(nextSeed, false);
+                }
                 if (!board.activeGameDef().id.empty()) {
                     board.newDeal(nextSeed, board.activeGameDef());
                 } else {
                     board.newDeal(nextSeed, board.variant());
                 }
+                syncBoardLayoutFilterStats(true);
                 board.computeLayout(static_cast<float>(width), static_cast<float>(height));
                 recordCurrentDealToSeedHistory();
                 SettingsManager::instance().settings().lastSeed = nextSeed;
@@ -8882,13 +9742,17 @@ struct InteractiveContext {
             }
             case BtnUndo:
                 autoCascadeActive = false;
-                if (board.undo()) {
+                if (autoPlayController.isHistoryMode()) {
+                    autoPlayController.stepBackward(board, &foley);
+                } else if (board.undo()) {
                     foley.triggerSound(FoleySound::Deal, 0.75f);
                 }
                 break;
             case BtnRedo:
                 autoCascadeActive = false;
-                if (board.redo()) {
+                if (autoPlayController.isHistoryMode()) {
+                    autoPlayController.stepForward(board, &foley);
+                } else if (board.redo()) {
                     foley.triggerSound(FoleySound::Deal, 0.75f);
                 }
                 break;
@@ -8942,10 +9806,13 @@ struct InteractiveContext {
                 autoPlayController.stepBackward(board, &foley);
                 break;
             case BtnPlayPause:
-                autoPlayController.togglePlayPause();
+                autoPlayController.togglePlayPause(&board);
                 break;
             case BtnStepFwd:
                 autoPlayController.stepForward(board, &foley);
+                break;
+            case BtnJumpEnd:
+                autoPlayController.jumpToEnd(board, &foley);
                 break;
             case BtnSpeedToggle:
                 autoPlayController.cycleSpeed();
@@ -8982,6 +9849,22 @@ struct InteractiveContext {
                 } else {
                     anchorAutoPlayFxMenuToButton();
                     autoPlayFxMenuOpen = true;
+                    copyMovesMenuOpen = false;
+                    playMenuOpen = false;
+                    toolbarConfigOpen = false;
+                }
+                foley.triggerSound(FoleySound::WoodClick, 0.8f);
+                break;
+            case BtnCopyMoves:
+                performCopyMoves(0);
+                break;
+            case BtnCopyMovesMenu:
+                if (copyMovesMenuOpen) {
+                    copyMovesMenuOpen = false;
+                } else {
+                    anchorCopyMovesMenuToButton();
+                    copyMovesMenuOpen = true;
+                    autoPlayFxMenuOpen = false;
                     playMenuOpen = false;
                     toolbarConfigOpen = false;
                 }
@@ -8989,6 +9872,8 @@ struct InteractiveContext {
                 break;
             case BtnTakeOver:
                 autoPlayFxMenuOpen = false;
+                copyMovesMenuOpen = false;
+                draggingTransportScrubber = false;
                 autoPlayController.stop();
                 foley.triggerSound(FoleySound::Deal, 0.75f);
                 break;
@@ -9110,13 +9995,16 @@ struct InteractiveContext {
 
             if (!asyncManager.isBusy.load()) {
                 asyncManager.joinWorker();
+                bool resetAsyncState = true;
 
                 if (asyncManager.cancelRequested.load()) {
                     if (loadingDialog.isOpen()) {
                         loadingDialog.close();
                     }
                     foley.triggerSound(FoleySound::WoodClick, 0.6f);
-                    if (asyncManager.opType != AsyncOp::SolvableDeal) {
+                    if (asyncManager.opType == AsyncOp::PresetLoad) {
+                        rollbackPresetPreviewState();
+                    } else if (asyncManager.opType != AsyncOp::SolvableDeal) {
                         // Cancelled! Revert settings to active baseline so user isn't stuck on next boot
                         SettingsManager::instance().settings().deckTheme = CardTextureCache::instance().currentDeckTheme();
                         SettingsManager::instance().settings().deckSlug = CardTextureCache::instance().currentDeckId();
@@ -9124,12 +10012,65 @@ struct InteractiveContext {
                         SettingsManager::instance().settings().cardStock = CardTextureCache::instance().cardStock();
                         SettingsManager::instance().save();
                     }
+                } else if (asyncManager.opType == AsyncOp::PresetLoad && asyncManager.presetReady) {
+                    if (asyncManager.stagingDeckReady) {
+                        CardTextureCache::instance().commitStagedDeck(std::move(asyncManager.stagingDeck));
+                        CardTextureCache::instance().setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
+                        if (eatsbits::ui::isGpuBackend(renderer.getBackendType())) {
+                            CardTextureCache::instance().buildGpuAtlas(renderer);
+                        }
+                    } else {
+                        CardTextureCache::instance().setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
+                    }
+                    if (asyncManager.themeReady) {
+                        board.setTableTheme(asyncManager.targetTheme);
+                        board.setTableThemeSlug(asyncManager.targetThemeSlug);
+                        board.setTableThemeOption(asyncManager.presetTargetSettings.tableThemeOption);
+                        foley.setSurfaceMaterialFromTheme(asyncManager.targetThemeSlug);
+                    } else if (!asyncManager.presetTargetSettings.tableThemeSlug.empty()
+                               ? (asyncManager.presetTargetSettings.tableThemeSlug != board.tableThemeSlug())
+                               : (asyncManager.presetTargetSettings.tableTheme != board.tableTheme() || !board.tableThemeSlug().empty())) {
+                        ProceduralBackgroundSystem::instance().clearCustomEatsTheme();
+                        board.setTableTheme(asyncManager.presetTargetSettings.tableTheme);
+                        board.setTableThemeSlug(asyncManager.presetTargetSettings.tableThemeSlug);
+                        foley.setSurfaceMaterialFromTheme(asyncManager.presetTargetSettings.tableThemeSlug);
+                        ProceduralBackgroundSystem::instance().invalidateCache();
+                    }
+                    commitPresetToSettings(asyncManager.presetId, asyncManager.presetPerGameScope, asyncManager.presetGameId, asyncManager.presetTargetSettings.tableThemeOption);
+                    applyEffectiveSettings(false);
+#if defined(__EMSCRIPTEN__)
+                    if (!asyncManager.presetWebDeckId.empty()) {
+                        EM_ASM({
+                            if (window.loadDeckByName) {
+                                window.loadDeckByName(UTF8ToString($0));
+                            }
+                        }, asyncManager.presetWebDeckId.c_str());
+                    }
+#endif
+                    if (loadingDialog.isOpen()) {
+                        loadingDialog.close();
+                    }
+                    if (settingsDialog.isOpen()) {
+                        settingsDialog.syncFromSavedSettings();
+                    }
+                    foley.triggerSound(FoleySound::Shuffle, 0.85f);
+                } else if (asyncManager.opType == AsyncOp::PresetLoad) {
+                    if (loadingDialog.isOpen()) {
+                        loadingDialog.close();
+                    }
+                    rollbackPresetPreviewState();
+                    foley.triggerSound(FoleySound::WoodClick, 0.6f);
                 } else if (asyncManager.opType == AsyncOp::SolvableDeal && asyncManager.solvableSeedReady) {
+                    const uint32_t solvedSeed = asyncManager.solvableSeed;
+                    const SolitaireGameDef solvedDef = asyncManager.solvableDef;
+                    const bool solvedSilent = asyncManager.silent;
+                    asyncManager.resetState();
+                    resetAsyncState = false;
                     if (victoryGather.active || pendingGatherDeal || (screensaverActive && board.isVictory())) {
-                        pendingGatherSeed = asyncManager.solvableSeed;
+                        pendingGatherSeed = solvedSeed;
                         pendingGatherSeedReady = true;
                     } else {
-                        applyNewDealWithAnimation(asyncManager.solvableSeed, asyncManager.solvableDef, asyncManager.silent);
+                        applyNewDealWithAnimation(solvedSeed, solvedDef, solvedSilent);
                     }
                 } else if (asyncManager.opType == AsyncOp::TableTheme && asyncManager.themeReady) {
                     board.setTableTheme(asyncManager.targetTheme);
@@ -9170,6 +10111,21 @@ struct InteractiveContext {
                         if (!res.soundPackIds.empty()) {
                             SettingsManager::instance().settings().soundPackId = res.soundPackIds.front();
                             foley.setSoundPackId(res.soundPackIds.front());
+                        }
+                        if (!res.musicPlaylistIds.empty()) {
+                            if (foley.applyMusicPlaylistPreset(res.musicPlaylistIds.front(), true)) {
+                                auto& s = SettingsManager::instance().settings();
+                                s.musicPlaylist = foley.getMusicPlaylist();
+                                s.musicPlayMode = foley.getMusicPlayMode();
+                                s.musicId = foley.getActiveMusicId();
+                            }
+                        } else if (!res.musicTrackIds.empty()) {
+                            auto& s = SettingsManager::instance().settings();
+                            s.musicPlaylist = res.musicTrackIds;
+                            foley.setMusicPlaylist(res.musicTrackIds);
+                            if (foley.setMusic(res.musicTrackIds.front())) {
+                                s.musicId = foley.getActiveMusicId();
+                            }
                         }
                         if (!res.gameIds.empty()) {
                             if (const auto* gdef = GameRegistry::instance().findById(res.gameIds.front())) {
@@ -9216,7 +10172,9 @@ struct InteractiveContext {
                     }
                 }
 
-                asyncManager.resetState();
+                if (resetAsyncState) {
+                    asyncManager.resetState();
+                }
             }
         }
 
@@ -9310,9 +10268,9 @@ struct InteractiveContext {
         lastWarpedFmx = fmx;
         lastWarpedFmy = fmy;
 
-        int hoveredBtn = screensaverActive ? BtnNone : hitTestHudButtons(fmx, fmy, static_cast<float>(width), static_cast<float>(height), board, menuAnchor, menuFlowVertical);
+        int hoveredBtn = screensaverActive ? BtnNone : hitTestHudButtons(uiFmx, uiFmy, static_cast<float>(width), static_cast<float>(height), board, menuAnchor, menuFlowVertical);
         if (!screensaverActive && autoPlayController.isActive()) {
-            int tBtn = hitTestTransportButtons(fmx, fmy, static_cast<float>(width), static_cast<float>(height), autoPlayController, board.safeBottom());
+            int tBtn = hitTestTransportButtons(uiFmx, uiFmy, static_cast<float>(width), static_cast<float>(height), autoPlayController, board.safeBottom());
             if (tBtn != BtnNone) {
                 hoveredBtn = tBtn;
             }
@@ -9352,8 +10310,32 @@ struct InteractiveContext {
             feltPanning = false;
         }
 
+        if (copyMovesFeedbackTimer > 0.0f) {
+            copyMovesFeedbackTimer = std::max(0.0f, copyMovesFeedbackTimer - dt);
+        }
         if (autoPlayFxMenuOpen && !autoPlayController.isActive()) {
             autoPlayFxMenuOpen = false;
+        }
+        if (copyMovesMenuOpen && !autoPlayController.isActive()) {
+            copyMovesMenuOpen = false;
+        }
+        if (draggingTransportScrubber && !autoPlayController.isActive()) {
+            draggingTransportScrubber = false;
+        }
+        s_transportUi.copyFeedbackActive = (copyMovesFeedbackTimer > 0.0f);
+        s_transportUi.scrubberHovered = false;
+        TransportScrubberRect activeScrubber{};
+        if (autoPlayController.isActive()) {
+            auto tBtns = buildTransportButtons(static_cast<float>(width), static_cast<float>(height), autoPlayController, board.safeBottom());
+            activeScrubber = computeTransportScrubberRect(tBtns, autoPlayController);
+            if (activeScrubber.visible &&
+                uiFmx >= activeScrubber.hitX && uiFmx <= activeScrubber.hitX + activeScrubber.hitW &&
+                uiFmy >= activeScrubber.hitY && uiFmy <= activeScrubber.hitY + activeScrubber.hitH) {
+                s_transportUi.scrubberHovered = true;
+            }
+        }
+        if (draggingTransportScrubber) {
+            s_transportUi.scrubberHovered = true;
         }
         if (screensaverActive) {
             if ((leftDown && !prevLeftDown) || (rightDown && !prevRightDown)) {
@@ -9547,13 +10529,34 @@ struct InteractiveContext {
                     autoPlayFxMenuOpen = false;
                 }
             }
+        } else if (copyMovesMenuOpen) {
+            if (leftDown && !prevLeftDown) {
+                const CopyMovesMenuLayout l = computeCopyMovesMenuLayout(
+                    static_cast<float>(width), static_cast<float>(height),
+                    copyMovesMenuAnchorX, copyMovesMenuAnchorY
+                );
+                if (uiFmx >= l.menuX && uiFmx <= l.menuX + l.menuW &&
+                    uiFmy >= l.menuY && uiFmy <= l.menuY + l.menuH) {
+                    float curY = l.itemsStartY;
+                    for (int i = 0; i < 3; ++i) {
+                        if (uiFmx >= l.menuX + l.pad && uiFmx <= l.menuX + l.menuW - l.pad &&
+                            uiFmy >= curY && uiFmy <= curY + l.itemH) {
+                            performCopyMoves(i);
+                            break;
+                        }
+                        curY += l.itemH;
+                    }
+                } else {
+                    copyMovesMenuOpen = false;
+                }
+            }
         } else if (helpOpen && !leftDown) {
             if (std::hypot(fmx - prevHelpMouseX, fmy - prevHelpMouseY) > 0.5f) {
                 prevHelpMouseX = fmx;
                 prevHelpMouseY = fmy;
                 HelpOddsInfo oddsSnap;
                 { std::lock_guard<std::mutex> lk(oddsMutex); oddsSnap = helpOdds; }
-                const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), helpScroller.offset(), &oddsSnap, hasHelpVideoThumb());
+                const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), helpScroller.offset(), &oddsSnap);
                 int hoveredZ = -1;
                 if (fmx >= hl.sb.x && fmx <= hl.sb.x + hl.sb.w && fmy >= hl.viewY && fmy <= hl.viewY + hl.viewH) {
                     for (const auto& zh : hl.zoneHits) {
@@ -9582,16 +10585,91 @@ struct InteractiveContext {
         if (modalOpen) {
             hoveredBtn = -1;
         }
-        if (!modalOpen && leftDown && !prevLeftDown && !playMenuOpen && !toolbarConfigOpen && !autoPlayFxMenuOpen) {
+        if (!modalOpen && leftDown && !prevLeftDown && layoutFilterOpen && board.hasLayoutFamilies()) {
+            const auto& fams = board.layoutFamilies();
+            const std::string gid = activeGameId();
+            const std::string curFam = board.layoutFamilyForSeed(board.effectiveLayoutSeed());
+            const auto m = computeLayoutFilterMetrics(static_cast<float>(width), static_cast<float>(height), fams.size());
+            const bool inside = (uiFmx >= m.x && uiFmx <= m.x + m.w && uiFmy >= m.y && uiFmy <= m.y + m.h);
+            if (!inside) {
+                layoutFilterOpen = false;
+                foley.triggerSound(FoleySound::WoodClick, 0.55f);
+            } else if (uiFmx >= m.closeX && uiFmx <= m.closeX + m.closeS && uiFmy >= m.closeY && uiFmy <= m.closeY + m.closeS) {
+                layoutFilterOpen = false;
+                foley.triggerSound(FoleySound::WoodClick, 0.72f);
+            } else if (uiFmx >= m.allX && uiFmx <= m.allX + m.allW && uiFmy >= m.allY && uiFmy <= m.allY + m.allH) {
+                board.setLayoutSeed(0u);
+                board.clearLockedLayoutFamily();
+                SettingsManager::instance().enableAllLayoutFamilies(gid);
+                syncBoardLayoutFilterStats(true);
+                foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            } else if (uiFmx >= m.onlyX && uiFmx <= m.onlyX + m.onlyW && uiFmy >= m.onlyY && uiFmy <= m.onlyY + m.onlyH) {
+                if (!curFam.empty()) {
+                    board.setLayoutSeed(0u);
+                    board.clearLockedLayoutFamily();
+                    SettingsManager::instance().setOnlyLayoutFamily(gid, curFam, fams);
+                    syncBoardLayoutFilterStats(true);
+                    foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                }
+            } else if (uiFmx >= m.dealX && uiFmx <= m.dealX + m.dealW && uiFmy >= m.dealY && uiFmy <= m.dealY + m.dealH) {
+                layoutFilterOpen = false;
+                dealNewFilteredLayout();
+            } else {
+                const float ix = m.x + 10.0f;
+                const float iw = m.w - 20.0f;
+                for (size_t i = 0; i < fams.size(); ++i) {
+                    const float iy = m.listY + static_cast<float>(i) * m.itemH;
+                    if (uiFmx >= ix && uiFmx <= ix + iw && uiFmy >= iy && uiFmy <= iy + m.itemH) {
+                        const bool curEn = SettingsManager::instance().isLayoutFamilyEnabled(gid, fams[i]);
+                        if (SettingsManager::instance().setLayoutFamilyEnabled(gid, fams[i], !curEn, fams)) {
+                            board.setLayoutSeed(0u);
+                            board.clearLockedLayoutFamily();
+                            syncBoardLayoutFilterStats(true);
+                            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                        } else {
+                            foley.triggerSound(FoleySound::Tap, 0.35f);
+                        }
+                        break;
+                    }
+                }
+            }
+        } else if (!modalOpen && leftDown && !prevLeftDown && !playMenuOpen && !toolbarConfigOpen && !autoPlayFxMenuOpen && !copyMovesMenuOpen) {
+            if (activeScrubber.visible &&
+                uiFmx >= activeScrubber.hitX && uiFmx <= activeScrubber.hitX + activeScrubber.hitW &&
+                uiFmy >= activeScrubber.hitY && uiFmy <= activeScrubber.hitY + activeScrubber.hitH) {
+                draggingTransportScrubber = true;
+                const float frac = std::clamp((uiFmx - activeScrubber.trackX) / std::max(1.0f, activeScrubber.trackW), 0.0f, 1.0f);
+                const size_t targetIdx = static_cast<size_t>(std::lround(frac * static_cast<float>(autoPlayController.totalMoves())));
+                autoPlayController.seekToMove(targetIdx, board, &foley);
+            } else {
             bool hitStatToggle = false;
             for (const auto& tr : s_statHudHit.toggleRects) {
-                if (fmx >= tr[0] && fmx <= tr[0] + tr[2] && fmy >= tr[1] && fmy <= tr[1] + tr[3]) {
+                if (uiFmx >= tr[0] && uiFmx <= tr[0] + tr[2] && uiFmy >= tr[1] && uiFmy <= tr[1] + tr[3]) {
                     auto& s = SettingsManager::instance().settings();
                     s.statCardMode = (s.statCardMode == 0) ? 1 : 0;
+                    if (s.statCardMode != 0) layoutFilterOpen = false;
                     SettingsManager::instance().save();
                     foley.triggerSound(FoleySound::WoodClick, 0.72f);
                     hitStatToggle = true;
                     break;
+                }
+            }
+            if (!hitStatToggle) {
+                for (const auto& btn : s_statHudHit.buttonRects) {
+                    if (uiFmx >= btn.x && uiFmx <= btn.x + btn.w && uiFmy >= btn.y && uiFmy <= btn.y + btn.h) {
+                        std::string engineAction;
+                        if (board.invokeCardAction(btn.actionId, &engineAction)) {
+                            if (engineAction.empty()) {
+                                foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                            } else {
+                                handleCardEngineAction(engineAction);
+                            }
+                        } else if (!btn.actionId.empty()) {
+                            handleCardEngineAction(btn.actionId);
+                        }
+                        hitStatToggle = true;
+                        break;
+                    }
                 }
             }
             if (hitStatToggle) {
@@ -9599,10 +10677,10 @@ struct InteractiveContext {
             } else if (helpOpen && [&]() {
                 HelpOddsInfo oddsSnap;
                 { std::lock_guard<std::mutex> lk(oddsMutex); oddsSnap = helpOdds; }
-                const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), helpScroller.offset(), &oddsSnap, hasHelpVideoThumb());
+                const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), helpScroller.offset(), &oddsSnap);
                 const HelpSidebarRect& sb = hl.sb;
-                if (fmx < sb.x || fmx > sb.x + sb.w || fmy < sb.y || fmy > sb.y + sb.h) return false;
-                if (fmx >= sb.closeX && fmx <= sb.closeX + sb.closeW && fmy >= sb.closeY && fmy <= sb.closeY + sb.closeH) {
+                if (uiFmx < sb.x || uiFmx > sb.x + sb.w || uiFmy < sb.y || uiFmy > sb.y + sb.h) return false;
+                if (uiFmx >= sb.closeX && uiFmx <= sb.closeX + sb.closeW && uiFmy >= sb.closeY && uiFmy <= sb.closeY + sb.closeH) {
                     helpOpen = false;
                     highlightedHelpZone = -1;
                     helpScroller.reset(0.0f);
@@ -9610,28 +10688,28 @@ struct InteractiveContext {
                     foley.triggerSound(FoleySound::WoodClick, 0.75f);
                     return true;
                 }
-                if (fmx >= sb.showMeX && fmx <= sb.showMeX + sb.showMeW && fmy >= sb.showMeY && fmy <= sb.showMeY + sb.showMeH) {
+                if (uiFmx >= sb.showMeX && uiFmx <= sb.showMeX + sb.showMeW && uiFmy >= sb.showMeY && uiFmy <= sb.showMeY + sb.showMeH) {
                     autoPlayController.startDemo(board);
                     foley.triggerSound(FoleySound::Flip, 0.85f);
                     return true;
                 }
-                if (fmx >= sb.fontDecX && fmx <= sb.fontDecX + sb.fontDecW && fmy >= sb.fontDecY && fmy <= sb.fontDecY + sb.fontDecH) {
+                if (uiFmx >= sb.fontDecX && uiFmx <= sb.fontDecX + sb.fontDecW && uiFmy >= sb.fontDecY && uiFmy <= sb.fontDecY + sb.fontDecH) {
                     auto& s = SettingsManager::instance().settings();
                     s.helpFontScale = std::clamp(s.helpFontScale - 0.05f, 0.85f, 1.35f);
                     SettingsManager::instance().save();
                     foley.triggerSound(FoleySound::WoodClick, 0.75f);
                     return true;
                 }
-                if (fmx >= sb.fontIncX && fmx <= sb.fontIncX + sb.fontIncW && fmy >= sb.fontIncY && fmy <= sb.fontIncY + sb.fontIncH) {
+                if (uiFmx >= sb.fontIncX && uiFmx <= sb.fontIncX + sb.fontIncW && uiFmy >= sb.fontIncY && uiFmy <= sb.fontIncY + sb.fontIncH) {
                     auto& s = SettingsManager::instance().settings();
                     s.helpFontScale = std::clamp(s.helpFontScale + 0.05f, 0.85f, 1.35f);
                     SettingsManager::instance().save();
                     foley.triggerSound(FoleySound::WoodClick, 0.75f);
                     return true;
                 }
-                if (fmy >= hl.viewY && fmy <= hl.viewY + hl.viewH) {
+                if (uiFmy >= hl.viewY && uiFmy <= hl.viewY + hl.viewH) {
                     helpScroller.setBounds(hl.contentH, hl.viewH);
-                    if (helpScroller.maxOffset() > 1.0f && fmx >= sb.x + sb.w - 22.0f) {
+                    if (helpScroller.maxOffset() > 1.0f && uiFmx >= sb.x + sb.w - 22.0f) {
                         helpDraggingScrollbar = true;
                         const float trackY = hl.viewY + 4.0f;
                         const float trackH = std::max(24.0f, hl.viewH - 8.0f);
@@ -9639,11 +10717,11 @@ struct InteractiveContext {
                         float thumbH = 24.0f;
                         helpScroller.computeThumb(trackY, trackH, thumbY, thumbH);
                         const float denom = std::max(1.0f, trackH - thumbH);
-                        const float frac = std::clamp((fmy - trackY - thumbH * 0.5f) / denom, 0.0f, 1.0f);
+                        const float frac = std::clamp((uiFmy - trackY - thumbH * 0.5f) / denom, 0.0f, 1.0f);
                         helpScroller.setOffsetImmediate(frac * helpScroller.maxOffset());
                         return true;
                     }
-                    helpScroller.beginDrag(fmx, fmy);
+                    helpScroller.beginDrag(uiFmx, uiFmy);
                     return true;
                 }
                 return true;
@@ -9652,15 +10730,15 @@ struct InteractiveContext {
             } else if (hoveredBtn == BtnMenuToggle) {
                 isClickingSolEngineOrb = true;
                 isDraggingMenu = false;
-                menuDragStartMouseX = fmx;
-                menuDragStartMouseY = fmy;
+                menuDragStartMouseX = uiFmx;
+                menuDragStartMouseY = uiFmy;
                 dragPreviewAnchor = menuAnchor;
                 dragPreviewFlowVertical = menuFlowVertical;
             } else if (hoveredBtn != BtnNone) {
                 pressedToolbarBtn = hoveredBtn;
                 pressStartTime = static_cast<float>(now);
-                pressStartX = fmx;
-                pressStartY = fmy;
+                pressStartX = uiFmx;
+                pressStartY = uiFmy;
                 holdTriggered = false;
             } else if (!screensaverActive && board.isVictory()) {
                 if (victoryGather.active && pendingGatherSeedReady) {
@@ -9739,16 +10817,26 @@ struct InteractiveContext {
                     feltPanLastY = fmy;
                 }
             }
+            }
+        } else if (leftDown && draggingTransportScrubber) {
+            if (activeScrubber.visible && autoPlayController.totalMoves() > 0) {
+                const float frac = std::clamp((uiFmx - activeScrubber.trackX) / std::max(1.0f, activeScrubber.trackW), 0.0f, 1.0f);
+                const size_t targetIdx = static_cast<size_t>(std::lround(frac * static_cast<float>(autoPlayController.totalMoves())));
+                autoPlayController.seekToMove(targetIdx, board, nullptr);
+            }
+        } else if (!leftDown && draggingTransportScrubber) {
+            draggingTransportScrubber = false;
+            foley.triggerSound(FoleySound::Flip, 0.65f);
         } else if (leftDown && isClickingSolEngineOrb) {
-            const float dragDist = std::hypot(fmx - menuDragStartMouseX, fmy - menuDragStartMouseY);
+            const float dragDist = std::hypot(uiFmx - menuDragStartMouseX, uiFmy - menuDragStartMouseY);
             if (dragDist >= 6.0f) {
                 isDraggingMenu = true;
             }
             if (isDraggingMenu) {
                 const float halfW = static_cast<float>(width) * 0.5f;
                 const float halfH = static_cast<float>(height) * 0.5f;
-                const bool isLeft = (fmx < halfW);
-                const bool isTop = (fmy < halfH);
+                const bool isLeft = (uiFmx < halfW);
+                const bool isTop = (uiFmy < halfH);
 
                 if (isLeft && isTop) dragPreviewAnchor = MenuAnchor::TopLeft;
                 else if (!isLeft && isTop) dragPreviewAnchor = MenuAnchor::TopRight;
@@ -9757,25 +10845,25 @@ struct InteractiveContext {
 
                 // Determine flow direction based on user's cursor position relative to the target corner:
                 if (dragPreviewAnchor == MenuAnchor::BottomLeft) {
-                    float distFromBottom = static_cast<float>(height) - fmy;
-                    float distFromLeft = fmx;
+                    float distFromBottom = static_cast<float>(height) - uiFmy;
+                    float distFromLeft = uiFmx;
                     dragPreviewFlowVertical = (distFromBottom > distFromLeft * 0.85f);
                 } else if (dragPreviewAnchor == MenuAnchor::BottomRight) {
-                    float distFromBottom = static_cast<float>(height) - fmy;
-                    float distFromRight = static_cast<float>(width) - fmx;
+                    float distFromBottom = static_cast<float>(height) - uiFmy;
+                    float distFromRight = static_cast<float>(width) - uiFmx;
                     dragPreviewFlowVertical = (distFromBottom > distFromRight * 0.85f);
                 } else if (dragPreviewAnchor == MenuAnchor::TopLeft) {
-                    float distFromTop = fmy;
-                    float distFromLeft = fmx;
+                    float distFromTop = uiFmy;
+                    float distFromLeft = uiFmx;
                     dragPreviewFlowVertical = (distFromTop > distFromLeft * 0.85f);
                 } else { // TopRight
-                    float distFromTop = fmy;
-                    float distFromRight = static_cast<float>(width) - fmx;
+                    float distFromTop = uiFmy;
+                    float distFromRight = static_cast<float>(width) - uiFmx;
                     dragPreviewFlowVertical = (distFromTop > distFromRight * 0.85f);
                 }
             }
         } else if (leftDown && pressedToolbarBtn != BtnNone && !holdTriggered) {
-            float dist = std::hypot(fmx - pressStartX, fmy - pressStartY);
+            float dist = std::hypot(uiFmx - pressStartX, uiFmy - pressStartY);
             if (dist > 10.0f) {
                 pressedToolbarBtn = BtnNone;
             } else if (static_cast<float>(now) - pressStartTime >= 0.35f) {
@@ -9798,9 +10886,21 @@ struct InteractiveContext {
                     holdTriggered = true;
                     anchorAutoPlayFxMenuToButton();
                     autoPlayFxMenuOpen = true;
+                    copyMovesMenuOpen = false;
                     playMenuOpen = false;
                     toolbarConfigOpen = false;
                     foley.triggerSound(FoleySound::WoodClick, 0.85f);
+                } else if (pressedToolbarBtn == BtnCopyMoves) {
+                    holdTriggered = true;
+                    anchorCopyMovesMenuToButton();
+                    copyMovesMenuOpen = true;
+                    autoPlayFxMenuOpen = false;
+                    playMenuOpen = false;
+                    toolbarConfigOpen = false;
+                    foley.triggerSound(FoleySound::WoodClick, 0.85f);
+                } else if (pressedToolbarBtn == BtnUndo || pressedToolbarBtn == BtnRedo) {
+                    holdTriggered = true;
+                    openHistoryTransport();
                 }
             }
         } else if (leftDown && draggedPile >= 0) {
@@ -9819,7 +10919,7 @@ struct InteractiveContext {
         } else if (leftDown && helpOpen && (helpScroller.isPointerDown() || helpDraggingScrollbar)) {
             HelpOddsInfo oddsSnap;
             { std::lock_guard<std::mutex> lk(oddsMutex); oddsSnap = helpOdds; }
-            const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), 0.0f, &oddsSnap, hasHelpVideoThumb());
+            const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), 0.0f, &oddsSnap);
             helpScroller.setBounds(hl.contentH, hl.viewH);
             if (helpDraggingScrollbar && helpScroller.maxOffset() > 1.0f) {
                 const float trackY = hl.viewY + 4.0f;
@@ -9828,10 +10928,10 @@ struct InteractiveContext {
                 float thumbH = 24.0f;
                 helpScroller.computeThumb(trackY, trackH, thumbY, thumbH);
                 const float denom = std::max(1.0f, trackH - thumbH);
-                const float frac = std::clamp((fmy - trackY - thumbH * 0.5f) / denom, 0.0f, 1.0f);
+                const float frac = std::clamp((uiFmy - trackY - thumbH * 0.5f) / denom, 0.0f, 1.0f);
                 helpScroller.setOffsetImmediate(frac * helpScroller.maxOffset());
             } else if (helpScroller.isPointerDown()) {
-                helpScroller.moveDrag(fmx, fmy);
+                helpScroller.moveDrag(uiFmx, uiFmy);
             }
         } else if (leftDown && (isGesturing || feltPanning)) {
             gestureCurX = fmx;
@@ -9850,27 +10950,23 @@ struct InteractiveContext {
                 if (helpOpen && !suppressClick && !wasScrollbar) {
                     HelpOddsInfo oddsSnap;
                     { std::lock_guard<std::mutex> lk(oddsMutex); oddsSnap = helpOdds; }
-                    const bool hasThumb = hasHelpVideoThumb();
-                    const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), helpScroller.offset(), &oddsSnap, hasThumb);
-                    if (fmy >= hl.viewY && fmy <= hl.viewY + hl.viewH) {
-                        if (hasThumb &&
-                            fmx >= hl.videoX && fmx <= hl.videoX + hl.videoW &&
-                            fmy >= hl.videoY && fmy <= hl.videoY + hl.videoH) {
-                            openYouTubeVideo(board.docManifest().videoId);
-                            foley.triggerSound(FoleySound::WoodClick, 0.85f);
-                        } else if (fmx >= hl.analyzeX && fmx <= hl.analyzeX + hl.analyzeW && fmy >= hl.analyzeY && fmy <= hl.analyzeY + hl.analyzeH) {
+                    const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), helpScroller.offset(), &oddsSnap);
+                    if (uiFmy >= hl.viewY && uiFmy <= hl.viewY + hl.viewH) {
+                        if (helpLiveDemo.handleClick(uiFmx, uiFmy, foley)) {
+                            // Handled by Live Demo transport controls
+                        } else if (uiFmx >= hl.analyzeX && uiFmx <= hl.analyzeX + hl.analyzeW && uiFmy >= hl.analyzeY && uiFmy <= hl.analyzeY + hl.analyzeH) {
                             if (oddsSnap.running) cancelOddsAnalysis();
                             else startOddsAnalysis();
                             foley.triggerSound(FoleySound::WoodClick, 0.85f);
-                        } else if (fmx >= hl.hintX && fmx <= hl.hintX + hl.hintW && fmy >= hl.hintY && fmy <= hl.hintY + hl.hintH) {
+                        } else if (uiFmx >= hl.hintX && uiFmx <= hl.hintX + hl.hintW && uiFmy >= hl.hintY && uiFmy <= hl.hintY + hl.hintH) {
                             triggerAction(BtnHint);
-                        } else if (fmx >= hl.solvableX && fmx <= hl.solvableX + hl.solvableW && fmy >= hl.solvableY && fmy <= hl.solvableY + hl.solvableH) {
+                        } else if (uiFmx >= hl.solvableX && uiFmx <= hl.solvableX + hl.solvableW && uiFmy >= hl.solvableY && uiFmy <= hl.solvableY + hl.solvableH) {
                             triggerAction(BtnSolvableDeal);
-                        } else if (fmx >= hl.gamesX && fmx <= hl.gamesX + hl.gamesW && fmy >= hl.gamesY && fmy <= hl.gamesY + hl.gamesH) {
+                        } else if (uiFmx >= hl.gamesX && uiFmx <= hl.gamesX + hl.gamesW && uiFmy >= hl.gamesY && uiFmy <= hl.gamesY + hl.gamesH) {
                             triggerAction(BtnVariant);
                         } else {
                             for (const auto& zh : hl.zoneHits) {
-                                if (fmx >= zh.x && fmx <= zh.x + zh.w && fmy >= zh.y && fmy <= zh.y + zh.h) {
+                                if (uiFmx >= zh.x && uiFmx <= zh.x + zh.w && uiFmy >= zh.y && uiFmy <= zh.y + zh.h) {
                                     int zIdx = static_cast<int>(zh.zoneIndex);
                                     highlightedHelpZone = zIdx;
                                     if (zIdx >= 0 && static_cast<size_t>(zIdx) < board.piles().size()) {
@@ -10031,9 +11127,19 @@ struct InteractiveContext {
             } else if (hoveredBtn == BtnAutoPlayFxToggle || hoveredBtn == BtnAutoPlayFxMenu) {
                 anchorAutoPlayFxMenuToButton();
                 autoPlayFxMenuOpen = true;
+                copyMovesMenuOpen = false;
                 playMenuOpen = false;
                 toolbarConfigOpen = false;
                 foley.triggerSound(FoleySound::WoodClick, 0.85f);
+            } else if (hoveredBtn == BtnCopyMoves || hoveredBtn == BtnCopyMovesMenu) {
+                anchorCopyMovesMenuToButton();
+                copyMovesMenuOpen = true;
+                autoPlayFxMenuOpen = false;
+                playMenuOpen = false;
+                toolbarConfigOpen = false;
+                foley.triggerSound(FoleySound::WoodClick, 0.85f);
+            } else if (hoveredBtn == BtnUndo || hoveredBtn == BtnRedo) {
+                openHistoryTransport();
             } else if (hoveredBtn < 0) {
                 int hitPile = -1;
                 int hitCard = -1;
@@ -10204,6 +11310,10 @@ struct InteractiveContext {
                     toolbarConfigOpen = false;
                 } else if (autoPlayFxMenuOpen) {
                     autoPlayFxMenuOpen = false;
+                } else if (copyMovesMenuOpen) {
+                    copyMovesMenuOpen = false;
+                } else if (layoutFilterOpen) {
+                    layoutFilterOpen = false;
                 } else {
                     if (menuOpen) menuOpen = false;
                     if (autoPlayController.isActive()) autoPlayController.stop();
@@ -10211,7 +11321,7 @@ struct InteractiveContext {
             }
             if (edgeKey(GLFW_KEY_SPACE, prevKeySpace)) {
                 if (autoPlayController.isActive()) {
-                    autoPlayController.togglePlayPause();
+                    autoPlayController.togglePlayPause(&board);
                 } else {
                     autoPlayController.start(board);
                 }
@@ -10227,7 +11337,7 @@ struct InteractiveContext {
                     commandPaletteDialog.open();
                     foley.triggerSound(FoleySound::WoodClick, 0.7f);
                 } else if (autoPlayController.isActive()) {
-                    autoPlayController.togglePlayPause();
+                    autoPlayController.togglePlayPause(&board);
                 } else {
                     autoPlayController.start(board);
                 }
@@ -10316,6 +11426,16 @@ struct InteractiveContext {
                 // Deals launch from the upper board and arc slightly above the felt (z = 0.28)
                 foley.triggerSound(FoleySound::Deal, 0.82f, dealPans[i], 1.0f, 0.30f, 0.28f);
             }
+            std::array<SolitaireBoard::BoardSoundKind, 16> boardSounds{};
+            const uint8_t boardSoundCount = board.consumePendingBoardSounds(boardSounds.data(), static_cast<uint8_t>(boardSounds.size()));
+            for (uint8_t i = 0; i < boardSoundCount; ++i) {
+                if (boardSounds[i] == SolitaireBoard::BoardSoundKind::MatchCollect) {
+                    foley.triggerSound(FoleySound::Deal, 0.85f);
+                    foley.triggerSound(FoleySound::MagicTine, 0.36f);
+                } else if (boardSounds[i] == SolitaireBoard::BoardSoundKind::FlipDown) {
+                    foley.triggerSound(FoleySound::Flip, 0.62f);
+                }
+            }
         }
         const AppSettings& activeCfg = settingsDialog.isOpen()
             ? settingsDialog.previewSettings()
@@ -10403,9 +11523,15 @@ struct InteractiveContext {
             if (helpOpen) {
                 HelpOddsInfo oddsSnap;
                 { std::lock_guard<std::mutex> lk(oddsMutex); oddsSnap = helpOdds; }
-                const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), 0.0f, &oddsSnap, hasHelpVideoThumb());
+                const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), 0.0f, &oddsSnap);
                 helpScroller.setBounds(hl.contentH, hl.viewH);
                 helpScroller.update(dt);
+                if (!gameBrowserDialog.isOpen()) {
+                    helpLiveDemo.setGame(board.activeGameDef(), false, 0.08f);
+                    helpLiveDemo.update(dt);
+                }
+            } else if (helpLiveDemo.isActive()) {
+                helpLiveDemo.stop();
             }
 
             if (hintHighlight.active) {
@@ -10784,12 +11910,6 @@ struct InteractiveContext {
 
             HelpOddsInfo oddsSnap;
             { std::lock_guard<std::mutex> lk(oddsMutex); oddsSnap = helpOdds; }
-            HelpVideoThumb videoSnap;
-            if (helpOpen) {
-                ensureHelpVideoThumb(board.docManifest().videoId, board.docManifest().videoThumbBase64);
-                std::lock_guard<std::mutex> lk(videoThumbMutex);
-                videoSnap = helpVideoThumb;
-            }
             const int activeHighlightZone = helpOpen
                 ? highlightedHelpZone
                 : (directorState.active ? directorState.highlightZone : -1);
@@ -10810,12 +11930,13 @@ struct InteractiveContext {
                                        dragPivotAngle, dragGrabLocalX, dragGrabLocalY,
                                        dragChainCount > 0 ? dragChainAngles.data() : nullptr, dragChainCount,
                                        activeGhostCards.empty() ? nullptr : &activeGhostCards,
-                                       helpOpen ? &videoSnap : nullptr,
+                                       helpOpen ? &helpLiveDemo : nullptr,
                                        victoryGather.active ? &victoryGather : nullptr,
                                        (!activeCfg.postFxAffectUi || pixelArtMode));
             if (!activeCfg.postFxAffectUi || pixelArtMode) {
                 renderer.applyPostFxPass();
             }
+            foley.updateMusicPlayback();
             if (settingsDialog.isOpen()) {
                 settingsDialog.update(dt);
                 ThemePalette pal = getPalette(board.tableTheme());
@@ -10891,7 +12012,9 @@ struct InteractiveContext {
 
             // Draw hold progress ring on active button
             if (pressedToolbarBtn != BtnNone && !holdTriggered &&
-                (pressedToolbarBtn == BtnNewDeal || pressedToolbarBtn == BtnToolbarResize)) {
+                (pressedToolbarBtn == BtnNewDeal || pressedToolbarBtn == BtnToolbarResize ||
+                 pressedToolbarBtn == BtnUndo || pressedToolbarBtn == BtnRedo ||
+                 pressedToolbarBtn == BtnAutoPlayFxToggle || pressedToolbarBtn == BtnCopyMoves)) {
                 float progress = std::clamp((static_cast<float>(now) - pressStartTime) / 0.35f, 0.0f, 1.0f);
                 if (progress > 0.05f) {
                     const auto& cpal = clockwork_ui::palette();
@@ -10922,6 +12045,16 @@ struct InteractiveContext {
                 drawAutoPlayFxMenu(renderer, static_cast<float>(width), static_cast<float>(height),
                                    autoPlayFxMenuAnchorX, autoPlayFxMenuAnchorY, uiFmx, uiFmy,
                                    SettingsManager::instance().settings());
+            }
+            if (copyMovesMenuOpen && autoPlayController.isActive()) {
+                drawCopyMovesMenu(renderer, static_cast<float>(width), static_cast<float>(height),
+                                  copyMovesMenuAnchorX, copyMovesMenuAnchorY, uiFmx, uiFmy,
+                                  autoPlayController);
+            }
+            if (layoutFilterOpen && board.hasLayoutFamilies()) {
+                const std::string curFam = board.layoutFamilyForSeed(board.effectiveLayoutSeed());
+                drawLayoutFilterPopover(renderer, static_cast<float>(width), static_cast<float>(height),
+                                        uiFmx, uiFmy, activeGameId(), board.layoutFamilies(), curFam);
             }
             if (!recordMovesPath.empty() && !recordStatusBanner.empty() && recordStatusTimer > 0.0f) {
                 const float fw = static_cast<float>(width);
@@ -11097,8 +12230,7 @@ int TableRenderer::runInteractiveWindow(
                 static_cast<float>(s_activeContext->width),
                 static_cast<float>(s_activeContext->height),
                 0.0f,
-                &oddsSnap,
-                s_activeContext->hasHelpVideoThumb()
+                &oddsSnap
             );
             s_activeContext->helpScroller.setBounds(hl.contentH, hl.viewH);
             s_activeContext->helpScroller.handleWheel(static_cast<float>(yoffset), 42.0f);
@@ -11572,7 +12704,7 @@ int TableRenderer::runInteractiveWindow(
     }
 
     ctx.cancelOddsAnalysis();
-    ctx.cancelVideoThumb();
+    ctx.helpLiveDemo.stop();
     ctx.renderer.shutdown();
     glfwDestroyWindow(window);
     glfwTerminate();
@@ -11583,6 +12715,21 @@ int TableRenderer::runInteractiveWindow(
 
 bool loadFile(const std::string& filePath) {
     if (filePath.empty() || !s_activeContext) return false;
+    if (AudioFoleyEngine::isTrackerMusicExtension(filePath)) {
+        if (s_activeContext->foley.loadMusicFromFile(filePath)) {
+            MusicTrackDef customDef;
+            customDef.id = s_activeContext->foley.getActiveMusicId();
+            customDef.name = s_activeContext->foley.getActiveMusicTitle();
+            customDef.filePath = filePath;
+            customDef.sourceLabel = "Custom";
+            AudioFoleyEngine::registerMusicTrack(customDef);
+            SettingsManager::instance().settings().musicId = customDef.id;
+            std::cout << "[SolEngine Music] Loaded tracker module: " << customDef.name
+                      << " (" << filePath << ")\n";
+            return true;
+        }
+        return false;
+    }
     s_activeContext->startAsyncFileDrop(filePath);
     return true;
 }
@@ -11598,6 +12745,41 @@ bool solengine_load_file_from_web(const char* virtualPath) {
     if (!virtualPath) return false;
     return solengine::loadFile(virtualPath);
 }
+
+#if defined(__EMSCRIPTEN__)
+EMSCRIPTEN_KEEPALIVE
+void solengine_register_remote_music(const char* id, const char* name, const char* remoteUrl, const char* sourceLabel) {
+    if (!id || !*id || !remoteUrl || !*remoteUrl) return;
+    solengine::MusicTrackDef def;
+    def.id = id;
+    def.name = (name && *name) ? name : id;
+    def.remoteUrl = remoteUrl;
+    def.sourceLabel = (sourceLabel && *sourceLabel) ? sourceLabel : "Web";
+    solengine::AudioFoleyEngine::registerMusicTrack(def);
+}
+
+EMSCRIPTEN_KEEPALIVE
+bool solengine_load_music_from_web(const char* trackId, const char* displayName, const char* virtualPath) {
+    if (!virtualPath || !*virtualPath || !solengine::s_activeContext) return false;
+    std::string id = (trackId && *trackId) ? trackId : "";
+    if (!solengine::s_activeContext->foley.loadMusicFromFile(virtualPath, id)) {
+        return false;
+    }
+    solengine::MusicTrackDef def;
+    def.id = solengine::s_activeContext->foley.getActiveMusicId();
+    def.name = (displayName && *displayName) ? displayName : solengine::s_activeContext->foley.getActiveMusicTitle();
+    def.filePath = virtualPath;
+    if (const auto* existing = solengine::AudioFoleyEngine::findMusicTrack(def.id)) {
+        def.remoteUrl = existing->remoteUrl;
+        def.sourceLabel = existing->sourceLabel.empty() ? "Web" : existing->sourceLabel;
+    } else {
+        def.sourceLabel = "Custom";
+    }
+    solengine::AudioFoleyEngine::registerMusicTrack(def);
+    solengine::SettingsManager::instance().settings().musicId = def.id;
+    return true;
+}
+#endif
 
 #if defined(__EMSCRIPTEN__)
 EMSCRIPTEN_KEEPALIVE

@@ -8,7 +8,8 @@ sol.define_preset({
     low_poly_seed: 85,
     card_back: "classic_sapphire",
     card_wear: 1,
-    card_stock: 4,
+    card_stock: 5,
+    card_color_mode: 0,
     card_corners: 3,
     card_deviation: 0.45,
     theme: "sands",
@@ -20,17 +21,19 @@ sol.define_preset({
     sound_pack: "vintage_bicycle",
     ambience: "ocean_surf",
     ambience_volume: 0.0496454,
+    music: "off",
+    music_volume: 0.322064,
     lighting: {
-        preset: 5,
-        angle: 0,
+        preset: 6,
+        angle: 1,
         shadow_gobo: 3,
         waver: 0.25,
         waver_speed: 0.25,
         flicker: 0,
         gobo_softness: 0.162015,
-        cloud_opacity: 0.75076,
+        cloud_opacity: 1,
         dust_motes: 0.410448,
-        scene_darkness: 0.167933,
-        light_strength: 1.56231
+        scene_darkness: 0.400456,
+        light_strength: 2
     }
 })

@@ -9,24 +9,27 @@ sol.define_postfx({
     option_label: "Style",
     gpu_cost: "Low",
     options: [
-        { id: "sin_city",   name: "Sin City",        u: [0.00, 1.25, 0.18, 0.0] },
-        { id: "warm_noir",  name: "Warm Sepia + Red",u: [0.22, 1.15, 0.22, 0.0] }
-    ]
+        { id: "sin_city",  name: "Sin City",         u: [0.00, 1.25, 0.18, 0.0] },
+        { id: "warm_noir", name: "Warm Sepia + Red", u: [0.22, 1.15, 0.22, 0.0] }
+    ],
+    wgsl: """
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let base = sample_scene(in.uv);
+    let col = base.rgb;
+    let lum = dot(col, vec3<f32>(0.299, 0.587, 0.114));
+
+    // Red dominance over green and blue
+    let maxGB = max(col.g, col.b);
+    let redDelta = col.r - maxGB;
+    let redMask = smoothstep(0.08, ufx.u2 + 0.12, redDelta) * smoothstep(0.10, 0.35, col.r);
+
+    // Desaturated base (pure B&W or warm sepia tint via u0)
+    let bw = clamp(vec3<f32>((lum - 0.5) * ufx.u1 + 0.5) + vec3<f32>(ufx.u0 * 0.08, ufx.u0 * 0.02, -ufx.u0 * 0.08), vec3<f32>(0.0), vec3<f32>(1.0));
+    let popped = vec3<f32>(clamp(col.r * 1.08, 0.0, 1.0), col.g * 0.92, col.b * 0.92);
+    let outRgb = mix(bw, popped, redMask);
+
+    return vec4<f32>(mix(col, outRgb, clamp(ufx.intensity, 0.0, 1.0)), base.a);
+}
+"""
 })
-
-def noir_red_pop_shader(u, v, nx, ny, in_r, in_g, in_b):
-    lum = 0.299 * in_r + 0.587 * in_g + 0.114 * in_b
-    # Red dominance over green and blue
-    max_gb = max(in_g, in_b)
-    red_delta = in_r - max_gb
-    red_mask = smoothstep(0.08, u2 + 0.12, red_delta) * smoothstep(0.10, 0.35, in_r)
-
-    # Desaturated base (pure B&W or warm sepia tint via u0)
-    bw_r = clamp((lum - 0.5) * u1 + 0.5 + u0 * 0.08, 0.0, 1.0)
-    bw_g = clamp((lum - 0.5) * u1 + 0.5 + u0 * 0.02, 0.0, 1.0)
-    bw_b = clamp((lum - 0.5) * u1 + 0.5 - u0 * 0.08, 0.0, 1.0)
-
-    r = mix(bw_r, clamp(in_r * 1.08, 0.0, 1.0), red_mask)
-    g = mix(bw_g, in_g * 0.92, red_mask)
-    b = mix(bw_b, in_b * 0.92, red_mask)
-    return [r, g, b]

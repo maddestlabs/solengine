@@ -1,0 +1,39 @@
+# SolEngine Built-in Preset (.eats)
+
+sol.define_preset({
+    id: "frosted_sketch",
+    name: "Frosted Sketch",
+    description: "Nero Marquina marble tabletop with pencil-sketch post-processing, classic crimson backs, and rocky cove ambience.",
+    deck: "classic",
+    low_poly_seed: 41,
+    card_back: "classic_crimson",
+    card_wear: 2,
+    card_stock: 5,
+    card_color_mode: 0,
+    card_corners: 3,
+    card_deviation: 0.5,
+    theme: "marble",
+    theme_option: "nero_marquina",
+    table_tint: "auto",
+    postfx: "pencil",
+    postfx_intensity: 1,
+    show_table_markings: false,
+    sound_pack: "default",
+    ambience: "rocky_cove",
+    ambience_volume: 0.070922,
+    music: "astral_dreams",
+    music_volume: 0.172598,
+    lighting: {
+        preset: 8,
+        angle: 1,
+        shadow_gobo: 3,
+        waver: 0,
+        waver_speed: 0,
+        flicker: 0,
+        gobo_softness: 0.720672,
+        cloud_opacity: 1,
+        dust_motes: 0.670149,
+        scene_darkness: 0.669149,
+        light_strength: 2
+    }
+})

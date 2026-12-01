@@ -92,7 +92,22 @@ enum class CardStock : uint8_t {
     SmoothParchment = 4, // Calendered smooth satin playing card stock with micro-grain
     PlasticGloss    = 5, // High-gloss casino plastic (KEM/Copag style sleek dielectric finish)
     GildedFoil      = 6, // Luxury gilded metallic foil luster with warm specular sheen & gold edges
-    Count           = 7
+    FrostedGold     = 7, // Embossed 24K frosted gold-foil PET/PVC plastic with crystalline sparkle
+    ObsidianPVC     = 8, // Waterproof bead-blasted matte black PVC with hot-stamped metallic foil
+    Count           = 9
+};
+
+enum class CardColorMode : uint8_t {
+    None           = 0, // Original deck artwork colors
+    FourColor      = 1, // 4-color suits: Spades Black, Hearts Red, Diamonds Blue, Clubs Green
+    DarkInvert     = 2, // Hue-preserving dark mode (inverts paper/black ink while keeping suit hues)
+    NoirRed        = 3, // High-contrast monochrome with vivid crimson Hearts & Diamonds
+    NoirGold       = 4, // High-contrast monochrome with 24K gold Hearts & Diamonds
+    Monochrome     = 5, // Pure silver-gelatin grayscale
+    WarmSepia      = 6, // Warm antique daguerreotype sepia tone
+    ColorblindSafe = 7, // Deuteranopia/Protanopia-friendly high-visibility blue & vermilion suits
+    HighContrast   = 8, // Boosted ink darkness, suit saturation & substrate separation
+    Count          = 9
 };
 
 enum class CardCornerStyle : uint8_t {
@@ -139,6 +154,10 @@ public:
     void setCardStock(CardStock stock);
     static const char* cardStockName(CardStock stock) noexcept;
 
+    [[nodiscard]] CardColorMode cardColorMode() const noexcept { return colorMode_; }
+    void setCardColorMode(CardColorMode mode);
+    static const char* cardColorModeName(CardColorMode mode) noexcept;
+
     [[nodiscard]] float deckCornerRadius() const noexcept { return deckCornerRadius_; }
     void setDeckCornerRadius(float r) noexcept { deckCornerRadius_ = std::max(0.0f, r); }
 
@@ -183,6 +202,7 @@ public:
         std::string deckId;
         CardWearLevel wearLevel{CardWearLevel::Pristine};
         CardStock cardStock{CardStock::None};
+        CardColorMode cardColorMode{CardColorMode::None};
         int cardW{kDefaultCardW};
         int cardH{kDefaultCardH};
         float cornerRadius{-1.0f};
@@ -196,7 +216,8 @@ public:
         StagingDeck& staging,
         CardWearLevel wear,
         CardStock stock,
-        const ProgressCallback& onProgress = nullptr
+        const ProgressCallback& onProgress = nullptr,
+        CardColorMode colorMode = CardColorMode::None
     );
 
     bool loadBaseDeckTheme(
@@ -214,7 +235,8 @@ public:
         CardStock stock,
         int cardW = kDefaultCardW,
         int cardH = kDefaultCardH,
-        const ProgressCallback& onProgress = nullptr
+        const ProgressCallback& onProgress = nullptr,
+        CardColorMode colorMode = CardColorMode::None
     );
 
     bool loadStagedFileDeck(
@@ -224,7 +246,8 @@ public:
         CardStock stock,
         int cardW = kDefaultCardW,
         int cardH = kDefaultCardH,
-        const ProgressCallback& onProgress = nullptr
+        const ProgressCallback& onProgress = nullptr,
+        CardColorMode colorMode = CardColorMode::None
     );
 
     bool loadStagedMemoryDeck(
@@ -238,12 +261,13 @@ public:
         CardStock stock,
         int cardW = kDefaultCardW,
         int cardH = kDefaultCardH,
-        const ProgressCallback& onProgress = nullptr
+        const ProgressCallback& onProgress = nullptr,
+        CardColorMode colorMode = CardColorMode::None
     );
 
     void commitStagedDeck(StagingDeck&& staging);
 
-    void applyConditioningAndSync(CardWearLevel wear, CardStock stock);
+    void applyConditioningAndSync(CardWearLevel wear, CardStock stock, CardColorMode colorMode = CardColorMode::None);
     void applyConditioningAndSync(CardWearLevel wear);
 
     [[nodiscard]] const CardTexture* getCardTexture(Suit s, Rank r) const noexcept;
@@ -258,7 +282,7 @@ public:
     [[nodiscard]] const CardAtlasSlot& getAtlasSlotByIndex(size_t index) const noexcept;
     [[nodiscard]] const CardAtlasSlot& getPreviewFaceAtlasSlot() const noexcept;
     [[nodiscard]] const CardTexture* getPreviewFaceTexture() const noexcept;
-    void updatePreviewCard(DeckThemeId theme, CardWearLevel wear, CardStock stock);
+    void updatePreviewCard(DeckThemeId theme, CardWearLevel wear, CardStock stock, CardColorMode colorMode = CardColorMode::None);
     void setPreviewDeckTheme(DeckThemeId theme);
     [[nodiscard]] DeckThemeId previewDeckTheme() const noexcept { return previewDeckTheme_; }
     [[nodiscard]] bool hasGpuAtlas() const noexcept { return hasGpuAtlas_; }
@@ -288,9 +312,10 @@ public:
         CardStock stock,
         int cardW = kDefaultCardW,
         int cardH = kDefaultCardH,
-        const ProgressCallback& onProgress = nullptr
+        const ProgressCallback& onProgress = nullptr,
+        CardColorMode colorMode = CardColorMode::None
     );
-    void updatePreviewCardByDef(const DeckDef& def, CardWearLevel wear, CardStock stock);
+    void updatePreviewCardByDef(const DeckDef& def, CardWearLevel wear, CardStock stock, CardColorMode colorMode = CardColorMode::None);
 
     [[nodiscard]] DeckThemeId currentDeckTheme() const noexcept { return currentTheme_; }
     static const char* deckThemeName(DeckThemeId theme) noexcept;
@@ -324,6 +349,7 @@ private:
     uint32_t loadedLowPolySeed_{0};
     CardWearLevel wearLevel_{CardWearLevel::Natural};
     CardStock cardStock_{CardStock::SmoothParchment};
+    CardColorMode colorMode_{CardColorMode::None};
     float deckCornerRadius_{24.0f};
     CardCornerStyle cornerStyle_{CardCornerStyle::Round};
     std::string activeCardBackId_{"classic_sapphire"};
@@ -331,6 +357,7 @@ private:
     std::string previewDeckId_;
     CardWearLevel previewWear_{CardWearLevel::Count};
     CardStock previewStock_{CardStock::Count};
+    CardColorMode previewColorMode_{CardColorMode::Count};
     uint32_t previewLowPolySeed_{0};
     CardTexture previewFaceTexture_{};
     CardAtlasSlot previewFaceAtlasSlot_{};

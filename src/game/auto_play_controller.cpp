@@ -26,7 +26,9 @@ void extractBoardHistory(
 
             SolverMove mv{};
             mv.action = SolverMove::Action::ReplayTransaction;
-            mv.notation = "History Move";
+            mv.notation = "Move";
+            bool foundMoveOp = false;
+            bool foundFlipOp = false;
             for (const auto& op : tx.ops) {
                 if (op.type == BoardOpType::MoveCards) {
                     const auto& piles = boardCopy.piles();
@@ -36,9 +38,24 @@ void extractBoardHistory(
                         mv.toPile = op.toPile;
                         mv.cardIndex = static_cast<uint8_t>(std::min<uint32_t>(op.cardIdx, 255u));
                         mv.notation = formatCardNotation(c.suit, c.rank);
+                        if (op.toPile < piles.size()) {
+                            switch (piles[op.toPile].type) {
+                                case PileType::Foundation: mv.notation += " -> Fnd"; break;
+                                case PileType::Tableau:    mv.notation += " -> Tab"; break;
+                                case PileType::FreeCell:   mv.notation += " -> Cell"; break;
+                                case PileType::Waste:      mv.notation += " -> Waste"; break;
+                                default: break;
+                            }
+                        }
+                        foundMoveOp = true;
                     }
                     break;
+                } else if (op.type == BoardOpType::FlipCard) {
+                    foundFlipOp = true;
                 }
+            }
+            if (!foundMoveOp && foundFlipOp) {
+                mv.notation = "Flip Card";
             }
             reversedMoves.push_back(std::move(mv));
             reversedTxs.push_back(std::move(tx));
@@ -103,6 +120,7 @@ void AutoPlayController::startDemo(SolitaireBoard& board) {
 
 void AutoPlayController::startPreview(SolitaireBoard& board, uint32_t maxStates, float maxTimeMs) {
     stop();
+    mode_ = TransportMode::Solver;
     demoFallbackToSeed_ = false;
     allowPartialDemo_ = true;
     isReplayMode_ = false;
@@ -132,6 +150,7 @@ void AutoPlayController::startPreview(SolitaireBoard& board, uint32_t maxStates,
 
     // Live scripted demo mode (e.g., Memory or custom step-by-step demos via on_demo_step())
     if (board.hasScriptDemoStep()) {
+        mode_ = TransportMode::LiveDemo;
         isLiveDemoMode_ = true;
         state_ = (board.isVictory() || board.gameStatus() == GameStatus::Defeat)
             ? AutoPlayState::Completed
@@ -194,6 +213,7 @@ void AutoPlayController::startPreview(SolitaireBoard& board, uint32_t maxStates,
 
 void AutoPlayController::startCachedMoves(const std::vector<SolverMove>& moves, uint32_t dealSeed) {
     stop();
+    mode_ = TransportMode::Solver;
     demoFallbackToSeed_ = false;
     allowPartialDemo_ = true;
     isPartialDemo_ = false;
@@ -223,6 +243,7 @@ void AutoPlayController::startCachedMoves(const std::vector<SolverMove>& moves, 
 
 void AutoPlayController::start(SolitaireBoard& board) {
     stop();
+    mode_ = TransportMode::Solver;
     demoFallbackToSeed_ = false;
     allowPartialDemo_ = false;
     isReplayMode_ = false;
@@ -252,6 +273,7 @@ void AutoPlayController::start(SolitaireBoard& board) {
 
     // Live scripted demo mode (e.g., Memory or custom step-by-step demos via on_demo_step())
     if (board.hasScriptDemoStep()) {
+        mode_ = TransportMode::LiveDemo;
         isLiveDemoMode_ = true;
         state_ = (board.isVictory() || board.gameStatus() == GameStatus::Defeat)
             ? AutoPlayState::Completed
@@ -329,6 +351,7 @@ void AutoPlayController::startReplay(SolitaireBoard& board, const ReplayTrack& t
     isReplayMode_ = true;
     isLiveDemoMode_ = false;
     guidedMode_ = guidedOverride || track.isGuided();
+    mode_ = guidedMode_ ? TransportMode::GuidedTutorial : TransportMode::Replay;
     replayTitle_ = track.title;
     currentDealSeed_ = board.seed();
     moves_ = track.moves;
@@ -370,6 +393,48 @@ void AutoPlayController::startReplay(SolitaireBoard& board, const ReplayTrack& t
     }
 }
 
+bool AutoPlayController::startHistory(SolitaireBoard& board) {
+    const bool hasAnyHistory =
+        !board.undoStack().empty() || !board.redoStack().empty() ||
+        !board.txUndoStack().empty() || !board.txRedoStack().empty();
+    if (!hasAnyHistory) {
+        return false;
+    }
+
+    stop();
+    mode_ = TransportMode::History;
+    demoFallbackToSeed_ = false;
+    allowPartialDemo_ = false;
+    isPartialDemo_ = false;
+    isReplayMode_ = false;
+    isLiveDemoMode_ = false;
+    guidedMode_ = false;
+    replayTitle_.clear();
+    replayNotes_.clear();
+    pausedForNoteIdx_ = static_cast<size_t>(-1);
+    branchMoveIdx_ = 0;
+    branchExtraMoves_ = 0;
+    nudgeText_.clear();
+    nudgeTimer_ = 0.0f;
+    moveTimer_ = 0.0f;
+    failReason_.clear();
+    hasResult_ = false;
+    currentDealSeed_ = board.seed();
+
+    // Build unified timeline: fast-forward a copy through any redo moves, then unwind all
+    // moves so every entry gets accurate pre-move card notation without mutating live stacks.
+    SolitaireBoard boardCopy = board;
+    size_t redoCount = 0;
+    while (boardCopy.redo()) {
+        ++redoCount;
+    }
+    extractBoardHistory(boardCopy, moves_, historyTransactions_);
+    historyCount_ = moves_.size();
+    currentMoveIdx_ = (moves_.size() >= redoCount) ? (moves_.size() - redoCount) : 0;
+    state_ = AutoPlayState::Paused;
+    return true;
+}
+
 void AutoPlayController::stop() {
     cancelSignal_.store(true, std::memory_order_release);
 #if !defined(__EMSCRIPTEN__) || defined(__EMSCRIPTEN_PTHREADS__)
@@ -377,6 +442,7 @@ void AutoPlayController::stop() {
         solveThread_.join();
     }
 #endif
+    mode_ = TransportMode::None;
     state_ = AutoPlayState::Inactive;
     isReplayMode_ = false;
     isLiveDemoMode_ = false;
@@ -403,6 +469,7 @@ const ReplayNote* AutoPlayController::activeNote() const noexcept {
 void AutoPlayController::toggleGuidedMode() noexcept {
     if (!isReplayMode_) return;
     guidedMode_ = !guidedMode_;
+    mode_ = guidedMode_ ? TransportMode::GuidedTutorial : TransportMode::Replay;
     nudgeText_.clear();
     nudgeTimer_ = 0.0f;
     if (guidedMode_ && (state_ == AutoPlayState::Playing || state_ == AutoPlayState::Paused) &&
@@ -418,6 +485,12 @@ bool AutoPlayController::onPlayerMove(
     SolitaireBoard& board,
     AudioFoleyEngine* foley
 ) {
+    if (mode_ == TransportMode::History) {
+        // Seamless branching: player made a manual move from a paused history point,
+        // so commit to the new branch and dismiss the history transport bar.
+        stop();
+        return true;
+    }
     if (state_ == AutoPlayState::Branched) {
         ++branchExtraMoves_;
         return true;
@@ -514,19 +587,24 @@ bool AutoPlayController::rewindToBranch(SolitaireBoard& board, AudioFoleyEngine*
     return true;
 }
 
-void AutoPlayController::togglePlayPause() {
+void AutoPlayController::togglePlayPause(SolitaireBoard* board) {
     if (state_ == AutoPlayState::Playing) {
         pause();
-    } else if (state_ == AutoPlayState::Paused || state_ == AutoPlayState::WaitingForMove) {
-        play();
+    } else if (state_ == AutoPlayState::Paused || state_ == AutoPlayState::WaitingForMove ||
+               state_ == AutoPlayState::Completed) {
+        play(board);
     }
 }
 
-void AutoPlayController::play() {
+void AutoPlayController::play(SolitaireBoard* board) {
     if (state_ == AutoPlayState::Paused || state_ == AutoPlayState::WaitingForMove ||
         state_ == AutoPlayState::Completed) {
         if (currentMoveIdx_ >= moves_.size()) {
-            currentMoveIdx_ = 0;
+            if (board && !moves_.empty()) {
+                restart(*board, nullptr);
+            } else {
+                currentMoveIdx_ = 0;
+            }
         }
         pausedForNoteIdx_ = currentMoveIdx_;
         state_ = AutoPlayState::Playing;
@@ -568,6 +646,22 @@ bool AutoPlayController::stepForward(SolitaireBoard& board, AudioFoleyEngine* fo
 
     if (currentMoveIdx_ >= moves_.size()) {
         state_ = AutoPlayState::Completed;
+        return false;
+    }
+
+    if (mode_ == TransportMode::History) {
+        if (board.redo()) {
+            ++currentMoveIdx_;
+            nudgeText_.clear();
+            nudgeTimer_ = 0.0f;
+            if (foley) {
+                foley->triggerSound(FoleySound::Deal, 0.74f);
+            }
+            if (currentMoveIdx_ >= moves_.size()) {
+                state_ = (state_ == AutoPlayState::Playing) ? AutoPlayState::Completed : AutoPlayState::Paused;
+            }
+            return true;
+        }
         return false;
     }
 
@@ -650,7 +744,59 @@ bool AutoPlayController::stepBackward(SolitaireBoard& board, AudioFoleyEngine* f
     return false;
 }
 
+bool AutoPlayController::seekToMove(size_t targetIdx, SolitaireBoard& board, AudioFoleyEngine* foley) {
+    if (isLiveDemoMode_ || moves_.empty()) {
+        return false;
+    }
+    if (state_ == AutoPlayState::Branched) {
+        rewindToBranch(board, nullptr);
+    }
+    const size_t clamped = std::min(targetIdx, moves_.size());
+    if (clamped == currentMoveIdx_) {
+        return false;
+    }
+
+    bool moved = false;
+    while (currentMoveIdx_ > clamped) {
+        if (!stepBackward(board, nullptr)) break;
+        moved = true;
+    }
+    while (currentMoveIdx_ < clamped) {
+        if (!stepForward(board, nullptr)) break;
+        moved = true;
+    }
+    moveTimer_ = 0.0f;
+    pausedForNoteIdx_ = static_cast<size_t>(-1);
+    if (mode_ == TransportMode::History) {
+        state_ = AutoPlayState::Paused;
+    } else if (currentMoveIdx_ >= moves_.size()) {
+        state_ = AutoPlayState::Completed;
+    } else {
+        state_ = (isReplayMode_ && guidedMode_) ? AutoPlayState::WaitingForMove : AutoPlayState::Paused;
+    }
+    if (moved && foley) {
+        foley->triggerSound(FoleySound::Flip, 0.65f);
+    }
+    return moved;
+}
+
 void AutoPlayController::restart(SolitaireBoard& board, AudioFoleyEngine* foley) {
+    if (mode_ == TransportMode::History) {
+        // Non-destructive jump to Move 0: unwind via board.undo() so redoStack_ stays intact
+        while (currentMoveIdx_ > 0) {
+            if (!board.undo()) break;
+            --currentMoveIdx_;
+        }
+        moveTimer_ = 0.0f;
+        pausedForNoteIdx_ = static_cast<size_t>(-1);
+        nudgeText_.clear();
+        nudgeTimer_ = 0.0f;
+        state_ = AutoPlayState::Paused;
+        if (foley) {
+            foley->triggerSound(FoleySound::Flip, 0.78f);
+        }
+        return;
+    }
     board.restartDeal();
     currentMoveIdx_ = 0;
     moveTimer_ = 0.0f;
@@ -663,6 +809,10 @@ void AutoPlayController::restart(SolitaireBoard& board, AudioFoleyEngine* foley)
     if (foley) {
         foley->triggerSound(FoleySound::Shuffle, 0.85f);
     }
+}
+
+void AutoPlayController::jumpToEnd(SolitaireBoard& board, AudioFoleyEngine* foley) {
+    seekToMove(moves_.size(), board, foley);
 }
 
 void AutoPlayController::cycleSpeed() {
@@ -811,6 +961,20 @@ void AutoPlayController::update(float dt, SolitaireBoard& board, AudioFoleyEngin
 
 std::string AutoPlayController::getStatusText() const {
     const std::string prefix = !replayTitle_.empty() ? (replayTitle_ + " | ") : "";
+    if (mode_ == TransportMode::History) {
+        switch (state_) {
+            case AutoPlayState::Playing:
+                return "History Replay (" + std::string(speedLabel()) + ") - Move " +
+                       std::to_string(currentMoveIdx_) + " / " + std::to_string(moves_.size());
+            case AutoPlayState::Completed:
+                return "History - Move " + std::to_string(currentMoveIdx_) + " / " +
+                       std::to_string(moves_.size()) + " (Latest)";
+            case AutoPlayState::Paused:
+            default:
+                return "History - Move " + std::to_string(currentMoveIdx_) + " / " +
+                       std::to_string(moves_.size());
+        }
+    }
     switch (state_) {
         case AutoPlayState::Inactive:
             return "Inactive";
@@ -843,10 +1007,90 @@ std::string AutoPlayController::getStatusText() const {
 }
 
 std::string AutoPlayController::getCurrentMoveDescription() const {
+    if (mode_ == TransportMode::History) {
+        if (state_ == AutoPlayState::Playing && currentMoveIdx_ < moves_.size()) {
+            return moves_[currentMoveIdx_].notation;
+        }
+        if (currentMoveIdx_ > 0 && currentMoveIdx_ <= moves_.size()) {
+            return moves_[currentMoveIdx_ - 1].notation;
+        }
+        return "";
+    }
     if (currentMoveIdx_ < moves_.size()) {
         return moves_[currentMoveIdx_].notation;
     }
     return "";
+}
+
+std::string AutoPlayController::formatMoveListText(
+    const std::string& gameName,
+    uint32_t seed,
+    bool upToCurrentOnly
+) const {
+    const size_t limit = upToCurrentOnly ? std::min(currentMoveIdx_, moves_.size()) : moves_.size();
+    std::string out;
+    out.reserve(128 + limit * 24);
+
+    out += "SolEngine - ";
+    out += gameName.empty() ? "Solitaire" : gameName;
+    out += " | Seed #";
+    out += std::to_string(seed != 0 ? seed : currentDealSeed_);
+    if (mode_ == TransportMode::History) {
+        out += " | History";
+    } else if (mode_ == TransportMode::Solver) {
+        out += " | Auto-Play";
+    } else if (isReplayMode()) {
+        out += " | Replay";
+    }
+    out += "\nMoves: ";
+    out += std::to_string(limit);
+    if (upToCurrentOnly && limit < moves_.size()) {
+        out += " / " + std::to_string(moves_.size());
+    }
+    out += "\n";
+
+    for (size_t i = 0; i < limit; ++i) {
+        if (mode_ == TransportMode::Solver && historyCount_ > 0 && i == historyCount_) {
+            out += "--- Auto-Play Solver ---\n";
+        }
+        out += std::to_string(i + 1);
+        out += ". ";
+        if (!moves_[i].notation.empty()) {
+            out += moves_[i].notation;
+        } else {
+            out += "Move " + std::to_string(i + 1);
+        }
+        out += "\n";
+    }
+    return out;
+}
+
+ReplayTrack AutoPlayController::buildReplayTrack(
+    const std::string& gameId,
+    const std::string& title,
+    bool upToCurrentOnly
+) const {
+    ReplayTrack track;
+    track.version = ReplayTrack::kFormatVersion;
+    track.flags = guidedMode_ ? ReplayTrack_Guided : ReplayTrack_None;
+    track.gameId = gameId;
+    track.seed = currentDealSeed_;
+    track.title = !title.empty() ? title : replayTitle_;
+
+    const size_t limit = std::min(
+        upToCurrentOnly ? std::min(currentMoveIdx_, moves_.size()) : moves_.size(),
+        ReplayTrack::kMaxMoves
+    );
+    track.moves.reserve(limit);
+    for (size_t i = 0; i < limit; ++i) {
+        track.moves.push_back(moves_[i]);
+    }
+    for (const auto& [idx, note] : replayNotes_) {
+        if (idx < limit) {
+            track.notes.push_back(note);
+        }
+    }
+    return track;
 }
 
 } // namespace solengine

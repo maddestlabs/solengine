@@ -293,10 +293,11 @@ struct Pile {
  * Global board state ("blackboard") for modern/RPG solitaires (HP, armor, turn, room, etc.).
  */
 struct BoardCardRow {
-    enum class Kind : uint8_t { KeyValue, Bar, Pill };
+    enum class Kind : uint8_t { KeyValue, Bar, Pill, Button };
     Kind kind{Kind::KeyValue};
     std::string label;
     std::string value;
+    std::string actionId;
     int32_t barVal{0};
     int32_t barMax{100};
     bool active{false};

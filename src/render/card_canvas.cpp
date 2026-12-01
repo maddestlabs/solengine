@@ -2614,12 +2614,6 @@ void CardCanvas::drawBaroqueUnderFoliage(float cx, float cy, float rx, float ry,
     currentBulge_ = prevBulge;
 }
 
-void CardCanvas::drawAcanthusScroll(float cx, float cy, float radius, float angleStart, float angleEnd, uint32_t color, uint32_t /*strokeColor*/) {
-    if (radius <= 2.0f) return;
-    if (color == 0) color = 0xFFD4AF37;
-    drawVolute(cx, cy, radius, std::abs(angleEnd - angleStart) / (2.0f * kPi), angleStart, color, 3.2f, "fluted_ridge");
-}
-
 void CardCanvas::drawBaroqueArch(float cx, float cy, float rx, float ry, const std::string& style,
                                  uint32_t goldColor, uint32_t accentColor, float lineWidth) {
     if (rx <= 8.0f || ry <= 8.0f) return;
@@ -5002,6 +4996,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         if (canvas && !args.empty()) canvas->rotateDegrees(args[0].asFloat());
         return eatsbits::eatscript::Value(true);
     });
+    eval.registerMemberFunction("ctx", "rotate_degrees", [canvas](const auto& args, const auto&) {
+        if (canvas && !args.empty()) canvas->rotateDegrees(args[0].asFloat());
+        return eatsbits::eatscript::Value(true);
+    });
     eval.registerMemberFunction("ctx", "scale", [canvas](const auto& args, const auto&) {
         if (canvas && args.size() >= 2) canvas->scale(args[0].asFloat(), args[1].asFloat());
         return eatsbits::eatscript::Value(true);
@@ -5603,6 +5601,16 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
     eval.registerMemberFunction("ctx", "apply_shader", applyShaderFn);
     eval.registerMemberFunction("ctx", "draw_shader", applyShaderFn);
+
+    eval.registerMemberFunction("ctx", "set_light_source", [canvas](const auto& args, const auto& kwargs) {
+        if (!canvas) return eatsbits::eatscript::Value(false);
+        float x = eatsbits::eatscript::resolveArg(args, kwargs, 0, "x", eatsbits::eatscript::Value(static_cast<double>(canvas->width()) * 0.5)).asFloat();
+        float y = eatsbits::eatscript::resolveArg(args, kwargs, 1, "y", eatsbits::eatscript::Value(static_cast<double>(canvas->height()) * 0.28)).asFloat();
+        float z = eatsbits::eatscript::resolveArg(args, kwargs, 2, "z", eatsbits::eatscript::Value(550.0)).asFloat(550.0f);
+        float intensity = eatsbits::eatscript::resolveArg(args, kwargs, 3, "intensity", eatsbits::eatscript::Value(1.0)).asFloat(1.0f);
+        canvas->setLightSource(x, y, z, intensity);
+        return eatsbits::eatscript::Value(true);
+    });
 
     eval.registerMemberFunction("ctx", "draw_svg", [canvas](const auto& args, const auto& kwargs) {
         if (!canvas) return eatsbits::eatscript::Value(false);

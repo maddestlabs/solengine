@@ -1,0 +1,39 @@
+# SolEngine Built-in Preset (.eats)
+
+sol.define_preset({
+    id: "dungeon_depths",
+    name: "Dungeon Depths",
+    description: "Cavern dungeon floor with vintage classic cards, gilded atelier backs, flickering torchlight, and filmic grading.",
+    deck: "classic",
+    low_poly_seed: 33,
+    card_back: "gilded_atelier",
+    card_wear: 3,
+    card_stock: 4,
+    card_color_mode: 0,
+    card_corners: 3,
+    card_deviation: 0.62806,
+    theme: "dungeon_floor",
+    theme_option: "cavern_floor",
+    table_tint: "auto",
+    postfx: "filmic_grade",
+    postfx_intensity: 1,
+    show_table_markings: false,
+    sound_pack: "copag_plastic",
+    ambience: "torchlit_dungeon",
+    ambience_volume: 0.0602837,
+    music: "off",
+    music_volume: 0.322064,
+    lighting: {
+        preset: 8,
+        angle: 0,
+        shadow_gobo: 1,
+        waver: 1,
+        waver_speed: 0.522796,
+        flicker: 0.410334,
+        gobo_softness: 0.0797761,
+        cloud_opacity: 0.382979,
+        dust_motes: 0.629851,
+        scene_darkness: 0.682067,
+        light_strength: 2
+    }
+})

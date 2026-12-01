@@ -17,8 +17,8 @@ sol.define_ambience({
         low_mid_cut_db: -2.6
     },
     layers: [
-        # 1. Deep rolling ocean swell
         {
+            name: "Ocean Swell",
             type: "noise_bed",
             color: "brown",
             filter: "lowpass",
@@ -29,55 +29,79 @@ sol.define_ambience({
             lfo_depth: 55.0,
             amp_mod: 0.42
         },
-        # 2. Breaking wave wash cresting onto sand
         {
+            name: "Breaking Waves",
             type: "noise_bed",
             color: "pink",
             filter: "lowpass",
             cutoff: 1150.0,
             q: 0.707,
-            gain: 0.28,
+            gain: 0.30,
             lfo_rate: 0.11,
             lfo_depth: 520.0,
-            amp_mod: 0.48
+            amp_mod: 0.48,
+            azimuth: 0.0,
+            elevation: -8.0,
+            distance: 5.0,
+            stereo_spread: 0.80,
+            drift_rate: 0.032,
+            drift_arc: 42.0
         },
-        # 3. Retreating seafoam sizzle on wet sand
         {
+            name: "Seafoam Sizzle",
             type: "noise_bed",
             color: "white",
             filter: "bandpass",
             cutoff: 4400.0,
             q: 0.55,
-            gain: 0.055,
+            gain: 0.06,
             lfo_rate: 0.11,
             lfo_depth: 1200.0,
-            amp_mod: 0.50
+            amp_mod: 0.50,
+            azimuth: 0.0,
+            elevation: -12.0,
+            distance: 3.8,
+            stereo_spread: 0.75,
+            drift_rate: 0.038,
+            drift_arc: 48.0
         },
-        # 4. Warm coastal onshore breeze
         {
+            name: "Coastal Breeze",
             type: "noise_bed",
             color: "pink",
             filter: "bandpass",
             cutoff: 480.0,
             q: 0.90,
-            gain: 0.11,
+            gain: 0.12,
             lfo_rate: 0.06,
             lfo_depth: 140.0,
-            amp_mod: 0.24
+            amp_mod: 0.24,
+            azimuth: -15.0,
+            elevation: 18.0,
+            distance: 4.5,
+            stereo_spread: 0.70,
+            drift_rate: 0.025,
+            drift_arc: 70.0
         },
-        # 5. Fine wet-sand bubble & foam fizz
         {
+            name: "Sand & Foam Fizz",
             type: "stochastic_grains",
             rate: 16.0,
             freq_min: 3000.0,
             freq_max: 7600.0,
             decay: 0.009,
             q: 1.1,
-            gain: 0.12,
-            stereo_spread: 0.90
+            gain: 0.13,
+            stereo_spread: 0.90,
+            azimuth: 0.0,
+            azimuth_spread: 85.0,
+            elevation: -18.0,
+            elevation_spread: 8.0,
+            distance: 3.5,
+            distance_spread: 2.0
         },
-        # 6. Sparse distant seabirds down the coast
         {
+            name: "Distant Seabirds",
             type: "chirp_spawner",
             tonal: true,
             rate: 0.075,
@@ -85,8 +109,14 @@ sol.define_ambience({
             freq_max: 2450.0,
             freq_sweep: 0.84,
             decay: 0.24,
-            gain: 0.10,
-            stereo_spread: 0.90
+            gain: 0.15,
+            stereo_spread: 0.90,
+            azimuth: 0.0,
+            azimuth_spread: 115.0,
+            elevation: 46.0,
+            elevation_spread: 18.0,
+            distance: 15.0,
+            distance_spread: 7.0
         }
     ]
 })

@@ -39,6 +39,14 @@ struct ScriptBoardContext {
     bool suppressWidgets{false};
     uint32_t seed{2026u};
     uint32_t layoutSeed{2026u};
+    uint32_t* layoutSeedPtr{nullptr};
+    bool isLayoutLocked{false};
+    std::string* lockedLayoutFamilyPtr{nullptr};
+    std::string lockedLayoutFamily;
+    bool layoutFilterActive{false};
+    int32_t enabledLayoutCount{0};
+    int32_t totalLayoutCount{0};
+    std::string* requestedEngineAction{nullptr};
     SolitaireGameDef* gameDef{nullptr};
 };
 
@@ -78,8 +86,11 @@ public:
     [[nodiscard]] bool hasOnVictory() const noexcept { return hasOnVictory_; }
     [[nodiscard]] bool hasOnDemoStep() const noexcept { return hasOnDemoStep_; }
     [[nodiscard]] bool hasOnLayout() const noexcept { return hasOnLayout_; }
+    [[nodiscard]] bool hasOnCardAction() const noexcept { return hasOnCardAction_; }
+    [[nodiscard]] bool hasGetLayoutFamily() const noexcept { return hasGetLayoutFamily_; }
     [[nodiscard]] bool hasGetStatus() const noexcept { return hasGetStatus_; }
     [[nodiscard]] bool hasEvalHeuristic() const noexcept { return hasEvalHeuristic_; }
+    [[nodiscard]] const std::vector<std::string>& layoutFamilies() const noexcept { return layoutFamilies_; }
     [[nodiscard]] const GameDocManifest& docManifest() const noexcept { return docManifest_; }
     [[nodiscard]] const VictoryChoreography& victoryChoreography() const noexcept { return victoryChoreography_; }
 
@@ -97,6 +108,8 @@ public:
     bool invokeOnVictory(ScriptBoardContext& ctx);
     bool invokeOnDemoStep(ScriptBoardContext& ctx);
     bool invokeOnLayout(ScriptBoardContext& ctx, float boardW, float boardH);
+    bool invokeOnCardAction(ScriptBoardContext& ctx, const std::string& actionId);
+    [[nodiscard]] std::string invokeGetLayoutFamily(ScriptBoardContext& ctx, uint32_t layoutSeed);
     bool invokeNamedAction(ScriptBoardContext& ctx, const std::string& fnName);
     [[nodiscard]] GameStatus invokeGetStatus(ScriptBoardContext& ctx);
     [[nodiscard]] int32_t invokeEvalHeuristic(ScriptBoardContext& ctx);
@@ -134,8 +147,11 @@ private:
     bool hasOnVictory_{false};
     bool hasOnDemoStep_{false};
     bool hasOnLayout_{false};
+    bool hasOnCardAction_{false};
+    bool hasGetLayoutFamily_{false};
     bool hasGetStatus_{false};
     bool hasEvalHeuristic_{false};
+    std::vector<std::string> layoutFamilies_;
     struct LayoutSlot {
         float ux{0.0f};
         float uy{0.0f};

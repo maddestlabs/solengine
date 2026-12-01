@@ -19,11 +19,14 @@ struct EatsLoadResult {
     std::vector<std::string> soundPackIds;
     std::vector<std::string> postFxIds;
     std::vector<std::string> presetIds;
+    std::vector<std::string> musicTrackIds;
+    std::vector<std::string> musicPlaylistIds;
 
     [[nodiscard]] bool hasAnyAsset() const noexcept {
         return !gameIds.empty() || !seriesIds.empty() || !themeIds.empty() ||
                !deckIds.empty() || !ambienceIds.empty() || !soundPackIds.empty() ||
-               !postFxIds.empty() || !presetIds.empty();
+               !postFxIds.empty() || !presetIds.empty() ||
+               !musicTrackIds.empty() || !musicPlaylistIds.empty();
     }
 };
 
@@ -35,6 +38,13 @@ struct EatsLoadResult {
  */
 class EatsPackageLoader {
 public:
+    /// Resolve a named asset collection directory (e.g. "ambience", "sounds", "games")
+    /// across standard native, build-relative, and Emscripten virtual FS search paths.
+    static std::string resolveAssetDirectory(const std::string& dirName);
+
+    /// Return a sorted list of all `.eats` file paths inside the resolved asset directory.
+    static std::vector<std::string> listEatsFiles(const std::string& dirName);
+
     static bool loadFile(const std::string& filePath,
                          EatsLoadResult& outResult,
                          AudioFoleyEngine* foley = nullptr);

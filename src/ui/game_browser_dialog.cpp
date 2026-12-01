@@ -35,16 +35,16 @@ void GameBrowserDialog::open(const std::string& activeGameId) {
     scroller_.reset(0.0f);
     highlightedIndex_ = 0;
     lastClickedIndex_ = -1;
+    pendingScrollToHighlighted_ = false;
     cursorBlinkTimer_ = 0.0f;
-    previewGameId_.clear();
-    previewSeedCursor_ = 0;
-    previewUserPaused_ = false;
+    liveDemo_.stop();
+    liveDemo_.setPaused(false);
     updateFilter();
 
     for (size_t i = 0; i < filteredGames_.size(); ++i) {
         if (filteredGames_[i].id == activeGameId_) {
             highlightedIndex_ = static_cast<int>(i);
-            ensureVisible(highlightedIndex_);
+            pendingScrollToHighlighted_ = true;
             break;
         }
     }
@@ -54,12 +54,9 @@ void GameBrowserDialog::open(const std::string& activeGameId) {
 void GameBrowserDialog::close() noexcept {
     isOpen_ = false;
     draggingScrollbar_ = false;
+    pendingScrollToHighlighted_ = false;
     scroller_.cancelDrag();
-    previewAutoPlay_.stop();
-    previewSolvePending_ = false;
-    previewHeuristicMode_ = false;
-    previewHasBoard_ = false;
-    previewGameId_.clear();
+    liveDemo_.stop();
 #if defined(__EMSCRIPTEN__)
     EM_ASM({
         if (window.closeMobileKeyboard) {
@@ -72,87 +69,12 @@ void GameBrowserDialog::close() noexcept {
 void GameBrowserDialog::syncPreviewToSelection(bool forceNextSeed) {
     if (filteredGames_.empty() || highlightedIndex_ < 0 ||
         highlightedIndex_ >= static_cast<int>(filteredGames_.size())) {
-        previewAutoPlay_.stop();
-        previewSolvePending_ = false;
-        previewHeuristicMode_ = false;
-        previewHasBoard_ = false;
-        previewGameId_.clear();
+        liveDemo_.stop();
         return;
     }
 
     const SolitaireGameDef& def = filteredGames_[static_cast<size_t>(highlightedIndex_)];
-    const bool sameGame = (def.id == previewGameId_ && previewHasBoard_);
-    if (sameGame && !forceNextSeed) {
-        return;
-    }
-
-    if (!sameGame) {
-        previewGameId_ = def.id;
-        previewSeedCursor_ = 0;
-    } else {
-        ++previewSeedCursor_;
-    }
-
-    previewDef_ = def;
-    if (!def.demoSeeds.empty()) {
-        previewSeed_ = def.demoSeeds[previewSeedCursor_ % def.demoSeeds.size()];
-    } else if (def.demoSeed != 0) {
-        previewSeed_ = def.demoSeed + static_cast<uint32_t>(previewSeedCursor_);
-    } else {
-        previewSeed_ = 2026u + static_cast<uint32_t>(previewSeedCursor_);
-    }
-
-    previewAutoPlay_.stop();
-    previewAutoPlay_.setSpeed(previewSpeed_);
-    previewSolvePending_ = false;
-    previewHeuristicMode_ = false;
-    previewHeuristicTimer_ = 0.0f;
-    previewLoopTimer_ = 0.0f;
-
-    // Deal immediately on an isolated preview board (Frame 0 instant layout!)
-    previewBoard_.setLayoutMode(ResponsiveLayoutMode::DesktopStandard);
-    previewBoard_.newDeal(previewSeed_, def);
-    previewBoard_.computeLayout(640.0f, 400.0f);
-    previewBoard_.triggerDealAnimation();
-    previewHasBoard_ = true;
-
-    const std::string cacheKey = def.id + "#" + std::to_string(previewSeed_);
-    auto it = previewMoveCache_.find(cacheKey);
-    if (it != previewMoveCache_.end() && !it->second.empty()) {
-        previewAutoPlay_.startCachedMoves(it->second, previewSeed_);
-        previewAutoPlay_.setSpeed(previewSpeed_);
-        if (previewUserPaused_) {
-            previewAutoPlay_.pause();
-        }
-    } else {
-        previewSolvePending_ = true;
-        previewDebounceTimer_ = forceNextSeed ? 0.05f : 0.22f;
-    }
-}
-
-bool GameBrowserDialog::stepPreviewHeuristic() {
-    if (!previewHasBoard_ || previewBoard_.isVictory()) return false;
-
-    const HintMove hint = previewBoard_.findBestHint();
-    previewBoard_.clearHint();
-    if (hint.valid) {
-        const auto& piles = previewBoard_.piles();
-        if (hint.fromPile < piles.size() && piles[hint.fromPile].type == PileType::Stock &&
-            hint.fromPile == hint.toPile) {
-            if (previewBoard_.drawFromStock()) return true;
-        }
-        if (previewBoard_.executeMove(hint.fromPile, hint.cardIndex, hint.toPile, true)) {
-            return true;
-        }
-        if (previewBoard_.smartMove(hint.fromPile, hint.cardIndex)) {
-            return true;
-        }
-    }
-
-    if (previewBoard_.drawFromStock()) {
-        return true;
-    }
-    return false;
+    liveDemo_.setGame(def, forceNextSeed, 0.22f);
 }
 
 void GameBrowserDialog::update(float dt) {
@@ -160,80 +82,10 @@ void GameBrowserDialog::update(float dt) {
     const float clampedDt = std::clamp(dt, 0.0f, 0.05f);
     scroller_.update(clampedDt);
 
-    if (!previewHasBoard_) {
+    if (!liveDemo_.hasBoard()) {
         syncPreviewToSelection(false);
     }
-    if (!previewHasBoard_) return;
-
-    previewBoard_.updateAnimations(clampedDt);
-
-    if (previewSolvePending_) {
-        previewDebounceTimer_ -= clampedDt;
-        if (previewDebounceTimer_ <= 0.0f) {
-            previewSolvePending_ = false;
-            if (previewDef_.supportsSolver || previewBoard_.hasScriptDemoStep()) {
-                previewAutoPlay_.setSpeed(previewSpeed_);
-                const uint32_t maxStates = (previewDef_.decks >= 2) ? 20000u : 12000u;
-                previewAutoPlay_.startPreview(previewBoard_, maxStates, 450.0f);
-                if (previewUserPaused_ && previewAutoPlay_.isPlaying()) {
-                    previewAutoPlay_.pause();
-                }
-            } else {
-                previewHeuristicMode_ = true;
-                previewHeuristicTimer_ = 0.35f;
-            }
-        }
-        return;
-    }
-
-    if (previewHeuristicMode_) {
-        if (previewUserPaused_) return;
-        const float iv = previewAutoPlay_.moveInterval();
-        previewHeuristicTimer_ += clampedDt;
-        if (previewHeuristicTimer_ >= iv) {
-            previewHeuristicTimer_ = 0.0f;
-            if (!stepPreviewHeuristic() || previewBoard_.isVictory()) {
-                previewLoopTimer_ += iv;
-                if (previewLoopTimer_ >= 1.8f) {
-                    syncPreviewToSelection(true);
-                }
-            } else {
-                previewLoopTimer_ = 0.0f;
-            }
-        }
-        return;
-    }
-
-    if (previewAutoPlay_.isActive()) {
-        const AutoPlayState prevState = previewAutoPlay_.state();
-        previewAutoPlay_.update(clampedDt, previewBoard_, /*foley=*/nullptr);
-        const AutoPlayState curState = previewAutoPlay_.state();
-
-        if (prevState == AutoPlayState::Solving && curState == AutoPlayState::Playing) {
-            if (!previewAutoPlay_.moves().empty()) {
-                if (previewMoveCache_.size() >= 64) {
-                    previewMoveCache_.clear();
-                }
-                const std::string cacheKey = previewGameId_ + "#" + std::to_string(previewSeed_);
-                previewMoveCache_[cacheKey] = previewAutoPlay_.moves();
-            }
-            previewAutoPlay_.setSpeed(previewSpeed_);
-            if (previewUserPaused_) {
-                previewAutoPlay_.pause();
-            }
-        } else if (curState == AutoPlayState::Failed) {
-            previewAutoPlay_.stop();
-            previewHeuristicMode_ = true;
-            previewHeuristicTimer_ = 0.35f;
-        } else if (curState == AutoPlayState::Completed || previewBoard_.isVictory()) {
-            if (!previewUserPaused_) {
-                previewLoopTimer_ += clampedDt;
-                if (previewLoopTimer_ >= 1.8f) {
-                    syncPreviewToSelection(true);
-                }
-            }
-        }
-    }
+    liveDemo_.update(clampedDt);
 }
 
 void GameBrowserDialog::setSearchQuery(const std::string& text) {
@@ -260,6 +112,7 @@ void GameBrowserDialog::handleMouseMove(float mouseX, float mouseY) {
 }
 
 void GameBrowserDialog::updateFilter() {
+    pendingScrollToHighlighted_ = false;
     filteredGames_ = GameRegistry::instance().search(
         searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_);
     if (highlightedIndex_ >= static_cast<int>(filteredGames_.size())) {
@@ -268,14 +121,14 @@ void GameBrowserDialog::updateFilter() {
     syncPreviewToSelection(false);
 }
 
-void GameBrowserDialog::ensureVisible(int index) {
+void GameBrowserDialog::ensureVisible(int index, bool animate) {
     if (index < 0 || index >= static_cast<int>(filteredGames_.size())) return;
     const float cardPad = 6.0f;
     const float cardH = 50.0f;
     const float cardTop = static_cast<float>(index) * (cardH + cardPad);
     const float cardBottom = cardTop + cardH;
     const float visibleH = std::max(10.0f, cardsAreaH_ - cardPad * 2.0f);
-    scroller_.ensureRangeVisible(cardTop, cardBottom, visibleH, true);
+    scroller_.ensureRangeVisible(cardTop, cardBottom, visibleH, animate);
 }
 
 bool GameBrowserDialog::launchSelectedGame(AudioFoleyEngine& foley) {
@@ -329,10 +182,7 @@ void GameBrowserDialog::render(
         dialogY_ = (screenH - dialogH_) * 0.5f;
     }
 
-    stageRect_ = {};
-    pauseBtnRect_ = {};
-    speedBtnRect_ = {};
-    nextSeedBtnRect_ = {};
+    liveDemo_.clearHitRects();
     collapseBtnRect_ = {};
 
     eatsbits::ui::LightSource2D light{screenW * 0.5f, -200.0f, 1.0f};
@@ -540,13 +390,6 @@ void GameBrowserDialog::render(
         );
     };
 
-    auto getPreviewStatusLabel = [&]() -> const char* {
-        if (!previewHasBoard_) return "PREVIEW";
-        if (previewUserPaused_ || previewAutoPlay_.isPaused()) return "PAUSED";
-        if (previewSolvePending_ || previewAutoPlay_.isSolving()) return "SOLVING...";
-        return "LIVE DEMO";
-    };
-
     const bool hasSelection = !filteredGames_.empty() && highlightedIndex_ >= 0 &&
                               highlightedIndex_ < static_cast<int>(filteredGames_.size());
 
@@ -557,62 +400,31 @@ void GameBrowserDialog::render(
 
         if (previewCollapsedMobile_) {
             const float barH = 30.0f;
-            stageRect_ = {listX_, bodyY, listW_, barH};
-            r.drawRoundedRect(stageRect_.x, stageRect_.y, stageRect_.w, stageRect_.h, 6.0f,
+            const RectF barRect{listX_, bodyY, listW_, barH};
+            r.drawRoundedRect(barRect.x, barRect.y, barRect.w, barRect.h, 6.0f,
                               pal.woodR0 + 0.03f, pal.woodG0 + 0.025f, pal.woodB0 + 0.02f, 0.94f, 4);
-            r.drawRoundedRectOutline(stageRect_.x, stageRect_.y, stageRect_.w, stageRect_.h, 6.0f,
+            r.drawRoundedRectOutline(barRect.x, barRect.y, barRect.w, barRect.h, 6.0f,
                                      pal.trimR, pal.trimG, pal.trimB, 0.55f, 1.0f, 4);
             std::string barTxt = hasSelection
                 ? ("Live Demo: " + filteredGames_[static_cast<size_t>(highlightedIndex_)].name)
                 : "Live Demo";
-            eatsbits::ui::glyph::drawVectorText(r, barTxt.c_str(), stageRect_.x + 10.0f, stageRect_.y + 9.5f, 10.0f,
+            eatsbits::ui::glyph::drawVectorText(r, barTxt.c_str(), barRect.x + 10.0f, barRect.y + 9.5f, 10.0f,
                                                 pal.accentR, pal.accentG, pal.accentB, 0.95f);
-            collapseBtnRect_ = {stageRect_.x + stageRect_.w - 64.0f, stageRect_.y + 4.0f, 58.0f, 22.0f};
+            collapseBtnRect_ = {barRect.x + barRect.w - 64.0f, barRect.y + 4.0f, 58.0f, 22.0f};
             drawMiniCtrlButton(collapseBtnRect_, "SHOW", false);
 
             cardsAreaY_ = bodyY + barH + 8.0f;
             cardsAreaH_ = std::max(80.0f, (dialogY_ + dialogH_ - footerH) - cardsAreaY_);
         } else {
             const float stageH = std::clamp(bodyH * 0.40f, 136.0f, 210.0f);
-            stageRect_ = {listX_, bodyY, listW_, stageH};
-            if (previewHasBoard_) {
-                TableRenderer::renderMiniBoard(
-                    r, previewBoard_, stageRect_.x, stageRect_.y, stageRect_.w, stageRect_.h, pal,
-                    previewHeuristicMode_ ? nullptr : &previewAutoPlay_
-                );
-            } else {
-                r.drawRoundedRect(stageRect_.x, stageRect_.y, stageRect_.w, stageRect_.h, 6.0f,
-                                  pal.feltR1, pal.feltG1, pal.feltB1, 0.90f, 4);
-                r.drawRoundedRectOutline(stageRect_.x, stageRect_.y, stageRect_.w, stageRect_.h, 6.0f,
-                                         pal.trimR, pal.trimG, pal.trimB, 0.50f, 1.0f, 4);
-            }
-
-            // Compact top-left status & game name pill
-            std::string pillStr = std::string(getPreviewStatusLabel());
-            if (hasSelection) {
-                pillStr += "  |  " + filteredGames_[static_cast<size_t>(highlightedIndex_)].name;
-            }
-            const float maxPillW = std::max(80.0f, stageRect_.w - 154.0f);
-            float pillTw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, pillStr.c_str());
-            while (pillTw > maxPillW - 14.0f && pillStr.size() > 8) {
-                pillStr.resize(pillStr.size() - 4);
-                pillStr += "...";
-                pillTw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, pillStr.c_str());
-            }
-            r.drawRoundedRect(stageRect_.x + 6.0f, stageRect_.y + 6.0f, pillTw + 12.0f, 18.0f, 9.0f,
-                              0.06f, 0.05f, 0.04f, 0.80f, 3);
-            eatsbits::ui::glyph::drawVectorText(r, pillStr.c_str(), stageRect_.x + 12.0f, stageRect_.y + 10.5f, 8.5f,
-                                                pal.accentR, pal.accentG, pal.accentB, 0.96f);
-
-            // Top-right micro-controls (Pause/Play, Next Seed, Hide)
-            const float ctrlH = 20.0f;
-            const float ctrlY = stageRect_.y + 6.0f;
-            collapseBtnRect_ = {stageRect_.x + stageRect_.w - 46.0f, ctrlY, 40.0f, ctrlH};
-            nextSeedBtnRect_ = {collapseBtnRect_.x - 42.0f, ctrlY, 38.0f, ctrlH};
-            pauseBtnRect_ = {nextSeedBtnRect_.x - 36.0f, ctrlY, 32.0f, ctrlH};
-            drawMiniCtrlButton(pauseBtnRect_, (previewUserPaused_ || previewAutoPlay_.isPaused()) ? "PLAY" : "II", previewUserPaused_);
-            drawMiniCtrlButton(nextSeedBtnRect_, "NEXT", false);
-            drawMiniCtrlButton(collapseBtnRect_, "HIDE", false);
+            LiveDemoStage::RenderOptions opts{};
+            opts.compactTopControls = true;
+            opts.showSpeedButton = false;
+            opts.showCollapseButton = true;
+            opts.titleSuffix = hasSelection
+                ? filteredGames_[static_cast<size_t>(highlightedIndex_)].name.c_str()
+                : nullptr;
+            liveDemo_.render(r, listX_, bodyY, listW_, stageH, mouseX, mouseY, pal, opts);
 
             cardsAreaY_ = bodyY + stageH + 8.0f;
             cardsAreaH_ = std::max(80.0f, (dialogY_ + dialogH_ - footerH) - cardsAreaY_);
@@ -640,45 +452,21 @@ void GameBrowserDialog::render(
 
         const float stagePad = 8.0f;
         const float stageH = std::clamp(paneH * 0.62f, 175.0f, 340.0f);
-        stageRect_ = {paneX + stagePad, paneY + stagePad, paneW - stagePad * 2.0f, stageH};
+        const float stageX = paneX + stagePad;
+        const float stageY = paneY + stagePad;
+        const float stageW = paneW - stagePad * 2.0f;
 
-        if (previewHasBoard_) {
-            TableRenderer::renderMiniBoard(
-                r, previewBoard_, stageRect_.x, stageRect_.y, stageRect_.w, stageRect_.h, pal,
-                previewHeuristicMode_ ? nullptr : &previewAutoPlay_
-            );
-        } else {
-            r.drawRoundedRect(stageRect_.x, stageRect_.y, stageRect_.w, stageRect_.h, 6.0f,
-                              pal.feltR1, pal.feltG1, pal.feltB1, 0.90f, 4);
-            r.drawRoundedRectOutline(stageRect_.x, stageRect_.y, stageRect_.w, stageRect_.h, 6.0f,
-                                     pal.trimR, pal.trimG, pal.trimB, 0.50f, 1.0f, 4);
-        }
-
-        // Top-left live status badge inside stage
-        const char* statusLbl = getPreviewStatusLabel();
-        const float statusTw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, statusLbl);
-        r.drawRoundedRect(stageRect_.x + 8.0f, stageRect_.y + 8.0f, statusTw + 14.0f, 18.0f, 9.0f,
-                          0.06f, 0.05f, 0.04f, 0.80f, 3);
-        r.drawRoundedRectOutline(stageRect_.x + 8.0f, stageRect_.y + 8.0f, statusTw + 14.0f, 18.0f, 9.0f,
-                                 pal.accentR, pal.accentG, pal.accentB, 0.65f, 1.0f, 3);
-        eatsbits::ui::glyph::drawVectorText(r, statusLbl, stageRect_.x + 15.0f, stageRect_.y + 12.5f, 8.5f,
-                                            pal.accentR, pal.accentG, pal.accentB, 0.98f);
-
-        // Bottom-right micro transport controls inside stage
-        const float ctrlH = 22.0f;
-        const float ctrlY = stageRect_.y + stageRect_.h - ctrlH - 8.0f;
-        nextSeedBtnRect_ = {stageRect_.x + stageRect_.w - 48.0f, ctrlY, 40.0f, ctrlH};
-        speedBtnRect_ = {nextSeedBtnRect_.x - 36.0f, ctrlY, 32.0f, ctrlH};
-        pauseBtnRect_ = {speedBtnRect_.x - 42.0f, ctrlY, 38.0f, ctrlH};
-        drawMiniCtrlButton(pauseBtnRect_, (previewUserPaused_ || previewAutoPlay_.isPaused()) ? "PLAY" : "II", previewUserPaused_);
-        drawMiniCtrlButton(speedBtnRect_, previewAutoPlay_.speedLabel(), false);
-        drawMiniCtrlButton(nextSeedBtnRect_, "NEXT", false);
+        LiveDemoStage::RenderOptions opts{};
+        opts.compactTopControls = false;
+        opts.showSpeedButton = true;
+        opts.showCollapseButton = false;
+        liveDemo_.render(r, stageX, stageY, stageW, stageH, mouseX, mouseY, pal, opts);
 
         // Selected game details below the stage
         if (hasSelection) {
             const auto& sel = filteredGames_[static_cast<size_t>(highlightedIndex_)];
             const float infoX = paneX + 12.0f;
-            float infoY = stageRect_.y + stageRect_.h + 10.0f;
+            float infoY = stageY + stageH + 10.0f;
             const float infoW = paneW - 24.0f;
             const float infoBottom = paneY + paneH - 8.0f;
 
@@ -686,9 +474,9 @@ void GameBrowserDialog::render(
             eatsbits::ui::glyph::drawVectorText(r, sel.name.c_str(), infoX, infoY, 13.5f,
                                                 pal.accentR, pal.accentG, pal.accentB, 1.0f);
 
-            std::string seedTag = "Seed #" + std::to_string(previewSeed_);
+            std::string seedTag = "Seed #" + std::to_string(liveDemo_.seed());
             if (sel.demoSeeds.size() > 1) {
-                seedTag += " (" + std::to_string((previewSeedCursor_ % sel.demoSeeds.size()) + 1) +
+                seedTag += " (" + std::to_string((liveDemo_.seedCursor() % sel.demoSeeds.size()) + 1) +
                            "/" + std::to_string(sel.demoSeeds.size()) + ")";
             }
             const float seedTw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, seedTag.c_str());
@@ -757,6 +545,15 @@ void GameBrowserDialog::render(
     const size_t totalCards = filteredGames_.size();
     const float totalContentH = static_cast<float>(totalCards) * (cardH + cardPad) + cardPad;
     scroller_.setBounds(totalContentH, cardsAreaH_);
+    if (pendingScrollToHighlighted_) {
+        pendingScrollToHighlighted_ = false;
+        if (highlightedIndex_ >= 0 && highlightedIndex_ < static_cast<int>(totalCards)) {
+            const float cardTop = static_cast<float>(highlightedIndex_) * (cardH + cardPad);
+            const float visibleH = std::max(10.0f, cardsAreaH_ - cardPad * 2.0f);
+            const float centeredOffset = cardTop - (visibleH - cardH) * 0.5f;
+            scroller_.scrollTo(centeredOffset, false);
+        }
+    }
     const float scrollY = scroller_.offset();
 
     // STRICT SCISSOR CLIPPING: Absolutely no cards can overflow or bleed outside the list bounds
@@ -1187,26 +984,11 @@ bool GameBrowserDialog::handleMouseButton(
         }
 
         // 4b. Check Live Demo micro-controls (Pause/Play, Speed, Next Seed, Mobile Hide/Show)
-        if (pauseBtnRect_.contains(mouseX, mouseY)) {
-            previewUserPaused_ = !previewUserPaused_;
-            if (previewUserPaused_) {
-                previewAutoPlay_.pause();
-            } else {
-                previewAutoPlay_.play();
+        bool collapseClicked = false;
+        if (liveDemo_.handleClick(mouseX, mouseY, foley, &collapseClicked)) {
+            if (collapseClicked) {
+                previewCollapsedMobile_ = !previewCollapsedMobile_;
             }
-            foley.triggerSound(FoleySound::WoodClick, 0.65f);
-            return true;
-        }
-        if (speedBtnRect_.contains(mouseX, mouseY)) {
-            previewAutoPlay_.cycleSpeed();
-            previewSpeed_ = previewAutoPlay_.speed();
-            foley.triggerSound(FoleySound::WoodClick, 0.65f);
-            return true;
-        }
-        if (nextSeedBtnRect_.contains(mouseX, mouseY)) {
-            previewUserPaused_ = false;
-            syncPreviewToSelection(true);
-            foley.triggerSound(FoleySound::WoodClick, 0.70f);
             return true;
         }
         if (collapseBtnRect_.contains(mouseX, mouseY)) {

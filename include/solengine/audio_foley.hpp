@@ -6,6 +6,7 @@
 #include <array>
 #include <vector>
 #include <string>
+#include <unordered_map>
 #include <algorithm>
 #include <mutex>
 
@@ -211,6 +212,8 @@ enum class AmbienceNoiseColor : uint8_t {
 };
 
 struct AmbienceLayerDef {
+    std::string id;
+    std::string name;
     AmbienceLayerType type{AmbienceLayerType::NoiseBed};
     AmbienceNoiseColor noiseColor{AmbienceNoiseColor::Pink};
     uint8_t filterType{FoleyFilter::Lowpass};
@@ -230,6 +233,19 @@ struct AmbienceLayerDef {
     float decaySec{0.020f};
     float stereoSpread{0.5f};
     bool tonal{false};
+
+    // Optional 3D Binaural Spatialization (spherical coords around listener: 0 deg = front, -90 = left, +90 = right)
+    bool spatialEnabled{false};      // For NoiseBed: false = diffuse stereo, true = 3D localized/drifting
+    bool hasExplicitAzSpread{false}; // True if azimuth_spread was authored (otherwise derived from stereo_spread)
+    float azimuthDeg{0.0f};          // -180..+180 deg horizontal angle
+    float azimuthSpreadDeg{0.0f};    // 0..180 deg random spread (grains) or drift bounds
+    float elevationDeg{0.0f};        // -90..+90 deg vertical angle (+ = overhead, - = below)
+    float elevationSpreadDeg{0.0f};  // 0..90 deg random vertical spread
+    float distanceM{2.5f};           // 0.5..50.0 m reference distance (2.5m = unity gain)
+    float distanceSpreadM{0.0f};     // 0..30.0 m random distance variation
+    float driftRateHz{0.0f};         // Slow azimuth drift LFO rate for NoiseBed layers (Hz)
+    float driftArcDeg{0.0f};         // Azimuth drift excursion (+/- degrees)
+    float reverbSend{-1.0f};         // <0 = auto (0 for beds, distance-scaled for grains); 0..1 = explicit send
 };
 
 enum class SurfaceAcousticMaterial : uint8_t {
@@ -264,6 +280,7 @@ struct SpaceAcousticProfile {
 struct AmbienceEnvDef {
     std::string id{"off"};
     std::string name{"Off"};
+    std::string filePath;
     float masterGain{1.0f};
     std::vector<AmbienceLayerDef> layers;
     SpaceAcousticProfile acoustics{};
@@ -276,6 +293,30 @@ struct SoundPackDef {
     std::string description;
     std::string filePath;
     std::string scriptSource;
+};
+
+struct MusicTrackDef {
+    std::string id{"off"};
+    std::string name{"Off"};
+    std::string filePath;              // Local filesystem path (if available on disk / VFS)
+    std::string remoteUrl;             // Optional relative/remote URL for Web lazy-fetch
+    std::string sourceLabel;           // e.g. "Local", "PySolFC", "Web", "Embedded", "Custom"
+    std::vector<uint8_t> embeddedData; // Optional raw module bytes decoded from .eats base64
+};
+
+enum class MusicPlayMode : uint8_t {
+    LoopPlaylist    = 0, // Play selected tracks in order, looping the playlist
+    ShufflePlaylist = 1, // Shuffle-bag through selected tracks without immediate repeats
+    RepeatOne       = 2  // Loop the active track seamlessly forever
+};
+
+struct MusicPlaylistDef {
+    std::string id;
+    std::string name;
+    std::string description;
+    std::string filePath;
+    MusicPlayMode defaultMode{MusicPlayMode::LoopPlaylist};
+    std::vector<std::string> tracks;
 };
 
 /**
@@ -332,10 +373,20 @@ public:
     void setAmbienceVolume(float vol) noexcept { ambienceVolume_.store(std::clamp(vol, 0.0f, 1.0f), std::memory_order_relaxed); }
     [[nodiscard]] float getAmbienceVolume() const noexcept { return ambienceVolume_.load(std::memory_order_relaxed); }
 
+    // Per-Layer Ambience Mixer (lock-free relative gain multipliers, 0.0 = muted, 1.0 = authored default, up to 1.5 = boost)
+    static constexpr size_t kMaxAmbienceLayers = 12;
+    static constexpr float kMaxAmbienceLayerGain = 1.5f;
+    void setAmbienceLayerGain(size_t layerIndex, float multiplier) noexcept;
+    [[nodiscard]] float getAmbienceLayerGain(size_t layerIndex) const noexcept;
+    void resetAmbienceLayerGains() noexcept;
+    void applyAmbienceLayerOverrides(const std::unordered_map<std::string, float>& overrides);
+    [[nodiscard]] static const AmbienceEnvDef* findAmbience(const std::string& envId);
+
     // Tabletop Surface Acoustic Material (driven by active background theme)
     void setSurfaceMaterial(SurfaceAcousticMaterial mat) noexcept { surfaceMaterial_.store(mat, std::memory_order_relaxed); }
     void setSurfaceMaterialFromTheme(const std::string& themeSlug) noexcept;
     [[nodiscard]] SurfaceAcousticMaterial getSurfaceMaterial() const noexcept { return surfaceMaterial_.load(std::memory_order_relaxed); }
+    static SpaceAcousticProfile spaceAcousticsForPreset(SpaceAcousticPreset preset) noexcept;
     static SpaceAcousticProfile inferSpaceAcoustics(const std::string& envId) noexcept;
 
     void setSoundPackId(const std::string& packId);
@@ -350,6 +401,41 @@ public:
     static void registerAmbience(const AmbienceEnvDef& def);
     [[nodiscard]] static const std::vector<AmbienceEnvDef>& availableAmbiences();
     static bool parseAmbienceDict(const eatsbits::eatscript::Value& d, AmbienceEnvDef& outEnv);
+
+    // Tracker / MOD Background Music API (.mod, .xm, .it, .s3m via libxmp-lite)
+    // Lazy-loaded on demand; automatically scans local /music and existing PySolFC music paths.
+    bool loadMusicFromMemory(const void* data, size_t size, const std::string& trackId = "custom",
+                             const std::string& displayName = "");
+    bool loadMusicFromFile(const std::string& filePath, const std::string& trackId = "");
+    bool setMusic(const std::string& trackId);
+    void stopMusic();
+    [[nodiscard]] std::string getActiveMusicId() const { return activeMusicId_; }
+    [[nodiscard]] std::string getActiveMusicTitle() const { return activeMusicTitle_; }
+    [[nodiscard]] bool isMusicPlaying() const noexcept { return musicPlaying_.load(std::memory_order_relaxed); }
+
+    void setMusicVolume(float vol) noexcept { musicVolume_.store(std::clamp(vol, 0.0f, 1.0f), std::memory_order_relaxed); }
+    [[nodiscard]] float getMusicVolume() const noexcept { return musicVolume_.load(std::memory_order_relaxed); }
+
+    // Multi-track playlist & auto-advance (audio-thread safe: call updateMusicPlayback() once per frame)
+    void setMusicPlaylist(const std::vector<std::string>& trackIds);
+    [[nodiscard]] const std::vector<std::string>& getMusicPlaylist() const { return musicPlaylist_; }
+    void setMusicPlayMode(MusicPlayMode mode);
+    [[nodiscard]] MusicPlayMode getMusicPlayMode() const noexcept { return musicPlayMode_; }
+    bool nextMusicTrack();
+    bool prevMusicTrack();
+    void updateMusicPlayback();
+
+    static void scanMusicTracks(const std::string& dir = "music");
+    static void registerMusicTrack(const MusicTrackDef& def);
+    [[nodiscard]] static const std::vector<MusicTrackDef>& availableMusicTracks();
+    [[nodiscard]] static const MusicTrackDef* findMusicTrack(const std::string& trackId);
+    [[nodiscard]] static bool isTrackerMusicExtension(const std::string& extOrPath);
+
+    // Named Music Playlists (authored in .eats packages via sol.define_playlist)
+    static void registerMusicPlaylist(const MusicPlaylistDef& def);
+    [[nodiscard]] static const std::vector<MusicPlaylistDef>& availableMusicPlaylists();
+    [[nodiscard]] static const MusicPlaylistDef* findMusicPlaylist(const std::string& playlistId);
+    bool applyMusicPlaylistPreset(const std::string& playlistId, bool startPlaying = true);
 
     struct BiquadCoeffs {
         float b0{1.0f}, b1{0.0f}, b2{0.0f};
@@ -678,8 +764,42 @@ private:
     void rebuildSpaceAcoustics(const SpaceAcousticProfile& prof, float sampleRate) noexcept;
 
     // Double-buffered Procedural Ambience state (single miniaudio thread, zero-lock swap)
-    static constexpr size_t kMaxAmbienceLayers = 6;
     static constexpr size_t kMaxAmbienceGrains = 24;
+    static constexpr size_t kAmbItdBufferSize = 64; // Up to ~1.33ms at 48kHz / ~0.66ms at 96kHz
+
+    struct AmbienceSpatialState {
+        std::array<float, kAmbItdBufferSize> itdBuf{};
+        uint8_t itdWriteIdx{0};
+        float itdDelaySamples{0.0f};
+        bool itdDelayRight{false};
+        float gainL{0.707f};
+        float gainR{0.707f};
+        float distAtten{1.0f};
+        float headShadowAlpha{1.0f};
+        float headShadowLp{0.0f};
+        float airAlpha{1.0f};
+        float airLp{0.0f};
+        float elevTilt{0.0f};
+        float prevSample{0.0f};
+        float reverbSend{0.0f};
+
+        void reset() noexcept {
+            itdBuf.fill(0.0f);
+            itdWriteIdx = 0;
+            itdDelaySamples = 0.0f;
+            itdDelayRight = false;
+            gainL = 0.707f;
+            gainR = 0.707f;
+            distAtten = 1.0f;
+            headShadowAlpha = 1.0f;
+            headShadowLp = 0.0f;
+            airAlpha = 1.0f;
+            airLp = 0.0f;
+            elevTilt = 0.0f;
+            prevSample = 0.0f;
+            reverbSend = 0.0f;
+        }
+    };
 
     struct AmbienceBedState {
         float pinkL0{0.0f}, pinkL1{0.0f}, pinkL2{0.0f};
@@ -687,17 +807,22 @@ private:
         float brownL{0.0f}, brownR{0.0f};
         float lfoPhase1{0.0f};
         float lfoPhase2{0.0f};
+        float driftPhase1{0.0f};
+        float driftPhase2{0.0f};
         uint8_t subCounter{0};
         BiquadFilter filterL;
         BiquadFilter filterR;
+        AmbienceSpatialState spatial;
         void reset() noexcept {
             pinkL0 = pinkL1 = pinkL2 = 0.0f;
             pinkR0 = pinkR1 = pinkR2 = 0.0f;
             brownL = brownR = 0.0f;
             lfoPhase1 = lfoPhase2 = 0.0f;
+            driftPhase1 = driftPhase2 = 0.0f;
             subCounter = 0;
             filterL.reset();
             filterR.reset();
+            spatial.reset();
         }
     };
 
@@ -714,10 +839,17 @@ private:
         float chirpModPhase{0.0f};
         float chirpModRate{18.0f};
         float chirpModDepth{0.15f};
-        float gainL{0.5f};
-        float gainR{0.5f};
+        float amp{0.5f};
         BiquadFilter filter;
+        AmbienceSpatialState spatial;
     };
+
+    // Dedicated ambience early-reflection stereo buffer (reuses earlyReflTaps_ from SpaceAcousticProfile)
+    std::array<float, kEarlyReflBufferSize> ambReflBufL_{};
+    std::array<float, kEarlyReflBufferSize> ambReflBufR_{};
+    size_t ambReflWriteIdx_{0};
+    float ambReflLpL_{0.0f};
+    float ambReflLpR_{0.0f};
 
     std::array<AmbienceEnvDef, 2> ambienceBanks_{};
     std::atomic<uint32_t> activeAmbienceBankIdx_{0};
@@ -727,10 +859,30 @@ private:
     float ambienceFadeGain_{0.0f};
     std::array<AmbienceBedState, kMaxAmbienceLayers> ambienceBedStates_{};
     std::array<AmbienceGrain, kMaxAmbienceGrains> ambienceGrains_{};
+    std::array<std::atomic<float>, kMaxAmbienceLayers> ambienceLayerGains_{};
+    std::array<float, kMaxAmbienceLayers> ambienceLayerSmoothedGains_{};
 
     void mixAmbience(float* outInterleavedStereo, uint32_t frameCount, float sampleRate, float ambVol) noexcept;
+    void mixMusic(float* outInterleavedStereo, uint32_t frameCount, float sampleRate, float musicVol) noexcept;
     void mixVoiceWav(float* outInterleavedStereo, uint32_t frameCount) noexcept;
     bool populateBuiltinAmbience(const std::string& envId, AmbienceEnvDef& outDef);
+
+    std::mutex musicMutex_;
+    void* xmpCtx_{nullptr};
+    std::atomic<bool> musicPlaying_{false};
+    std::atomic<float> musicVolume_{0.45f};
+    std::atomic<bool> musicSingleTrackLoop_{true};
+    std::atomic<bool> musicTrackEnded_{false};
+    float musicSmoothedGain_{0.0f};
+    uint32_t musicSampleRate_{48000};
+    std::string activeMusicId_{"off"};
+    std::string activeMusicTitle_;
+    std::vector<std::string> musicPlaylist_;
+    std::vector<std::string> musicShuffleBag_;
+    MusicPlayMode musicPlayMode_{MusicPlayMode::LoopPlaylist};
+    uint32_t musicShuffleRng_{0x51A7F00Du};
+    void refreshMusicLoopPolicy() noexcept;
+    void refillMusicShuffleBag();
 
     std::mutex voiceWavMutex_;
     std::vector<float> voiceWavStereo_;

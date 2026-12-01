@@ -171,6 +171,64 @@ def mem_engine_configure(lseed):
         config_deck(1, 4, mem_exclude_list(13 - ranks_needed))
     return True
 
+def mem_add_layout_buttons(card_id, lseed):
+    if is_layout_locked():
+        add_card_button(card_id, "EXACT #" + str(math.floor(lseed)), "toggle_lock", True)
+    elif is_family_locked():
+        add_card_button(card_id, "FAM: " + get_locked_family(), "toggle_lock", True)
+    else:
+        add_card_button(card_id, "LOCK: OFF", "toggle_lock", False)
+    add_card_button(card_id, "NEW LAYOUT", "new_layout", False)
+    filt = is_layout_filter_active()
+    if filt:
+        cnts = get_layout_filter_counts()
+        add_card_button(card_id, "LAYOUTS (" + str(cnts[0]) + "/" + str(cnts[1]) + ")", "filter_layouts", True)
+    else:
+        add_card_button(card_id, "LAYOUTS", "filter_layouts", False)
+    return True
+
+def mem_cycle_lock():
+    if is_layout_locked():
+        set_layout_locked(False)
+    elif is_family_locked():
+        set_family_locked(False)
+        set_layout_locked(True)
+    else:
+        set_family_locked(True)
+    return True
+
+def mem_engine_layout_family(lseed):
+    arch = seed_int(lseed, 1, 0, 6)
+    if arch == 0:
+        return "CLOCKWORK"
+    if arch == 1:
+        return "FIGURE-8"
+    if arch == 2:
+        return "ARCHWAY"
+    if arch == 3:
+        return "TWIN WAVE"
+    if arch == 4:
+        return "DIAMOND PALACE"
+    if arch == 5:
+        return "SYMMETRY"
+    return "GRID"
+
+def mem_engine_card_action(action_id):
+    if action_id == "toggle_lock":
+        mem_cycle_lock()
+        mem_engine_refresh_card()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "filter_layouts":
+        open_layout_filter()
+        return True
+    if action_id == "__refresh":
+        mem_engine_refresh_card()
+        return True
+    return False
+
 def mem_engine_refresh_card():
     pairs = get_stat("PAIRS", 0)
     turns = get_stat("TURNS", 0)
@@ -184,6 +242,7 @@ def mem_engine_refresh_card():
     add_card_row("mem_stats", "SHAPE", shape)
     add_card_bar("mem_stats", "PAIRS", pairs, total_pairs)
     add_card_row("mem_stats", "TURNS", str(turns))
+    mem_add_layout_buttons("mem_stats", lseed)
     return True
 
 def mem_engine_on_deal():
@@ -428,6 +487,9 @@ sol.define_game({
     on_configure: mem_engine_configure,
     on_deal: mem_engine_on_deal,
     on_layout: mem_engine_layout,
+    on_card_action: mem_engine_card_action,
+    get_layout_family: mem_engine_layout_family,
+    layout_families: ["CLOCKWORK", "FIGURE-8", "ARCHWAY", "TWIN WAVE", "DIAMOND PALACE", "SYMMETRY", "GRID"],
     can_pick: memory_can_pick,
     can_drop: memory_can_drop,
     on_card_click: mem_engine_on_card_click,
@@ -728,6 +790,43 @@ def bmi_count_open():
         z = z + 1
     return open_n
 
+def bmi_layout_family(lseed):
+    if bmi_is_pagoda(lseed):
+        sm = seed_int(lseed, 501, 0, 3)
+        if sm == 0:
+            return "QUAD PAGODA"
+        if sm == 1:
+            return "WING PAGODA"
+        if sm == 2:
+            return "RADIAL PAGODA"
+        return "TURTLE PAGODA"
+    prof = seed_int(lseed, 701, 0, 4)
+    if prof == 0:
+        return "PEAKS"
+    if prof == 1:
+        return "VALLEY"
+    if prof == 2:
+        return "DIAMOND"
+    if prof == 3:
+        return "TWIN RIDGE"
+    return "TERRACE"
+
+def bmi_card_action(action_id):
+    if action_id == "toggle_lock":
+        mem_cycle_lock()
+        bmi_refresh_card()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "filter_layouts":
+        open_layout_filter()
+        return True
+    if action_id == "__refresh":
+        bmi_refresh_card()
+        return True
+    return False
+
 def bmi_refresh_card():
     total_pairs = math.floor((zone_count() - 1) / 2)
     if total_pairs < 1:
@@ -743,6 +842,7 @@ def bmi_refresh_card():
     add_card_bar("bmi_stats", "PAIRS", pairs, total_pairs)
     add_card_row("bmi_stats", "OPEN", str(open_n))
     add_card_row("bmi_stats", "TURNS", str(turns))
+    mem_add_layout_buttons("bmi_stats", lseed)
     return True
 
 def bmi_ensure_solvable():
@@ -883,6 +983,9 @@ sol.define_game({
     on_configure: bmi_configure,
     on_deal: bmi_on_deal,
     on_layout: bmi_layout,
+    on_card_action: bmi_card_action,
+    get_layout_family: bmi_layout_family,
+    layout_families: ["PEAKS", "VALLEY", "DIAMOND", "TWIN RIDGE", "TERRACE", "QUAD PAGODA", "WING PAGODA", "RADIAL PAGODA", "TURTLE PAGODA"],
     can_pick: memory_can_pick,
     can_drop: memory_can_drop,
     on_card_click: bmi_on_card_click,

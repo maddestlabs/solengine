@@ -607,6 +607,7 @@ void GameRegistry::scanDirectory(const std::string& gamesDir) {
                         def.emptyTableau = toLowerAsciiLocal(item.get("empty_tableau") ? item.get("empty_tableau")->asStr() : "");
                         def.moveGroup = toLowerAsciiLocal(item.get("move_group") ? item.get("move_group")->asStr() : "");
                         def.foundationMode = toLowerAsciiLocal(item.get("foundation_mode") ? item.get("foundation_mode")->asStr() : "");
+                        def.autoRefillTableau = toLowerAsciiLocal(item.get("auto_refill_tableau") ? item.get("auto_refill_tableau")->asStr() : "");
                         def.ribbonRule = toLowerAsciiLocal(item.get("ribbon_rule") ? item.get("ribbon_rule")->asStr() : "");
                         def.description = item.get("description") ? item.get("description")->asStr() : "";
                         def.decks = static_cast<uint8_t>(std::clamp(item.get("decks") ? item.get("decks")->asInt(1) : 1, 1, 8));
@@ -671,6 +672,7 @@ void GameRegistry::scanDirectory(const std::string& gamesDir) {
                         } else if (nameLow.find("freecell") != std::string::npos || id == "freecell") def.nativeVariant = GameVariant::FreeCell;
                         else if (nameLow.find("draw 3") != std::string::npos || id.find("draw_3") != std::string::npos) def.nativeVariant = GameVariant::KlondikeDraw3;
                         else if (nameLow.find("draw 1") != std::string::npos || id.find("draw_1") != std::string::npos) def.nativeVariant = GameVariant::KlondikeDraw1;
+                        else def.nativeVariant = GameVariant::CustomScript;
 
                         registerGame(def);
                         manifestFiles.insert(toLowerAsciiLocal(file));
@@ -832,6 +834,7 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
         if (ev.hasVariable("empty_tableau")) outDef.emptyTableau = toLowerStr(ev.getVariable("empty_tableau").asString());
         if (ev.hasVariable("move_group")) outDef.moveGroup = toLowerStr(ev.getVariable("move_group").asString());
         if (ev.hasVariable("foundation_mode")) outDef.foundationMode = toLowerStr(ev.getVariable("foundation_mode").asString());
+        if (ev.hasVariable("auto_refill_tableau")) outDef.autoRefillTableau = toLowerStr(ev.getVariable("auto_refill_tableau").asString());
         if (ev.hasVariable("ribbon_rule")) outDef.ribbonRule = toLowerStr(ev.getVariable("ribbon_rule").asString());
         outDef.description = ev.hasVariable("description") ? ev.getVariable("description").asString() : "";
         outDef.decks = static_cast<uint8_t>(std::clamp(ev.getVariable("decks").asInt(1), 1, 4));

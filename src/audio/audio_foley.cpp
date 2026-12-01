@@ -1,11 +1,19 @@
 #define MINIAUDIO_IMPLEMENTATION
 #include "miniaudio.h"
 #include "solengine/audio_foley.hpp"
+#include "solengine/eats_package_loader.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <xmp.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 namespace solengine {
 
@@ -145,6 +153,10 @@ AudioFoleyEngine::AudioFoleyEngine() {
     populateDefaultBank(soundBanks_[0]);
     soundBanks_[1] = soundBanks_[0];
     activeBankIndex_.store(0, std::memory_order_relaxed);
+    for (size_t i = 0; i < kMaxAmbienceLayers; ++i) {
+        ambienceLayerGains_[i].store(1.0f, std::memory_order_relaxed);
+        ambienceLayerSmoothedGains_[i] = 1.0f;
+    }
 }
 
 AudioFoleyEngine::~AudioFoleyEngine() {
@@ -408,8 +420,9 @@ void AudioFoleyEngine::applyPreset(const std::string& presetName) {
 bool AudioFoleyEngine::init(bool enableHardwareDevice) {
     if (initialized_) return true;
 
-    // Check for optional default soundpack script on disk
+    // Check for optional default soundpack script on disk & discover local / PySolFC tracker music
     loadFromEatsFile("sounds/default.eats");
+    scanMusicTracks("music");
 
     if (!enableHardwareDevice) {
         initialized_ = true;
@@ -443,6 +456,7 @@ void AudioFoleyEngine::shutdown() {
         delete device;
         maDevicePtr_ = nullptr;
     }
+    stopMusic();
     initialized_ = false;
 }
 
@@ -1349,6 +1363,7 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
     }
     const float masterVol = masterVolume_.load(std::memory_order_relaxed);
     const float ambVol = masterVol * ambienceVolume_.load(std::memory_order_relaxed);
+    const float musicVol = masterVol * musicVolume_.load(std::memory_order_relaxed);
     const auto& bank = soundBanks_[activeBankIndex_.load(std::memory_order_acquire)];
     const auto& pp = bank.physicalParams;
 
@@ -1388,6 +1403,7 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
     if (activeCount == 0 && earlyReflTailSamples_ == 0) {
         std::fill_n(outInterleavedStereo, frameCount * 2, 0.0f);
         mixAmbience(outInterleavedStereo, frameCount, sr, ambVol);
+        mixMusic(outInterleavedStereo, frameCount, sr, musicVol);
         mixVoiceWav(outInterleavedStereo, frameCount);
         return;
     }
@@ -1984,6 +2000,7 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
     }
 
     mixAmbience(outInterleavedStereo, frameCount, sr, ambVol);
+    mixMusic(outInterleavedStereo, frameCount, sr, musicVol);
     mixVoiceWav(outInterleavedStereo, frameCount);
 }
 
@@ -2611,6 +2628,10 @@ bool AudioFoleyEngine::setAmbience(const std::string& envId) {
                 activeAmbienceId_ = amb.id;
                 return true;
             }
+            if (!amb.filePath.empty() && loadAmbienceFromEatsFile(amb.filePath)) {
+                activeAmbienceId_ = amb.id;
+                return true;
+            }
         }
     }
 
@@ -2667,6 +2688,27 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
     parsedEnv.layers.clear();
     if (d.hasKey("layers") && d.get("layers").isList()) {
         const auto& list = d.get("layers").listVal;
+        size_t noiseCount = 0;
+        size_t grainCount = 0;
+        size_t chirpCount = 0;
+        auto slugifyLayerId = [](const std::string& raw) -> std::string {
+            std::string slug;
+            slug.reserve(raw.size());
+            bool prevUnderscore = false;
+            for (char c : raw) {
+                unsigned char uc = static_cast<unsigned char>(c);
+                if (std::isalnum(uc)) {
+                    slug.push_back(static_cast<char>(std::tolower(uc)));
+                    prevUnderscore = false;
+                } else if (!prevUnderscore && !slug.empty()) {
+                    slug.push_back('_');
+                    prevUnderscore = true;
+                }
+            }
+            while (!slug.empty() && slug.back() == '_') slug.pop_back();
+            return slug;
+        };
+
         for (const auto& item : list) {
             if (!item.isDict() || parsedEnv.layers.size() >= kMaxAmbienceLayers) continue;
             AmbienceLayerDef layer{};
@@ -2675,10 +2717,43 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
             for (char& c : typeStr) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
             if (typeStr == "stochastic_grains" || typeStr == "grains") {
                 layer.type = AmbienceLayerType::StochasticGrains;
+                ++grainCount;
             } else if (typeStr == "chirp_spawner" || typeStr == "chirps") {
                 layer.type = AmbienceLayerType::ChirpSpawner;
+                ++chirpCount;
             } else {
                 layer.type = AmbienceLayerType::NoiseBed;
+                ++noiseCount;
+            }
+
+            if (item.hasKey("name") && item.get("name").isString()) {
+                layer.name = item.get("name").asString();
+            }
+            if (layer.name.empty()) {
+                if (layer.type == AmbienceLayerType::StochasticGrains) {
+                    layer.name = "Grains " + std::to_string(grainCount);
+                } else if (layer.type == AmbienceLayerType::ChirpSpawner) {
+                    layer.name = "Chirps " + std::to_string(chirpCount);
+                } else {
+                    layer.name = "Noise Bed " + std::to_string(noiseCount);
+                }
+            }
+
+            if (item.hasKey("id") && item.get("id").isString()) {
+                layer.id = slugifyLayerId(item.get("id").asString());
+            }
+            if (layer.id.empty()) {
+                layer.id = slugifyLayerId(layer.name);
+            }
+            if (layer.id.empty()) {
+                layer.id = "layer_" + std::to_string(parsedEnv.layers.size() + 1);
+            }
+            // Ensure unique layer id within this ambience
+            std::string baseId = layer.id;
+            int suffix = 2;
+            while (std::any_of(parsedEnv.layers.begin(), parsedEnv.layers.end(),
+                               [&](const AmbienceLayerDef& existing) { return existing.id == layer.id; })) {
+                layer.id = baseId + "_" + std::to_string(suffix++);
             }
 
             std::string colorStr = (item.hasKey("color") && item.get("color").isString()) ? item.get("color").asString() : "pink";
@@ -2709,36 +2784,93 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
             if (item.hasKey("stereo_spread")) layer.stereoSpread = std::clamp(item.get("stereo_spread").asFloat(0.5f), 0.0f, 1.0f);
             if (item.hasKey("tonal")) layer.tonal = item.get("tonal").asBoolean(false);
 
+            // Optional 3D Binaural Spatialization parameters
+            if (item.hasKey("pos") && item.get("pos").isList() && item.get("pos").listVal.size() >= 3) {
+                const auto& posList = item.get("pos").listVal;
+                const float px = posList[0].asFloat(0.0f);
+                const float py = posList[1].asFloat(2.5f);
+                const float pz = posList[2].asFloat(0.0f);
+                const float horiz = std::sqrt(px * px + py * py);
+                const float dist = std::sqrt(px * px + py * py + pz * pz);
+                layer.azimuthDeg = std::atan2(px, py) * (180.0f / kPi);
+                layer.elevationDeg = std::atan2(pz, std::max(0.001f, horiz)) * (180.0f / kPi);
+                layer.distanceM = std::clamp(dist, 0.5f, 50.0f);
+                layer.spatialEnabled = true;
+            }
+            if (item.hasKey("azimuth")) {
+                layer.azimuthDeg = std::clamp(item.get("azimuth").asFloat(0.0f), -180.0f, 180.0f);
+                layer.spatialEnabled = true;
+            }
+            if (item.hasKey("azimuth_spread")) {
+                layer.azimuthSpreadDeg = std::clamp(item.get("azimuth_spread").asFloat(0.0f), 0.0f, 180.0f);
+                layer.hasExplicitAzSpread = true;
+            }
+            if (item.hasKey("elevation")) {
+                layer.elevationDeg = std::clamp(item.get("elevation").asFloat(0.0f), -90.0f, 90.0f);
+                layer.spatialEnabled = true;
+            }
+            if (item.hasKey("elevation_spread")) {
+                layer.elevationSpreadDeg = std::clamp(item.get("elevation_spread").asFloat(0.0f), 0.0f, 90.0f);
+            }
+            if (item.hasKey("distance")) {
+                layer.distanceM = std::clamp(item.get("distance").asFloat(2.5f), 0.5f, 50.0f);
+                layer.spatialEnabled = true;
+            }
+            if (item.hasKey("distance_spread")) {
+                layer.distanceSpreadM = std::clamp(item.get("distance_spread").asFloat(0.0f), 0.0f, 30.0f);
+            }
+            if (item.hasKey("drift_rate")) {
+                layer.driftRateHz = std::clamp(item.get("drift_rate").asFloat(0.0f), 0.0f, 2.0f);
+                if (layer.driftRateHz > 0.0001f) layer.spatialEnabled = true;
+            }
+            if (item.hasKey("drift_arc")) {
+                layer.driftArcDeg = std::clamp(item.get("drift_arc").asFloat(0.0f), 0.0f, 180.0f);
+                if (layer.driftArcDeg > 0.01f) layer.spatialEnabled = true;
+            }
+            if (layer.driftRateHz > 0.0001f && layer.driftArcDeg <= 0.01f) {
+                layer.driftArcDeg = layer.hasExplicitAzSpread ? layer.azimuthSpreadDeg : 35.0f;
+            }
+            if (item.hasKey("reverb_send")) {
+                layer.reverbSend = std::clamp(item.get("reverb_send").asFloat(0.0f), 0.0f, 1.0f);
+            }
+            if (item.hasKey("spatial")) {
+                layer.spatialEnabled = item.get("spatial").asBoolean(layer.spatialEnabled);
+            }
+
             parsedEnv.layers.push_back(layer);
         }
     }
 
-    // Optional environmental space acoustics profile (or auto-inferred from ambience id)
-    parsedEnv.acoustics = inferSpaceAcoustics(parsedEnv.id);
+    // Environmental space acoustics profile defined by the .eats script
+    // (falls back to legacy id-based inference only when an .eats file omits `acoustics:`)
     if (d.hasKey("acoustics") && d.get("acoustics").isDict()) {
         const auto& ac = d.get("acoustics");
+        SpaceAcousticProfile prof{};
         if (ac.hasKey("preset") && ac.get("preset").isString()) {
             std::string pStr = ac.get("preset").asString();
             for (char& c : pStr) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
             if (pStr == "open_air" || pStr == "beach" || pStr == "outdoor") {
-                parsedEnv.acoustics = inferSpaceAcoustics("ocean_surf");
+                prof = spaceAcousticsForPreset(SpaceAcousticPreset::OpenAir);
             } else if (pStr == "woodland" || pStr == "forest") {
-                parsedEnv.acoustics = inferSpaceAcoustics("woodlands");
+                prof = spaceAcousticsForPreset(SpaceAcousticPreset::Woodland);
             } else if (pStr == "warm_room" || pStr == "parlor" || pStr == "room") {
-                parsedEnv.acoustics = inferSpaceAcoustics("fireplace");
+                prof = spaceAcousticsForPreset(SpaceAcousticPreset::WarmRoom);
             } else if (pStr == "stone_hall" || pStr == "vault" || pStr == "dungeon") {
-                parsedEnv.acoustics = inferSpaceAcoustics("catacombs");
+                prof = spaceAcousticsForPreset(SpaceAcousticPreset::StoneHall);
             } else {
-                parsedEnv.acoustics = SpaceAcousticProfile{};
+                prof = spaceAcousticsForPreset(SpaceAcousticPreset::NeutralRoom);
             }
         }
-        if (ac.hasKey("open_air")) parsedEnv.acoustics.openAirAmount = std::clamp(ac.get("open_air").asFloat(parsedEnv.acoustics.openAirAmount), 0.0f, 1.0f);
-        if (ac.hasKey("reflection_gain")) parsedEnv.acoustics.reflectionGain = std::clamp(ac.get("reflection_gain").asFloat(parsedEnv.acoustics.reflectionGain), 0.0f, 0.55f);
-        if (ac.hasKey("room_size_ms")) parsedEnv.acoustics.roomSizeMs = std::clamp(ac.get("room_size_ms").asFloat(parsedEnv.acoustics.roomSizeMs), 0.0f, 82.0f);
-        if (ac.hasKey("wall_damping_hz")) parsedEnv.acoustics.wallDampingHz = std::clamp(ac.get("wall_damping_hz").asFloat(parsedEnv.acoustics.wallDampingHz), 800.0f, 16000.0f);
-        if (ac.hasKey("air_cutoff_hz")) parsedEnv.acoustics.airCutoffHz = std::clamp(ac.get("air_cutoff_hz").asFloat(parsedEnv.acoustics.airCutoffHz), 3000.0f, 20000.0f);
-        if (ac.hasKey("low_mid_cut_db")) parsedEnv.acoustics.lowMidCutDb = std::clamp(ac.get("low_mid_cut_db").asFloat(parsedEnv.acoustics.lowMidCutDb), -12.0f, 3.0f);
-        parsedEnv.acoustics.hasExplicitOverride = true;
+        if (ac.hasKey("open_air")) prof.openAirAmount = std::clamp(ac.get("open_air").asFloat(prof.openAirAmount), 0.0f, 1.0f);
+        if (ac.hasKey("reflection_gain")) prof.reflectionGain = std::clamp(ac.get("reflection_gain").asFloat(prof.reflectionGain), 0.0f, 0.55f);
+        if (ac.hasKey("room_size_ms")) prof.roomSizeMs = std::clamp(ac.get("room_size_ms").asFloat(prof.roomSizeMs), 0.0f, 82.0f);
+        if (ac.hasKey("wall_damping_hz")) prof.wallDampingHz = std::clamp(ac.get("wall_damping_hz").asFloat(prof.wallDampingHz), 800.0f, 16000.0f);
+        if (ac.hasKey("air_cutoff_hz")) prof.airCutoffHz = std::clamp(ac.get("air_cutoff_hz").asFloat(prof.airCutoffHz), 3000.0f, 20000.0f);
+        if (ac.hasKey("low_mid_cut_db")) prof.lowMidCutDb = std::clamp(ac.get("low_mid_cut_db").asFloat(prof.lowMidCutDb), -12.0f, 3.0f);
+        prof.hasExplicitOverride = true;
+        parsedEnv.acoustics = prof;
+    } else {
+        parsedEnv.acoustics = inferSpaceAcoustics(parsedEnv.id);
     }
 
     return !parsedEnv.layers.empty();
@@ -2772,55 +2904,76 @@ void AudioFoleyEngine::setSurfaceMaterialFromTheme(const std::string& themeSlug)
     surfaceMaterial_.store(mat, std::memory_order_relaxed);
 }
 
+SpaceAcousticProfile AudioFoleyEngine::spaceAcousticsForPreset(SpaceAcousticPreset preset) noexcept {
+    SpaceAcousticProfile p{};
+    p.preset = preset;
+    switch (preset) {
+        case SpaceAcousticPreset::OpenAir:
+            // Wide open coastal air: zero wall reflections, gentle proximity low-mid cut, natural open-air high roll-off
+            p.openAirAmount = 1.0f;
+            p.reflectionGain = 0.0f;
+            p.roomSizeMs = 0.0f;
+            p.wallDampingHz = 4000.0f;
+            p.airCutoffHz = 11200.0f;
+            p.lowMidCutDb = -2.6f;
+            break;
+        case SpaceAcousticPreset::Woodland:
+            // Semi-open forest clearing: mostly open air with barely-there distant scatter
+            p.openAirAmount = 0.78f;
+            p.reflectionGain = 0.035f;
+            p.roomSizeMs = 28.0f;
+            p.wallDampingHz = 2600.0f;
+            p.airCutoffHz = 12600.0f;
+            p.lowMidCutDb = -1.8f;
+            break;
+        case SpaceAcousticPreset::StoneHall:
+            // Stone hall / vault: crisp, sparse velvet-noise stone early reflections (no washy reverb)
+            p.openAirAmount = 0.0f;
+            p.reflectionGain = 0.22f;
+            p.roomSizeMs = 64.0f;
+            p.wallDampingHz = 6400.0f;
+            p.airCutoffHz = 16500.0f;
+            p.lowMidCutDb = 0.0f;
+            break;
+        case SpaceAcousticPreset::WarmRoom:
+            // Warm cozy indoor room: tight, intimate wood/fabric early reflections (4-17ms)
+            p.openAirAmount = 0.0f;
+            p.reflectionGain = 0.095f;
+            p.roomSizeMs = 17.0f;
+            p.wallDampingHz = 3400.0f;
+            p.airCutoffHz = 15800.0f;
+            p.lowMidCutDb = 0.0f;
+            break;
+        case SpaceAcousticPreset::NeutralRoom:
+        default:
+            break;
+    }
+    return p;
+}
+
 SpaceAcousticProfile AudioFoleyEngine::inferSpaceAcoustics(const std::string& envId) noexcept {
     std::string s;
     s.reserve(envId.size());
     for (char c : envId) s += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
 
-    SpaceAcousticProfile p{};
     if (s.find("ocean") != std::string::npos || s.find("shore") != std::string::npos ||
         s.find("cove") != std::string::npos || s.find("beach") != std::string::npos ||
         s.find("wind") != std::string::npos) {
-        // Wide open coastal air: zero wall reflections, gentle proximity low-mid cut, natural open-air high roll-off
-        p.preset = SpaceAcousticPreset::OpenAir;
-        p.openAirAmount = 1.0f;
-        p.reflectionGain = 0.0f;
-        p.roomSizeMs = 0.0f;
-        p.wallDampingHz = 4000.0f;
-        p.airCutoffHz = 11200.0f;
-        p.lowMidCutDb = -2.6f;
-    } else if (s.find("woodland") != std::string::npos || s.find("river") != std::string::npos ||
-               s.find("campfire") != std::string::npos || s.find("forest") != std::string::npos) {
-        // Semi-open forest clearing: mostly open air with barely-there distant scatter
-        p.preset = SpaceAcousticPreset::Woodland;
-        p.openAirAmount = 0.78f;
-        p.reflectionGain = 0.035f;
-        p.roomSizeMs = 28.0f;
-        p.wallDampingHz = 2600.0f;
-        p.airCutoffHz = 12600.0f;
-        p.lowMidCutDb = -1.8f;
-    } else if (s.find("catacomb") != std::string::npos || s.find("vault") != std::string::npos ||
-               s.find("dungeon") != std::string::npos || s.find("crypt") != std::string::npos) {
-        // Stone hall / vault: crisp, sparse velvet-noise stone early reflections (no washy reverb)
-        p.preset = SpaceAcousticPreset::StoneHall;
-        p.openAirAmount = 0.0f;
-        p.reflectionGain = 0.22f;
-        p.roomSizeMs = 64.0f;
-        p.wallDampingHz = 6400.0f;
-        p.airCutoffHz = 16500.0f;
-        p.lowMidCutDb = 0.0f;
-    } else if (s.find("fireplace") != std::string::npos || s.find("rain") != std::string::npos ||
-               s.find("parlor") != std::string::npos) {
-        // Warm cozy indoor room: tight, intimate wood/fabric early reflections (4-17ms)
-        p.preset = SpaceAcousticPreset::WarmRoom;
-        p.openAirAmount = 0.0f;
-        p.reflectionGain = 0.095f;
-        p.roomSizeMs = 17.0f;
-        p.wallDampingHz = 3400.0f;
-        p.airCutoffHz = 15800.0f;
-        p.lowMidCutDb = 0.0f;
+        return spaceAcousticsForPreset(SpaceAcousticPreset::OpenAir);
     }
-    return p;
+    if (s.find("woodland") != std::string::npos || s.find("river") != std::string::npos ||
+        s.find("campfire") != std::string::npos || s.find("forest") != std::string::npos) {
+        return spaceAcousticsForPreset(SpaceAcousticPreset::Woodland);
+    }
+    if (s.find("catacomb") != std::string::npos || s.find("vault") != std::string::npos ||
+        s.find("dungeon") != std::string::npos || s.find("crypt") != std::string::npos) {
+        return spaceAcousticsForPreset(SpaceAcousticPreset::StoneHall);
+    }
+    if (s.find("fireplace") != std::string::npos || s.find("rain") != std::string::npos ||
+        s.find("parlor") != std::string::npos) {
+        return spaceAcousticsForPreset(SpaceAcousticPreset::WarmRoom);
+    }
+    return spaceAcousticsForPreset(SpaceAcousticPreset::NeutralRoom);
 }
 
 void AudioFoleyEngine::rebuildSpaceAcoustics(const SpaceAcousticProfile& prof, float sampleRate) noexcept {
@@ -2946,19 +3099,51 @@ void AudioFoleyEngine::registerSoundPack(const SoundPackDef& def) {
     packs.push_back(def);
 }
 
+namespace {
+
+std::string prettifyAudioStem(const std::string& stem) {
+    std::string out;
+    out.reserve(stem.size());
+    bool capNext = true;
+    for (char c : stem) {
+        if (c == '_' || c == '-') {
+            out.push_back(' ');
+            capNext = true;
+        } else {
+            out.push_back(capNext
+                ? static_cast<char>(std::toupper(static_cast<unsigned char>(c)))
+                : c);
+            capNext = false;
+        }
+    }
+    return out;
+}
+
+std::string toLowerAudioStr(std::string s) {
+    for (char& c : s) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    return s;
+}
+
+} // namespace
+
 void AudioFoleyEngine::scanSoundPacks(const std::string& dir) {
     soundPacksScannedFlag() = true;
     auto& packs = soundPackRegistryStorage();
-    const std::vector<std::pair<std::string, std::string>> builtins = {
-        {"default", "Default"},
-        {"copag_plastic", "Copag"},
-        {"vintage_bicycle", "Bicycle"},
-        {"bass_heavy", "Bass"},
-        {"glass_crystal", "Crystal"},
-        {"futuristic", "Futuristic"},
-        {"retro_8bit", "8-Bit"}
-    };
-    for (const auto& [id, name] : builtins) {
+
+    // 1. Unified dynamic discovery: scan all *.eats files in /sounds/ via EatsPackageLoader
+    const auto files = EatsPackageLoader::listEatsFiles(dir);
+    for (const auto& filePath : files) {
+        EatsLoadResult pkgRes;
+        if (EatsPackageLoader::loadFile(filePath, pkgRes) && !pkgRes.soundPackIds.empty()) {
+            continue;
+        }
+        // Fallback for legacy sound pack scripts without an explicit sol.define_sound_pack({...})
+        const std::filesystem::path p(filePath);
+        const std::string stem = p.stem().string();
+        const std::string id = toLowerAudioStr(stem);
+        if (id.empty()) continue;
         bool exists = false;
         for (const auto& sp : packs) {
             if (sp.id == id) { exists = true; break; }
@@ -2966,11 +3151,57 @@ void AudioFoleyEngine::scanSoundPacks(const std::string& dir) {
         if (!exists) {
             SoundPackDef def{};
             def.id = id;
-            def.name = name;
-            def.filePath = dir + "/" + id + ".eats";
+            def.name = prettifyAudioStem(stem);
+            def.filePath = filePath;
             packs.push_back(std::move(def));
         }
     }
+
+    // 2. Fallback to built-in list only if the sounds directory wasn't found on disk
+    if (files.empty()) {
+        const std::vector<std::pair<std::string, std::string>> builtins = {
+            {"default", "Default"},
+            {"copag_plastic", "Copag"},
+            {"vintage_bicycle", "Bicycle"},
+            {"bass_heavy", "Bass"},
+            {"glass_crystal", "Crystal"},
+            {"futuristic", "Futuristic"},
+            {"retro_8bit", "8-Bit"}
+        };
+        for (const auto& [id, name] : builtins) {
+            bool exists = false;
+            for (const auto& sp : packs) {
+                if (sp.id == id) { exists = true; break; }
+            }
+            if (!exists) {
+                SoundPackDef def{};
+                def.id = id;
+                def.name = name;
+                def.filePath = dir + "/" + id + ".eats";
+                packs.push_back(std::move(def));
+            }
+        }
+    }
+
+    // Always ensure "default" exists
+    bool hasDefault = false;
+    for (const auto& sp : packs) {
+        if (sp.id == "default") { hasDefault = true; break; }
+    }
+    if (!hasDefault) {
+        SoundPackDef def{};
+        def.id = "default";
+        def.name = "Default";
+        packs.push_back(std::move(def));
+    }
+
+    // Keep "default" pinned first; sort all remaining sound packs alphabetically by display name
+    std::stable_sort(packs.begin(), packs.end(), [](const SoundPackDef& a, const SoundPackDef& b) {
+        if (a.id == "default" && b.id != "default") return true;
+        if (b.id == "default" && a.id != "default") return false;
+        return toLowerAudioStr(a.name.empty() ? a.id : a.name) <
+               toLowerAudioStr(b.name.empty() ? b.id : b.name);
+    });
 }
 
 const std::vector<SoundPackDef>& AudioFoleyEngine::availableSoundPacks() {
@@ -2996,26 +3227,33 @@ void AudioFoleyEngine::registerAmbience(const AmbienceEnvDef& def) {
 }
 
 void AudioFoleyEngine::scanAmbiences(const std::string& dir) {
-    (void)dir;
     ambiencesScannedFlag() = true;
     auto& ambiences = ambienceRegistryStorage();
-    const std::vector<std::pair<std::string, std::string>> builtins = {
-        {"off", "Off"},
-        {"rain", "Rain"},
-        {"fireplace", "Fireplace"},
-        {"campfire", "Campfire"},
-        {"wind", "Wind"},
-        {"woodlands", "Woodlands"},
-        {"riverbed", "Riverbed"},
-        {"ocean_surf", "Ocean Surf"},
-        {"rocky_cove", "Rocky Cove"},
-        {"night_shore", "Night Shore"},
-        {"torchlit_dungeon", "Torchlit Dungeon"},
-        {"catacombs", "Dripping Catacombs"},
-        {"deep_vault", "Deep Vault"},
-        {"whitenoise", "White Noise"}
-    };
-    for (const auto& [id, name] : builtins) {
+
+    // Always ensure "off" exists
+    bool hasOff = false;
+    for (const auto& amb : ambiences) {
+        if (amb.id == "off") { hasOff = true; break; }
+    }
+    if (!hasOff) {
+        AmbienceEnvDef offDef{};
+        offDef.id = "off";
+        offDef.name = "Off";
+        ambiences.push_back(std::move(offDef));
+    }
+
+    // 1. Unified dynamic discovery: scan all *.eats files in /ambience/ via EatsPackageLoader
+    const auto files = EatsPackageLoader::listEatsFiles(dir);
+    for (const auto& filePath : files) {
+        EatsLoadResult pkgRes;
+        if (EatsPackageLoader::loadFile(filePath, pkgRes) && !pkgRes.ambienceIds.empty()) {
+            continue;
+        }
+        // Fallback if an ambience .eats file didn't register through EatsPackageLoader
+        const std::filesystem::path p(filePath);
+        const std::string stem = p.stem().string();
+        const std::string id = toLowerAudioStr(stem);
+        if (id.empty() || id == "off") continue;
         bool exists = false;
         for (const auto& amb : ambiences) {
             if (amb.id == id) { exists = true; break; }
@@ -3023,10 +3261,50 @@ void AudioFoleyEngine::scanAmbiences(const std::string& dir) {
         if (!exists) {
             AmbienceEnvDef def{};
             def.id = id;
-            def.name = name;
+            def.name = prettifyAudioStem(stem);
+            def.filePath = filePath;
             ambiences.push_back(std::move(def));
         }
     }
+
+    // 2. Fallback to built-in list only if the ambience directory wasn't found on disk
+    if (files.empty()) {
+        const std::vector<std::pair<std::string, std::string>> builtins = {
+            {"rain", "Rain"},
+            {"fireplace", "Fireplace"},
+            {"campfire", "Campfire"},
+            {"wind", "Wind"},
+            {"woodlands", "Woodlands"},
+            {"riverbed", "Riverbed"},
+            {"ocean_surf", "Ocean Surf"},
+            {"rocky_cove", "Rocky Cove"},
+            {"night_shore", "Night Shore"},
+            {"torchlit_dungeon", "Torchlit Dungeon"},
+            {"catacombs", "Dripping Catacombs"},
+            {"deep_vault", "Deep Vault"},
+            {"whitenoise", "White Noise"}
+        };
+        for (const auto& [id, name] : builtins) {
+            bool exists = false;
+            for (const auto& amb : ambiences) {
+                if (amb.id == id) { exists = true; break; }
+            }
+            if (!exists) {
+                AmbienceEnvDef def{};
+                def.id = id;
+                def.name = name;
+                ambiences.push_back(std::move(def));
+            }
+        }
+    }
+
+    // Keep "off" pinned first; sort all remaining ambiences alphabetically by display name
+    std::stable_sort(ambiences.begin(), ambiences.end(), [](const AmbienceEnvDef& a, const AmbienceEnvDef& b) {
+        if (a.id == "off" && b.id != "off") return true;
+        if (b.id == "off" && a.id != "off") return false;
+        return toLowerAudioStr(a.name.empty() ? a.id : a.name) <
+               toLowerAudioStr(b.name.empty() ? b.id : b.name);
+    });
 }
 
 const std::vector<AmbienceEnvDef>& AudioFoleyEngine::availableAmbiences() {
@@ -3034,6 +3312,46 @@ const std::vector<AmbienceEnvDef>& AudioFoleyEngine::availableAmbiences() {
         scanAmbiences("ambience");
     }
     return ambienceRegistryStorage();
+}
+
+const AmbienceEnvDef* AudioFoleyEngine::findAmbience(const std::string& envId) {
+    if (envId.empty()) return nullptr;
+    const std::string lower = toLowerAudioStr(envId);
+    for (const auto& amb : availableAmbiences()) {
+        if (amb.id == lower || amb.id == envId) {
+            return &amb;
+        }
+    }
+    return nullptr;
+}
+
+void AudioFoleyEngine::setAmbienceLayerGain(size_t layerIndex, float multiplier) noexcept {
+    if (layerIndex >= kMaxAmbienceLayers) return;
+    ambienceLayerGains_[layerIndex].store(std::clamp(multiplier, 0.0f, kMaxAmbienceLayerGain), std::memory_order_relaxed);
+}
+
+float AudioFoleyEngine::getAmbienceLayerGain(size_t layerIndex) const noexcept {
+    if (layerIndex >= kMaxAmbienceLayers) return 1.0f;
+    return ambienceLayerGains_[layerIndex].load(std::memory_order_relaxed);
+}
+
+void AudioFoleyEngine::resetAmbienceLayerGains() noexcept {
+    for (size_t i = 0; i < kMaxAmbienceLayers; ++i) {
+        ambienceLayerGains_[i].store(1.0f, std::memory_order_relaxed);
+    }
+}
+
+void AudioFoleyEngine::applyAmbienceLayerOverrides(const std::unordered_map<std::string, float>& overrides) {
+    resetAmbienceLayerGains();
+    if (overrides.empty()) return;
+    const auto& env = ambienceBanks_[activeAmbienceBankIdx_.load(std::memory_order_acquire)];
+    const size_t n = std::min(env.layers.size(), kMaxAmbienceLayers);
+    for (size_t i = 0; i < n; ++i) {
+        auto it = overrides.find(env.layers[i].id);
+        if (it != overrides.end()) {
+            setAmbienceLayerGain(i, it->second);
+        }
+    }
 }
 
 bool AudioFoleyEngine::loadAmbienceFromEatsScript(const std::string& script) {
@@ -3145,7 +3463,18 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
     if (gen != lastObservedAmbienceGen_) {
         lastObservedAmbienceGen_ = gen;
         for (auto& bed : ambienceBedStates_) bed.reset();
-        for (auto& g : ambienceGrains_) g.active = false;
+        for (auto& g : ambienceGrains_) {
+            g.active = false;
+            g.spatial.reset();
+        }
+        ambReflBufL_.fill(0.0f);
+        ambReflBufR_.fill(0.0f);
+        ambReflWriteIdx_ = 0;
+        ambReflLpL_ = 0.0f;
+        ambReflLpR_ = 0.0f;
+        for (size_t i = 0; i < kMaxAmbienceLayers; ++i) {
+            ambienceLayerSmoothedGains_[i] = ambienceLayerGains_[i].load(std::memory_order_relaxed);
+        }
         ambienceFadeGain_ = 0.0f;
     }
 
@@ -3158,9 +3487,109 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
     const float fadeStep = dt / 0.35f; // 350ms smooth fade in/out
     const float targetFade = enabled ? 1.0f : 0.0f;
     const size_t numLayers = std::min(env.layers.size(), kMaxAmbienceLayers);
+    const float openAir = currentOpenAirAmount_;
+    const bool hasEarlyRefl = (numEarlyReflTaps_ > 0 && earlyReflWetGain_ > 0.001f);
 
     auto rand01 = [&]() noexcept -> float {
         return static_cast<float>(nextRng() & 0x00FFFFFFu) / 16777216.0f;
+    };
+
+    auto configureSpatial = [&](AmbienceSpatialState& st, float azDeg, float elDeg, float distM,
+                                float explicitReverbSend, bool isBed) noexcept {
+        constexpr float kDegToRad = kPi / 180.0f;
+        const float az = azDeg * kDegToRad;
+        const float el = std::clamp(elDeg, -90.0f, 90.0f) * kDegToRad;
+        const float cosEl = std::cos(el);
+        const float sinEl = std::sin(el);
+        const float sinAz = std::sin(az);
+        const float cosAz = std::cos(az);
+
+        const float lat = std::clamp(sinAz * cosEl, -1.0f, 1.0f);
+        const float absLat = std::abs(lat);
+        const float dist = std::clamp(distM, 0.5f, 50.0f);
+
+        // Perceptual inverse-distance roll-off anchored at 2.5m reference distance
+        st.distAtten = std::clamp(std::pow(2.5f / dist, 0.55f), 0.18f, 1.65f);
+
+        // Constant-power ILD panning driven by horizontal lateral projection
+        const float panAngle = (lat * 0.92f + 1.0f) * 0.25f * kPi;
+        st.gainL = std::cos(panAngle) * st.distAtten;
+        st.gainR = std::sin(panAngle) * st.distAtten;
+
+        // Woodworth spherical-head ITD (0 .. ~0.65ms -> 0 .. ~31 samples at 48kHz)
+        const float theta = std::asin(absLat);
+        const float itdSec = 0.000255f * (theta + absLat);
+        st.itdDelaySamples = std::clamp(itdSec * sampleRate, 0.0f, static_cast<float>(kAmbItdBufferSize - 3));
+        st.itdDelayRight = (lat < 0.0f);
+
+        // Far-ear head-shadow lowpass
+        if (absLat > 0.06f) {
+            const float shadowCut = std::max(2800.0f, 16000.0f - absLat * 12600.0f);
+            const float rc = 1.0f / (kTwoPi * shadowCut);
+            st.headShadowAlpha = std::clamp(dt / (rc + dt), 0.14f, 1.0f);
+        } else {
+            st.headShadowAlpha = 1.0f;
+        }
+
+        // Combined distance air absorption + rear-hemisphere pinna damping
+        const float farFactor = std::clamp((dist - 2.0f) / 22.0f, 0.0f, 1.0f);
+        const float rearAmt = std::clamp(-cosAz * cosEl, 0.0f, 1.0f);
+        float airCut = 18000.0f - farFactor * (9500.0f + openAir * 3800.0f);
+        airCut *= (1.0f - rearAmt * 0.45f);
+        if (airCut < 17200.0f) {
+            const float rc = 1.0f / (kTwoPi * std::max(2400.0f, airCut));
+            st.airAlpha = std::clamp(dt / (rc + dt), 0.12f, 1.0f);
+        } else {
+            st.airAlpha = 1.0f;
+        }
+
+        // Lightweight 1st-order elevation tilt cue (overhead = brighter air, below = warmer)
+        st.elevTilt = std::clamp(sinEl * 0.28f, -0.22f, 0.28f);
+
+        if (explicitReverbSend >= 0.0f) {
+            st.reverbSend = explicitReverbSend;
+        } else if (!isBed) {
+            st.reverbSend = std::clamp((dist - 1.5f) / 14.0f, 0.08f, 0.65f);
+        } else {
+            st.reverbSend = 0.0f;
+        }
+    };
+
+    auto processSpatial = [](AmbienceSpatialState& st, float sample, float& outL, float& outR) noexcept {
+        float s = sample;
+        if (std::abs(st.elevTilt) > 0.01f) {
+            s = sample + st.elevTilt * (sample - st.prevSample);
+        }
+        st.prevSample = sample;
+
+        if (st.airAlpha < 0.995f) {
+            st.airLp += st.airAlpha * (s - st.airLp);
+            s = st.airLp;
+        }
+
+        st.itdBuf[st.itdWriteIdx] = s;
+        float farSample = s;
+        if (st.itdDelaySamples > 0.05f) {
+            const uint8_t dInt = static_cast<uint8_t>(st.itdDelaySamples);
+            const float frac = st.itdDelaySamples - static_cast<float>(dInt);
+            const uint8_t idx0 = static_cast<uint8_t>((st.itdWriteIdx + kAmbItdBufferSize - dInt) & (kAmbItdBufferSize - 1));
+            const uint8_t idx1 = static_cast<uint8_t>((idx0 + kAmbItdBufferSize - 1) & (kAmbItdBufferSize - 1));
+            farSample = st.itdBuf[idx0] + frac * (st.itdBuf[idx1] - st.itdBuf[idx0]);
+        }
+        st.itdWriteIdx = static_cast<uint8_t>((st.itdWriteIdx + 1) & (kAmbItdBufferSize - 1));
+
+        if (st.headShadowAlpha < 0.995f) {
+            st.headShadowLp += st.headShadowAlpha * (farSample - st.headShadowLp);
+            farSample = st.headShadowLp;
+        }
+
+        if (st.itdDelayRight) {
+            outL = s * st.gainL;
+            outR = farSample * st.gainR;
+        } else {
+            outL = farSample * st.gainL;
+            outR = s * st.gainR;
+        }
     };
 
     for (uint32_t f = 0; f < frameCount; ++f) {
@@ -3175,10 +3604,15 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
 
         float ambL = 0.0f;
         float ambR = 0.0f;
+        float reflInL = 0.0f;
+        float reflInR = 0.0f;
 
         for (size_t li = 0; li < numLayers; ++li) {
             const auto& layer = env.layers[li];
             auto& bed = ambienceBedStates_[li];
+            const float targetLayerGain = ambienceLayerGains_[li].load(std::memory_order_relaxed);
+            ambienceLayerSmoothedGains_[li] += (targetLayerGain - ambienceLayerSmoothedGains_[li]) * 0.002f;
+            const float layerGain = ambienceLayerSmoothedGains_[li];
 
             if (layer.type == AmbienceLayerType::NoiseBed) {
                 float wL = nextNoise();
@@ -3216,7 +3650,8 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                     lfoVal = 0.65f * std::sin(bed.lfoPhase1) + 0.35f * std::sin(bed.lfoPhase2);
                 }
 
-                if ((bed.subCounter++ & 31) == 0 && layer.filterType != FoleyFilter::None) {
+                const bool isControlTick = ((bed.subCounter++ & 31) == 0);
+                if (isControlTick && layer.filterType != FoleyFilter::None) {
                     float modCutoff = std::clamp(layer.cutoff + lfoVal * layer.lfoDepth, 30.0f, sampleRate * 0.42f);
                     BiquadCoeffs c{};
                     if (layer.filterType == FoleyFilter::Highpass) c = makeHighpass(modCutoff, layer.q, sampleRate);
@@ -3231,11 +3666,49 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                     sR = bed.filterR.process(sR);
                 }
 
-                float ampMod = 1.0f + lfoVal * layer.ampModDepth;
-                ambL += sL * layer.gain * ampMod;
-                ambR += sR * layer.gain * ampMod;
+                const float ampMod = 1.0f + lfoVal * layer.ampModDepth;
+                const float bedGain = layer.gain * layerGain * ampMod;
+
+                if (layer.spatialEnabled) {
+                    if (isControlTick) {
+                        float curAz = layer.azimuthDeg;
+                        if (layer.driftRateHz > 0.0001f && layer.driftArcDeg > 0.01f) {
+                            const float ctrlDt = 32.0f * dt;
+                            bed.driftPhase1 += kTwoPi * layer.driftRateHz * ctrlDt;
+                            bed.driftPhase2 += kTwoPi * (layer.driftRateHz * 0.618f) * ctrlDt;
+                            if (bed.driftPhase1 >= kTwoPi) bed.driftPhase1 -= kTwoPi;
+                            if (bed.driftPhase2 >= kTwoPi) bed.driftPhase2 -= kTwoPi;
+                            const float drift = 0.65f * std::sin(bed.driftPhase1) + 0.35f * std::sin(bed.driftPhase2);
+                            curAz += drift * layer.driftArcDeg;
+                        }
+                        configureSpatial(bed.spatial, curAz, layer.elevationDeg, layer.distanceM, layer.reverbSend, true);
+                    }
+                    float spL = 0.0f;
+                    float spR = 0.0f;
+                    const float mono = 0.5f * (sL + sR);
+                    processSpatial(bed.spatial, mono, spL, spR);
+
+                    // Blend between localized 3D binaural point-source and diffuse stereo width
+                    const float diffMix = std::clamp(layer.stereoSpread, 0.0f, 1.0f) * 0.55f;
+                    const float locMix = 1.0f - diffMix;
+                    const float outL = (spL * locMix + sL * diffMix * bed.spatial.distAtten) * bedGain;
+                    const float outR = (spR * locMix + sR * diffMix * bed.spatial.distAtten) * bedGain;
+                    ambL += outL;
+                    ambR += outR;
+                    if (hasEarlyRefl && bed.spatial.reverbSend > 0.001f) {
+                        reflInL += outL * bed.spatial.reverbSend;
+                        reflInR += outR * bed.spatial.reverbSend;
+                    }
+                } else {
+                    ambL += sL * bedGain;
+                    ambR += sR * bedGain;
+                }
             } else {
-                // StochasticGrains / ChirpSpawner: check spawn every 32 samples
+                // StochasticGrains / ChirpSpawner: skip spawning when layer is muted
+                if (layerGain <= 0.001f) {
+                    continue;
+                }
+                // Check spawn every 32 samples
                 if ((bed.subCounter++ & 31) == 0) {
                     float prob = layer.rate * (32.0f * dt);
                     if (rand01() < prob) {
@@ -3259,14 +3732,23 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                                 g.chirpModRate = isLowNocturnalCall ? (3.5f + 2.5f * rand01()) : (14.0f + 16.0f * rand01());
                                 g.chirpModDepth = g.isChirp ? (isLowNocturnalCall ? 0.012f : 0.14f) : 0.0f;
 
-                                float pan = (rand01() * 2.0f - 1.0f) * layer.stereoSpread;
-                                float amp = layer.gain * (0.55f + 0.45f * rand01());
-                                g.gainL = amp * std::sqrt(0.5f * (1.0f - pan));
-                                g.gainR = amp * std::sqrt(0.5f * (1.0f + pan));
+                                g.amp = layer.gain * layerGain * (0.55f + 0.45f * rand01());
                                 g.filter.reset();
                                 if (!g.tonal) {
                                     g.filter.c = makeBandpass(g.freq, layer.q, sampleRate);
                                 }
+
+                                // 3D spherical spawn position around the layer's anchor
+                                const float azSpread = layer.hasExplicitAzSpread
+                                    ? layer.azimuthSpreadDeg
+                                    : (layer.stereoSpread * 85.0f);
+                                const float az = layer.azimuthDeg + (rand01() * 2.0f - 1.0f) * azSpread;
+                                const float el = layer.elevationDeg + (rand01() * 2.0f - 1.0f) * layer.elevationSpreadDeg;
+                                const float dist = std::clamp(
+                                    layer.distanceM + (rand01() * 2.0f - 1.0f) * layer.distanceSpreadM,
+                                    0.5f, 50.0f);
+                                g.spatial.reset();
+                                configureSpatial(g.spatial, az, el, dist, layer.reverbSend, false);
                                 break;
                             }
                         }
@@ -3275,7 +3757,7 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
             }
         }
 
-        // Render active ambient grains / chirps
+        // Render active ambient grains / chirps with 3D binaural spatialization
         for (auto& g : ambienceGrains_) {
             if (!g.active) continue;
             g.ageSec += dt;
@@ -3316,13 +3798,605 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                 sample = g.filter.process(nextNoise()) * grainEnv;
             }
 
-            ambL += sample * g.gainL;
-            ambR += sample * g.gainR;
+            float gL = 0.0f;
+            float gR = 0.0f;
+            processSpatial(g.spatial, sample * g.amp, gL, gR);
+            ambL += gL;
+            ambR += gR;
+            if (hasEarlyRefl && g.spatial.reverbSend > 0.001f) {
+                reflInL += gL * g.spatial.reverbSend;
+                reflInR += gR * g.spatial.reverbSend;
+            }
+        }
+
+        // Ambience Early-Reflection Bus (reuses SpaceAcousticProfile sparse velvet-noise FIR)
+        if (hasEarlyRefl) {
+            const size_t wIdx = ambReflWriteIdx_;
+            ambReflBufL_[wIdx] = reflInL;
+            ambReflBufR_[wIdx] = reflInR;
+            float wetL = 0.0f;
+            float wetR = 0.0f;
+            for (uint8_t t = 0; t < numEarlyReflTaps_; ++t) {
+                const auto& tap = earlyReflTaps_[t];
+                const size_t rIdx = (wIdx + kEarlyReflBufferSize - tap.delaySamples) & (kEarlyReflBufferSize - 1);
+                wetL += ambReflBufL_[rIdx] * tap.gainL;
+                wetR += ambReflBufR_[rIdx] * tap.gainR;
+            }
+            ambReflLpL_ += earlyReflDampAlpha_ * (wetL - ambReflLpL_);
+            ambReflLpR_ += earlyReflDampAlpha_ * (wetR - ambReflLpR_);
+            ambL += ambReflLpL_ * earlyReflWetGain_ * 1.35f;
+            ambR += ambReflLpR_ * earlyReflWetGain_ * 1.35f;
+            ambReflWriteIdx_ = (wIdx + 1) & (kEarlyReflBufferSize - 1);
         }
 
         const float scale = ambVol * env.masterGain * ambienceFadeGain_;
-        outInterleavedStereo[f * 2 + 0] = std::clamp(outInterleavedStereo[f * 2 + 0] + ambL * scale, -0.95f, 0.95f);
-        outInterleavedStereo[f * 2 + 1] = std::clamp(outInterleavedStereo[f * 2 + 1] + ambR * scale, -0.95f, 0.95f);
+        // Gentle tanh soft-clip on the ambience bus prevents harsh distortion when boosting layers
+        const float busL = std::tanh(ambL * scale);
+        const float busR = std::tanh(ambR * scale);
+        outInterleavedStereo[f * 2 + 0] = std::clamp(outInterleavedStereo[f * 2 + 0] + busL, -0.95f, 0.95f);
+        outInterleavedStereo[f * 2 + 1] = std::clamp(outInterleavedStereo[f * 2 + 1] + busR, -0.95f, 0.95f);
+    }
+}
+
+// ============================================================================
+// Tracker / MOD Background Music Engine (libxmp-lite: .mod, .xm, .it, .s3m)
+// ============================================================================
+
+namespace {
+std::vector<MusicTrackDef>& musicRegistry() {
+    static std::vector<MusicTrackDef> registry = {
+        MusicTrackDef{"off", "Off", "", "", "", {}}
+    };
+    return registry;
+}
+
+std::vector<MusicPlaylistDef>& musicPlaylistRegistry() {
+    static std::vector<MusicPlaylistDef> registry;
+    return registry;
+}
+
+std::string normalizeMusicId(const std::string& raw) {
+    std::string id;
+    id.reserve(raw.size());
+    bool prevUnderscore = false;
+    for (unsigned char ch : raw) {
+        if (std::isalnum(ch)) {
+            id.push_back(static_cast<char>(std::tolower(ch)));
+            prevUnderscore = false;
+        } else if (!prevUnderscore && !id.empty()) {
+            id.push_back('_');
+            prevUnderscore = true;
+        }
+    }
+    while (!id.empty() && id.back() == '_') id.pop_back();
+    return id.empty() ? "custom" : id;
+}
+
+std::string prettifyTrackName(const std::string& stem) {
+    std::string out;
+    out.reserve(stem.size());
+    bool newWord = true;
+    for (unsigned char ch : stem) {
+        if (ch == '_' || ch == '-') {
+            if (!out.empty() && out.back() != ' ') out.push_back(' ');
+            newWord = true;
+        } else {
+            out.push_back(newWord ? static_cast<char>(std::toupper(ch)) : static_cast<char>(ch));
+            newWord = (ch == ' ');
+        }
+    }
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out.empty() ? "Untitled Module" : out;
+}
+
+std::string trimCString(const char* s) {
+    if (!s) return {};
+    std::string out(s);
+    size_t start = 0;
+    while (start < out.size() && std::isspace(static_cast<unsigned char>(out[start]))) ++start;
+    size_t end = out.size();
+    while (end > start && std::isspace(static_cast<unsigned char>(out[end - 1]))) --end;
+    return out.substr(start, end - start);
+}
+} // namespace
+
+bool AudioFoleyEngine::isTrackerMusicExtension(const std::string& extOrPath) {
+    std::string ext = extOrPath;
+    auto dotPos = ext.rfind('.');
+    if (dotPos != std::string::npos) {
+        ext = ext.substr(dotPos);
+    }
+    for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return ext == ".mod" || ext == ".xm" || ext == ".it" || ext == ".s3m";
+}
+
+const std::vector<MusicTrackDef>& AudioFoleyEngine::availableMusicTracks() {
+    return musicRegistry();
+}
+
+const MusicTrackDef* AudioFoleyEngine::findMusicTrack(const std::string& trackId) {
+    const auto& reg = musicRegistry();
+    for (const auto& t : reg) {
+        if (t.id == trackId) return &t;
+    }
+    return nullptr;
+}
+
+void AudioFoleyEngine::registerMusicTrack(const MusicTrackDef& def) {
+    if (def.id.empty()) return;
+    auto& reg = musicRegistry();
+    for (auto& existing : reg) {
+        if (existing.id == def.id) {
+            existing = def;
+            return;
+        }
+    }
+    reg.push_back(def);
+}
+
+const std::vector<MusicPlaylistDef>& AudioFoleyEngine::availableMusicPlaylists() {
+    return musicPlaylistRegistry();
+}
+
+const MusicPlaylistDef* AudioFoleyEngine::findMusicPlaylist(const std::string& playlistId) {
+    const auto& reg = musicPlaylistRegistry();
+    for (const auto& p : reg) {
+        if (p.id == playlistId) return &p;
+    }
+    return nullptr;
+}
+
+void AudioFoleyEngine::registerMusicPlaylist(const MusicPlaylistDef& def) {
+    if (def.id.empty()) return;
+    auto& reg = musicPlaylistRegistry();
+    for (auto& existing : reg) {
+        if (existing.id == def.id) {
+            existing = def;
+            return;
+        }
+    }
+    reg.push_back(def);
+}
+
+bool AudioFoleyEngine::applyMusicPlaylistPreset(const std::string& playlistId, bool startPlaying) {
+    const MusicPlaylistDef* pl = findMusicPlaylist(playlistId);
+    if (!pl || pl->tracks.empty()) return false;
+    setMusicPlayMode(pl->defaultMode);
+    setMusicPlaylist(pl->tracks);
+    if (!startPlaying) return true;
+    if (pl->defaultMode == MusicPlayMode::ShufflePlaylist && musicPlaylist_.size() > 1) {
+        return nextMusicTrack();
+    }
+    return setMusic(musicPlaylist_[0]);
+}
+
+void AudioFoleyEngine::scanMusicTracks(const std::string& dir) {
+    namespace fs = std::filesystem;
+    auto& reg = musicRegistry();
+
+    // Preserve "off" and any already-registered remote/embedded/custom entries
+    std::vector<MusicTrackDef> preserved;
+    preserved.push_back(MusicTrackDef{"off", "Off", "", "", "", {}});
+    for (const auto& t : reg) {
+        if (t.id != "off" && (!t.remoteUrl.empty() || !t.embeddedData.empty() || t.sourceLabel == "Custom" || t.sourceLabel == "Web" || t.sourceLabel == "Embedded")) {
+            preserved.push_back(t);
+        }
+    }
+    reg = std::move(preserved);
+
+    auto scanDirectory = [&](const fs::path& searchDir, const std::string& sourceLabel) {
+        std::error_code ec;
+        if (!fs::exists(searchDir, ec) || !fs::is_directory(searchDir, ec)) return;
+
+        std::vector<fs::path> found;
+        for (const auto& entry : fs::directory_iterator(searchDir, ec)) {
+            if (ec) break;
+            if (!entry.is_regular_file(ec)) continue;
+            const auto& p = entry.path();
+            if (isTrackerMusicExtension(p.extension().string())) {
+                found.push_back(p);
+            }
+        }
+        std::sort(found.begin(), found.end());
+
+        for (const auto& p : found) {
+            std::string stem = p.stem().string();
+            std::string id = normalizeMusicId(stem);
+            if (id == "off") id = "track_off";
+            // Don't overwrite an already-discovered higher-priority local track with a PySolFC duplicate
+            if (findMusicTrack(id) != nullptr) continue;
+
+            MusicTrackDef def;
+            def.id = id;
+            def.name = prettifyTrackName(stem);
+            def.filePath = p.string();
+            def.sourceLabel = sourceLabel;
+            reg.push_back(std::move(def));
+        }
+    };
+
+    // 1. Local SolEngine music folders (highest priority; checks cwd, ../, and ../../ for build/Release runs)
+    if (!dir.empty()) {
+        const std::array<fs::path, 3> prefixes = { fs::path("."), fs::path(".."), fs::path("..") / ".." };
+        for (const auto& pref : prefixes) {
+            fs::path base = (pref == ".") ? fs::path(dir) : (pref / dir);
+            scanDirectory(base, "Local");
+            scanDirectory(base / "pysol", "PySolFC");
+        }
+    }
+
+    // 2. Native: automatically discover existing PySolFC / PySol music installations
+#ifndef __EMSCRIPTEN__
+    std::vector<fs::path> pysolDirs;
+#ifdef _WIN32
+    if (const char* userProfile = std::getenv("USERPROFILE")) {
+        pysolDirs.push_back(fs::path(userProfile) / ".PySolFC" / "music");
+    }
+    if (const char* appData = std::getenv("APPDATA")) {
+        pysolDirs.push_back(fs::path(appData) / "PySolFC" / "music");
+    }
+    pysolDirs.push_back(fs::path("C:/Program Files/PySolFC/data/music"));
+    pysolDirs.push_back(fs::path("C:/Program Files (x86)/PySolFC/data/music"));
+#elif defined(__APPLE__)
+    if (const char* home = std::getenv("HOME")) {
+        pysolDirs.push_back(fs::path(home) / ".PySolFC" / "music");
+        pysolDirs.push_back(fs::path(home) / "Library" / "Application Support" / "PySolFC" / "music");
+    }
+    pysolDirs.push_back(fs::path("/Applications/PySolFC.app/Contents/Resources/data/music"));
+#else
+    if (const char* home = std::getenv("HOME")) {
+        pysolDirs.push_back(fs::path(home) / ".PySolFC" / "music");
+        pysolDirs.push_back(fs::path(home) / ".local" / "share" / "PySolFC" / "music");
+    }
+    if (const char* xdgData = std::getenv("XDG_DATA_HOME")) {
+        if (*xdgData) {
+            pysolDirs.push_back(fs::path(xdgData) / "PySolFC" / "music");
+        }
+    }
+    pysolDirs.push_back(fs::path("/usr/share/PySolFC/music"));
+    pysolDirs.push_back(fs::path("/usr/share/games/PySolFC/music"));
+    pysolDirs.push_back(fs::path("/usr/share/games/pysol/music"));
+    pysolDirs.push_back(fs::path("/usr/local/share/PySolFC/music"));
+#endif
+    for (const auto& pDir : pysolDirs) {
+        scanDirectory(pDir, "PySolFC");
+    }
+#endif
+
+    // 3. Auto-discover .eats music & playlist definitions inside /music
+    if (!dir.empty()) {
+        const auto eatsFiles = EatsPackageLoader::listEatsFiles(dir);
+        for (const auto& ep : eatsFiles) {
+            EatsLoadResult res{};
+            EatsPackageLoader::loadFile(ep, res);
+        }
+    }
+}
+
+bool AudioFoleyEngine::loadMusicFromMemory(const void* data, size_t size, const std::string& trackId,
+                                           const std::string& displayName) {
+    if (!data || size == 0) return false;
+
+    xmp_context newCtx = xmp_create_context();
+    if (!newCtx) return false;
+
+    if (xmp_load_module_from_memory(newCtx, data, static_cast<long>(size)) != 0) {
+        xmp_free_context(newCtx);
+        return false;
+    }
+
+    const int sr = (musicSampleRate_ >= 8000 && musicSampleRate_ <= 96000)
+        ? static_cast<int>(musicSampleRate_) : 48000;
+    if (xmp_start_player(newCtx, sr, 0) != 0) {
+        xmp_release_module(newCtx);
+        xmp_free_context(newCtx);
+        return false;
+    }
+
+    // Warm cubic spline interpolation and gentle stereo separation
+    xmp_set_player(newCtx, XMP_PLAYER_INTERP, XMP_INTERP_SPLINE);
+    xmp_set_player(newCtx, XMP_PLAYER_MIX, 70);
+
+    xmp_module_info mi{};
+    xmp_get_module_info(newCtx, &mi);
+    std::string embeddedTitle = (mi.mod) ? trimCString(mi.mod->name) : std::string{};
+
+    xmp_context oldCtx = nullptr;
+    {
+        std::lock_guard<std::mutex> lk(musicMutex_);
+        oldCtx = static_cast<xmp_context>(xmpCtx_);
+        xmpCtx_ = newCtx;
+        musicSmoothedGain_ = 0.0f; // Gentle fade-in on track switch
+        musicPlaying_.store(true, std::memory_order_release);
+    }
+
+    if (oldCtx) {
+        xmp_end_player(oldCtx);
+        xmp_release_module(oldCtx);
+        xmp_free_context(oldCtx);
+    }
+
+    activeMusicId_ = trackId.empty() ? "custom" : trackId;
+    if (!displayName.empty()) {
+        activeMusicTitle_ = displayName;
+    } else if (!embeddedTitle.empty()) {
+        activeMusicTitle_ = embeddedTitle;
+    } else {
+        activeMusicTitle_ = prettifyTrackName(activeMusicId_);
+    }
+
+    return true;
+}
+
+bool AudioFoleyEngine::loadMusicFromFile(const std::string& filePath, const std::string& trackId) {
+    if (filePath.empty()) return false;
+    std::ifstream in(filePath, std::ios::binary | std::ios::ate);
+    if (!in.is_open()) return false;
+    const std::streamsize sz = in.tellg();
+    if (sz <= 0 || sz > 32 * 1024 * 1024) return false; // 32 MB safety cap
+    in.seekg(0, std::ios::beg);
+    std::vector<uint8_t> bytes(static_cast<size_t>(sz));
+    if (!in.read(reinterpret_cast<char*>(bytes.data()), sz)) return false;
+
+    std::filesystem::path p(filePath);
+    std::string resolvedId = trackId.empty() ? normalizeMusicId(p.stem().string()) : trackId;
+    std::string prettyName = prettifyTrackName(p.stem().string());
+    return loadMusicFromMemory(bytes.data(), bytes.size(), resolvedId, prettyName);
+}
+
+void AudioFoleyEngine::stopMusic() {
+    xmp_context oldCtx = nullptr;
+    {
+        std::lock_guard<std::mutex> lk(musicMutex_);
+        musicPlaying_.store(false, std::memory_order_release);
+        oldCtx = static_cast<xmp_context>(xmpCtx_);
+        xmpCtx_ = nullptr;
+        musicSmoothedGain_ = 0.0f;
+    }
+    if (oldCtx) {
+        xmp_end_player(oldCtx);
+        xmp_release_module(oldCtx);
+        xmp_free_context(oldCtx);
+    }
+    activeMusicId_ = "off";
+    activeMusicTitle_.clear();
+}
+
+bool AudioFoleyEngine::setMusic(const std::string& trackId) {
+    if (trackId.empty() || trackId == "off") {
+        stopMusic();
+        return true;
+    }
+    if (trackId == activeMusicId_ && musicPlaying_.load(std::memory_order_relaxed)) {
+        return true;
+    }
+
+    const MusicTrackDef* def = findMusicTrack(trackId);
+    if (!def) {
+        // Fallback: allow passing a direct file path
+        std::error_code ec;
+        if (std::filesystem::exists(trackId, ec)) {
+            return loadMusicFromFile(trackId);
+        }
+        return false;
+    }
+
+    if (!def->embeddedData.empty()) {
+        return loadMusicFromMemory(def->embeddedData.data(), def->embeddedData.size(), def->id, def->name);
+    }
+
+    if (!def->filePath.empty()) {
+        std::error_code ec;
+        if (std::filesystem::exists(def->filePath, ec)) {
+            return loadMusicFromFile(def->filePath, def->id);
+        }
+    }
+
+#ifdef __EMSCRIPTEN__
+    if (!def->remoteUrl.empty()) {
+        activeMusicId_ = def->id;
+        activeMusicTitle_ = def->name;
+        EM_ASM({
+            if (typeof window !== 'undefined' && typeof window.solengineFetchMusic === 'function') {
+                window.solengineFetchMusic(UTF8ToString($0), UTF8ToString($1), UTF8ToString($2));
+            }
+        }, def->id.c_str(), def->name.c_str(), def->remoteUrl.c_str());
+        return true;
+    }
+#endif
+
+    return false;
+}
+
+void AudioFoleyEngine::refreshMusicLoopPolicy() noexcept {
+    const bool singleLoop = (musicPlayMode_ == MusicPlayMode::RepeatOne) || (musicPlaylist_.size() <= 1);
+    musicSingleTrackLoop_.store(singleLoop, std::memory_order_relaxed);
+}
+
+void AudioFoleyEngine::refillMusicShuffleBag() {
+    musicShuffleBag_ = musicPlaylist_;
+    if (musicShuffleBag_.size() <= 1) return;
+
+    auto nextRand = [&]() -> uint32_t {
+        musicShuffleRng_ ^= musicShuffleRng_ << 13;
+        musicShuffleRng_ ^= musicShuffleRng_ >> 17;
+        musicShuffleRng_ ^= musicShuffleRng_ << 5;
+        return musicShuffleRng_;
+    };
+    for (size_t i = musicShuffleBag_.size() - 1; i > 0; --i) {
+        size_t j = nextRand() % (i + 1);
+        std::swap(musicShuffleBag_[i], musicShuffleBag_[j]);
+    }
+    // Avoid immediately repeating the currently playing track at the back (pop_back order)
+    if (musicShuffleBag_.size() > 1 && musicShuffleBag_.back() == activeMusicId_) {
+        std::swap(musicShuffleBag_.front(), musicShuffleBag_.back());
+    }
+}
+
+void AudioFoleyEngine::setMusicPlaylist(const std::vector<std::string>& trackIds) {
+    musicPlaylist_.clear();
+    musicPlaylist_.reserve(trackIds.size());
+    for (const auto& id : trackIds) {
+        if (id.empty() || id == "off") continue;
+        if (std::find(musicPlaylist_.begin(), musicPlaylist_.end(), id) == musicPlaylist_.end()) {
+            musicPlaylist_.push_back(id);
+        }
+    }
+    musicShuffleBag_.clear();
+    if (musicPlayMode_ == MusicPlayMode::ShufflePlaylist) {
+        refillMusicShuffleBag();
+    }
+    refreshMusicLoopPolicy();
+}
+
+void AudioFoleyEngine::setMusicPlayMode(MusicPlayMode mode) {
+    musicPlayMode_ = mode;
+    if (mode == MusicPlayMode::ShufflePlaylist) {
+        refillMusicShuffleBag();
+    } else {
+        musicShuffleBag_.clear();
+    }
+    refreshMusicLoopPolicy();
+}
+
+bool AudioFoleyEngine::nextMusicTrack() {
+    if (musicPlaylist_.empty()) {
+        // Fallback: step through discovered tracks (excluding "off")
+        const auto& all = availableMusicTracks();
+        std::vector<std::string> nonOff;
+        for (const auto& t : all) {
+            if (t.id != "off") nonOff.push_back(t.id);
+        }
+        if (nonOff.empty()) return false;
+        size_t curIdx = nonOff.size();
+        for (size_t i = 0; i < nonOff.size(); ++i) {
+            if (nonOff[i] == activeMusicId_) { curIdx = i; break; }
+        }
+        const size_t nextIdx = (curIdx >= nonOff.size()) ? 0 : ((curIdx + 1) % nonOff.size());
+        return setMusic(nonOff[nextIdx]);
+    }
+
+    if (musicPlaylist_.size() == 1) {
+        const std::string target = musicPlaylist_[0];
+        if (target == activeMusicId_) {
+            std::lock_guard<std::mutex> lk(musicMutex_);
+            if (xmpCtx_) {
+                xmp_restart_module(static_cast<xmp_context>(xmpCtx_));
+                musicPlaying_.store(true, std::memory_order_release);
+                return true;
+            }
+        }
+        return setMusic(target);
+    }
+
+    if (musicPlayMode_ == MusicPlayMode::ShufflePlaylist) {
+        if (musicShuffleBag_.empty()) {
+            refillMusicShuffleBag();
+        }
+        if (musicShuffleBag_.empty()) return false;
+        std::string target = musicShuffleBag_.back();
+        musicShuffleBag_.pop_back();
+        if (target == activeMusicId_ && !musicShuffleBag_.empty()) {
+            std::string alt = musicShuffleBag_.back();
+            musicShuffleBag_.pop_back();
+            musicShuffleBag_.insert(musicShuffleBag_.begin(), target);
+            target = std::move(alt);
+        }
+        return setMusic(target);
+    }
+
+    // Sequential LoopPlaylist (or explicit Next in RepeatOne)
+    size_t curIdx = musicPlaylist_.size();
+    for (size_t i = 0; i < musicPlaylist_.size(); ++i) {
+        if (musicPlaylist_[i] == activeMusicId_) { curIdx = i; break; }
+    }
+    const size_t nextIdx = (curIdx >= musicPlaylist_.size()) ? 0 : ((curIdx + 1) % musicPlaylist_.size());
+    return setMusic(musicPlaylist_[nextIdx]);
+}
+
+bool AudioFoleyEngine::prevMusicTrack() {
+    if (musicPlaylist_.empty()) {
+        const auto& all = availableMusicTracks();
+        std::vector<std::string> nonOff;
+        for (const auto& t : all) {
+            if (t.id != "off") nonOff.push_back(t.id);
+        }
+        if (nonOff.empty()) return false;
+        size_t curIdx = 0;
+        for (size_t i = 0; i < nonOff.size(); ++i) {
+            if (nonOff[i] == activeMusicId_) { curIdx = i; break; }
+        }
+        const size_t prevIdx = (curIdx + nonOff.size() - 1) % nonOff.size();
+        return setMusic(nonOff[prevIdx]);
+    }
+
+    if (musicPlaylist_.size() == 1) {
+        return nextMusicTrack();
+    }
+
+    size_t curIdx = 0;
+    for (size_t i = 0; i < musicPlaylist_.size(); ++i) {
+        if (musicPlaylist_[i] == activeMusicId_) { curIdx = i; break; }
+    }
+    const size_t prevIdx = (curIdx + musicPlaylist_.size() - 1) % musicPlaylist_.size();
+    return setMusic(musicPlaylist_[prevIdx]);
+}
+
+void AudioFoleyEngine::updateMusicPlayback() {
+    if (musicTrackEnded_.exchange(false, std::memory_order_acq_rel)) {
+        nextMusicTrack();
+    }
+}
+
+void AudioFoleyEngine::mixMusic(float* outInterleavedStereo, uint32_t frameCount, float sampleRate, float musicVol) noexcept {
+    if (!musicPlaying_.load(std::memory_order_acquire) || musicVol <= 0.0001f) {
+        musicSmoothedGain_ *= 0.90f;
+        if (musicSmoothedGain_ < 0.0001f) musicSmoothedGain_ = 0.0f;
+        return;
+    }
+
+    std::unique_lock<std::mutex> lk(musicMutex_, std::try_to_lock);
+    if (!lk.owns_lock() || !xmpCtx_) return;
+
+    auto* ctx = static_cast<xmp_context>(xmpCtx_);
+    const uint32_t srInt = (sampleRate > 8000.0f) ? static_cast<uint32_t>(sampleRate) : 48000u;
+    if (srInt != musicSampleRate_) {
+        musicSampleRate_ = srInt;
+        xmp_restart_module(ctx);
+        xmp_start_player(ctx, static_cast<int>(srInt), 0);
+        xmp_set_player(ctx, XMP_PLAYER_INTERP, XMP_INTERP_SPLINE);
+        xmp_set_player(ctx, XMP_PLAYER_MIX, 70);
+    }
+
+    constexpr uint32_t kChunkFrames = 512;
+    int16_t pcmBuf[kChunkFrames * 2];
+    constexpr float kInvInt16 = 1.0f / 32768.0f;
+    // Tracker modules can be quite hot; 0.65 headroom keeps card foley & ambience crisp on top
+    const float targetGain = musicVol * 0.65f;
+    const float smoothAlpha = std::min(1.0f, 30.0f / std::max(8000.0f, sampleRate));
+    // loop=0 loops a single track forever; loop=1 finishes after 1 full cycle to advance playlist
+    const int loopLimit = musicSingleTrackLoop_.load(std::memory_order_relaxed) ? 0 : 1;
+
+    uint32_t offset = 0;
+    while (offset < frameCount) {
+        const uint32_t chunk = std::min(kChunkFrames, frameCount - offset);
+        const int byteCount = static_cast<int>(chunk * 2 * sizeof(int16_t));
+        if (xmp_play_buffer(ctx, pcmBuf, byteCount, loopLimit) != 0) {
+            if (loopLimit > 0) {
+                musicPlaying_.store(false, std::memory_order_release);
+                musicTrackEnded_.store(true, std::memory_order_release);
+            }
+            break;
+        }
+        for (uint32_t i = 0; i < chunk; ++i) {
+            musicSmoothedGain_ += (targetGain - musicSmoothedGain_) * smoothAlpha;
+            const float l = static_cast<float>(pcmBuf[i * 2 + 0]) * kInvInt16 * musicSmoothedGain_;
+            const float r = static_cast<float>(pcmBuf[i * 2 + 1]) * kInvInt16 * musicSmoothedGain_;
+            const uint32_t outIdx = (offset + i) * 2;
+            outInterleavedStereo[outIdx + 0] = std::clamp(outInterleavedStereo[outIdx + 0] + l, -0.96f, 0.96f);
+            outInterleavedStereo[outIdx + 1] = std::clamp(outInterleavedStereo[outIdx + 1] + r, -0.96f, 0.96f);
+        }
+        offset += chunk;
     }
 }
 

@@ -21,11 +21,11 @@ bool GameSceneProfile::empty() const noexcept {
     return !tableTheme && !tableThemeSlug && !tableThemeOption && !tableTint &&
            !postFxId && !postFxOption && !postFxIntensity && !showTableMarkings &&
            !deckTheme && !deckSlug && !lowPolySeed && !cardBackId &&
-           !cardWear && !cardStock && !cardCorners && !cardDeviation &&
+           !cardWear && !cardStock && !cardColorMode && !cardCorners && !cardDeviation &&
            !lightingPreset && !lightAngle && !shadowGobo && !lightWaver && !lightWaverSpeed &&
            !lightFlicker && !goboSoftness && !cloudOpacity && !dustMotesIntensity &&
            !sceneDarkness && !lightStrength && !soundPackId && !ambienceId &&
-           !ambienceVolume && !stockPosition && !autoFinish && !victoryAnimOverride;
+           !ambienceVolume && !musicId && !musicVolume && !stockPosition && !autoFinish && !victoryAnimOverride;
 }
 
 SettingsManager& SettingsManager::instance() {
@@ -184,6 +184,9 @@ bool SettingsManager::load() {
             }
             settings_.cardWear = static_cast<CardWearLevel>(std::clamp(a["cardWear"].asInt(static_cast<int>(CardWearLevel::Pristine)), 0, static_cast<int>(CardWearLevel::Count) - 1));
             settings_.cardStock = static_cast<CardStock>(std::clamp(a["cardStock"].asInt(static_cast<int>(CardStock::None)), 0, static_cast<int>(CardStock::Count) - 1));
+            if (a.contains("cardColorMode") && a["cardColorMode"].isNumber()) {
+                settings_.cardColorMode = static_cast<CardColorMode>(std::clamp(a["cardColorMode"].asInt(0), 0, static_cast<int>(CardColorMode::Count) - 1));
+            }
             settings_.cardCorners = static_cast<CardCornerStyle>(std::clamp(a["cardCorners"].asInt(static_cast<int>(CardCornerStyle::Round)), 0, static_cast<int>(CardCornerStyle::Count) - 1));
             settings_.cardDeviation = std::clamp(a["cardDeviation"].asFloat(0.25f), 0.0f, 1.0f);
             settings_.layoutMode = static_cast<ResponsiveLayoutMode>(std::clamp(a["layoutMode"].asInt(0), 0, 2));
@@ -229,10 +232,50 @@ bool SettingsManager::load() {
                 settings_.ambienceId = au["ambienceId"].asString();
             }
             settings_.ambienceVolume = std::clamp(au["ambienceVolume"].asFloat(0.55f), 0.0f, 1.0f);
+            if (au.contains("musicId") && au["musicId"].isString() && !au["musicId"].asString().empty()) {
+                settings_.musicId = au["musicId"].asString();
+            }
+            settings_.musicVolume = std::clamp(au["musicVolume"].asFloat(0.45f), 0.0f, 1.0f);
+            settings_.musicPlayMode = static_cast<MusicPlayMode>(std::clamp(au["musicPlayMode"].asInt(0), 0, 2));
+            settings_.musicPlaylist.clear();
+            if (au.contains("musicPlaylist") && au["musicPlaylist"].isArray()) {
+                for (const auto& item : au["musicPlaylist"].asArray()) {
+                    if (item.isString() && !item.asString().empty() && item.asString() != "off") {
+                        settings_.musicPlaylist.push_back(item.asString());
+                    }
+                }
+            }
+            if (au.contains("ambienceLayerLevels") && au["ambienceLayerLevels"].isObject()) {
+                settings_.ambienceLayerLevels.clear();
+                for (const auto& [ambId, layersVal] : au["ambienceLayerLevels"].asObject()) {
+                    if (ambId.empty() || !layersVal.isObject()) continue;
+                    std::unordered_map<std::string, float> layerMap;
+                    for (const auto& [layerId, gainVal] : layersVal.asObject()) {
+                        if (!layerId.empty()) {
+                            layerMap[layerId] = std::clamp(gainVal.asFloat(1.0f), 0.0f, AudioFoleyEngine::kMaxAmbienceLayerGain);
+                        }
+                    }
+                    if (!layerMap.empty()) {
+                        settings_.ambienceLayerLevels[ambId] = std::move(layerMap);
+                    }
+                }
+            }
         }
 
         if (root.contains("defaultPresetId") && root["defaultPresetId"].isString()) {
             settings_.defaultPresetId = root["defaultPresetId"].asString();
+        }
+
+        if (root.contains("presetOrder") && root["presetOrder"].isArray()) {
+            settings_.presetOrder.clear();
+            for (const auto& item : root["presetOrder"].asArray()) {
+                if (item.isString() && !item.asString().empty()) {
+                    settings_.presetOrder.push_back(item.asString());
+                }
+            }
+            if (!presets_.empty()) {
+                applyPresetOrder();
+            }
         }
 
         if (root.contains("gamePresets") && root["gamePresets"].isObject()) {
@@ -240,6 +283,22 @@ bool SettingsManager::load() {
             for (const auto& [gameId, pId] : root["gamePresets"].asObject()) {
                 if (!gameId.empty() && pId.isString() && !pId.asString().empty()) {
                     settings_.gamePresets[gameId] = pId.asString();
+                }
+            }
+        }
+
+        if (root.contains("disabledLayoutFamilies") && root["disabledLayoutFamilies"].isObject()) {
+            settings_.disabledLayoutFamilies.clear();
+            for (const auto& [gameId, arrVal] : root["disabledLayoutFamilies"].asObject()) {
+                if (gameId.empty() || !arrVal.isArray()) continue;
+                std::vector<std::string> list;
+                for (const auto& item : arrVal.asArray()) {
+                    if (item.isString() && !item.asString().empty()) {
+                        list.push_back(item.asString());
+                    }
+                }
+                if (!list.empty()) {
+                    settings_.disabledLayoutFamilies[gameId] = std::move(list);
                 }
             }
         }
@@ -287,6 +346,9 @@ bool SettingsManager::load() {
                 if (pVal.contains("cardStock") && pVal["cardStock"].isNumber()) {
                     prof.cardStock = static_cast<CardStock>(std::clamp(pVal["cardStock"].asInt(0), 0, static_cast<int>(CardStock::Count) - 1));
                 }
+                if (pVal.contains("cardColorMode") && pVal["cardColorMode"].isNumber()) {
+                    prof.cardColorMode = static_cast<CardColorMode>(std::clamp(pVal["cardColorMode"].asInt(0), 0, static_cast<int>(CardColorMode::Count) - 1));
+                }
                 if (pVal.contains("cardCorners") && pVal["cardCorners"].isNumber()) {
                     prof.cardCorners = static_cast<CardCornerStyle>(std::clamp(pVal["cardCorners"].asInt(0), 0, static_cast<int>(CardCornerStyle::Count) - 1));
                 }
@@ -313,6 +375,8 @@ bool SettingsManager::load() {
                 if (pVal.contains("soundPackId") && pVal["soundPackId"].isString()) prof.soundPackId = pVal["soundPackId"].asString();
                 if (pVal.contains("ambienceId") && pVal["ambienceId"].isString()) prof.ambienceId = pVal["ambienceId"].asString();
                 if (pVal.contains("ambienceVolume") && pVal["ambienceVolume"].isNumber()) prof.ambienceVolume = std::clamp(pVal["ambienceVolume"].asFloat(0.55f), 0.0f, 1.0f);
+                if (pVal.contains("musicId") && pVal["musicId"].isString()) prof.musicId = pVal["musicId"].asString();
+                if (pVal.contains("musicVolume") && pVal["musicVolume"].isNumber()) prof.musicVolume = std::clamp(pVal["musicVolume"].asFloat(0.45f), 0.0f, 1.0f);
                 if (pVal.contains("stockPosition") && pVal["stockPosition"].isNumber()) prof.stockPosition = static_cast<StockPosition>(std::clamp(pVal["stockPosition"].asInt(0), 0, 3));
                 if (pVal.contains("autoFinish") && pVal["autoFinish"].isBool()) prof.autoFinish = pVal["autoFinish"].asBool(true);
                 if (pVal.contains("victoryAnimOverride") && pVal["victoryAnimOverride"].isNumber()) {
@@ -407,6 +471,7 @@ bool SettingsManager::save() {
     a["helpFontScale"] = static_cast<double>(settings_.helpFontScale);
     a["cardWear"] = static_cast<int>(settings_.cardWear);
     a["cardStock"] = static_cast<int>(settings_.cardStock);
+    a["cardColorMode"] = static_cast<int>(settings_.cardColorMode);
     a["cardCorners"] = static_cast<int>(settings_.cardCorners);
     a["cardDeviation"] = settings_.cardDeviation;
     a["layoutMode"] = static_cast<int>(settings_.layoutMode);
@@ -438,6 +503,34 @@ bool SettingsManager::save() {
     au["soundPackId"] = settings_.soundPackId;
     au["ambienceId"] = settings_.ambienceId;
     au["ambienceVolume"] = settings_.ambienceVolume;
+    au["musicId"] = settings_.musicId;
+    au["musicVolume"] = settings_.musicVolume;
+    au["musicPlayMode"] = static_cast<int>(settings_.musicPlayMode);
+    if (!settings_.musicPlaylist.empty()) {
+        json::Array plArr;
+        for (const auto& tid : settings_.musicPlaylist) {
+            if (!tid.empty() && tid != "off") plArr.push_back(tid);
+        }
+        if (!plArr.empty()) au["musicPlaylist"] = plArr;
+    }
+    if (!settings_.ambienceLayerLevels.empty()) {
+        json::Object allLayersObj;
+        for (const auto& [ambId, layerMap] : settings_.ambienceLayerLevels) {
+            if (ambId.empty() || layerMap.empty()) continue;
+            json::Object perAmbObj;
+            for (const auto& [layerId, mult] : layerMap) {
+                if (!layerId.empty() && std::abs(mult - 1.0f) > 0.005f) {
+                    perAmbObj[layerId] = std::clamp(mult, 0.0f, AudioFoleyEngine::kMaxAmbienceLayerGain);
+                }
+            }
+            if (!perAmbObj.empty()) {
+                allLayersObj[ambId] = perAmbObj;
+            }
+        }
+        if (!allLayersObj.empty()) {
+            au["ambienceLayerLevels"] = allLayersObj;
+        }
+    }
     root["audio"] = au;
 
     json::Array favArray;
@@ -450,6 +543,18 @@ bool SettingsManager::save() {
         root["defaultPresetId"] = settings_.defaultPresetId;
     }
 
+    if (!settings_.presetOrder.empty()) {
+        json::Array orderArr;
+        for (const auto& pid : settings_.presetOrder) {
+            if (!pid.empty()) {
+                orderArr.push_back(json::Value{pid});
+            }
+        }
+        if (!orderArr.empty()) {
+            root["presetOrder"] = orderArr;
+        }
+    }
+
     if (!settings_.gamePresets.empty()) {
         json::Object gpIds;
         for (const auto& [gameId, presetId] : settings_.gamePresets) {
@@ -459,6 +564,23 @@ bool SettingsManager::save() {
         }
         if (!gpIds.empty()) {
             root["gamePresets"] = gpIds;
+        }
+    }
+
+    if (!settings_.disabledLayoutFamilies.empty()) {
+        json::Object dlfObj;
+        for (const auto& [gameId, families] : settings_.disabledLayoutFamilies) {
+            if (gameId.empty() || families.empty()) continue;
+            json::Array arr;
+            for (const auto& fam : families) {
+                if (!fam.empty()) arr.push_back(json::Value{fam});
+            }
+            if (!arr.empty()) {
+                dlfObj[gameId] = arr;
+            }
+        }
+        if (!dlfObj.empty()) {
+            root["disabledLayoutFamilies"] = dlfObj;
         }
     }
 
@@ -484,6 +606,7 @@ bool SettingsManager::save() {
             if (prof.cardBackId) p["cardBackId"] = *prof.cardBackId;
             if (prof.cardWear) p["cardWear"] = static_cast<int>(*prof.cardWear);
             if (prof.cardStock) p["cardStock"] = static_cast<int>(*prof.cardStock);
+            if (prof.cardColorMode) p["cardColorMode"] = static_cast<int>(*prof.cardColorMode);
             if (prof.cardCorners) p["cardCorners"] = static_cast<int>(*prof.cardCorners);
             if (prof.cardDeviation) p["cardDeviation"] = *prof.cardDeviation;
             if (prof.lightingPreset) p["lightingPreset"] = static_cast<int>(*prof.lightingPreset);
@@ -500,6 +623,8 @@ bool SettingsManager::save() {
             if (prof.soundPackId) p["soundPackId"] = *prof.soundPackId;
             if (prof.ambienceId) p["ambienceId"] = *prof.ambienceId;
             if (prof.ambienceVolume) p["ambienceVolume"] = *prof.ambienceVolume;
+            if (prof.musicId) p["musicId"] = *prof.musicId;
+            if (prof.musicVolume) p["musicVolume"] = *prof.musicVolume;
             if (prof.stockPosition) p["stockPosition"] = static_cast<int>(*prof.stockPosition);
             if (prof.autoFinish) p["autoFinish"] = *prof.autoFinish;
             if (prof.victoryAnimOverride) p["victoryAnimOverride"] = static_cast<int>(*prof.victoryAnimOverride);
@@ -563,7 +688,7 @@ void SettingsManager::applyToGame(SolitaireBoard& board, AudioFoleyEngine& foley
             cache.loadDeckTheme(eff.deckTheme);
         }
         cache.setActiveCardBack(eff.cardBackId);
-        cache.applyConditioningAndSync(eff.cardWear, eff.cardStock);
+        cache.applyConditioningAndSync(eff.cardWear, eff.cardStock, eff.cardColorMode);
     }
 
     foley.setMasterVolume(eff.masterVolume);
@@ -572,6 +697,15 @@ void SettingsManager::applyToGame(SolitaireBoard& board, AudioFoleyEngine& foley
     foley.setSoundPackId(eff.soundPackId);
     foley.setAmbienceVolume(eff.ambienceVolume);
     foley.setAmbience(eff.ambienceId);
+    foley.setMusicVolume(eff.musicVolume);
+    foley.setMusicPlayMode(eff.musicPlayMode);
+    foley.setMusicPlaylist(eff.musicPlaylist);
+    foley.setMusic(eff.musicId);
+    if (auto it = eff.ambienceLayerLevels.find(eff.ambienceId); it != eff.ambienceLayerLevels.end()) {
+        foley.applyAmbienceLayerOverrides(it->second);
+    } else {
+        foley.resetAmbienceLayerGains();
+    }
 }
 
 void SettingsManager::syncFromGame(const SolitaireBoard& board, const AudioFoleyEngine& foley) {
@@ -599,11 +733,16 @@ void SettingsManager::syncFromGame(const SolitaireBoard& board, const AudioFoley
     settings_.cardBackId = cache.currentCardBackId();
     settings_.cardWear = cache.cardWearLevel();
     settings_.cardStock = cache.cardStock();
+    settings_.cardColorMode = cache.cardColorMode();
     settings_.cardCorners = cache.cornerStyle();
 
     settings_.soundPackId = foley.getSoundPackId();
     settings_.ambienceId = foley.getActiveAmbienceId();
     settings_.ambienceVolume = foley.getAmbienceVolume();
+    settings_.musicId = foley.getActiveMusicId();
+    settings_.musicVolume = foley.getMusicVolume();
+    settings_.musicPlayMode = foley.getMusicPlayMode();
+    settings_.musicPlaylist = foley.getMusicPlaylist();
 }
 
 bool SettingsManager::hasGameProfile(const std::string& gameId) const {
@@ -643,7 +782,10 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
         const auto& themes = ProceduralBackgroundSystem::instance().availableThemes();
         size_t tIdx = ProceduralBackgroundSystem::instance().findThemeIndex(*p.tableThemeSlug, resolved.tableTheme);
         if (tIdx < themes.size()) {
-            if (!p.tableTheme) resolved.tableTheme = themes[tIdx].legacyId;
+            if (!p.tableTheme) {
+                resolved.tableTheme = (themes[tIdx].legacyId != TableThemeId::Count)
+                    ? themes[tIdx].legacyId : TableThemeId::PaintedWood;
+            }
             if (!p.tableThemeOption) {
                 if (!themes[tIdx].options.empty()) {
                     auto it = resolved.tableThemeOptions.find(themes[tIdx].id);
@@ -677,6 +819,7 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
     if (p.cardBackId) resolved.cardBackId = *p.cardBackId;
     if (p.cardWear) resolved.cardWear = *p.cardWear;
     if (p.cardStock) resolved.cardStock = *p.cardStock;
+    if (p.cardColorMode) resolved.cardColorMode = *p.cardColorMode;
     if (p.cardCorners) resolved.cardCorners = *p.cardCorners;
     if (p.cardDeviation) resolved.cardDeviation = *p.cardDeviation;
 
@@ -695,6 +838,8 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
     if (p.soundPackId) resolved.soundPackId = *p.soundPackId;
     if (p.ambienceId) resolved.ambienceId = *p.ambienceId;
     if (p.ambienceVolume) resolved.ambienceVolume = *p.ambienceVolume;
+    if (p.musicId) resolved.musicId = *p.musicId;
+    if (p.musicVolume) resolved.musicVolume = *p.musicVolume;
     if (p.stockPosition) resolved.stockPosition = *p.stockPosition;
     if (p.autoFinish) resolved.autoFinish = *p.autoFinish;
     if (p.victoryAnimOverride) resolved.victoryAnimOverride = *p.victoryAnimOverride;
@@ -716,6 +861,7 @@ GameSceneProfile SettingsManager::extractSceneProfile(const AppSettings& s) {
     p.cardBackId = s.cardBackId;
     p.cardWear = s.cardWear;
     p.cardStock = s.cardStock;
+    p.cardColorMode = s.cardColorMode;
     p.cardCorners = s.cardCorners;
     p.cardDeviation = s.cardDeviation;
     p.lightingPreset = s.lightingPreset;
@@ -732,6 +878,8 @@ GameSceneProfile SettingsManager::extractSceneProfile(const AppSettings& s) {
     p.soundPackId = s.soundPackId;
     p.ambienceId = s.ambienceId;
     p.ambienceVolume = s.ambienceVolume;
+    p.musicId = s.musicId;
+    p.musicVolume = s.musicVolume;
     return p;
 }
 
@@ -792,6 +940,7 @@ GameSceneProfile SettingsManager::diffFromGlobal(const AppSettings& global, cons
     if (effective.cardBackId != global.cardBackId) p.cardBackId = effective.cardBackId;
     if (effective.cardWear != global.cardWear) p.cardWear = effective.cardWear;
     if (effective.cardStock != global.cardStock) p.cardStock = effective.cardStock;
+    if (effective.cardColorMode != global.cardColorMode) p.cardColorMode = effective.cardColorMode;
     if (effective.cardCorners != global.cardCorners) p.cardCorners = effective.cardCorners;
     if (diffF(effective.cardDeviation, global.cardDeviation)) p.cardDeviation = effective.cardDeviation;
 
@@ -810,6 +959,8 @@ GameSceneProfile SettingsManager::diffFromGlobal(const AppSettings& global, cons
     if (effective.soundPackId != global.soundPackId) p.soundPackId = effective.soundPackId;
     if (effective.ambienceId != global.ambienceId) p.ambienceId = effective.ambienceId;
     if (diffF(effective.ambienceVolume, global.ambienceVolume)) p.ambienceVolume = effective.ambienceVolume;
+    if (effective.musicId != global.musicId) p.musicId = effective.musicId;
+    if (diffF(effective.musicVolume, global.musicVolume)) p.musicVolume = effective.musicVolume;
     if (effective.stockPosition != global.stockPosition) p.stockPosition = effective.stockPosition;
     if (effective.autoFinish != global.autoFinish) p.autoFinish = effective.autoFinish;
     if (effective.victoryAnimOverride != global.victoryAnimOverride) p.victoryAnimOverride = effective.victoryAnimOverride;
@@ -861,6 +1012,7 @@ bool parsePresetEatsFile(const std::string& filePath, bool isBuiltin, ScenePrese
             else if (key == "card_back") out.profile.cardBackId = val;
             else if (key == "card_wear") out.profile.cardWear = static_cast<CardWearLevel>(std::clamp(std::stoi(val), 0, static_cast<int>(CardWearLevel::Count) - 1));
             else if (key == "card_stock") out.profile.cardStock = static_cast<CardStock>(std::clamp(std::stoi(val), 0, static_cast<int>(CardStock::Count) - 1));
+            else if (key == "card_color_mode") out.profile.cardColorMode = static_cast<CardColorMode>(std::clamp(std::stoi(val), 0, static_cast<int>(CardColorMode::Count) - 1));
             else if (key == "card_corners") out.profile.cardCorners = static_cast<CardCornerStyle>(std::clamp(std::stoi(val), 0, static_cast<int>(CardCornerStyle::Count) - 1));
             else if (key == "card_deviation") out.profile.cardDeviation = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "table_theme") out.profile.tableTheme = static_cast<TableThemeId>(std::clamp(std::stoi(val), 0, static_cast<int>(TableThemeId::Count) - 1));
@@ -885,6 +1037,8 @@ bool parsePresetEatsFile(const std::string& filePath, bool isBuiltin, ScenePrese
             else if (key == "sound_pack") out.profile.soundPackId = val;
             else if (key == "ambience") out.profile.ambienceId = val;
             else if (key == "ambience_volume") out.profile.ambienceVolume = std::clamp(std::stof(val), 0.0f, 1.0f);
+            else if (key == "music") out.profile.musicId = val;
+            else if (key == "music_volume") out.profile.musicVolume = std::clamp(std::stof(val), 0.0f, 1.0f);
         } catch (...) {}
     }
     return !out.id.empty();
@@ -953,6 +1107,7 @@ void SettingsManager::loadPresets(const std::string& presetsDir) {
     if (userDir != presetsDir) {
         scanDir(userDir, false);
     }
+    applyPresetOrder();
 }
 
 const ScenePreset* SettingsManager::findPreset(const std::string& presetId) const {
@@ -975,6 +1130,20 @@ void SettingsManager::registerPreset(const ScenePreset& preset) {
 }
 
 namespace {
+std::string escapeEatsString(const std::string& s) {
+    std::string out;
+    out.reserve(s.size());
+    for (char ch : s) {
+        if (ch == '\\' || ch == '"') {
+            out.push_back('\\');
+        }
+        if (ch != '\n' && ch != '\r') {
+            out.push_back(ch);
+        }
+    }
+    return out;
+}
+
 void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp) {
 #if !defined(__EMSCRIPTEN__)
     std::ofstream ofs(fp);
@@ -982,14 +1151,15 @@ void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp)
     const auto& profile = sp.profile;
     ofs << "# SolEngine User Preset (.eats)\n\n";
     ofs << "sol.define_preset({\n";
-    ofs << "    id: \"" << sp.id << "\",\n";
-    ofs << "    name: \"" << sp.name << "\",\n";
-    ofs << "    description: \"" << sp.description << "\"";
+    ofs << "    id: \"" << escapeEatsString(sp.id) << "\",\n";
+    ofs << "    name: \"" << escapeEatsString(sp.name) << "\",\n";
+    ofs << "    description: \"" << escapeEatsString(sp.description) << "\"";
     if (profile.deckSlug) ofs << ",\n    deck: \"" << *profile.deckSlug << "\"";
     if (profile.lowPolySeed) ofs << ",\n    low_poly_seed: " << *profile.lowPolySeed;
     if (profile.cardBackId) ofs << ",\n    card_back: \"" << *profile.cardBackId << "\"";
     if (profile.cardWear) ofs << ",\n    card_wear: " << static_cast<int>(*profile.cardWear);
     if (profile.cardStock) ofs << ",\n    card_stock: " << static_cast<int>(*profile.cardStock);
+    if (profile.cardColorMode) ofs << ",\n    card_color_mode: " << static_cast<int>(*profile.cardColorMode);
     if (profile.cardCorners) ofs << ",\n    card_corners: " << static_cast<int>(*profile.cardCorners);
     if (profile.cardDeviation) ofs << ",\n    card_deviation: " << *profile.cardDeviation;
     if (profile.tableThemeSlug) ofs << ",\n    theme: \"" << *profile.tableThemeSlug << "\"";
@@ -1004,6 +1174,8 @@ void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp)
     if (profile.soundPackId) ofs << ",\n    sound_pack: \"" << *profile.soundPackId << "\"";
     if (profile.ambienceId) ofs << ",\n    ambience: \"" << *profile.ambienceId << "\"";
     if (profile.ambienceVolume) ofs << ",\n    ambience_volume: " << *profile.ambienceVolume;
+    if (profile.musicId) ofs << ",\n    music: \"" << *profile.musicId << "\"";
+    if (profile.musicVolume) ofs << ",\n    music_volume: " << *profile.musicVolume;
     ofs << ",\n    lighting: {\n";
     ofs << "        preset: " << (profile.lightingPreset ? static_cast<int>(*profile.lightingPreset) : 6);
     if (profile.lightAngle) ofs << ",\n        angle: " << static_cast<int>(*profile.lightAngle);
@@ -1038,8 +1210,7 @@ bool SettingsManager::saveUserPreset(const std::string& name, const GameScenePro
 
     std::string slug = baseSlug;
     int suffix = 2;
-    while (const auto* existing = findPreset(slug)) {
-        if (!existing->isBuiltin) break; // Allow overwriting same user preset if desired
+    while (findPreset(slug) != nullptr) {
         slug = baseSlug + "_" + std::to_string(suffix++);
     }
     outPresetId = slug;
@@ -1064,6 +1235,12 @@ bool SettingsManager::saveUserPreset(const std::string& name, const GameScenePro
     auto it = std::find_if(presets_.begin(), presets_.end(), [&](const ScenePreset& x) { return x.id == sp.id; });
     if (it != presets_.end()) *it = std::move(sp);
     else presets_.push_back(std::move(sp));
+
+    if (!settings_.presetOrder.empty()) {
+        if (std::find(settings_.presetOrder.begin(), settings_.presetOrder.end(), outPresetId) == settings_.presetOrder.end()) {
+            settings_.presetOrder.push_back(outPresetId);
+        }
+    }
     return true;
 }
 
@@ -1085,6 +1262,107 @@ bool SettingsManager::updateUserPreset(const std::string& presetId, const GameSc
     } catch (...) {}
 #endif
     return true;
+}
+
+bool SettingsManager::renameUserPreset(const std::string& presetId, const std::string& newName) {
+    if (presetId.empty()) return false;
+    size_t start = 0;
+    while (start < newName.size() && std::isspace(static_cast<unsigned char>(newName[start]))) ++start;
+    size_t end = newName.size();
+    while (end > start && std::isspace(static_cast<unsigned char>(newName[end - 1]))) --end;
+    if (end <= start) return false;
+    const std::string trimmed = newName.substr(start, end - start);
+
+    auto it = std::find_if(presets_.begin(), presets_.end(), [&](const ScenePreset& x) { return x.id == presetId; });
+    if (it == presets_.end() || it->isBuiltin) return false;
+
+    it->name = trimmed;
+#if !defined(__EMSCRIPTEN__)
+    const std::string userDir = getUserPresetsDir();
+    try {
+        std::filesystem::create_directories(userDir);
+        const std::filesystem::path fp = it->filePath.empty()
+            ? (std::filesystem::path(userDir) / (it->id + ".eats"))
+            : std::filesystem::path(it->filePath);
+        it->filePath = fp.string();
+        writePresetEatsFile(fp, *it);
+    } catch (...) {}
+#endif
+    return true;
+}
+
+bool SettingsManager::deleteUserPreset(const std::string& presetId) {
+    if (presetId.empty()) return false;
+    auto it = std::find_if(presets_.begin(), presets_.end(), [&](const ScenePreset& x) { return x.id == presetId; });
+    if (it == presets_.end() || it->isBuiltin) return false;
+
+#if !defined(__EMSCRIPTEN__)
+    try {
+        const std::string userDir = getUserPresetsDir();
+        const std::filesystem::path fp = it->filePath.empty()
+            ? (std::filesystem::path(userDir) / (it->id + ".eats"))
+            : std::filesystem::path(it->filePath);
+        std::error_code ec;
+        std::filesystem::remove(fp, ec);
+    } catch (...) {}
+#endif
+
+    presets_.erase(it);
+    settings_.presetOrder.erase(
+        std::remove(settings_.presetOrder.begin(), settings_.presetOrder.end(), presetId),
+        settings_.presetOrder.end()
+    );
+    if (settings_.defaultPresetId == presetId) {
+        settings_.defaultPresetId.clear();
+    }
+    for (auto gpIt = settings_.gamePresets.begin(); gpIt != settings_.gamePresets.end(); ) {
+        if (gpIt->second == presetId) {
+            gpIt = settings_.gamePresets.erase(gpIt);
+        } else {
+            ++gpIt;
+        }
+    }
+    return true;
+}
+
+bool SettingsManager::movePreset(const std::string& presetId, int delta) {
+    if (presetId.empty() || delta == 0 || presets_.size() < 2) return false;
+    int idx = -1;
+    for (int i = 0; i < static_cast<int>(presets_.size()); ++i) {
+        if (presets_[static_cast<size_t>(i)].id == presetId) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx < 0) return false;
+    const int step = (delta < 0) ? -1 : 1;
+    const int target = idx + step;
+    if (target < 0 || target >= static_cast<int>(presets_.size())) return false;
+
+    std::swap(presets_[static_cast<size_t>(idx)], presets_[static_cast<size_t>(target)]);
+    settings_.presetOrder.clear();
+    settings_.presetOrder.reserve(presets_.size());
+    for (const auto& p : presets_) {
+        settings_.presetOrder.push_back(p.id);
+    }
+    return true;
+}
+
+void SettingsManager::applyPresetOrder() {
+    if (settings_.presetOrder.empty() || presets_.size() < 2) return;
+    std::unordered_map<std::string, size_t> rank;
+    rank.reserve(settings_.presetOrder.size());
+    for (size_t i = 0; i < settings_.presetOrder.size(); ++i) {
+        rank.emplace(settings_.presetOrder[i], i);
+    }
+    const size_t fallbackRank = settings_.presetOrder.size();
+    std::stable_sort(presets_.begin(), presets_.end(), [&](const ScenePreset& a, const ScenePreset& b) {
+        auto itA = rank.find(a.id);
+        auto itB = rank.find(b.id);
+        const size_t rA = (itA != rank.end()) ? itA->second : fallbackRank;
+        const size_t rB = (itB != rank.end()) ? itB->second : fallbackRank;
+        return rA < rB;
+    });
 }
 
 std::string SettingsManager::activePresetForGame(const std::string& gameId) const {
@@ -1122,6 +1400,72 @@ void SettingsManager::toggleFavorite(const std::string& gameId) {
         settings_.favorites.erase(it);
     } else {
         settings_.favorites.push_back(gameId);
+    }
+    save();
+}
+
+bool SettingsManager::isLayoutFamilyEnabled(const std::string& gameId, const std::string& family) const {
+    if (gameId.empty() || family.empty()) return true;
+    auto it = settings_.disabledLayoutFamilies.find(gameId);
+    if (it == settings_.disabledLayoutFamilies.end()) return true;
+    return std::find(it->second.begin(), it->second.end(), family) == it->second.end();
+}
+
+int32_t SettingsManager::enabledLayoutFamilyCount(const std::string& gameId, const std::vector<std::string>& allFamilies) const {
+    if (allFamilies.empty()) return 0;
+    int32_t count = 0;
+    for (const auto& f : allFamilies) {
+        if (isLayoutFamilyEnabled(gameId, f)) ++count;
+    }
+    return count;
+}
+
+bool SettingsManager::isLayoutFilterActive(const std::string& gameId, const std::vector<std::string>& allFamilies) const {
+    if (gameId.empty() || allFamilies.empty()) return false;
+    const int32_t enabled = enabledLayoutFamilyCount(gameId, allFamilies);
+    return enabled > 0 && enabled < static_cast<int32_t>(allFamilies.size());
+}
+
+bool SettingsManager::setLayoutFamilyEnabled(const std::string& gameId, const std::string& family, bool enabled, const std::vector<std::string>& allFamilies) {
+    if (gameId.empty() || family.empty()) return false;
+    if (enabled) {
+        auto it = settings_.disabledLayoutFamilies.find(gameId);
+        if (it != settings_.disabledLayoutFamilies.end()) {
+            auto& vec = it->second;
+            vec.erase(std::remove(vec.begin(), vec.end(), family), vec.end());
+            if (vec.empty()) settings_.disabledLayoutFamilies.erase(it);
+        }
+        save();
+        return true;
+    }
+    // Prevent disabling the last remaining enabled family
+    if (enabledLayoutFamilyCount(gameId, allFamilies) <= 1 && isLayoutFamilyEnabled(gameId, family)) {
+        return false;
+    }
+    auto& vec = settings_.disabledLayoutFamilies[gameId];
+    if (std::find(vec.begin(), vec.end(), family) == vec.end()) {
+        vec.push_back(family);
+    }
+    save();
+    return true;
+}
+
+void SettingsManager::enableAllLayoutFamilies(const std::string& gameId) {
+    if (gameId.empty()) return;
+    settings_.disabledLayoutFamilies.erase(gameId);
+    save();
+}
+
+void SettingsManager::setOnlyLayoutFamily(const std::string& gameId, const std::string& family, const std::vector<std::string>& allFamilies) {
+    if (gameId.empty() || family.empty() || allFamilies.empty()) return;
+    std::vector<std::string> disabled;
+    for (const auto& f : allFamilies) {
+        if (f != family) disabled.push_back(f);
+    }
+    if (disabled.empty()) {
+        settings_.disabledLayoutFamilies.erase(gameId);
+    } else {
+        settings_.disabledLayoutFamilies[gameId] = std::move(disabled);
     }
     save();
 }

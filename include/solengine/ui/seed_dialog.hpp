@@ -75,6 +75,7 @@ public:
     std::function<void(uint32_t newSeed)> onDealSeed;
     std::function<void(uint32_t newSeed, const std::string& gameId)> onReplayHistory;
     std::function<void(const ReplayTrack& track, bool guided)> onLaunchReplay;
+    std::function<uint32_t(uint32_t candidate)> onRollLayoutSeed;
 
 private:
     static constexpr size_t kMaxHistory = 64;

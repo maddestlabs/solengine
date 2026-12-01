@@ -72,6 +72,38 @@ def mj_count_open_pairs():
         z1 = z1 + 1
     return pairs
 
+def mj_layout_family(lseed):
+    sm = seed_int(lseed, 501, 0, 3)
+    if sm == 0:
+        return "QUAD PAGODA"
+    if sm == 1:
+        return "WING PAGODA"
+    if sm == 2:
+        return "RADIAL PAGODA"
+    return "TURTLE PAGODA"
+
+def mj_card_action(action_id):
+    if action_id == "toggle_lock":
+        if is_layout_locked():
+            set_layout_locked(False)
+        elif is_family_locked():
+            set_family_locked(False)
+            set_layout_locked(True)
+        else:
+            set_family_locked(True)
+        mj_refresh_card()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "filter_layouts":
+        open_layout_filter()
+        return True
+    if action_id == "__refresh":
+        mj_refresh_card()
+        return True
+    return False
+
 def mj_refresh_card():
     total_cards = zone_count() - 1
     total_pairs = math.floor(total_cards / 2)
@@ -86,6 +118,18 @@ def mj_refresh_card():
     add_card_row("mj_stats", "SHAPE", shape)
     add_card_bar("mj_stats", "PAIRS", cleared_pairs, total_pairs)
     add_card_row("mj_stats", "OPEN PAIRS", str(open_pairs))
+    if is_layout_locked():
+        add_card_button("mj_stats", "EXACT #" + str(math.floor(lseed)), "toggle_lock", True)
+    elif is_family_locked():
+        add_card_button("mj_stats", "FAM: " + get_locked_family(), "toggle_lock", True)
+    else:
+        add_card_button("mj_stats", "LOCK: OFF", "toggle_lock", False)
+    add_card_button("mj_stats", "NEW LAYOUT", "new_layout", False)
+    if is_layout_filter_active():
+        cnts = get_layout_filter_counts()
+        add_card_button("mj_stats", "LAYOUTS (" + str(cnts[0]) + "/" + str(cnts[1]) + ")", "filter_layouts", True)
+    else:
+        add_card_button("mj_stats", "LAYOUTS", "filter_layouts", False)
     return True
 
 def mj_clear_selection():
@@ -220,6 +264,9 @@ sol.define_game({
     on_configure: mj_configure,
     on_deal: mj_on_deal,
     on_layout: mj_layout,
+    on_card_action: mj_card_action,
+    get_layout_family: mj_layout_family,
+    layout_families: ["QUAD PAGODA", "WING PAGODA", "RADIAL PAGODA", "TURTLE PAGODA"],
     can_pick: mj_can_pick,
     can_drop: mj_can_drop,
     on_drop: mj_on_drop,

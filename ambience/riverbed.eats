@@ -8,9 +8,18 @@ sol.define_ambience({
     id: "riverbed",
     name: "Riverbed",
     master_gain: 1.0,
+    acoustics: {
+        preset: "woodland",
+        open_air: 0.75,
+        reflection_gain: 0.045,
+        room_size_ms: 24.0,
+        wall_damping_hz: 3100.0,
+        air_cutoff_hz: 13200.0,
+        low_mid_cut_db: -1.5
+    },
     layers: [
-        # 1. Deep river body rumble
         {
+            name: "River Rumble",
             type: "noise_bed",
             color: "brown",
             filter: "lowpass",
@@ -21,43 +30,61 @@ sol.define_ambience({
             lfo_depth: 65.0,
             amp_mod: 0.14
         },
-        # 2. Undulating mid-stream current over stones
         {
+            name: "Stream Current",
             type: "noise_bed",
             color: "pink",
             filter: "bandpass",
             cutoff: 1150.0,
             q: 0.65,
-            gain: 0.27,
+            gain: 0.29,
             lfo_rate: 0.21,
             lfo_depth: 320.0,
-            amp_mod: 0.18
+            amp_mod: 0.18,
+            azimuth: -22.0,
+            elevation: -16.0,
+            distance: 3.4,
+            stereo_spread: 0.72,
+            drift_rate: 0.045,
+            drift_arc: 22.0
         },
-        # 3. Liquid babbling & Minnaert water-bubble resonances
         {
+            name: "Water Bubbles",
             type: "stochastic_grains",
             tonal: true,
             rate: 6.5,
-            freq_min: 380.0,
-            freq_max: 1150.0,
+            freq_min: 180.0,
+            freq_max: 400.0,
             freq_sweep: 1.72,
             decay: 0.036,
-            gain: 0.14,
-            stereo_spread: 0.85
+            gain: 0.15,
+            stereo_spread: 0.85,
+            azimuth: -20.0,
+            azimuth_spread: 70.0,
+            elevation: -18.0,
+            elevation_spread: 8.0,
+            distance: 3.2,
+            distance_spread: 1.8
         },
-        # 4. Crisp surface riffle & fine water spray
         {
+            name: "Surface Riffle",
             type: "stochastic_grains",
             rate: 11.0,
             freq_min: 1900.0,
             freq_max: 5200.0,
             decay: 0.014,
             q: 1.6,
-            gain: 0.11,
-            stereo_spread: 0.88
+            gain: 0.12,
+            stereo_spread: 0.88,
+            azimuth: -18.0,
+            azimuth_spread: 75.0,
+            elevation: -15.0,
+            elevation_spread: 8.0,
+            distance: 3.6,
+            distance_spread: 2.0
         },
-        # 5. Occasional soft water splashes & bank laps
         {
+            name: "Soft Splashes",
             type: "stochastic_grains",
             rate: 0.42,
             freq_min: 520.0,
@@ -65,11 +92,17 @@ sol.define_ambience({
             freq_sweep: 0.62,
             decay: 0.15,
             q: 0.85,
-            gain: 0.19,
-            stereo_spread: 0.90
+            gain: 0.21,
+            stereo_spread: 0.90,
+            azimuth: -15.0,
+            azimuth_spread: 85.0,
+            elevation: -16.0,
+            elevation_spread: 8.0,
+            distance: 4.2,
+            distance_spread: 2.4
         },
-        # 6. Subtle, sparse river-dwelling birds
         {
+            name: "River Birds",
             type: "chirp_spawner",
             tonal: true,
             rate: 0.28,
@@ -77,8 +110,14 @@ sol.define_ambience({
             freq_max: 3750.0,
             freq_sweep: 1.24,
             decay: 0.16,
-            gain: 0.14,
-            stereo_spread: 0.88
+            gain: 0.19,
+            stereo_spread: 0.88,
+            azimuth: 35.0,
+            azimuth_spread: 120.0,
+            elevation: 36.0,
+            elevation_spread: 18.0,
+            distance: 11.0,
+            distance_spread: 5.5
         }
     ]
 })

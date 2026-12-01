@@ -27,7 +27,8 @@ struct SolitaireGameDef {
     std::string tableauBuild;    // "alt_color", "same_suit", "any_suit", "none"
     std::string emptyTableau;    // "king", "any", "none"
     std::string moveGroup;       // "single", "ordered", "any_face_up", "whole_column"
-    std::string foundationMode;  // "suit_up", "completed_run", "canfield_wrap"
+    std::string foundationMode;  // "suit_up", "completed_run", "canfield_wrap", "rank_up", "hub_and_corners", "modular_steps"
+    std::string autoRefillTableau; // Auto-refill empty tableau slots: "", "none", "waste_then_stock", "stock"
     std::string ribbonRule;      // Ribbon solver archetype: "compress_1_3" (Accordion), "sandwich_1_2" (Betrothal)
     std::string description;     // Rules summary / how to play
     uint8_t decks{1};            // Deck count (1, 2, etc.)

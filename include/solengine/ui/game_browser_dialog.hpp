@@ -2,13 +2,11 @@
 #define SOLENGINE_GAME_BROWSER_DIALOG_HPP
 
 #include "solengine/game_definition.hpp"
-#include "solengine/solitaire_board.hpp"
-#include "solengine/auto_play_controller.hpp"
+#include "solengine/ui/live_demo_stage.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include <string>
 #include <vector>
-#include <unordered_map>
 #include <functional>
 #include <chrono>
 
@@ -79,14 +77,14 @@ private:
     };
 
     void updateFilter();
-    void ensureVisible(int index);
+    void ensureVisible(int index, bool animate = true);
     bool launchSelectedGame(AudioFoleyEngine& foley);
     void syncPreviewToSelection(bool forceNextSeed = false);
-    bool stepPreviewHeuristic();
 
     bool isOpen_{false};
     bool searchFocused_{true};
     bool draggingScrollbar_{false};
+    bool pendingScrollToHighlighted_{false};
     KineticScroller scroller_{};
     std::string activeGameId_{""};
     std::string searchQuery_{""};
@@ -100,23 +98,9 @@ private:
 
     std::vector<SolitaireGameDef> filteredGames_;
 
-    // Live isolated mini-table preview state (never touches active game)
-    SolitaireBoard previewBoard_;
-    AutoPlayController previewAutoPlay_;
-    SolitaireGameDef previewDef_{};
-    std::string previewGameId_;
-    bool previewHasBoard_{false};
-    size_t previewSeedCursor_{0};
-    uint32_t previewSeed_{0};
-    float previewDebounceTimer_{0.0f};
-    bool previewSolvePending_{false};
-    bool previewUserPaused_{false};
-    bool previewHeuristicMode_{false};
-    float previewHeuristicTimer_{0.0f};
-    float previewLoopTimer_{0.0f};
+    // Live isolated mini-table preview stage (never touches active game)
+    LiveDemoStage liveDemo_;
     bool previewCollapsedMobile_{false};
-    AutoPlaySpeed previewSpeed_{AutoPlaySpeed::Fast};
-    std::unordered_map<std::string, std::vector<SolverMove>> previewMoveCache_;
 
     // Layout bounds cached during render
     bool isMobileLayout_{false};
@@ -128,10 +112,6 @@ private:
     float listW_{0.0f};
     float cardsAreaY_{0.0f};
     float cardsAreaH_{0.0f};
-    RectF stageRect_{};
-    RectF pauseBtnRect_{};
-    RectF speedBtnRect_{};
-    RectF nextSeedBtnRect_{};
     RectF collapseBtnRect_{};
 };
 

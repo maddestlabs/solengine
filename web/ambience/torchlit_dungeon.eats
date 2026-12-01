@@ -8,9 +8,18 @@ sol.define_ambience({
     id: "torchlit_dungeon",
     name: "Torchlit Dungeon",
     master_gain: 1.0,
+    acoustics: {
+        preset: "stone_hall",
+        open_air: 0.0,
+        reflection_gain: 0.20,
+        room_size_ms: 54.0,
+        wall_damping_hz: 6000.0,
+        air_cutoff_hz: 16200.0,
+        low_mid_cut_db: 0.0
+    },
     layers: [
-        # 1. Deep enclosed stone-vault rumble
         {
+            name: "Stone Vault Rumble",
             type: "noise_bed",
             color: "brown",
             filter: "lowpass",
@@ -21,20 +30,27 @@ sol.define_ambience({
             lfo_depth: 30.0,
             amp_mod: 0.10
         },
-        # 2. Gentle drafty corridor air
         {
+            name: "Corridor Draft",
             type: "noise_bed",
             color: "pink",
             filter: "bandpass",
             cutoff: 360.0,
             q: 1.45,
-            gain: 0.14,
+            gain: 0.16,
             lfo_rate: 0.07,
             lfo_depth: 110.0,
-            amp_mod: 0.28
+            amp_mod: 0.28,
+            azimuth: -70.0,
+            elevation: 6.0,
+            distance: 5.5,
+            stereo_spread: 0.55,
+            drift_rate: 0.025,
+            drift_arc: 28.0,
+            reverb_send: 0.30
         },
-        # 3. Wall-sconce torch ember crackles (tighter stereo than open campfire)
         {
+            name: "Torch Crackles",
             type: "stochastic_grains",
             rate: 9.5,
             freq_min: 1900.0,
@@ -42,10 +58,17 @@ sol.define_ambience({
             decay: 0.0065,
             q: 2.3,
             gain: 0.36,
-            stereo_spread: 0.32
+            stereo_spread: 0.32,
+            azimuth: 38.0,
+            azimuth_spread: 14.0,
+            elevation: 22.0,
+            elevation_spread: 8.0,
+            distance: 2.3,
+            distance_spread: 0.35,
+            reverb_send: 0.28
         },
-        # 4. Warm torch flame flutter & resin pops
         {
+            name: "Flame Flutter",
             type: "stochastic_grains",
             rate: 2.0,
             freq_min: 240.0,
@@ -53,29 +76,50 @@ sol.define_ambience({
             decay: 0.024,
             q: 2.2,
             gain: 0.24,
-            stereo_spread: 0.28
+            stereo_spread: 0.28,
+            azimuth: 38.0,
+            azimuth_spread: 12.0,
+            elevation: 22.0,
+            elevation_spread: 6.0,
+            distance: 2.3,
+            distance_spread: 0.3,
+            reverb_send: 0.24
         },
-        # 5. Distant damp masonry water drips (high-Q resonant plinks, Deep Vault style)
         {
+            name: "Water Drips",
             type: "stochastic_grains",
             rate: 0.30,
             freq_min: 1800.0,
             freq_max: 4200.0,
             decay: 0.055,
             q: 14.0,
-            gain: 0.18,
-            stereo_spread: 0.85
+            gain: 0.21,
+            stereo_spread: 0.85,
+            azimuth: -40.0,
+            azimuth_spread: 135.0,
+            elevation: 44.0,
+            elevation_spread: 24.0,
+            distance: 6.2,
+            distance_spread: 3.4,
+            reverb_send: 0.65
         },
-        # 6. Sparse loose stone grit & settling dust
         {
+            name: "Loose Stone Grit",
             type: "stochastic_grains",
             rate: 0.18,
             freq_min: 1600.0,
             freq_max: 3800.0,
             decay: 0.045,
             q: 1.4,
-            gain: 0.11,
-            stereo_spread: 0.80
+            gain: 0.13,
+            stereo_spread: 0.80,
+            azimuth: 110.0,
+            azimuth_spread: 120.0,
+            elevation: -16.0,
+            elevation_spread: 18.0,
+            distance: 5.5,
+            distance_spread: 2.8,
+            reverb_send: 0.55
         }
     ]
 })

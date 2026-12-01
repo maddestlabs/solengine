@@ -6,6 +6,7 @@
 #include "eatsbits/ui/base64.hpp"
 #include "stb_image.h"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <vector>
 #include <string>
@@ -884,6 +885,7 @@ bool bakeCanvasSurface(
 
 struct ProceduralBackgroundSystem::Impl {
     mutable std::recursive_mutex cacheMutex;
+    std::atomic<bool> prebaking{false};
     bool pbrEnabled{true};
     std::unordered_map<std::string, std::string> themeSources;
 
@@ -1328,6 +1330,12 @@ bool ProceduralBackgroundSystem::prebakeThemeDef(
         return true;
     }
 
+    struct PrebakeGuard {
+        std::atomic<bool>& flag;
+        explicit PrebakeGuard(std::atomic<bool>& f) : flag(f) { flag.store(true, std::memory_order_release); }
+        ~PrebakeGuard() { flag.store(false, std::memory_order_release); }
+    } prebakeGuard(impl_->prebaking);
+
     if (onProgress && !onProgress(0.15f, "Loading theme: " + def.name + "...")) {
         return false;
     }
@@ -1344,26 +1352,56 @@ bool ProceduralBackgroundSystem::prebakeThemeDef(
     }
 
     const ThemeOptionChoice* optChoice = getActiveOption(def);
+    bool isCanvas = false;
+    std::string canvasSrc;
+    bool hasPbr = false;
+    PbrTextureData pbrTex;
+    PbrMaterialDef pbrDef;
+    TableTintPreset tint = TableTintPreset::Auto;
+    std::string option;
+    float bakedLacquer = def.lacquer;
+    float bakedRelief = def.reliefBump;
     {
         std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
-        if (impl_->isCanvasTheme && !impl_->canvasThemeSource.empty()) {
-            impl_->activeLacquer = def.lacquer;
-            impl_->activeReliefBump = def.reliefBump;
-            bakeCanvasSurface(impl_->canvasThemeSource, 0.0f, 0.0f, w, h, light,
-                              impl_->cachedBakedRgba, impl_->cachedW, impl_->cachedH, optChoice, impl_->currentTint,
-                              &impl_->activeLacquer, &impl_->activeReliefBump);
-            impl_->cachedCustom = true;
-            impl_->cachedTheme = def.legacyId;
-            impl_->cachedTint = impl_->currentTint;
-            impl_->cachedOption = impl_->currentOption;
+        isCanvas = impl_->isCanvasTheme && !impl_->canvasThemeSource.empty();
+        if (isCanvas) {
+            canvasSrc = impl_->canvasThemeSource;
         } else if (impl_->customTexture.loaded) {
-            bakePbrSurface(impl_->customTexture, impl_->customDef, 0.0f, 0.0f, w, h,
-                           impl_->cachedBakedRgba, impl_->cachedW, impl_->cachedH, optChoice, impl_->currentTint);
-            impl_->cachedCustom = true;
-            impl_->cachedTheme = def.legacyId;
-            impl_->cachedTint = impl_->currentTint;
-            impl_->cachedOption = impl_->currentOption;
+            hasPbr = true;
+            pbrTex = impl_->customTexture;
+            pbrDef = impl_->customDef;
         }
+        tint = impl_->currentTint;
+        option = impl_->currentOption;
+    }
+
+    std::vector<uint8_t> bakedRgba;
+    int bakedW = 0;
+    int bakedH = 0;
+    bool bakedOk = false;
+    if (isCanvas) {
+        bakedOk = bakeCanvasSurface(canvasSrc, 0.0f, 0.0f, w, h, light,
+                                    bakedRgba, bakedW, bakedH, optChoice, tint,
+                                    &bakedLacquer, &bakedRelief);
+    } else if (hasPbr) {
+        bakedOk = bakePbrSurface(pbrTex, pbrDef, 0.0f, 0.0f, w, h,
+                                 bakedRgba, bakedW, bakedH, optChoice, tint);
+    }
+
+    if (bakedOk) {
+        std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
+        impl_->cachedBakedRgba = std::move(bakedRgba);
+        impl_->cachedW = bakedW;
+        impl_->cachedH = bakedH;
+        if (isCanvas) {
+            impl_->activeLacquer = bakedLacquer;
+            impl_->activeReliefBump = bakedRelief;
+        }
+        impl_->cachedCustom = true;
+        impl_->cachedTheme = def.legacyId;
+        impl_->cachedSlug = def.id;
+        impl_->cachedTint = tint;
+        impl_->cachedOption = option;
     }
 
     if (onProgress && !onProgress(1.0f, "Table surface synthesis complete.")) {
@@ -1730,6 +1768,17 @@ void ProceduralBackgroundSystem::renderBackground(
     }
 
     if (impl_ && impl_->pbrEnabled) {
+        if (impl_->prebaking.load(std::memory_order_acquire)) {
+            std::unique_lock<std::recursive_mutex> lk(impl_->cacheMutex, std::try_to_lock);
+            if (lk.owns_lock() && !impl_->cachedBakedRgba.empty() && impl_->cachedW > 0 && impl_->cachedH > 0) {
+                r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);
+                r.drawRgbaBitmap(x, y, w, h, impl_->cachedBakedRgba.data(), impl_->cachedW, impl_->cachedH, 1.0f);
+                return;
+            }
+            renderPastelFallback();
+            return;
+        }
+
         std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
         const TableThemeDef* themeDef = nullptr;
         if (impl_->customThemeLoaded && !impl_->activeCustomThemeDef.id.empty()) {

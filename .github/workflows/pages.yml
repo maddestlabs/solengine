@@ -92,7 +92,7 @@ jobs:
           cp -f build-webgl/icon-512-maskable.png dist/webgl/
           cp -f build-webgl/solengine_logo.svg dist/webgl/
 
-          # Stage on-demand decks, themes, games, sounds, postfx, and ambience (available statically on GitHub Pages)
+          # Stage on-demand decks, themes, games, sounds, postfx, ambience, and lazy-loaded tracker music
           mkdir -p dist/decks dist/themes dist/games dist/sounds dist/postfx dist/ambience
           cp -rf decks/* dist/decks/
           cp -rf themes/* dist/themes/
@@ -100,6 +100,33 @@ jobs:
           cp -rf sounds/* dist/sounds/
           cp -rf postfx/* dist/postfx/
           cp -rf ambience/* dist/ambience/
+          if [ -d music ]; then
+            mkdir -p dist/music
+            cp -rf music/* dist/music/
+            python3 - <<'PY'
+import json, os, re
+exts = {'.mod', '.xm', '.it', '.s3m'}
+entries, seen = [], set()
+for root, _, files in os.walk('dist/music'):
+    for fn in sorted(files):
+        ext = os.path.splitext(fn)[1].lower()
+        if ext not in exts:
+            continue
+        rel = os.path.relpath(os.path.join(root, fn), 'dist/music').replace('\\', '/')
+        stem = os.path.splitext(fn)[0]
+        tid = re.sub(r'[^a-z0-9]+', '_', stem.lower()).strip('_') or 'custom'
+        if tid == 'off':
+            tid = 'track_off'
+        if tid in seen:
+            continue
+        seen.add(tid)
+        name = ' '.join(w[:1].upper() + w[1:] for w in re.split(r'[_-]+', stem) if w)
+        src = 'PySolFC' if rel.startswith('pysol/') else 'Local'
+        entries.append({'id': tid, 'name': name, 'url': f'./music/{rel}', 'source': src})
+with open('dist/music/manifest.json', 'w', encoding='utf-8') as f:
+    json.dump(entries, f, indent=2)
+PY
+          fi
 
           # Disable Jekyll processing on GitHub Pages
           touch dist/.nojekyll

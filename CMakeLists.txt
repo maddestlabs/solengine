@@ -26,6 +26,9 @@ if(NOT EMSCRIPTEN)
     add_subdirectory(third_party/glfw EXCLUDE_FROM_ALL)
 endif()
 
+# 1b. Bundled libxmp-lite 4.7.4 Tracker Music Player (.mod, .xm, .it, .s3m)
+add_subdirectory(third_party/libxmp-lite EXCLUDE_FROM_ALL)
+
 # 2. Standalone Eatscript Scripting & Host ABI Library
 add_library(eats_script STATIC
     src/eatscript/lexer.cpp
@@ -73,7 +76,7 @@ if(NOT EMSCRIPTEN)
     )
 endif()
 target_compile_definitions(solengine_core PUBLIC EATS_ENABLE_WEBGPU)
-target_link_libraries(solengine_core PUBLIC eats_script)
+target_link_libraries(solengine_core PUBLIC eats_script xmp_lite_static)
 
 if(WIN32 AND NOT EMSCRIPTEN)
     set(WGPU_NATIVE_LIB "${CMAKE_CURRENT_SOURCE_DIR}/third_party/wgpu/lib/wgpu_native.dll.lib")
@@ -122,8 +125,10 @@ add_library(solengine_render STATIC
     src/ui/svg_icon_renderer.cpp
     src/ui/settings_dialog.cpp
     src/ui/option_list_dialog.cpp
+    src/ui/preset_manager_dialog.cpp
     src/ui/seed_dialog.cpp
     src/ui/loading_dialog.cpp
+    src/ui/live_demo_stage.cpp
     src/ui/game_browser_dialog.cpp
     src/ui/command_palette_dialog.cpp
     src/ui/clockwork_theme.cpp
@@ -153,7 +158,7 @@ if(EMSCRIPTEN)
     # Auto-discover all *.eats assets across content directories for Emscripten preloading.
     # CONFIGURE_DEPENDS re-runs CMake when .eats files are added/removed/renamed;
     # LINK_DEPENDS re-links solengine_web (regenerating solengine.data) when any .eats file is edited.
-    set(SOLENGINE_ASSET_DIRS decks themes card_backs postfx games sounds ambience presets)
+    set(SOLENGINE_ASSET_DIRS decks themes card_backs postfx games sounds ambience presets music)
     set(SOLENGINE_PRELOAD_DEPS "")
     set(SOLENGINE_PRELOAD_FLAGS "")
     set(SOLENGINE_TOTAL_ASSET_BYTES 0)
@@ -185,7 +190,7 @@ if(EMSCRIPTEN)
     set_target_properties(solengine_web PROPERTIES
         OUTPUT_NAME "solengine"
         SUFFIX ".html"
-        LINK_FLAGS "-O3 -msimd128 -flto -pthread -sPTHREAD_POOL_SIZE=2 -sNO_EXIT_RUNTIME=1 -fwasm-exceptions --use-port=emdawnwebgpu -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=134217728 -sEXPORTED_FUNCTIONS=['_main','_solengine_load_file_from_web','_solengine_load_game_from_web','_solengine_set_search_query','_solengine_on_web_resize'] -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] @\"${SOLENGINE_PRELOAD_RSP_FILE}\" --shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/web/index.html\""
+        LINK_FLAGS "-O3 -msimd128 -flto -pthread -sPTHREAD_POOL_SIZE=2 -sNO_EXIT_RUNTIME=1 -fwasm-exceptions --use-port=emdawnwebgpu -sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=134217728 -sEXPORTED_FUNCTIONS=['_main','_solengine_load_file_from_web','_solengine_load_game_from_web','_solengine_set_search_query','_solengine_on_web_resize','_solengine_register_remote_music','_solengine_load_music_from_web'] -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] @\"${SOLENGINE_PRELOAD_RSP_FILE}\" --shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/web/index.html\""
         LINK_DEPENDS "${SOLENGINE_PRELOAD_DEPS};${SOLENGINE_PRELOAD_RSP_FILE};${CMAKE_CURRENT_SOURCE_DIR}/web/index.html"
     )
     add_custom_command(TARGET solengine_web POST_BUILD
@@ -232,7 +237,7 @@ else()
     if(WIN32)
         set(WGPU_NATIVE_LIB "${CMAKE_CURRENT_SOURCE_DIR}/third_party/wgpu/lib/wgpu_native.dll.lib")
         target_link_libraries(solengine_render PUBLIC
-            user32 gdi32 shell32 winhttp opengl32 "${WGPU_NATIVE_LIB}"
+            user32 gdi32 shell32 opengl32 "${WGPU_NATIVE_LIB}"
         )
     endif()
 
@@ -254,6 +259,9 @@ else()
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${CMAKE_CURRENT_SOURCE_DIR}/third_party/wgpu/lib/wgpu_native.dll"
                 "$<TARGET_FILE_DIR:solengine>/wgpu_native.dll"
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${CMAKE_CURRENT_SOURCE_DIR}/presets"
+                "$<TARGET_FILE_DIR:solengine>/presets"
         )
     endif()
 

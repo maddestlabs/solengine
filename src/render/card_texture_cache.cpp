@@ -318,9 +318,10 @@ static void conditionSingleCard(
     size_t i,
     CardWearLevel wearLevel,
     CardStock cardStock,
-    const WearParams& wp
+    const WearParams& wp,
+    CardColorMode colorMode = CardColorMode::None
 ) {
-    if (cardStock == CardStock::None && wearLevel == CardWearLevel::Pristine) {
+    if (cardStock == CardStock::None && wearLevel == CardWearLevel::Pristine && colorMode == CardColorMode::None) {
         dst.width = src.width;
         dst.height = src.height;
         dst.rgba = src.rgba;
@@ -819,6 +820,136 @@ static void conditionSingleCard(
                     continue;
                 }
 
+                // 0. Pre-Stock Color Mode Transform (runs before Stock & Wear so physical finishes layer authentically)
+                if (colorMode != CardColorMode::None) {
+                    const float cLum = 0.299f * r + 0.587f * g + 0.114f * b;
+                    const float cMax = std::max(r, std::max(g, b));
+                    const float cMin = std::min(r, std::min(g, b));
+                    const float chroma = cMax - cMin;
+                    const bool isFace = (i < 52);
+                    const size_t suitIdx = isFace ? (i / 13) : 99; // 0=Spades, 1=Hearts, 2=Diamonds, 3=Clubs
+
+                    switch (colorMode) {
+                        case CardColorMode::FourColor: {
+                            if (isFace) {
+                                if (suitIdx == 2) {
+                                    // Diamonds: remap red ink -> vivid Royal Blue (#195CD6)
+                                    const float redDom = std::clamp((r - std::max(g, b) - 22.0f) / 72.0f, 0.0f, 1.0f);
+                                    if (redDom > 0.01f) {
+                                        const float shade = std::clamp(r / 210.0f, 0.25f, 1.15f);
+                                        const float tR = std::clamp(24.0f * shade, 0.0f, 255.0f);
+                                        const float tG = std::clamp(96.0f * shade, 0.0f, 255.0f);
+                                        const float tB = std::clamp(220.0f * shade, 0.0f, 255.0f);
+                                        r = r * (1.0f - redDom) + tR * redDom;
+                                        g = g * (1.0f - redDom) + tG * redDom;
+                                        b = b * (1.0f - redDom) + tB * redDom;
+                                    }
+                                } else if (suitIdx == 3) {
+                                    // Clubs: remap dark neutral ink -> rich Emerald Green (#127D3B)
+                                    const float neutral = 1.0f - std::clamp((chroma - 22.0f) / 42.0f, 0.0f, 1.0f);
+                                    const float darkInk = std::clamp((140.0f - cLum) / 100.0f, 0.0f, 1.0f) * neutral;
+                                    if (darkInk > 0.01f) {
+                                        const float shade = std::clamp(0.65f + (cLum / 140.0f) * 0.55f, 0.55f, 1.25f);
+                                        const float tR = std::clamp(18.0f * shade, 0.0f, 255.0f);
+                                        const float tG = std::clamp(128.0f * shade, 0.0f, 255.0f);
+                                        const float tB = std::clamp(58.0f * shade, 0.0f, 255.0f);
+                                        r = r * (1.0f - darkInk) + tR * darkInk;
+                                        g = g * (1.0f - darkInk) + tG * darkInk;
+                                        b = b * (1.0f - darkInk) + tB * darkInk;
+                                    }
+                                }
+                            }
+                            break;
+                        }
+                        case CardColorMode::DarkInvert: {
+                            // Hue-preserving luminance inversion: white paper -> charcoal, black ink -> silver-white,
+                            // while chromatic suit hues (red hearts, blue/gold courts) stay true to hue!
+                            const float satFactor = std::clamp(chroma / 120.0f, 0.0f, 1.0f);
+                            const float invLum = 255.0f - cLum;
+                            const float targetLum = invLum * (1.0f - satFactor * 0.45f) + std::max(cLum, 132.0f) * (satFactor * 0.45f);
+                            const float delta = targetLum - cLum;
+                            r = std::clamp(r + delta, 16.0f, 246.0f);
+                            g = std::clamp(g + delta, 16.0f, 246.0f);
+                            b = std::clamp(b + delta, 18.0f, 248.0f);
+                            break;
+                        }
+                        case CardColorMode::NoirRed: {
+                            // Sin City Noir: high-contrast silver monochrome except vivid crimson reds
+                            const float norm = cLum / 255.0f;
+                            const float noir = std::clamp(((norm - 0.5f) * 1.18f + 0.5f) * 255.0f, 0.0f, 255.0f);
+                            const float redKeep = std::clamp((r - std::max(g, b) - 24.0f) / 68.0f, 0.0f, 1.0f);
+                            const float crR = std::clamp(r * 1.08f, 0.0f, 255.0f);
+                            const float crG = g * 0.78f;
+                            const float crB = b * 0.78f;
+                            r = noir * (1.0f - redKeep) + crR * redKeep;
+                            g = noir * (1.0f - redKeep) + crG * redKeep;
+                            b = noir * (1.0f - redKeep) + crB * redKeep;
+                            break;
+                        }
+                        case CardColorMode::NoirGold: {
+                            // Noir + 24K Gold: high-contrast monochrome with red suits shifted into rich 24K gold
+                            const float norm = cLum / 255.0f;
+                            const float noir = std::clamp(((norm - 0.5f) * 1.16f + 0.5f) * 255.0f, 0.0f, 255.0f);
+                            const float redDom = std::clamp((r - std::max(g, b) - 24.0f) / 68.0f, 0.0f, 1.0f);
+                            const float shade = std::clamp(r / 205.0f, 0.35f, 1.12f);
+                            const float gR = std::clamp(232.0f * shade, 0.0f, 255.0f);
+                            const float gG = std::clamp(190.0f * shade, 0.0f, 255.0f);
+                            const float gB = std::clamp(68.0f  * shade, 0.0f, 255.0f);
+                            r = noir * (1.0f - redDom) + gR * redDom;
+                            g = noir * (1.0f - redDom) + gG * redDom;
+                            b = noir * (1.0f - redDom) + gB * redDom;
+                            break;
+                        }
+                        case CardColorMode::Monochrome: {
+                            const float norm = cLum / 255.0f;
+                            const float mono = std::clamp(((norm - 0.5f) * 1.10f + 0.5f) * 255.0f, 0.0f, 255.0f);
+                            r = mono;
+                            g = mono;
+                            b = mono;
+                            break;
+                        }
+                        case CardColorMode::WarmSepia: {
+                            const float sR = std::clamp(cLum * 1.08f + 12.0f, 0.0f, 255.0f);
+                            const float sG = std::clamp(cLum * 0.94f + 4.0f,  0.0f, 255.0f);
+                            const float sB = std::clamp(cLum * 0.72f - 6.0f,  0.0f, 255.0f);
+                            r = r * 0.14f + sR * 0.86f;
+                            g = g * 0.14f + sG * 0.86f;
+                            b = b * 0.14f + sB * 0.86f;
+                            break;
+                        }
+                        case CardColorMode::ColorblindSafe: {
+                            // Deuteranopia / Protanopia-safe Okabe-Ito inspired suit palette:
+                            // Hearts -> vivid Vermilion-Orange (#E65C00), Diamonds -> Cobalt Blue (#0072B2)
+                            if (isFace && (suitIdx == 1 || suitIdx == 2)) {
+                                const float redDom = std::clamp((r - std::max(g, b) - 22.0f) / 72.0f, 0.0f, 1.0f);
+                                if (redDom > 0.01f) {
+                                    const float shade = std::clamp(r / 205.0f, 0.30f, 1.12f);
+                                    const float tR = std::clamp((suitIdx == 1 ? 236.0f : 12.0f)  * shade, 0.0f, 255.0f);
+                                    const float tG = std::clamp((suitIdx == 1 ? 96.0f  : 118.0f) * shade, 0.0f, 255.0f);
+                                    const float tB = std::clamp((suitIdx == 1 ? 8.0f   : 204.0f) * shade, 0.0f, 255.0f);
+                                    r = r * (1.0f - redDom) + tR * redDom;
+                                    g = g * (1.0f - redDom) + tG * redDom;
+                                    b = b * (1.0f - redDom) + tB * redDom;
+                                }
+                            }
+                            break;
+                        }
+                        case CardColorMode::HighContrast: {
+                            // Boosted tonal separation + punchy suit saturation for low-vision legibility
+                            const float contrastR = std::clamp((r - 128.0f) * 1.24f + 128.0f, 0.0f, 255.0f);
+                            const float contrastG = std::clamp((g - 128.0f) * 1.24f + 128.0f, 0.0f, 255.0f);
+                            const float contrastB = std::clamp((b - 128.0f) * 1.24f + 128.0f, 0.0f, 255.0f);
+                            const float newLum = 0.299f * contrastR + 0.587f * contrastG + 0.114f * contrastB;
+                            r = std::clamp(newLum + (contrastR - newLum) * 1.32f, 0.0f, 255.0f);
+                            g = std::clamp(newLum + (contrastG - newLum) * 1.32f, 0.0f, 255.0f);
+                            b = std::clamp(newLum + (contrastB - newLum) * 1.32f, 0.0f, 255.0f);
+                            break;
+                        }
+                        default:
+                            break;
+                    }
+                }
+
                 // 1. Physical Paper Stock Microstructure
                 float stockMod = 1.0f;
                 switch (cardStock) {
@@ -886,6 +1017,28 @@ static void conditionSingleCard(
                         stockMod = 1.0f + (brush + luster) * (stockStrength * 0.55f);
                         break;
                     }
+                    case CardStock::FrostedGold: {
+                        // Embossed 24K frosted/sandblasted gold-foil PET/PVC micro-pebble grain:
+                        // Dual-scale crystalline facets (1px sharp sparkle + 2px pebble) + broad sheen
+                        const uint32_t h1 = (static_cast<uint32_t>(x) * 0x9E3779B9u) ^ (static_cast<uint32_t>(y) * 0x85EBCA6Bu);
+                        const uint32_t h2 = ((static_cast<uint32_t>(x) >> 1) * 0xC2B2AE35u) ^ ((static_cast<uint32_t>(y) >> 1) * 0x27D4EB2Du);
+                        const float fineFacet = (static_cast<float>((h1 ^ (h1 >> 13)) & 0xFFFu) / 2047.5f) - 1.0f;
+                        const float pebble    = (static_cast<float>((h2 ^ (h2 >> 11)) & 0xFFFu) / 2047.5f) - 1.0f;
+                        const float spark = fineFacet * std::fabs(fineFacet);
+                        const float macro = std::sin((nx * 2.4f - ny * 1.6f) * 3.14159f) * 0.14f;
+                        const float effStr = std::max(stockStrength, 0.14f);
+                        stockMod = 1.0f + (spark * 0.72f + pebble * 0.42f + macro) * (effStr * 1.85f);
+                        break;
+                    }
+                    case CardStock::ObsidianPVC: {
+                        // Ultra-fine bead-blasted waterproof matte black PVC polymer micro-grain
+                        uint32_t bh = (static_cast<uint32_t>(x) * 0x9E3779B9u) ^ (static_cast<uint32_t>(y) * 0x85EBCA6Bu);
+                        bh ^= (bh >> 13);
+                        bh *= 0x27D4EB2Du;
+                        const float bead = (static_cast<float>((bh ^ (bh >> 15)) & 0xFFFu) / 2047.5f) - 1.0f;
+                        stockMod = 1.0f + bead * 0.18f;
+                        break;
+                    }
                     default:
                         break;
                 }
@@ -893,10 +1046,72 @@ static void conditionSingleCard(
                 // 2. Paper Stock Tone & Substrate Radiance
                 const float lum = 0.299f * r + 0.587f * g + 0.114f * b;
                 const float whiteMask = std::clamp((lum - 160.0f) / 75.0f, 0.0f, 1.0f);
-                if (whiteMask > 0.0f) {
+                const bool isObsidianStock = (cardStock == CardStock::ObsidianPVC);
+                if (isObsidianStock) {
+                    const float fx = static_cast<float>(x);
+                    const float fy = static_cast<float>(y);
+                    const float cMax = std::max(r, std::max(g, b));
+                    const float cMin = std::min(r, std::min(g, b));
+                    const float chroma = cMax - cMin;
+                    const float neutralMask = 1.0f - std::clamp((chroma - 22.0f) / 48.0f, 0.0f, 1.0f);
+
+                    // Fine bead-blasted polymer speckle + subtle embossed guilloche ridge for hot-stamped foil
+                    const float beadDelta = (stockMod - 1.0f); // ~[-0.18, +0.18]
+                    const float beadSpark = (beadDelta > 0.0f) ? (beadDelta * beadDelta * 145.0f) : 0.0f;
+                    const float pvcR = std::clamp(20.0f + beadDelta * 26.0f + beadSpark, 7.0f, 72.0f);
+                    const float pvcG = std::clamp(21.0f + beadDelta * 27.0f + beadSpark, 8.0f, 74.0f);
+                    const float pvcB = std::clamp(24.0f + beadDelta * 29.0f + beadSpark * 1.06f, 10.0f, 78.0f);
+
+                    if (i < CardTextureCache::kCardBackIndex) {
+                        // Card faces: neutral white stock -> bead-blasted black PVC,
+                        // neutral dark ink -> hot-stamped Silver Foil,
+                        // chromatic ink (crimson, 4-color blue/green, noir-gold, colorblind) -> hot-stamped Metallic Foil preserving hue!
+                        const float foilRidge = 1.0f + std::sin((fx * 0.62f + fy * 0.44f) + std::sin(fx * 0.13f - fy * 0.11f) * 3.0f) * 0.085f;
+                        const float darkInk = 1.0f - std::clamp(lum / 225.0f, 0.0f, 1.0f);
+                        const float sR = std::clamp(206.0f * foilRidge, 0.0f, 255.0f);
+                        const float sG = std::clamp(212.0f * foilRidge, 0.0f, 255.0f);
+                        const float sB = std::clamp(222.0f * foilRidge, 0.0f, 255.0f);
+                        const float neutR = pvcR * (1.0f - darkInk) + sR * darkInk;
+                        const float neutG = pvcG * (1.0f - darkInk) + sG * darkInk;
+                        const float neutB = pvcB * (1.0f - darkInk) + sB * darkInk;
+
+                        if (neutralMask >= 0.99f) {
+                            r = neutR;
+                            g = neutG;
+                            b = neutB;
+                        } else {
+                            // Chromatic foil pip/artwork: boost vibrancy slightly and stamp embossed foil ridges
+                            const float pipAlpha = std::clamp((255.0f - cMin) / 165.0f, 0.0f, 1.0f);
+                            const float fR = std::clamp(r * 1.08f * foilRidge, 0.0f, 255.0f);
+                            const float fG = std::clamp(g * 1.08f * foilRidge, 0.0f, 255.0f);
+                            const float fB = std::clamp(b * 1.08f * foilRidge, 0.0f, 255.0f);
+                            const float chrR = pvcR * (1.0f - pipAlpha) + fR * pipAlpha;
+                            const float chrG = pvcG * (1.0f - pipAlpha) + fG * pipAlpha;
+                            const float chrB = pvcB * (1.0f - pipAlpha) + fB * pipAlpha;
+                            r = chrR * (1.0f - neutralMask) + neutR * neutralMask;
+                            g = chrG * (1.0f - neutralMask) + neutG * neutralMask;
+                            b = chrB * (1.0f - neutralMask) + neutB * neutralMask;
+                        }
+                    } else {
+                        // Card backs: turn neutral white/ivory borders into sleek matte black PVC,
+                        // while preserving dark grounds & hot-stamped gold/colored artwork
+                        const float borderBlend = whiteMask * neutralMask * 0.96f;
+                        if (borderBlend > 0.01f) {
+                            r = r * (1.0f - borderBlend) + pvcR * borderBlend;
+                            g = g * (1.0f - borderBlend) + pvcG * borderBlend;
+                            b = b * (1.0f - borderBlend) + pvcB * borderBlend;
+                        } else {
+                            const float backMod = 1.0f + beadDelta * 0.28f;
+                            r = std::clamp(r * backMod, 0.0f, 255.0f);
+                            g = std::clamp(g * backMod, 0.0f, 255.0f);
+                            b = std::clamp(b * backMod, 0.0f, 255.0f);
+                        }
+                    }
+                } else if (whiteMask > 0.0f) {
                     float paperTargetR = 250.0f - sepiaShift * 26.0f;
                     float paperTargetG = 244.0f - sepiaShift * 38.0f;
                     float paperTargetB = 232.0f - sepiaShift * 62.0f;
+                    float blend = whiteMask * paperWarmth;
 
                     if (cardStock == CardStock::AntiqueLaid) {
                         paperTargetR -= 3.0f;
@@ -918,9 +1133,17 @@ static void conditionSingleCard(
                         paperTargetR = std::min(255.0f, paperTargetR + 4.0f);
                         paperTargetG = std::min(255.0f, paperTargetG + 1.0f);
                         paperTargetB = std::max(0.0f, paperTargetB - 8.0f);
+                    } else if (cardStock == CardStock::FrostedGold) {
+                        // Full-face 24K embossed gold-foil laminate: transforms neutral white stock into solid gold
+                        const float cMax = std::max(r, std::max(g, b));
+                        const float cMin = std::min(r, std::min(g, b));
+                        const float neutralMask = 1.0f - std::clamp((cMax - cMin - 20.0f) / 52.0f, 0.0f, 1.0f);
+                        paperTargetR = 224.0f - sepiaShift * 18.0f;
+                        paperTargetG = 186.0f - sepiaShift * 24.0f;
+                        paperTargetB = 78.0f  - sepiaShift * 18.0f;
+                        blend = whiteMask * neutralMask * 0.96f;
                     }
 
-                    const float blend = whiteMask * paperWarmth;
                     r = r * (1.0f - blend) + paperTargetR * blend;
                     g = g * (1.0f - blend) + paperTargetG * blend;
                     b = b * (1.0f - blend) + paperTargetB * blend;
@@ -929,13 +1152,15 @@ static void conditionSingleCard(
                     g = std::clamp(g * stockMod, 0.0f, 255.0f);
                     b = std::clamp(b * stockMod, 0.0f, 255.0f);
                 } else {
-                    const float inkMod = 1.0f + (stockMod - 1.0f) * 0.45f;
+                    const float inkFactor = (cardStock == CardStock::FrostedGold) ? 0.24f : 0.45f;
+                    const float inkMod = 1.0f + (stockMod - 1.0f) * inkFactor;
                     r = std::clamp(r * inkMod, 0.0f, 255.0f);
                     g = std::clamp(g * inkMod, 0.0f, 255.0f);
                     b = std::clamp(b * inkMod, 0.0f, 255.0f);
                 }
 
-                // 3. Printing Press Ink Softening & Black Lift
+                // 3. Printing Press Ink Softening & Black Lift (skipped for ObsidianPVC / ObsidianCrimson foil-on-black)
+                if (!isObsidianStock) {
                 if (r > 140.0f && r > (g + b) * 0.9f) {
                     const float redTargetR = 196.0f - sepiaShift * 26.0f;
                     const float redTargetG = 34.0f  + sepiaShift * 14.0f;
@@ -952,6 +1177,7 @@ static void conditionSingleCard(
                     r = r * (1.0f - blackBlend) + blackLiftR * blackBlend;
                     g = g * (1.0f - blackBlend) + blackLiftG * blackBlend;
                     b = b * (1.0f - blackBlend) + blackLiftB * blackBlend;
+                }
                 }
 
                 // 3b. Global Content Desaturation, Sun-Fade & Micro Ink-Rub (affects all colors, court art & backs)
@@ -1265,9 +1491,10 @@ static bool applyCardConditioning(
     std::array<CardTexture, CardTextureCache::kTotalTextures>& dstTextures,
     CardWearLevel wearLevel,
     CardStock cardStock,
-    const std::function<bool(float progress, const char* desc)>& onProgress = nullptr
+    const std::function<bool(float progress, const char* desc)>& onProgress = nullptr,
+    CardColorMode colorMode = CardColorMode::None
 ) {
-    if (cardStock == CardStock::None && wearLevel == CardWearLevel::Pristine) {
+    if (cardStock == CardStock::None && wearLevel == CardWearLevel::Pristine && colorMode == CardColorMode::None) {
         for (size_t i = 0; i < CardTextureCache::kTotalTextures; ++i) {
             if (onProgress && (i % 13 == 0 || i == CardTextureCache::kCardBackIndex)) {
                 float frac = static_cast<float>(i) / static_cast<float>(CardTextureCache::kTotalTextures);
@@ -1309,7 +1536,7 @@ static bool applyCardConditioning(
                 return false;
             }
         }
-        conditionSingleCard(srcTextures[i], dstTextures[i], i, wearLevel, cardStock, wp);
+        conditionSingleCard(srcTextures[i], dstTextures[i], i, wearLevel, cardStock, wp, colorMode);
     }
     return true;
 }
@@ -1651,9 +1878,27 @@ const char* CardTextureCache::cardStockName(CardStock stock) noexcept {
         case CardStock::SmoothParchment: return "PARCHMENT";
         case CardStock::PlasticGloss:    return "PLASTIC";
         case CardStock::GildedFoil:      return "GILDED FOIL";
+        case CardStock::FrostedGold:     return "FROSTED GOLD";
+        case CardStock::ObsidianPVC:     return "OBSIDIAN PVC";
         case CardStock::Count:           return "DEFAULT";
     }
     return "UNKNOWN";
+}
+
+const char* CardTextureCache::cardColorModeName(CardColorMode mode) noexcept {
+    switch (mode) {
+        case CardColorMode::None:           return "NONE";
+        case CardColorMode::FourColor:      return "4-COLOR DECK";
+        case CardColorMode::DarkInvert:     return "DARK INVERT";
+        case CardColorMode::NoirRed:        return "NOIR RED";
+        case CardColorMode::NoirGold:       return "NOIR GOLD";
+        case CardColorMode::Monochrome:     return "MONOCHROME";
+        case CardColorMode::WarmSepia:      return "WARM SEPIA";
+        case CardColorMode::ColorblindSafe: return "COLORBLIND SAFE";
+        case CardColorMode::HighContrast:   return "HIGH CONTRAST";
+        case CardColorMode::Count:          return "DEFAULT";
+    }
+    return "NONE";
 }
 
 const char* CardTextureCache::cornerStyleName(CardCornerStyle style) noexcept {
@@ -1756,7 +2001,7 @@ void CardTextureCache::setActiveCardBack(const std::string& backId, bool force) 
 
     WearParams wp = getWearParams(wearLevel_, cardStock_);
     for (size_t v = 0; v < kCardBackVariants; ++v) {
-        conditionSingleCard(baseTextures_[kCardBackIndex + v], textures_[kCardBackIndex + v], kCardBackIndex + v, wearLevel_, cardStock_, wp);
+        conditionSingleCard(baseTextures_[kCardBackIndex + v], textures_[kCardBackIndex + v], kCardBackIndex + v, wearLevel_, cardStock_, wp, colorMode_);
         syncArgb32AndMipsSingle(textures_[kCardBackIndex + v]);
     }
     if (hasGpuAtlas_) {
@@ -1764,27 +2009,39 @@ void CardTextureCache::setActiveCardBack(const std::string& backId, bool force) 
     }
 }
 
-void CardTextureCache::applyConditioningAndSync(CardWearLevel wear, CardStock stock) {
+void CardTextureCache::applyConditioningAndSync(CardWearLevel wear, CardStock stock, CardColorMode colorMode) {
     wearLevel_ = wear;
     cardStock_ = stock;
-    applyCardConditioning(baseTextures_, textures_, wear, stock);
+    colorMode_ = colorMode;
+    applyCardConditioning(baseTextures_, textures_, wear, stock, nullptr, colorMode);
     syncArgb32AndMips(textures_);
     previewFaceTexture_ = textures_[cardIndex(Suit::Spades, Rank::Queen)];
     previewDeckTheme_ = currentTheme_;
+    previewWear_ = wearLevel_;
+    previewStock_ = cardStock_;
+    previewColorMode_ = colorMode_;
     if (hasGpuAtlas_) {
         atlasDirty_ = true;
     }
 }
 
 void CardTextureCache::applyConditioningAndSync(CardWearLevel wear) {
-    applyConditioningAndSync(wear, cardStock_);
+    applyConditioningAndSync(wear, cardStock_, colorMode_);
 }
 
 void CardTextureCache::setCardStock(CardStock stock) {
     if (cardStock_ == stock && isLoaded_) return;
     cardStock_ = stock;
     if (isLoaded_) {
-        applyConditioningAndSync(wearLevel_, cardStock_);
+        applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
+    }
+}
+
+void CardTextureCache::setCardColorMode(CardColorMode mode) {
+    if (colorMode_ == mode && isLoaded_) return;
+    colorMode_ = mode;
+    if (isLoaded_) {
+        applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
     }
 }
 
@@ -1792,7 +2049,7 @@ void CardTextureCache::setCardWearLevel(CardWearLevel level) {
     if (wearLevel_ == level && isLoaded_) return;
     wearLevel_ = level;
     if (isLoaded_) {
-        applyConditioningAndSync(wearLevel_, cardStock_);
+        applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
     }
 }
 
@@ -3283,7 +3540,7 @@ bool CardTextureCache::loadDeckTheme(DeckThemeId theme, int cardW, int cardH) {
     }
     isLoaded_ = true;
     setActiveCardBack(activeCardBackId_, true);
-    applyConditioningAndSync(wearLevel_, cardStock_);
+    applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
     return true;
 }
 
@@ -3291,7 +3548,8 @@ bool CardTextureCache::bakeStagedConditioning(
     StagingDeck& staging,
     CardWearLevel wear,
     CardStock stock,
-    const ProgressCallback& onProgress
+    const ProgressCallback& onProgress,
+    CardColorMode colorMode
 ) {
     if (!staging.hasNewBase) {
         staging.theme = currentTheme_;
@@ -3300,6 +3558,7 @@ bool CardTextureCache::bakeStagedConditioning(
     }
     staging.wearLevel = wear;
     staging.cardStock = stock;
+    staging.cardColorMode = colorMode;
 
     // If staging hasNewBase was set but staging.baseTextures is empty (e.g. moved-from),
     // clear hasNewBase so we fall back to baseTextures_.
@@ -3328,7 +3587,8 @@ bool CardTextureCache::bakeStagedConditioning(
                 return onProgress(frac * 0.90f, std::string(desc));
             }
             return true;
-        }
+        },
+        colorMode
     );
     if (!ok) return false;
 
@@ -3350,7 +3610,8 @@ bool CardTextureCache::loadStagedDeckTheme(
     CardStock stock,
     int cardW,
     int cardH,
-    const ProgressCallback& onProgress
+    const ProgressCallback& onProgress,
+    CardColorMode colorMode
 ) {
     if (onProgress && !onProgress(0.02f, "Loading card artwork master...")) {
         return false;
@@ -3359,6 +3620,7 @@ bool CardTextureCache::loadStagedDeckTheme(
     staging.theme = theme;
     staging.wearLevel = wear;
     staging.cardStock = stock;
+    staging.cardColorMode = colorMode;
     staging.cardW = cardW;
     staging.cardH = cardH;
     staging.hasNewBase = false;
@@ -3380,7 +3642,7 @@ bool CardTextureCache::loadStagedDeckTheme(
         return onProgress(0.72f + p * 0.28f, msg);
     };
 
-    return bakeStagedConditioning(staging, wear, stock, condProgress);
+    return bakeStagedConditioning(staging, wear, stock, condProgress, colorMode);
 }
 
 bool CardTextureCache::loadStagedFileDeck(
@@ -3390,7 +3652,8 @@ bool CardTextureCache::loadStagedFileDeck(
     CardStock stock,
     int cardW,
     int cardH,
-    const ProgressCallback& onProgress
+    const ProgressCallback& onProgress,
+    CardColorMode colorMode
 ) {
     if (onProgress && !onProgress(0.02f, "Loading custom deck file...")) {
         return false;
@@ -3399,6 +3662,7 @@ bool CardTextureCache::loadStagedFileDeck(
     staging.theme = DeckThemeId::Custom;
     staging.wearLevel = wear;
     staging.cardStock = stock;
+    staging.cardColorMode = colorMode;
     staging.cardW = cardW;
     staging.cardH = cardH;
     staging.cornerRadius = -1.0f;
@@ -3437,7 +3701,7 @@ bool CardTextureCache::loadStagedFileDeck(
         return onProgress(0.72f + p * 0.28f, msg);
     };
 
-    return bakeStagedConditioning(staging, wear, stock, condProgress);
+    return bakeStagedConditioning(staging, wear, stock, condProgress, colorMode);
 }
 
 bool CardTextureCache::loadStagedMemoryDeck(
@@ -3451,7 +3715,8 @@ bool CardTextureCache::loadStagedMemoryDeck(
     CardStock stock,
     int cardW,
     int cardH,
-    const ProgressCallback& onProgress
+    const ProgressCallback& onProgress,
+    CardColorMode colorMode
 ) {
     if (onProgress && !onProgress(0.02f, "Decoding embedded deck payload...")) {
         return false;
@@ -3460,6 +3725,7 @@ bool CardTextureCache::loadStagedMemoryDeck(
     staging.theme = theme;
     staging.wearLevel = wear;
     staging.cardStock = stock;
+    staging.cardColorMode = colorMode;
     staging.cardW = cardW;
     staging.cardH = cardH;
     staging.hasNewBase = false;
@@ -3479,7 +3745,7 @@ bool CardTextureCache::loadStagedMemoryDeck(
         return onProgress(0.72f + p * 0.28f, msg);
     };
 
-    return bakeStagedConditioning(staging, wear, stock, condProgress);
+    return bakeStagedConditioning(staging, wear, stock, condProgress, colorMode);
 }
 
 void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
@@ -3500,6 +3766,7 @@ void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
     }
     wearLevel_ = staging.wearLevel;
     cardStock_ = staging.cardStock;
+    colorMode_ = staging.cardColorMode;
     cardW_ = staging.cardW;
     cardH_ = staging.cardH;
     if (staging.cornerRadius >= 0.0f) {
@@ -3510,6 +3777,7 @@ void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
     previewDeckId_ = currentDeckId_;
     previewWear_ = wearLevel_;
     previewStock_ = cardStock_;
+    previewColorMode_ = colorMode_;
     previewLowPolySeed_ = lowPolySeed_;
     isLoaded_ = true;
     setActiveCardBack(activeCardBackId_, true);
@@ -3531,7 +3799,7 @@ bool CardTextureCache::loadDeckFromMemory(
     cardW_ = cardW;
     cardH_ = cardH;
     currentTheme_ = theme;
-    applyConditioningAndSync(wearLevel_, cardStock_);
+    applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
     isLoaded_ = true;
     return true;
 }
@@ -3554,7 +3822,7 @@ bool CardTextureCache::loadEatsDeck(const std::string& eatsFilePath, int cardW, 
     if (cornerRadius >= 0.0f) {
         setDeckCornerRadius(cornerRadius);
     }
-    applyConditioningAndSync(wearLevel_, cardStock_);
+    applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
     isLoaded_ = true;
     return true;
 }
@@ -3567,7 +3835,7 @@ bool CardTextureCache::loadBitmapDeck(const std::string& bitmapFilePath, int car
     currentTheme_ = theme;
     cardW_ = cardW;
     cardH_ = cardH;
-    applyConditioningAndSync(wearLevel_, cardStock_);
+    applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
     isLoaded_ = true;
     return true;
 }
@@ -3578,7 +3846,7 @@ bool CardTextureCache::loadSvgDeck(const std::string& svgFilePath, int cardW, in
     }
     cardW_ = cardW;
     cardH_ = cardH;
-    applyConditioningAndSync(wearLevel_, cardStock_);
+    applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
     isLoaded_ = true;
     return true;
 }
@@ -3587,7 +3855,7 @@ void CardTextureCache::bakeProceduralDeck(int cardW, int cardH) {
     cardW_ = cardW;
     cardH_ = cardH;
     bakeBaseProceduralDeck(cardW, cardH, baseTextures_, nullptr);
-    applyConditioningAndSync(wearLevel_, cardStock_);
+    applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
     isLoaded_ = true;
 }
 
@@ -3797,17 +4065,19 @@ void CardTextureCache::setLowPolySeed(uint32_t seed) {
     }
 }
 
-void CardTextureCache::updatePreviewCard(DeckThemeId theme, CardWearLevel wear, CardStock stock) {
+void CardTextureCache::updatePreviewCard(DeckThemeId theme, CardWearLevel wear, CardStock stock, CardColorMode colorMode) {
     if (previewFaceTexture_.width > 0 &&
         previewDeckTheme_ == theme &&
         previewWear_ == wear &&
         previewStock_ == stock &&
+        previewColorMode_ == colorMode &&
         previewLowPolySeed_ == lowPolySeed_) {
         return;
     }
     previewDeckTheme_ = theme;
     previewWear_ = wear;
     previewStock_ = stock;
+    previewColorMode_ = colorMode;
     previewLowPolySeed_ = lowPolySeed_;
     size_t qIdx = cardIndex(Suit::Spades, Rank::Queen);
 
@@ -3836,7 +4106,7 @@ void CardTextureCache::updatePreviewCard(DeckThemeId theme, CardWearLevel wear, 
     }
 
     WearParams wp = getWearParams(wear, stock);
-    conditionSingleCard(*pristineSrc, previewFaceTexture_, qIdx, wear, stock, wp);
+    conditionSingleCard(*pristineSrc, previewFaceTexture_, qIdx, wear, stock, wp, colorMode);
     syncArgb32AndMipsSingle(previewFaceTexture_);
 
     if (hasGpuAtlas_) {
@@ -3845,7 +4115,7 @@ void CardTextureCache::updatePreviewCard(DeckThemeId theme, CardWearLevel wear, 
 }
 
 void CardTextureCache::setPreviewDeckTheme(DeckThemeId theme) {
-    updatePreviewCard(theme, wearLevel_, cardStock_);
+    updatePreviewCard(theme, wearLevel_, cardStock_, colorMode_);
 }
 
 const CardAtlasSlot& CardTextureCache::getPreviewFaceAtlasSlot() const noexcept {
@@ -4059,25 +4329,27 @@ bool CardTextureCache::loadStagedDeckByDef(
     CardStock stock,
     int cardW,
     int cardH,
-    const ProgressCallback& onProgress
+    const ProgressCallback& onProgress,
+    CardColorMode colorMode
 ) {
     staging.deckId = def.id;
     if (!def.filePath.empty()) {
-        bool ok = loadStagedFileDeck(staging, def.filePath, wear, stock, cardW, cardH, onProgress);
+        bool ok = loadStagedFileDeck(staging, def.filePath, wear, stock, cardW, cardH, onProgress, colorMode);
         if (ok && def.legacyId != DeckThemeId::Custom) {
             staging.theme = def.legacyId;
         }
         return ok;
     }
-    return loadStagedDeckTheme(staging, def.legacyId, wear, stock, cardW, cardH, onProgress);
+    return loadStagedDeckTheme(staging, def.legacyId, wear, stock, cardW, cardH, onProgress, colorMode);
 }
 
-void CardTextureCache::updatePreviewCardByDef(const DeckDef& def, CardWearLevel wear, CardStock stock) {
+void CardTextureCache::updatePreviewCardByDef(const DeckDef& def, CardWearLevel wear, CardStock stock, CardColorMode colorMode) {
     if (previewFaceTexture_.width > 0 &&
         previewDeckId_ == def.id &&
         previewDeckTheme_ == def.legacyId &&
         previewWear_ == wear &&
         previewStock_ == stock &&
+        previewColorMode_ == colorMode &&
         previewLowPolySeed_ == lowPolySeed_) {
         return;
     }
@@ -4085,6 +4357,7 @@ void CardTextureCache::updatePreviewCardByDef(const DeckDef& def, CardWearLevel 
     previewDeckId_ = def.id;
     previewWear_ = wear;
     previewStock_ = stock;
+    previewColorMode_ = colorMode;
     previewLowPolySeed_ = lowPolySeed_;
     size_t qIdx = cardIndex(Suit::Spades, Rank::Queen);
 
@@ -4111,7 +4384,7 @@ void CardTextureCache::updatePreviewCardByDef(const DeckDef& def, CardWearLevel 
         }
     } else {
         previewWear_ = CardWearLevel::Count; // Allow updatePreviewCard to run
-        updatePreviewCard(def.legacyId, wear, stock);
+        updatePreviewCard(def.legacyId, wear, stock, colorMode);
         return;
     }
 
@@ -4120,7 +4393,7 @@ void CardTextureCache::updatePreviewCardByDef(const DeckDef& def, CardWearLevel 
     }
 
     WearParams wp = getWearParams(wear, stock);
-    conditionSingleCard(*pristineSrc, previewFaceTexture_, qIdx, wear, stock, wp);
+    conditionSingleCard(*pristineSrc, previewFaceTexture_, qIdx, wear, stock, wp, colorMode);
     syncArgb32AndMipsSingle(previewFaceTexture_);
 
     if (hasGpuAtlas_) {

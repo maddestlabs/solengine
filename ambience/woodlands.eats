@@ -7,8 +7,18 @@ sol.define_ambience({
     id: "woodlands",
     name: "Woodlands",
     master_gain: 1.0,
+    acoustics: {
+        preset: "woodland",
+        open_air: 0.78,
+        reflection_gain: 0.035,
+        room_size_ms: 28.0,
+        wall_damping_hz: 2600.0,
+        air_cutoff_hz: 12600.0,
+        low_mid_cut_db: -1.8
+    },
     layers: [
         {
+            name: "Canopy Rustle",
             type: "noise_bed",
             color: "pink",
             filter: "bandpass",
@@ -17,9 +27,16 @@ sol.define_ambience({
             gain: 0.20,
             lfo_rate: 0.11,
             lfo_depth: 700.0,
-            amp_mod: 0.35
+            amp_mod: 0.35,
+            azimuth: 0.0,
+            elevation: 55.0,
+            distance: 5.5,
+            stereo_spread: 0.75,
+            drift_rate: 0.04,
+            drift_arc: 65.0
         },
         {
+            name: "Forest Stillness",
             type: "noise_bed",
             color: "brown",
             filter: "lowpass",
@@ -31,25 +48,39 @@ sol.define_ambience({
             amp_mod: 0.12
         },
         {
+            name: "High Songbirds",
             type: "chirp_spawner",
             rate: 0.55,
             freq_min: 2200.0,
             freq_max: 4400.0,
             freq_sweep: 1.18,
             decay: 0.14,
-            gain: 0.24,
+            gain: 0.28,
             stereo_spread: 0.85,
+            azimuth: 0.0,
+            azimuth_spread: 145.0,
+            elevation: 42.0,
+            elevation_spread: 20.0,
+            distance: 9.0,
+            distance_spread: 5.0,
             tonal: true
         },
         {
+            name: "Mid Forest Birds",
             type: "chirp_spawner",
             rate: 0.25,
             freq_min: 1400.0,
             freq_max: 2600.0,
             freq_sweep: 0.88,
             decay: 0.20,
-            gain: 0.18,
+            gain: 0.24,
             stereo_spread: 0.75,
+            azimuth: 0.0,
+            azimuth_spread: 160.0,
+            elevation: 18.0,
+            elevation_spread: 14.0,
+            distance: 13.0,
+            distance_spread: 6.5,
             tonal: true
         }
     ]

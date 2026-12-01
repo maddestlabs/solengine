@@ -1,6 +1,6 @@
 # Procedural Solitaire Layouts (`PROCGEN_SOLITAIRE.md`)
 
-> **Core Breakthrough:** SolEngine separates **solitaire mechanics** from **card geometry**, turning seeded procedural layouts into playable level design. In aesthetic games like **Memory Infinite**, procedural layouts deliver endless spatial variety; in occlusion-driven games like **Golf Infinite**, **Card Mahjong Infinite**, and **Black Hole Infinite**, every procedural shape generates a genuinely different dependency graph and tactical puzzle.
+> **Core Breakthrough:** SolEngine separates **solitaire mechanics** from **card geometry**, turning seeded procedural layouts into playable level design. In aesthetic games like **Memory Infinite**, procedural layouts deliver endless spatial variety; in occlusion-driven games like **TriPeaks Infinite**, **Card Mahjong Infinite**, and **Black Hole Infinite**, every procedural shape generates a genuinely different dependency graph and tactical puzzle.
 
 ---
 
@@ -8,7 +8,7 @@
 
 Traditional solitaire collections grow by duplicating rules into dozens of near-identical variants (*Clockwork Dial* vs. *Black Hole*, *Memory Figure-8* vs. *Clockwork Memory*). SolEngine already pioneers procedural cards, backgrounds, audio foley, and ambience — **procedural layouts** complete the picture:
 
-1. **Zero Library Clutter:** Instead of shipping 15 slightly different TriPeaks, Black Hole, or Memory clones, SolEngine provides flagship **Infinite** games (*Memory Infinite*, *Golf Infinite*, *Card Mahjong Infinite*, *Black Hole Infinite*) that generate infinite, valid, seeded boards.
+1. **Zero Library Clutter:** Instead of shipping 15 slightly different TriPeaks, Black Hole, or Memory clones, SolEngine provides flagship **Infinite** games (*Memory Infinite*, *TriPeaks Infinite*, *Card Mahjong Infinite*, *Black Hole Infinite*) that generate infinite, valid, seeded boards.
 2. **Geometry as Gameplay:** Because `ScriptRuleEngine::isCardBlocked()` evaluates 2D Oriented Bounding Box (SAT) occlusion directly from card poses and `zIndex` layers, *any* procedural shape automatically produces accurate blocking, uncovering, and auto-flip rules — no hardcoded DAG tables required.
 3. **Aspect-Ratio Invariance:** All procedural layouts are authored in **card-unit space** (1 card = `1.0 × 1.4` units) and uniformly auto-fitted into the viewport's safe area, ensuring the exact same overlap/blocking graph on desktop widescreen, ultrawide, and mobile portrait.
 4. **Decoupled Deal & Layout Seeds (`deal:layout`):** Players who discover a procedural board they love can **Lock Current Layout** in the Seed Dialog (`#`). Locking pins `layoutSeed_` while **Random / New Deal** reshuffles the cards (`seed_`), and dual seeds (`9104:4821`) can be copied, pasted, and replayed from Seed History.
@@ -26,8 +26,6 @@ Every procedural layout flows through three composable stages:
      Archway, Wave, Rose)        - layout_mirror_xy() (4x)     - Game-specific deck/pair parity
   - Proven-Part Motifs           - layout_rotate_n(N)            via on_configure(layout_seed)
     (Quadrant clusters)          (Preserves explicit zIndex!)  - layout_apply(...) uniform fit
-  - ASCII Layout DSL
-    layout_from_ascii("""...""")
 ```
 
 ### EatScript Procedural Layout API
@@ -65,7 +63,7 @@ Every procedural layout flows through three composable stages:
 - Calls `layout_preset("random", lseed)` across 7 families (*Clockwork*, *Figure-8*, *Archway*, *Twin Wave*, *Diamond Palace*, *Symmetry*, *Grid*) with asymmetric cutouts and guaranteed zero-overlap even pairs (`12–36` cards).
 - Proved `on_configure(layout_seed)`, stateless seed hashing, card-unit auto-fit, and Lock Layout (`deal:layout`).
 
-### Golf Infinite (`games/golf.eats`) — *Constructive Cascade DAG Procgen*
+### TriPeaks Infinite (`games/golf.eats`) — *Constructive Cascade DAG Procgen*
 - Replaced standalone *Clockwork Dial* while keeping classic *Golf*, *TriPeaks*, and *Black Hole*.
 - Uses `layout_gen_layered(lseed, 24..34, 3..5, "cascade")` to synthesize unique multi-layer cascading DAGs (variable row-width profiles, peaks/valleys/diamonds/twin-ridges × continuous wave/arch/chevron warps) alongside variable radial spokes (8–12 spokes × 2–3 deep).
 - Zero hardcoded templates or ASCII maps; auto-flips its front layer on deal and solves natively via the 64-bit OBB blocking bitmask.
@@ -74,9 +72,6 @@ Every procedural layout flows through three composable stages:
 - Zero Stock, all 51 tableau cards face-up from frame 1, pulling into the Ace of Spades (±1 rank, wrapping K ↔ A).
 - Uses `layout_gen_partition(lseed, 51, 2, 4)` + `layout_gen_cosmos(...)` (~80% of seeds) to compose variable pile counts (`13–21` piles, depths `2–4` summing to 51) with concentric orbits, 2–4 arm spirals, 3–6 petal polar roses, synthesized bilateral/quad motifs (with clearance relaxation), or curved quasar columns — plus `layout_gen_layered(lseed, 51, 4..5, "cascade")` (~20% of seeds) for 51-card layered open-information cascades.
 - Backed by the 64-pile native bitmask clearing solver (`kMaxPiles = 64`), enabling full solvability and Game Browser previews across both fanned and 51-zone layered open-information boards.
-
-### Windmill (`games/windmill.eats`) — *ASCII Layout DSL Showcase*
-- Classic 2-deck Windmill (*Propeller*) authored with two overlaid `layout_from_ascii(...)` diagrams (`\ / #` angled corner foundations + `| -` radiating windmill sails) — zero manual trig or pixel math.
 
 ### Card Mahjong Infinite (`games/mahjong.eats`) — *Constructive 3D Pagoda Procgen*
 - Bridges **Memory** (equal-rank pair matching) and **Golf** (multi-layer blocking stacks).
@@ -87,21 +82,20 @@ Every procedural layout flows through three composable stages:
 - Combines **Memory** (face-down pair matching) with **Pyramid / Mahjong** 2D OBB occlusion across constructive 3–4 layer Cascades (`18–26` cards) and compact 3-tier 3D Pagodas (`24` cards: Quad, Wing, Radial, Mini-Turtle).
 - Uses 2 suits (`8–13` exact unique pairs) + `deal_solvable_pairs` (preserving face-down state), guaranteeing every procedural board is **100% deadlock-free and winnable**.
 
+### Thirteens Infinite (`games/pyramid.eats`) — *Constructive Cascade Sum-to-13 Procgen*
+- Applies `layout_gen_layered(lseed, 24..32, 3..5, "cascade")` to sum-to-13 Pyramid clearing (pair exposed cards totaling 13; Kings clear solo) with Stock/Waste and 2 redeals.
+- Ships alongside classic Pyramid variants (*Relaxed Pyramid*, *Tut's Tomb*, *Apophis*, *Triangle*, and *Giza*).
+
 ---
 
 ## 4. Future Procedural Solitaire Roadmap
 
-### A. Pyramid / Giza Infinite *(Sums to 13)*
-- **Concept:** Apply the Golf Infinite layered procedural pipeline to Pyramid solitaire (pair unblocked cards summing to 13; Kings clear solo) with Stock/Waste or open *Giza* mode.
-- **Mechanical Payoff:** Twin Pyramids, Ziggurats, Hourglasses, Archways, and ASCII Temples dramatically alter which complementary ranks are trapped beneath each other.
-- **Engine Fit:** Can share the exact same 64-bit `blockingMask` native solver extension for fast solvable deals.
-
-### B. Adjacency / Monte Carlo Infinite *(Spatial Neighbor Pairing)*
+### A. Adjacency / Neighbors Infinite *(Spatial Neighbor Pairing)*
 - **Concept:** Pair equal-rank cards that are **physically adjacent** on the felt (within `~1.6 × cw` center distance), rather than hardcoded 5×5 grid indices.
 - **Mechanical Payoff:** The layout literally defines the adjacency graph — *Rings* wrap around, *Figure-8s* form high-traffic central hubs, *Diamonds* create tight diagonal clusters, and *Waves* create narrow chokepoints.
 
 ### C. Procedural Dungeon & Campaign Solitaire *(Fairytale / RPG Solitaire)*
 - **Concept:** Combine procedural layered layouts with SolEngine's card tags (`add_card_tag`, `card_has_tag`, `set_card_stat`) to turn each board into a **themed dungeon chamber**:
-  - **Shape = Room Archetype:** *Archway* = Castle Gate, *Diamond Fortress* = Vault, *Cascading Wave* = River Crossing, *ASCII Map* = Boss Chamber.
+  - **Shape = Room Archetype:** *Archway* = Castle Gate, *Diamond Fortress* = Vault, *Cascading Wave* = River Crossing
   - **Mechanical Twists:** Clearing one wing uncovers a **Key** card that unlocks a **Sealed/Locked** card on the opposite wing; **Wild/Torch** cards clear any rank; **Hazard/Curse** cards require adjacent clearing; **Treasure** cards grant bonus streaks or relics across a multi-room run.
   - **Progression:** Chain 3–5 seeded procedural rooms into a roguelike solitaire run where the player's remaining Stock or score carries forward.

@@ -820,7 +820,9 @@ bool SeedDialog::handleMouseButton(
             return true;
         }
         if (mouseX >= newLayX && mouseX <= newLayX + newLayW && mouseY >= curY && mouseY <= curY + lockRowH) {
-            layoutSeed_ = generateRandomSeed();
+            uint32_t cand = generateRandomSeed();
+            if (onRollLayoutSeed) cand = onRollLayoutSeed(cand);
+            layoutSeed_ = cand;
             seedText_ = formatSeedText();
             foley.triggerSound(FoleySound::Shuffle, 0.8f);
             return true;

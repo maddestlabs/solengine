@@ -13,8 +13,10 @@ void OptionListDialog::open(
     std::vector<OptionListItem> items,
     int selectedIndex
 ) {
+    multiSelectMode_ = false;
     title_ = std::move(title);
     items_ = std::move(items);
+    checked_.clear();
     const int count = static_cast<int>(items_.size());
     if (count == 0) {
         selectedIndex_ = -1;
@@ -25,8 +27,33 @@ void OptionListDialog::open(
     }
     pendingSelection_ = -1;
     hasPendingSelection_ = false;
+    hasPendingMultiSelection_ = false;
     scroller_.reset(0.0f);
     scrollToSelectedPending_ = true;
+    draggingScrollbar_ = false;
+    pressedRow_ = -1;
+    isOpen_ = true;
+}
+
+void OptionListDialog::openMultiSelect(
+    std::string title,
+    std::vector<OptionListItem> items,
+    std::vector<bool> checked,
+    int activeHighlightIndex
+) {
+    multiSelectMode_ = true;
+    title_ = std::move(title);
+    items_ = std::move(items);
+    checked_ = std::move(checked);
+    checked_.resize(items_.size(), false);
+    const int count = static_cast<int>(items_.size());
+    selectedIndex_ = (activeHighlightIndex >= 0 && activeHighlightIndex < count) ? activeHighlightIndex : -1;
+    focusedIndex_ = (selectedIndex_ >= 0) ? selectedIndex_ : (count > 0 ? 0 : -1);
+    pendingSelection_ = -1;
+    hasPendingSelection_ = false;
+    hasPendingMultiSelection_ = false;
+    scroller_.reset(0.0f);
+    scrollToSelectedPending_ = (selectedIndex_ >= 0);
     draggingScrollbar_ = false;
     pressedRow_ = -1;
     isOpen_ = true;
@@ -49,6 +76,13 @@ bool OptionListDialog::takeSelection(int& outIndex) noexcept {
     outIndex = pendingSelection_;
     hasPendingSelection_ = false;
     pendingSelection_ = -1;
+    return true;
+}
+
+bool OptionListDialog::takeMultiSelection(std::vector<bool>& outChecked) noexcept {
+    if (!hasPendingMultiSelection_) return false;
+    outChecked = checked_;
+    hasPendingMultiSelection_ = false;
     return true;
 }
 
@@ -110,9 +144,10 @@ void OptionListDialog::render(
         ? (kListPadTop + kListPadBottom + static_cast<float>(count) * kRowH + static_cast<float>(std::max(0, count - 1)) * kRowGap)
         : 60.0f;
 
-    const float maxListH = std::max(110.0f, std::min(screenH * 0.62f, 340.0f));
+    const float footerExtra = multiSelectMode_ ? kMultiFooterH : kFooterPad;
+    const float maxListH = std::max(110.0f, std::min(screenH * 0.58f, 340.0f));
     listH_ = std::min(contentTotalH, maxListH);
-    dialogH_ = kHeaderH + 8.0f + listH_ + kFooterPad;
+    dialogH_ = kHeaderH + 8.0f + listH_ + footerExtra;
     dialogX_ = (screenW - dialogW_) * 0.5f;
     dialogY_ = std::max(12.0f, (screenH - dialogH_) * 0.5f);
 
@@ -211,7 +246,9 @@ void OptionListDialog::render(
                     continue;
                 }
 
-                const bool isSelected = (i == selectedIndex_);
+                const bool isChecked = multiSelectMode_ && (i < static_cast<int>(checked_.size())) && checked_[static_cast<size_t>(i)];
+                const bool isSelected = multiSelectMode_ ? isChecked : (i == selectedIndex_);
+                const bool isPlayingRow = multiSelectMode_ && (i == selectedIndex_);
                 const bool isFocused = (i == focusedIndex_);
                 const bool isHovered = (i == hoveredRow);
 
@@ -254,9 +291,39 @@ void OptionListDialog::render(
                     );
                 }
 
-                // Active selection indicator dot on left
+                // Active selection indicator dot (single-select) or checkbox (multi-select)
                 float textX = itemX + 10.0f;
-                if (isSelected) {
+                if (multiSelectMode_) {
+                    const float cbSize = 14.0f;
+                    const float cbX = itemX + 8.0f;
+                    const float cbY = rowY + (kRowH - cbSize) * 0.5f;
+                    r.drawRoundedRect(cbX, cbY, cbSize, cbSize, 3.0f,
+                                      isChecked ? (isClockwork ? cpal.furnaceAmberR * 0.45f : pal.accentR * 0.45f) : 0.08f,
+                                      isChecked ? (isClockwork ? cpal.furnaceAmberG * 0.45f : pal.accentG * 0.45f) : 0.07f,
+                                      isChecked ? (isClockwork ? cpal.furnaceAmberB * 0.45f : pal.accentB * 0.45f) : 0.06f,
+                                      0.95f, 3);
+                    r.drawRoundedRectOutline(cbX, cbY, cbSize, cbSize, 3.0f,
+                                             isChecked ? (isClockwork ? cpal.furnaceCoreR : pal.accentR) : (isClockwork ? cpal.brassMidR : pal.trimR),
+                                             isChecked ? (isClockwork ? cpal.furnaceCoreG : pal.accentG) : (isClockwork ? cpal.brassMidG : pal.trimG),
+                                             isChecked ? (isClockwork ? cpal.furnaceCoreB : pal.accentB) : (isClockwork ? cpal.brassMidB : pal.trimB),
+                                             isChecked ? 1.0f : 0.65f, 1.2f, 3);
+                    if (isChecked) {
+                        const float cr = isClockwork ? cpal.furnaceCoreR : pal.accentR;
+                        const float cg = isClockwork ? cpal.furnaceCoreG : pal.accentG;
+                        const float cb = isClockwork ? cpal.furnaceCoreB : pal.accentB;
+                        r.drawLine(cbX + 3.0f, cbY + 7.2f, cbX + 5.8f, cbY + 10.2f, cr, cg, cb, 1.0f, 1.8f);
+                        r.drawLine(cbX + 5.8f, cbY + 10.2f, cbX + 11.0f, cbY + 3.8f, cr, cg, cb, 1.0f, 1.8f);
+                    }
+                    textX = cbX + cbSize + 8.0f;
+                    if (isPlayingRow) {
+                        r.drawCircle(textX + 2.5f, rowY + kRowH * 0.5f, 2.8f,
+                                     isClockwork ? cpal.furnaceCoreR : pal.accentR,
+                                     isClockwork ? cpal.furnaceCoreG : pal.accentG,
+                                     isClockwork ? cpal.furnaceCoreB : pal.accentB,
+                                     1.0f, 8);
+                        textX += 9.0f;
+                    }
+                } else if (isSelected) {
                     r.drawCircle(
                         itemX + 11.0f, rowY + kRowH * 0.5f, 3.4f,
                         isClockwork ? cpal.furnaceCoreR : pal.accentR,
@@ -338,6 +405,48 @@ void OptionListDialog::render(
             (sbHov ? 0.95f : 0.85f) * activeAlpha, 2
         );
     }
+
+    // 8. Multi-select footer bar (ALL / NONE / DONE)
+    if (multiSelectMode_) {
+        const float footY = listY_ + listH_ + 7.0f;
+        const float footH = 24.0f;
+        allBtnW_ = 54.0f;
+        allBtnH_ = footH;
+        allBtnX_ = listX_;
+        allBtnY_ = footY;
+
+        noneBtnW_ = 60.0f;
+        noneBtnH_ = footH;
+        noneBtnX_ = allBtnX_ + allBtnW_ + 6.0f;
+        noneBtnY_ = footY;
+
+        doneBtnW_ = 76.0f;
+        doneBtnH_ = footH;
+        doneBtnX_ = listX_ + listW_ - doneBtnW_;
+        doneBtnY_ = footY;
+
+        auto drawFooterBtn = [&](float bx, float by, float bw, float bh, const char* lbl, bool accent) {
+            const bool hov = (mouseX >= bx && mouseX <= bx + bw && mouseY >= by && mouseY <= by + bh);
+            if (isClockwork) {
+                clockwork_ui::drawPewterButton(r, bx, by, bw, bh, 4.0f, lbl, hov, accent, 9.5f);
+            } else {
+                r.drawRoundedRect(bx, by, bw, bh, 4.0f,
+                                  pal.woodR0 + 0.06f + (hov ? 0.08f : 0.0f), pal.woodG0 + 0.05f, pal.woodB0 + 0.04f, 0.95f, 4);
+                r.drawRoundedRectOutline(bx, by, bw, bh, 4.0f,
+                                         accent ? pal.accentR : pal.trimR,
+                                         accent ? pal.accentG : pal.trimG,
+                                         accent ? pal.accentB : pal.trimB,
+                                         (accent || hov) ? 0.95f : 0.65f, 1.1f, 4);
+                const float tw = eatsbits::ui::glyph::getVectorTextWidth(9.5f, lbl);
+                eatsbits::ui::glyph::drawVectorText(r, lbl, bx + (bw - tw) * 0.5f, by + (bh - 9.5f) * 0.5f, 9.5f,
+                                                    accent ? pal.accentR : 0.94f, accent ? pal.accentG : 0.91f, accent ? pal.accentB : 0.85f, 1.0f);
+            }
+        };
+
+        drawFooterBtn(allBtnX_, allBtnY_, allBtnW_, allBtnH_, "ALL", false);
+        drawFooterBtn(noneBtnX_, noneBtnY_, noneBtnW_, noneBtnH_, "NONE", false);
+        drawFooterBtn(doneBtnX_, doneBtnY_, doneBtnW_, doneBtnH_, "DONE", true);
+    }
 }
 
 bool OptionListDialog::handleMouseButton(
@@ -361,8 +470,16 @@ bool OptionListDialog::handleMouseButton(
         if (wasDownInList && !suppressClick && prevPressedRow >= 0) {
             const int releasedRow = hitTestRow(mouseX, mouseY);
             if (releasedRow == prevPressedRow && releasedRow >= 0 && releasedRow < static_cast<int>(items_.size())) {
-                selectedIndex_ = releasedRow;
                 focusedIndex_ = releasedRow;
+                if (multiSelectMode_) {
+                    if (releasedRow < static_cast<int>(checked_.size())) {
+                        checked_[static_cast<size_t>(releasedRow)] = !checked_[static_cast<size_t>(releasedRow)];
+                        hasPendingMultiSelection_ = true;
+                        foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                    }
+                    return true;
+                }
+                selectedIndex_ = releasedRow;
                 pendingSelection_ = releasedRow;
                 hasPendingSelection_ = true;
                 close();
@@ -391,6 +508,30 @@ bool OptionListDialog::handleMouseButton(
         close();
         foley.triggerSound(FoleySound::WoodClick, 0.7f);
         return true;
+    }
+
+    // Multi-select footer buttons (ALL / NONE / DONE)
+    if (multiSelectMode_) {
+        if (mouseX >= allBtnX_ && mouseX <= allBtnX_ + allBtnW_ &&
+            mouseY >= allBtnY_ && mouseY <= allBtnY_ + allBtnH_) {
+            std::fill(checked_.begin(), checked_.end(), true);
+            hasPendingMultiSelection_ = true;
+            foley.triggerSound(FoleySound::WoodClick, 0.7f);
+            return true;
+        }
+        if (mouseX >= noneBtnX_ && mouseX <= noneBtnX_ + noneBtnW_ &&
+            mouseY >= noneBtnY_ && mouseY <= noneBtnY_ + noneBtnH_) {
+            std::fill(checked_.begin(), checked_.end(), false);
+            hasPendingMultiSelection_ = true;
+            foley.triggerSound(FoleySound::WoodClick, 0.7f);
+            return true;
+        }
+        if (mouseX >= doneBtnX_ && mouseX <= doneBtnX_ + doneBtnW_ &&
+            mouseY >= doneBtnY_ && mouseY <= doneBtnY_ + doneBtnH_) {
+            close();
+            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            return true;
+        }
     }
 
     // Scrollbar drag grab
@@ -484,6 +625,17 @@ bool OptionListDialog::handleKey(int key, int action, AudioFoleyEngine& foley) {
             return true;
         }
         if (key == 257 || key == 335 || key == 32) { // ENTER / KP_ENTER / SPACE
+            if (multiSelectMode_) {
+                if (key == 32 && focusedIndex_ >= 0 && focusedIndex_ < static_cast<int>(checked_.size())) {
+                    checked_[static_cast<size_t>(focusedIndex_)] = !checked_[static_cast<size_t>(focusedIndex_)];
+                    hasPendingMultiSelection_ = true;
+                    foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                } else if (key == 257 || key == 335) {
+                    close();
+                    foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                }
+                return true;
+            }
             const int chosen = (focusedIndex_ >= 0 && focusedIndex_ < count) ? focusedIndex_ : selectedIndex_;
             if (chosen >= 0 && chosen < count) {
                 selectedIndex_ = chosen;

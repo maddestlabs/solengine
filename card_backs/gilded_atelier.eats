@@ -1,0 +1,507 @@
+# SolEngine Standalone Seeded Eatscript Card Back — Gilded Atelier
+# Seed-randomized hot-stamped foil baroque card backs combining 8 matte dark linen
+# grounds, 4 warm precious foil alloys (24k Gold, Champagne Gold, Rose Gold, Antique Brass),
+# 4 border/weave treatments, 4 central medallion archetypes, and 3 baroque framing layouts.
+# Driven deterministically by the Low-Poly Seed and tailored for CardStock::GildedFoil.
+
+sol.define_card_back({
+    id: "gilded_atelier",
+    name: "Gilded Atelier",
+    author: "Maddest Labs",
+    description: "Seed-randomized hot-stamped gold foil baroque card backs with curated matte linen grounds, wreaths, rosettes, and scrollwork",
+    seeded: true
+})
+
+def gilded_atelier_substrate(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    ax = abs(nx)
+    ay = abs(ny)
+    aa = 0.0055
+
+    # Uniforms:
+    # u0, u1, u2 = deep matte ground RGB
+    # u3         = border/weave preset (0=Warm Ivory Linen, 1=Antique Parchment Damask,
+    #                                   2=Pearl Twill, 3=Full-Bleed Dark Collector Linen)
+    # rank       = medallion silhouette hint (0..3)
+
+    # 1. Outer border stock (warm ivory / antique parchment / pearl cream / full-bleed dark)
+    grain = (fbm(px * 0.24, py * 0.24) - 0.5) * 0.022
+    weave_x = sin(px * 1.65)
+    weave_y = sin(py * 1.65)
+    linen_hi = (weave_x * weave_y) * 0.011 + (weave_x + weave_y) * 0.004
+
+    ivory_r = 0.942 + grain + linen_hi
+    ivory_g = 0.916 + grain + linen_hi
+    ivory_b = 0.862 + grain + linen_hi * 0.9
+
+    if (u3 >= 0.5 and u3 < 1.5):
+        # Antique Parchment
+        ivory_r = 0.912 + grain + linen_hi
+        ivory_g = 0.870 + grain + linen_hi
+        ivory_b = 0.778 + grain + linen_hi * 0.85
+    else:
+        if (u3 >= 1.5 and u3 < 2.5):
+            # Pearl Cream
+            ivory_r = 0.958 + grain + linen_hi * 0.7
+            ivory_g = 0.944 + grain + linen_hi * 0.7
+            ivory_b = 0.914 + grain + linen_hi * 0.7
+        else:
+            if (u3 >= 2.5):
+                # Full-bleed dark collector stock (matching ground tone)
+                ivory_r = u0 * 0.72 + grain * 0.5 + linen_hi * 0.4
+                ivory_g = u1 * 0.72 + grain * 0.5 + linen_hi * 0.4
+                ivory_b = u2 * 0.72 + grain * 0.5 + linen_hi * 0.4
+
+    qx_o = ax - 0.94
+    qy_o = ay - 1.34
+    d_outer = hypot(max(qx_o, 0.0), max(qy_o, 0.0)) + min(max(qx_o, qy_o), 0.0) - 0.06
+    edge_shade = smoothstep(-0.026, 0.0, d_outer) * 0.11
+    ivory_r = max(0.0, ivory_r - edge_shade)
+    ivory_g = max(0.0, ivory_g - edge_shade * 1.02)
+    ivory_b = max(0.0, ivory_b - edge_shade * 0.94)
+
+    # 2. Inner field SDF (~6.2% margin)
+    qx = ax - 0.825
+    qy = ay - 1.225
+    d_panel = hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - 0.048
+    in_panel = 1.0 - smoothstep(-aa, aa, d_panel)
+
+    # 3. Deep matte woven substrate with preset-specific tactile texture
+    r_c = hypot(nx * 0.88, ny * 0.70)
+    vig = 1.0 - smoothstep(0.22, 1.38, r_c) * 0.42
+    fiber = (fbm(px * 0.18, py * 0.18) - 0.5) * 0.022
+
+    tex_grain = (sin(px * 1.85) * sin(py * 1.85)) * 0.013 + (0.5 + 0.5 * sin(px * 1.85 + py * 1.85)) * 0.006
+    if (u3 >= 0.5 and u3 < 1.5):
+        # Subtle tonal baroque damask woven into the matte ground
+        warp = fbm(nx * 2.8 + 1.4, ny * 2.8 + 2.7)
+        dam = (0.5 + 0.5 * sin(nx * 9.5 + sin(ny * 8.0 + warp * 2.4) * 1.3)) * 0.022
+        tex_grain = tex_grain * 0.65 + dam
+    else:
+        if (u3 >= 1.5 and u3 < 2.5):
+            # Fine diagonal silk-linen twill
+            twill = (0.5 + 0.5 * sin((px + py) * 1.15)) * 0.014
+            tex_grain = twill + (sin(px * 1.85) * sin(py * 1.85)) * 0.006
+
+    # Recessed shadow halo framing the central medallion
+    med_r = hypot(nx, ny)
+    med_halo = (1.0 - smoothstep(0.46, 0.72, med_r)) * smoothstep(0.22, 0.46, med_r) * 0.18
+
+    pan_r = (u0 * vig + fiber + tex_grain) * (1.0 - med_halo)
+    pan_g = (u1 * vig + fiber * 0.90 + tex_grain * 0.88) * (1.0 - med_halo)
+    pan_b = (u2 * vig + fiber * 0.82 + tex_grain * 0.78) * (1.0 - med_halo)
+
+    inner_bevel = (1.0 - smoothstep(0.0, 0.022, abs(d_panel))) * 0.035
+    pan_r = max(0.0, pan_r - inner_bevel)
+    pan_g = max(0.0, pan_g - inner_bevel)
+    pan_b = max(0.0, pan_b - inner_bevel)
+
+    out_r = clamp(mix(ivory_r, pan_r, in_panel), 0.0, 1.0)
+    out_g = clamp(mix(ivory_g, pan_g, in_panel), 0.0, 1.0)
+    out_b = clamp(mix(ivory_b, pan_b, in_panel), 0.0, 1.0)
+    return [out_r, out_g, out_b]
+
+def on_draw_card_back(ctx, w, h):
+    # Deterministic multi-channel hash from Low-Poly Seed
+    s1 = math.floor(abs(sin(seed * 12.9898 + 1.0) * 43758.5453))
+    s2 = math.floor(abs(sin(seed * 78.2330 + 2.0) * 24634.6345))
+    s3 = math.floor(abs(sin(seed * 37.7190 + 3.0) * 19381.2719))
+    s4 = math.floor(abs(sin(seed * 93.1370 + 4.0) * 31729.4183))
+    s5 = math.floor(abs(sin(seed * 51.4130 + 5.0) * 15823.7391))
+    s6 = math.floor(abs(sin(seed * 19.1930 + 6.0) * 28411.9137))
+
+    pal_idx    = s1 % 8
+    foil_idx   = s2 % 4
+    border_idx = s3 % 4
+    med_idx    = s4 % 4
+    frame_idx  = s5 % 3
+    suit_idx   = s6 % 4
+
+    # 8 Curated Deep Matte Linen Ground Palettes (high contrast for hot-stamped foil)
+    gr = 0.148
+    gg = 0.118
+    gb = 0.084
+    basin_hex  = "#18130E"
+    patina_hex = "#14100B"
+
+    if (pal_idx == 1):
+        # Obsidian Charcoal
+        gr = 0.095
+        gg = 0.098
+        gb = 0.116
+        basin_hex  = "#101116"
+        patina_hex = "#0B0C10"
+    elif (pal_idx == 2):
+        # Imperial Burgundy
+        gr = 0.195
+        gg = 0.056
+        gb = 0.078
+        basin_hex  = "#210A0E"
+        patina_hex = "#17070A"
+    elif (pal_idx == 3):
+        # Midnight Sapphire
+        gr = 0.062
+        gg = 0.095
+        gb = 0.175
+        basin_hex  = "#0B1120"
+        patina_hex = "#080C18"
+    elif (pal_idx == 4):
+        # Forest Emerald
+        gr = 0.058
+        gg = 0.145
+        gb = 0.108
+        basin_hex  = "#0A1A13"
+        patina_hex = "#07120D"
+    elif (pal_idx == 5):
+        # Royal Amethyst
+        gr = 0.138
+        gg = 0.068
+        gb = 0.178
+        basin_hex  = "#170B1F"
+        patina_hex = "#100716"
+    elif (pal_idx == 6):
+        # Aged Slate Teal
+        gr = 0.064
+        gg = 0.138
+        gb = 0.158
+        basin_hex  = "#0B181C"
+        patina_hex = "#081114"
+    elif (pal_idx == 7):
+        # Smoked Mahogany
+        gr = 0.178
+        gg = 0.094
+        gb = 0.066
+        basin_hex  = "#1E100B"
+        patina_hex = "#150B07"
+
+    # 4 Curated Warm Precious Foil Alloys (all trigger selective goldMask glint in GildedFoil)
+    gold_base = "#D6AD4B"
+    gold_rich = "#C89B38"
+    gold_deep = "#7A5616"
+    gold_hi   = "#FFF0B8"
+
+    if (foil_idx == 1):
+        # Champagne White Gold
+        gold_base = "#DEC788"
+        gold_rich = "#C9B06B"
+        gold_deep = "#7C6A36"
+        gold_hi   = "#FFF9E0"
+    elif (foil_idx == 2):
+        # Burnished Rose Gold
+        gold_base = "#D99672"
+        gold_rich = "#C47B56"
+        gold_deep = "#784028"
+        gold_hi   = "#FFE4D1"
+    elif (foil_idx == 3):
+        # Antique Sovereign Brass
+        gold_base = "#C9963B"
+        gold_rich = "#B58228"
+        gold_deep = "#6A4710"
+        gold_hi   = "#FFE7A0"
+
+    # Stage 1: Matte linen substrate + border
+    ctx.apply_shader(
+        "gilded_atelier_substrate",
+        rank=med_idx,
+        suit=suit_idx,
+        intensity=1.0,
+        u0=gr,
+        u1=gg,
+        u2=gb,
+        u3=border_idx
+    )
+
+    cx = w * 0.5
+    cy = h * 0.5
+    pad = w * 0.062
+    fw = w - pad * 2.0
+    fh = h - pad * 2.0
+
+    ctx.set_material("gold")
+
+    # =========================================================================
+    # Stage 2: Double Foil Frame Border (plus optional beaded trim)
+    # =========================================================================
+    ctx.set_elevation(0.84, 1.04)
+    ctx.stroke_rounded_rect(pad, pad, fw, fh, w * 0.024, gold_base, w * 0.0095)
+
+    ctx.set_elevation(0.68, 0.86)
+    in_off = w * 0.017
+    ctx.stroke_rounded_rect(
+        pad + in_off, pad + in_off,
+        fw - in_off * 2.0, fh - in_off * 2.0,
+        w * 0.017, gold_hi, w * 0.0036
+    )
+
+    if (frame_idx == 1):
+        ctx.set_elevation(0.90, 1.10)
+        ctx.repeat_beads(pad + w * 0.032, w * 0.0055, w * 0.024, gold_hi)
+
+    # =========================================================================
+    # Stage 3: Seed-Varied Baroque Corner & Perimeter Scrollwork
+    # =========================================================================
+    ctx.begin_symmetry(true, true)
+
+    # Primary corner acanthus vignettes (present in all 3 framing styles)
+    ctx.set_elevation(0.92, 1.14)
+    corner_sz = w * 0.215
+    if (frame_idx == 1):
+        corner_sz = w * 0.185
+    ctx.draw_baroque_corner(pad + w * 0.022, pad + w * 0.022, corner_sz, gold_base, gold_hi)
+
+    if (frame_idx == 0):
+        # Classic Crescent & Sweeping S/C-Scrolls (Gilded Baroque signature layout)
+        ctx.set_elevation(0.76, 0.96)
+        ctx.draw_acanthus(
+            from=[pad + w * 0.14, pad + w * 0.085],
+            to=[cx - w * 0.12, pad + h * 0.145],
+            lobes=5, curl_dir="right",
+            color=gold_base, stroke=gold_deep, stroke_width=1.1
+        )
+        ctx.draw_acanthus(
+            from=[pad + w * 0.075, pad + h * 0.155],
+            to=[pad + w * 0.175, cy - h * 0.145],
+            lobes=5, curl_dir="left",
+            color=gold_base, stroke=gold_deep, stroke_width=1.1
+        )
+
+        ctx.set_elevation(1.02, 1.24)
+        ctx.draw_volute(pad + w * 0.235, pad + h * 0.108, w * 0.058, 1.35, 0.55, gold_base, w * 0.0085, "fluted_ridge")
+        ctx.draw_volute(pad + w * 0.120, pad + h * 0.228, w * 0.052, 1.30, 2.20, gold_base, w * 0.0080, "fluted_ridge")
+        ctx.draw_volute(pad + w * 0.195, cy - h * 0.175, w * 0.042, 1.20, 4.10, gold_hi, w * 0.0062, "fluted_ridge")
+
+        # Left & Right Midpoint Filigree Clasps
+        ctx.set_elevation(0.88, 1.08)
+        ctx.draw_volute(pad + w * 0.068, cy - h * 0.048, w * 0.040, 1.25, 1.20, gold_base, w * 0.0072, "fluted_ridge")
+        ctx.draw_acanthus(
+            from=[pad + w * 0.025, cy - h * 0.008],
+            to=[pad + w * 0.115, cy - h * 0.036],
+            lobes=4, curl_dir="left",
+            color=gold_base, stroke=gold_deep, stroke_width=1.0
+        )
+
+        # Top & Bottom Ornate Crescent Arch Band
+        ctx.set_elevation(0.95, 1.15)
+        ctx.draw_acanthus(
+            from=[cx - w * 0.245, pad + h * 0.030],
+            to=[cx - w * 0.035, pad + h * 0.088],
+            lobes=6, curl_dir="right",
+            color=gold_base, stroke=gold_deep, stroke_width=1.15
+        )
+        ctx.draw_volute(cx - w * 0.145, pad + h * 0.056, w * 0.036, 1.15, 0.25, gold_hi, w * 0.0068, "fluted_ridge")
+        ctx.draw_volute(cx - w * 0.068, pad + h * 0.072, w * 0.028, 1.10, 3.30, gold_base, w * 0.0058, "fluted_ridge")
+    elif (frame_idx == 1):
+        # Cathedral Ogee Arch + Sweeping Side Volutes
+        ctx.set_elevation(0.84, 1.04)
+        ctx.draw_volute(pad + w * 0.135, pad + h * 0.215, w * 0.046, 1.25, 1.85, gold_base, w * 0.0075, "fluted_ridge")
+        ctx.draw_acanthus(
+            from=[pad + w * 0.068, cy - h * 0.020],
+            to=[pad + w * 0.135, cy - h * 0.135],
+            lobes=5, curl_dir="right",
+            color=gold_base, stroke=gold_deep, stroke_width=1.05
+        )
+        ctx.draw_volute(pad + w * 0.080, cy - h * 0.050, w * 0.034, 1.20, 0.85, gold_hi, w * 0.0060, "fluted_ridge")
+    else:
+        # Grand Filigree Cartouche & Flourishing Corner Sprays
+        ctx.set_elevation(0.80, 1.00)
+        ctx.draw_acanthus(
+            from=[pad + w * 0.12, pad + w * 0.075],
+            to=[cx - w * 0.08, pad + h * 0.125],
+            lobes=6, curl_dir="right",
+            color=gold_base, stroke=gold_deep, stroke_width=1.1
+        )
+        ctx.draw_acanthus(
+            from=[pad + w * 0.065, pad + h * 0.135],
+            to=[pad + w * 0.155, cy - h * 0.095],
+            lobes=6, curl_dir="left",
+            color=gold_base, stroke=gold_deep, stroke_width=1.1
+        )
+        ctx.set_elevation(1.04, 1.26)
+        ctx.draw_volute(pad + w * 0.215, pad + h * 0.125, w * 0.054, 1.35, 0.65, gold_hi, w * 0.0080, "fluted_ridge")
+        ctx.draw_volute(pad + w * 0.105, pad + h * 0.255, w * 0.048, 1.25, 2.50, gold_base, w * 0.0075, "fluted_ridge")
+        ctx.draw_volute(pad + w * 0.085, cy - h * 0.065, w * 0.038, 1.20, 4.00, gold_hi, w * 0.0065, "fluted_ridge")
+
+    ctx.end_symmetry()
+
+    # Framing architectural arches / crests by frame_idx
+    if (frame_idx == 0):
+        ctx.set_elevation(1.06, 1.26)
+        ctx.draw_baroque_crest(cx, pad + h * 0.055, w * 0.00145, gold_base, gold_hi, true)
+        ctx.draw_baroque_crest(cx, h - pad - h * 0.055, w * 0.00145, gold_base, gold_hi, false)
+        ctx.set_elevation(1.00, 1.20)
+        ctx.draw_baroque_crest(cx, cy - h * 0.285, w * 0.00110, gold_base, gold_hi, false)
+        ctx.draw_baroque_crest(cx, cy + h * 0.285, w * 0.00110, gold_base, gold_hi, true)
+    elif (frame_idx == 1):
+        ctx.set_elevation(1.04, 1.22)
+        ctx.draw_baroque_arch(cx, cy, w * 0.365, h * 0.395, "ogee_spires", gold_base, gold_hi, w * 0.0065)
+        ctx.set_elevation(1.08, 1.26)
+        ctx.draw_baroque_crest(cx, pad + h * 0.068, w * 0.00135, gold_base, gold_hi, true)
+        ctx.draw_baroque_crest(cx, h - pad - h * 0.068, w * 0.00135, gold_base, gold_hi, false)
+    else:
+        ctx.set_elevation(0.98, 1.18)
+        ctx.draw_baroque_cartouche(cx, cy, w * 0.345, h * 0.355, gold_base, gold_hi, w * 0.0068)
+        ctx.set_elevation(1.08, 1.28)
+        ctx.draw_baroque_crest(cx, pad + h * 0.062, w * 0.00150, gold_base, gold_hi, true)
+        ctx.draw_baroque_crest(cx, h - pad - h * 0.062, w * 0.00150, gold_base, gold_hi, false)
+
+    # =========================================================================
+    # Stage 4: Outer Laurel Wreath Ring (Mirrored Heraldic Branches)
+    # =========================================================================
+    wreath_r = w * 0.286
+
+    ctx.set_elevation(0.62, 0.80)
+    ctx.stroke_circle(cx, cy, wreath_r, gold_rich, w * 0.0042)
+
+    ctx.begin_symmetry(true, true)
+    ctx.set_elevation(0.90, 1.12)
+    i = 0
+    while (i < 6):
+        ang = 0.22 + i * 0.235
+        ca = cos(ang)
+        sa = sin(ang)
+        tx = sa
+        ty = -ca
+        bx = cx - ca * wreath_r
+        by = cy - sa * wreath_r
+        leaf_len = w * 0.062
+        ox = bx + (tx * 0.78 - ca * 0.56) * leaf_len
+        oy = by + (ty * 0.78 - sa * 0.56) * leaf_len
+        ctx.draw_acanthus(
+            from=[bx, by], to=[ox, oy],
+            lobes=3, curl_dir="left",
+            color=gold_base, stroke=gold_deep, stroke_width=0.95
+        )
+        ix = bx + (tx * 0.78 + ca * 0.46) * (leaf_len * 0.88)
+        iy = by + (ty * 0.78 + sa * 0.46) * (leaf_len * 0.88)
+        ctx.draw_acanthus(
+            from=[bx, by], to=[ix, iy],
+            lobes=3, curl_dir="right",
+            color=gold_hi, stroke=gold_deep, stroke_width=0.90
+        )
+        i = i + 1
+    ctx.end_symmetry()
+
+    # 4 Cardinal Wreath Clasp Finials
+    ctx.set_elevation(1.22, 1.38)
+    clasp_r = w * 0.0165
+    ctx.fill_circle(cx, cy - wreath_r, clasp_r, gold_base)
+    ctx.stroke_circle(cx, cy - wreath_r, clasp_r, gold_hi, 1.2)
+    ctx.fill_circle(cx, cy + wreath_r, clasp_r, gold_base)
+    ctx.stroke_circle(cx, cy + wreath_r, clasp_r, gold_hi, 1.2)
+    ctx.fill_circle(cx - wreath_r, cy, clasp_r, gold_base)
+    ctx.stroke_circle(cx - wreath_r, cy, clasp_r, gold_hi, 1.2)
+    ctx.fill_circle(cx + wreath_r, cy, clasp_r, gold_base)
+    ctx.stroke_circle(cx + wreath_r, cy, clasp_r, gold_hi, 1.2)
+
+    # =========================================================================
+    # Stage 5: Seed-Varied Central Medallion & Rosette Archetype
+    # =========================================================================
+    ctx.reset_material()
+    ctx.set_elevation(0.16, 0.25)
+    ctx.fill_circle(cx, cy, w * 0.224, basin_hex)
+
+    ctx.set_material("gold")
+
+    # Outer sculpted bezel ring + inner hairline ring + 24-bead pearl ring
+    ctx.set_elevation(1.16, 1.34)
+    ctx.stroke_circle(cx, cy, w * 0.228, gold_base, w * 0.0125)
+    ctx.set_elevation(0.92, 1.08)
+    ctx.stroke_circle(cx, cy, w * 0.201, gold_hi, w * 0.0044)
+
+    ctx.set_elevation(1.18, 1.35)
+    ctx.begin_radial_symmetry(24, cx, cy, false)
+    ctx.fill_circle(cx, cy - w * 0.214, w * 0.0050, gold_hi)
+    ctx.end_radial_symmetry()
+
+    if (med_idx == 0):
+        # 8-Fold Acanthus Palmette Rosette
+        ctx.set_elevation(0.96, 1.18)
+        ctx.begin_radial_symmetry(8, cx, cy, true)
+        ctx.draw_acanthus(
+            from=[cx, cy - w * 0.068],
+            to=[cx, cy - w * 0.184],
+            lobes=5, curl_dir="right",
+            color=gold_base, stroke=gold_deep, stroke_width=1.0
+        )
+        sa2 = sin(0.3927)
+        ca2 = cos(0.3927)
+        ctx.draw_acanthus(
+            from=[cx + sa2 * (w * 0.088), cy - ca2 * (w * 0.088)],
+            to=[cx + sa2 * (w * 0.160), cy - ca2 * (w * 0.160)],
+            lobes=3, curl_dir="left",
+            color=gold_hi, stroke=gold_deep, stroke_width=0.9
+        )
+        ctx.fill_circle(cx + sa2 * (w * 0.178), cy - ca2 * (w * 0.178), w * 0.0058, gold_hi)
+        ctx.end_radial_symmetry()
+    elif (med_idx == 1):
+        # 12-Fold Imperial Sunburst Filigree Rosette
+        ctx.set_elevation(0.98, 1.20)
+        ctx.begin_radial_symmetry(12, cx, cy, false)
+        ctx.draw_acanthus(
+            from=[cx, cy - w * 0.062],
+            to=[cx, cy - w * 0.184],
+            lobes=4, curl_dir="right",
+            color=gold_base, stroke=gold_deep, stroke_width=0.95
+        )
+        ctx.fill_circle(cx, cy - w * 0.188, w * 0.0055, gold_hi)
+        ctx.end_radial_symmetry()
+        ctx.set_elevation(1.06, 1.24)
+        ctx.stroke_circle(cx, cy, w * 0.125, gold_hi, w * 0.0040)
+    elif (med_idx == 2):
+        # 6-Fold Royal Star-Lotus Rosette with Spiraling Volute Petals
+        ctx.set_elevation(0.96, 1.18)
+        ctx.begin_radial_symmetry(6, cx, cy, true)
+        ctx.draw_acanthus(
+            from=[cx, cy - w * 0.066],
+            to=[cx, cy - w * 0.186],
+            lobes=6, curl_dir="right",
+            color=gold_base, stroke=gold_deep, stroke_width=1.05
+        )
+        ctx.draw_volute(cx + w * 0.044, cy - w * 0.118, w * 0.032, 1.15, 0.80, gold_hi, w * 0.0055, "fluted_ridge")
+        ctx.end_radial_symmetry()
+    else:
+        # Heraldic Ornate Suit Medallion framed by a radial filigree halo
+        ctx.set_elevation(0.80, 0.98)
+        ctx.begin_radial_symmetry(16, cx, cy, false)
+        ctx.draw_acanthus(
+            from=[cx, cy - w * 0.132],
+            to=[cx, cy - w * 0.186],
+            lobes=2, curl_dir="left",
+            color=gold_rich, stroke=gold_deep, stroke_width=0.85
+        )
+        ctx.end_radial_symmetry()
+
+        suit_name = "spades"
+        if (suit_idx == 1):
+            suit_name = "hearts"
+        elif (suit_idx == 2):
+            suit_name = "diamonds"
+        elif (suit_idx == 3):
+            suit_name = "clubs"
+
+        ctx.set_elevation(1.24, 1.42)
+        ctx.draw_ornate_suit(suit_name, cx, cy, w * 0.215, gold_base, gold_hi)
+
+    # Central Embossed Sunburst Boss (for rosette archetypes 0..2)
+    if (med_idx < 3):
+        ctx.reset_material()
+        ctx.set_elevation(0.22, 0.35)
+        ctx.fill_circle(cx, cy, w * 0.066, basin_hex)
+
+        ctx.set_material("gold")
+        ctx.set_elevation(1.14, 1.32)
+        ctx.stroke_circle(cx, cy, w * 0.064, gold_base, w * 0.0082)
+
+        ctx.begin_radial_symmetry(16, cx, cy, false)
+        ctx.fill_circle(cx, cy - w * 0.050, w * 0.0042, gold_hi)
+        ctx.end_radial_symmetry()
+
+        ctx.set_elevation(1.34, 1.50)
+        ctx.fill_circle(cx, cy, w * 0.035, gold_base)
+        ctx.stroke_circle(cx, cy, w * 0.035, gold_hi, w * 0.0052)
+
+    # =========================================================================
+    # Stage 6: 3D Bas-Relief Finish Tuned for CardStock::GildedFoil
+    # =========================================================================
+    ctx.reset_material()
+    ctx.reset_elevation()
+    ctx.apply_finish("relief", 135.0, 48.0, 1.15, 2.35, patina_hex, gold_hi, 0.02, 0.0)

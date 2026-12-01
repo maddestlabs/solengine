@@ -2,7 +2,12 @@
 # SolEngine Game Family: Pyramid (.eats)
 # Consolidated variants:
 #   - Pyramid
-#   - Giza
+#   - Relaxed Pyramid
+#   - Tut's Tomb (King Tut)
+#   - Apophis (3 Waste Piles)
+#   - Triangle (Inverted Pyramid)
+#   - Giza (Open Reserve)
+#   - Thirteens Infinite (Seeded Generative Cascading Sum-to-13)
 # =============================================================================
 
 # --- Shared Parameterized Pyramid (Pair-to-13) Rules ---
@@ -219,6 +224,859 @@ sol.define_game({
             { index: 2, name: "Foundation", desc: "Cleared Kings and paired cards totaling 13.", examples: ["KS", "8H", "5D"] },
             { index: 3, name: "Pyramid (28 Cards)", desc: "Cards are playable when neither of the two cards below them remains." },
             { index: 31, name: "Reserve Columns (1-8)", desc: "8 open columns of 3 cards; top card of each column is playable." }
+        ]
+    }
+})
+
+# =============================================================================
+# Classic Pyramid Variants: Relaxed Pyramid, Tut's Tomb, Apophis, Triangle
+# =============================================================================
+
+# --- Relaxed Pyramid (unlimited redeals; win as soon as the 28 Pyramid cards clear) ---
+def rpyr_stock():
+    if zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    if zone_size(1) > 0:
+        while zone_size(1) > 0:
+            top = zone_size(1) - 1
+            move_cards(1, top, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+sol.define_game({
+    id: "relaxed_pyramid",
+    name: "Relaxed Pyramid",
+    family: "Pyramid",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["relaxed", "adding", "pairing", "pyramid", "single_deck"],
+    layout: "pyramid",
+    description: "Forgiving Pyramid variant. Win as soon as all 28 Pyramid cards are cleared into the Foundation — cards may remain in the Stock or Waste, with unlimited redeals.",
+    decks: 1,
+    tableaus: 28,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 1,
+    demo_seeds: [1, 2, 21, 29, 30, 33, 34, 2026],
+    eval_heuristic: pyramid_eval,
+    on_deal: pyramid_deal,
+    can_pick: pyramid_pick,
+    can_drop: pyramid_drop,
+    can_target: pyramid_can_target,
+    on_target: pyramid_on_target,
+    on_card_click: pyramid_click,
+    on_stock_click: rpyr_stock,
+    get_status: pyr_status,
+    doc: {
+        meta: [1, "Fast", 3, "Balanced", 1, "Relaxed"],
+        aliases: ["Easy Pyramid"],
+        goal: ["Clear all 28 cards from the Pyramid by pairing ranks totaling 13 (Stock/Waste may remain).", "Unlimited redeals."],
+        zones: [
+            { index: 0, name: "Stock", desc: "24 remaining cards. Unlimited redeals through the Waste." },
+            { index: 1, name: "Waste", desc: "Top card may pair with uncovered Pyramid cards or Stock." },
+            { index: 2, name: "Foundation", desc: "Cleared Kings and paired cards totaling 13.", examples: ["KS", "7H", "6C"] },
+            { index: 3, name: "Pyramid (28 Cards)", desc: "Clear all 28 Pyramid cards to win." }
+        ]
+    }
+})
+
+# --- Tut's Tomb (King Tut): King of Spades atop the pyramid, Draw-3 Stock, unlimited redeals ---
+def tuts_deal():
+    set_stat("REDEALS", 0)
+    # Place the King of Spades (suit 0, rank 13) atop the pyramid (zone 3)
+    if zone_size(3) > 0 and (card_suit(3, 0) != 0 or card_rank(3, 0) != 13):
+        z = 0
+        found = False
+        while z <= 30 and not found:
+            if z != 2 and z != 3:
+                sz = zone_size(z)
+                i = 0
+                while i < sz and not found:
+                    if card_suit(z, i) == 0 and card_rank(z, i) == 13:
+                        # Swap (z, i) with (3, 0) via foundation (zone 2, currently empty)
+                        was_up = card_face_up(z, i)
+                        if i < sz - 1:
+                            move_cards(z, i + 1, 2)
+                        move_cards(z, i, 3)
+                        move_cards(3, 0, z)
+                        flip_card(z, zone_size(z) - 1, was_up)
+                        flip_card(3, 0, True)
+                        if zone_size(2) > 0:
+                            move_cards(2, 0, z)
+                        found = True
+                    i = i + 1
+            z = z + 1
+    return True
+
+def tuts_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    if z == 1:
+        return True
+    if z >= 3 and z <= 30:
+        return pyr_is_uncovered(False, z)
+    return False
+
+def tuts_can_drop(fz, fi, tz):
+    if tz != 2 or not tuts_can_pick(fz, fi):
+        return False
+    return card_rank(fz, fi) == 13
+
+def tuts_can_target(fz, fi, tz, ti):
+    if fz == tz:
+        return False
+    if not tuts_can_pick(fz, fi) or not tuts_can_pick(tz, ti):
+        return False
+    return card_rank(fz, fi) + card_rank(tz, ti) == 13
+
+def tuts_on_target(fz, fi, tz, ti):
+    if not tuts_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 2)
+    move_cards(tz, ti, 2)
+    add_score(20)
+    return True
+
+def tuts_click(z, i):
+    if tuts_can_pick(z, i) and card_rank(z, i) == 13:
+        move_cards(z, i, 2)
+        add_score(10)
+        return True
+    return False
+
+def tuts_stock():
+    if zone_size(0) > 0:
+        n = 0
+        while n < 3 and zone_size(0) > 0:
+            top = zone_size(0) - 1
+            move_cards(0, top, 1)
+            flip_card(1, zone_size(1) - 1, True)
+            n = n + 1
+        return True
+    if zone_size(1) > 0:
+        while zone_size(1) > 0:
+            top = zone_size(1) - 1
+            move_cards(1, top, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+sol.define_game({
+    id: "tuts_tomb",
+    name: "Tut's Tomb",
+    family: "Pyramid",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "pairing", "pyramid", "draw_3", "single_deck"],
+    layout: "pyramid",
+    description: "Also called King Tut. The King of Spades crowns the apex of the Pyramid; deal 3 cards at a time from the Stock with unlimited redeals, clearing all pairs totaling 13.",
+    decks: 1,
+    tableaus: 28,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026, 1, 3, 7, 13, 21, 33],
+    eval_heuristic: pyramid_eval,
+    on_deal: tuts_deal,
+    can_pick: tuts_can_pick,
+    can_drop: tuts_can_drop,
+    can_target: tuts_can_target,
+    on_target: tuts_on_target,
+    on_card_click: tuts_click,
+    on_stock_click: tuts_stock,
+    get_status: pyr_status,
+    doc: {
+        meta: [2, "Quick", 3, "Balanced", 2, "Casual"],
+        aliases: ["King Tut", "Tutankhamen"],
+        goal: ["Clear all 28 cards from the Pyramid — culminating in King Tut (King of Spades) at the apex.", "No matches remain across the Draw-3 Stock cycle."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 3 cards at a time to the Waste (unlimited redeals)." },
+            { index: 1, name: "Waste (Draw-3)", desc: "Top card may pair with any uncovered Pyramid card." },
+            { index: 2, name: "Foundation", desc: "Cleared Kings and paired cards totaling 13." },
+            { index: 3, name: "Pyramid (King Tut Apex)", desc: "Crowned by the King of Spades. Uncover and pair cards totaling 13." }
+        ]
+    }
+})
+
+# --- Shared OBB-Based Sum-to-13 Helpers (used by Apophis, Triangle, Thirteens Infinite) ---
+
+def p13_clear_sel():
+    sel_z = get_stat("SEL_Z", -1)
+    if sel_z >= 1:
+        set_zone_badge(sel_z, "top", "", False)
+    set_stat("SEL_Z", -1)
+    return True
+
+def p13_is_playable(tab_end, waste_start, waste_end, z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    if z >= waste_start and z <= waste_end:
+        return True
+    if z >= 1 and z <= tab_end:
+        return not is_card_blocked(z, i)
+    return False
+
+def p13_remaining(tab_end):
+    rem = 0
+    z = 1
+    while z <= tab_end:
+        rem = rem + zone_size(z)
+        z = z + 1
+    return rem
+
+def p13_can_target(tab_end, waste_start, waste_end, fz, fi, tz, ti):
+    if fz == tz:
+        return False
+    if not p13_is_playable(tab_end, waste_start, waste_end, fz, fi):
+        return False
+    if not p13_is_playable(tab_end, waste_start, waste_end, tz, ti):
+        return False
+    return card_rank(fz, fi) + card_rank(tz, ti) == 13
+
+def p13_on_target(tab_end, waste_start, waste_end, fz, fi, tz, ti):
+    if not p13_can_target(tab_end, waste_start, waste_end, fz, fi, tz, ti):
+        return False
+    p13_clear_sel()
+    move_cards(fz, fi, 0)
+    move_cards(tz, ti, 0)
+    add_score(20)
+    return True
+
+def p13_on_click(tab_end, waste_start, waste_end, z, i):
+    if not p13_is_playable(tab_end, waste_start, waste_end, z, i):
+        return False
+    if card_rank(z, i) == 13:
+        p13_clear_sel()
+        move_cards(z, i, 0)
+        add_score(10)
+        return True
+    sel_z = get_stat("SEL_Z", -1)
+    if sel_z == z:
+        p13_clear_sel()
+        return True
+    if sel_z >= 1 and zone_size(sel_z) > 0:
+        si = zone_size(sel_z) - 1
+        if p13_can_target(tab_end, waste_start, waste_end, sel_z, si, z, i):
+            return p13_on_target(tab_end, waste_start, waste_end, sel_z, si, z, i)
+    p13_clear_sel()
+    set_stat("SEL_Z", z)
+    set_zone_badge(z, "top", "SELECTED", True)
+    return True
+
+def p13_demo_step(tab_end, waste_start, waste_end, stock_fn):
+    p13_clear_sel()
+    # 1. Clear any exposed King (prefer tableau first)
+    z = 1
+    while z <= waste_end:
+        sz = zone_size(z)
+        if sz > 0 and p13_is_playable(tab_end, waste_start, waste_end, z, sz - 1) and card_rank(z, sz - 1) == 13:
+            move_cards(z, sz - 1, 0)
+            add_score(10)
+            return True
+        z = z + 1
+    # 2. Pair any two exposed cards summing to 13
+    z1 = 1
+    while z1 <= waste_end:
+        sz1 = zone_size(z1)
+        if sz1 > 0 and p13_is_playable(tab_end, waste_start, waste_end, z1, sz1 - 1):
+            z2 = z1 + 1
+            while z2 <= waste_end:
+                sz2 = zone_size(z2)
+                if sz2 > 0 and p13_can_target(tab_end, waste_start, waste_end, z1, sz1 - 1, z2, sz2 - 1):
+                    return p13_on_target(tab_end, waste_start, waste_end, z1, sz1 - 1, z2, sz2 - 1)
+                z2 = z2 + 1
+        z1 = z1 + 1
+    return stock_fn()
+
+# --- Apophis (28-Card Pyramid with 3 Waste Piles) ---
+# Zone 0      = Foundation
+# Zones 1..28 = 7-Row Pyramid (28 cards)
+# Zones 29..31= 3 Waste Piles
+# Zone 32     = Stock (24 cards; deals 1 to each of the 3 Waste piles per click, 2 redeals)
+
+def apo_deal():
+    set_stat("REDEALS", 0)
+    set_stat("SEL_Z", -1)
+    return True
+
+def apo_eval():
+    return (28 - p13_remaining(28)) * 120 - get_stat("REDEALS", 0) * 20
+
+def apo_pick(z, i):
+    return p13_is_playable(28, 29, 31, z, i)
+
+def apo_drop(fz, fi, tz):
+    if tz == 0 and apo_pick(fz, fi) and card_rank(fz, fi) == 13:
+        return True
+    return p13_can_target(28, 29, 31, fz, fi, tz, max(0, zone_size(tz) - 1))
+
+def apo_on_drop(fz, fi, tz):
+    if tz == 0 and apo_pick(fz, fi) and card_rank(fz, fi) == 13:
+        p13_clear_sel()
+        move_cards(fz, fi, 0)
+        add_score(10)
+        return True
+    return apo_on_target(fz, fi, tz, max(0, zone_size(tz) - 1))
+
+def apo_can_target(fz, fi, tz, ti):
+    return p13_can_target(28, 29, 31, fz, fi, tz, ti)
+
+def apo_on_target(fz, fi, tz, ti):
+    return p13_on_target(28, 29, 31, fz, fi, tz, ti)
+
+def apo_click(z, i):
+    return p13_on_click(28, 29, 31, z, i)
+
+def apo_stock():
+    p13_clear_sel()
+    if zone_size(32) > 0:
+        w = 29
+        while w <= 31 and zone_size(32) > 0:
+            top = zone_size(32) - 1
+            move_cards(32, top, w)
+            flip_card(w, zone_size(w) - 1, True)
+            w = w + 1
+        return True
+    has_waste = zone_size(29) > 0 or zone_size(30) > 0 or zone_size(31) > 0
+    if has_waste and get_stat("REDEALS", 0) < 2:
+        w = 31
+        while w >= 29:
+            while zone_size(w) > 0:
+                top = zone_size(w) - 1
+                move_cards(w, top, 32)
+                flip_card(32, zone_size(32) - 1, False)
+            w = w - 1
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def apo_demo_step():
+    return p13_demo_step(28, 29, 31, apo_stock)
+
+def apo_status():
+    if p13_remaining(28) == 0:
+        return "victory"
+    return "playing"
+
+def apo_layout(bw, bh):
+    pad_top = max(20.0, get_safe_top() + 14.0)
+    pad_bot = max(48.0, get_safe_bottom() + 42.0)
+    pad_x = max(20.0, max(get_safe_left(), get_safe_right()) + 16.0)
+    est_dock = clamp(bh * 0.24, 110.0, 220.0)
+
+    layout_begin()
+    r = 0
+    while r < 7:
+        cnt = r + 1
+        y = (r - 3.0) * 0.66
+        c = 0
+        while c < cnt:
+            x = (c - (cnt - 1.0) * 0.5) * 1.12
+            layout_add(x, y, 0.0, r * 10)
+            c = c + 1
+        r = r + 1
+    layout_apply(1, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+    ch = get_card_height()
+    if ch + 20.0 > est_dock:
+        layout_apply(1, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
+    cw = get_card_width()
+    ch = get_card_height()
+
+    z = 1
+    while z <= 28:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+
+    # Bottom rail: [Stock]  [Waste 1] [Waste 2] [Waste 3]  [Foundation]
+    dock_y = bh - pad_bot - ch
+    gap = max(10.0, cw * 0.18)
+    total_w = 5.0 * cw + 4.0 * gap + cw * 0.24
+    start_x = bw * 0.5 - total_w * 0.5
+    set_zone_pose(32, start_x, dock_y, 0.0, -5)
+    set_zone_fan(32, 0.0, 0.0)
+    w = 0
+    while w < 3:
+        wx = start_x + (1.0 + w) * (cw + gap) + cw * 0.12
+        set_zone_pose(29 + w, wx, dock_y, 0.0, -5)
+        set_zone_fan(29 + w, 0.0, 0.0)
+        w = w + 1
+    fx = start_x + 4.0 * (cw + gap) + cw * 0.24
+    set_zone_pose(0, fx, dock_y, 0.0, -5)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
+sol.define_game({
+    id: "apophis",
+    name: "Apophis",
+    family: "Pyramid",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "pairing", "pyramid", "three_waste", "single_deck"],
+    layout: "grid",
+    description: "Classic Pyramid with 3 Waste piles instead of one. Clicking the Stock deals 1 card onto each Waste pile; pair any exposed Pyramid or Waste top cards totaling 13 (2 redeals).",
+    decks: 1,
+    tableaus: 31,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 3,
+    max_redeals: 2,
+    supports_solver: True,
+    demo_seed: 2026,
+    demo_seeds: [2026, 1, 2, 5, 7, 13, 25],
+    eval_heuristic: apo_eval,
+    on_deal: apo_deal,
+    on_layout: apo_layout,
+    can_pick: apo_pick,
+    can_drop: apo_drop,
+    on_drop: apo_on_drop,
+    can_target: apo_can_target,
+    on_target: apo_on_target,
+    on_card_click: apo_click,
+    on_stock_click: apo_stock,
+    on_demo_step: apo_demo_step,
+    get_status: apo_status,
+    doc: {
+        meta: [2, "Quick", 3, "Balanced", 3, "Tactical"],
+        aliases: ["Apophis Pyramid", "Three-Waste Pyramid"],
+        goal: ["Clear all 28 cards from the Pyramid by pairing ranks totaling 13.", "No pairs remain and redeals are exhausted."],
+        zones: [
+            { index: 32, name: "Stock", desc: "Click to deal 1 card onto each of the 3 Waste piles (2 redeals)." },
+            { index: 29, name: "Three Waste Piles", desc: "Top card of any Waste pile can pair with Pyramid cards or another Waste pile." },
+            { index: 0, name: "Foundation", desc: "Cleared Kings and paired cards totaling 13." },
+            { index: 1, name: "Pyramid (28 Cards)", desc: "Uncover and pair cards totaling 13." }
+        ]
+    }
+})
+
+# --- Triangle (Inverted 28-Card Pyramid) ---
+# Zone 0      = Foundation
+# Zones 1..28 = Inverted 7-Row Pyramid (7 -> 6 -> 5 -> 4 -> 3 -> 2 -> 1; bottom tip starts open)
+# Zone 29     = Waste
+# Zone 30     = Stock (24 cards, 2 redeals)
+
+def tri_deal():
+    set_stat("REDEALS", 0)
+    set_stat("SEL_Z", -1)
+    return True
+
+def tri_eval():
+    return (28 - p13_remaining(28)) * 120 - get_stat("REDEALS", 0) * 20
+
+def tri_pick(z, i):
+    return p13_is_playable(28, 29, 29, z, i)
+
+def tri_drop(fz, fi, tz):
+    if tz == 0 and tri_pick(fz, fi) and card_rank(fz, fi) == 13:
+        return True
+    return p13_can_target(28, 29, 29, fz, fi, tz, max(0, zone_size(tz) - 1))
+
+def tri_on_drop(fz, fi, tz):
+    if tz == 0 and tri_pick(fz, fi) and card_rank(fz, fi) == 13:
+        p13_clear_sel()
+        move_cards(fz, fi, 0)
+        add_score(10)
+        return True
+    return tri_on_target(fz, fi, tz, max(0, zone_size(tz) - 1))
+
+def tri_can_target(fz, fi, tz, ti):
+    return p13_can_target(28, 29, 29, fz, fi, tz, ti)
+
+def tri_on_target(fz, fi, tz, ti):
+    return p13_on_target(28, 29, 29, fz, fi, tz, ti)
+
+def tri_click(z, i):
+    return p13_on_click(28, 29, 29, z, i)
+
+def tri_stock():
+    p13_clear_sel()
+    if zone_size(30) > 0:
+        top = zone_size(30) - 1
+        move_cards(30, top, 29)
+        flip_card(29, zone_size(29) - 1, True)
+        return True
+    if zone_size(29) > 0 and get_stat("REDEALS", 0) < 2:
+        while zone_size(29) > 0:
+            top = zone_size(29) - 1
+            move_cards(29, top, 30)
+            flip_card(30, zone_size(30) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def tri_demo_step():
+    return p13_demo_step(28, 29, 29, tri_stock)
+
+def tri_status():
+    if p13_remaining(28) == 0:
+        return "victory"
+    return "playing"
+
+def tri_layout(bw, bh):
+    pad_top = max(20.0, get_safe_top() + 14.0)
+    pad_bot = max(48.0, get_safe_bottom() + 42.0)
+    pad_x = max(20.0, max(get_safe_left(), get_safe_right()) + 16.0)
+    est_dock = clamp(bh * 0.24, 110.0, 220.0)
+
+    layout_begin()
+    r = 0
+    while r < 7:
+        cnt = 7 - r
+        y = (r - 3.0) * 0.66
+        c = 0
+        while c < cnt:
+            x = (c - (cnt - 1.0) * 0.5) * 1.12
+            layout_add(x, y, 0.0, r * 10)
+            c = c + 1
+        r = r + 1
+    layout_apply(1, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+    ch = get_card_height()
+    if ch + 20.0 > est_dock:
+        layout_apply(1, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
+    cw = get_card_width()
+    ch = get_card_height()
+
+    z = 1
+    while z <= 28:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+
+    # Bottom rail: [Stock] [Waste]   [Foundation]
+    dock_y = bh - pad_bot - ch
+    gap = max(12.0, cw * 0.20)
+    total_w = 3.0 * cw + 2.0 * gap + cw * 0.30
+    start_x = bw * 0.5 - total_w * 0.5
+    set_zone_pose(30, start_x, dock_y, 0.0, -5)
+    set_zone_fan(30, 0.0, 0.0)
+    set_zone_pose(29, start_x + cw + gap, dock_y, 0.0, -5)
+    set_zone_fan(29, 0.0, 0.0)
+    set_zone_pose(0, start_x + 2.0 * (cw + gap) + cw * 0.30, dock_y, 0.0, -5)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
+sol.define_game({
+    id: "triangle",
+    name: "Triangle",
+    family: "Pyramid",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "pairing", "pyramid", "inverted", "single_deck"],
+    layout: "grid",
+    description: "Inverted Pyramid solitaire. The 28-card tableau tapers downward from 7 cards to a single tip — crack the bottom tip first to fan open the upper rows, pairing cards totaling 13 (2 redeals).",
+    decks: 1,
+    tableaus: 29,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    supports_solver: True,
+    demo_seed: 2026,
+    demo_seeds: [2026, 1, 2, 3, 5, 7, 13],
+    eval_heuristic: tri_eval,
+    on_deal: tri_deal,
+    on_layout: tri_layout,
+    can_pick: tri_pick,
+    can_drop: tri_drop,
+    on_drop: tri_on_drop,
+    can_target: tri_can_target,
+    on_target: tri_on_target,
+    on_card_click: tri_click,
+    on_stock_click: tri_stock,
+    on_demo_step: tri_demo_step,
+    get_status: tri_status,
+    doc: {
+        meta: [2, "Quick", 4, "High Luck", 3, "Tactical"],
+        aliases: ["Inverted Pyramid", "Triangle Pyramid"],
+        goal: ["Clear all 28 cards from the inverted Triangle by pairing ranks totaling 13.", "No pairs remain and redeals are exhausted."],
+        zones: [
+            { index: 30, name: "Stock", desc: "24 remaining cards. Click to turn 1 card into the Waste (2 redeals)." },
+            { index: 29, name: "Waste", desc: "Top card may pair with uncovered Triangle cards." },
+            { index: 0, name: "Foundation", desc: "Cleared Kings and paired cards totaling 13." },
+            { index: 1, name: "Inverted Triangle (28 Cards)", desc: "Begins with only the bottom tip exposed; clearing opens wider upper rows." }
+        ]
+    }
+})
+
+# =============================================================================
+# Thirteens Infinite (Seeded Generative Cascading Sum-to-13)
+# Zone 0       = Foundation (cleared Kings & 13-pairs)
+# Zones 1..N   = Generative 3-5 Layer Cascade (24..32 face-up cards)
+# Zone N + 1   = Waste Pile
+# Zone N + 2   = Stock Pile (remaining 20..28 cards, 2 redeals)
+# =============================================================================
+
+def t13_target_cards(lseed):
+    return seed_int(lseed, 931, 24, 32)
+
+def t13_target_layers(lseed):
+    return seed_int(lseed, 932, 3, 5)
+
+def t13_shape_name(lseed):
+    return layout_gen_layered(lseed, t13_target_cards(lseed), t13_target_layers(lseed), "cascade")
+
+def t13_configure(lseed):
+    layout_gen_layered(lseed, t13_target_cards(lseed), t13_target_layers(lseed), "cascade")
+    n = layout_count()
+    # n 1-card tableau zones + 1 empty Waste zone at index n + 1 (Stock automatically follows at n + 2)
+    config_tableaus(n, 1, 1)
+    config_all_face_up(True)
+    return True
+
+def t13_layout_family(lseed):
+    prof = seed_int(lseed, 701, 0, 4)
+    if prof == 0:
+        return "PEAKS"
+    if prof == 1:
+        return "VALLEY"
+    if prof == 2:
+        return "DIAMOND"
+    if prof == 3:
+        return "TWIN RIDGE"
+    return "TERRACE"
+
+def t13_card_action(action_id):
+    if action_id == "toggle_lock":
+        if is_layout_locked():
+            set_layout_locked(False)
+        elif is_family_locked():
+            set_family_locked(False)
+            set_layout_locked(True)
+        else:
+            set_family_locked(True)
+        t13_refresh_card()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "filter_layouts":
+        open_layout_filter()
+        return True
+    if action_id == "__refresh":
+        t13_refresh_card()
+        return True
+    return False
+
+def t13_refresh_card():
+    zc = zone_count()
+    stock_z = zc - 1
+    waste_z = zc - 2
+    tab_end = zc - 3
+    rem = p13_remaining(tab_end)
+    lseed = get_layout_seed()
+    shape = t13_shape_name(lseed)
+    set_board_card("t13_stats", "THIRTEENS INFINITE", "top_right")
+    clear_card_rows("t13_stats")
+    add_card_row("t13_stats", "SHAPE", shape)
+    add_card_row("t13_stats", "LEFT", str(rem))
+    add_card_row("t13_stats", "STOCK", str(zone_size(stock_z)))
+    add_card_row("t13_stats", "REDEALS", str(2 - get_stat("REDEALS", 0)))
+    if is_layout_locked():
+        add_card_button("t13_stats", "EXACT #" + str(math.floor(lseed)), "toggle_lock", True)
+    elif is_family_locked():
+        add_card_button("t13_stats", "FAM: " + get_locked_family(), "toggle_lock", True)
+    else:
+        add_card_button("t13_stats", "LOCK: OFF", "toggle_lock", False)
+    add_card_button("t13_stats", "NEW LAYOUT", "new_layout", False)
+    if is_layout_filter_active():
+        cnts = get_layout_filter_counts()
+        add_card_button("t13_stats", "LAYOUTS (" + str(cnts[0]) + "/" + str(cnts[1]) + ")", "filter_layouts", True)
+    else:
+        add_card_button("t13_stats", "LAYOUTS", "filter_layouts", False)
+    return True
+
+def t13_deal():
+    set_stat("REDEALS", 0)
+    set_stat("SEL_Z", -1)
+    t13_refresh_card()
+    return True
+
+def t13_eval():
+    tab_end = zone_count() - 3
+    return (32 - p13_remaining(tab_end)) * 120 - get_stat("REDEALS", 0) * 20
+
+def t13_pick(z, i):
+    zc = zone_count()
+    return p13_is_playable(zc - 3, zc - 2, zc - 2, z, i)
+
+def t13_drop(fz, fi, tz):
+    zc = zone_count()
+    if tz == 0 and t13_pick(fz, fi) and card_rank(fz, fi) == 13:
+        return True
+    return p13_can_target(zc - 3, zc - 2, zc - 2, fz, fi, tz, max(0, zone_size(tz) - 1))
+
+def t13_on_drop(fz, fi, tz):
+    if tz == 0 and t13_pick(fz, fi) and card_rank(fz, fi) == 13:
+        p13_clear_sel()
+        move_cards(fz, fi, 0)
+        add_score(10)
+        t13_refresh_card()
+        return True
+    return t13_on_target(fz, fi, tz, max(0, zone_size(tz) - 1))
+
+def t13_can_target(fz, fi, tz, ti):
+    zc = zone_count()
+    return p13_can_target(zc - 3, zc - 2, zc - 2, fz, fi, tz, ti)
+
+def t13_on_target(fz, fi, tz, ti):
+    zc = zone_count()
+    ok = p13_on_target(zc - 3, zc - 2, zc - 2, fz, fi, tz, ti)
+    if ok:
+        t13_refresh_card()
+    return ok
+
+def t13_click(z, i):
+    zc = zone_count()
+    ok = p13_on_click(zc - 3, zc - 2, zc - 2, z, i)
+    if ok:
+        t13_refresh_card()
+    return ok
+
+def t13_stock():
+    p13_clear_sel()
+    zc = zone_count()
+    stock_z = zc - 1
+    waste_z = zc - 2
+    if zone_size(stock_z) > 0:
+        top = zone_size(stock_z) - 1
+        move_cards(stock_z, top, waste_z)
+        flip_card(waste_z, zone_size(waste_z) - 1, True)
+        t13_refresh_card()
+        return True
+    if zone_size(waste_z) > 0 and get_stat("REDEALS", 0) < 2:
+        while zone_size(waste_z) > 0:
+            top = zone_size(waste_z) - 1
+            move_cards(waste_z, top, stock_z)
+            flip_card(stock_z, zone_size(stock_z) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        t13_refresh_card()
+        return True
+    return False
+
+def t13_demo_step():
+    zc = zone_count()
+    ok = p13_demo_step(zc - 3, zc - 2, zc - 2, t13_stock)
+    if ok:
+        t13_refresh_card()
+    return ok
+
+def t13_status():
+    if p13_remaining(zone_count() - 3) == 0:
+        return "victory"
+    return "playing"
+
+def t13_layout(bw, bh):
+    lseed = get_layout_seed()
+    zc = zone_count()
+    stock_z = zc - 1
+    waste_z = zc - 2
+    tab_end = zc - 3
+    pad_top = max(22.0, get_safe_top() + 16.0)
+    pad_bot = max(48.0, get_safe_bottom() + 42.0)
+    pad_x = max(20.0, max(get_safe_left(), get_safe_right()) + 16.0)
+    est_dock = clamp(bh * 0.24, 110.0, 220.0)
+
+    layout_gen_layered(lseed, t13_target_cards(lseed), t13_target_layers(lseed), "cascade")
+    layout_apply(1, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+    ch = get_card_height()
+    if ch + 20.0 > est_dock:
+        layout_apply(1, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
+    cw = get_card_width()
+    ch = get_card_height()
+
+    z = 1
+    while z <= tab_end:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+
+    # Bottom rail: [Stock] [Waste]   [Foundation]
+    dock_y = bh - pad_bot - ch
+    gap = max(12.0, cw * 0.20)
+    total_w = 3.0 * cw + 2.0 * gap + cw * 0.30
+    start_x = bw * 0.5 - total_w * 0.5
+    set_zone_pose(stock_z, start_x, dock_y, 0.0, -5)
+    set_zone_fan(stock_z, 0.0, 0.0)
+    set_zone_pose(waste_z, start_x + cw + gap, dock_y, 0.0, -5)
+    set_zone_fan(waste_z, 0.0, 0.0)
+    set_zone_pose(0, start_x + 2.0 * (cw + gap) + cw * 0.30, dock_y, 0.0, -5)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
+sol.define_game({
+    id: "thirteens_infinite",
+    name: "Thirteens Infinite",
+    family: "Pyramid",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["procedural", "infinite", "adding", "pairing", "pyramid", "single_deck"],
+    layout: "grid",
+    description: "Seeded generative sum-to-13 clearing. Synthesizes unique 3-5 layer cascading topologies (peaks, valleys, diamonds, twin ridges, waves, arches, chevrons) on every seed. Pair exposed cards totaling 13 (Kings clear solo) using Stock & Waste with 2 redeals.",
+    decks: 1,
+    tableaus: 29,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    supports_solver: True,
+    demo_seed: 25,
+    demo_seeds: [25, 1, 2, 3, 4, 5, 6, 7],
+    eval_heuristic: t13_eval,
+    on_configure: t13_configure,
+    on_deal: t13_deal,
+    on_layout: t13_layout,
+    on_card_action: t13_card_action,
+    get_layout_family: t13_layout_family,
+    layout_families: ["PEAKS", "VALLEY", "DIAMOND", "TWIN RIDGE", "TERRACE"],
+    can_pick: t13_pick,
+    can_drop: t13_drop,
+    on_drop: t13_on_drop,
+    can_target: t13_can_target,
+    on_target: t13_on_target,
+    on_card_click: t13_click,
+    on_stock_click: t13_stock,
+    on_demo_step: t13_demo_step,
+    get_status: t13_status,
+    doc: {
+        meta: [2, "Quick", 3, "Balanced", 2, "Casual"],
+        aliases: ["Pyramid Infinite", "Sum 13 Infinite", "Giza Infinite"],
+        goal: ["Clear all cards from the procedurally generated cascade by pairing ranks totaling 13 (Kings solo).", "No pairs remain and redeals are exhausted."],
+        zones: [
+            { index: 0, name: "Foundation", desc: "Cleared Kings and paired cards totaling 13.", examples: ["KS", "9H", "4C"] }
         ]
     }
 })

@@ -1,0 +1,634 @@
+# SolEngine Procedural Background Theme — Dungeon Floor
+# Pure Eatscript Bytecode Shader: Spanning subterranean surfaces for dungeon games & ambiences:
+#   - Rugged Stone (elongated monumental hand-hewn medieval flagstones with recessed mortar & bevels)
+#   - Graphite Slate (realistic natural cleft metamorphic dark slate with riven shelves & mineral grain)
+#   - Cavern Floor (water-worn limestone bedrock, sparse varied cave scree, and damp seepage hollows)
+#   - Catacomb Cobble (large worn rounded ancient cobblestones with earthy mortar & damp moss)
+#   - Obsidian Vault & Obsidian Vault (Straight) (fine mosaic-scale carved volcanic basalt floor tiles)
+
+sol.define_theme({
+    id: "dungeon_floor",
+    name: "Dungeon Floor",
+    author: "Maddest Labs",
+    description: "Pure procedural subterranean stone tabletops: rugged flagstone, cleft graphite slate, damp cavern bedrock, catacomb cobble, and carved obsidian vault tiles",
+    version: 3,
+    procedural: true,
+    lacquer: 0.12,
+    relief_bump: 2.8,
+    option_label: "Surface",
+    options: [
+        { id: "rugged_stone",            name: "Rugged Stone",              u: [0.30, 0.29, 0.27, 0.0] },
+        { id: "graphite",                name: "Graphite Slate",            u: [0.22, 0.24, 0.28, 0.0] },
+        { id: "cavern_floor",            name: "Cavern Floor",              u: [0.26, 0.25, 0.23, 0.0] },
+        { id: "catacomb_cobble",         name: "Catacomb Cobble",           u: [0.28, 0.26, 0.23, 0.0] },
+        { id: "obsidian_vault",          name: "Obsidian Vault",            u: [0.16, 0.17, 0.21, 0.0] },
+        { id: "obsidian_vault_straight", name: "Obsidian Vault (Straight)", u: [0.16, 0.17, 0.21, 0.0] }
+    ]
+})
+
+def rugged_stone_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Elongated monumental hand-hewn medieval dungeon flagstones (1/3 longer stones to match cards)
+    # with staggered ashlar courses, chipped rock edges, recessed mortar, directional bevels, and cracks.
+
+    # 1. Normalized directional light vector toward overhead/torch light source
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.25)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    # 2. Gentle macro domain warp so flagstone courses feel ancient and hand-laid
+    wx = (fbm(nx * 1.3 + 3.1, ny * 1.3 + 7.4) - 0.5) * 0.065
+    wy = (fbm(nx * 1.3 + 11.7, ny * 1.3 + 1.9) - 0.5) * 0.065
+    sx_base = (nx + wx) * 0.69
+    sy = (ny + wy) * 1.47
+
+    row = floor(sy)
+    row_h = fract(sin(row * 73.13 + 11.7) * 43758.5453)
+    row_w = 0.86 + 0.30 * fract(sin(row * 19.71 + 4.3) * 19283.71)
+    row_off = row_h * 0.65 + (row - floor(row * 0.5) * 2.0) * 0.50
+
+    sx = sx_base * row_w + row_off
+    col = floor(sx)
+    fx = fract(sx)
+    fy = fract(sy)
+
+    # Per-flagstone deterministic hashes
+    h1 = fract(sin(col * 127.1 + row * 311.7) * 43758.5453)
+    h2 = fract(sin(col * 269.5 + row * 183.3) * 19283.71)
+    h3 = fract(sin(col * 53.7 + row * 419.3) * 28471.93)
+
+    # 3. Irregular chipped flagstone edges + balanced mortar width for elongated slabs
+    chip = (fbm(nx * 11.5 + h1 * 12.0, ny * 11.5 + h2 * 12.0) - 0.5) * 0.022
+    ex = min(fx, 1.0 - fx) * (1.60 / row_w)
+    ey = min(fy, 1.0 - fy)
+    # Soft corner rounding so stones feel worn, not razor-sharp rectangles
+    cx_r = max(0.038 - ex, 0.0)
+    cy_r = max(0.038 - ey, 0.0)
+    d_edge = min(ex, ey) - hypot(cx_r, cy_r) * 0.38 + chip
+
+    mortar = 1.0 - smoothstep(0.008, 0.022, d_edge)
+    ao = smoothstep(0.006, 0.058, d_edge)
+
+    # 4. Directional chamfer bevel catching the scene light
+    bevel_band = smoothstep(0.010, 0.030, d_edge) * (1.0 - smoothstep(0.030, 0.068, d_edge))
+    near_x = step(ex, ey)
+    enx = mix(0.0, sign(fx - 0.5), near_x)
+    eny = mix(sign(fy - 0.5), 0.0, near_x)
+    bevel_lit = clamp(enx * ldx + eny * ldy, -1.0, 1.0) * bevel_band * 0.085
+
+    # 5. Chiseled stone face topography & finite-difference slope
+    p_x = nx * 5.8 + h1 * 17.3
+    p_y = ny * 5.8 + h2 * 23.1
+    st0 = fbm(p_x, p_y)
+    st1 = fbm(p_x + ldx * 0.08, p_y + ldy * 0.08)
+    face_slope = clamp((st0 - st1) * 2.8, -0.14, 0.16)
+
+    # Subtle weathered rock pitting & occasional hairline slab crack
+    pit = smoothstep(0.64, 0.88, fbm(px * 0.14 + h3 * 9.0, py * 0.14 + h1 * 7.0))
+    crack_field = abs(fbm(nx * 6.5 + h2 * 15.0, ny * 6.5 + h3 * 11.0) - 0.50)
+    crack = (1.0 - smoothstep(0.0, 0.014, crack_field)) * step(0.56, h3) * (1.0 - mortar) * 0.22
+
+    # Crisp fine mineral grit
+    grain_fine = fract(sin(px * 12.9898 + py * 78.233) * 43758.5453)
+    speck = smoothstep(0.955, 0.996, fract(sin(px * 71.13 + py * 23.47) * 18392.3))
+
+    # 6. Weathered dungeon stone palette (cool charcoal slate to warm taupe-grey granite)
+    tone = mix(0.21, 0.34, h1) + (st0 - 0.5) * 0.08 + face_slope * 0.45
+    warmth = (h2 - 0.5) * 0.045
+    sr = tone + warmth * 0.90
+    sg = tone + warmth * 0.25
+    sb = tone - warmth * 0.65 + (h3 - 0.5) * 0.025
+
+    micro = (grain_fine - 0.48) * 0.036 + speck * 0.040
+    sr = (sr + bevel_lit - pit * 0.042 - crack * 0.12 + micro) * (0.78 + 0.22 * ao)
+    sg = (sg + bevel_lit * 0.96 - pit * 0.040 - crack * 0.12 + micro * 0.96) * (0.78 + 0.22 * ao)
+    sb = (sb + bevel_lit * 0.92 - pit * 0.038 - crack * 0.11 + micro * 0.94) * (0.78 + 0.22 * ao)
+
+    # 7. Deep recessed dusty mortar + subtle damp moss tucked into crevices
+    m_grit = (grain_fine - 0.5) * 0.028
+    mr = 0.095 + m_grit
+    mg = 0.092 + m_grit
+    mb = 0.086 + m_grit
+
+    r = mix(sr, mr, mortar)
+    g = mix(sg, mg, mortar)
+    b = mix(sb, mb, mortar)
+
+    moss_zone = smoothstep(0.56, 0.80, fbm(nx * 2.8 + 8.3, ny * 2.8 + 4.1))
+    moss_crevice = moss_zone * (1.0 - smoothstep(0.008, 0.048, d_edge)) * 0.46
+    r = mix(r, 0.14, moss_crevice)
+    g = mix(g, 0.21, moss_crevice)
+    b = mix(b, 0.11, moss_crevice)
+
+    # 8. Gentle elliptical table vignette
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.45, 1.15, d_vig) * 0.20
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def graphite_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Realistic natural cleft graphite / dark Welsh slate:
+    # organic non-periodic riven cleavage plateaus, true finite-difference rock normal lighting,
+    # subtle foliated mineral grain, delicate hairline fractures, and understated satin mica sheen.
+
+    # 1. Directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.25)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+    ldz = lvz * inv_llen
+
+    # 2. Gently tilted metamorphic cleavage axis (~16 deg) for subtle natural foliation
+    ca = 0.9613
+    sa = 0.2756
+    rx = nx * ca - ny * sa
+    ry = nx * sa + ny * ca
+
+    # 3. Organic, non-repeating riven slate heightfield (broad cleft plateaus + fractured edges)
+    # Domain warp breaks up any regular noise structure
+    wx = (fbm(rx * 1.8 + 4.1, ry * 2.4 + 2.3) - 0.5) * 0.45
+    wy = (fbm(rx * 1.8 + 9.7, ry * 2.4 + 6.8) - 0.5) * 0.45
+
+    # Primary cleft layer height + crisp stepped plateau transitions (natural cleaved rock flakes)
+    c0 = fbm((rx + wx) * 2.6 + 1.5, (ry + wy) * 3.8 + 3.2)
+    c_step = smoothstep(0.38, 0.44, c0) * 0.45 + smoothstep(0.56, 0.62, c0) * 0.55
+    m0 = fbm((rx + wx * 0.5) * 7.5 + 8.1, (ry + wy * 0.5) * 11.0 + 4.4)
+    h0 = c_step * 0.58 + c0 * 0.24 + m0 * 0.18
+
+    # Finite-difference normal along X and Y for authentic raking light over riven slate ledges
+    eps = 0.010
+    cx1 = fbm((rx + eps + wx) * 2.6 + 1.5, (ry + wy) * 3.8 + 3.2)
+    cxs = smoothstep(0.38, 0.44, cx1) * 0.45 + smoothstep(0.56, 0.62, cx1) * 0.55
+    mx1 = fbm((rx + eps + wx * 0.5) * 7.5 + 8.1, (ry + wy * 0.5) * 11.0 + 4.4)
+    hx = cxs * 0.58 + cx1 * 0.24 + mx1 * 0.18
+
+    cy1 = fbm((rx + wx) * 2.6 + 1.5, (ry + eps + wy) * 3.8 + 3.2)
+    cys = smoothstep(0.38, 0.44, cy1) * 0.45 + smoothstep(0.56, 0.62, cy1) * 0.55
+    my1 = fbm((rx + wx * 0.5) * 7.5 + 8.1, (ry + eps + wy * 0.5) * 11.0 + 4.4)
+    hy = cys * 0.58 + cy1 * 0.24 + my1 * 0.18
+
+    # Transform rotated surface gradient back to screen-space normal
+    gx_r = (h0 - hx) * 7.5
+    gy_r = (h0 - hy) * 7.5
+    snx = gx_r * ca + gy_r * sa
+    sny = -gx_r * sa + gy_r * ca
+    snz = 1.0
+    inv_sn = 1.0 / max(hypot(hypot(snx, sny), snz), 0.001)
+    ndotl = clamp((snx * ldx + sny * ldy + snz * ldz) * inv_sn, 0.0, 1.0)
+    raking = mix(0.76, 1.18, ndotl)
+
+    # Subtle ambient occlusion right along the cleaved flake edges
+    edge_ao = 1.0 - (smoothstep(0.36, 0.41, c0) * (1.0 - smoothstep(0.41, 0.47, c0)) + smoothstep(0.54, 0.59, c0) * (1.0 - smoothstep(0.59, 0.65, c0))) * 0.18
+
+    # 4. Fine foliated slate mineral grain & natural rock micro-pitting
+    foliation = (fbm(rx * 18.0 + wx * 2.0, ry * 42.0) - 0.5) * 0.045
+    micro_pit = smoothstep(0.66, 0.90, fbm(px * 0.20 + 7.2, py * 0.20 + 13.4)) * 0.032
+    grain_fine = fract(sin(px * 12.9898 + py * 78.233) * 43758.5453)
+    grain_med = fbm(px * 0.14 + 3.1, py * 0.14 + 9.4)
+
+    # Sparse, natural tectonic hairline fractures & faint mineral veins
+    fiss_v = abs(fbm(nx * 4.6 + 15.2, ny * 4.6 + 3.8) - 0.50)
+    fissure = (1.0 - smoothstep(0.0, 0.010, fiss_v)) * smoothstep(0.46, 0.72, c0) * 0.16
+
+    vein_v = abs(fbm(rx * 3.8 + 21.4, ry * 5.2 + 7.1) - 0.51)
+    vein = (1.0 - smoothstep(0.0, 0.008, vein_v)) * smoothstep(0.55, 0.80, fbm(nx * 2.2, ny * 2.2)) * 0.085
+
+    # Restrained microscopic graphite/mica crystal glint
+    mica = smoothstep(0.976, 0.998, fract(sin(px * 89.23 + py * 37.19) * 29481.7)) * 0.055
+
+    # 5. Realistic natural dark graphite-slate palette (#1c1f24 to #343941)
+    macro_tone = fbm(nx * 1.5 + 6.4, ny * 1.5 + 11.2)
+    base_l = clamp(0.18 + h0 * 0.11 + (macro_tone - 0.5) * 0.06 + (grain_med - 0.5) * 0.03 + foliation, 0.0, 1.0)
+
+    # Subtle mineral color drift (cool blue-grey graphite vs faint warm mineral iron-slate)
+    mineral_warm = smoothstep(0.54, 0.84, fbm(nx * 2.4 + 12.7, ny * 2.4 + 2.9))
+    r = base_l * 0.94 + mineral_warm * 0.022
+    g = base_l * 0.98 + mineral_warm * 0.012
+    b = base_l * 1.07 - mineral_warm * 0.014
+
+    micro = (grain_fine - 0.48) * 0.024 - micro_pit
+    r = (r * raking * edge_ao) * (1.0 - fissure) + micro + vein * 0.92 + mica * 0.95
+    g = (g * raking * edge_ao) * (1.0 - fissure) + micro + vein * 0.96 + mica * 0.98
+    b = (b * raking * edge_ao) * (1.0 - fissure) + micro + vein * 1.02 + mica * 1.04
+
+    # 6. Gentle elliptical table vignette
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.44, 1.15, d_vig) * 0.20
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def cavern_floor_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Natural subterranean limestone & basalt cavern floor:
+    # water-carved undulating bedrock, mineral flowstone strata, sparse organic cave scree
+    # with varied half-to-full-size pebbles, and damp glossy seepage hollows.
+
+    # 1. Directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.25)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    # 2. Undulating water-carved cavern bedrock heightfield + directional slope
+    h_macro = fbm(nx * 2.1 + 5.2, ny * 2.1 + 8.7)
+    h_detail = fbm(nx * 6.4 + h_macro * 0.75, ny * 6.4 - h_macro * 0.60)
+    h0 = h_macro * 0.65 + h_detail * 0.35
+
+    h_macro1 = fbm((nx + ldx * 0.022) * 2.1 + 5.2, (ny + ldy * 0.022) * 2.1 + 8.7)
+    h_detail1 = fbm((nx + ldx * 0.022) * 6.4 + h_macro1 * 0.75, (ny + ldy * 0.022) * 6.4 - h_macro1 * 0.60)
+    h1 = h_macro1 * 0.65 + h_detail1 * 0.35
+    slope = clamp((h0 - h1) * 5.0, -0.24, 0.28)
+
+    # 3. Subtle mineral flowstone contour ripples & bedrock fissures
+    strata = (0.5 + 0.5 * sin(h0 * 22.0 + h_detail * 4.0)) * 0.045
+    crack_v = abs(fbm(nx * 7.5 + 14.1, ny * 7.5 + 3.7) - 0.50)
+    crack = (1.0 - smoothstep(0.0, 0.018, crack_v)) * smoothstep(0.45, 0.72, h0) * 0.18
+
+    # 4. Crisp mineral cave grit + soft dark silt pockets
+    grain_fine = fract(sin(px * 12.9898 + py * 78.233) * 43758.5453)
+    grain_med = fbm(px * 0.16, py * 0.16)
+    dark_blur = smoothstep(0.64, 0.90, fbm(px * 0.32 + 11.3, py * 0.32 + 6.7))
+    speck_light = smoothstep(0.952, 0.995, fract(sin(px * 73.11 + py * 19.43) * 18392.3))
+
+    # 5. Earthy limestone & cave basalt palette (#202122 to #3e3c38)
+    t_rock = clamp(h0 * 0.78 + slope * 0.55 + (grain_med - 0.5) * 0.16, 0.0, 1.0)
+    r = mix(0.18, 0.34, t_rock) + strata * 0.85
+    g = mix(0.18, 0.33, t_rock) + strata * 0.82
+    b = mix(0.19, 0.31, t_rock) + strata * 0.72
+
+    # Warm iron-oxide / ochre mineral seepage stains in mid-low rock channels
+    ochre_zone = smoothstep(0.56, 0.84, fbm(nx * 3.4 + 1.9, ny * 3.4 + 13.2))
+    r = mix(r, r * 1.18 + 0.03, ochre_zone * 0.35)
+    g = mix(g, g * 1.02 + 0.01, ochre_zone * 0.35)
+    b = mix(b, b * 0.82, ochre_zone * 0.35)
+
+    micro = (grain_fine - 0.48) * 0.040 + (grain_med - 0.5) * 0.025 + speck_light * 0.045
+    r = r * (1.0 - crack) + micro - dark_blur * 0.045
+    g = g * (1.0 - crack) + micro * 0.96 - dark_blur * 0.042
+    b = b * (1.0 - crack) + micro * 0.92 - dark_blur * 0.038
+
+    # 6a. Sparse organic fine cave scree (~half-size, most common; clustered naturally to avoid grid feel)
+    scree_cluster = smoothstep(0.34, 0.72, fbm(nx * 3.2 + 6.4, ny * 3.2 + 2.1))
+    gx_s = px * 0.145 + 11.7
+    gy_s = py * 0.145 + 3.9
+    cxs = floor(gx_s)
+    cys = floor(gy_s)
+    sh1 = fract(sin(cxs * 91.7 + cys * 241.3) * 31847.23)
+    sh2 = fract(sin(cxs * 173.3 + cys * 71.9) * 24917.61)
+    sh3 = fract(sin(cxs * 61.3 + cys * 313.7) * 19381.47)
+    sang = sh1 * 6.283185
+    sdx = fract(gx_s) - (0.20 + sh2 * 0.60)
+    sdy = fract(gy_s) - (0.20 + sh3 * 0.60)
+    srx = (sdx * cos(sang) + sdy * sin(sang)) / (0.14 + sh2 * 0.10)
+    sry = (-sdx * sin(sang) + sdy * cos(sang)) / (0.10 + sh1 * 0.08)
+    sd = hypot(srx, sry)
+    scree = (1.0 - smoothstep(0.62, 1.00, sd)) * step(0.81, sh1) * (0.35 + 0.65 * scree_cluster)
+    scree_lit = clamp(0.5 + (sdx * ldx + sdy * ldy) * 1.8, 0.0, 1.0)
+    scree_tone = mix(0.22, 0.39, sh2) * mix(0.80, 1.14, scree_lit)
+    r = mix(r, scree_tone * 1.02, scree * 0.48)
+    g = mix(g, scree_tone * 0.99, scree * 0.48)
+    b = mix(b, scree_tone * 0.94, scree * 0.48)
+
+    # 6b. Sparse varied cave pebbles spanning half-size up to full-size (cubic bias favors smaller stones)
+    gx = px * 0.078 + 4.1
+    gy = py * 0.078 + 8.3
+    cx = floor(gx)
+    cy = floor(gy)
+    ph1 = fract(sin(cx * 127.1 + cy * 311.7) * 43758.5453)
+    ph2 = fract(sin(cx * 269.5 + cy * 183.3) * 19283.71)
+    ph3 = fract(sin(cx * 53.7 + cy * 419.3) * 28471.93)
+    pang = ph1 * 6.283185
+    pdx = fract(gx) - (0.22 + ph2 * 0.56)
+    pdy = fract(gy) - (0.22 + ph3 * 0.56)
+    psz = 0.50 + 0.50 * (ph3 * ph3 * ph3)
+    prx = (pdx * cos(pang) + pdy * sin(pang)) / ((0.15 + ph2 * 0.11) * psz)
+    pry = (-pdx * sin(pang) + pdy * cos(pang)) / ((0.11 + ph1 * 0.08) * psz)
+    pd = hypot(prx, pry)
+    pebble = (1.0 - smoothstep(0.64, 1.00, pd)) * step(0.88, ph1)
+    peb_lit = clamp(0.5 + (pdx * ldx + pdy * ldy) * 1.8, 0.0, 1.0)
+    peb_tone = mix(0.24, 0.40, ph2) * mix(0.78, 1.15, peb_lit)
+    r = mix(r, peb_tone * 1.02, pebble * 0.52)
+    g = mix(g, peb_tone * 0.99, pebble * 0.52)
+    b = mix(b, peb_tone * 0.94, pebble * 0.52)
+
+    # 7. Damp cavern seepage hollows (physically darker wet stone + subtle water-film reflection)
+    seep_mask = smoothstep(0.41, 0.25, h_macro)
+    damp_rim = smoothstep(0.46, 0.36, h_macro) * (1.0 - seep_mask)
+    r = r * (1.0 - damp_rim * 0.14 - seep_mask * 0.28)
+    g = g * (1.0 - damp_rim * 0.13 - seep_mask * 0.26)
+    b = b * (1.0 - damp_rim * 0.10 - seep_mask * 0.20)
+
+    # Soft overhead light glint across wet seepage film
+    d_light = hypot(nx - light_nx, ny - light_ny)
+    wet_glint = exp(-d_light * 2.2) * seep_mask * 0.085
+    r = r + wet_glint * 0.90
+    g = g + wet_glint * 0.95
+    b = b + wet_glint * 1.05
+
+    # 8. Gentle elliptical table vignette
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.45, 1.15, d_vig) * 0.20
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def catacomb_cobble_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Large worn ancient catacomb cobblestones scaled to cards:
+    # staggered rounded pillowed stones worn smooth by centuries of footsteps,
+    # deep earthy mortar crevices, varied granite/basalt hues, and creeping damp moss.
+
+    # 1. Directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.25)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+    ldz = lvz * inv_llen
+
+    # 2. Organic warped cobblestone courses (large card-proportioned cobbles)
+    wx = (fbm(nx * 0.95 + 2.4, ny * 0.95 + 6.1) - 0.5) * 0.28
+    wy = (fbm(nx * 0.95 + 9.8, ny * 0.95 + 3.2) - 0.5) * 0.28
+    sy = (ny + wy) * 2.31
+    row = floor(sy)
+    row_h = fract(sin(row * 67.3 + 5.1) * 43758.5453)
+    row_scale = 0.86 + 0.28 * fract(sin(row * 29.1 + 8.7) * 19283.71)
+    sx = (nx + wx) * 1.77 * row_scale + (row - floor(row * 0.5) * 2.0) * 0.50 + row_h * 0.45
+
+    col = floor(sx)
+    fx = fract(sx)
+    fy = fract(sy)
+
+    # Per-cobble hashes
+    h1 = fract(sin(col * 127.1 + row * 311.7) * 43758.5453)
+    h2 = fract(sin(col * 269.5 + row * 183.3) * 19283.71)
+    h3 = fract(sin(col * 43.9 + row * 389.1) * 28471.93)
+
+    # 3. Rounded pillowed cobble shape (superellipse-like organic stone silhouette)
+    jx = (h1 - 0.5) * 0.10
+    jy = (h2 - 0.5) * 0.10
+    dx = (fx - 0.5 - jx) * 2.0
+    dy = (fy - 0.5 - jy) * 2.0
+
+    # Organic perimeter roughness
+    edge_warp = (fbm(nx * 9.0 + h1 * 9.0, ny * 9.0 + h2 * 9.0) - 0.5) * 0.10
+    d_circ = hypot(dx, dy)
+    d_box = max(abs(dx), abs(dy))
+    d_cobble = mix(d_circ, d_box, 0.46) + edge_warp
+
+    mortar = smoothstep(0.80, 0.92, d_cobble)
+    d_cl = clamp(d_cobble * 0.92, 0.0, 1.0)
+    dome_h = sqrt(max(0.0, 1.0 - d_cl * d_cl))
+
+    # 4. Domed 3D normal shading from overhead/torch light
+    dnx = dx * 0.65
+    dny = dy * 0.65
+    dnz = max(dome_h, 0.25)
+    inv_dn = 1.0 / max(hypot(hypot(dnx, dny), dnz), 0.001)
+    ndotl = clamp((dnx * ldx + dny * ldy + dnz * ldz) * inv_dn, 0.0, 1.0)
+    dome_shade = mix(0.62, 1.14, ndotl)
+
+    # Worn-smooth foot-traffic sheen near cobble crowns
+    crown = smoothstep(0.55, 0.95, dome_h) * 0.045
+
+    # 5. Multi-scale rock surface grain
+    rock_tex = (fbm(nx * 14.0 + h3 * 13.0, ny * 14.0 + h1 * 11.0) - 0.5) * 0.075
+    rock_detail = (fbm(px * 0.14 + h2 * 7.0, py * 0.14 + h3 * 5.0) - 0.5) * 0.035
+    grain_fine = fract(sin(px * 12.9898 + py * 78.233) * 43758.5453)
+    micro = (grain_fine - 0.48) * 0.032 + rock_detail
+
+    # Varied ancient granite / sandstone / basalt cobble palette
+    base_val = mix(0.20, 0.34, h1) + rock_tex
+    warm_shift = (h2 - 0.48) * 0.065
+    sr = (base_val + warm_shift * 0.95 + crown) * dome_shade + micro
+    sg = (base_val + warm_shift * 0.35 + crown) * dome_shade + micro * 0.96
+    sb = (base_val - warm_shift * 0.65 + (h3 - 0.5) * 0.03 + crown) * dome_shade + micro * 0.92
+
+    # 6. Deep damp earthy mortar between cobbles + creeping catacomb moss
+    mr = 0.090 + micro * 0.7
+    mg = 0.086 + micro * 0.7
+    mb = 0.078 + micro * 0.6
+
+    r = mix(sr, mr, mortar)
+    g = mix(sg, mg, mortar)
+    b = mix(sb, mb, mortar)
+
+    moss_patch = smoothstep(0.50, 0.78, fbm(nx * 3.0 + 12.1, ny * 3.0 + 5.4))
+    moss_amt = moss_patch * smoothstep(0.70, 0.92, d_cobble) * 0.58
+    r = mix(r, 0.13 + micro * 0.5, moss_amt)
+    g = mix(g, 0.22 + micro * 0.6, moss_amt)
+    b = mix(b, 0.10 + micro * 0.4, moss_amt)
+
+    # 7. Gentle elliptical table vignette
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.45, 1.15, d_vig) * 0.20
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def obsidian_vault_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Fine mosaic-scale diagonal volcanic basalt / obsidian floor tiles (scaled out 3x):
+    # crisp beveled edges, conchoidal volcanic glass grain, and subtle slate-indigo & bronze sheen.
+
+    # 1. Directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.25)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    # 2. Fine 45-degree diamond-set obsidian floor tiles (3x zoomed out)
+    c45 = 0.70710678
+    dx_g = (nx * c45 - ny * c45) * 6.45
+    dy_g = (nx * c45 + ny * c45) * 6.45
+
+    micro_w = (fbm(nx * 24.0 + 4.2, ny * 24.0 + 9.1) - 0.5) * 0.022
+
+    col = floor(dx_g)
+    row = floor(dy_g)
+    fx = fract(dx_g)
+    fy = fract(dy_g)
+
+    h1 = fract(sin(col * 127.1 + row * 311.7) * 43758.5453)
+    h2 = fract(sin(col * 269.5 + row * 183.3) * 19283.71)
+
+    ex = min(fx, 1.0 - fx)
+    ey = min(fy, 1.0 - fy)
+    d_edge = min(ex, ey) + micro_w
+
+    # Crisp grout seam + subtle inset channel sized cleanly for small mosaic tiles
+    seam = 1.0 - smoothstep(0.024, 0.068, d_edge)
+    inner_groove = (1.0 - smoothstep(0.0, 0.028, abs(d_edge - 0.145))) * 0.38
+    ao = smoothstep(0.025, 0.14, d_edge)
+
+    # Crisp beveled tile lip catching torch/overhead light
+    near_x = step(ex, ey)
+    lnx = mix(0.0, sign(fx - 0.5), near_x)
+    lny = mix(sign(fy - 0.5), 0.0, near_x)
+    enx = lnx * c45 + lny * c45
+    eny = -lnx * c45 + lny * c45
+    lip_band = smoothstep(0.040, 0.085, d_edge) * (1.0 - smoothstep(0.085, 0.155, d_edge))
+    bevel_lit = clamp(enx * ldx + eny * ldy, -1.0, 1.0) * lip_band * 0.095
+
+    # 3. Conchoidal volcanic glass / obsidian swirling flow grain
+    swirl = fbm(nx * 4.2 + h1 * 11.0, ny * 4.2 + h2 * 13.0)
+    flow = fbm(nx * 9.0 + swirl * 1.4, ny * 9.0 - swirl * 1.2)
+    flow1 = fbm((nx + ldx * 0.015) * 9.0 + swirl * 1.4, (ny + ldy * 0.015) * 9.0 - swirl * 1.2)
+    glass_slope = clamp((flow - flow1) * 2.2, -0.10, 0.12)
+
+    grain_fine = fract(sin(px * 12.9898 + py * 78.233) * 43758.5453)
+    micro = (grain_fine - 0.48) * 0.020
+
+    # 4. Deep obsidian-basalt palette with subtle indigo & smoked-bronze mineral sheen
+    t_obs = clamp(0.40 + (h1 - 0.5) * 0.24 + (flow - 0.5) * 0.26 + glass_slope * 0.55, 0.0, 1.0)
+    sr = mix(0.11, 0.21, t_obs) + (h2 - 0.5) * 0.020
+    sg = mix(0.12, 0.22, t_obs) + (h2 - 0.5) * 0.014
+    sb = mix(0.15, 0.27, t_obs) - (h2 - 0.5) * 0.014
+
+    sr = (sr + bevel_lit + micro) * (0.82 + 0.18 * ao)
+    sg = (sg + bevel_lit * 0.96 + micro) * (0.82 + 0.18 * ao)
+    sb = (sb + bevel_lit * 1.02 + micro) * (0.82 + 0.18 * ao)
+
+    sr = mix(sr, 0.100, inner_groove)
+    sg = mix(sg, 0.098, inner_groove)
+    sb = mix(sb, 0.108, inner_groove)
+
+    r = mix(sr, 0.062, seam)
+    g = mix(sg, 0.066, seam)
+    b = mix(sb, 0.078, seam)
+
+    # 5. Gentle elliptical table vignette
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.44, 1.15, d_vig) * 0.22
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def obsidian_vault_straight_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Fine orthogonal volcanic basalt / obsidian floor tiles (scaled out 3x):
+    # crisp beveled seams, subtle inset border groove, conchoidal volcanic glass grain.
+
+    # 1. Directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.25)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    # 2. Fine orthogonal obsidian floor tiles (3x zoomed out)
+    dx_g = nx * 3.24 + 0.50
+    dy_g = ny * 3.24 + 0.50
+
+    micro_w = (fbm(nx * 22.0 + 4.2, ny * 22.0 + 9.1) - 0.5) * 0.015
+
+    col = floor(dx_g)
+    row = floor(dy_g)
+    fx = fract(dx_g)
+    fy = fract(dy_g)
+
+    h1 = fract(sin(col * 127.1 + row * 311.7) * 43758.5453)
+    h2 = fract(sin(col * 269.5 + row * 183.3) * 19283.71)
+
+    ex = min(fx, 1.0 - fx)
+    ey = min(fy, 1.0 - fy)
+    d_edge = min(ex, ey) + micro_w
+
+    # Crisp grout seam + recessed inner tile border groove
+    seam = 1.0 - smoothstep(0.016, 0.044, d_edge)
+    inner_groove = (1.0 - smoothstep(0.0, 0.020, abs(d_edge - 0.108))) * 0.45
+    ao = smoothstep(0.018, 0.10, d_edge)
+
+    # Crisp orthogonal beveled tile lip catching torch/overhead light
+    near_x = step(ex, ey)
+    enx = mix(0.0, sign(fx - 0.5), near_x)
+    eny = mix(sign(fy - 0.5), 0.0, near_x)
+    lip_band = smoothstep(0.026, 0.058, d_edge) * (1.0 - smoothstep(0.058, 0.102, d_edge))
+    inner_lip = smoothstep(0.112, 0.132, d_edge) * (1.0 - smoothstep(0.132, 0.165, d_edge))
+    bevel_lit = clamp(enx * ldx + eny * ldy, -1.0, 1.0) * (lip_band * 0.090 + inner_lip * 0.045)
+
+    # 3. Conchoidal volcanic glass / obsidian swirling flow grain
+    swirl = fbm(nx * 4.0 + h1 * 11.0, ny * 4.0 + h2 * 13.0)
+    flow = fbm(nx * 8.5 + swirl * 1.4, ny * 8.5 - swirl * 1.2)
+    flow1 = fbm((nx + ldx * 0.016) * 8.5 + swirl * 1.4, (ny + ldy * 0.016) * 8.5 - swirl * 1.2)
+    glass_slope = clamp((flow - flow1) * 2.2, -0.10, 0.12)
+
+    grain_fine = fract(sin(px * 12.9898 + py * 78.233) * 43758.5453)
+    micro = (grain_fine - 0.48) * 0.020
+
+    # 4. Deep obsidian-basalt palette with subtle indigo & smoked-bronze mineral sheen
+    t_obs = clamp(0.40 + (h1 - 0.5) * 0.24 + (flow - 0.5) * 0.26 + glass_slope * 0.55, 0.0, 1.0)
+    sr = mix(0.11, 0.21, t_obs) + (h2 - 0.5) * 0.020
+    sg = mix(0.12, 0.22, t_obs) + (h2 - 0.5) * 0.014
+    sb = mix(0.15, 0.27, t_obs) - (h2 - 0.5) * 0.014
+
+    sr = (sr + bevel_lit + micro) * (0.82 + 0.18 * ao)
+    sg = (sg + bevel_lit * 0.96 + micro) * (0.82 + 0.18 * ao)
+    sb = (sb + bevel_lit * 1.02 + micro) * (0.82 + 0.18 * ao)
+
+    sr = mix(sr, 0.102, inner_groove)
+    sg = mix(sg, 0.100, inner_groove)
+    sb = mix(sb, 0.110, inner_groove)
+
+    r = mix(sr, 0.062, seam)
+    g = mix(sg, 0.066, seam)
+    b = mix(sb, 0.078, seam)
+
+    # 5. Gentle elliptical table vignette
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.44, 1.15, d_vig) * 0.22
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def on_draw_background(ctx, w, h):
+    if (option_id == "graphite"):
+        ctx.set_lacquer(0.28, 2.4)
+        ctx.fill_rect(0, 0, w, h, "#22252b")
+        ctx.apply_shader("graphite_shader", intensity=1.0)
+    elif (option_id == "cavern_floor"):
+        ctx.set_lacquer(0.44, 2.5)
+        ctx.fill_rect(0, 0, w, h, "#2b2a28")
+        ctx.apply_shader("cavern_floor_shader", intensity=1.0)
+    elif (option_id == "catacomb_cobble"):
+        ctx.set_lacquer(0.16, 3.0)
+        ctx.fill_rect(0, 0, w, h, "#2b2824")
+        ctx.apply_shader("catacomb_cobble_shader", intensity=1.0)
+    elif (option_id == "obsidian_vault"):
+        ctx.set_lacquer(0.55, 2.0)
+        ctx.fill_rect(0, 0, w, h, "#181a20")
+        ctx.apply_shader("obsidian_vault_shader", intensity=1.0)
+    elif (option_id == "obsidian_vault_straight"):
+        ctx.set_lacquer(0.55, 2.0)
+        ctx.fill_rect(0, 0, w, h, "#181a20")
+        ctx.apply_shader("obsidian_vault_straight_shader", intensity=1.0)
+    else:
+        ctx.set_lacquer(0.08, 2.8)
+        ctx.fill_rect(0, 0, w, h, "#2c2b29")
+        ctx.apply_shader("rugged_stone_shader", intensity=1.0)

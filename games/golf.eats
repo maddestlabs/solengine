@@ -1,6 +1,6 @@
 # =============================================================================
 # SolEngine Game Family: Golf (.eats)
-# Consolidated variants: Golf, TriPeaks, Golf Infinite, Black Hole, Black Hole Infinite
+# Consolidated variants: Golf, TriPeaks, TriPeaks Infinite, Black Hole, Black Hole Infinite
 # =============================================================================
 
 # --- Shared Parameterized Golf Rules ---
@@ -139,7 +139,7 @@ def tp_turn_end():
 def tp_status():
     return golf_status(2, 29)
 
-# --- Golf Infinite (Seeded Generative Procedural Clearing Layouts) ---
+# --- TriPeaks Infinite (Seeded Generative Procedural Clearing Layouts) ---
 # Zone 0       = Foundation (build +-1 rank, wrapping K <-> A)
 # Zones 1..N   = Generative Tableau (constructive multi-layer cascade DAG OR radial spokes)
 # Zone N + 1   = Stock (remaining cards of the 52-card deck)
@@ -194,6 +194,74 @@ def ge_configure(lseed):
         config_all_face_up(False)
     return True
 
+def ge_layout_family(lseed):
+    m = ge_mode(lseed)
+    if m == 0:
+        return "CLOCKWORK"
+    if m == 1:
+        topo = seed_int(lseed, 301, 0, 4)
+        if topo == 0:
+            return "ORBITAL RINGS"
+        if topo == 1:
+            return "SPIRAL"
+        if topo == 2:
+            return "POLAR ROSE"
+        if topo == 3:
+            return "RADIAL CLUSTER"
+        return "CURVED COLUMNS"
+    prof = seed_int(lseed, 701, 0, 4)
+    if prof == 0:
+        return "PEAKS"
+    if prof == 1:
+        return "VALLEY"
+    if prof == 2:
+        return "DIAMOND"
+    if prof == 3:
+        return "TWIN RIDGE"
+    return "TERRACE"
+
+def ge_add_layout_buttons(card_id, lseed):
+    if is_layout_locked():
+        add_card_button(card_id, "EXACT #" + str(math.floor(lseed)), "toggle_lock", True)
+    elif is_family_locked():
+        add_card_button(card_id, "FAM: " + get_locked_family(), "toggle_lock", True)
+    else:
+        add_card_button(card_id, "LOCK: OFF", "toggle_lock", False)
+    add_card_button(card_id, "NEW LAYOUT", "new_layout", False)
+    filt = is_layout_filter_active()
+    if filt:
+        cnts = get_layout_filter_counts()
+        add_card_button(card_id, "LAYOUTS (" + str(cnts[0]) + "/" + str(cnts[1]) + ")", "filter_layouts", True)
+    else:
+        add_card_button(card_id, "LAYOUTS", "filter_layouts", False)
+    return True
+
+def ge_cycle_lock():
+    if is_layout_locked():
+        set_layout_locked(False)
+    elif is_family_locked():
+        set_family_locked(False)
+        set_layout_locked(True)
+    else:
+        set_family_locked(True)
+    return True
+
+def ge_card_action(action_id):
+    if action_id == "toggle_lock":
+        ge_cycle_lock()
+        ge_refresh_card()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "filter_layouts":
+        open_layout_filter()
+        return True
+    if action_id == "__refresh":
+        ge_refresh_card()
+        return True
+    return False
+
 def ge_refresh_card():
     zc = zone_count()
     stock_z = zc - 1
@@ -204,11 +272,12 @@ def ge_refresh_card():
         z = z + 1
     lseed = get_layout_seed()
     shape = ge_shape_name(lseed)
-    set_board_card("ge_stats", "GOLF INFINITE", "top_right")
-    clear_card_rows("ge_stats")
-    add_card_row("ge_stats", "SHAPE", shape)
-    add_card_row("ge_stats", "LEFT", str(rem))
-    add_card_row("ge_stats", "STOCK", str(zone_size(stock_z)))
+    set_board_card("tpi_stats", "TRIPEAKS INFINITE", "top_right")
+    clear_card_rows("tpi_stats")
+    add_card_row("tpi_stats", "SHAPE", shape)
+    add_card_row("tpi_stats", "LEFT", str(rem))
+    add_card_row("tpi_stats", "STOCK", str(zone_size(stock_z)))
+    ge_add_layout_buttons("tpi_stats", lseed)
     return True
 
 def ge_eval():
@@ -333,11 +402,14 @@ def ge_layout(bw, bh):
             i = i + 1
         return True
 
-    est_dock = clamp(bh * 0.21, 95.0, 175.0)
+    est_dock = clamp(bh * 0.24, 110.0, 220.0)
     if m == 1:
         # Radial Cosmos (concentric rings, 2-4 arm spirals, polar roses, symmetric clusters) + bottom dock
         counts = layout_gen_partition(lseed, ge_target_cards(lseed), 2, 3)
         layout_gen_cosmos(lseed, counts, 1, -1, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+        ch = get_card_height()
+        if ch + 20.0 > est_dock:
+            layout_gen_cosmos(lseed, counts, 1, -1, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
         cw = get_card_width()
         ch = get_card_height()
         dock_y = bh - pad_bot - ch
@@ -351,6 +423,9 @@ def ge_layout(bw, bh):
     # Planar Layered Shapes: constructive multi-layer cascade DAG + bottom Stock/Foundation dock
     layout_gen_layered(lseed, ge_target_cards(lseed), ge_target_layers(lseed), "cascade")
     layout_apply(1, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+    ch = get_card_height()
+    if ch + 20.0 > est_dock:
+        layout_apply(1, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
     cw = get_card_width()
     ch = get_card_height()
 
@@ -564,6 +639,36 @@ def bhi_shape_name(lseed):
         return "TWIN CLUSTER"
     return "QUASAR HORIZON"
 
+def bhi_layout_family(lseed):
+    if bhi_is_layered(lseed):
+        return "CASCADE"
+    topo = seed_int(lseed, 301, 0, 4)
+    if topo == 0:
+        return "ORBITAL RINGS"
+    if topo == 1:
+        return "SPIRAL"
+    if topo == 2:
+        return "POLAR ROSE"
+    if topo == 3:
+        return "CLUSTER"
+    return "QUASAR HORIZON"
+
+def bhi_card_action(action_id):
+    if action_id == "toggle_lock":
+        ge_cycle_lock()
+        bhi_refresh_card()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "filter_layouts":
+        open_layout_filter()
+        return True
+    if action_id == "__refresh":
+        bhi_refresh_card()
+        return True
+    return False
+
 def bhi_refresh_card():
     found_z = zone_count() - 1
     rem = 0
@@ -579,6 +684,7 @@ def bhi_refresh_card():
     add_card_row("bhi_stats", "SHAPE", shape)
     add_card_row("bhi_stats", "LEFT", str(rem))
     add_card_row("bhi_stats", "MOVES", str(moves))
+    ge_add_layout_buttons("bhi_stats", lseed)
     return True
 
 def bhi_eval():
@@ -652,8 +758,11 @@ def bhi_layout(bw, bh):
 
     if bhi_is_layered(lseed):
         layout_gen_layered(lseed, 51, bhi_layered_rows(lseed), "cascade")
-        est_dock = clamp(bh * 0.20, 92.0, 168.0)
+        est_dock = clamp(bh * 0.24, 110.0, 220.0)
         layout_apply(0, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+        ch = get_card_height()
+        if ch + 20.0 > est_dock:
+            layout_apply(0, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
         cw = get_card_width()
         ch = get_card_height()
         z = 0
@@ -758,8 +867,8 @@ sol.define_game({
 })
 
 sol.define_game({
-    id: "golf_infinite",
-    name: "Golf Infinite",
+    id: "tri_peaks_infinite",
+    name: "TriPeaks Infinite",
     family: "Golf",
     category: "GOLF",
     mechanic: "clearing",
@@ -767,7 +876,7 @@ sol.define_game({
     tags: ["procedural", "infinite", "peaks", "radial", "wrapping"],
     layout: "grid",
     wrap_ranks: True,
-    description: "Seeded generative Golf / TriPeaks clearing. Synthesizes unique multi-layer cascading DAGs (peaks, valleys, diamonds, twin ridges, waves, arches, chevrons) and variable radial spokes on every seed. Play uncovered cards +-1 rank (wrapping K<->A) onto the Foundation.",
+    description: "Seeded generative TriPeaks clearing. Synthesizes unique multi-layer cascading DAGs (peaks, valleys, diamonds, twin ridges, waves, arches, chevrons) and variable radial spokes on every seed. Play uncovered cards +-1 rank (wrapping K<->A) onto the Foundation.",
     decks: 1,
     tableaus: 28,
     foundations: 1,
@@ -784,6 +893,9 @@ sol.define_game({
     on_configure: ge_configure,
     on_deal: ge_deal,
     on_layout: ge_layout,
+    on_card_action: ge_card_action,
+    get_layout_family: ge_layout_family,
+    layout_families: ["CLOCKWORK", "ORBITAL RINGS", "SPIRAL", "POLAR ROSE", "RADIAL CLUSTER", "CURVED COLUMNS", "PEAKS", "VALLEY", "DIAMOND", "TWIN RIDGE", "TERRACE"],
     can_pick: ge_pick,
     can_drop: ge_drop,
     on_card_click: ge_click,
@@ -792,7 +904,7 @@ sol.define_game({
     get_status: ge_status,
     doc: {
         meta: [2, "Quick", 3, "Balanced", 2, "Casual"],
-        aliases: ["Golf Engine", "Procedural Golf", "TriPeaks Infinite", "Clockwork Dial"],
+        aliases: ["Golf Infinite", "Golf Engine", "Procedural TriPeaks", "Clockwork Dial"],
         goal: ["Clear all cards from the procedurally generated layout onto the Foundation.", "No playable cards remain and Stock is empty."],
         zones: [
             { index: 0, name: "Foundation", desc: "Build +-1 in rank regardless of suit, wrapping King <-> Ace.", examples: ["KH", "AS", "2D"] }
@@ -868,6 +980,9 @@ sol.define_game({
     on_configure: bhi_configure,
     on_deal: bhi_deal,
     on_layout: bhi_layout,
+    on_card_action: bhi_card_action,
+    get_layout_family: bhi_layout_family,
+    layout_families: ["ORBITAL RINGS", "SPIRAL", "POLAR ROSE", "CLUSTER", "QUASAR HORIZON", "CASCADE"],
     can_pick: bhi_pick,
     can_drop: bhi_drop,
     on_card_click: bhi_click,

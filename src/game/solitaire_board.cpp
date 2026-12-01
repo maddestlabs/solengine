@@ -181,6 +181,7 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
     pendingActions_.clear();
     if (!activeDef_.id.empty() && activeDef_.id != gameDef.id) {
         layoutSeed_ = 0u;
+        lockedLayoutFamily_.clear();
     }
     activeDef_ = gameDef;
     seed_ = seed;
@@ -1995,6 +1996,17 @@ void SolitaireBoard::updateAnimations(float dt) {
             for (const auto& fn : dueActions) {
                 scriptEngine_.invokeNamedAction(ctx, fn);
             }
+            bool hadMoveOp = false;
+            bool hadFlipOp = false;
+            for (const auto& op : tx.ops) {
+                if (op.type == BoardOpType::MoveCards) hadMoveOp = true;
+                else if (op.type == BoardOpType::FlipCard) hadFlipOp = true;
+            }
+            if (hadMoveOp && pendingBoardSoundCount_ < pendingBoardSounds_.size()) {
+                pendingBoardSounds_[pendingBoardSoundCount_++] = BoardSoundKind::MatchCollect;
+            } else if (hadFlipOp && pendingBoardSoundCount_ < pendingBoardSounds_.size()) {
+                pendingBoardSounds_[pendingBoardSoundCount_++] = BoardSoundKind::FlipDown;
+            }
             if (activeDef_.allowUndo && (!tx.ops.empty() || tx.hasWidgetSnapshot)) {
                 if (tx.hasWidgetSnapshot) {
                     tx.nextWidgetCards = blackboard_.widgetCards;
@@ -2231,7 +2243,7 @@ bool SolitaireBoard::drawFromStock() {
 }
 
 bool SolitaireBoard::isPyramidGame() const noexcept {
-    return activeDef_.layout == "pyramid" || activeDef_.family == "Pyramid" || activeDef_.id == "pyramid" || activeDef_.id == "giza";
+    return activeDef_.layout == "pyramid" || activeDef_.id == "pyramid" || activeDef_.id == "giza";
 }
 
 bool SolitaireBoard::isCardExposedInPyramid(size_t pileIdx) const noexcept {
@@ -3037,6 +3049,15 @@ uint8_t SolitaireBoard::consumePendingDealPans(float* outPans, uint8_t maxCount)
     return n;
 }
 
+uint8_t SolitaireBoard::consumePendingBoardSounds(BoardSoundKind* outKinds, uint8_t maxCount) noexcept {
+    const uint8_t n = std::min(pendingBoardSoundCount_, maxCount);
+    for (uint8_t i = 0; i < n; ++i) {
+        outKinds[i] = pendingBoardSounds_[i];
+    }
+    pendingBoardSoundCount_ = 0;
+    return n;
+}
+
 bool SolitaireBoard::undo() {
     if (!activeDef_.allowUndo) return false;
     pendingActions_.clear();
@@ -3310,6 +3331,13 @@ ScriptBoardContext SolitaireBoard::makeScriptContext(TurnTransaction* tx) noexce
     ctx.rngState = &rngState_;
     ctx.seed = seed_;
     ctx.layoutSeed = effectiveLayoutSeed();
+    ctx.layoutSeedPtr = &layoutSeed_;
+    ctx.isLayoutLocked = (layoutSeed_ != 0u);
+    ctx.lockedLayoutFamilyPtr = &lockedLayoutFamily_;
+    ctx.lockedLayoutFamily = lockedLayoutFamily_;
+    ctx.layoutFilterActive = layoutFilterActive_;
+    ctx.enabledLayoutCount = enabledLayoutCount_;
+    ctx.totalLayoutCount = totalLayoutCount_;
     ctx.activeTx = tx;
     ctx.cardW = cardW_;
     ctx.cardH = cardH_;
@@ -3332,6 +3360,13 @@ ScriptBoardContext SolitaireBoard::makeConstScriptContext() const noexcept {
     ctx.rngState = const_cast<uint32_t*>(&rngState_);
     ctx.seed = seed_;
     ctx.layoutSeed = effectiveLayoutSeed();
+    ctx.layoutSeedPtr = nullptr;
+    ctx.isLayoutLocked = (layoutSeed_ != 0u);
+    ctx.lockedLayoutFamilyPtr = nullptr;
+    ctx.lockedLayoutFamily = lockedLayoutFamily_;
+    ctx.layoutFilterActive = layoutFilterActive_;
+    ctx.enabledLayoutCount = enabledLayoutCount_;
+    ctx.totalLayoutCount = totalLayoutCount_;
     ctx.activeTx = nullptr;
     ctx.cardW = cardW_;
     ctx.cardH = cardH_;
@@ -3343,6 +3378,20 @@ ScriptBoardContext SolitaireBoard::makeConstScriptContext() const noexcept {
     ctx.safeLeft = safeLeft_;
     ctx.pendingActions = nullptr;
     return ctx;
+}
+
+std::string SolitaireBoard::layoutFamilyForSeed(uint32_t layoutSeed) const {
+    if (!scriptEngine_.hasGetLayoutFamily()) return {};
+    ScriptBoardContext ctx = makeConstScriptContext();
+    ctx.layoutSeed = layoutSeed;
+    return const_cast<ScriptRuleEngine&>(scriptEngine_).invokeGetLayoutFamily(ctx, layoutSeed);
+}
+
+bool SolitaireBoard::invokeCardAction(const std::string& actionId, std::string* outEngineAction) {
+    if (!scriptEngine_.hasOnCardAction()) return false;
+    ScriptBoardContext ctx = makeScriptContext(nullptr);
+    ctx.requestedEngineAction = outEngineAction;
+    return scriptEngine_.invokeOnCardAction(ctx, actionId);
 }
 
 GameStatus SolitaireBoard::gameStatus() const {

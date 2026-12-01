@@ -42,7 +42,7 @@ def parse_eats_value(raw: str):
 STRING_KEYS = [
     "id", "name", "family", "category", "mechanic", "visibility", "layout",
     "tableau_build", "empty_tableau", "move_group", "foundation_mode",
-    "ribbon_rule", "description", "stock_deal_mode", "deck", "default_deck",
+    "auto_refill_tableau", "ribbon_rule", "description", "stock_deal_mode", "deck", "default_deck",
     "theme", "default_theme", "postfx", "ambience", "sound_pack", "preset",
     "series_id", "series_name",
 ]

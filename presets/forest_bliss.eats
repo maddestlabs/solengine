@@ -1,0 +1,39 @@
+# SolEngine Built-in Preset (.eats)
+
+sol.define_preset({
+    id: "forest_bliss",
+    name: "Forest Bliss",
+    description: "Leaf-litter forest floor with classic atelier cards, swaying canopy shadows, pollen motes, and woodlands ambience.",
+    deck: "classic",
+    low_poly_seed: 61,
+    card_back: "classic_atelier",
+    card_wear: 1,
+    card_stock: 6,
+    card_color_mode: 0,
+    card_corners: 3,
+    card_deviation: 0.650605,
+    theme: "forest_floor",
+    theme_option: "leaf_litter",
+    table_tint: "auto",
+    postfx: "filmic_grade",
+    postfx_intensity: 1,
+    show_table_markings: false,
+    sound_pack: "vintage_bicycle",
+    ambience: "woodlands",
+    ambience_volume: 0.185053,
+    music: "off",
+    music_volume: 0.322064,
+    lighting: {
+        preset: 6,
+        angle: 0,
+        shadow_gobo: 3,
+        waver: 0.860182,
+        waver_speed: 0.379939,
+        flicker: 0,
+        gobo_softness: 0.849701,
+        cloud_opacity: 0.428571,
+        dust_motes: 0.538806,
+        scene_darkness: 0.68465,
+        light_strength: 2
+    }
+})

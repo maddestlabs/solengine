@@ -32,14 +32,28 @@ public:
         int selectedIndex
     );
 
+    void openMultiSelect(
+        std::string title,
+        std::vector<OptionListItem> items,
+        std::vector<bool> checked,
+        int activeHighlightIndex = -1
+    );
+
     void close() noexcept;
     [[nodiscard]] bool isOpen() const noexcept { return isOpen_; }
+    [[nodiscard]] bool isMultiSelect() const noexcept { return multiSelectMode_; }
 
     /// Advance kinetic scroll physics and indicator fade.
     void update(float dt) noexcept;
 
-    /// Consumes a newly confirmed selection index (returns true once per selection).
+    /// Consumes a newly confirmed single-select index (returns true once per selection).
     bool takeSelection(int& outIndex) noexcept;
+
+    /// Consumes an updated multi-select checked state (fires live on toggle / ALL / NONE).
+    bool takeMultiSelection(std::vector<bool>& outChecked) noexcept;
+
+    /// Update the active-playing highlight index while multi-select modal is open.
+    void setActiveHighlightIndex(int idx) noexcept { selectedIndex_ = idx; }
 
     void render(
         eatsbits::ui::BatchRenderer2D& r,
@@ -73,18 +87,27 @@ private:
     static constexpr float kListPadBottom = 8.0f;
     static constexpr float kOuterPadX = 12.0f;
     static constexpr float kFooterPad = 10.0f;
+    static constexpr float kMultiFooterH = 38.0f;
 
     void scrollIndexIntoView(int index, bool center, bool animate = true) noexcept;
     [[nodiscard]] int hitTestRow(float mouseX, float mouseY) const noexcept;
 
     bool isOpen_{false};
+    bool multiSelectMode_{false};
     std::string title_;
     std::vector<OptionListItem> items_;
+    std::vector<bool> checked_;
     int selectedIndex_{-1};
     int focusedIndex_{-1};
     int pendingSelection_{-1};
     bool hasPendingSelection_{false};
+    bool hasPendingMultiSelection_{false};
     bool scrollToSelectedPending_{false};
+
+    // Multi-select footer button bounds
+    float allBtnX_{0.0f}, allBtnY_{0.0f}, allBtnW_{0.0f}, allBtnH_{0.0f};
+    float noneBtnX_{0.0f}, noneBtnY_{0.0f}, noneBtnW_{0.0f}, noneBtnH_{0.0f};
+    float doneBtnX_{0.0f}, doneBtnY_{0.0f}, doneBtnW_{0.0f}, doneBtnH_{0.0f};
 
     // Layout bounds (updated during render)
     float dialogX_{0.0f};

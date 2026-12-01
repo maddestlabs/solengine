@@ -6,11 +6,14 @@
 #include "solengine/postfx_system.hpp"
 #include "solengine/procedural_background.hpp"
 #include "solengine/settings_manager.hpp"
+#include "eatsbits/eatscript/wgsl_transpiler.hpp"
+#include "eatsbits/ui/base64.hpp"
 #endif
 #include "eatsbits/eatscript/evaluator.hpp"
 
 #include <algorithm>
 #include <cctype>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -58,6 +61,50 @@ std::string serializeSoundPackScript(const Value& d) {
 }
 
 } // namespace
+
+std::string EatsPackageLoader::resolveAssetDirectory(const std::string& dirName) {
+    if (dirName.empty()) return {};
+    namespace fs = std::filesystem;
+    std::error_code ec;
+
+    const std::vector<std::string> candidates = {
+        dirName,
+        "/" + dirName,
+        "./" + dirName,
+        "../" + dirName,
+        "../../" + dirName,
+        "../../../" + dirName,
+        "web/" + dirName,
+        "../web/" + dirName,
+        "../../web/" + dirName,
+        "assets/" + dirName,
+        "../assets/" + dirName
+    };
+
+    for (const auto& candidate : candidates) {
+        if (fs::exists(candidate, ec) && fs::is_directory(candidate, ec)) {
+            return candidate;
+        }
+    }
+    return {};
+}
+
+std::vector<std::string> EatsPackageLoader::listEatsFiles(const std::string& dirName) {
+    std::vector<std::string> files;
+    const std::string resolved = resolveAssetDirectory(dirName);
+    if (resolved.empty()) return files;
+
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    for (const auto& entry : fs::directory_iterator(resolved, ec)) {
+        if (!entry.is_regular_file(ec)) continue;
+        if (toLowerAscii(entry.path().extension().string()) == ".eats") {
+            files.push_back(entry.path().string());
+        }
+    }
+    std::sort(files.begin(), files.end());
+    return files;
+}
 
 bool EatsPackageLoader::loadFile(const std::string& filePath,
                                  EatsLoadResult& outResult,
@@ -127,6 +174,7 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             def.emptyTableau = toLowerAscii(d.get("empty_tableau").asString());
             def.moveGroup = toLowerAscii(d.get("move_group").asString());
             def.foundationMode = toLowerAscii(d.get("foundation_mode").asString());
+            def.autoRefillTableau = toLowerAscii(d.get("auto_refill_tableau").asString());
             def.ribbonRule = toLowerAscii(d.get("ribbon_rule").asString());
             def.description = d.get("description").asString();
             def.decks = static_cast<uint8_t>(std::clamp(d.get("decks", Value(1)).asInt(1), 1, 8));
@@ -307,9 +355,9 @@ bool EatsPackageLoader::loadSource(const std::string& source,
         if (!AudioFoleyEngine::parseAmbienceDict(args[0], env) || env.id.empty()) {
             return Value(false);
         }
-        if (foley) {
-            foley->registerAmbience(env);
-        }
+        env.filePath = virtualPath;
+        AudioFoleyEngine::registerAmbience(env);
+        (void)foley;
         outResult.ambienceIds.push_back(env.id);
         return Value(true);
     };
@@ -330,9 +378,7 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             sp.description = d.get("description").asString();
             sp.filePath = virtualPath;
             sp.scriptSource = d.hasKey("configure") ? source : serializeSoundPackScript(d);
-            if (foley) {
-                foley->registerSoundPack(sp);
-            }
+            AudioFoleyEngine::registerSoundPack(sp);
             outResult.soundPackIds.push_back(sp.id);
             return Value(true);
         });
@@ -354,12 +400,28 @@ bool EatsPackageLoader::loadSource(const std::string& source,
         def.author = d.get("author").asString();
         def.description = d.get("description").asString();
         def.filePath = virtualPath;
+        def.shaderFunc = d.get("shader").asString();
         def.builtinFilter = toLowerAscii(d.get("filter").asString());
+        def.mouseWarp = toLowerAscii(d.get("mouse_warp").asString());
         def.optionLabel = d.get("option_label").asString();
         def.gpuCost = d.get("gpu_cost", Value("Low")).asString();
-        if (!def.builtinFilter.empty()) {
+        def.defaultParam1 = d.get("param1", Value(0.0)).asFloat(0.0f);
+        def.defaultParam2 = d.get("param2", Value(0.0)).asFloat(0.0f);
+
+        const std::string inlineWgsl = d.get("wgsl").asString();
+        if (!inlineWgsl.empty()) {
+            if (inlineWgsl.find("struct PostFxUniforms") != std::string::npos) {
+                def.wgslSource = inlineWgsl;
+            } else {
+                def.wgslSource = eatsbits::eatscript::WgslShaderTranspiler::buildPostFxPreamble() + "\n" + inlineWgsl;
+            }
+        } else if (!def.builtinFilter.empty()) {
             def.wgslSource = PostFxSystem::buildBuiltinFilterWgsl(def.builtinFilter);
+        } else {
+            eatsbits::eatscript::WgslShaderTranspiler transpiler;
+            def.wgslSource = transpiler.transpilePostFxSource(source, def.shaderFunc, nullptr);
         }
+
         if (d.hasKey("options") && d.get("options").isList()) {
             for (const auto& opt : d.get("options").listVal) {
                 if (!opt.isDict()) continue;
@@ -368,7 +430,16 @@ bool EatsPackageLoader::loadSource(const std::string& source,
                 ch.name = opt.get("name").asString();
                 ch.param1 = opt.get("param1", Value(0.0)).asFloat(0.0f);
                 ch.param2 = opt.get("param2", Value(0.0)).asFloat(0.0f);
-                def.options.push_back(std::move(ch));
+                if (opt.hasKey("u") && opt.get("u").isList()) {
+                    const auto& ul = opt.get("u").listVal;
+                    for (size_t i = 0; i < 4 && i < ul.size(); ++i) {
+                        ch.u[i] = ul[i].asFloat(0.0f);
+                    }
+                }
+                if (!ch.id.empty()) {
+                    if (ch.name.empty()) ch.name = ch.id;
+                    def.options.push_back(std::move(ch));
+                }
             }
         }
         PostFxSystem::instance().registerEffect(def);
@@ -408,6 +479,8 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             if (d.hasKey("sound_pack")) p.soundPackId = d.get("sound_pack").asString();
             if (d.hasKey("ambience")) p.ambienceId = d.get("ambience").asString();
             if (d.hasKey("ambience_volume")) p.ambienceVolume = d.get("ambience_volume").asFloat(0.55f);
+            if (d.hasKey("music")) p.musicId = d.get("music").asString();
+            if (d.hasKey("music_volume")) p.musicVolume = d.get("music_volume").asFloat(0.45f);
 
             if (d.hasKey("lighting") && d.get("lighting").isDict()) {
                 const auto& l = d.get("lighting");
@@ -428,12 +501,89 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             outResult.presetIds.push_back(sp.id);
             return Value(true);
         });
+
+    // 9. sol.define_music({...}) — register inline base64, local file, or remote URL tracker module
+    ev.registerMemberFunction("sol", "define_music",
+        [&](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+            if (args.empty() || !args[0].isDict()) return Value(false);
+            const auto& d = args[0];
+            MusicTrackDef mt{};
+            mt.id = toLowerAscii(d.get("id").asString());
+            mt.name = d.get("name").asString();
+            if (mt.id.empty() || mt.id == "off") return Value(false);
+            if (mt.name.empty()) mt.name = mt.id;
+
+            std::string b64;
+            if (d.hasKey("data_base64")) b64 = d.get("data_base64").asString();
+            else if (d.hasKey("base64")) b64 = d.get("base64").asString();
+            else if (d.hasKey("data")) b64 = d.get("data").asString();
+
+            if (!b64.empty()) {
+                // Safety cap: ~6 MB base64 -> ~4.5 MB decoded tracker module
+                if (b64.size() > 6 * 1024 * 1024) return Value(false);
+                auto parsed = eatsbits::ui::parseDataUri(b64);
+                if (!parsed || parsed->data.empty() || parsed->data.size() > 4 * 1024 * 1024) {
+                    return Value(false);
+                }
+                mt.embeddedData = std::move(parsed->data);
+                mt.sourceLabel = d.hasKey("source") ? d.get("source").asString() : "Embedded";
+            } else {
+                if (d.hasKey("file")) mt.filePath = d.get("file").asString();
+                else if (d.hasKey("path")) mt.filePath = d.get("path").asString();
+                if (d.hasKey("url")) mt.remoteUrl = d.get("url").asString();
+                if (mt.filePath.empty() && mt.remoteUrl.empty()) return Value(false);
+                mt.sourceLabel = d.hasKey("source") ? d.get("source").asString() : (mt.remoteUrl.empty() ? "Local" : "Web");
+            }
+
+            AudioFoleyEngine::registerMusicTrack(mt);
+            outResult.musicTrackIds.push_back(mt.id);
+            return Value(true);
+        });
+
+    // 10. sol.define_playlist({...}) — define a named tracker music playlist
+    ev.registerMemberFunction("sol", "define_playlist",
+        [&](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+            if (args.empty() || !args[0].isDict()) return Value(false);
+            const auto& d = args[0];
+            MusicPlaylistDef pl{};
+            pl.id = toLowerAscii(d.get("id").asString());
+            pl.name = d.get("name").asString();
+            if (pl.id.empty()) return Value(false);
+            if (pl.name.empty()) pl.name = pl.id;
+            pl.description = d.get("description").asString();
+            pl.filePath = virtualPath;
+
+            const std::string modeStr = toLowerAscii(d.get("mode").asString());
+            if (modeStr == "shuffle" || modeStr == "random") {
+                pl.defaultMode = MusicPlayMode::ShufflePlaylist;
+            } else if (modeStr == "repeat_one" || modeStr == "repeat" || modeStr == "single" || modeStr == "one") {
+                pl.defaultMode = MusicPlayMode::RepeatOne;
+            } else {
+                pl.defaultMode = MusicPlayMode::LoopPlaylist;
+            }
+
+            if (d.hasKey("tracks") && d.get("tracks").isList()) {
+                for (const auto& item : d.get("tracks").listVal) {
+                    if (item.isString()) {
+                        std::string tid = toLowerAscii(item.asString());
+                        if (!tid.empty() && tid != "off") {
+                            pl.tracks.push_back(std::move(tid));
+                        }
+                    }
+                }
+            }
+            if (pl.tracks.empty()) return Value(false);
+
+            AudioFoleyEngine::registerMusicPlaylist(pl);
+            outResult.musicPlaylistIds.push_back(pl.id);
+            return Value(true);
+        });
 #else
     (void)foley;
     for (const char* m : {"define_theme", "set_theme", "create_theme", "define_deck",
                           "set_deck", "set_background", "set_corner_radius",
                           "define_ambience", "define_sound_pack", "define_postfx",
-                          "set_postfx", "define_preset"}) {
+                          "set_postfx", "define_preset", "define_music", "define_playlist"}) {
         ev.registerMemberFunction("sol", m, noop);
     }
     ev.registerMemberFunction("ambience", "define_environment", noop);

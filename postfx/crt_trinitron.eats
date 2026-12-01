@@ -4,11 +4,170 @@ sol.define_postfx({
     name: "Trinitron CRT",
     author: "Maddest Labs",
     description: "CRT scanlines, subtle barrel curvature, and RGB phosphor mask",
-    filter: "crt",
+    mouse_warp: "crt",
     option_label: "Tube",
     gpu_cost: "Low",
     options: [
         { id: "curved", name: "Curved Glass",  param1: 0.95 },
         { id: "flat",   name: "Flat Aperture", param1: 0.35 }
-    ]
+    ],
+    wgsl: """
+fn crt_rnd(c: vec2<f32>) -> f32 {
+    return fract(sin(dot(c, vec2<f32>(12.9898, 78.233))) * 43758.5453);
+}
+
+fn crt_hsl2rgb(c: vec3<f32>) -> vec3<f32> {
+    let K = vec4<f32>(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+    let p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+    return c.z * mix(K.xxx, clamp(p - K.xxx, vec3<f32>(0.0), vec3<f32>(1.0)), c.y);
+}
+
+fn crt_rgb_distort(uv: vec2<f32>, offset: f32) -> vec3<f32> {
+    let r = sample_scene(uv + vec2<f32>(offset, 0.0)).r;
+    let g = sample_scene(uv).g;
+    let b = sample_scene(uv - vec2<f32>(offset, 0.0)).b;
+    return vec3<f32>(r, g, b);
+}
+
+fn crt_light_factor(uv: vec2<f32>, t: f32) -> f32 {
+    let intensity: f32 = 1.15;
+    let ambient: f32 = 0.38;
+    let lightX: f32 = 0.5 + sin(t * 0.85) * 0.30;
+    let lightPos = vec2<f32>(lightX, 0.2);
+    let dist = length(uv - lightPos);
+    let falloff = pow(clamp(1.0 - (dist / 1.5), 0.0, 1.0), 0.85);
+    return mix(ambient, 1.0 + intensity, falloff);
+}
+
+fn crt_tex(uv_in: vec2<f32>, bSize: f32, bColor: vec3<f32>, isFrame: bool, fSize: f32) -> vec3<f32> {
+    let t = ufx.time;
+    let grilleLvl: f32 = 0.95;
+    let grilleDensity: f32 = 800.0;
+    let scanlineLvl: f32 = 0.84;
+    let rgbOffset: f32 = 0.0009;
+    let noiseLevel: f32 = 0.045;
+    let glassTint: f32 = 0.14;
+    let vignetteStart: f32 = 0.25;
+    let vignetteLvl: f32 = 20.0;
+
+    var color = vec3<f32>(0.0);
+    let screenUV = (uv_in - vec2<f32>(bSize, bSize)) / max(1.0 - 2.0 * bSize, 0.001);
+    if (screenUV.x < 0.0 || screenUV.x > 1.0 || screenUV.y < 0.0 || screenUV.y > 1.0) {
+        color = bColor;
+    } else {
+        color = crt_rgb_distort(screenUV, rgbOffset);
+    }
+
+    // Aperture Grille
+    var grillePattern = sin(uv_in.x * grilleDensity * 3.14159265);
+    grillePattern = grilleLvl + (1.0 - grilleLvl) * grillePattern;
+    color = color * (0.5 + 0.5 * grillePattern);
+
+    // Scanlines
+    let scanlinePattern = sin(uv_in.y * ufx.height * 3.14159265);
+    color = color * (scanlineLvl + (1.0 - scanlineLvl) * scanlinePattern);
+
+    // Subtle phosphor grain
+    color = color + crt_rnd(uv_in + vec2<f32>(t, t * 0.7)) * noiseLevel * 0.5;
+
+    // Glass tint gradient
+    let gt = 0.5 + 0.5 * uv_in.y;
+    color = color + crt_hsl2rgb(vec3<f32>(0.0, 0.3, gt)) * glassTint * 0.35;
+
+    // Corner-hugging CRT Vignette
+    var vUv = uv_in;
+    if (isFrame) {
+        vUv = (vUv - 0.5) * (1.0 / max(1.0 - fSize, 0.001)) + 0.5;
+    }
+    vUv = clamp(vUv, vec2<f32>(0.0), vec2<f32>(1.0));
+    vUv = vUv * (1.0 - vUv.yx);
+    color = color * pow(max(vUv.x * vUv.y * vignetteLvl, 0.0), vignetteStart);
+
+    // Overhead light source
+    let lightFactor = crt_light_factor(uv_in, t);
+    color = color * vec3<f32>(1.0, 0.98, 0.95) * lightFactor;
+    return color;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let inten: f32 = clamp(ufx.intensity, 0.0, 1.0);
+    if (inten <= 0.001) {
+        return sample_scene(in.uv);
+    }
+
+    let center = vec2<f32>(0.5, 0.5);
+    let distFromCenter = length(in.uv - center);
+    let pxSize = vec2<f32>(ufx.texel_x, ufx.texel_y);
+
+    let curveStrength: f32 = select(0.95, ufx.param1, ufx.param1 > 0.0) * inten;
+    let curveDistance: f32 = 5.0;
+    let uv = in.uv + (in.uv - center) * pow(distFromCenter, curveDistance) * curveStrength;
+
+    let frameHue: f32 = 0.025;
+    let frameSat: f32 = 0.10;
+    let frameLight: f32 = 0.025;
+    let frameReflect: f32 = 0.55;
+    let frameGrain: f32 = 0.15;
+    let borderSize: f32 = 0.0;
+
+    let bColor = vec3<f32>(0.0, 0.0, 0.0);
+    // Resolution-independent UV bezel fraction matching PostFxSystem::warpMouseCoords
+    let frame: f32 = 0.015 * inten;
+    let border = borderSize * pxSize.x;
+    let suv = (uv - vec2<f32>(frame, frame)) / max(1.0 - 2.0 * frame, 0.001);
+
+    let isFrame = (uv.x < frame || uv.x > (1.0 - frame) ||
+                   uv.y < frame || uv.y > (1.0 - frame));
+
+    var color = vec3<f32>(0.0);
+    if (isFrame) {
+        let nX = 100.0 * pxSize.x;
+        let nY = 100.0 * pxSize.y;
+        let distX = min(uv.x, 1.0 - uv.x);
+        let distY = min(uv.y, 1.0 - uv.y);
+        let minDist = min(distX, distY);
+        let fIntensity = mix(frameLight, 0.0, clamp(minDist / max(nX, nY) * 4.0, 0.0, 1.0));
+
+        let f = vec2<f32>(borderSize * pxSize.x, borderSize * pxSize.y);
+        var reflectedUV = suv;
+        if (reflectedUV.x < f.x) {
+            reflectedUV.x = f.x - (reflectedUV.x - f.x);
+        } else if (reflectedUV.x > 1.0 - f.x) {
+            reflectedUV.x = 1.0 - f.x - (reflectedUV.x - (1.0 - f.x));
+        }
+        if (reflectedUV.y < f.y) {
+            reflectedUV.y = f.y - (reflectedUV.y - f.y);
+        } else if (reflectedUV.y > 1.0 - f.y) {
+            reflectedUV.y = 1.0 - f.y - (reflectedUV.y - (1.0 - f.y));
+        }
+
+        var blurred = vec3<f32>(0.0);
+        let blurStep = 2.5 * pxSize.x;
+        for (var bx: i32 = -1; bx <= 1; bx = bx + 1) {
+            for (var by: i32 = -1; by <= 1; by = by + 1) {
+                let bPos = reflectedUV + vec2<f32>(f32(bx) * blurStep, f32(by) * blurStep);
+                blurred = blurred + crt_tex(bPos, border, bColor, true, frame);
+            }
+        }
+        blurred = blurred / 18.0;
+
+        color = crt_hsl2rgb(vec3<f32>(frameHue, frameSat, fIntensity));
+        color = color * (1.0 - frameGrain * crt_rnd(suv));
+        color = color + blurred * frameReflect * 0.5;
+
+        let lf = crt_light_factor(uv, ufx.time);
+        color = color * vec3<f32>(1.0, 0.98, 0.95) * lf;
+    } else {
+        let crtCol = crt_tex(suv, border, bColor, false, frame);
+        if (inten < 0.999) {
+            color = mix(sample_scene(suv).rgb, crtCol, inten);
+        } else {
+            color = crtCol;
+        }
+    }
+
+    return vec4<f32>(clamp(color, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
+}
+"""
 })

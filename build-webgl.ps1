@@ -225,6 +225,42 @@ foreach ($dirName in $assetDirs) {
     Sync-WebAssetDir -SourceDir $srcPath -DestDir (Join-Path $buildDir $dirName)
 }
 
+# Sync lazy-loaded tracker music (/music -> build-webgl/music) and generate manifest.json
+$musicSrcPath = Join-Path $rootDir "music"
+if (Test-Path $musicSrcPath) {
+    $musicDestDir = Join-Path $buildDir "music"
+    if (Test-Path $musicDestDir) { Remove-Item -Path $musicDestDir -Recurse -Force }
+    New-Item -ItemType Directory -Path $musicDestDir -Force | Out-Null
+    $trackerExts = @(".mod", ".xm", ".it", ".s3m")
+    $manifestEntries = New-Object System.Collections.ArrayList
+    $seenIds = @{}
+    foreach ($file in (Get-ChildItem -Path $musicSrcPath -Recurse -File | Sort-Object FullName)) {
+        $ext = $file.Extension.ToLowerInvariant()
+        $isTracker = $trackerExts -contains $ext
+        $isNotice = ($ext -eq ".copyright") -or ($file.Name -eq "COPYING") -or ($file.Name -eq "LICENSE")
+        if (-not $isTracker -and -not $isNotice) { continue }
+        $relPath = $file.FullName.Substring($musicSrcPath.Length).TrimStart('\', '/')
+        $destFile = Join-Path $musicDestDir $relPath
+        $destParent = Split-Path -Parent $destFile
+        if (-not (Test-Path $destParent)) { New-Item -ItemType Directory -Path $destParent -Force | Out-Null }
+        Copy-Item -Path $file.FullName -Destination $destFile -Force
+        if ($isTracker) {
+            $stem = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
+            $id = ($stem.ToLowerInvariant() -replace '[^a-z0-9]+', '_').Trim('_')
+            if ([string]::IsNullOrEmpty($id) -or $id -eq "off") { $id = "track_$id" }
+            if ($seenIds.ContainsKey($id)) { continue }
+            $seenIds[$id] = $true
+            $words = ($stem -replace '[_-]+', ' ').Trim() -split '\s+'
+            $prettyName = ($words | ForEach-Object { if ($_.Length -gt 0) { $_.Substring(0,1).ToUpperInvariant() + $_.Substring(1) } else { "" } }) -join ' '
+            $urlRel = $relPath -replace '\\', '/'
+            $sourceLabel = if ($urlRel -like "pysol/*") { "PySolFC" } else { "Local" }
+            [void]$manifestEntries.Add([ordered]@{ id = $id; name = $prettyName; url = "./music/$urlRel"; source = $sourceLabel })
+        }
+    }
+    $manifestJson = if ($manifestEntries.Count -eq 0) { "[]" } elseif ($manifestEntries.Count -eq 1) { "[" + ($manifestEntries[0] | ConvertTo-Json -Depth 3) + "]" } else { $manifestEntries | ConvertTo-Json -Depth 3 }
+    Set-Content -Path (Join-Path $musicDestDir "manifest.json") -Value $manifestJson -Encoding UTF8
+}
+
 # ------------------------------------------------------------------
 # Payload Analysis (Raw vs Gzip Wire Transfer)
 # ------------------------------------------------------------------

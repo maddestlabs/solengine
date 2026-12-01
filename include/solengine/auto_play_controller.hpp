@@ -17,6 +17,15 @@ namespace solengine {
 
 class AudioFoleyEngine;
 
+enum class TransportMode : uint8_t {
+    None = 0,
+    Solver,
+    LiveDemo,
+    Replay,
+    GuidedTutorial,
+    History
+};
+
 enum class AutoPlayState : uint8_t {
     Inactive = 0,
     Solving,
@@ -53,27 +62,33 @@ public:
     // Start playback of an annotated replay or interactive guided tutorial track
     void startReplay(SolitaireBoard& board, const ReplayTrack& track, bool guidedOverride = false);
 
+    // Start interactive History traversal over the board's current undo + redo timeline
+    bool startHistory(SolitaireBoard& board);
+
     // Stop auto-play and let the player immediately take over manual control
     void stop();
 
-    // Guided Tutorial / Soft Branching hooks
+    // Guided Tutorial / Soft Branching & History seamless branching hooks
     bool onPlayerMove(const SolverMove& performedMove, SolitaireBoard& board, AudioFoleyEngine* foley = nullptr);
     bool rewindToBranch(SolitaireBoard& board, AudioFoleyEngine* foley = nullptr);
     void toggleGuidedMode() noexcept;
 
     // Transport playback controls
-    void togglePlayPause();
-    void play();
+    void togglePlayPause(SolitaireBoard* board = nullptr);
+    void play(SolitaireBoard* board = nullptr);
     void pause();
     bool stepForward(SolitaireBoard& board, AudioFoleyEngine* foley = nullptr);
     bool stepBackward(SolitaireBoard& board, AudioFoleyEngine* foley = nullptr);
+    bool seekToMove(size_t targetIdx, SolitaireBoard& board, AudioFoleyEngine* foley = nullptr);
     void restart(SolitaireBoard& board, AudioFoleyEngine* foley = nullptr);
+    void jumpToEnd(SolitaireBoard& board, AudioFoleyEngine* foley = nullptr);
     void cycleSpeed();
     void setSpeed(AutoPlaySpeed s) noexcept { speed_ = s; }
 
     // Per-frame update called by the main render/input loop
     void update(float dt, SolitaireBoard& board, AudioFoleyEngine* foley = nullptr);
 
+    [[nodiscard]] TransportMode mode() const noexcept { return mode_; }
     [[nodiscard]] AutoPlayState state() const noexcept { return state_; }
     [[nodiscard]] bool isActive() const noexcept { return state_ != AutoPlayState::Inactive; }
     [[nodiscard]] bool isPlaying() const noexcept { return state_ == AutoPlayState::Playing; }
@@ -81,11 +96,17 @@ public:
     [[nodiscard]] bool isSolving() const noexcept { return state_ == AutoPlayState::Solving; }
     [[nodiscard]] bool isWaitingForMove() const noexcept { return state_ == AutoPlayState::WaitingForMove; }
     [[nodiscard]] bool isBranched() const noexcept { return state_ == AutoPlayState::Branched; }
+    [[nodiscard]] bool isHistoryMode() const noexcept { return mode_ == TransportMode::History; }
     [[nodiscard]] bool allowsPlayerBoardInput() const noexcept {
-        return state_ == AutoPlayState::WaitingForMove || state_ == AutoPlayState::Branched;
+        return state_ == AutoPlayState::WaitingForMove ||
+               state_ == AutoPlayState::Branched ||
+               (mode_ == TransportMode::History && state_ != AutoPlayState::Playing);
     }
-    [[nodiscard]] bool isReplayMode() const noexcept { return isReplayMode_; }
+    [[nodiscard]] bool isReplayMode() const noexcept {
+        return mode_ == TransportMode::Replay || mode_ == TransportMode::GuidedTutorial;
+    }
     [[nodiscard]] bool isGuidedMode() const noexcept { return guidedMode_; }
+    [[nodiscard]] bool isLiveDemoMode() const noexcept { return mode_ == TransportMode::LiveDemo; }
     [[nodiscard]] size_t branchMoveIndex() const noexcept { return branchMoveIdx_; }
     [[nodiscard]] size_t branchExtraMoves() const noexcept { return branchExtraMoves_; }
     [[nodiscard]] const ReplayNote* activeNote() const noexcept;
@@ -125,7 +146,20 @@ public:
     [[nodiscard]] std::string getStatusText() const;
     [[nodiscard]] std::string getCurrentMoveDescription() const;
 
+    // Export move list (human-readable text or shareable ReplayTrack)
+    [[nodiscard]] std::string formatMoveListText(
+        const std::string& gameName,
+        uint32_t seed,
+        bool upToCurrentOnly = false
+    ) const;
+    [[nodiscard]] ReplayTrack buildReplayTrack(
+        const std::string& gameId,
+        const std::string& title = "",
+        bool upToCurrentOnly = false
+    ) const;
+
 private:
+    TransportMode mode_{TransportMode::None};
     AutoPlayState state_{AutoPlayState::Inactive};
     AutoPlaySpeed speed_{AutoPlaySpeed::Normal};
 

@@ -100,8 +100,12 @@ ScriptRuleEngine::ScriptRuleEngine(const ScriptRuleEngine& other)
     , hasOnTurnEnd_(other.hasOnTurnEnd_)
     , hasOnVictory_(other.hasOnVictory_)
     , hasOnDemoStep_(other.hasOnDemoStep_)
+    , hasOnLayout_(other.hasOnLayout_)
+    , hasOnCardAction_(other.hasOnCardAction_)
+    , hasGetLayoutFamily_(other.hasGetLayoutFamily_)
     , hasGetStatus_(other.hasGetStatus_)
     , hasEvalHeuristic_(other.hasEvalHeuristic_)
+    , layoutFamilies_(other.layoutFamilies_)
     , docManifest_(other.docManifest_)
     , victoryChoreography_(other.victoryChoreography_) {
     if (loaded_) {
@@ -129,8 +133,11 @@ ScriptRuleEngine& ScriptRuleEngine::operator=(const ScriptRuleEngine& other) {
     hasOnVictory_ = other.hasOnVictory_;
     hasOnDemoStep_ = other.hasOnDemoStep_;
     hasOnLayout_ = other.hasOnLayout_;
+    hasOnCardAction_ = other.hasOnCardAction_;
+    hasGetLayoutFamily_ = other.hasGetLayoutFamily_;
     hasGetStatus_ = other.hasGetStatus_;
     hasEvalHeuristic_ = other.hasEvalHeuristic_;
+    layoutFamilies_ = other.layoutFamilies_;
     docManifest_ = other.docManifest_;
     victoryChoreography_ = other.victoryChoreography_;
     if (loaded_) {
@@ -157,8 +164,12 @@ ScriptRuleEngine::ScriptRuleEngine(ScriptRuleEngine&& other) noexcept
     , hasOnTurnEnd_(other.hasOnTurnEnd_)
     , hasOnVictory_(other.hasOnVictory_)
     , hasOnDemoStep_(other.hasOnDemoStep_)
+    , hasOnLayout_(other.hasOnLayout_)
+    , hasOnCardAction_(other.hasOnCardAction_)
+    , hasGetLayoutFamily_(other.hasGetLayoutFamily_)
     , hasGetStatus_(other.hasGetStatus_)
     , hasEvalHeuristic_(other.hasEvalHeuristic_)
+    , layoutFamilies_(std::move(other.layoutFamilies_))
     , docManifest_(std::move(other.docManifest_))
     , victoryChoreography_(std::move(other.victoryChoreography_)) {
     other.boundCtx_ = nullptr;
@@ -188,8 +199,11 @@ ScriptRuleEngine& ScriptRuleEngine::operator=(ScriptRuleEngine&& other) noexcept
     hasOnVictory_ = other.hasOnVictory_;
     hasOnDemoStep_ = other.hasOnDemoStep_;
     hasOnLayout_ = other.hasOnLayout_;
+    hasOnCardAction_ = other.hasOnCardAction_;
+    hasGetLayoutFamily_ = other.hasGetLayoutFamily_;
     hasGetStatus_ = other.hasGetStatus_;
     hasEvalHeuristic_ = other.hasEvalHeuristic_;
+    layoutFamilies_ = std::move(other.layoutFamilies_);
     docManifest_ = std::move(other.docManifest_);
     victoryChoreography_ = std::move(other.victoryChoreography_);
     if (loaded_) {
@@ -217,8 +231,11 @@ void ScriptRuleEngine::reset() noexcept {
     hasOnVictory_ = false;
     hasOnDemoStep_ = false;
     hasOnLayout_ = false;
+    hasOnCardAction_ = false;
+    hasGetLayoutFamily_ = false;
     hasGetStatus_ = false;
     hasEvalHeuristic_ = false;
+    layoutFamilies_.clear();
     docManifest_.clear();
     victoryChoreography_.clear();
 }
@@ -315,8 +332,22 @@ bool ScriptRuleEngine::loadScriptForGame(const std::string& source, const std::s
     bindFn("on_victory", hasOnVictory_);
     bindFn("on_demo_step", hasOnDemoStep_);
     bindFn("on_layout", hasOnLayout_);
+    bindFn("on_card_action", hasOnCardAction_);
+    bindFn("get_layout_family", hasGetLayoutFamily_);
     bindFn("get_status", hasGetStatus_);
     bindFn("eval_heuristic", hasEvalHeuristic_);
+
+    layoutFamilies_.clear();
+    if (foundDefinedGame && matchedGameDef.isDict() && matchedGameDef.hasKey("layout_families")) {
+        const Value fams = matchedGameDef.get("layout_families");
+        if (fams.isList()) {
+            for (const auto& f : fams.listVal) {
+                if (f.isString() && !f.asString().empty()) {
+                    layoutFamilies_.push_back(f.asString());
+                }
+            }
+        }
+    }
 
     if (foundDefinedGame && matchedGameDef.isDict() && matchedGameDef.hasKey("doc")) {
         const Value doc = matchedGameDef.get("doc");
@@ -790,6 +821,25 @@ void ScriptRuleEngine::registerHostApi() {
         return Value(false);
     });
 
+    evaluator_.registerFunction("add_card_button", [this, captureWidgetSnapshotBeforeMutate](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 3 || !boundCtx_ || !boundCtx_->blackboard) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        captureWidgetSnapshotBeforeMutate();
+        const std::string id = args[0].asString();
+        for (auto& c : boundCtx_->blackboard->widgetCards) {
+            if (c.id == id) {
+                BoardCardRow row{};
+                row.kind = BoardCardRow::Kind::Button;
+                row.label = args[1].isString() ? args[1].asString() : args[1].toString();
+                row.actionId = args[2].isString() ? args[2].asString() : args[2].toString();
+                row.active = (args.size() >= 4) ? args[3].asBoolean(false) : false;
+                c.rows.push_back(std::move(row));
+                return Value(true);
+            }
+        }
+        return Value(false);
+    });
+
     evaluator_.registerFunction("set_zone_badge", [this, captureWidgetSnapshotBeforeMutate](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
         if (args.size() < 3 || !boundCtx_ || !boundCtx_->blackboard) return Value(false);
         if (!boundCtx_->suppressWidgets) captureWidgetSnapshotBeforeMutate();
@@ -1173,6 +1223,149 @@ void ScriptRuleEngine::registerHostApi() {
         return Value(static_cast<double>(boundCtx_ ? boundCtx_->layoutSeed : kDefaultSeed));
     });
 
+    evaluator_.registerFunction("is_layout_locked", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_) return Value(false);
+        if (boundCtx_->layoutSeedPtr) return Value(*boundCtx_->layoutSeedPtr != 0u);
+        return Value(boundCtx_->isLayoutLocked);
+    });
+
+    evaluator_.registerFunction("set_layout_locked", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->layoutSeedPtr) return Value(false);
+        const bool wantLock = args.empty() ? true : args[0].asBoolean(true);
+        if (wantLock) {
+            uint32_t eff = (*boundCtx_->layoutSeedPtr != 0u) ? *boundCtx_->layoutSeedPtr
+                         : (boundCtx_->layoutSeed != 0u ? boundCtx_->layoutSeed : boundCtx_->seed);
+            if (eff == 0u) eff = kDefaultSeed;
+            *boundCtx_->layoutSeedPtr = eff;
+            boundCtx_->layoutSeed = eff;
+            boundCtx_->isLayoutLocked = true;
+            if (boundCtx_->lockedLayoutFamilyPtr) {
+                boundCtx_->lockedLayoutFamilyPtr->clear();
+            }
+            boundCtx_->lockedLayoutFamily.clear();
+        } else {
+            *boundCtx_->layoutSeedPtr = 0u;
+            boundCtx_->layoutSeed = boundCtx_->seed;
+            boundCtx_->isLayoutLocked = false;
+        }
+        return Value(boundCtx_->isLayoutLocked);
+    });
+
+    evaluator_.registerFunction("toggle_layout_lock", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->layoutSeedPtr) return Value(false);
+        if (*boundCtx_->layoutSeedPtr != 0u) {
+            *boundCtx_->layoutSeedPtr = 0u;
+            boundCtx_->layoutSeed = boundCtx_->seed;
+            boundCtx_->isLayoutLocked = false;
+        } else {
+            uint32_t eff = (boundCtx_->layoutSeed != 0u) ? boundCtx_->layoutSeed : boundCtx_->seed;
+            if (eff == 0u) eff = kDefaultSeed;
+            *boundCtx_->layoutSeedPtr = eff;
+            boundCtx_->layoutSeed = eff;
+            boundCtx_->isLayoutLocked = true;
+            if (boundCtx_->lockedLayoutFamilyPtr) {
+                boundCtx_->lockedLayoutFamilyPtr->clear();
+            }
+            boundCtx_->lockedLayoutFamily.clear();
+        }
+        return Value(boundCtx_->isLayoutLocked);
+    });
+
+    evaluator_.registerFunction("is_family_locked", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_) return Value(false);
+        if (boundCtx_->lockedLayoutFamilyPtr) return Value(!boundCtx_->lockedLayoutFamilyPtr->empty());
+        return Value(!boundCtx_->lockedLayoutFamily.empty());
+    });
+
+    evaluator_.registerFunction("get_locked_family", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_) return Value(std::string{});
+        if (boundCtx_->lockedLayoutFamilyPtr) return Value(*boundCtx_->lockedLayoutFamilyPtr);
+        return Value(boundCtx_->lockedLayoutFamily);
+    });
+
+    evaluator_.registerFunction("set_family_locked", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->lockedLayoutFamilyPtr) return Value(false);
+        std::string targetFam;
+        bool wantLock = true;
+        if (!args.empty()) {
+            if (args[0].isString()) {
+                targetFam = args[0].asString();
+                wantLock = !targetFam.empty();
+            } else {
+                wantLock = args[0].asBoolean(true);
+            }
+        }
+        if (wantLock) {
+            if (targetFam.empty() && hasGetLayoutFamily_) {
+                uint32_t eff = (boundCtx_->layoutSeed != 0u) ? boundCtx_->layoutSeed : boundCtx_->seed;
+                Value famVal = invokeHook("get_layout_family", {Value(static_cast<double>(eff))});
+                if (famVal.isString()) targetFam = famVal.asString();
+            }
+            if (!targetFam.empty()) {
+                *boundCtx_->lockedLayoutFamilyPtr = targetFam;
+                boundCtx_->lockedLayoutFamily = targetFam;
+                if (boundCtx_->layoutSeedPtr) {
+                    *boundCtx_->layoutSeedPtr = 0u;
+                    boundCtx_->layoutSeed = boundCtx_->seed;
+                    boundCtx_->isLayoutLocked = false;
+                }
+            }
+        } else {
+            boundCtx_->lockedLayoutFamilyPtr->clear();
+            boundCtx_->lockedLayoutFamily.clear();
+        }
+        return Value(!boundCtx_->lockedLayoutFamilyPtr->empty());
+    });
+
+    evaluator_.registerFunction("toggle_family_lock", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->lockedLayoutFamilyPtr) return Value(false);
+        if (!boundCtx_->lockedLayoutFamilyPtr->empty()) {
+            boundCtx_->lockedLayoutFamilyPtr->clear();
+            boundCtx_->lockedLayoutFamily.clear();
+            return Value(false);
+        }
+        std::string targetFam;
+        if (hasGetLayoutFamily_) {
+            uint32_t eff = (boundCtx_->layoutSeed != 0u) ? boundCtx_->layoutSeed : boundCtx_->seed;
+            Value famVal = invokeHook("get_layout_family", {Value(static_cast<double>(eff))});
+            if (famVal.isString()) targetFam = famVal.asString();
+        }
+        if (!targetFam.empty()) {
+            *boundCtx_->lockedLayoutFamilyPtr = targetFam;
+            boundCtx_->lockedLayoutFamily = targetFam;
+            if (boundCtx_->layoutSeedPtr) {
+                *boundCtx_->layoutSeedPtr = 0u;
+                boundCtx_->layoutSeed = boundCtx_->seed;
+                boundCtx_->isLayoutLocked = false;
+            }
+            return Value(true);
+        }
+        return Value(false);
+    });
+
+    evaluator_.registerFunction("request_new_layout", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->requestedEngineAction) return Value(false);
+        *boundCtx_->requestedEngineAction = "new_layout";
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("open_layout_filter", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->requestedEngineAction) return Value(false);
+        *boundCtx_->requestedEngineAction = "open_layout_filter";
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("is_layout_filter_active", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        return Value(boundCtx_ ? boundCtx_->layoutFilterActive : false);
+    });
+
+    evaluator_.registerFunction("get_layout_filter_counts", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        std::vector<Value> out;
+        out.push_back(Value(boundCtx_ ? static_cast<int>(boundCtx_->enabledLayoutCount) : 0));
+        out.push_back(Value(boundCtx_ ? static_cast<int>(boundCtx_->totalLayoutCount) : 0));
+        return Value(std::move(out));
+    });
+
     evaluator_.registerFunction("seed_hash", [statelessMix](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
         uint32_t s = (args.size() >= 1) ? static_cast<uint32_t>(std::max(0.0, args[0].asNumber(2026.0))) : kDefaultSeed;
         uint32_t idx = (args.size() >= 2) ? static_cast<uint32_t>(args[1].asInt(0)) : 0u;
@@ -1216,8 +1409,13 @@ void ScriptRuleEngine::registerHostApi() {
         if (args.empty() || !boundCtx_ || !boundCtx_->gameDef) return Value(false);
         int count = std::clamp(args[0].asInt(1), 1, 104);
         int perTab = (args.size() >= 2) ? std::clamp(args[1].asInt(1), 0, 52) : 1;
-        boundCtx_->gameDef->tableaus = static_cast<uint8_t>(count);
+        int extraEmpty = (args.size() >= 3) ? std::clamp(args[2].asInt(0), 0, 16) : 0;
+        int total = std::min(104, count + extraEmpty);
+        boundCtx_->gameDef->tableaus = static_cast<uint8_t>(total);
         boundCtx_->gameDef->tableauDealCounts.assign(static_cast<size_t>(count), static_cast<uint8_t>(perTab));
+        for (int e = 0; e < total - count; ++e) {
+            boundCtx_->gameDef->tableauDealCounts.push_back(0);
+        }
         return Value(true);
     });
 
@@ -2698,7 +2896,7 @@ void ScriptRuleEngine::registerHostApi() {
             return Value(std::string(quad ? "QUAD " : "WING ") + names[elevStyle]);
         }
 
-        // Default mode == "cascade": Constructive Multi-Layer Cascading DAG (Golf Infinite & Black Hole Eclipse)
+        // Default mode == "cascade": Constructive Multi-Layer Cascading DAG (TriPeaks Infinite & Black Hole Infinite)
         // Lower rows sit at higher zIndex so every buried card's top-left corner stays 100% legible!
         const int numRows = std::clamp(maxLayers, 3, 5);
         const int profile = sInt(701, 0, 4); // 0=peaks, 1=valley, 2=diamond/hourglass, 3=twin_islands, 4=stepped_ridge
@@ -2740,10 +2938,13 @@ void ScriptRuleEngine::registerHostApi() {
         const float waveAmp = 0.30f + sFloat(722) * 0.35f;
         const float waveFreq = (0.75f + sFloat(723) * 0.95f) * 2.0f * kPi;
         const float wavePhase = sFloat(724) * kPi;
-        const float archBend = (0.45f + sFloat(725) * 0.55f) * kPi; // 80..180 deg span
+        const float archBend = (0.55f + sFloat(725) * 0.45f) * kPi; // 99..180 deg span
         const float chevAmp = 0.25f + sFloat(726) * 0.35f;
         const bool splitCenter = (profile == 3) || (profile == 0 && sInt(727, 0, 2) == 0);
         const float splitGap = splitCenter ? (0.45f + sFloat(728) * 0.55f) : 0.0f;
+        int maxRowCnt = 1;
+        for (int r = 0; r < numRows; ++r) maxRowCnt = std::max(maxRowCnt, rowCounts[static_cast<size_t>(r)]);
+        const float archBaseRad = std::max(2.90f, static_cast<float>(maxRowCnt) * 1.12f / std::max(1.2f, archBend));
 
         for (int r = 0; r < numRows; ++r) {
             const int cnt = rowCounts[static_cast<size_t>(r)];
@@ -2767,11 +2968,11 @@ void ScriptRuleEngine::registerHostApi() {
                     uy += std::sin(phase) * waveAmp;
                     deg = std::clamp(std::cos(phase) * 14.0f, -16.0f, 16.0f);
                 } else if (warp == 2) {
-                    // Continuous Polar Arch (concentric around shared origin)
-                    const float rad = 2.85f + static_cast<float>(numRows - 1 - r) * 0.88f;
+                    // Continuous Polar Arch (concentric around shared origin, guaranteed non-cramped arc spacing)
+                    const float rad = archBaseRad + static_cast<float>(numRows - 1 - r) * 0.88f;
                     const float th = -kPi * 0.5f + (u - 0.5f) * archBend;
                     ux = std::cos(th) * rad;
-                    uy = std::sin(th) * rad + 2.4f;
+                    uy = std::sin(th) * rad + archBaseRad * 0.85f;
                     deg = (th + kPi * 0.5f) * 180.0f / kPi * 0.72f;
                 } else if (warp == 3) {
                     // Continuous V-Chevron
@@ -2981,6 +3182,22 @@ bool ScriptRuleEngine::invokeOnLayout(ScriptBoardContext& ctx, float boardW, flo
     });
     bindContext(nullptr);
     return res.asBoolean(true);
+}
+
+bool ScriptRuleEngine::invokeOnCardAction(ScriptBoardContext& ctx, const std::string& actionId) {
+    if (!hasOnCardAction_) return false;
+    bindContext(&ctx);
+    Value res = invokeHook("on_card_action", {Value(actionId)});
+    bindContext(nullptr);
+    return res.asBoolean(true);
+}
+
+std::string ScriptRuleEngine::invokeGetLayoutFamily(ScriptBoardContext& ctx, uint32_t layoutSeed) {
+    if (!hasGetLayoutFamily_) return {};
+    bindContext(&ctx);
+    Value res = invokeHook("get_layout_family", {Value(static_cast<double>(layoutSeed))});
+    bindContext(nullptr);
+    return res.isString() ? res.asString() : std::string{};
 }
 
 bool ScriptRuleEngine::invokeNamedAction(ScriptBoardContext& ctx, const std::string& fnName) {
@@ -3207,7 +3424,7 @@ bool ScriptRuleEngine::isCardBlockedByPile(const std::vector<Pile>& piles, size_
     if (!otherAbove) return false;
 
     const Card& targetCard = targetPile.cards[cardIdx];
-    const float inset = std::max(2.0f, cardW * 0.04f);
+    const float inset = cardW * 0.04f;
     for (const Card& otherCard : otherPile.cards) {
         if (cardsOverlapOBB(targetCard.targetX, targetCard.targetY, targetCard.targetAngle,
                             otherCard.targetX, otherCard.targetY, otherCard.targetAngle,

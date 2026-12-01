@@ -38,9 +38,32 @@ public:
     [[nodiscard]] uint32_t layoutSeed() const noexcept { return layoutSeed_; }
     [[nodiscard]] uint32_t effectiveLayoutSeed() const noexcept { return layoutSeed_ != 0u ? layoutSeed_ : seed_; }
     [[nodiscard]] bool isLayoutLocked() const noexcept { return layoutSeed_ != 0u; }
-    void setLayoutSeed(uint32_t ls) noexcept { layoutSeed_ = ls; }
-    void toggleLayoutLock() noexcept { layoutSeed_ = (layoutSeed_ != 0u) ? 0u : effectiveLayoutSeed(); }
+    void setLayoutSeed(uint32_t ls) noexcept {
+        layoutSeed_ = ls;
+        if (ls != 0u) lockedLayoutFamily_.clear();
+    }
+    void toggleLayoutLock() noexcept {
+        layoutSeed_ = (layoutSeed_ != 0u) ? 0u : effectiveLayoutSeed();
+        if (layoutSeed_ != 0u) lockedLayoutFamily_.clear();
+    }
+    [[nodiscard]] const std::string& lockedLayoutFamily() const noexcept { return lockedLayoutFamily_; }
+    [[nodiscard]] bool isFamilyLocked() const noexcept { return !lockedLayoutFamily_.empty(); }
+    void setLockedLayoutFamily(const std::string& fam) {
+        lockedLayoutFamily_ = fam;
+        if (!fam.empty()) layoutSeed_ = 0u;
+    }
+    void clearLockedLayoutFamily() noexcept { lockedLayoutFamily_.clear(); }
     [[nodiscard]] bool hasScriptConfigure() const noexcept { return scriptEngine_.hasOnConfigure(); }
+    [[nodiscard]] bool hasScriptCardAction() const noexcept { return scriptEngine_.hasOnCardAction(); }
+    [[nodiscard]] bool hasLayoutFamilies() const noexcept { return !scriptEngine_.layoutFamilies().empty() && scriptEngine_.hasGetLayoutFamily(); }
+    [[nodiscard]] const std::vector<std::string>& layoutFamilies() const noexcept { return scriptEngine_.layoutFamilies(); }
+    [[nodiscard]] std::string layoutFamilyForSeed(uint32_t layoutSeed) const;
+    bool invokeCardAction(const std::string& actionId, std::string* outEngineAction = nullptr);
+    void setLayoutFilterStats(bool active, int32_t enabledCount, int32_t totalCount) noexcept {
+        layoutFilterActive_ = active;
+        enabledLayoutCount_ = enabledCount;
+        totalLayoutCount_ = totalCount;
+    }
     [[nodiscard]] uint32_t rngState() const noexcept { return rngState_; }
     [[nodiscard]] int32_t score() const noexcept { return score_; }
     [[nodiscard]] uint32_t moveCount() const noexcept { return moveCount_; }
@@ -93,10 +116,16 @@ public:
     void dealOrigin(float& outX, float& outY) const noexcept;
     void triggerDealAnimation() noexcept;
 
+    enum class BoardSoundKind : uint8_t {
+        MatchCollect = 0,
+        FlipDown = 1
+    };
+
     // Advance spring-damper card flight trajectories, 2.5D flips, and elevations
     void updateAnimations(float dt);
     [[nodiscard]] bool isInputLocked() const noexcept;
     uint8_t consumePendingDealPans(float* outPans, uint8_t maxCount) noexcept;
+    uint8_t consumePendingBoardSounds(BoardSoundKind* outKinds, uint8_t maxCount) noexcept;
 
     // Core interactions
     bool drawFromStock();
@@ -139,6 +168,7 @@ public:
     [[nodiscard]] const std::vector<MoveCommand>& undoStack() const noexcept { return undoStack_; }
     [[nodiscard]] const std::vector<MoveCommand>& redoStack() const noexcept { return redoStack_; }
     [[nodiscard]] const std::vector<TurnTransaction>& txUndoStack() const noexcept { return txUndoStack_; }
+    [[nodiscard]] const std::vector<TurnTransaction>& txRedoStack() const noexcept { return txRedoStack_; }
     [[nodiscard]] const HintMove& activeHint() const noexcept { return activeHint_; }
     void clearHint() noexcept;
 
@@ -169,6 +199,10 @@ private:
 
     uint32_t seed_{2026u};
     uint32_t layoutSeed_{0u};
+    std::string lockedLayoutFamily_;
+    bool layoutFilterActive_{false};
+    int32_t enabledLayoutCount_{0};
+    int32_t totalLayoutCount_{0};
     uint32_t rngState_{2026u};
     GameVariant variant_{GameVariant::KlondikeDraw1};
     SolitaireGameDef activeDef_;
@@ -208,6 +242,8 @@ private:
     HintMove activeHint_{};
     std::array<float, 32> pendingDealPans_{};
     uint8_t pendingDealCount_{0};
+    std::array<BoardSoundKind, 16> pendingBoardSounds_{};
+    uint8_t pendingBoardSoundCount_{0};
 
 public:
     [[nodiscard]] float cardWidth() const noexcept { return cardW_; }

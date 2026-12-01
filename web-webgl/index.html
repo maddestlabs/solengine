@@ -569,9 +569,10 @@
 
         async function handleEatsFile(file) {
             const lower = file.name.toLowerCase();
-            const isValid = lower.endsWith('.eats') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png') || lower.endsWith('.svg');
+            const isValid = lower.endsWith('.eats') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png') || lower.endsWith('.svg') ||
+                            lower.endsWith('.mod') || lower.endsWith('.xm') || lower.endsWith('.it') || lower.endsWith('.s3m');
             if (!isValid) {
-                showToast('Please drop a valid .eats, .jpg, .png, or .svg file.');
+                showToast('Please drop a valid .eats, .jpg, .png, .svg, or tracker (.mod/.xm/.it/.s3m) file.');
                 return;
             }
 
@@ -850,12 +851,57 @@
             }
         }
 
+        window.solengineFetchMusic = async function(trackId, displayName, url) {
+            try {
+                showToast('Loading music: ' + (displayName || trackId) + ' ...', 4000);
+                let resp = await fetch(url);
+                if (!resp.ok && !url.startsWith('http') && !url.startsWith('../')) {
+                    resp = await fetch('../' + url.replace(/^\.\//, ''));
+                }
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const data = new Uint8Array(await resp.arrayBuffer());
+                if (typeof FS !== 'undefined' && typeof Module !== 'undefined' && Module.ccall) {
+                    try { FS.mkdir('/music'); } catch (err) {}
+                    const fname = (url.split('/').pop() || (trackId + '.mod')).split('?')[0];
+                    const vPath = '/music/' + fname;
+                    FS.writeFile(vPath, data);
+                    const ok = Module.ccall('solengine_load_music_from_web', 'boolean', ['string', 'string', 'string'], [trackId, displayName || '', vPath]);
+                    if (ok) {
+                        showToast('Now playing: ' + (displayName || fname), 3000);
+                    } else {
+                        showToast('Failed to decode music: ' + (displayName || fname), 4000);
+                    }
+                }
+            } catch (err) {
+                console.warn('[SolEngine Music] Lazy fetch failed:', err);
+                showToast('Could not load music track: ' + (displayName || trackId), 4000);
+            }
+        };
+
+        async function loadWebMusicManifest() {
+            try {
+                let resp = await fetch('./music/manifest.json', { cache: 'no-cache' });
+                if (!resp.ok) resp = await fetch('../music/manifest.json', { cache: 'no-cache' });
+                if (!resp.ok) return;
+                const list = await resp.json();
+                if (!Array.isArray(list) || typeof Module === 'undefined' || !Module.ccall) return;
+                for (const item of list) {
+                    if (!item || !item.id || !item.url) continue;
+                    Module.ccall('solengine_register_remote_music', null, ['string', 'string', 'string', 'string'],
+                        [String(item.id), String(item.name || item.id), String(item.url), String(item.source || 'Web')]);
+                }
+            } catch (_) {
+                // Optional manifest; ignore if not hosted
+            }
+        }
+
         var Module = {
             postRun: [
                 function() {
                     window.hideAppLoadingScreen();
                     setupWebControls();
                     processUrlParameters();
+                    loadWebMusicManifest();
                 }
             ],
             print: function(text) {

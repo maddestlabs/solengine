@@ -97,7 +97,6 @@ public:
     void drawBaroqueCrest(float cx, float cy, float scale, uint32_t goldColor, uint32_t accentColor = 0, bool flipY = false);
     void drawBaroqueSpade(float cx, float cy, float size, uint32_t bodyColor, uint32_t filigreeColor, uint32_t accentColor = 0);
     void drawBaroqueUnderFoliage(float cx, float cy, float rx, float ry, uint32_t foliageColor = 0xFF232730, uint32_t highlightColor = 0xFF3D4452);
-    void drawAcanthusScroll(float cx, float cy, float radius, float angleStart, float angleEnd, uint32_t color, uint32_t strokeColor = 0);
 
     // Luxury Masterpiece Arches, Gem Pips, Openwork Trellises & Sculpted Courts
     void drawBaroqueArch(float cx, float cy, float rx, float ry, const std::string& style = "oval_clasp",

@@ -7,12 +7,60 @@ sol.define_postfx({
     name: "Realism",
     author: "Maddest Labs",
     description: "Soft optical lens blur + natural desaturation + filmic highlight roll-off",
-    filter: "realism",
     option_label: "Tone",
     gpu_cost: "Low",
     options: [
         { id: "natural",   name: "Natural (60% Desat)",  u: [0.42, 0.85, 1.06,  0.012] },
         { id: "editorial", name: "Editorial Muted",      u: [0.35, 1.05, 1.10, -0.008] },
         { id: "daylight",  name: "Soft Daylight",        u: [0.58, 0.65, 1.03,  0.018] }
-    ]
+    ],
+    wgsl: """
+fn real_rnd(c: vec2<f32>) -> f32 {
+    return fract(sin(dot(c, vec2<f32>(12.9898, 78.233))) * 43758.5453);
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let base = sample_scene(in.uv);
+
+    // u0: saturation multiplier, u1: optical lens soften radius in texels,
+    // u2: subtle filmic contrast, u3: warm/cool balance
+    let sat: f32 = select(0.55, ufx.u0, ufx.u0 > 0.0);
+    let blurPx: f32 = select(0.85, ufx.u1, ufx.u1 > 0.0);
+    let contrast: f32 = select(1.06, ufx.u2, ufx.u2 > 0.0);
+    let warmth: f32 = ufx.u3;
+
+    // 1. Subtle 9-tap Gaussian optical lens soften
+    let step = vec2<f32>(ufx.texel_x, ufx.texel_y) * blurPx;
+    var col = base.rgb * 0.25;
+    col = col + sample_scene(in.uv + vec2<f32>( step.x,  0.0)).rgb * 0.125;
+    col = col + sample_scene(in.uv + vec2<f32>(-step.x,  0.0)).rgb * 0.125;
+    col = col + sample_scene(in.uv + vec2<f32>( 0.0,  step.y)).rgb * 0.125;
+    col = col + sample_scene(in.uv + vec2<f32>( 0.0, -step.y)).rgb * 0.125;
+    col = col + sample_scene(in.uv + vec2<f32>( step.x,  step.y)).rgb * 0.0625;
+    col = col + sample_scene(in.uv + vec2<f32>(-step.x,  step.y)).rgb * 0.0625;
+    col = col + sample_scene(in.uv + vec2<f32>( step.x, -step.y)).rgb * 0.0625;
+    col = col + sample_scene(in.uv + vec2<f32>(-step.x, -step.y)).rgb * 0.0625;
+
+    // 2. Desaturate vivid digital primaries toward natural pigment tones
+    let luma = dot(col, vec3<f32>(0.2126, 0.7152, 0.0722));
+    col = mix(vec3<f32>(luma), col, sat);
+
+    // 3. Soft filmic highlight roll-off & gentle midtone contrast
+    col = (col / (vec3<f32>(1.0) + col * 0.14)) * 1.12;
+    col = clamp((col - vec3<f32>(0.45)) * contrast + vec3<f32>(0.45), vec3<f32>(0.0), vec3<f32>(1.0));
+
+    // 4. Subtle natural white-balance shift
+    col.r = clamp(col.r + warmth, 0.0, 1.0);
+    col.b = clamp(col.b - warmth, 0.0, 1.0);
+
+    // 5. Barely-perceptible optical vignette & sensor micro-grain
+    let d = length((in.uv - vec2<f32>(0.5, 0.5)) * vec2<f32>(1.25, 1.25));
+    let vig = 1.0 - smoothstep(0.55, 1.25, d) * 0.14;
+    let grain = (real_rnd(in.uv * vec2<f32>(ufx.width, ufx.height) + vec2<f32>(ufx.time * 0.1)) - 0.5) * 0.012;
+    col = clamp(col * vig + vec3<f32>(grain), vec3<f32>(0.0), vec3<f32>(1.0));
+
+    return vec4<f32>(mix(base.rgb, col, clamp(ufx.intensity, 0.0, 1.0)), base.a);
+}
+"""
 })

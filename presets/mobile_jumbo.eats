@@ -9,6 +9,7 @@ sol.define_preset({
     card_back: "solpoly_jumbo",
     card_wear: 0,
     card_stock: 0,
+    card_color_mode: 0,
     card_corners: 3,
     card_deviation: 0.5,
     theme: "gingham",
@@ -20,6 +21,8 @@ sol.define_preset({
     sound_pack: "default",
     ambience: "woodlands",
     ambience_volume: 0.039,
+    music: "past_and_future",
+    music_volume: 0.322064,
     lighting: {
         preset: 4,
         angle: 0,

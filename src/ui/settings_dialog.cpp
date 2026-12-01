@@ -43,6 +43,7 @@ void SettingsDialog::open(const std::string& activeGameId, const std::string& ac
     contentScroller_.reset(0.0f);
     draggingThemeScrollbar_ = false;
     optionPicker_.close();
+    presetManager_.close();
     pendingOptionApply_ = nullptr;
     activeGameId_ = activeGameId;
     activeGameName_ = activeGameName;
@@ -67,11 +68,40 @@ void SettingsDialog::open(const std::string& activeGameId, const std::string& ac
     const auto& decks = cache.availableDecks();
     size_t dIdx = cache.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
     if (const auto* def = cache.getDeckDef(dIdx)) {
-        cache.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock);
+        cache.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
     } else if (!decks.empty()) {
-        cache.updatePreviewCardByDef(decks[0], tempSettings_.cardWear, tempSettings_.cardStock);
+        cache.updatePreviewCardByDef(decks[0], tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
     } else {
-        cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock);
+        cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
+    }
+}
+
+void SettingsDialog::syncFromSavedSettings() {
+    livePreviewDirty_ = false;
+    selectedPresetId_ = perGameScope_
+        ? SettingsManager::instance().activePresetForGame(activeGameId_)
+        : SettingsManager::instance().settings().defaultPresetId;
+    if (perGameScope_) {
+        tempSettings_ = SettingsManager::instance().resolveForGame(activeGameId_);
+    } else {
+        tempSettings_ = SettingsManager::instance().settings();
+        if (!selectedPresetId_.empty()) {
+            if (const auto* p = SettingsManager::instance().findPreset(selectedPresetId_)) {
+                SettingsManager::applyProfileToSettings(p->profile, tempSettings_);
+            }
+        }
+    }
+    seedText_ = std::to_string(tempSettings_.lastSeed);
+    auto& cache = CardTextureCache::instance();
+    const auto& decks = cache.availableDecks();
+    size_t dIdx = cache.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
+    if (const auto* def = cache.getDeckDef(dIdx)) {
+        tempSettings_.deckTheme = def->legacyId;
+        cache.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
+    } else if (!decks.empty()) {
+        cache.updatePreviewCardByDef(decks[0], tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
+    } else {
+        cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
     }
 }
 
@@ -81,10 +111,13 @@ void SettingsDialog::close() {
     contentScroller_.cancelDrag();
     draggingThemeScrollbar_ = false;
     optionPicker_.close();
+    presetManager_.close();
     pendingOptionApply_ = nullptr;
     editingSeed_ = false;
     draggingVolume_ = false;
     draggingAmbienceVolume_ = false;
+    draggingMusicVolume_ = false;
+    draggingAmbLayerIdx_ = -1;
     draggingDeviation_ = false;
     draggingPostFxIntensity_ = false;
     peekingPostFx_ = false;
@@ -104,6 +137,56 @@ void SettingsDialog::update(float dt) noexcept {
     if (optionPicker_.isOpen()) {
         optionPicker_.update(dt);
     }
+    if (presetManager_.isOpen()) {
+        presetManager_.update(dt);
+    }
+}
+
+std::string SettingsDialog::suggestedNewPresetName(bool& outIsFork) const {
+    const auto& presets = SettingsManager::instance().presets();
+    const auto* curPreset = SettingsManager::instance().findPreset(selectedPresetId_);
+    outIsFork = (curPreset && curPreset->isBuiltin);
+    if (outIsFork) {
+        return (perGameScope_ && !activeGameName_.empty())
+            ? (activeGameName_ + " (" + curPreset->name + ")")
+            : (curPreset->name + " Fork");
+    }
+    return (perGameScope_ && !activeGameName_.empty())
+        ? (activeGameName_ + " Preset")
+        : ("Custom Preset " + std::to_string(presets.size() + 1));
+}
+
+void SettingsDialog::handlePresetManagerAction(SolitaireBoard& board, AudioFoleyEngine& foley) {
+    PresetManagerDialog::PendingAction act;
+    if (!presetManager_.takeAction(act)) return;
+
+    auto& mgr = SettingsManager::instance();
+    if (act.type == PresetManagerDialog::ActionType::SelectPreset) {
+        if (act.presetId.empty()) {
+            selectedPresetId_.clear();
+        } else if (const auto* chosen = mgr.findPreset(act.presetId)) {
+            if (onApplyPreset) {
+                onApplyPreset(chosen->id, perGameScope_, activeGameId_);
+            } else {
+                selectedPresetId_ = chosen->id;
+                SettingsManager::applyProfileToSettings(chosen->profile, tempSettings_);
+                applyLivePreview(board, foley, tempSettings_);
+            }
+        }
+    } else if (act.type == PresetManagerDialog::ActionType::CreatePreset) {
+        std::string newId;
+        mgr.saveUserPreset(act.text, SettingsManager::extractSceneProfile(tempSettings_), newId);
+        mgr.save();
+        selectedPresetId_ = newId;
+        presetManager_.setActivePresetId(newId);
+    } else if (act.type == PresetManagerDialog::ActionType::DeletedActive) {
+        selectedPresetId_.clear();
+        presetManager_.setActivePresetId("");
+    }
+
+    bool isFork = false;
+    const std::string defName = suggestedNewPresetName(isFork);
+    presetManager_.setCreateDefaults(defName, isFork);
 }
 
 void SettingsDialog::applyLivePreview(SolitaireBoard& board, AudioFoleyEngine& foley, const AppSettings& s, bool updatePreviewCard) {
@@ -116,6 +199,15 @@ void SettingsDialog::applyLivePreview(SolitaireBoard& board, AudioFoleyEngine& f
     foley.setSoundPackId(s.soundPackId);
     foley.setAmbienceVolume(s.ambienceVolume);
     foley.setAmbience(s.ambienceId);
+    foley.setMusicVolume(s.musicVolume);
+    foley.setMusicPlayMode(s.musicPlayMode);
+    foley.setMusicPlaylist(s.musicPlaylist);
+    foley.setMusic(s.musicId);
+    if (auto it = s.ambienceLayerLevels.find(s.ambienceId); it != s.ambienceLayerLevels.end()) {
+        foley.applyAmbienceLayerOverrides(it->second);
+    } else {
+        foley.resetAmbienceLayerGains();
+    }
 
     auto& cache = CardTextureCache::instance();
     cache.setCornerStyle(s.cardCorners);
@@ -127,11 +219,11 @@ void SettingsDialog::applyLivePreview(SolitaireBoard& board, AudioFoleyEngine& f
             if (&s == &tempSettings_) {
                 tempSettings_.deckTheme = dDef->legacyId;
             }
-            cache.updatePreviewCardByDef(*dDef, s.cardWear, s.cardStock);
+            cache.updatePreviewCardByDef(*dDef, s.cardWear, s.cardStock, s.cardColorMode);
         } else if (!decks.empty()) {
-            cache.updatePreviewCardByDef(decks[0], s.cardWear, s.cardStock);
+            cache.updatePreviewCardByDef(decks[0], s.cardWear, s.cardStock, s.cardColorMode);
         } else {
-            cache.updatePreviewCard(s.deckTheme, s.cardWear, s.cardStock);
+            cache.updatePreviewCard(s.deckTheme, s.cardWear, s.cardStock, s.cardColorMode);
         }
     }
     cache.setActiveCardBack(s.cardBackId);
@@ -182,8 +274,23 @@ void SettingsDialog::openOptionPicker(
 ) {
     contentScroller_.cancelDrag();
     draggingThemeScrollbar_ = false;
+    pendingMultiOptionApply_ = nullptr;
     pendingOptionApply_ = std::move(onApply);
     optionPicker_.open(std::move(title), std::move(items), selectedIndex);
+}
+
+void SettingsDialog::openMultiOptionPicker(
+    std::string title,
+    std::vector<OptionListItem> items,
+    std::vector<bool> checked,
+    int activeHighlightIndex,
+    std::function<void(const std::vector<bool>&, SolitaireBoard&, AudioFoleyEngine&)> onApply
+) {
+    contentScroller_.cancelDrag();
+    draggingThemeScrollbar_ = false;
+    pendingOptionApply_ = nullptr;
+    pendingMultiOptionApply_ = std::move(onApply);
+    optionPicker_.openMultiSelect(std::move(title), std::move(items), std::move(checked), activeHighlightIndex);
 }
 
 void SettingsDialog::render(
@@ -199,8 +306,8 @@ void SettingsDialog::render(
 
     const float rawMouseX = mouseX;
     const float rawMouseY = mouseY;
-    if (optionPicker_.isOpen()) {
-        // Prevent hover states from bleeding through behind the option picker modal
+    if (optionPicker_.isOpen() || presetManager_.isOpen()) {
+        // Prevent hover states from bleeding through behind nested modal overlays
         mouseX = -1000.0f;
         mouseY = -1000.0f;
     }
@@ -850,6 +957,11 @@ void SettingsDialog::render(
         // Section: Card Materials and Condition
         drawSectionHeader("Card Materials and Condition");
 
+        // 2b. Color Mode (pre-stock & pre-wear color/suit modifier)
+        std::string colorModeStr = "Color: " + std::string(CardTextureCache::cardColorModeName(tempSettings_.cardColorMode));
+        drawStepper(colorModeStr);
+        curY += rowH + rowGap;
+
         // 3. Stock
         std::string stockStr = "Stock: " + std::string(CardTextureCache::cardStockName(tempSettings_.cardStock));
         drawStepper(stockStr);
@@ -963,15 +1075,19 @@ void SettingsDialog::render(
 
         eatsbits::ui::LightSource2D pLight{cardX + previewCardW * 0.5f, cardY - 60.0f, 300.0f};
 
-        // Draw Staggered Card Back (+3 deg) and Card Front (-3 deg)
-        // 1. Card Back in back (staggered slightly right/up, rotated +3 deg)
-        const float backX = cardX + 14.0f;
+        // Draw Staggered Card Back (+4 deg) and Card Front (-3 deg)
+        // Spread proportionally to card width while staying safely inside col2W
+        const float maxSafeSpread = std::max(14.0f, (col2W - previewCardW) * 0.42f - 4.0f);
+        const float spreadX = std::clamp(previewCardW * 0.28f, 14.0f, maxSafeSpread);
+
+        // 1. Card Back in back (staggered right/up, rotated +4 deg)
+        const float backX = cardX + spreadX;
         const float backY = cardY - 2.0f;
         const float backCx = backX + previewCardW * 0.5f;
         const float backCy = backY + previewCardH * 0.5f;
         eatsbits::ui::LightSource2D pLightBack{backCx, backY - 60.0f, 300.0f};
 
-        r.setRotation(3.0f, backCx, backCy);
+        r.setRotation(4.0f, backCx, backCy);
         r.drawRectDropShadow(backX, backY, previewCardW, previewCardH, previewRadius, 6.0f, pLightBack, 0.45f);
         if (eatsbits::ui::isGpuBackend(r.getBackendType()) && CardTextureCache::instance().hasGpuAtlas()) {
             const auto& slotBack = CardTextureCache::instance().getBackAtlasSlot();
@@ -989,8 +1105,8 @@ void SettingsDialog::render(
                                  0.20f, 0.18f, 0.14f, 0.75f, 1.1f, 4);
         r.resetRotation();
 
-        // 2. Card Front in front (staggered slightly left/down, rotated -3 deg)
-        const float frontX = cardX - 10.0f;
+        // 2. Card Front in front (staggered left/down, rotated -3 deg)
+        const float frontX = cardX - spreadX;
         const float frontY = cardY + 2.0f;
         const float frontCx = frontX + previewCardW * 0.5f;
         const float frontCy = frontY + previewCardH * 0.5f;
@@ -1499,13 +1615,21 @@ void SettingsDialog::render(
         }
     } else {
         // --- TAB 4: AUDIO ---
-        drawSectionHeader("PROCEDURAL FOLEY & AMBIENCE MIX");
+        auto scissor = r.makeScissorScope(contentX + 2.0f, contentY + 2.0f, contentW - 4.0f, contentH - 4.0f);
+        const bool mouseInContent = (mouseX >= contentX && mouseX <= contentX + contentW && mouseY >= contentY && mouseY <= contentY + contentH);
+        const float startCurY = curY;
+        curY -= contentScroller_.offset();
 
-        // Master Volume, Ambience Volume, and Mute toggle on one clean row
-        const float muteBtnW = 92.0f;
-        const float mixGap = 10.0f;
-        const float availMixW = contentW - 32.0f - muteBtnW - mixGap * 2.0f;
-        const float eachSliderW = availMixW * 0.5f;
+        ambLayerTracks_.clear();
+        ambResetMixW_ = 0.0f;
+
+        drawSectionHeader("PROCEDURAL FOLEY, AMBIENCE & TRACKER MUSIC MIX");
+
+        // Master Volume, Ambience Volume, Music Volume, and Mute toggle on one clean row
+        const float muteBtnW = 84.0f;
+        const float mixGap = 8.0f;
+        const float availMixW = contentW - 38.0f - muteBtnW - mixGap * 3.0f;
+        const float eachSliderW = availMixW / 3.0f;
 
         volTrackX_ = contentX + 16.0f;
         volTrackW_ = eachSliderW;
@@ -1517,37 +1641,55 @@ void SettingsDialog::render(
         ambVolTrackH_ = 24.0f;
         ambVolTrackY_ = curY;
 
+        musicVolTrackX_ = ambVolTrackX_ + ambVolTrackW_ + mixGap;
+        musicVolTrackW_ = eachSliderW;
+        musicVolTrackH_ = 24.0f;
+        musicVolTrackY_ = curY;
+
         int volPct = static_cast<int>(std::round(tempSettings_.masterVolume * 100.0f));
         std::string volStr = "MASTER: " + std::to_string(volPct) + "%";
 
         int ambPct = static_cast<int>(std::round(tempSettings_.ambienceVolume * 100.0f));
         std::string ambStr = "AMBIENCE: " + std::to_string(ambPct) + "%";
 
-        if (isClockwork) {
-            bool volHov = (mouseX >= volTrackX_ && mouseX <= volTrackX_ + volTrackW_ && mouseY >= volTrackY_ && mouseY <= volTrackY_ + volTrackH_);
-            clockwork_ui::drawGlassSlider(r, volTrackX_, volTrackY_, volTrackW_, volTrackH_, tempSettings_.masterVolume, nullptr, volHov, 0.0f);
-            eatsbits::ui::glyph::drawVectorText(r, volStr.c_str(), volTrackX_ + 12.0f, volTrackY_ + 6.5f, 10.0f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 1.0f);
+        int musPct = static_cast<int>(std::round(tempSettings_.musicVolume * 100.0f));
+        std::string musStr = "MUSIC: " + std::to_string(musPct) + "%";
 
-            bool ambHov = (mouseX >= ambVolTrackX_ && mouseX <= ambVolTrackX_ + ambVolTrackW_ && mouseY >= ambVolTrackY_ && mouseY <= ambVolTrackY_ + ambVolTrackH_);
+        if (isClockwork) {
+            bool volHov = mouseInContent && (mouseX >= volTrackX_ && mouseX <= volTrackX_ + volTrackW_ && mouseY >= volTrackY_ && mouseY <= volTrackY_ + volTrackH_);
+            clockwork_ui::drawGlassSlider(r, volTrackX_, volTrackY_, volTrackW_, volTrackH_, tempSettings_.masterVolume, nullptr, volHov, 0.0f);
+            eatsbits::ui::glyph::drawVectorText(r, volStr.c_str(), volTrackX_ + 10.0f, volTrackY_ + 6.5f, 9.5f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 1.0f);
+
+            bool ambHov = mouseInContent && (mouseX >= ambVolTrackX_ && mouseX <= ambVolTrackX_ + ambVolTrackW_ && mouseY >= ambVolTrackY_ && mouseY <= ambVolTrackY_ + ambVolTrackH_);
             clockwork_ui::drawGlassSlider(r, ambVolTrackX_, ambVolTrackY_, ambVolTrackW_, ambVolTrackH_, tempSettings_.ambienceVolume, nullptr, ambHov, 0.0f);
-            eatsbits::ui::glyph::drawVectorText(r, ambStr.c_str(), ambVolTrackX_ + 12.0f, ambVolTrackY_ + 6.5f, 10.0f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 1.0f);
+            eatsbits::ui::glyph::drawVectorText(r, ambStr.c_str(), ambVolTrackX_ + 10.0f, ambVolTrackY_ + 6.5f, 9.5f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 1.0f);
+
+            bool musHov = mouseInContent && (mouseX >= musicVolTrackX_ && mouseX <= musicVolTrackX_ + musicVolTrackW_ && mouseY >= musicVolTrackY_ && mouseY <= musicVolTrackY_ + musicVolTrackH_);
+            clockwork_ui::drawGlassSlider(r, musicVolTrackX_, musicVolTrackY_, musicVolTrackW_, musicVolTrackH_, tempSettings_.musicVolume, nullptr, musHov, 0.0f);
+            eatsbits::ui::glyph::drawVectorText(r, musStr.c_str(), musicVolTrackX_ + 10.0f, musicVolTrackY_ + 6.5f, 9.5f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 1.0f);
         } else {
             r.drawRoundedRect(volTrackX_, volTrackY_, volTrackW_, volTrackH_, 4.0f, 0.10f, 0.09f, 0.08f, 0.95f, 4);
             r.drawRoundedRectOutline(volTrackX_, volTrackY_, volTrackW_, volTrackH_, 4.0f, pal.trimR, pal.trimG, pal.trimB, 0.70f, 1.1f, 4);
             float fillW = (volTrackW_ - 4.0f) * tempSettings_.masterVolume;
             r.drawRoundedRect(volTrackX_ + 2.0f, volTrackY_ + 2.0f, fillW, volTrackH_ - 4.0f, 3.0f, pal.accentR * 0.8f, pal.accentG * 0.8f, pal.accentB * 0.8f, 0.90f, 3);
-            eatsbits::ui::glyph::drawVectorText(r, volStr.c_str(), volTrackX_ + 10.0f, volTrackY_ + 6.5f, 10.0f, 0.98f, 0.95f, 0.88f, 1.0f);
+            eatsbits::ui::glyph::drawVectorText(r, volStr.c_str(), volTrackX_ + 8.0f, volTrackY_ + 6.5f, 9.5f, 0.98f, 0.95f, 0.88f, 1.0f);
 
             r.drawRoundedRect(ambVolTrackX_, ambVolTrackY_, ambVolTrackW_, ambVolTrackH_, 4.0f, 0.10f, 0.09f, 0.08f, 0.95f, 4);
             r.drawRoundedRectOutline(ambVolTrackX_, ambVolTrackY_, ambVolTrackW_, ambVolTrackH_, 4.0f, pal.trimR, pal.trimG, pal.trimB, 0.70f, 1.1f, 4);
             float ambFillW = (ambVolTrackW_ - 4.0f) * tempSettings_.ambienceVolume;
             r.drawRoundedRect(ambVolTrackX_ + 2.0f, ambVolTrackY_ + 2.0f, ambFillW, ambVolTrackH_ - 4.0f, 3.0f, pal.accentR * 0.8f, pal.accentG * 0.8f, pal.accentB * 0.8f, 0.90f, 3);
-            eatsbits::ui::glyph::drawVectorText(r, ambStr.c_str(), ambVolTrackX_ + 10.0f, ambVolTrackY_ + 6.5f, 10.0f, 0.98f, 0.95f, 0.88f, 1.0f);
+            eatsbits::ui::glyph::drawVectorText(r, ambStr.c_str(), ambVolTrackX_ + 8.0f, ambVolTrackY_ + 6.5f, 9.5f, 0.98f, 0.95f, 0.88f, 1.0f);
+
+            r.drawRoundedRect(musicVolTrackX_, musicVolTrackY_, musicVolTrackW_, musicVolTrackH_, 4.0f, 0.10f, 0.09f, 0.08f, 0.95f, 4);
+            r.drawRoundedRectOutline(musicVolTrackX_, musicVolTrackY_, musicVolTrackW_, musicVolTrackH_, 4.0f, pal.trimR, pal.trimG, pal.trimB, 0.70f, 1.1f, 4);
+            float musFillW = (musicVolTrackW_ - 4.0f) * tempSettings_.musicVolume;
+            r.drawRoundedRect(musicVolTrackX_ + 2.0f, musicVolTrackY_ + 2.0f, musFillW, musicVolTrackH_ - 4.0f, 3.0f, pal.accentR * 0.8f, pal.accentG * 0.8f, pal.accentB * 0.8f, 0.90f, 3);
+            eatsbits::ui::glyph::drawVectorText(r, musStr.c_str(), musicVolTrackX_ + 8.0f, musicVolTrackY_ + 6.5f, 9.5f, 0.98f, 0.95f, 0.88f, 1.0f);
         }
 
         // Mute toggle button
-        const float muteBtnX = ambVolTrackX_ + ambVolTrackW_ + mixGap;
-        bool muteHov = (mouseX >= muteBtnX && mouseX <= muteBtnX + muteBtnW && mouseY >= curY && mouseY <= curY + volTrackH_);
+        const float muteBtnX = musicVolTrackX_ + musicVolTrackW_ + mixGap;
+        bool muteHov = mouseInContent && (mouseX >= muteBtnX && mouseX <= muteBtnX + muteBtnW && mouseY >= curY && mouseY <= curY + volTrackH_);
         const char* muteLabel = tempSettings_.muted ? "MUTED" : "UNMUTED";
         if (isClockwork) {
             clockwork_ui::drawPewterButton(r, muteBtnX, curY, muteBtnW, volTrackH_, 4.0f, muteLabel, muteHov, tempSettings_.muted, 10.0f);
@@ -1560,52 +1702,294 @@ void SettingsDialog::render(
 
         curY += 32.0f;
 
+        const float rowX = contentX + 16.0f;
+        const float rowW = contentW - 38.0f;
+        const float rowH = 26.0f;
+        const float btnW = 32.0f;
+        const float labelX = rowX + btnW + 6.0f;
+        const float labelW = rowW - 2.0f * (btnW + 6.0f);
+        const float nextX = rowX + rowW - btnW;
+
+        auto drawAudioStepper = [&](const std::string& text) {
+            bool prevHov = mouseInContent && (mouseX >= rowX && mouseX <= rowX + btnW && mouseY >= curY && mouseY <= curY + rowH);
+            bool nextHov = mouseInContent && (mouseX >= nextX && mouseX <= nextX + btnW && mouseY >= curY && mouseY <= curY + rowH);
+            bool centerHov = mouseInContent && (mouseX >= labelX && mouseX <= labelX + labelW && mouseY >= curY && mouseY <= curY + rowH);
+            if (isClockwork) {
+                clockwork_ui::drawStepperBar(r, rowX, curY, rowW, rowH, text, prevHov, nextHov, centerHov, true);
+            } else {
+                r.drawRoundedRect(rowX, curY, btnW, rowH, 4.0f, pal.woodR0 + 0.05f + (prevHov ? 0.08f : 0.0f), pal.woodG0 + 0.04f, pal.woodB0 + 0.03f, 0.95f, 4);
+                r.drawRoundedRectOutline(rowX, curY, btnW, rowH, 4.0f, prevHov ? pal.accentR : pal.trimR, prevHov ? pal.accentG : pal.trimG, prevHov ? pal.accentB : pal.trimB, prevHov ? 1.0f : 0.65f, 1.1f, 4);
+                eatsbits::ui::glyph::drawVectorText(r, "<", rowX + 11.0f, curY + 7.0f, 12.0f, prevHov ? pal.accentR : 0.92f, prevHov ? pal.accentG : 0.88f, prevHov ? pal.accentB : 0.82f, 1.0f);
+                r.drawRoundedRect(labelX, curY, labelW, rowH, 4.0f, pal.woodR1 + 0.03f, pal.woodG1 + 0.03f, pal.woodB1 + 0.03f, 0.92f, 4);
+                r.drawRoundedRectOutline(labelX, curY, labelW, rowH, 4.0f, centerHov ? pal.accentR : pal.trimR, centerHov ? pal.accentG : pal.trimG, centerHov ? pal.accentB : pal.trimB, centerHov ? 0.90f : 0.60f, 1.0f, 4);
+                float tw = eatsbits::ui::glyph::getVectorTextWidth(11.0f, text);
+                eatsbits::ui::glyph::drawVectorText(r, text.c_str(), labelX + (labelW - tw) * 0.5f, curY + 7.5f, 11.0f, centerHov ? pal.accentR : 0.96f, centerHov ? pal.accentG : 0.93f, centerHov ? pal.accentB : 0.87f, 1.0f);
+                if (labelW > 48.0f) {
+                    const float chevX = labelX + labelW - 11.0f;
+                    const float chevY = curY + rowH * 0.5f - 1.5f;
+                    r.drawLine(chevX - 3.0f, chevY, chevX, chevY + 3.0f, centerHov ? pal.accentR : pal.trimR, centerHov ? pal.accentG : pal.trimG, centerHov ? pal.accentB : pal.trimB, 0.80f, 1.3f);
+                    r.drawLine(chevX, chevY + 3.0f, chevX + 3.0f, chevY, centerHov ? pal.accentR : pal.trimR, centerHov ? pal.accentG : pal.trimG, centerHov ? pal.accentB : pal.trimB, 0.80f, 1.3f);
+                }
+                r.drawRoundedRect(nextX, curY, btnW, rowH, 4.0f, pal.woodR0 + 0.05f + (nextHov ? 0.08f : 0.0f), pal.woodG0 + 0.04f, pal.woodB0 + 0.03f, 0.95f, 4);
+                r.drawRoundedRectOutline(nextX, curY, btnW, rowH, 4.0f, nextHov ? pal.accentR : pal.trimR, nextHov ? pal.accentG : pal.trimG, nextHov ? pal.accentB : pal.trimB, nextHov ? 1.0f : 0.65f, 1.1f, 4);
+                eatsbits::ui::glyph::drawVectorText(r, ">", nextX + 11.0f, curY + 7.0f, 12.0f, nextHov ? pal.accentR : 0.92f, nextHov ? pal.accentG : 0.88f, nextHov ? pal.accentB : 0.82f, 1.0f);
+            }
+        };
+
         // UI Sound Set (/sounds/*.eats)
         drawSectionHeader("UI FOLEY SOUND SET (/SOUNDS)");
-        auto toUpperStr = [](std::string s) {
-            for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-            return s;
-        };
         const auto& soundPacks = AudioFoleyEngine::availableSoundPacks();
-        const float packBtnW = (contentW - 64.0f) / 5.0f;
-        for (size_t i = 0; i < soundPacks.size(); ++i) {
-            int row = static_cast<int>(i) / 5;
-            int col = static_cast<int>(i) % 5;
-            float px = contentX + 16.0f + col * (packBtnW + 8.0f);
-            float py = curY + row * 27.0f;
-            bool isSel = (tempSettings_.soundPackId == soundPacks[i].id);
-            bool pHov = (mouseX >= px && mouseX <= px + packBtnW && mouseY >= py && mouseY <= py + 23.0f);
-            std::string label = toUpperStr(soundPacks[i].name.empty() ? soundPacks[i].id : soundPacks[i].name);
-            if (isClockwork) {
-                clockwork_ui::drawBrassButton(r, px, py, packBtnW, 23.0f, 4.0f, label.c_str(), pHov, isSel, 9.0f);
-            } else {
-                r.drawRoundedRect(px, py, packBtnW, 23.0f, 4.0f, isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (pHov ? 0.06f : 0.0f)), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
-                r.drawRoundedRectOutline(px, py, packBtnW, 23.0f, 4.0f, isSel ? pal.accentR : pal.trimR, isSel ? pal.accentG : pal.trimG, isSel ? pal.accentB : pal.trimB, isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
-                eatsbits::ui::glyph::drawVectorText(r, label.c_str(), px + 8.0f, py + 6.5f, 9.0f, isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
+        std::string soundPackTitle = tempSettings_.soundPackId.empty() ? "Default" : tempSettings_.soundPackId;
+        for (const auto& sp : soundPacks) {
+            if (sp.id == tempSettings_.soundPackId) {
+                soundPackTitle = sp.name.empty() ? sp.id : sp.name;
+                break;
             }
         }
-        const int packRows = (std::max)(1, (static_cast<int>(soundPacks.size()) + 4) / 5);
-        curY += static_cast<float>(packRows) * 27.0f + 4.0f;
+        drawAudioStepper("Sound Set: " + soundPackTitle);
+        curY += rowH + 10.0f;
 
         // Procedural Environmental Ambience (/ambience/*.eats)
         drawSectionHeader("PROCEDURAL AMBIENCE ENVIRONMENT (/AMBIENCE)");
         const auto& ambOptions = AudioFoleyEngine::availableAmbiences();
-        const float ambBtnW = (contentW - 56.0f) / 4.0f;
-        for (size_t i = 0; i < ambOptions.size(); ++i) {
-            int row = static_cast<int>(i) / 4;
-            int col = static_cast<int>(i) % 4;
-            float ax = contentX + 16.0f + col * (ambBtnW + 8.0f);
-            float ay = curY + row * 27.0f;
-            bool isSel = (tempSettings_.ambienceId == ambOptions[i].id);
-            bool aHov = (mouseX >= ax && mouseX <= ax + ambBtnW && mouseY >= ay && mouseY <= ay + 23.0f);
-            std::string label = toUpperStr(ambOptions[i].name.empty() ? ambOptions[i].id : ambOptions[i].name);
-            if (isClockwork) {
-                clockwork_ui::drawBrassButton(r, ax, ay, ambBtnW, 23.0f, 4.0f, label.c_str(), aHov, isSel, 9.0f);
-            } else {
-                r.drawRoundedRect(ax, ay, ambBtnW, 23.0f, 4.0f, isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (aHov ? 0.06f : 0.0f)), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
-                r.drawRoundedRectOutline(ax, ay, ambBtnW, 23.0f, 4.0f, isSel ? pal.accentR : pal.trimR, isSel ? pal.accentG : pal.trimG, isSel ? pal.accentB : pal.trimB, isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
-                eatsbits::ui::glyph::drawVectorText(r, label.c_str(), ax + 8.0f, ay + 6.5f, 9.0f, isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
+        std::string ambTitle = tempSettings_.ambienceId.empty() ? "Off" : tempSettings_.ambienceId;
+        for (const auto& amb : ambOptions) {
+            if (amb.id == tempSettings_.ambienceId) {
+                ambTitle = amb.name.empty() ? amb.id : amb.name;
+                break;
             }
+        }
+        drawAudioStepper("Ambience: " + ambTitle);
+        curY += rowH + 10.0f;
+
+        // Per-Layer Ambience Mixer (when an active ambience with layers is selected)
+        const AmbienceEnvDef* activeAmb = AudioFoleyEngine::findAmbience(tempSettings_.ambienceId);
+        if (activeAmb != nullptr && activeAmb->id != "off" && !activeAmb->layers.empty()) {
+            const float headerY = curY;
+            drawSectionHeader("AMBIENCE LAYER MIXER");
+
+            // Compact "RESET MIX" button right-aligned with the section header
+            bool anyLayerModified = false;
+            auto ambOvIt = tempSettings_.ambienceLayerLevels.find(activeAmb->id);
+            if (ambOvIt != tempSettings_.ambienceLayerLevels.end()) {
+                for (const auto& [lid, mult] : ambOvIt->second) {
+                    if (std::abs(mult - 1.0f) > 0.005f) { anyLayerModified = true; break; }
+                }
+            }
+            ambResetMixW_ = 82.0f;
+            ambResetMixH_ = 19.0f;
+            ambResetMixX_ = rowX + rowW - ambResetMixW_;
+            ambResetMixY_ = headerY - 2.0f;
+            bool resetMixHov = mouseInContent && (mouseX >= ambResetMixX_ && mouseX <= ambResetMixX_ + ambResetMixW_ &&
+                                                  mouseY >= ambResetMixY_ && mouseY <= ambResetMixY_ + ambResetMixH_);
+            if (isClockwork) {
+                clockwork_ui::drawPewterButton(r, ambResetMixX_, ambResetMixY_, ambResetMixW_, ambResetMixH_, 3.5f, "RESET MIX", resetMixHov, anyLayerModified, 8.5f);
+            } else {
+                r.drawRoundedRect(ambResetMixX_, ambResetMixY_, ambResetMixW_, ambResetMixH_, 3.5f,
+                                  pal.woodR0 + 0.05f + (resetMixHov ? 0.08f : 0.0f), pal.woodG0 + 0.04f, pal.woodB0 + 0.03f, 0.92f, 3);
+                r.drawRoundedRectOutline(ambResetMixX_, ambResetMixY_, ambResetMixW_, ambResetMixH_, 3.5f,
+                                         anyLayerModified ? pal.accentR : pal.trimR,
+                                         anyLayerModified ? pal.accentG : pal.trimG,
+                                         anyLayerModified ? pal.accentB : pal.trimB,
+                                         anyLayerModified ? 0.90f : 0.50f, 1.0f, 3);
+                float rtw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, "RESET MIX");
+                eatsbits::ui::glyph::drawVectorText(r, "RESET MIX", ambResetMixX_ + (ambResetMixW_ - rtw) * 0.5f, ambResetMixY_ + 5.0f, 8.5f,
+                                                    anyLayerModified ? pal.accentR : 0.82f,
+                                                    anyLayerModified ? pal.accentG : 0.80f,
+                                                    anyLayerModified ? pal.accentB : 0.74f, 1.0f);
+            }
+
+            const float sliderGap = 12.0f;
+            const float halfW = (rowW - sliderGap) * 0.5f;
+            const float sliderH = 24.0f;
+            const float defaultTickFrac = 1.0f / AudioFoleyEngine::kMaxAmbienceLayerGain;
+            const size_t layerCount = std::min(activeAmb->layers.size(), AudioFoleyEngine::kMaxAmbienceLayers);
+
+            for (size_t i = 0; i < layerCount; ++i) {
+                const auto& layer = activeAmb->layers[i];
+                const int col = static_cast<int>(i % 2);
+                const float sx = rowX + static_cast<float>(col) * (halfW + sliderGap);
+                const float sy = curY;
+
+                float mult = 1.0f;
+                if (ambOvIt != tempSettings_.ambienceLayerLevels.end()) {
+                    auto lit = ambOvIt->second.find(layer.id);
+                    if (lit != ambOvIt->second.end()) {
+                        mult = std::clamp(lit->second, 0.0f, AudioFoleyEngine::kMaxAmbienceLayerGain);
+                    }
+                }
+                const float normVal = std::clamp(mult / AudioFoleyEngine::kMaxAmbienceLayerGain, 0.0f, 1.0f);
+                const int pct = static_cast<int>(std::round(mult * 100.0f));
+                std::string dispName = layer.name.empty() ? layer.id : layer.name;
+                for (char& c : dispName) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+                if (dispName.size() > 19) dispName = dispName.substr(0, 17) + "..";
+                std::string label = dispName + ": " + std::to_string(pct) + "%";
+
+                const bool hov = mouseInContent && (mouseX >= sx && mouseX <= sx + halfW && mouseY >= sy && mouseY <= sy + sliderH);
+                if (isClockwork) {
+                    clockwork_ui::drawGlassSlider(r, sx, sy, halfW, sliderH, normVal, nullptr, hov, 0.0f);
+                    // Subtle 100% authored-default tick mark
+                    const float tickX = sx + 2.0f + (halfW - 4.0f) * defaultTickFrac;
+                    r.drawLine(tickX, sy + 3.0f, tickX, sy + sliderH - 3.0f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 0.35f, 1.0f);
+                    eatsbits::ui::glyph::drawVectorText(r, label.c_str(), sx + 10.0f, sy + 6.5f, 9.5f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 1.0f);
+                } else {
+                    r.drawRoundedRect(sx, sy, halfW, sliderH, 4.0f, 0.10f, 0.09f, 0.08f, 0.95f, 4);
+                    r.drawRoundedRectOutline(sx, sy, halfW, sliderH, 4.0f, hov ? pal.accentR : pal.trimR, hov ? pal.accentG : pal.trimG, hov ? pal.accentB : pal.trimB, hov ? 0.90f : 0.70f, 1.1f, 4);
+                    float fw = (halfW - 4.0f) * normVal;
+                    if (fw > 0.0f) {
+                        r.drawRoundedRect(sx + 2.0f, sy + 2.0f, fw, sliderH - 4.0f, 3.0f, pal.accentR * 0.8f, pal.accentG * 0.8f, pal.accentB * 0.8f, 0.90f, 3);
+                    }
+                    const float tickX = sx + 2.0f + (halfW - 4.0f) * defaultTickFrac;
+                    r.drawLine(tickX, sy + 3.0f, tickX, sy + sliderH - 3.0f, pal.trimR, pal.trimG, pal.trimB, 0.45f, 1.0f);
+                    eatsbits::ui::glyph::drawVectorText(r, label.c_str(), sx + 10.0f, sy + 6.5f, 9.5f, 0.98f, 0.95f, 0.88f, 1.0f);
+                }
+
+                ambLayerTracks_.push_back(AmbLayerSliderRect{sx, sy, halfW, sliderH, layer.id});
+
+                if (col == 1 || i + 1 == layerCount) {
+                    curY += sliderH + 5.0f;
+                }
+            }
+            curY += 6.0f;
+        }
+
+        // Tracker / MOD Background Music (bottom of Audio tab, below Ambience)
+        drawSectionHeader("TRACKER MUSIC (.MOD / .XM / .IT / .S3M)");
+        const auto& musicTracks = AudioFoleyEngine::availableMusicTracks();
+        std::string musicTitle = "Off";
+        if (!tempSettings_.musicId.empty() && tempSettings_.musicId != "off") {
+            musicTitle = tempSettings_.musicId;
+            for (const auto& mt : musicTracks) {
+                if (mt.id == tempSettings_.musicId) {
+                    musicTitle = mt.name.empty() ? mt.id : mt.name;
+                    break;
+                }
+            }
+        }
+        std::string transportLabel = (musicTitle == "Off")
+            ? "Music: Off"
+            : ("Now Playing: " + musicTitle);
+        if (!tempSettings_.musicPlaylist.empty() && musicTitle != "Off") {
+            size_t posInList = 0;
+            for (size_t i = 0; i < tempSettings_.musicPlaylist.size(); ++i) {
+                if (tempSettings_.musicPlaylist[i] == tempSettings_.musicId) {
+                    posInList = i + 1;
+                    break;
+                }
+            }
+            if (posInList > 0) {
+                transportLabel += " (" + std::to_string(posInList) + "/" + std::to_string(tempSettings_.musicPlaylist.size()) + ")";
+            }
+        }
+        musicStepperX_ = rowX;
+        musicStepperY_ = curY;
+        musicStepperW_ = rowW;
+        musicStepperH_ = rowH;
+        drawAudioStepper(transportLabel);
+        curY += rowH + 8.0f;
+
+        // Compact Playlist Controls Row: [ MODE ] + [ PLAYLISTS... ] (when .eats playlists exist) + [ TRACKS (N/M)... ]
+        const auto& musicPlaylists = AudioFoleyEngine::availableMusicPlaylists();
+        const bool hasPlaylists = !musicPlaylists.empty();
+        const float musicCtrlGap = 8.0f;
+        const float ctrlH = 25.0f;
+
+        if (hasPlaylists) {
+            const float thirdW = (rowW - musicCtrlGap * 2.0f) / 3.0f;
+            musicModeBtnX_ = rowX;
+            musicModeBtnY_ = curY;
+            musicModeBtnW_ = thirdW;
+            musicModeBtnH_ = ctrlH;
+
+            musicPlaylistsBtnX_ = rowX + thirdW + musicCtrlGap;
+            musicPlaylistsBtnY_ = curY;
+            musicPlaylistsBtnW_ = thirdW;
+            musicPlaylistsBtnH_ = ctrlH;
+
+            musicTracksBtnX_ = musicPlaylistsBtnX_ + thirdW + musicCtrlGap;
+            musicTracksBtnY_ = curY;
+            musicTracksBtnW_ = thirdW;
+            musicTracksBtnH_ = ctrlH;
+        } else {
+            const float halfCtrlW = (rowW - musicCtrlGap) * 0.5f;
+            musicModeBtnX_ = rowX;
+            musicModeBtnY_ = curY;
+            musicModeBtnW_ = halfCtrlW;
+            musicModeBtnH_ = ctrlH;
+
+            musicPlaylistsBtnX_ = 0.0f;
+            musicPlaylistsBtnY_ = 0.0f;
+            musicPlaylistsBtnW_ = 0.0f;
+            musicPlaylistsBtnH_ = 0.0f;
+
+            musicTracksBtnX_ = rowX + halfCtrlW + musicCtrlGap;
+            musicTracksBtnY_ = curY;
+            musicTracksBtnW_ = halfCtrlW;
+            musicTracksBtnH_ = ctrlH;
+        }
+
+        const char* modeLbl = "MODE: LOOP";
+        if (tempSettings_.musicPlayMode == MusicPlayMode::ShufflePlaylist) {
+            modeLbl = "MODE: SHUFFLE";
+        } else if (tempSettings_.musicPlayMode == MusicPlayMode::RepeatOne) {
+            modeLbl = "MODE: REPEAT 1";
+        }
+
+        const size_t totalAvailTracks = (musicTracks.size() > 0 && musicTracks[0].id == "off")
+            ? (musicTracks.size() - 1) : musicTracks.size();
+        const size_t selCount = tempSettings_.musicPlaylist.size();
+        std::string tracksBtnLbl = "TRACKS (" + std::to_string(selCount) + "/" + std::to_string(totalAvailTracks) + ")...";
+
+        auto drawMusicCtrlBtn = [&](float bx, float by, float bw, float bh, const std::string& lbl, bool active) {
+            const bool hov = mouseInContent && (mouseX >= bx && mouseX <= bx + bw && mouseY >= by && mouseY <= by + bh);
+            if (isClockwork) {
+                clockwork_ui::drawPewterButton(r, bx, by, bw, bh, 4.0f, lbl.c_str(), hov, active, 9.2f);
+            } else {
+                r.drawRoundedRect(bx, by, bw, bh, 4.0f,
+                                  pal.woodR0 + 0.05f + (hov ? 0.08f : 0.0f), pal.woodG0 + 0.04f, pal.woodB0 + 0.03f, 0.95f, 4);
+                r.drawRoundedRectOutline(bx, by, bw, bh, 4.0f,
+                                         (active || hov) ? pal.accentR : pal.trimR,
+                                         (active || hov) ? pal.accentG : pal.trimG,
+                                         (active || hov) ? pal.accentB : pal.trimB,
+                                         (active || hov) ? 0.95f : 0.65f, 1.1f, 4);
+                const float tw = eatsbits::ui::glyph::getVectorTextWidth(9.2f, lbl);
+                eatsbits::ui::glyph::drawVectorText(r, lbl.c_str(), bx + (bw - tw) * 0.5f, by + (bh - 9.2f) * 0.5f, 9.2f,
+                                                    active ? pal.accentR : 0.94f, active ? pal.accentG : 0.91f, active ? pal.accentB : 0.85f, 1.0f);
+            }
+        };
+
+        drawMusicCtrlBtn(musicModeBtnX_, musicModeBtnY_, musicModeBtnW_, musicModeBtnH_, modeLbl, tempSettings_.musicPlayMode != MusicPlayMode::LoopPlaylist);
+        if (hasPlaylists) {
+            drawMusicCtrlBtn(musicPlaylistsBtnX_, musicPlaylistsBtnY_, musicPlaylistsBtnW_, musicPlaylistsBtnH_,
+                             "PLAYLISTS (" + std::to_string(musicPlaylists.size()) + ")...", false);
+        }
+        drawMusicCtrlBtn(musicTracksBtnX_, musicTracksBtnY_, musicTracksBtnW_, musicTracksBtnH_, tracksBtnLbl, selCount > 0);
+        curY += ctrlH + 8.0f;
+
+        const float totalContentH = (curY - (startCurY - contentScroller_.offset())) + 16.0f;
+        contentScroller_.setBounds(totalContentH, contentH);
+        if (contentScroller_.maxOffset() > 1.0f) {
+            const float sbTrackY = contentY + 8.0f;
+            const float sbTrackH = contentH - 16.0f;
+            const float visibleRatio = std::clamp(contentH / std::max(1.0f, totalContentH), 0.12f, 1.0f);
+            const float thumbH = std::max(28.0f, sbTrackH * visibleRatio);
+            const float scrollFrac = std::clamp(contentScroller_.offset() / contentScroller_.maxOffset(), 0.0f, 1.0f);
+            const float thumbY = sbTrackY + (sbTrackH - thumbH) * scrollFrac;
+
+            themeSbTrackY_ = sbTrackY;
+            themeSbTrackH_ = sbTrackH;
+            themeSbThumbH_ = thumbH;
+
+            const bool sbHov = (mouseX >= contentX + contentW - 22.0f && mouseX <= contentX + contentW &&
+                                mouseY >= sbTrackY && mouseY <= sbTrackY + sbTrackH) || draggingThemeScrollbar_;
+            const float activeAlpha = sbHov ? 1.0f : std::max(0.30f, contentScroller_.indicatorAlpha());
+            const float sbW = sbHov ? 7.0f : 5.0f;
+            const float sbX = contentX + contentW - sbW - 4.0f;
+            r.drawRoundedRect(sbX, sbTrackY, sbW, sbTrackH, sbW * 0.5f, 0.08f, 0.07f, 0.06f, (sbHov ? 0.65f : 0.45f) * activeAlpha, 2);
+            r.drawRoundedRect(sbX, thumbY, sbW, thumbH, sbW * 0.5f,
+                              isClockwork ? cpal.brassBrightR : pal.accentR,
+                              isClockwork ? cpal.brassBrightG : pal.accentG,
+                              isClockwork ? cpal.brassBrightB : pal.accentB, (sbHov ? 0.95f : 0.85f) * activeAlpha, 2);
         }
     }
 
@@ -1678,9 +2062,11 @@ void SettingsDialog::render(
         eatsbits::ui::glyph::drawVectorText(r, "APPLY & CLOSE", applyBtnX + (applyBtnW - applyTxtW) * 0.5f, footerY + (applyBtnH - 11.0f) * 0.5f, 11.0f, pal.accentR, pal.accentG, pal.accentB, 1.0f);
     }
 
-    // 7. Nested Option Picker Modal Overlay (when active)
+    // 7. Nested Modal Overlays (when active)
     if (optionPicker_.isOpen()) {
         optionPicker_.render(r, screenW, screenH, rawMouseX, rawMouseY, pal, isClockwork, timeSec);
+    } else if (presetManager_.isOpen()) {
+        presetManager_.render(r, screenW, screenH, rawMouseX, rawMouseY, pal, isClockwork, timeSec);
     }
 }
 
@@ -1701,12 +2087,26 @@ bool SettingsDialog::handleMouseButton(
             pendingOptionApply_ = nullptr;
             fn(pickedIdx, board, foley);
         }
+        std::vector<bool> multiChecked;
+        if (optionPicker_.takeMultiSelection(multiChecked) && pendingMultiOptionApply_) {
+            pendingMultiOptionApply_(multiChecked, board, foley);
+        }
+        if (!optionPicker_.isOpen()) {
+            pendingMultiOptionApply_ = nullptr;
+        }
+        return handled;
+    }
+    if (presetManager_.isOpen()) {
+        const bool handled = presetManager_.handleMouseButton(button, action, mouseX, mouseY, foley);
+        handlePresetManagerAction(board, foley);
         return handled;
     }
     if (button != 0) return true;
     if (action == 0) {
         draggingVolume_ = false;
         draggingAmbienceVolume_ = false;
+        draggingMusicVolume_ = false;
+        draggingAmbLayerIdx_ = -1;
         draggingDeviation_ = false;
         draggingPostFxIntensity_ = false;
         peekingPostFx_ = false;
@@ -1790,65 +2190,44 @@ bool SettingsDialog::handleMouseButton(
         if (mouseY >= pBarY && mouseY <= pBarY + pBarH && mouseX >= contentX && mouseX <= contentX + contentW) {
             const auto& presets = SettingsManager::instance().presets();
             if (mouseX >= saveBtnX && mouseX <= saveBtnX + saveBtnW) {
-                const auto* curPreset = SettingsManager::instance().findPreset(selectedPresetId_);
-                std::string newName;
-                if (curPreset && curPreset->isBuiltin) {
-                    newName = (perGameScope_ && !activeGameName_.empty())
-                        ? (activeGameName_ + " (" + curPreset->name + ")")
-                        : (curPreset->name + " Fork");
-                } else {
-                    newName = (perGameScope_ && !activeGameName_.empty())
-                        ? (activeGameName_ + " Preset")
-                        : ("Custom Preset " + std::to_string(presets.size() + 1));
-                }
-                std::string newId;
-                SettingsManager::instance().saveUserPreset(
-                    newName, SettingsManager::extractSceneProfile(tempSettings_), newId);
-                SettingsManager::instance().save();
-                selectedPresetId_ = newId;
-                foley.triggerSound(FoleySound::Sweep, 0.85f);
+                bool isFork = false;
+                const std::string defName = suggestedNewPresetName(isFork);
+                contentScroller_.cancelDrag();
+                draggingThemeScrollbar_ = false;
+                editingSeed_ = false;
+                presetManager_.openCreatePrompt(selectedPresetId_, defName, isFork);
+                foley.triggerSound(FoleySound::WoodClick, 0.7f);
                 return true;
             }
-            if (mouseX >= contentX && mouseX <= nextBtnX + stepBtnW && !presets.empty()) {
+            if (mouseX >= contentX && mouseX <= nextBtnX + stepBtnW) {
                 int curIdx = -1; // -1 = CUSTOM
                 for (int i = 0; i < static_cast<int>(presets.size()); ++i) {
                     if (presets[i].id == selectedPresetId_) { curIdx = i; break; }
                 }
-                if (mouseX < contentX + stepBtnW || mouseX >= nextBtnX) {
+                if ((mouseX < contentX + stepBtnW || mouseX >= nextBtnX) && !presets.empty()) {
                     int delta = (mouseX < contentX + stepBtnW) ? -1 : 1;
                     int total = static_cast<int>(presets.size()) + 1;
                     int nextIdx = ((curIdx + 1 + delta + total) % total) - 1;
                     if (nextIdx < 0) {
                         selectedPresetId_.clear();
                     } else {
-                        selectedPresetId_ = presets[nextIdx].id;
-                        SettingsManager::applyProfileToSettings(presets[nextIdx].profile, tempSettings_);
-                        applyLivePreview(board, foley, tempSettings_);
+                        const std::string chosenId = presets[nextIdx].id;
+                        if (onApplyPreset) {
+                            onApplyPreset(chosenId, perGameScope_, activeGameId_);
+                        } else {
+                            selectedPresetId_ = chosenId;
+                            SettingsManager::applyProfileToSettings(presets[nextIdx].profile, tempSettings_);
+                            applyLivePreview(board, foley, tempSettings_);
+                        }
                     }
                     foley.triggerSound(FoleySound::WoodClick, 0.75f);
-                } else {
-                    std::vector<OptionListItem> items;
-                    items.reserve(presets.size() + 1);
-                    items.push_back(OptionListItem{"Custom", ""});
-                    for (const auto& p : presets) {
-                        items.push_back(OptionListItem{p.name, p.isBuiltin ? "BUILT-IN" : "USER"});
-                    }
-                    openOptionPicker(
-                        "SELECT PRESET",
-                        std::move(items),
-                        curIdx + 1,
-                        [this](int idx, SolitaireBoard& b, AudioFoleyEngine& f) {
-                            const auto& ps = SettingsManager::instance().presets();
-                            if (idx <= 0) {
-                                selectedPresetId_.clear();
-                            } else if (idx - 1 < static_cast<int>(ps.size())) {
-                                selectedPresetId_ = ps[static_cast<size_t>(idx - 1)].id;
-                                SettingsManager::applyProfileToSettings(ps[static_cast<size_t>(idx - 1)].profile, tempSettings_);
-                                applyLivePreview(b, f, tempSettings_);
-                            }
-                            f.triggerSound(FoleySound::WoodClick, 0.75f);
-                        }
-                    );
+                } else if (mouseX >= contentX + stepBtnW && mouseX < nextBtnX) {
+                    bool isFork = false;
+                    const std::string defName = suggestedNewPresetName(isFork);
+                    contentScroller_.cancelDrag();
+                    draggingThemeScrollbar_ = false;
+                    editingSeed_ = false;
+                    presetManager_.open(selectedPresetId_, defName, isFork, /*startManage=*/false);
                     foley.triggerSound(FoleySound::WoodClick, 0.65f);
                 }
                 return true;
@@ -2092,7 +2471,7 @@ bool SettingsDialog::handleMouseButton(
                                 const auto& chosen = ds[static_cast<size_t>(idx)];
                                 tempSettings_.deckSlug = chosen.id;
                                 tempSettings_.deckTheme = chosen.legacyId;
-                                c.updatePreviewCardByDef(chosen, tempSettings_.cardWear, tempSettings_.cardStock);
+                                c.updatePreviewCardByDef(chosen, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
                                 if (tempSettings_.cardBackId == "auto") {
                                     c.setActiveCardBack("auto");
                                 }
@@ -2111,7 +2490,7 @@ bool SettingsDialog::handleMouseButton(
                 }
                 tempSettings_.deckSlug = decks[dIdx].id;
                 tempSettings_.deckTheme = decks[dIdx].legacyId;
-                cache.updatePreviewCardByDef(decks[dIdx], tempSettings_.cardWear, tempSettings_.cardStock);
+                cache.updatePreviewCardByDef(decks[dIdx], tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
             }
             if (tempSettings_.cardBackId == "auto") {
                 CardTextureCache::instance().setActiveCardBack("auto");
@@ -2183,7 +2562,7 @@ bool SettingsDialog::handleMouseButton(
                 auto& cache = CardTextureCache::instance();
                 cache.setLowPolySeed(tempSettings_.lowPolySeed);
                 if (isLowPolyDeck) {
-                    cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock);
+                    cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
                 }
                 foley.triggerSound(FoleySound::CardSlide, 0.8f);
                 return true;
@@ -2191,6 +2570,53 @@ bool SettingsDialog::handleMouseButton(
             curY += rowH + rowGap;
         }
         curY += 8.0f - rowGap + 24.0f; // Spacing + header
+
+        // 2b. Color Mode
+        if (testStepper(stepZone)) {
+            constexpr uint8_t count = static_cast<uint8_t>(CardColorMode::Count);
+            if (stepZone == 0) {
+                std::vector<OptionListItem> items;
+                items.reserve(count);
+                for (uint8_t i = 0; i < count; ++i) {
+                    items.push_back(OptionListItem{CardTextureCache::cardColorModeName(static_cast<CardColorMode>(i)), ""});
+                }
+                openOptionPicker(
+                    "SELECT COLOR MODE",
+                    std::move(items),
+                    static_cast<int>(tempSettings_.cardColorMode),
+                    [this](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                        if (idx >= 0 && idx < static_cast<int>(CardColorMode::Count)) {
+                            tempSettings_.cardColorMode = static_cast<CardColorMode>(idx);
+                            auto& c = CardTextureCache::instance();
+                            size_t dIdx = c.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
+                            if (const auto* def = c.getDeckDef(dIdx)) {
+                                c.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
+                            } else {
+                                c.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
+                            }
+                            f.triggerSound(FoleySound::WoodClick, 0.7f);
+                        }
+                    }
+                );
+                foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                return true;
+            }
+            if (stepZone < 0) {
+                tempSettings_.cardColorMode = static_cast<CardColorMode>((static_cast<uint8_t>(tempSettings_.cardColorMode) + count - 1u) % count);
+            } else {
+                tempSettings_.cardColorMode = static_cast<CardColorMode>((static_cast<uint8_t>(tempSettings_.cardColorMode) + 1u) % count);
+            }
+            auto& cache = CardTextureCache::instance();
+            size_t dIdx = cache.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
+            if (const auto* def = cache.getDeckDef(dIdx)) {
+                cache.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
+            } else {
+                cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
+            }
+            foley.triggerSound(FoleySound::WoodClick, 0.7f);
+            return true;
+        }
+        curY += rowH + rowGap;
 
         // 3. Stock
         if (testStepper(stepZone)) {
@@ -2211,9 +2637,9 @@ bool SettingsDialog::handleMouseButton(
                             auto& c = CardTextureCache::instance();
                             size_t dIdx = c.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
                             if (const auto* def = c.getDeckDef(dIdx)) {
-                                c.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock);
+                                c.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
                             } else {
-                                c.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock);
+                                c.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
                             }
                             f.triggerSound(FoleySound::WoodClick, 0.7f);
                         }
@@ -2230,9 +2656,9 @@ bool SettingsDialog::handleMouseButton(
             auto& cache = CardTextureCache::instance();
             size_t dIdx = cache.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
             if (const auto* def = cache.getDeckDef(dIdx)) {
-                cache.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock);
+                cache.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
             } else {
-                cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock);
+                cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
             }
             foley.triggerSound(FoleySound::WoodClick, 0.7f);
             return true;
@@ -2258,9 +2684,9 @@ bool SettingsDialog::handleMouseButton(
                             auto& c = CardTextureCache::instance();
                             size_t dIdx = c.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
                             if (const auto* def = c.getDeckDef(dIdx)) {
-                                c.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock);
+                                c.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
                             } else {
-                                c.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock);
+                                c.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
                             }
                             f.triggerSound(FoleySound::WoodClick, 0.7f);
                         }
@@ -2277,9 +2703,9 @@ bool SettingsDialog::handleMouseButton(
             auto& cache = CardTextureCache::instance();
             size_t dIdx = cache.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
             if (const auto* def = cache.getDeckDef(dIdx)) {
-                cache.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock);
+                cache.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
             } else {
-                cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock);
+                cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
             }
             foley.triggerSound(FoleySound::WoodClick, 0.7f);
             return true;
@@ -2461,7 +2887,8 @@ bool SettingsDialog::handleMouseButton(
                 const auto& themes = ProceduralBackgroundSystem::instance().availableThemes();
                 if (idx >= themes.size()) return;
                 tempSettings_.tableThemeSlug = themes[idx].id;
-                tempSettings_.tableTheme = themes[idx].legacyId;
+                tempSettings_.tableTheme = (themes[idx].legacyId != TableThemeId::Count)
+                    ? themes[idx].legacyId : TableThemeId::PaintedWood;
                 b.setTableThemeSlug(tempSettings_.tableThemeSlug);
                 b.setTableTheme(tempSettings_.tableTheme);
                 ProceduralBackgroundSystem::instance().clearCustomEatsTheme();
@@ -2890,66 +3317,333 @@ bool SettingsDialog::handleMouseButton(
             }
         }
     } else {
-        float curY = tabContentY + 16.0f + 24.0f;
-        if (mouseX >= volTrackX_ && mouseX <= volTrackX_ + volTrackW_ &&
-            mouseY >= volTrackY_ && mouseY <= volTrackY_ + volTrackH_) {
-            float pct = std::clamp((mouseX - volTrackX_) / volTrackW_, 0.0f, 1.0f);
-            tempSettings_.masterVolume = pct;
-            foley.setMasterVolume(pct);
-            draggingVolume_ = true;
-            foley.triggerSound(FoleySound::FoundationChime, 0.8f);
-            return true;
-        }
-
-        if (mouseX >= ambVolTrackX_ && mouseX <= ambVolTrackX_ + ambVolTrackW_ &&
-            mouseY >= ambVolTrackY_ && mouseY <= ambVolTrackY_ + ambVolTrackH_) {
-            float pct = std::clamp((mouseX - ambVolTrackX_) / ambVolTrackW_, 0.0f, 1.0f);
-            tempSettings_.ambienceVolume = pct;
-            foley.setAmbienceVolume(pct);
-            draggingAmbienceVolume_ = true;
-            foley.triggerSound(FoleySound::WoodClick, 0.6f);
-            return true;
-        }
-
-        const float muteBtnW = 92.0f;
-        const float mixGap = 10.0f;
-        const float muteBtnX = ambVolTrackX_ + ambVolTrackW_ + mixGap;
-        if (mouseX >= muteBtnX && mouseX <= muteBtnX + muteBtnW && mouseY >= curY && mouseY <= curY + volTrackH_) {
-            tempSettings_.muted = !tempSettings_.muted;
-            foley.setMuted(tempSettings_.muted);
-            foley.triggerSound(FoleySound::WoodClick, 0.75f);
-            return true;
-        }
-
-        curY += 32.0f + 24.0f;
-        const auto& soundPacks = AudioFoleyEngine::availableSoundPacks();
-        const float packBtnW = (contentW - 64.0f) / 5.0f;
-        for (size_t i = 0; i < soundPacks.size(); ++i) {
-            int row = static_cast<int>(i) / 5;
-            int col = static_cast<int>(i) % 5;
-            float px = contentX + 16.0f + col * (packBtnW + 8.0f);
-            float py = curY + row * 27.0f;
-            if (mouseX >= px && mouseX <= px + packBtnW && mouseY >= py && mouseY <= py + 23.0f) {
-                tempSettings_.soundPackId = soundPacks[i].id;
-                foley.setSoundPackId(tempSettings_.soundPackId);
-                foley.triggerSound(FoleySound::Deal, 0.8f);
+        if (mouseY >= contentRectY_ && mouseY <= contentRectY_ + contentRectH_ &&
+            mouseX >= contentRectX_ && mouseX <= contentRectX_ + contentRectW_) {
+            if (contentScroller_.maxOffset() > 1.0f &&
+                mouseX >= contentX + contentW - 22.0f && mouseX <= contentX + contentW &&
+                mouseY >= themeSbTrackY_ && mouseY <= themeSbTrackY_ + themeSbTrackH_) {
+                draggingThemeScrollbar_ = true;
+                float denom = std::max(1.0f, themeSbTrackH_ - themeSbThumbH_);
+                float frac = std::clamp((mouseY - themeSbTrackY_ - themeSbThumbH_ * 0.5f) / denom, 0.0f, 1.0f);
+                contentScroller_.setOffsetImmediate(frac * contentScroller_.maxOffset());
                 return true;
             }
-        }
 
-        const int packRows = (std::max)(1, (static_cast<int>(soundPacks.size()) + 4) / 5);
-        curY += static_cast<float>(packRows) * 27.0f + 4.0f + 24.0f;
-        const auto& ambOptions = AudioFoleyEngine::availableAmbiences();
-        const float ambBtnW = (contentW - 56.0f) / 4.0f;
-        for (size_t i = 0; i < ambOptions.size(); ++i) {
-            int row = static_cast<int>(i) / 4;
-            int col = static_cast<int>(i) % 4;
-            float ax = contentX + 16.0f + col * (ambBtnW + 8.0f);
-            float ay = curY + row * 27.0f;
-            if (mouseX >= ax && mouseX <= ax + ambBtnW && mouseY >= ay && mouseY <= ay + 23.0f) {
-                tempSettings_.ambienceId = ambOptions[i].id;
-                foley.setAmbience(tempSettings_.ambienceId);
+            // Reset Mix button
+            if (ambResetMixW_ > 1.0f &&
+                mouseX >= ambResetMixX_ && mouseX <= ambResetMixX_ + ambResetMixW_ &&
+                mouseY >= ambResetMixY_ && mouseY <= ambResetMixY_ + ambResetMixH_) {
+                tempSettings_.ambienceLayerLevels.erase(tempSettings_.ambienceId);
+                foley.resetAmbienceLayerGains();
                 foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                return true;
+            }
+
+            // Per-layer ambience mixer sliders
+            for (size_t i = 0; i < ambLayerTracks_.size(); ++i) {
+                const auto& tr = ambLayerTracks_[i];
+                if (tr.w > 1.0f &&
+                    mouseX >= tr.x && mouseX <= tr.x + tr.w &&
+                    mouseY >= tr.y && mouseY <= tr.y + tr.h) {
+                    float mult = std::clamp((mouseX - tr.x) / tr.w, 0.0f, 1.0f) * AudioFoleyEngine::kMaxAmbienceLayerGain;
+                    if (std::abs(mult - 1.0f) < 0.03f) mult = 1.0f;
+                    auto& ambMap = tempSettings_.ambienceLayerLevels[tempSettings_.ambienceId];
+                    if (std::abs(mult - 1.0f) <= 0.005f) {
+                        ambMap.erase(tr.layerId);
+                    } else {
+                        ambMap[tr.layerId] = mult;
+                    }
+                    foley.setAmbienceLayerGain(i, mult);
+                    draggingAmbLayerIdx_ = static_cast<int>(i);
+                    foley.triggerSound(FoleySound::WoodClick, 0.55f);
+                    return true;
+                }
+            }
+
+            float curY = tabContentY + 16.0f - contentScroller_.offset() + 24.0f;
+            if (mouseX >= volTrackX_ && mouseX <= volTrackX_ + volTrackW_ &&
+                mouseY >= volTrackY_ && mouseY <= volTrackY_ + volTrackH_) {
+                float pct = std::clamp((mouseX - volTrackX_) / volTrackW_, 0.0f, 1.0f);
+                tempSettings_.masterVolume = pct;
+                foley.setMasterVolume(pct);
+                draggingVolume_ = true;
+                foley.triggerSound(FoleySound::FoundationChime, 0.8f);
+                return true;
+            }
+
+            if (mouseX >= ambVolTrackX_ && mouseX <= ambVolTrackX_ + ambVolTrackW_ &&
+                mouseY >= ambVolTrackY_ && mouseY <= ambVolTrackY_ + ambVolTrackH_) {
+                float pct = std::clamp((mouseX - ambVolTrackX_) / ambVolTrackW_, 0.0f, 1.0f);
+                tempSettings_.ambienceVolume = pct;
+                foley.setAmbienceVolume(pct);
+                draggingAmbienceVolume_ = true;
+                foley.triggerSound(FoleySound::WoodClick, 0.6f);
+                return true;
+            }
+
+            if (mouseX >= musicVolTrackX_ && mouseX <= musicVolTrackX_ + musicVolTrackW_ &&
+                mouseY >= musicVolTrackY_ && mouseY <= musicVolTrackY_ + musicVolTrackH_) {
+                float pct = std::clamp((mouseX - musicVolTrackX_) / musicVolTrackW_, 0.0f, 1.0f);
+                tempSettings_.musicVolume = pct;
+                foley.setMusicVolume(pct);
+                draggingMusicVolume_ = true;
+                foley.triggerSound(FoleySound::WoodClick, 0.6f);
+                return true;
+            }
+
+            const float muteBtnW = 84.0f;
+            const float mixGap = 8.0f;
+            const float muteBtnX = musicVolTrackX_ + musicVolTrackW_ + mixGap;
+            if (mouseX >= muteBtnX && mouseX <= muteBtnX + muteBtnW && mouseY >= curY && mouseY <= curY + volTrackH_) {
+                tempSettings_.muted = !tempSettings_.muted;
+                foley.setMuted(tempSettings_.muted);
+                foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                return true;
+            }
+
+            curY += 32.0f + 24.0f;
+
+            const float rowX = contentX + 16.0f;
+            const float rowW = contentW - 38.0f;
+            const float rowH = 26.0f;
+            const float btnW = 32.0f;
+            const float labelX = rowX + btnW + 6.0f;
+            const float labelW = rowW - 2.0f * (btnW + 6.0f);
+            const float nextX = rowX + rowW - btnW;
+            auto testAudioStepper = [&](int& hitZone) -> bool {
+                if (mouseY >= curY && mouseY <= curY + rowH) {
+                    if (mouseX >= rowX && mouseX <= rowX + btnW) { hitZone = -1; return true; }
+                    if (mouseX >= nextX && mouseX <= nextX + btnW) { hitZone = +1; return true; }
+                    if (mouseX >= labelX && mouseX <= labelX + labelW) { hitZone = 0; return true; }
+                }
+                return false;
+            };
+            int stepZone = 0;
+
+            // 1. UI Foley Sound Set (/sounds/*.eats)
+            if (testAudioStepper(stepZone)) {
+                const auto& soundPacks = AudioFoleyEngine::availableSoundPacks();
+                if (!soundPacks.empty()) {
+                    const size_t count = soundPacks.size();
+                    size_t curIdx = 0;
+                    for (size_t i = 0; i < count; ++i) {
+                        if (soundPacks[i].id == tempSettings_.soundPackId) { curIdx = i; break; }
+                    }
+                    auto applySoundPackByIndex = [this](size_t idx, AudioFoleyEngine& f) {
+                        const auto& packs = AudioFoleyEngine::availableSoundPacks();
+                        if (idx >= packs.size()) return;
+                        tempSettings_.soundPackId = packs[idx].id;
+                        f.setSoundPackId(tempSettings_.soundPackId);
+                        f.triggerSound(FoleySound::Deal, 0.8f);
+                    };
+                    if (stepZone == 0) {
+                        std::vector<OptionListItem> items;
+                        items.reserve(count);
+                        for (const auto& sp : soundPacks) {
+                            items.push_back(OptionListItem{sp.name.empty() ? sp.id : sp.name, sp.description});
+                        }
+                        openOptionPicker(
+                            "SELECT SOUND SET",
+                            std::move(items),
+                            static_cast<int>(curIdx),
+                            [applySoundPackByIndex](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                                if (idx >= 0) applySoundPackByIndex(static_cast<size_t>(idx), f);
+                            }
+                        );
+                        foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                        return true;
+                    }
+                    curIdx = (stepZone < 0) ? ((curIdx + count - 1u) % count) : ((curIdx + 1u) % count);
+                    applySoundPackByIndex(curIdx, foley);
+                }
+                return true;
+            }
+
+            curY += rowH + 10.0f + 24.0f;
+
+            // 2. Procedural Ambience Environment (/ambience/*.eats)
+            if (testAudioStepper(stepZone)) {
+                const auto& ambOptions = AudioFoleyEngine::availableAmbiences();
+                if (!ambOptions.empty()) {
+                    const size_t count = ambOptions.size();
+                    size_t curIdx = 0;
+                    for (size_t i = 0; i < count; ++i) {
+                        if (ambOptions[i].id == tempSettings_.ambienceId) { curIdx = i; break; }
+                    }
+                    auto applyAmbienceByIndex = [this](size_t idx, AudioFoleyEngine& f) {
+                        const auto& ambs = AudioFoleyEngine::availableAmbiences();
+                        if (idx >= ambs.size()) return;
+                        tempSettings_.ambienceId = ambs[idx].id;
+                        f.setAmbience(tempSettings_.ambienceId);
+                        if (auto it = tempSettings_.ambienceLayerLevels.find(tempSettings_.ambienceId);
+                            it != tempSettings_.ambienceLayerLevels.end()) {
+                            f.applyAmbienceLayerOverrides(it->second);
+                        } else {
+                            f.resetAmbienceLayerGains();
+                        }
+                        f.triggerSound(FoleySound::WoodClick, 0.7f);
+                    };
+                    if (stepZone == 0) {
+                        std::vector<OptionListItem> items;
+                        items.reserve(count);
+                        for (const auto& amb : ambOptions) {
+                            items.push_back(OptionListItem{amb.name.empty() ? amb.id : amb.name, ""});
+                        }
+                        openOptionPicker(
+                            "SELECT AMBIENCE",
+                            std::move(items),
+                            static_cast<int>(curIdx),
+                            [applyAmbienceByIndex](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                                if (idx >= 0) applyAmbienceByIndex(static_cast<size_t>(idx), f);
+                            }
+                        );
+                        foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                        return true;
+                    }
+                    curIdx = (stepZone < 0) ? ((curIdx + count - 1u) % count) : ((curIdx + 1u) % count);
+                    applyAmbienceByIndex(curIdx, foley);
+                }
+                return true;
+            }
+
+            // 3. Tracker Music Transport & Playlist Controls (cached rects below Ambience Layer Mixer)
+            auto openMusicPlaylistModal = [&]() {
+                const auto& allTracks = AudioFoleyEngine::availableMusicTracks();
+                std::vector<std::string> trackIds;
+                std::vector<OptionListItem> items;
+                std::vector<bool> checked;
+                int activeHighlight = -1;
+                for (const auto& mt : allTracks) {
+                    if (mt.id == "off") continue;
+                    const int rowIdx = static_cast<int>(trackIds.size());
+                    trackIds.push_back(mt.id);
+                    items.push_back(OptionListItem{mt.name.empty() ? mt.id : mt.name, mt.sourceLabel});
+                    const bool inPl = std::find(tempSettings_.musicPlaylist.begin(), tempSettings_.musicPlaylist.end(), mt.id) != tempSettings_.musicPlaylist.end();
+                    checked.push_back(inPl);
+                    if (mt.id == tempSettings_.musicId) {
+                        activeHighlight = rowIdx;
+                    }
+                }
+                openMultiOptionPicker(
+                    "SELECT PLAYLIST TRACKS",
+                    std::move(items),
+                    std::move(checked),
+                    activeHighlight,
+                    [this, trackIds = std::move(trackIds)](const std::vector<bool>& sel, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                        tempSettings_.musicPlaylist.clear();
+                        for (size_t i = 0; i < sel.size() && i < trackIds.size(); ++i) {
+                            if (sel[i]) tempSettings_.musicPlaylist.push_back(trackIds[i]);
+                        }
+                        f.setMusicPlaylist(tempSettings_.musicPlaylist);
+                        if (tempSettings_.musicPlaylist.empty()) {
+                            tempSettings_.musicId = "off";
+                            f.stopMusic();
+                            optionPicker_.setActiveHighlightIndex(-1);
+                        } else {
+                            const bool curStillSelected = std::find(
+                                tempSettings_.musicPlaylist.begin(),
+                                tempSettings_.musicPlaylist.end(),
+                                tempSettings_.musicId
+                            ) != tempSettings_.musicPlaylist.end();
+                            if (!curStillSelected || tempSettings_.musicId == "off") {
+                                if (tempSettings_.musicPlayMode == MusicPlayMode::ShufflePlaylist && tempSettings_.musicPlaylist.size() > 1) {
+                                    f.nextMusicTrack();
+                                } else {
+                                    f.setMusic(tempSettings_.musicPlaylist[0]);
+                                }
+                                tempSettings_.musicId = f.getActiveMusicId();
+                            }
+                            int hi = -1;
+                            for (size_t i = 0; i < trackIds.size(); ++i) {
+                                if (trackIds[i] == tempSettings_.musicId) { hi = static_cast<int>(i); break; }
+                            }
+                            optionPicker_.setActiveHighlightIndex(hi);
+                        }
+                    }
+                );
+            };
+
+            if (musicStepperW_ > 1.0f &&
+                mouseY >= musicStepperY_ && mouseY <= musicStepperY_ + musicStepperH_ &&
+                mouseX >= musicStepperX_ && mouseX <= musicStepperX_ + musicStepperW_) {
+                if (mouseX <= musicStepperX_ + btnW) {
+                    foley.prevMusicTrack();
+                    tempSettings_.musicId = foley.getActiveMusicId();
+                    if (tempSettings_.musicPlaylist.empty() && tempSettings_.musicId != "off") {
+                        tempSettings_.musicPlaylist.push_back(tempSettings_.musicId);
+                        foley.setMusicPlaylist(tempSettings_.musicPlaylist);
+                    }
+                    foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                    return true;
+                }
+                if (mouseX >= musicStepperX_ + musicStepperW_ - btnW) {
+                    foley.nextMusicTrack();
+                    tempSettings_.musicId = foley.getActiveMusicId();
+                    if (tempSettings_.musicPlaylist.empty() && tempSettings_.musicId != "off") {
+                        tempSettings_.musicPlaylist.push_back(tempSettings_.musicId);
+                        foley.setMusicPlaylist(tempSettings_.musicPlaylist);
+                    }
+                    foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                    return true;
+                }
+                openMusicPlaylistModal();
+                foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                return true;
+            }
+
+            if (musicModeBtnW_ > 1.0f &&
+                mouseX >= musicModeBtnX_ && mouseX <= musicModeBtnX_ + musicModeBtnW_ &&
+                mouseY >= musicModeBtnY_ && mouseY <= musicModeBtnY_ + musicModeBtnH_) {
+                const int nextMode = (static_cast<int>(tempSettings_.musicPlayMode) + 1) % 3;
+                tempSettings_.musicPlayMode = static_cast<MusicPlayMode>(nextMode);
+                foley.setMusicPlayMode(tempSettings_.musicPlayMode);
+                foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                return true;
+            }
+
+            if (musicPlaylistsBtnW_ > 1.0f &&
+                mouseX >= musicPlaylistsBtnX_ && mouseX <= musicPlaylistsBtnX_ + musicPlaylistsBtnW_ &&
+                mouseY >= musicPlaylistsBtnY_ && mouseY <= musicPlaylistsBtnY_ + musicPlaylistsBtnH_) {
+                const auto& pls = AudioFoleyEngine::availableMusicPlaylists();
+                if (!pls.empty()) {
+                    std::vector<OptionListItem> items;
+                    std::vector<std::string> plIds;
+                    items.reserve(pls.size());
+                    plIds.reserve(pls.size());
+                    for (const auto& pl : pls) {
+                        plIds.push_back(pl.id);
+                        std::string badge = std::to_string(pl.tracks.size()) + " tracks";
+                        items.push_back(OptionListItem{pl.name.empty() ? pl.id : pl.name, badge});
+                    }
+                    openOptionPicker(
+                        "SELECT MUSIC PLAYLIST",
+                        std::move(items),
+                        0,
+                        [this, plIds = std::move(plIds)](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                            if (idx < 0 || static_cast<size_t>(idx) >= plIds.size()) return;
+                            if (f.applyMusicPlaylistPreset(plIds[static_cast<size_t>(idx)], true)) {
+                                tempSettings_.musicPlaylist = f.getMusicPlaylist();
+                                tempSettings_.musicPlayMode = f.getMusicPlayMode();
+                                tempSettings_.musicId = f.getActiveMusicId();
+                                f.triggerSound(FoleySound::WoodClick, 0.7f);
+                            }
+                        }
+                    );
+                    foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                }
+                return true;
+            }
+
+            if (musicTracksBtnW_ > 1.0f &&
+                mouseX >= musicTracksBtnX_ && mouseX <= musicTracksBtnX_ + musicTracksBtnW_ &&
+                mouseY >= musicTracksBtnY_ && mouseY <= musicTracksBtnY_ + musicTracksBtnH_) {
+                openMusicPlaylistModal();
+                foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                return true;
+            }
+
+            if (contentScroller_.maxOffset() > 1.0f) {
+                contentScroller_.beginDrag(mouseX, mouseY);
                 return true;
             }
         }
@@ -2998,11 +3692,13 @@ bool SettingsDialog::handleMouseButton(
             tempSettings_ = SettingsManager::instance().resolveForGame(activeGameId_);
         } else {
             auto savedGamePresets = SettingsManager::instance().settings().gamePresets;
+            auto savedPresetOrder = SettingsManager::instance().settings().presetOrder;
             auto savedProfiles = SettingsManager::instance().settings().gameProfiles;
             auto savedFavs = SettingsManager::instance().settings().favorites;
             selectedPresetId_.clear();
             tempSettings_ = AppSettings{};
             tempSettings_.gamePresets = std::move(savedGamePresets);
+            tempSettings_.presetOrder = std::move(savedPresetOrder);
             tempSettings_.gameProfiles = std::move(savedProfiles);
             tempSettings_.favorites = std::move(savedFavs);
         }
@@ -3080,11 +3776,13 @@ void SettingsDialog::commitSettings() {
         mgr.setGameProfile(activeGameId_, prof);
     } else {
         auto savedGamePresets = mgr.settings().gamePresets;
+        auto savedPresetOrder = mgr.settings().presetOrder;
         auto savedProfiles = mgr.settings().gameProfiles;
         auto savedFavs = mgr.settings().favorites;
         mgr.settings() = tempSettings_;
         mgr.settings().defaultPresetId = selectedPresetId_;
         mgr.settings().gamePresets = std::move(savedGamePresets);
+        mgr.settings().presetOrder = std::move(savedPresetOrder);
         mgr.settings().gameProfiles = std::move(savedProfiles);
         mgr.settings().favorites = std::move(savedFavs);
     }
@@ -3102,6 +3800,9 @@ bool SettingsDialog::handleMouseMove(
     if (optionPicker_.isOpen()) {
         return optionPicker_.handleMouseMove(mouseX, mouseY);
     }
+    if (presetManager_.isOpen()) {
+        return presetManager_.handleMouseMove(mouseX, mouseY);
+    }
     (void)mouseY;
     if (draggingVolume_ && volTrackW_ > 1.0f) {
         float pct = std::clamp((mouseX - volTrackX_) / volTrackW_, 0.0f, 1.0f);
@@ -3113,6 +3814,27 @@ bool SettingsDialog::handleMouseMove(
         float pct = std::clamp((mouseX - ambVolTrackX_) / ambVolTrackW_, 0.0f, 1.0f);
         tempSettings_.ambienceVolume = pct;
         foley.setAmbienceVolume(pct);
+        return true;
+    }
+    if (draggingMusicVolume_ && musicVolTrackW_ > 1.0f) {
+        float pct = std::clamp((mouseX - musicVolTrackX_) / musicVolTrackW_, 0.0f, 1.0f);
+        tempSettings_.musicVolume = pct;
+        foley.setMusicVolume(pct);
+        return true;
+    }
+    if (draggingAmbLayerIdx_ >= 0 && static_cast<size_t>(draggingAmbLayerIdx_) < ambLayerTracks_.size()) {
+        const auto& tr = ambLayerTracks_[static_cast<size_t>(draggingAmbLayerIdx_)];
+        if (tr.w > 1.0f) {
+            float mult = std::clamp((mouseX - tr.x) / tr.w, 0.0f, 1.0f) * AudioFoleyEngine::kMaxAmbienceLayerGain;
+            if (std::abs(mult - 1.0f) < 0.03f) mult = 1.0f;
+            auto& ambMap = tempSettings_.ambienceLayerLevels[tempSettings_.ambienceId];
+            if (std::abs(mult - 1.0f) <= 0.005f) {
+                ambMap.erase(tr.layerId);
+            } else {
+                ambMap[tr.layerId] = mult;
+            }
+            foley.setAmbienceLayerGain(static_cast<size_t>(draggingAmbLayerIdx_), mult);
+        }
         return true;
     }
     if (draggingDeviation_ && devTrackW_ > 1.0f) {
@@ -3160,13 +3882,13 @@ bool SettingsDialog::handleMouseMove(
         tempSettings_.cloudOpacity = std::clamp((mouseX - cloudOpacityTrackX_) / cloudOpacityTrackW_, 0.0f, 1.0f);
         return true;
     }
-    if (draggingThemeScrollbar_ && (currentTab_ == 0 || currentTab_ == 1 || currentTab_ == 2 || currentTab_ == 3) && contentScroller_.maxOffset() > 1.0f) {
+    if (draggingThemeScrollbar_ && (currentTab_ == 0 || currentTab_ == 1 || currentTab_ == 2 || currentTab_ == 3 || currentTab_ == 4) && contentScroller_.maxOffset() > 1.0f) {
         float denom = std::max(1.0f, themeSbTrackH_ - themeSbThumbH_);
         float frac = std::clamp((mouseY - themeSbTrackY_ - themeSbThumbH_ * 0.5f) / denom, 0.0f, 1.0f);
         contentScroller_.setOffsetImmediate(frac * contentScroller_.maxOffset());
         return true;
     }
-    if (contentScroller_.isPointerDown() && (currentTab_ == 0 || currentTab_ == 1 || currentTab_ == 2 || currentTab_ == 3)) {
+    if (contentScroller_.isPointerDown() && (currentTab_ == 0 || currentTab_ == 1 || currentTab_ == 2 || currentTab_ == 3 || currentTab_ == 4)) {
         contentScroller_.moveDrag(mouseX, mouseY, /*allowAxisLock=*/true);
         return true;
     }
@@ -3190,6 +3912,18 @@ bool SettingsDialog::handleKey(
             pendingOptionApply_ = nullptr;
             fn(pickedIdx, board, foley);
         }
+        std::vector<bool> multiChecked;
+        if (optionPicker_.takeMultiSelection(multiChecked) && pendingMultiOptionApply_) {
+            pendingMultiOptionApply_(multiChecked, board, foley);
+        }
+        if (!optionPicker_.isOpen()) {
+            pendingMultiOptionApply_ = nullptr;
+        }
+        return handled;
+    }
+    if (presetManager_.isOpen()) {
+        const bool handled = presetManager_.handleKey(key, action, foley);
+        handlePresetManagerAction(board, foley);
         return handled;
     }
     if (action != 1 && action != 2) return true; // Press or repeat
@@ -3229,6 +3963,9 @@ bool SettingsDialog::handleKey(
 bool SettingsDialog::handleChar(unsigned int codepoint) {
     if (!isOpen_) return false;
     if (optionPicker_.isOpen()) return true;
+    if (presetManager_.isOpen()) {
+        return presetManager_.handleChar(codepoint);
+    }
     if (!editingSeed_) return false;
     if (codepoint >= '0' && codepoint <= '9' && seedText_.size() < 10) {
         seedText_.push_back(static_cast<char>(codepoint));
@@ -3242,7 +3979,10 @@ bool SettingsDialog::handleScroll(float yoffset) {
     if (optionPicker_.isOpen()) {
         return optionPicker_.handleScroll(yoffset);
     }
-    if (currentTab_ == 0 || currentTab_ == 1 || currentTab_ == 2 || currentTab_ == 3) {
+    if (presetManager_.isOpen()) {
+        return presetManager_.handleScroll(yoffset);
+    }
+    if (currentTab_ == 0 || currentTab_ == 1 || currentTab_ == 2 || currentTab_ == 3 || currentTab_ == 4) {
         contentScroller_.handleWheel(yoffset, 42.0f);
         return true;
     }

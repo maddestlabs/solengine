@@ -46,6 +46,7 @@ struct GameSceneProfile {
     std::optional<std::string> cardBackId;
     std::optional<CardWearLevel> cardWear;
     std::optional<CardStock> cardStock;
+    std::optional<CardColorMode> cardColorMode;
     std::optional<CardCornerStyle> cardCorners;
     std::optional<float> cardDeviation;
 
@@ -64,6 +65,8 @@ struct GameSceneProfile {
     std::optional<std::string> soundPackId;
     std::optional<std::string> ambienceId;
     std::optional<float> ambienceVolume;
+    std::optional<std::string> musicId;
+    std::optional<float> musicVolume;
     std::optional<StockPosition> stockPosition;
     std::optional<bool> autoFinish;
     std::optional<VictoryAnimOverride> victoryAnimOverride;
@@ -100,6 +103,7 @@ struct AppSettings {
     GuiThemeStyle guiTheme{GuiThemeStyle::ClockworkEngine};
     CardWearLevel cardWear{CardWearLevel::Natural};
     CardStock cardStock{CardStock::SmoothParchment};
+    CardColorMode cardColorMode{CardColorMode::None};
     CardCornerStyle cardCorners{CardCornerStyle::Round};
     float cardDeviation{0.50f}; // 0.0 = perfectly neat (0px, 0 deg), 0.25 = Subtle (+-2.5px, +-1.25 deg), 1.0 = maximum organic skew (+-10px, +-5 deg)
     ResponsiveLayoutMode layoutMode{ResponsiveLayoutMode::Auto};
@@ -128,6 +132,11 @@ struct AppSettings {
     std::string soundPackId{"default"};
     std::string ambienceId{"off"};
     float ambienceVolume{0.55f};
+    std::string musicId{"off"};
+    float musicVolume{0.45f};
+    std::vector<std::string> musicPlaylist;
+    MusicPlayMode musicPlayMode{MusicPlayMode::LoopPlaylist};
+    std::unordered_map<std::string, std::unordered_map<std::string, float>> ambienceLayerLevels;
     bool randomizeOnNewDeal{true};
     bool guaranteeSolvable{true};
     int statCardMode{0}; // 0 = Expanded, 1 = Collapsed Pill, 2 = Hidden
@@ -151,8 +160,10 @@ struct AppSettings {
         "yukon"
     };
     std::string defaultPresetId;
+    std::vector<std::string> presetOrder;
     std::unordered_map<std::string, std::string> gamePresets;
     std::unordered_map<std::string, GameSceneProfile> gameProfiles;
+    std::unordered_map<std::string, std::vector<std::string>> disabledLayoutFamilies;
 };
 
 class SettingsManager {
@@ -167,6 +178,13 @@ public:
 
     [[nodiscard]] bool isFavorite(const std::string& gameId) const;
     void toggleFavorite(const std::string& gameId);
+
+    [[nodiscard]] bool isLayoutFamilyEnabled(const std::string& gameId, const std::string& family) const;
+    [[nodiscard]] int32_t enabledLayoutFamilyCount(const std::string& gameId, const std::vector<std::string>& allFamilies) const;
+    [[nodiscard]] bool isLayoutFilterActive(const std::string& gameId, const std::vector<std::string>& allFamilies) const;
+    bool setLayoutFamilyEnabled(const std::string& gameId, const std::string& family, bool enabled, const std::vector<std::string>& allFamilies);
+    void enableAllLayoutFamilies(const std::string& gameId);
+    void setOnlyLayoutFamily(const std::string& gameId, const std::string& family, const std::vector<std::string>& allFamilies);
 
     [[nodiscard]] bool hasGameProfile(const std::string& gameId) const;
     [[nodiscard]] const GameSceneProfile* getGameProfile(const std::string& gameId) const;
@@ -183,6 +201,10 @@ public:
     [[nodiscard]] const ScenePreset* findPreset(const std::string& presetId) const;
     bool saveUserPreset(const std::string& name, const GameSceneProfile& profile, std::string& outPresetId);
     bool updateUserPreset(const std::string& presetId, const GameSceneProfile& profile);
+    bool renameUserPreset(const std::string& presetId, const std::string& newName);
+    bool deleteUserPreset(const std::string& presetId);
+    bool movePreset(const std::string& presetId, int delta);
+    void applyPresetOrder();
     [[nodiscard]] std::string activePresetForGame(const std::string& gameId) const;
     void setDefaultPreset(const std::string& presetId);
     void setGamePreset(const std::string& gameId, const std::string& presetId);

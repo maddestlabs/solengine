@@ -4175,6 +4175,30 @@ private:
                             col = vec4<f32>(col.rgb * (1.0 + brush), col.a);
                             cardMicroNorm = vec2<f32>(cos(fPhase) * 0.14, cos(fPhase) * 0.03) * aa;
                             cardMicroAA = aa;
+                        } else if (stockIdx >= 6.9 && stockIdx < 7.9) {
+                            // Frosted Gold: sandblasted 24K crystalline micro-pebble facets
+                            let fGrid = floor(in.localUV * vec2<f32>(420.0, 588.0));
+                            let pGrid = floor(in.localUV * vec2<f32>(210.0, 294.0));
+                            let hX = fract(sin(dot(fGrid, vec2<f32>(12.9898, 78.233))) * 43758.5453) - 0.5;
+                            let hY = fract(sin(dot(fGrid, vec2<f32>(39.346, 11.135))) * 43758.5453) - 0.5;
+                            let pX = fract(sin(dot(pGrid, vec2<f32>(93.989, 67.345))) * 24634.6345) - 0.5;
+                            let aa = smoothstep(2.6, 0.65, max(uvDeriv.x * 420.0, uvDeriv.y * 588.0));
+                            let spark = (hX * abs(hX) * 0.22 + pX * 0.08) * aa;
+                            col = vec4<f32>(col.rgb * (1.0 + spark), col.a);
+                            cardMicroNorm = vec2<f32>(hX + pX * 0.35, hY - pX * 0.35) * (0.46 * aa);
+                            cardMicroAA = aa;
+                        } else if (stockIdx >= 7.9 && stockIdx < 8.9) {
+                            // Obsidian PVC: ultra-fine bead-blasted matte black polymer micro-grain
+                            let bGrid = floor(in.localUV * vec2<f32>(560.0, 784.0));
+                            let hX = fract(sin(dot(bGrid, vec2<f32>(12.9898, 78.233))) * 43758.5453) - 0.5;
+                            let hY = fract(sin(dot(bGrid, vec2<f32>(39.346, 11.135))) * 43758.5453) - 0.5;
+                            let aa = smoothstep(2.8, 0.70, max(uvDeriv.x * 560.0, uvDeriv.y * 784.0));
+                            let bLum = max(dot(col.rgb, vec3<f32>(0.299, 0.587, 0.114)), max(col.r, max(col.g, col.b)) * 0.78);
+                            let darkMask = 1.0 - smoothstep(0.18, 0.42, bLum);
+                            let speck = max(0.0, hX) * max(0.0, hX) * 0.085 * aa * darkMask;
+                            col = vec4<f32>(col.rgb + vec3<f32>(speck * 0.94, speck * 0.97, speck * 1.04), col.a);
+                            cardMicroNorm = vec2<f32>(hX, hY) * (0.36 * aa);
+                            cardMicroAA = aa;
                         }
 
                         // 2. Physical Card Wear Patina & Aging
@@ -4250,16 +4274,18 @@ private:
                         let wearVal = cond - stockIdx * 10.0;
                         let isPlastic = (stockIdx >= 4.9 && stockIdx < 5.9);
                         let isFoil = (stockIdx >= 5.9 && stockIdx < 6.9);
+                        let isFrostedGold = (stockIdx >= 6.9 && stockIdx < 7.9);
+                        let isObsidianPVC = (stockIdx >= 7.9 && stockIdx < 8.9);
                         // Pristine cards are flat (0.05); Natural is subtle (0.35); Played (0.80); Vintage (1.30)
                         let baseCamber = select(0.05, select(0.35, select(0.80, 1.30, wearVal >= 2.5), wearVal >= 1.5), wearVal >= 0.5);
-                        let camberScale = select(baseCamber, baseCamber * 0.55, isPlastic);
+                        let camberScale = select(baseCamber, baseCamber * 0.55, isPlastic || isFrostedGold || isObsidianPVC);
 
                         // Subtle die-cut edge bevel normal along outer ~1.5% border for realistic rim glint
                         let bL = smoothstep(0.018, 0.0, in.localUV.x);
                         let bR = smoothstep(0.982, 1.0, in.localUV.x);
                         let bT = smoothstep(0.013, 0.0, in.localUV.y);
                         let bB = smoothstep(0.987, 1.0, in.localUV.y);
-                        let isCoated = (stockIdx >= 0.9 && stockIdx < 1.9) || isPlastic || isFoil;
+                        let isCoated = (stockIdx >= 0.9 && stockIdx < 1.9) || isPlastic || isFoil || isFrostedGold || isObsidianPVC;
                         let bevelAmp = select(0.09, 0.22, isCoated);
 
                         // Surface normal: convex card arch + precomputed AA stock micro-normal + edge bevel
@@ -4336,16 +4362,55 @@ private:
                             softboxScale = 0.105;
                             reliefShade = 0.05 * camberScale;
                         } else if (isFoil) {
-                            // Gilded Foil: conductor-like metallic sheen with warm champagne-gold luster
-                            specPower = mix(130.0, 55.0, wearRough) * mix(0.65, 1.0, cardMicroAA);
+                            // Gilded Foil: selective hot-stamped metallic sheen with warm 24k gold luster.
+                            // Warm gold pigments catch full conductor-like glint, light stock keeps refined champagne
+                            // sheen, and deep dark matte grounds (espresso/obsidian linen) stay velvety for high contrast.
+                            let colLum = dot(col.rgb, vec3<f32>(0.299, 0.587, 0.114));
+                            let colMax = max(col.r, max(col.g, col.b));
+                            let colMin = min(col.r, min(col.g, col.b));
+                            let chroma = colMax - colMin;
+                            let warmOrder = smoothstep(0.02, 0.14, col.r - col.b) * smoothstep(-0.02, 0.08, col.g - col.b);
+                            let goldMask = clamp(smoothstep(0.08, 0.28, chroma) * warmOrder * smoothstep(0.18, 0.42, colLum), 0.0, 1.0);
+                            let paperSheen = mix(0.24, 0.62, smoothstep(0.16, 0.72, colLum));
+                            let foilWeight = mix(paperSheen, 1.22, goldMask);
+
+                            specPower = mix(115.0, 148.0, goldMask) * mix(1.0, 0.44, wearRough) * mix(0.65, 1.0, cardMicroAA);
                             satinPower = 14.0;
-                            satinMix = 0.48;
-                            specScale = 0.72;
-                            softboxScale = 0.125;
+                            satinMix = mix(0.32, 0.52, goldMask);
+                            specScale = 0.72 * foilWeight;
+                            softboxScale = 0.125 * mix(0.45, 1.15, goldMask);
                             reliefShade = 0.11 + 0.06 * camberScale;
                             let goldTint = vec3<f32>(1.0, 0.88, 0.62);
-                            let cardMetal = mix(goldTint, max(col.rgb * 1.35, goldTint * 0.65), 0.42);
+                            let cardMetal = mix(goldTint, max(col.rgb * 1.35, goldTint * 0.65), mix(0.35, 0.55, goldMask));
                             specTint = uniforms.lightColor.rgb * cardMetal;
+                        } else if (isFrostedGold) {
+                            // Frosted Gold PVC: glittering 24K sandblasted micro-facet foil with grazing overprint glint
+                            let colLum = dot(col.rgb, vec3<f32>(0.299, 0.587, 0.114));
+                            let overprintGlint = clamp(mix(0.32, 1.0, smoothstep(0.16, 0.52, colLum)) + fresnel * 0.65, 0.0, 1.15);
+                            specPower = mix(96.0, 42.0, wearRough) * mix(0.58, 1.0, cardMicroAA);
+                            satinPower = 11.0;
+                            satinMix = 0.56;
+                            specScale = 0.96 * overprintGlint;
+                            softboxScale = 0.092 * overprintGlint;
+                            reliefShade = 0.16 + 0.06 * camberScale;
+                            let bullionGold = vec3<f32>(1.0, 0.90, 0.54);
+                            let cardMetal = mix(bullionGold, max(col.rgb * 1.42, bullionGold * 0.72), 0.45);
+                            specTint = uniforms.lightColor.rgb * cardMetal;
+                        } else if (isObsidianPVC) {
+                            // Obsidian PVC / Obsidian Crimson: bead-blasted matte black polymer (cool silver satin sparkle)
+                            // paired with tight conductor-like specular on hot-stamped gold, crimson, or silver foil pips
+                            let colLum = dot(col.rgb, vec3<f32>(0.299, 0.587, 0.114));
+                            let colPeak = max(colLum, max(col.r, max(col.g, col.b)) * 0.78);
+                            let foilPip = smoothstep(0.24, 0.56, colPeak);
+                            specPower = mix(38.0, 138.0, foilPip) * mix(1.0, 0.50, wearRough) * mix(0.65, 1.0, cardMicroAA);
+                            satinPower = mix(8.5, 14.0, foilPip);
+                            satinMix = mix(0.65, 0.42, foilPip);
+                            specScale = mix(0.42, 0.90, foilPip);
+                            softboxScale = mix(0.048, 0.112, foilPip);
+                            reliefShade = 0.14 + 0.06 * camberScale;
+                            let pvcSilver = vec3<f32>(0.86, 0.90, 0.96);
+                            let pipMetal = max(col.rgb * 1.38, vec3<f32>(0.78));
+                            specTint = uniforms.lightColor.rgb * mix(pvcSilver, pipMetal, foilPip);
                         }
 
                         let specCrisp = pow(nDotH, specPower);
@@ -4356,13 +4421,14 @@ private:
                         let sbDist = length((vuv - mix(vec2<f32>(0.5, 0.35), luv, 0.65)) * vec2<f32>(0.85, 1.45));
                         let softbox = exp(-sbDist * sbDist * 4.2) * softboxScale;
 
-                        let fresnelBoost = select(1.7, 2.4, isFoil);
+                        let fresnelBoost = select(select(select(1.7, 2.4, isFoil), 2.65, isFrostedGold), 2.25, isObsidianPVC);
                         let specIntensity = ((specCrisp * (0.85 + fresnel * fresnelBoost) + specSatin) * specScale + softbox)
                                           * wearGloss * strength * falloff;
                         specHighlight = specTint * specIntensity;
 
                         // Modulate gain by physical curvature + stock micro-relief so ridges & edges shade naturally
                         gain = gain * mix(1.0 - reliefShade, 1.0 + reliefShade, nDotL);
+            )" + R"(
                     } else if (baseMode == 6u) {
                         let lacquerLevel = in.localPos.x;
                         if (lacquerLevel > 0.001) {

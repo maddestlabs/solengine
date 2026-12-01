@@ -166,6 +166,9 @@ bool SessionManager::saveSession(const SolitaireBoard& board) {
                     rObj["kind"] = static_cast<int>(row.kind);
                     rObj["label"] = row.label;
                     rObj["value"] = row.value;
+                    if (!row.actionId.empty()) {
+                        rObj["actionId"] = row.actionId;
+                    }
                     rObj["barVal"] = static_cast<int>(row.barVal);
                     rObj["barMax"] = static_cast<int>(row.barMax);
                     rObj["active"] = row.active;
@@ -402,9 +405,12 @@ bool SessionManager::loadSession(SolitaireBoard& board) {
                         for (const auto& rv : wv["rows"].asArray()) {
                             if (!rv.isObject()) continue;
                             BoardCardRow row{};
-                            row.kind = static_cast<BoardCardRow::Kind>(std::clamp(rv["kind"].asInt(0), 0, 2));
+                            row.kind = static_cast<BoardCardRow::Kind>(std::clamp(rv["kind"].asInt(0), 0, 3));
                             row.label = rv["label"].asString();
                             row.value = rv["value"].asString();
+                            if (rv.contains("actionId")) {
+                                row.actionId = rv["actionId"].asString();
+                            }
                             row.barVal = static_cast<int32_t>(rv["barVal"].asInt(0));
                             row.barMax = std::max(1, static_cast<int32_t>(rv["barMax"].asInt(100)));
                             row.active = rv["active"].asBool(false);

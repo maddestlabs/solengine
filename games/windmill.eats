@@ -137,7 +137,7 @@ def wm_on_stock_click():
 def wm_eval():
     hub = zone_size(4)
     corners = zone_size(2) + zone_size(3) + zone_size(5) + zone_size(6)
-    return (hub + corners) * 120 - zone_size(1) * 8
+    return hub * 185 + corners * 125 - zone_size(1) * 14
 
 def wm_status():
     total = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) + zone_size(6)
@@ -195,6 +195,11 @@ sol.define_game({
     tags: ["classic", "two_deck", "shaped", "wrapping", "ascii_layout"],
     layout: "columns",
     wrap_ranks: True,
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "hub_and_corners",
+    auto_refill_tableau: "waste_then_stock",
     description: "Classic 2-deck Windmill (Propeller) solitaire. Build the central Hub Ace up to 52 cards (wrapping K->A) and four angled Corner Foundations from King down to Ace, fed by 8 auto-refilling windmill sails.",
     decks: 2,
     tableaus: 8,
@@ -226,6 +231,206 @@ sol.define_game({
             { index: 4, name: "Center Hub", desc: "Starts with an Ace. Build UP regardless of suit, wrapping King -> Ace up to 52 cards." },
             { index: 2, name: "Corner Foundations (4)", desc: "Start with Kings and build DOWN regardless of suit to Ace. Top cards may also transfer to the Center Hub." },
             { index: 7, name: "Windmill Sails (8)", desc: "Eight open blade slots radiating from the hub. Empty sails auto-refill from Waste or Stock." }
+        ]
+    }
+})
+
+# =============================================================================
+# Variant: Napoleon's Tomb (1-Deck Radial Hub-and-Corners Classic)
+# Zones (layout: "columns", 1 deck = 52 cards):
+#   Zone 0        = Stock
+#   Zone 1        = Waste (top card playable to Foundations or any empty Helper Cell)
+#   Zones 2,3,5,6 = 4 Corner Foundations (7 up to King, any suit, 7 cards each = 28)
+#   Zone 4        = Center Hub Foundation (6 down to Ace, wrapping A->6 x4 = 24)
+#   Zones 7..10   = 4 Helper Cells (N/W/E/S cross; hold 1 card each, refill manually from Waste)
+# =============================================================================
+
+def nt_is_helper(z):
+    return z >= 7 and z <= 10
+
+def nt_can_build_center(rank):
+    sz = zone_size(4)
+    if sz >= 24:
+        return False
+    if sz == 0:
+        return rank == 6
+    top_r = card_rank(4, sz - 1)
+    if top_r == 1:
+        return rank == 6
+    return rank == top_r - 1
+
+def nt_can_build_corner(z, rank):
+    sz = zone_size(z)
+    if sz >= 7:
+        return False
+    if sz == 0:
+        return rank == 7
+    return rank == card_rank(z, sz - 1) + 1
+
+def nt_refresh_card():
+    hub = zone_size(4)
+    corners = zone_size(2) + zone_size(3) + zone_size(5) + zone_size(6)
+    set_board_card("nt_stats", "NAPOLEON'S TOMB", "top_right")
+    clear_card_rows("nt_stats")
+    add_card_bar("nt_stats", "TOMB (6->A x4)", hub, 24)
+    add_card_bar("nt_stats", "CORNERS (7->K)", corners, 28)
+    add_card_row("nt_stats", "STOCK", str(zone_size(0)))
+    return True
+
+def nt_on_deal():
+    nt_refresh_card()
+    return True
+
+def nt_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    if z == 1 or nt_is_helper(z):
+        return True
+    return False
+
+def nt_can_drop(from_z, i, to_z):
+    if not nt_can_pick(from_z, i) or from_z == to_z:
+        return False
+    r = card_rank(from_z, i)
+    if to_z == 4:
+        return nt_can_build_center(r)
+    if wm_is_corner(to_z):
+        return nt_can_build_corner(to_z, r)
+    if nt_is_helper(to_z):
+        return from_z == 1 and zone_size(to_z) == 0
+    return False
+
+def nt_on_drop(from_z, i, to_z):
+    if not nt_can_drop(from_z, i, to_z):
+        return False
+    move_cards(from_z, i, to_z)
+    if to_z == 4 or wm_is_corner(to_z):
+        add_score(10)
+    nt_refresh_card()
+    return True
+
+def nt_on_card_click(z, i):
+    if not nt_can_pick(z, i):
+        return False
+    r = card_rank(z, i)
+    if nt_can_build_center(r):
+        return nt_on_drop(z, i, 4)
+    if nt_can_build_corner(2, r):
+        return nt_on_drop(z, i, 2)
+    if nt_can_build_corner(3, r):
+        return nt_on_drop(z, i, 3)
+    if nt_can_build_corner(5, r):
+        return nt_on_drop(z, i, 5)
+    if nt_can_build_corner(6, r):
+        return nt_on_drop(z, i, 6)
+    if z == 1:
+        h = 7
+        while h <= 10:
+            if zone_size(h) == 0:
+                return nt_on_drop(z, i, h)
+            h = h + 1
+    return False
+
+def nt_on_stock_click():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    nt_refresh_card()
+    return True
+
+def nt_eval():
+    hub = zone_size(4)
+    corners = zone_size(2) + zone_size(3) + zone_size(5) + zone_size(6)
+    return hub * 185 + corners * 135 - zone_size(1) * 14
+
+def nt_status():
+    total = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) + zone_size(6)
+    if total >= 52:
+        return "victory"
+    return "playing"
+
+def nt_layout(bw, bh):
+    pad_top = max(24.0, get_safe_top() + 18.0)
+    pad_bot = max(50.0, get_safe_bottom() + 44.0)
+    pad_x = max(24.0, max(get_safe_left(), get_safe_right()) + 20.0)
+
+    layout_begin()
+    layout_from_ascii("""
+\./
+.#.
+/.\
+""", 2.15, 2.15, 10)
+    layout_from_ascii("""
+.|.
+-.-
+.|.
+""", 1.65, 1.65, 20)
+
+    layout_apply(2, bw, bh, pad_top, pad_bot, pad_x)
+    ch = get_card_height()
+
+    set_zone_pose(0, pad_x, pad_top, 0.0, 30)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, pad_x, pad_top + ch + 14.0, 0.0, 31)
+    set_zone_fan(1, 0.0, 0.0)
+
+    z = 2
+    while z <= 10:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "napoleons_tomb",
+    name: "Napoleon's Tomb",
+    family: "Windmill",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "shaped", "wrapping", "ascii_layout"],
+    layout: "columns",
+    wrap_ranks: True,
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "hub_down_corners_up",
+    auto_refill_tableau: "none",
+    description: "Classic 1-deck radial solitaire. Build the central Tomb down from 6 to Ace (wrapping A->6 for 24 cards) and four angled Corner Foundations up from 7 to King, using 4 cross helper cells.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 5,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 42,
+    demo_seeds: [42, 77, 108],
+    eval_heuristic: nt_eval,
+    on_deal: nt_on_deal,
+    on_layout: nt_layout,
+    can_pick: nt_can_pick,
+    can_drop: nt_can_drop,
+    on_drop: nt_on_drop,
+    on_card_click: nt_on_card_click,
+    on_stock_click: nt_on_stock_click,
+    get_status: nt_status,
+    doc: {
+        meta: [2, "Quick", 3, "Balanced", 3, "Tactical"],
+        aliases: ["Napoleon's Grave", "St. Helena"],
+        goal: [
+            "Build all 52 cards onto the 5 Foundations (24 in the Center Tomb 6->A x4, and 7 in each Corner 7->K).",
+            "Stock is exhausted and no playable cards remain on the Helper Cells or Waste."
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card to the Waste pile (no redeals)." },
+            { index: 1, name: "Waste", desc: "Top card can be played to any Foundation or parked in any empty Helper Cell." },
+            { index: 4, name: "Center Tomb", desc: "Starts with a 6. Build DOWN regardless of suit (6->5->4->3->2->A), wrapping A->6 up to 24 cards." },
+            { index: 2, name: "Corner Foundations (4)", desc: "Start with 7s and build UP regardless of suit to King (7 cards each)." },
+            { index: 7, name: "Helper Cells (4)", desc: "Four open cross slots around the Tomb. Each holds 1 card; empty cells can accept the top card of Waste." }
         ]
     }
 })

@@ -412,6 +412,28 @@ void main() {
                 col.rgb *= (1.0 + brush);
                 cardMicroNorm = vec2(cos(fPhase) * 0.14, cos(fPhase) * 0.03) * aa;
                 cardMicroAA = aa;
+            } else if (stockIdx >= 6.9 && stockIdx < 7.9) {
+                vec2 fGrid = floor(vLocalUV * vec2(420.0, 588.0));
+                vec2 pGrid = floor(vLocalUV * vec2(210.0, 294.0));
+                float hX = fract(sin(dot(fGrid, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+                float hY = fract(sin(dot(fGrid, vec2(39.346, 11.135))) * 43758.5453) - 0.5;
+                float pX = fract(sin(dot(pGrid, vec2(93.989, 67.345))) * 24634.6345) - 0.5;
+                float aa = smoothstep(2.6, 0.65, max(uvDeriv.x * 420.0, uvDeriv.y * 588.0));
+                float spark = (hX * abs(hX) * 0.22 + pX * 0.08) * aa;
+                col.rgb *= (1.0 + spark);
+                cardMicroNorm = vec2(hX + pX * 0.35, hY - pX * 0.35) * (0.46 * aa);
+                cardMicroAA = aa;
+            } else if (stockIdx >= 7.9 && stockIdx < 8.9) {
+                vec2 bGrid = floor(vLocalUV * vec2(560.0, 784.0));
+                float hX = fract(sin(dot(bGrid, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+                float hY = fract(sin(dot(bGrid, vec2(39.346, 11.135))) * 43758.5453) - 0.5;
+                float aa = smoothstep(2.8, 0.70, max(uvDeriv.x * 560.0, uvDeriv.y * 784.0));
+                float bLum = max(dot(col.rgb, vec3(0.299, 0.587, 0.114)), max(col.r, max(col.g, col.b)) * 0.78);
+                float darkMask = 1.0 - smoothstep(0.18, 0.42, bLum);
+                float speck = max(0.0, hX) * max(0.0, hX) * 0.085 * aa * darkMask;
+                col.rgb += vec3(speck * 0.94, speck * 0.97, speck * 1.04);
+                cardMicroNorm = vec2(hX, hY) * (0.36 * aa);
+                cardMicroAA = aa;
             }
 
             if (wearLvl >= 0.8) {
@@ -481,16 +503,18 @@ void main() {
             float wearVal = cond - stockIdx * 10.0;
             bool isPlastic = (stockIdx >= 4.9 && stockIdx < 5.9);
             bool isFoil = (stockIdx >= 5.9 && stockIdx < 6.9);
+            bool isFrostedGold = (stockIdx >= 6.9 && stockIdx < 7.9);
+            bool isObsidianPVC = (stockIdx >= 7.9 && stockIdx < 8.9);
             float baseCamber = (wearVal >= 0.5)
                 ? ((wearVal >= 1.5) ? ((wearVal >= 2.5) ? 1.30 : 0.80) : 0.35)
                 : 0.05;
-            float camberScale = isPlastic ? (baseCamber * 0.55) : baseCamber;
+            float camberScale = (isPlastic || isFrostedGold || isObsidianPVC) ? (baseCamber * 0.55) : baseCamber;
 
             float bL = smoothstep(0.018, 0.0, vLocalUV.x);
             float bR = smoothstep(0.982, 1.0, vLocalUV.x);
             float bT = smoothstep(0.013, 0.0, vLocalUV.y);
             float bB = smoothstep(0.987, 1.0, vLocalUV.y);
-            bool isCoated = (stockIdx >= 0.9 && stockIdx < 1.9) || isPlastic || isFoil;
+            bool isCoated = (stockIdx >= 0.9 && stockIdx < 1.9) || isPlastic || isFoil || isFrostedGold || isObsidianPVC;
             float bevelAmp = isCoated ? 0.22 : 0.09;
 
             float normX = -uCenter * (0.22 * camberScale) + cardMicroNorm.x + (bR - bL) * bevelAmp;
@@ -558,15 +582,49 @@ void main() {
                 softboxScale = 0.105;
                 reliefShade = 0.05 * camberScale;
             } else if (isFoil) {
-                specPower = mix(130.0, 55.0, wearRough) * mix(0.65, 1.0, cardMicroAA);
+                float colLum = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+                float colMax = max(col.r, max(col.g, col.b));
+                float colMin = min(col.r, min(col.g, col.b));
+                float chroma = colMax - colMin;
+                float warmOrder = smoothstep(0.02, 0.14, col.r - col.b) * smoothstep(-0.02, 0.08, col.g - col.b);
+                float goldMask = clamp(smoothstep(0.08, 0.28, chroma) * warmOrder * smoothstep(0.18, 0.42, colLum), 0.0, 1.0);
+                float paperSheen = mix(0.24, 0.62, smoothstep(0.16, 0.72, colLum));
+                float foilWeight = mix(paperSheen, 1.22, goldMask);
+
+                specPower = mix(115.0, 148.0, goldMask) * mix(1.0, 0.44, wearRough) * mix(0.65, 1.0, cardMicroAA);
                 satinPower = 14.0;
-                satinMix = 0.48;
-                specScale = 0.72;
-                softboxScale = 0.125;
+                satinMix = mix(0.32, 0.52, goldMask);
+                specScale = 0.72 * foilWeight;
+                softboxScale = 0.125 * mix(0.45, 1.15, goldMask);
                 reliefShade = 0.11 + 0.06 * camberScale;
                 vec3 goldTint = vec3(1.0, 0.88, 0.62);
-                vec3 cardMetal = mix(goldTint, max(col.rgb * 1.35, goldTint * 0.65), 0.42);
+                vec3 cardMetal = mix(goldTint, max(col.rgb * 1.35, goldTint * 0.65), mix(0.35, 0.55, goldMask));
                 specTint = uLightColor.rgb * cardMetal;
+            } else if (isFrostedGold) {
+                float colLum = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+                float overprintGlint = clamp(mix(0.32, 1.0, smoothstep(0.16, 0.52, colLum)) + fresnel * 0.65, 0.0, 1.15);
+                specPower = mix(96.0, 42.0, wearRough) * mix(0.58, 1.0, cardMicroAA);
+                satinPower = 11.0;
+                satinMix = 0.56;
+                specScale = 0.96 * overprintGlint;
+                softboxScale = 0.092 * overprintGlint;
+                reliefShade = 0.16 + 0.06 * camberScale;
+                vec3 bullionGold = vec3(1.0, 0.90, 0.54);
+                vec3 cardMetal = mix(bullionGold, max(col.rgb * 1.42, bullionGold * 0.72), 0.45);
+                specTint = uLightColor.rgb * cardMetal;
+            } else if (isObsidianPVC) {
+                float colLum = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+                float colPeak = max(colLum, max(col.r, max(col.g, col.b)) * 0.78);
+                float foilPip = smoothstep(0.24, 0.56, colPeak);
+                specPower = mix(38.0, 138.0, foilPip) * mix(1.0, 0.50, wearRough) * mix(0.65, 1.0, cardMicroAA);
+                satinPower = mix(8.5, 14.0, foilPip);
+                satinMix = mix(0.65, 0.42, foilPip);
+                specScale = mix(0.42, 0.90, foilPip);
+                softboxScale = mix(0.048, 0.112, foilPip);
+                reliefShade = 0.14 + 0.06 * camberScale;
+                vec3 pvcSilver = vec3(0.86, 0.90, 0.96);
+                vec3 pipMetal = max(col.rgb * 1.38, vec3(0.78));
+                specTint = uLightColor.rgb * mix(pvcSilver, pipMetal, foilPip);
             }
 
             float specCrisp = pow(nDotH, specPower);
@@ -577,7 +635,7 @@ void main() {
             float sbDist = length((vuv - mix(vec2(0.5, 0.35), luv, 0.65)) * vec2(0.85, 1.45));
             float softbox = exp(-sbDist * sbDist * 4.2) * softboxScale;
 
-            float fresnelBoost = isFoil ? 2.4 : 1.7;
+            float fresnelBoost = isFrostedGold ? 2.65 : (isFoil ? 2.4 : (isObsidianPVC ? 2.25 : 1.7));
             float specIntensity = ((specCrisp * (0.85 + fresnel * fresnelBoost) + specSatin) * specScale + softbox)
                                 * wearGloss * strength * falloff;
             specHighlight = specTint * specIntensity;

@@ -19,6 +19,9 @@ get_filename_component(SOLENGINE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 add_compile_options(-Wall -Wextra -O3 -fwasm-exceptions -flto)
 add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
 
+# 0. Bundled libxmp-lite 4.7.4 Tracker Music Player (.mod, .xm, .it, .s3m)
+add_subdirectory(${SOLENGINE_ROOT}/third_party/libxmp-lite ${CMAKE_BINARY_DIR}/libxmp-lite EXCLUDE_FROM_ALL)
+
 # 1. Standalone Eatscript Scripting & Host ABI Library
 add_library(eats_script STATIC
     ${SOLENGINE_ROOT}/src/eatscript/lexer.cpp
@@ -62,7 +65,7 @@ target_include_directories(solengine_core PUBLIC
     ${SOLENGINE_ROOT}/third_party/stb
 )
 target_compile_definitions(solengine_core PUBLIC EATS_ENABLE_WEBGL2)
-target_link_libraries(solengine_core PUBLIC eats_script)
+target_link_libraries(solengine_core PUBLIC eats_script xmp_lite_static)
 
 # 3. EatsTextures Procedural Synthesis Core
 add_library(eats_proctex_core STATIC
@@ -117,7 +120,7 @@ target_compile_definitions(solengine_webgl PRIVATE NDEBUG EATS_ENABLE_WEBGL2)
 target_link_libraries(solengine_webgl PRIVATE solengine_render)
 
 # Auto-discover all *.eats assets across content directories for Emscripten preloading.
-set(SOLENGINE_ASSET_DIRS decks themes card_backs postfx games sounds ambience presets)
+set(SOLENGINE_ASSET_DIRS decks themes card_backs postfx games sounds ambience presets music)
 set(SOLENGINE_PRELOAD_DEPS "")
 set(SOLENGINE_PRELOAD_FLAGS "")
 set(SOLENGINE_TOTAL_ASSET_BYTES 0)
@@ -149,7 +152,7 @@ file(WRITE "${SOLENGINE_PRELOAD_RSP_FILE}" "${SOLENGINE_PRELOAD_FLAGS_RSP}\n")
 set_target_properties(solengine_webgl PROPERTIES
     OUTPUT_NAME "solengine"
     SUFFIX ".html"
-    LINK_FLAGS "-O3 -flto -fwasm-exceptions -sUSE_WEBGL2=1 -sFULL_ES3=1 -sUSE_GLFW=3 -sNO_EXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=67108864 -sEXPORTED_FUNCTIONS=['_main','_solengine_load_file_from_web','_solengine_load_game_from_web','_solengine_set_search_query','_solengine_on_web_resize'] -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] @\"${SOLENGINE_PRELOAD_RSP_FILE}\" --shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/index.html\""
+    LINK_FLAGS "-O3 -flto -fwasm-exceptions -sUSE_WEBGL2=1 -sFULL_ES3=1 -sUSE_GLFW=3 -sNO_EXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=67108864 -sEXPORTED_FUNCTIONS=['_main','_solengine_load_file_from_web','_solengine_load_game_from_web','_solengine_set_search_query','_solengine_on_web_resize','_solengine_register_remote_music','_solengine_load_music_from_web'] -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] @\"${SOLENGINE_PRELOAD_RSP_FILE}\" --shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/index.html\""
     LINK_DEPENDS "${SOLENGINE_PRELOAD_DEPS};${SOLENGINE_PRELOAD_RSP_FILE};${CMAKE_CURRENT_SOURCE_DIR}/index.html"
 )
 

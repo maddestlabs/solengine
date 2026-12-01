@@ -3,6 +3,7 @@
 
 #include "solengine/settings_manager.hpp"
 #include "solengine/ui/option_list_dialog.hpp"
+#include "solengine/ui/preset_manager_dialog.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include <functional>
@@ -27,6 +28,7 @@ public:
 
     void open(const std::string& activeGameId = "", const std::string& activeGameName = "");
     void close();
+    void syncFromSavedSettings();
     void update(float dt) noexcept;
     [[nodiscard]] bool isOpen() const noexcept { return isOpen_; }
     [[nodiscard]] bool isPeekingPostFx() const noexcept { return peekingPostFx_; }
@@ -73,6 +75,7 @@ public:
 
     std::function<void()> onSettingsChanged;
     std::function<void(const AppSettings&)> onPreviewDeck;
+    std::function<void(const std::string& presetId, bool perGameScope, const std::string& activeGameId)> onApplyPreset;
     std::function<void()> onOpenGameBrowser;
     std::function<void(const std::string& gameId)> onSelectFavoriteGame;
 
@@ -87,6 +90,15 @@ private:
         int selectedIndex,
         std::function<void(int, SolitaireBoard&, AudioFoleyEngine&)> onApply
     );
+    void openMultiOptionPicker(
+        std::string title,
+        std::vector<OptionListItem> items,
+        std::vector<bool> checked,
+        int activeHighlightIndex,
+        std::function<void(const std::vector<bool>&, SolitaireBoard&, AudioFoleyEngine&)> onApply
+    );
+    [[nodiscard]] std::string suggestedNewPresetName(bool& outIsFork) const;
+    void handlePresetManagerAction(SolitaireBoard& board, AudioFoleyEngine& foley);
 
     bool isOpen_{false};
     bool livePreviewDirty_{false};
@@ -108,6 +120,7 @@ private:
     // Slider dragging states
     bool draggingVolume_{false};
     bool draggingAmbienceVolume_{false};
+    bool draggingMusicVolume_{false};
     bool draggingDeviation_{false};
     bool draggingPostFxIntensity_{false};
     bool peekingPostFx_{false};
@@ -139,6 +152,28 @@ private:
     float ambVolTrackY_{0.0f};
     float ambVolTrackW_{220.0f};
     float ambVolTrackH_{26.0f};
+    float musicVolTrackX_{0.0f};
+    float musicVolTrackY_{0.0f};
+    float musicVolTrackW_{220.0f};
+    float musicVolTrackH_{26.0f};
+
+    struct AmbLayerSliderRect {
+        float x{0.0f};
+        float y{0.0f};
+        float w{0.0f};
+        float h{0.0f};
+        std::string layerId;
+    };
+    std::vector<AmbLayerSliderRect> ambLayerTracks_;
+    int draggingAmbLayerIdx_{-1};
+    float ambResetMixX_{0.0f};
+    float ambResetMixY_{0.0f};
+    float ambResetMixW_{0.0f};
+    float ambResetMixH_{0.0f};
+    float musicStepperX_{0.0f}, musicStepperY_{0.0f}, musicStepperW_{0.0f}, musicStepperH_{0.0f};
+    float musicModeBtnX_{0.0f}, musicModeBtnY_{0.0f}, musicModeBtnW_{0.0f}, musicModeBtnH_{0.0f};
+    float musicPlaylistsBtnX_{0.0f}, musicPlaylistsBtnY_{0.0f}, musicPlaylistsBtnW_{0.0f}, musicPlaylistsBtnH_{0.0f};
+    float musicTracksBtnX_{0.0f}, musicTracksBtnY_{0.0f}, musicTracksBtnW_{0.0f}, musicTracksBtnH_{0.0f};
     float devTrackX_{0.0f};
     float devTrackY_{0.0f};
     float devTrackW_{280.0f};
@@ -163,9 +198,11 @@ private:
     float themeSbTrackH_{0.0f};
     float themeSbThumbH_{20.0f};
 
-    // Nested scrollable list picker for "< option >" steppers
+    // Nested scrollable list picker for "< option >" steppers & multi-select playlists
     OptionListDialog optionPicker_;
+    PresetManagerDialog presetManager_;
     std::function<void(int, SolitaireBoard&, AudioFoleyEngine&)> pendingOptionApply_;
+    std::function<void(const std::vector<bool>&, SolitaireBoard&, AudioFoleyEngine&)> pendingMultiOptionApply_;
 };
 
 } // namespace solengine
