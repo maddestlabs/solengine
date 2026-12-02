@@ -6,6 +6,9 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <string_view>
+
+namespace eatsbits::ui { class BatchRenderer2D; }
 
 namespace solengine {
 
@@ -54,6 +57,18 @@ public:
         int cardW,
         int cardH,
         CardTexture& outTex
+    );
+
+    /// Draw a faceted 3D low-poly RPG icon ("torch", "wild", "key", "lock", "curse",
+    /// "hazard", "gem", "loot", "treasure", "gold", "coin", "stock", "cards") directly
+    /// into BatchRenderer2D inside the square (x, y, size, size).
+    static bool drawRpgIcon(
+        eatsbits::ui::BatchRenderer2D& r,
+        std::string_view iconName,
+        float x,
+        float y,
+        float size,
+        float alpha = 1.0f
     );
 };
 

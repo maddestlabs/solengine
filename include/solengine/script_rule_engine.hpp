@@ -18,6 +18,14 @@ struct PendingScriptAction {
     bool lockInput{true};
 };
 
+struct PendingEngineRequest {
+    std::string action;   // "next_room", "switch_game", "new_run", "apply_preset", "toast", "play_sound"
+    std::string targetId; // gameId, presetId, toast text, or sound name
+    std::string label;    // Optional display label (e.g., stage name for apply_preset)
+    uint32_t seed{0u};
+    float durationSec{2.5f};
+};
+
 /**
  * Mutable view of board state exposed to Eatscript rule hooks and BoardOp undo/redo.
  */
@@ -37,6 +45,7 @@ struct ScriptBoardContext {
     float safeLeft{0.0f};
     std::vector<PendingScriptAction>* pendingActions{nullptr};
     bool suppressWidgets{false};
+    bool isSolverSim{false};
     uint32_t seed{2026u};
     uint32_t layoutSeed{2026u};
     uint32_t* layoutSeedPtr{nullptr};
@@ -47,6 +56,9 @@ struct ScriptBoardContext {
     int32_t enabledLayoutCount{0};
     int32_t totalLayoutCount{0};
     std::string* requestedEngineAction{nullptr};
+    std::vector<PendingEngineRequest>* pendingEngineRequests{nullptr};
+    std::string seriesId;
+    std::string gameId;
     SolitaireGameDef* gameDef{nullptr};
 };
 
@@ -90,6 +102,7 @@ public:
     [[nodiscard]] bool hasGetLayoutFamily() const noexcept { return hasGetLayoutFamily_; }
     [[nodiscard]] bool hasGetStatus() const noexcept { return hasGetStatus_; }
     [[nodiscard]] bool hasEvalHeuristic() const noexcept { return hasEvalHeuristic_; }
+    [[nodiscard]] bool hasSolverActions() const noexcept { return hasSolverActions_; }
     [[nodiscard]] const std::vector<std::string>& layoutFamilies() const noexcept { return layoutFamilies_; }
     [[nodiscard]] const GameDocManifest& docManifest() const noexcept { return docManifest_; }
     [[nodiscard]] const VictoryChoreography& victoryChoreography() const noexcept { return victoryChoreography_; }
@@ -113,6 +126,7 @@ public:
     bool invokeNamedAction(ScriptBoardContext& ctx, const std::string& fnName);
     [[nodiscard]] GameStatus invokeGetStatus(ScriptBoardContext& ctx);
     [[nodiscard]] int32_t invokeEvalHeuristic(ScriptBoardContext& ctx);
+    [[nodiscard]] std::vector<std::string> invokeSolverActions(ScriptBoardContext& ctx);
 
     // Deterministic atomic operation apply/revert for Undo & Redo
     static bool applyOp(ScriptBoardContext& ctx, const BoardOp& op);
@@ -151,6 +165,7 @@ private:
     bool hasGetLayoutFamily_{false};
     bool hasGetStatus_{false};
     bool hasEvalHeuristic_{false};
+    bool hasSolverActions_{false};
     std::vector<std::string> layoutFamilies_;
     struct LayoutSlot {
         float ux{0.0f};

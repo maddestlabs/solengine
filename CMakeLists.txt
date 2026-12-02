@@ -53,6 +53,7 @@ add_library(solengine_core STATIC
     src/game/replay_track.cpp
     src/game/auto_play_controller.cpp
     src/game/script_rule_engine.cpp
+    src/game/campaign_store.cpp
     src/audio/audio_foley.cpp
     src/ui/batch_renderer_2d.cpp
     src/ui/svg_path.cpp

@@ -462,6 +462,7 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             sp.description = d.get("description").asString();
             sp.filePath = virtualPath;
             sp.isBuiltin = false;
+            sp.hidden = d.hasKey("hidden") ? d.get("hidden").asBoolean(false) : false;
 
             auto& p = sp.profile;
             if (d.hasKey("deck")) p.deckSlug = d.get("deck").asString();
@@ -469,6 +470,7 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             if (d.hasKey("card_back")) p.cardBackId = d.get("card_back").asString();
             if (d.hasKey("card_wear")) p.cardWear = static_cast<CardWearLevel>(d.get("card_wear").asInt(1));
             if (d.hasKey("card_stock")) p.cardStock = static_cast<CardStock>(d.get("card_stock").asInt(1));
+            if (d.hasKey("card_color_mode")) p.cardColorMode = static_cast<CardColorMode>(d.get("card_color_mode").asInt(0));
             if (d.hasKey("card_corners")) p.cardCorners = static_cast<CardCornerStyle>(d.get("card_corners").asInt(0));
             if (d.hasKey("card_deviation")) p.cardDeviation = d.get("card_deviation").asFloat(0.35f);
             if (d.hasKey("theme")) p.tableThemeSlug = d.get("theme").asString();

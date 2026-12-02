@@ -509,6 +509,8 @@ bool AutoPlayController::onPlayerMove(
                    (performedMove.fromPile == expected.secondFromPile && performedMove.secondFromPile == expected.fromPile));
     } else if (expected.action == SolverMove::Action::ClickCard) {
         matched = (performedMove.fromPile == expected.fromPile && performedMove.cardIndex == expected.cardIndex);
+    } else if (expected.action == SolverMove::Action::CardAction) {
+        matched = (performedMove.action == SolverMove::Action::CardAction && performedMove.actionId == expected.actionId);
     } else {
         matched = (performedMove.action == SolverMove::Action::MoveCards &&
                    performedMove.fromPile == expected.fromPile &&
@@ -674,6 +676,8 @@ bool AutoPlayController::stepForward(SolitaireBoard& board, AudioFoleyEngine* fo
         ok = board.executePyramidPair(m.fromPile, m.secondFromPile, m.toPile);
     } else if (m.action == SolverMove::Action::ClickCard) {
         ok = board.smartMove(m.fromPile, m.cardIndex);
+    } else if (m.action == SolverMove::Action::CardAction) {
+        ok = board.invokeCardAction(m.actionId);
     } else if (m.action == SolverMove::Action::ReplayTransaction) {
         auto it = historyTransactions_.find(currentMoveIdx_);
         if (it != historyTransactions_.end()) {

@@ -298,6 +298,7 @@ struct BoardCardRow {
     std::string label;
     std::string value;
     std::string actionId;
+    std::string icon;
     int32_t barVal{0};
     int32_t barMax{100};
     bool active{false};

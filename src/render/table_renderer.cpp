@@ -3,11 +3,13 @@
 #include "solengine/auto_play_controller.hpp"
 #include "solengine/dynamic_light.hpp"
 #include "solengine/card_texture_cache.hpp"
+#include "solengine/lowpoly_deck_generator.hpp"
 #include "solengine/classic_deck_symbols.hpp"
 #include "solengine/procedural_background.hpp"
 #include "solengine/postfx_system.hpp"
 #include "solengine/settings_manager.hpp"
 #include "solengine/session_manager.hpp"
+#include "solengine/campaign_store.hpp"
 #include "solengine/ui/svg_icon_renderer.hpp"
 #include "solengine/ui/settings_dialog.hpp"
 #include "solengine/ui/seed_dialog.hpp"
@@ -999,8 +1001,12 @@ void render3DCard(
     const float cardLight = std::clamp(0.86f + 0.14f * nDotL, 0.72f, 1.04f);
 
     // 3. Card Surface with Texture Mapping
+    const bool isJoker3D = front && c.hasTag("joker");
+    const bool isRedJoker3D = (c.suit == Suit::Hearts || c.suit == Suit::Diamonds);
     const CardTexture* tex = front
-        ? CardTextureCache::instance().getCardTexture(c.suit, c.rank)
+        ? (isJoker3D
+            ? CardTextureCache::instance().getJokerTexture(isRedJoker3D)
+            : CardTextureCache::instance().getCardTexture(c.suit, c.rank))
         : CardTextureCache::instance().getCardBackTexture(c.id);
 
     Point2D p0 = xf.projectUV(0.0f, 0.0f, zSign);
@@ -1027,7 +1033,9 @@ void render3DCard(
 
     if (eatsbits::ui::isGpuBackend(r.getBackendType()) && CardTextureCache::instance().hasGpuAtlas()) {
         const auto& slot = front
-            ? CardTextureCache::instance().getAtlasSlot(c.suit, c.rank)
+            ? (isJoker3D
+                ? CardTextureCache::instance().getJokerAtlasSlot(isRedJoker3D)
+                : CardTextureCache::instance().getAtlasSlot(c.suit, c.rank))
             : CardTextureCache::instance().getBackAtlasSlot(c.id);
 
         std::array<Point2D, 16> atlasUVs;
@@ -1331,37 +1339,100 @@ void drawProceduralCard(
 
     const float condParam = static_cast<float>(wearLvl) + 10.0f * static_cast<float>(CardTextureCache::instance().cardStock());
 
+    // Unified RPG stat badges + Dungeon/Adventure card tag overlays
+    auto drawCardOverlays = [&]() {
+        if (showBack) return;
+
+        auto drawBadge = [&](float bx, float by, float bw, float bh,
+                             float bgR, float bgG, float bgB, const char* txt) {
+            r.drawRoundedRect(bx, by, bw, bh, 3.0f, bgR, bgG, bgB, 0.92f * opacity, 2);
+            r.drawRoundedRectOutline(bx, by, bw, bh, 3.0f, 0.95f, 0.90f, 0.78f, 0.55f * opacity, 1.0f, 2);
+            eatsbits::ui::glyph::drawVectorText(r, txt, bx + 4.0f, by + 3.0f, 9.5f,
+                                                0.98f, 0.96f, 0.90f, opacity);
+        };
+
+        if (!c.tags.empty()) {
+            const bool isLocked = c.hasTag("locked") || c.hasTag("sealed");
+            const bool isKey = c.hasTag("key");
+            const bool isWild = c.hasTag("wild") || c.hasTag("torch");
+            const bool isHazard = c.hasTag("hazard") || c.hasTag("curse");
+            const bool isTreasure = c.hasTag("treasure") || c.hasTag("relic");
+
+            if (isLocked) {
+                r.drawRoundedRect(x, y, w, h, radius, 0.08f, 0.10f, 0.14f, 0.42f * opacity, 4);
+                r.drawRoundedRectOutline(x, y, w, h, radius, 0.52f, 0.60f, 0.72f, 0.92f * opacity, 2.0f, 4);
+            } else if (isHazard) {
+                r.drawRoundedRectOutline(x, y, w, h, radius, 0.86f, 0.20f, 0.22f, 0.92f * opacity, 2.0f, 4);
+            } else if (isKey) {
+                r.drawRoundedRectOutline(x, y, w, h, radius, 0.95f, 0.78f, 0.24f, 0.94f * opacity, 2.0f, 4);
+            } else if (isWild) {
+                r.drawRoundedRectOutline(x, y, w, h, radius, 0.28f, 0.84f, 0.94f, 0.94f * opacity, 2.0f, 4);
+            } else if (isTreasure) {
+                r.drawRoundedRectOutline(x, y, w, h, radius, 0.26f, 0.82f, 0.52f, 0.94f * opacity, 2.0f, 4);
+            }
+
+            // Stack tag pills neatly near bottom-center / lower band (with faceted LowPoly RPG icons)
+            const float tagW = std::min(w - 6.0f, 56.0f);
+            const float tagH = 15.0f;
+            float tagY = c.stats.empty() ? (y + h - 19.0f) : (y + h - 35.0f);
+            const float tagX = x + (w - tagW) * 0.5f;
+            auto emitTagPill = [&](float rCol, float gCol, float bCol, const char* label, const char* iconName) {
+                if (tagY < y + 18.0f) return;
+                r.drawRoundedRect(tagX, tagY, tagW, tagH, 3.0f, rCol, gCol, bCol, 0.94f * opacity, 2);
+                r.drawRoundedRectOutline(tagX, tagY, tagW, tagH, 3.0f, 0.98f, 0.94f, 0.84f, 0.68f * opacity, 1.0f, 2);
+                const float iconSz = 11.5f;
+                const float tw = static_cast<float>(std::strlen(label)) * 8.5f * 0.62f;
+                const bool showIcon = (tagW >= iconSz + tw + 8.0f);
+                if (showIcon) {
+                    const float contentW = iconSz + 3.0f + tw;
+                    const float startX = tagX + (tagW - contentW) * 0.5f;
+                    LowPolyDeckGenerator::drawRpgIcon(r, iconName, startX, tagY + (tagH - iconSz) * 0.5f, iconSz, opacity);
+                    eatsbits::ui::glyph::drawVectorText(r, label, startX + iconSz + 3.0f, tagY + 3.2f, 8.5f,
+                                                        0.99f, 0.97f, 0.92f, opacity);
+                } else {
+                    eatsbits::ui::glyph::drawVectorText(r, label, tagX + (tagW - tw) * 0.5f, tagY + 3.2f, 8.5f,
+                                                        0.99f, 0.97f, 0.92f, opacity);
+                }
+                tagY -= (tagH + 2.0f);
+            };
+            if (isLocked)   emitTagPill(0.24f, 0.29f, 0.38f, "LOCK", "lock");
+            if (isKey)      emitTagPill(0.66f, 0.48f, 0.10f, "KEY", "key");
+            if (isWild)     emitTagPill(0.12f, 0.48f, 0.62f, "WILD", "torch");
+            if (isHazard)   emitTagPill(0.66f, 0.14f, 0.18f, "CURSE", "curse");
+            if (isTreasure) emitTagPill(0.14f, 0.50f, 0.30f, "LOOT", "gem");
+        }
+
+        if (!c.stats.empty()) {
+            if (auto it = c.stats.find("hp"); it != c.stats.end()) {
+                char buf[24];
+                std::snprintf(buf, sizeof(buf), "HP %d", it->second);
+                drawBadge(x + 4.0f, y + h - 18.0f, 38.0f, 14.0f, 0.62f, 0.14f, 0.16f, buf);
+            }
+            if (auto it = c.stats.find("attack"); it != c.stats.end()) {
+                char buf[24];
+                std::snprintf(buf, sizeof(buf), "ATK %d", it->second);
+                drawBadge(x + w - 44.0f, y + h - 18.0f, 40.0f, 14.0f, 0.58f, 0.36f, 0.10f, buf);
+            } else if (auto itD = c.stats.find("durability"); itD != c.stats.end()) {
+                char buf[24];
+                std::snprintf(buf, sizeof(buf), "DUR %d", itD->second);
+                drawBadge(x + w - 44.0f, y + h - 18.0f, 40.0f, 14.0f, 0.16f, 0.38f, 0.56f, buf);
+            }
+        }
+    };
+
+    const bool isJokerCard = !showBack && c.hasTag("joker");
+    const bool isRedJoker = (c.suit == Suit::Hearts || c.suit == Suit::Diamonds);
+
     // Fast GPU Texture Atlas path
     if (eatsbits::ui::isGpuBackend(r.getBackendType()) && CardTextureCache::instance().hasGpuAtlas()) {
         const auto& slot = showBack
             ? CardTextureCache::instance().getBackAtlasSlot(c.id)
-            : CardTextureCache::instance().getAtlasSlot(c.suit, c.rank);
+            : (isJokerCard
+                ? CardTextureCache::instance().getJokerAtlasSlot(isRedJoker)
+                : CardTextureCache::instance().getAtlasSlot(c.suit, c.rank));
         r.drawTexturedRoundedRectGpu(x, y, w, h, radius, slot.u0, slot.v0, slot.u1, slot.v1, 1.0f, 1.0f, 1.0f, opacity, scratchDistort, condParam);
 
-        // Optional RPG / modern solitaire card stat badges (HP, ATK, Shield, Durability)
-    if (!showBack && !c.stats.empty()) {
-        auto drawBadge = [&](float bx, float by, float bw, float bh,
-                             float bgR, float bgG, float bgB, const char* txt) {
-            r.drawRoundedRect(bx, by, bw, bh, 3.0f, bgR, bgG, bgB, 0.92f, 2);
-            r.drawRoundedRectOutline(bx, by, bw, bh, 3.0f, 0.95f, 0.90f, 0.78f, 0.55f, 1.0f, 2);
-            eatsbits::ui::glyph::drawVectorText(r, txt, bx + 4.0f, by + 3.0f, 9.5f,
-                                                0.98f, 0.96f, 0.90f, 1.0f);
-        };
-        if (auto it = c.stats.find("hp"); it != c.stats.end()) {
-            char buf[24];
-            std::snprintf(buf, sizeof(buf), "HP %d", it->second);
-            drawBadge(x + 4.0f, y + h - 18.0f, 38.0f, 14.0f, 0.62f, 0.14f, 0.16f, buf);
-        }
-        if (auto it = c.stats.find("attack"); it != c.stats.end()) {
-            char buf[24];
-            std::snprintf(buf, sizeof(buf), "ATK %d", it->second);
-            drawBadge(x + w - 44.0f, y + h - 18.0f, 40.0f, 14.0f, 0.58f, 0.36f, 0.10f, buf);
-        } else if (auto itD = c.stats.find("durability"); itD != c.stats.end()) {
-            char buf[24];
-            std::snprintf(buf, sizeof(buf), "DUR %d", itD->second);
-            drawBadge(x + w - 44.0f, y + h - 18.0f, 40.0f, 14.0f, 0.16f, 0.38f, 0.56f, buf);
-        }
-    }
+        drawCardOverlays();
 
     if (c.enshadedGlow || c.hasTag("selected")) {
             r.drawRoundedRectOutline(x - 1.5f, y - 1.5f, w + 3.0f, h + 3.0f, radius + 1.5f,
@@ -1374,7 +1445,9 @@ void drawProceduralCard(
 
     const CardTexture* tex = showBack
         ? CardTextureCache::instance().getCardBackTexture(c.id)
-        : CardTextureCache::instance().getCardTexture(c.suit, c.rank);
+        : (isJokerCard
+            ? CardTextureCache::instance().getJokerTexture(isRedJoker)
+            : CardTextureCache::instance().getCardTexture(c.suit, c.rank));
 
     if (tex && !tex->argb32.empty()) {
         int mipW = tex->width;
@@ -1384,30 +1457,7 @@ void drawProceduralCard(
             r.drawTexturedRoundedRect(x, y, w, h, radius, mipData, mipW, mipH, opacity);
         }
 
-        // Optional RPG / modern solitaire card stat badges (HP, ATK, Shield, Durability)
-    if (!showBack && !c.stats.empty()) {
-        auto drawBadge = [&](float bx, float by, float bw, float bh,
-                             float bgR, float bgG, float bgB, const char* txt) {
-            r.drawRoundedRect(bx, by, bw, bh, 3.0f, bgR, bgG, bgB, 0.92f, 2);
-            r.drawRoundedRectOutline(bx, by, bw, bh, 3.0f, 0.95f, 0.90f, 0.78f, 0.55f, 1.0f, 2);
-            eatsbits::ui::glyph::drawVectorText(r, txt, bx + 4.0f, by + 3.0f, 9.5f,
-                                                0.98f, 0.96f, 0.90f, 1.0f);
-        };
-        if (auto it = c.stats.find("hp"); it != c.stats.end()) {
-            char buf[24];
-            std::snprintf(buf, sizeof(buf), "HP %d", it->second);
-            drawBadge(x + 4.0f, y + h - 18.0f, 38.0f, 14.0f, 0.62f, 0.14f, 0.16f, buf);
-        }
-        if (auto it = c.stats.find("attack"); it != c.stats.end()) {
-            char buf[24];
-            std::snprintf(buf, sizeof(buf), "ATK %d", it->second);
-            drawBadge(x + w - 44.0f, y + h - 18.0f, 40.0f, 14.0f, 0.58f, 0.36f, 0.10f, buf);
-        } else if (auto itD = c.stats.find("durability"); itD != c.stats.end()) {
-            char buf[24];
-            std::snprintf(buf, sizeof(buf), "DUR %d", itD->second);
-            drawBadge(x + w - 44.0f, y + h - 18.0f, 40.0f, 14.0f, 0.16f, 0.38f, 0.56f, buf);
-        }
-    }
+        drawCardOverlays();
 
     if (c.enshadedGlow || c.hasTag("selected")) {
             r.drawRoundedRectOutline(x - 1.5f, y - 1.5f, w + 3.0f, h + 3.0f, radius + 1.5f,
@@ -1504,30 +1554,7 @@ void drawProceduralCard(
         }
     }
 
-    // Optional RPG / modern solitaire card stat badges (HP, ATK, Shield, Durability)
-    if (!showBack && !c.stats.empty()) {
-        auto drawBadge = [&](float bx, float by, float bw, float bh,
-                             float bgR, float bgG, float bgB, const char* txt) {
-            r.drawRoundedRect(bx, by, bw, bh, 3.0f, bgR, bgG, bgB, 0.92f, 2);
-            r.drawRoundedRectOutline(bx, by, bw, bh, 3.0f, 0.95f, 0.90f, 0.78f, 0.55f, 1.0f, 2);
-            eatsbits::ui::glyph::drawVectorText(r, txt, bx + 4.0f, by + 3.0f, 9.5f,
-                                                0.98f, 0.96f, 0.90f, 1.0f);
-        };
-        if (auto it = c.stats.find("hp"); it != c.stats.end()) {
-            char buf[24];
-            std::snprintf(buf, sizeof(buf), "HP %d", it->second);
-            drawBadge(x + 4.0f, y + h - 18.0f, 38.0f, 14.0f, 0.62f, 0.14f, 0.16f, buf);
-        }
-        if (auto it = c.stats.find("attack"); it != c.stats.end()) {
-            char buf[24];
-            std::snprintf(buf, sizeof(buf), "ATK %d", it->second);
-            drawBadge(x + w - 44.0f, y + h - 18.0f, 40.0f, 14.0f, 0.58f, 0.36f, 0.10f, buf);
-        } else if (auto itD = c.stats.find("durability"); itD != c.stats.end()) {
-            char buf[24];
-            std::snprintf(buf, sizeof(buf), "DUR %d", itD->second);
-            drawBadge(x + w - 44.0f, y + h - 18.0f, 40.0f, 14.0f, 0.16f, 0.38f, 0.56f, buf);
-        }
-    }
+    drawCardOverlays();
 
     if (c.enshadedGlow || c.hasTag("selected")) {
         r.drawRoundedRectOutline(x - 1.5f, y - 1.5f, w + 3.0f, h + 3.0f, radius + 1.5f,
@@ -4443,6 +4470,11 @@ void TableRenderer::renderBoard(
             if (wc.anchor == "custom") {
                 hudX = wc.x;
                 hudY = wc.y;
+            } else if (wc.anchor == "center") {
+                hudW = std::min(width - board.safeLeft() - board.safeRight() - 24.0f, std::max(hudW, 240.0f));
+                hudX = (width - hudW) * 0.5f;
+                hudY = (height - hudH) * 0.5f;
+                placedOverlap = 0.0f;
             } else if (wc.anchor == "top_right" || wc.anchor == "auto" || wc.anchor.empty()) {
                 findBestOpenRect(hudW, hudH, hudX, hudY, placedOverlap);
             } else if (wc.anchor == "top_right_slot" && piles.size() >= 2) {
@@ -4662,15 +4694,28 @@ void TableRenderer::renderBoard(
                     const float txtR = row.active ? 0.98f : 0.20f;
                     const float txtG = row.active ? 0.95f : 0.15f;
                     const float txtB = row.active ? 0.86f : 0.10f;
+                    const bool hasIcon = !row.icon.empty();
+                    const float iconSz = hasIcon ? std::clamp(bH - 3.0f, 10.0f, 15.0f) : 0.0f;
+                    const float iconGap = hasIcon ? 4.0f : 0.0f;
                     if (usePixel360Font) {
                         const float tw = eatsbits::ui::blitfont::measureWidth(row.label, texel360);
-                        eatsbits::ui::blitfont::drawPixelText(r, row.label, rx + std::max(2.0f, (rrw - tw) * 0.5f),
+                        const float contentW = iconSz + iconGap + tw;
+                        const float startX = rx + std::max(2.0f, (rrw - contentW) * 0.5f);
+                        if (hasIcon) {
+                            LowPolyDeckGenerator::drawRpgIcon(r, row.icon, startX, bY + (bH - iconSz) * 0.5f, iconSz, 0.98f * hudAlpha);
+                        }
+                        eatsbits::ui::blitfont::drawPixelText(r, row.label, startX + iconSz + iconGap,
                                                               bY + std::max(0.0f, (bH - bmpH) * 0.5f),
                                                               texel360, txtR, txtG, txtB, 0.98f * hudAlpha, texel360);
                     } else {
                         const float bFont = fontSz * 0.86f;
                         const float tw = static_cast<float>(row.label.size()) * bFont * 0.60f;
-                        eatsbits::ui::glyph::drawVectorText(r, row.label, rx + std::max(3.0f, (rrw - tw) * 0.5f),
+                        const float contentW = iconSz + iconGap + tw;
+                        const float startX = rx + std::max(3.0f, (rrw - contentW) * 0.5f);
+                        if (hasIcon) {
+                            LowPolyDeckGenerator::drawRpgIcon(r, row.icon, startX, bY + (bH - iconSz) * 0.5f, iconSz, 0.98f * hudAlpha);
+                        }
+                        eatsbits::ui::glyph::drawVectorText(r, row.label, startX + iconSz + iconGap,
                                                             bY + std::max(1.0f, (bH - bFont) * 0.5f), bFont,
                                                             txtR, txtG, txtB, 0.98f * hudAlpha);
                     }
@@ -7053,6 +7098,14 @@ struct InteractiveContext {
 
     bool playMenuOpen = false;
     float playMenuAnchorX = 0.0f;
+
+    // Script-driven toast notification (show_toast)
+    std::string scriptToastText;
+    float scriptToastRemaining = 0.0f;
+    float scriptToastDuration = 2.5f;
+    std::unordered_map<std::string, bool> loadedGameBundles;
+    std::string activeStagePresetId;
+    std::string activeStagePresetGameId;
     float playMenuAnchorY = 0.0f;
 
     bool layoutFilterOpen = false;
@@ -7569,6 +7622,15 @@ struct InteractiveContext {
         auto& mgr = SettingsManager::instance();
         const auto* preset = mgr.findPreset(presetId);
         if (!preset) return;
+        if (preset->hidden) {
+            // Game-private bundled stage preset: overlay transiently on effectiveSettings_
+            // without overwriting the user's saved global defaultPresetId.
+            activeStagePresetId = presetId;
+            activeStagePresetGameId = activeGameId();
+            return;
+        }
+        activeStagePresetId.clear();
+        activeStagePresetGameId.clear();
         if (perGameScope && !gameId.empty()) {
             mgr.setGamePreset(gameId, presetId);
             mgr.setGameProfile(gameId, GameSceneProfile{});
@@ -7600,7 +7662,8 @@ struct InteractiveContext {
         CardTextureCache::instance().setLowPolySeed(asyncManager.presetPrevLowPolySeed);
     }
 
-    void startAsyncPreset(const std::string& presetId, bool perGameScope, const std::string& gameId) {
+    void startAsyncPreset(const std::string& presetId, bool perGameScope, const std::string& gameId,
+                          const std::string& stageLabel = "", bool isSeriesStage = false) {
         auto& mgr = SettingsManager::instance();
         const auto* preset = mgr.findPreset(presetId);
         if (!preset) return;
@@ -7754,8 +7817,12 @@ struct InteractiveContext {
         }
 
         asyncManager.opType = AsyncOp::PresetLoad;
-        asyncManager.dialogTitle = "APPLYING PRESET";
-        asyncManager.dialogInitialStatus = "Loading preset: " + preset->name + "...";
+        const bool showStageLoading = isSeriesStage || !stageLabel.empty();
+        const std::string displayTarget = !stageLabel.empty() ? stageLabel : preset->name;
+        asyncManager.dialogTitle = showStageLoading ? "LOADING STAGE" : "APPLYING PRESET";
+        asyncManager.dialogInitialStatus = showStageLoading
+            ? ("Loading stage: " + displayTarget + "...")
+            : ("Loading preset: " + preset->name + "...");
         asyncManager.dialogCancellable = true;
         asyncManager.silent = false;
         asyncManager.startTime = glfwGetTime();
@@ -7763,7 +7830,7 @@ struct InteractiveContext {
         asyncManager.isBusy.store(true);
         {
             std::lock_guard<std::mutex> lock(asyncManager.mutex);
-            asyncManager.statusText = "Loading preset: " + preset->name + "...";
+            asyncManager.statusText = asyncManager.dialogInitialStatus;
         }
 
         const float curW = static_cast<float>(width);
@@ -8368,6 +8435,7 @@ struct InteractiveContext {
             bool found = false;
 
             SolitaireBoard testBoard;
+            testBoard.setSolverSimulation(true);
             testBoard.setLayoutSeed(lockedLayoutSeed);
             testBoard.setSafeAreaInsets(sTop, sRight, sBot, sLeft);
             testBoard.computeLayout(vpW, vpH);
@@ -8566,9 +8634,95 @@ struct InteractiveContext {
         }
     }
 
+    void ensureGameBundleLoaded(const SolitaireGameDef& def) {
+        const std::string key = !def.filePath.empty() ? def.filePath : def.id;
+        if (key.empty() || loadedGameBundles.count(key) > 0) return;
+        loadedGameBundles[key] = true;
+        EatsLoadResult pkgRes{};
+        if (!def.scriptSource.empty()) {
+            EatsPackageLoader::loadSource(def.scriptSource, def.filePath, pkgRes, &foley);
+        } else if (!def.filePath.empty()) {
+            EatsPackageLoader::loadFile(def.filePath, pkgRes, &foley);
+        }
+    }
+
+    void processPendingEngineRequests() {
+        auto reqs = board.takePendingEngineRequests();
+        if (reqs.empty()) return;
+
+        for (const auto& req : reqs) {
+            if (req.action == "toast") {
+                scriptToastText = req.targetId;
+                scriptToastDuration = std::clamp(req.durationSec, 0.5f, 10.0f);
+                scriptToastRemaining = scriptToastDuration;
+            } else if (req.action == "play_sound") {
+                std::string s = req.targetId;
+                for (char& ch : s) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                if (s == "magic" || s == "tine" || s == "unlock" || s == "treasure" || s == "chime") {
+                    foley.triggerSound(FoleySound::MagicTine, 0.78f);
+                } else if (s == "whisper" || s == "spectre" || s == "curse" || s == "hazard") {
+                    foley.triggerSound(FoleySound::SpectreWhisper, 0.78f);
+                } else if (s == "shuffle" || s == "riffle") {
+                    foley.triggerSound(FoleySound::Shuffle, 0.85f);
+                } else if (s == "deal") {
+                    foley.triggerSound(FoleySound::Deal, 0.85f);
+                } else if (s == "flip") {
+                    foley.triggerSound(FoleySound::Flip, 0.78f);
+                } else if (s == "place" || s == "drop") {
+                    foley.triggerSound(FoleySound::Place, 0.82f);
+                } else if (s == "slide" || s == "sweep") {
+                    foley.triggerSound(FoleySound::Slide, 0.78f);
+                } else if (s == "drag") {
+                    foley.triggerSound(FoleySound::Drag, 0.75f);
+                } else {
+                    foley.triggerSound(FoleySound::Snap, 0.80f);
+                }
+            } else if (req.action == "apply_preset") {
+                if (!req.targetId.empty()) {
+                    ensureGameBundleLoaded(board.activeGameDef());
+                    const bool inSeries = !board.activeGameDef().seriesId.empty();
+                    startAsyncPreset(req.targetId, false, activeGameId(), req.label, inSeries);
+                }
+            } else if (req.action == "next_room") {
+                const SolitaireGameDef def = board.activeGameDef();
+                const std::string ns = CampaignStore::resolveNamespace(def.seriesId, def.id);
+                CampaignStore::instance().snapshotRunForRoom(ns);
+                if (req.seed == 0u && SettingsManager::instance().settings().guaranteeSolvable && def.supportsSolver) {
+                    startAsyncSolvableDeal(def, 0, false);
+                } else {
+                    const uint32_t nextSeed = (req.seed != 0u) ? req.seed : generateRandomSeed();
+                    applyNewDealWithAnimation(nextSeed, def, false);
+                }
+                break; // Room transition replaces current board
+            } else if (req.action == "new_run") {
+                const SolitaireGameDef def = board.activeGameDef();
+                const std::string ns = CampaignStore::resolveNamespace(def.seriesId, def.id);
+                CampaignStore::instance().clearRun(ns);
+                CampaignStore::instance().snapshotRunForRoom(ns);
+                if (req.seed == 0u && SettingsManager::instance().settings().guaranteeSolvable && def.supportsSolver) {
+                    startAsyncSolvableDeal(def, 0, false);
+                } else {
+                    const uint32_t nextSeed = (req.seed != 0u) ? req.seed : generateRandomSeed();
+                    applyNewDealWithAnimation(nextSeed, def, false);
+                }
+                break;
+            } else if (req.action == "switch_game") {
+                const auto* targetDef = GameRegistry::instance().findById(req.targetId);
+                if (targetDef) {
+                    const std::string ns = CampaignStore::resolveNamespace(targetDef->seriesId, targetDef->id);
+                    CampaignStore::instance().snapshotRunForRoom(ns);
+                    const uint32_t nextSeed = (req.seed != 0u) ? req.seed : generateRandomSeed();
+                    applyNewDealWithAnimation(nextSeed, *targetDef, false);
+                    break;
+                }
+            }
+        }
+    }
+
     void applyNewDealWithAnimation(uint32_t seed, const SolitaireGameDef& def, bool silent) {
         autoCascadeActive = false;
         autoPlayController.stop();
+        ensureGameBundleLoaded(def);
         board.newDeal(seed, def);
         syncBoardLayoutFilterStats(true);
         board.computeLayout(static_cast<float>(width), static_cast<float>(height));
@@ -9310,7 +9464,19 @@ struct InteractiveContext {
     AppSettings effectiveSettings_{};
 
     void applyEffectiveSettings(bool applyTexturesAndThemes) {
-        effectiveSettings_ = SettingsManager::instance().resolveForGame(activeGameId());
+        const std::string curGameId = activeGameId();
+        effectiveSettings_ = SettingsManager::instance().resolveForGame(curGameId);
+        if (!activeStagePresetId.empty()) {
+            if (activeStagePresetGameId == curGameId) {
+                if (const auto* sp = SettingsManager::instance().findPreset(activeStagePresetId)) {
+                    SettingsManager::applyProfileToSettings(sp->profile, effectiveSettings_);
+                }
+            } else {
+                // Switched away from the campaign game: clear transient stage preset override
+                activeStagePresetId.clear();
+                activeStagePresetGameId.clear();
+            }
+        }
         const AppSettings& s = effectiveSettings_;
         menuAnchor = s.menuAnchor;
         menuFlowVertical = s.menuFlowVertical;
@@ -9628,6 +9794,11 @@ struct InteractiveContext {
             case BtnRestart:
                 autoPlayController.stop();
                 autoCascadeActive = false;
+                {
+                    const auto& def = board.activeGameDef();
+                    const std::string ns = CampaignStore::resolveNamespace(def.seriesId, def.id);
+                    CampaignStore::instance().restoreRunRoomSnapshot(ns);
+                }
                 board.restartDeal();
                 SessionManager::instance().clearSession();
                 foley.triggerSound(FoleySound::Deal, 0.85f);
@@ -11437,6 +11608,10 @@ struct InteractiveContext {
                 }
             }
         }
+        if (scriptToastRemaining > 0.0f) {
+            scriptToastRemaining = std::max(0.0f, scriptToastRemaining - dt);
+        }
+        processPendingEngineRequests();
         const AppSettings& activeCfg = settingsDialog.isOpen()
             ? settingsDialog.previewSettings()
             : effectiveSettings_;
@@ -11960,6 +12135,32 @@ struct InteractiveContext {
             if (loadingDialog.isOpen() && !directorState.active) {
                 ThemePalette pal = getPalette(board.tableTheme());
                 loadingDialog.render(renderer, static_cast<float>(width), static_cast<float>(height), uiFmx, uiFmy, pal, now);
+            }
+            if (scriptToastRemaining > 0.0f && !scriptToastText.empty() && !directorState.active) {
+                const float elapsed = scriptToastDuration - scriptToastRemaining;
+                float alpha = 1.0f;
+                if (elapsed < 0.18f) {
+                    alpha = std::clamp(elapsed / 0.18f, 0.0f, 1.0f);
+                } else if (scriptToastRemaining < 0.35f) {
+                    alpha = std::clamp(scriptToastRemaining / 0.35f, 0.0f, 1.0f);
+                }
+                const float fontSize = 13.0f;
+                const float textW = static_cast<float>(scriptToastText.size()) * fontSize * 0.62f;
+                const float padX = 18.0f;
+                const float boxW = std::min(static_cast<float>(width) - 32.0f, std::max(160.0f, textW + padX * 2.0f));
+                const float boxH = 34.0f;
+                const float boxX = (static_cast<float>(width) - boxW) * 0.5f;
+                const float boxY = board.safeTop() + 14.0f + (1.0f - alpha) * -8.0f;
+                const auto& cpal = clockwork_ui::palette();
+                renderer.drawRoundedRect(boxX, boxY + 2.0f, boxW, boxH, 8.0f, 0.0f, 0.0f, 0.0f, 0.38f * alpha, 4);
+                renderer.drawRoundedRect(boxX, boxY, boxW, boxH, 8.0f,
+                                         cpal.panelBedR, cpal.panelBedG, cpal.panelBedB, 0.94f * alpha, 4);
+                renderer.drawRoundedRectOutline(boxX, boxY, boxW, boxH, 8.0f,
+                                                cpal.brassBrightR, cpal.brassBrightG, cpal.brassBrightB, 0.85f * alpha, 1.5f, 4);
+                const float tx = boxX + (boxW - textW) * 0.5f;
+                const float ty = boxY + (boxH - fontSize) * 0.5f;
+                eatsbits::ui::glyph::drawVectorText(renderer, scriptToastText.c_str(), tx, ty, fontSize,
+                                                    0.98f, 0.96f, 0.90f, alpha);
             }
 
             // Opening Animated Title Card for Director Mode (2x scale, eased fly-in from left -> fly-out to right)

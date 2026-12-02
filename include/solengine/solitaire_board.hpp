@@ -186,6 +186,8 @@ public:
     [[nodiscard]] float safeRight() const noexcept { return safeRight_; }
     [[nodiscard]] float safeBottom() const noexcept { return safeBottom_; }
     [[nodiscard]] float safeLeft() const noexcept { return safeLeft_; }
+    [[nodiscard]] bool hasScriptSolverActions() const noexcept { return scriptEngine_.hasSolverActions(); }
+    [[nodiscard]] std::vector<std::string> getScriptSolverActions() const;
     [[nodiscard]] float viewportWidth() const noexcept { return viewportW_; }
     [[nodiscard]] float viewportHeight() const noexcept { return viewportH_; }
     [[nodiscard]] bool isMobileLayout() const noexcept;
@@ -236,6 +238,7 @@ private:
     BoardBlackboard blackboard_;
     mutable ScriptRuleEngine scriptEngine_;
     std::vector<PendingScriptAction> pendingActions_;
+    std::vector<PendingEngineRequest> pendingEngineRequests_;
     mutable GameStatus cachedGameStatus_{GameStatus::Playing};
     mutable bool statusCacheDirty_{true};
     bool solverSim_{false};
@@ -246,6 +249,11 @@ private:
     uint8_t pendingBoardSoundCount_{0};
 
 public:
+    [[nodiscard]] std::vector<PendingEngineRequest> takePendingEngineRequests() {
+        std::vector<PendingEngineRequest> out;
+        out.swap(pendingEngineRequests_);
+        return out;
+    }
     [[nodiscard]] float cardWidth() const noexcept { return cardW_; }
     [[nodiscard]] float cardHeight() const noexcept { return cardH_; }
     [[nodiscard]] float cardDeviation() const noexcept { return cardDeviation_; }

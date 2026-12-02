@@ -31,6 +31,10 @@ std::string buildMoveNotation(const SolitaireBoard& board, const SolverMove& m) 
         return "Draw from Stock";
     }
 
+    if (m.action == SolverMove::Action::CardAction) {
+        return m.actionId.empty() ? "Use Ability" : ("Use " + m.actionId);
+    }
+
     if (m.action == SolverMove::Action::ClickCard) {
         if (m.fromPile < piles.size() && m.cardIndex < piles[m.fromPile].cards.size()) {
             const auto& c = piles[m.fromPile].cards[m.cardIndex];
@@ -93,7 +97,10 @@ uint64_t hashScriptedSnapshot(const SolitaireBoard::ScriptedSnapshot& snap) noex
     for (const auto& p : snap.piles) {
         mix(0xFF00u | static_cast<uint64_t>(p.cards.size()));
         for (const auto& c : p.cards) {
-            mix(static_cast<uint64_t>(c.id) | (c.faceUp ? 0x100ull : 0ull));
+            mix(static_cast<uint64_t>(c.id) | (c.faceUp ? 0x100ull : 0ull) | (static_cast<uint64_t>(c.tags.size()) << 12));
+            for (const auto& t : c.tags) {
+                for (char ch : t) mix(static_cast<uint8_t>(ch));
+            }
         }
     }
     for (const auto& [k, v] : snap.blackboard.intStats) {
@@ -114,6 +121,10 @@ SolveResult solveScriptedBoard(
 
     SolitaireBoard simBoard;
     simBoard.setSolverSimulation(true);
+    simBoard.setLayoutSeed(initialBoard.layoutSeed());
+    simBoard.setSafeAreaInsets(initialBoard.safeTop(), initialBoard.safeRight(),
+                               initialBoard.safeBottom(), initialBoard.safeLeft());
+    simBoard.computeLayout(initialBoard.viewportWidth(), initialBoard.viewportHeight());
     simBoard.newDeal(initialBoard.seed(), initialBoard.activeGameDef());
     auto rootSnap = initialBoard.captureSnapshot();
     rootSnap.blackboard.widgetCards.clear();
@@ -233,9 +244,11 @@ SolveResult solveScriptedBoard(
             simBoard.restoreSnapshot(curSnap);
             for (size_t p = 0; p < pCount; ++p) {
                 if (simBoard.hasScriptStockClick() && curSnap.piles[p].type == PileType::Stock) continue;
+                if (adef.mechanic == "clearing" && curSnap.piles[p].type == PileType::Foundation) continue;
                 const size_t cCount = curSnap.piles[p].cards.size();
                 if (cCount == 0) continue;
                 size_t cIdx = cCount - 1;
+                if (simBoard.hasScriptCanPick() && !simBoard.canPickScriptCard(static_cast<uint8_t>(p), cIdx)) continue;
                 // For pair-targeting games (e.g. Thirteens Infinite, Apophis, Triangle), on_card_click
                 // on non-Kings only sets a UI selection highlight; pairs are enumerated directly in Step 3.
                 if (simBoard.hasScriptCanTarget() && curSnap.piles[p].cards[cIdx].rank != Rank::King) continue;
@@ -257,8 +270,10 @@ SolveResult solveScriptedBoard(
         }
 
         // 2. Enumerate pile-to-pile moves (can_pick + can_drop)
+        //    Skip for "clearing" games that already expose on_card_click (e.g. Golf/TriPeaks/Peradventure)
+        //    where click-to-clear already performs the exact Foundation drop.
         bool tookForcedFoundation = false;
-        if (simBoard.hasScriptCanDrop()) {
+        if (simBoard.hasScriptCanDrop() && !(adef.mechanic == "clearing" && simBoard.hasScriptCardClick())) {
             const bool singleOnly = (adef.moveGroup == "single");
             const bool gridGapOnly = (adef.layout == "grid" && adef.foundationMode == "none");
             const bool forceFoundations =
@@ -386,6 +401,27 @@ SolveResult solveScriptedBoard(
                     auto end = std::chrono::high_resolution_clock::now();
                     result.solveTimeMs = std::chrono::duration<float, std::milli>(end - startTime).count();
                     return result;
+                }
+            }
+        }
+
+        // 5. Enumerate script-provided HUD ability actions (solver_actions -> on_card_action)
+        if (!tookForcedFoundation && simBoard.hasScriptSolverActions()) {
+            simBoard.restoreSnapshot(curSnap);
+            const auto actions = simBoard.getScriptSolverActions();
+            for (const auto& actionId : actions) {
+                if (actionId.empty()) continue;
+                simBoard.restoreSnapshot(curSnap);
+                if (simBoard.invokeCardAction(actionId)) {
+                    SolverMove mv{};
+                    mv.action = SolverMove::Action::CardAction;
+                    mv.actionId = actionId;
+                    mv.notation = buildMoveNotation(simBoard, mv);
+                    if (tryPushChild(std::move(mv))) {
+                        auto end = std::chrono::high_resolution_clock::now();
+                        result.solveTimeMs = std::chrono::duration<float, std::milli>(end - startTime).count();
+                        return result;
+                    }
                 }
             }
         }
@@ -3607,6 +3643,7 @@ const char* solverActionName(SolverMove::Action a) noexcept {
         case SolverMove::Action::PairPyramid:       return "PairPyramid";
         case SolverMove::Action::ClickCard:         return "ClickCard";
         case SolverMove::Action::ReplayTransaction: return "ReplayTransaction";
+        case SolverMove::Action::CardAction:        return "CardAction";
     }
     return "Unknown";
 }
@@ -3675,6 +3712,8 @@ void verifySolutionOnBoard(const SolitaireBoard& initialBoard, SolveResult& resu
             ok = verifyBoard.drawFromStock();
         } else if (step.action == SolverMove::Action::ClickCard) {
             ok = verifyBoard.smartMove(step.fromPile, step.cardIndex);
+        } else if (step.action == SolverMove::Action::CardAction) {
+            ok = verifyBoard.invokeCardAction(step.actionId);
         } else if (step.action == SolverMove::Action::PairPyramid) {
             if (step.secondFromPile == 255) {
                 ok = verifyBoard.smartMove(step.fromPile, step.cardIndex);
@@ -4179,6 +4218,7 @@ bool SolitaireSolver::isDealSolvable(uint32_t seed, GameVariant variant, float t
 bool SolitaireSolver::isDealSolvable(uint32_t seed, const SolitaireGameDef& def, float timeoutMs, std::atomic<bool>* cancelSignal) {
     if (!def.supportsSolver) return true;
     SolitaireBoard testBoard;
+    testBoard.setSolverSimulation(true);
     testBoard.newDeal(seed, def);
     SolveResult res = solve(testBoard, 15000, timeoutMs, cancelSignal);
     return res.solved;

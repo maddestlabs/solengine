@@ -169,6 +169,9 @@ bool SessionManager::saveSession(const SolitaireBoard& board) {
                     if (!row.actionId.empty()) {
                         rObj["actionId"] = row.actionId;
                     }
+                    if (!row.icon.empty()) {
+                        rObj["icon"] = row.icon;
+                    }
                     rObj["barVal"] = static_cast<int>(row.barVal);
                     rObj["barMax"] = static_cast<int>(row.barMax);
                     rObj["active"] = row.active;
@@ -410,6 +413,9 @@ bool SessionManager::loadSession(SolitaireBoard& board) {
                             row.value = rv["value"].asString();
                             if (rv.contains("actionId")) {
                                 row.actionId = rv["actionId"].asString();
+                            }
+                            if (rv.contains("icon")) {
+                                row.icon = rv["icon"].asString();
                             }
                             row.barVal = static_cast<int32_t>(rv["barVal"].asInt(0));
                             row.barMax = std::max(1, static_cast<int32_t>(rv["barMax"].asInt(100)));

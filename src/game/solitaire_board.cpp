@@ -139,6 +139,7 @@ bool SolitaireBoard::restoreSessionState(
     txUndoStack_.clear();
     txRedoStack_.clear();
     blackboard_ = restoredBlackboard ? *restoredBlackboard : BoardBlackboard{};
+    pendingEngineRequests_.clear();
     scriptEngine_.reset();
     if (!activeDef_.scriptSource.empty()) {
         scriptEngine_.loadScriptForGame(activeDef_.scriptSource, activeDef_.id);
@@ -197,6 +198,7 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
     txUndoStack_.clear();
     txRedoStack_.clear();
     blackboard_ = {};
+    pendingEngineRequests_.clear();
     scriptEngine_.reset();
     if (!gameDef.scriptSource.empty()) {
         scriptEngine_.loadScriptForGame(gameDef.scriptSource, gameDef.id);
@@ -2701,6 +2703,9 @@ bool SolitaireBoard::smartMove(uint8_t fromPileIdx, size_t startCardIdx) {
             finalizeScriptTurn(ctx, tx);
             return true;
         }
+        if (activeDef_.mechanic == "clearing") {
+            return false;
+        }
     }
 
     if (hasScriptHooks() && (scriptEngine_.hasCanDrop() || scriptEngine_.hasCanTarget())) {
@@ -3348,7 +3353,11 @@ ScriptBoardContext SolitaireBoard::makeScriptContext(TurnTransaction* tx) noexce
     ctx.safeBottom = safeBottom_;
     ctx.safeLeft = safeLeft_;
     ctx.pendingActions = &pendingActions_;
+    ctx.pendingEngineRequests = solverSim_ ? nullptr : &pendingEngineRequests_;
+    ctx.seriesId = activeDef_.seriesId;
+    ctx.gameId = activeDef_.id;
     ctx.suppressWidgets = solverSim_;
+    ctx.isSolverSim = solverSim_;
     return ctx;
 }
 
@@ -3377,6 +3386,11 @@ ScriptBoardContext SolitaireBoard::makeConstScriptContext() const noexcept {
     ctx.safeBottom = safeBottom_;
     ctx.safeLeft = safeLeft_;
     ctx.pendingActions = nullptr;
+    ctx.pendingEngineRequests = nullptr;
+    ctx.seriesId = activeDef_.seriesId;
+    ctx.gameId = activeDef_.id;
+    ctx.suppressWidgets = true;
+    ctx.isSolverSim = solverSim_;
     return ctx;
 }
 
@@ -3391,7 +3405,17 @@ bool SolitaireBoard::invokeCardAction(const std::string& actionId, std::string* 
     if (!scriptEngine_.hasOnCardAction()) return false;
     ScriptBoardContext ctx = makeScriptContext(nullptr);
     ctx.requestedEngineAction = outEngineAction;
-    return scriptEngine_.invokeOnCardAction(ctx, actionId);
+    bool ok = scriptEngine_.invokeOnCardAction(ctx, actionId);
+    if (ok) {
+        statusCacheDirty_ = true;
+    }
+    return ok;
+}
+
+std::vector<std::string> SolitaireBoard::getScriptSolverActions() const {
+    if (!scriptEngine_.hasSolverActions()) return {};
+    auto ctx = makeConstScriptContext();
+    return const_cast<ScriptRuleEngine&>(scriptEngine_).invokeSolverActions(ctx);
 }
 
 GameStatus SolitaireBoard::gameStatus() const {

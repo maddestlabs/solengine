@@ -16,13 +16,15 @@ struct SolverMove {
         DrawStock = 1,
         PairPyramid = 2,
         ClickCard = 3,
-        ReplayTransaction = 4
+        ReplayTransaction = 4,
+        CardAction = 5
     };
     Action action{Action::MoveCards};
     uint8_t fromPile{0};
     uint8_t cardIndex{0};
     uint8_t toPile{0};
     uint8_t secondFromPile{255}; // For Pyramid pairs
+    std::string actionId;        // For script HUD ability actions (solver_actions -> on_card_action)
     std::string notation;        // e.g. "♠7 -> ♡8", "Draw Stock", "Pair K"
 };
 

@@ -80,6 +80,7 @@ struct ScenePreset {
     std::string description;
     std::string filePath;
     bool isBuiltin{false};
+    bool hidden{false};
     GameSceneProfile profile;
 };
 
@@ -219,6 +220,7 @@ private:
     SettingsManager() = default;
     AppSettings settings_{};
     std::vector<ScenePreset> presets_;
+    std::vector<ScenePreset> hiddenPresets_;
 };
 
 } // namespace solengine

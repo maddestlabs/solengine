@@ -1115,18 +1115,22 @@ const ScenePreset* SettingsManager::findPreset(const std::string& presetId) cons
     for (const auto& p : presets_) {
         if (p.id == presetId) return &p;
     }
+    for (const auto& p : hiddenPresets_) {
+        if (p.id == presetId) return &p;
+    }
     return nullptr;
 }
 
 void SettingsManager::registerPreset(const ScenePreset& preset) {
     if (preset.id.empty()) return;
-    for (auto& p : presets_) {
+    auto& target = preset.hidden ? hiddenPresets_ : presets_;
+    for (auto& p : target) {
         if (p.id == preset.id) {
             p = preset;
             return;
         }
     }
-    presets_.push_back(preset);
+    target.push_back(preset);
 }
 
 namespace {

@@ -1,0 +1,679 @@
+# =============================================================================
+# SolEngine Procedural Campaign: Peradventure (.eats)
+# A 3-Stage Roguelite Solitaire Adventure
+#   Stage 1: Castle Gate    (forest_bliss      - Sunlit Forest)
+#   Stage 2: River Crossing (woodland_clearing - Dark Woods)
+#   Stage 3: The Deep Vault (dungeon_depths    - Torchlit Vault)
+# =============================================================================
+
+# Zone 0       = Foundation (build +-1 rank, wrapping K <-> A)
+# Zones 1..N   = Procedural Layered Stage Tableau (1 card per zone)
+# Zone N + 1   = Stock
+
+def pa_stage():
+    f = get_run_stat("STAGE", 1)
+    if f < 1:
+        f = 1
+    if f > 3:
+        f = 3
+    return f
+
+def pa_stage_name(f):
+    if f == 1:
+        return "CASTLE GATE"
+    if f == 2:
+        return "RIVER CROSSING"
+    return "THE DEEP VAULT"
+
+def pa_stage_preset(f):
+    if f == 1:
+        return "pa_stage1_castle_gate"
+    if f == 2:
+        return "pa_stage2_river_crossing"
+    return "pa_stage3_deep_vault"
+
+def pa_target_cards(f):
+    if f == 1:
+        return 22
+    if f == 2:
+        return 26
+    return 30
+
+def pa_target_layers(f):
+    if f == 1:
+        return 3
+    return 4
+
+def pa_configure(lseed):
+    f = pa_stage()
+    layout_gen_layered(lseed + f * 97, pa_target_cards(f), pa_target_layers(f), "cascade")
+    config_tableaus(layout_count(), 1)
+    config_all_face_up(False)
+    return True
+
+def pa_layout(bw, bh):
+    lseed = get_layout_seed()
+    f = pa_stage()
+    zc = zone_count()
+    stock_z = zc - 1
+
+    pad_top = max(24.0, get_safe_top() + 18.0)
+    pad_bot = max(48.0, get_safe_bottom() + 42.0)
+    pad_x = max(20.0, max(get_safe_left(), get_safe_right()) + 16.0)
+    est_dock = clamp(bh * 0.24, 110.0, 220.0)
+
+    layout_gen_layered(lseed + f * 97, pa_target_cards(f), pa_target_layers(f), "cascade")
+    layout_apply(1, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+    ch = get_card_height()
+    if ch + 20.0 > est_dock:
+        layout_apply(1, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
+    cw = get_card_width()
+    ch = get_card_height()
+
+    z = 1
+    while z < stock_z:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+
+    dock_y = bh - pad_bot - ch
+    gap = max(12.0, cw * 0.22)
+    set_zone_pose(stock_z, bw * 0.5 - cw - gap * 0.5, dock_y, 0.0, 60)
+    set_zone_fan(stock_z, 0.0, 0.0)
+    set_zone_pose(0, bw * 0.5 + gap * 0.5, dock_y, 0.0, 61)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
+def pa_remaining_tableau():
+    zc = zone_count()
+    stock_z = zc - 1
+    rem = 0
+    z = 1
+    while z < stock_z:
+        rem = rem + zone_size(z)
+        z = z + 1
+    return rem
+
+def pa_set_streak(s):
+    set_stat("STREAK", s)
+    if s > 0:
+        set_zone_badge(0, "top", "STREAK x" + str(s), s >= 3)
+    else:
+        set_zone_badge(0, "top", "", False)
+    return True
+
+def pa_unlock_all_locked():
+    zc = zone_count()
+    stock_z = zc - 1
+    unlocked = 0
+    z = 1
+    while z < stock_z:
+        if zone_size(z) > 0 and card_has_tag(z, 0, "locked"):
+            remove_card_tag(z, 0, "locked")
+            unlocked = unlocked + 1
+        z = z + 1
+    if unlocked > 0:
+        play_sound("unlock")
+        show_toast("Key used! " + str(unlocked) + " sealed card(s) unlocked!", 2.8)
+    else:
+        play_sound("magic")
+        show_toast("Key collected! +50 Bonus", 2.0)
+    add_score(50)
+    return True
+
+def pa_cleanse_adjacent_hazards(src_z):
+    if pa_stage() < 2:
+        return True
+    zc = zone_count()
+    stock_z = zc - 1
+    cleansed = 0
+    z = 1
+    while z < stock_z:
+        if z != src_z and zone_size(z) > 0 and card_has_tag(z, 0, "hazard"):
+            if cards_adjacent(src_z, 0, z, 0, 1.65):
+                remove_card_tag(z, 0, "hazard")
+                cleansed = cleansed + 1
+        z = z + 1
+    if cleansed > 0:
+        play_sound("whisper")
+        show_toast("Adjacent Curse cleansed!", 2.2)
+        add_score(40 * cleansed)
+    return True
+
+def pa_refresh_hud():
+    if is_solver_sim():
+        return True
+    f = pa_stage()
+    zc = zone_count()
+    stock_z = zc - 1
+    rem = pa_remaining_tableau()
+    gold = get_run_stat("GOLD", 0)
+    torches = get_stat("TORCHES", get_run_stat("TORCHES", 1))
+    wild_armed = get_stat("WILD_ARMED", 0)
+    best_stage = get_series_stat("BEST_STAGE", 1)
+    runs_won = get_series_stat("RUNS_WON", 0)
+
+    set_board_card("pa_hud", "PERADVENTURE", "top_right")
+    clear_card_rows("pa_hud")
+    add_card_row("pa_hud", "STAGE", str(f) + " / 3 (" + pa_stage_name(f) + ")")
+    add_card_row("pa_hud", "CARDS", str(rem) + " LEFT | STOCK " + str(zone_size(stock_z)))
+    add_card_row("pa_hud", "GOLD", str(gold) + "g")
+    add_card_row("pa_hud", "RECORD", "STG " + str(best_stage) + " | WINS " + str(runs_won))
+
+    if wild_armed != 0:
+        add_card_pill("pa_hud", "TORCH", "ACTIVE (ANY RANK)", True)
+    elif torches > 0:
+        add_card_button("pa_hud", "LIGHT TORCH (" + str(torches) + ")", "use_torch", False, "torch")
+    else:
+        add_card_pill("pa_hud", "TORCH", "EMPTY", False)
+
+    add_card_button("pa_hud", "NEW RUN", "new_run", False)
+
+    # Centered Between-Stage Reward Choice Card when Stage 1 or 2 is cleared
+    if get_stat("STAGE_CLEARED", 0) != 0 and f < 3:
+        set_board_card("pa_reward", "STAGE " + str(f) + " CLEARED!", "center")
+        clear_card_rows("pa_reward")
+        add_card_row("pa_reward", "NEXT", pa_stage_name(f + 1))
+        add_card_row("pa_reward", "REWARD", "Choose 1 relic before traveling:")
+        add_card_button("pa_reward", "+1 WILD TORCH", "reward_torch", True, "torch")
+        add_card_button("pa_reward", "+30 TREASURE GOLD", "reward_gold", False, "gold")
+        add_card_button("pa_reward", "+3 BONUS STOCK", "reward_stock", False, "stock")
+    return True
+
+def pa_deal():
+    f = pa_stage()
+    zc = zone_count()
+    stock_z = zc - 1
+
+    # Initialize run defaults on Stage 1
+    if get_run_stat("RUN_INIT", 0) == 0:
+        set_run_stat("RUN_INIT", 1)
+        set_run_stat("STAGE", 1)
+        set_run_stat("GOLD", 0)
+        set_run_stat("TORCHES", 1)
+        set_run_stat("CARRIED_SCORE", 0)
+        set_run_stat("BONUS_STOCK", 0)
+        f = 1
+
+    # Restore carried-over score from prior stages
+    carried_score = get_run_stat("CARRIED_SCORE", 0)
+    if carried_score > 0:
+        add_score(carried_score)
+
+    # Track highest stage reached in persistent Series storage
+    if f > get_series_stat("BEST_STAGE", 1):
+        set_series_stat("BEST_STAGE", f)
+
+    # Apply stage atmosphere preset (shows "LOADING STAGE" in game series)
+    apply_preset(pa_stage_preset(f), "Stage " + str(f) + " - " + pa_stage_name(f))
+
+    # Deal starter card onto Foundation
+    if zone_size(0) == 0 and zone_size(stock_z) > 0:
+        top = zone_size(stock_z) - 1
+        move_cards(stock_z, top, 0)
+        flip_card(0, 0, True)
+
+    # Trim stock slightly on deeper stages unless player chose +3 Stock relic
+    bonus_stock = get_run_stat("BONUS_STOCK", 0)
+    max_stock = 20 - (f - 1) * 2 + bonus_stock
+    while zone_size(stock_z) > max_stock and zone_size(stock_z) > 8:
+        remove_card(stock_z, 0)
+
+    set_stat("TORCHES", get_run_stat("TORCHES", 1))
+    set_stat("TAGS_INIT", 0)
+    set_stat("WILD_ARMED", 0)
+    set_stat("STAGE_CLEARED", 0)
+    pa_set_streak(0)
+    if not is_solver_sim():
+        show_toast("Stage " + str(f) + ": " + pa_stage_name(f), 2.5)
+    pa_refresh_hud()
+    return True
+
+def pa_init_stage_tags():
+    f = pa_stage()
+    zc = zone_count()
+    stock_z = zc - 1
+    s = get_seed() + f * 313
+    n_tab = stock_z - 1
+    if n_tab >= 8:
+        # 1 Key card (placed on a truly exposed front non-Joker card after layout)
+        key_z = -1
+        z = 1
+        while z < stock_z:
+            if zone_size(z) > 0 and card_face_up(z, 0) and not card_has_tag(z, 0, "joker") and key_z < 0:
+                key_z = z
+            z = z + 1
+        if key_z > 0:
+            add_card_tag(key_z, 0, "key")
+
+        # 1-2 Locked cards on deeper/back non-Joker positions
+        lock_z = 1 + seed_int(s, 11, 0, n_tab - 1)
+        if lock_z != key_z and zone_size(lock_z) > 0 and not card_has_tag(lock_z, 0, "joker"):
+            add_card_tag(lock_z, 0, "locked")
+        if f >= 2:
+            lock_z2 = 1 + seed_int(s, 12, 0, n_tab - 1)
+            if lock_z2 != key_z and lock_z2 != lock_z and zone_size(lock_z2) > 0 and not card_has_tag(lock_z2, 0, "joker"):
+                add_card_tag(lock_z2, 0, "locked")
+
+        # 2 Treasure cards (Jokers in the deck act as natural Wild cards!)
+        tr1 = 1 + seed_int(s, 14, 0, n_tab - 1)
+        if tr1 != key_z and not card_has_tag(tr1, 0, "locked") and not card_has_tag(tr1, 0, "joker") and zone_size(tr1) > 0:
+            add_card_tag(tr1, 0, "treasure")
+        tr2 = 1 + seed_int(s, 15, 0, n_tab - 1)
+        if tr2 != key_z and tr2 != tr1 and not card_has_tag(tr2, 0, "locked") and not card_has_tag(tr2, 0, "joker") and zone_size(tr2) > 0:
+            add_card_tag(tr2, 0, "treasure")
+
+        # 1 Hazard/Curse card on Stage 2+
+        if f >= 2:
+            hz = 1 + seed_int(s, 16, 0, n_tab - 1)
+            if hz != key_z and not card_has_tag(hz, 0, "locked") and not card_has_tag(hz, 0, "joker") and zone_size(hz) > 0:
+                add_card_tag(hz, 0, "hazard")
+    set_stat("TAGS_INIT", 1)
+    return True
+
+def pa_can_pick(z, i):
+    if get_stat("STAGE_CLEARED", 0) != 0:
+        return False
+    zc = zone_count()
+    stock_z = zc - 1
+    if z < 1 or z >= stock_z:
+        return False
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    if not card_face_up(z, i):
+        return False
+    if is_card_blocked(z, i):
+        return False
+    if card_has_tag(z, i, "locked") and get_stat("WILD_ARMED", 0) == 0:
+        return False
+    return True
+
+def pa_can_drop(from_z, i, to_z):
+    if to_z != 0:
+        return False
+    if not pa_can_pick(from_z, i):
+        return False
+    if get_stat("WILD_ARMED", 0) != 0:
+        return True
+    if card_has_tag(from_z, i, "wild") or card_has_tag(from_z, i, "joker"):
+        return True
+    fsz = zone_size(0)
+    if fsz == 0:
+        return True
+    if card_has_tag(0, fsz - 1, "joker"):
+        return True
+    fr = card_rank(0, fsz - 1)
+    mr = card_rank(from_z, i)
+    if mr == fr + 1 or mr == fr - 1:
+        return True
+    if (fr == 13 and mr == 1) or (fr == 1 and mr == 13):
+        return True
+    return False
+
+def pa_resolve_play(z, i):
+    was_key = card_has_tag(z, i, "key")
+    was_locked = card_has_tag(z, i, "locked")
+    was_wild = card_has_tag(z, i, "wild") or card_has_tag(z, i, "joker")
+    was_treasure = card_has_tag(z, i, "treasure")
+    was_hazard = card_has_tag(z, i, "hazard")
+
+    # Cleanse any adjacent Cursed cards before moving this card away
+    pa_cleanse_adjacent_hazards(z)
+
+    move_cards(z, i, 0)
+
+    if get_stat("WILD_ARMED", 0) != 0:
+        set_stat("WILD_ARMED", 0)
+        play_sound("magic")
+    if was_locked:
+        remove_card_tag(0, zone_size(0) - 1, "locked")
+    if was_key:
+        pa_unlock_all_locked()
+    if was_wild:
+        play_sound("magic")
+        show_toast("Joker Wild! Next card can be any rank.", 2.0)
+    if was_treasure:
+        g = get_run_stat("GOLD", 0) + 15
+        set_run_stat("GOLD", g)
+        set_series_stat("TOTAL_GOLD", get_series_stat("TOTAL_GOLD", 0) + 15)
+        add_score(100)
+        play_sound("treasure")
+        show_toast("+15 Treasure Gold!", 2.0)
+    if was_hazard:
+        play_sound("whisper")
+        show_toast("Curse broken!", 1.8)
+
+    st = get_stat("STREAK", 0) + 1
+    pa_set_streak(st)
+    add_score(15 + st * 5)
+    return True
+
+def pa_on_drop(from_z, i, to_z):
+    if not pa_can_drop(from_z, i, to_z):
+        return False
+    return pa_resolve_play(from_z, i)
+
+def pa_on_click(z, i):
+    if z >= 1 and z < zone_count() - 1 and zone_size(z) > 0:
+        if card_face_up(z, i) and not is_card_blocked(z, i) and card_has_tag(z, i, "locked") and get_stat("WILD_ARMED", 0) == 0:
+            show_toast("Sealed! Clear the KEY card or light a Torch.", 2.2)
+            play_sound("snap")
+            return False
+    if not pa_can_drop(z, i, 0):
+        return False
+    return pa_resolve_play(z, i)
+
+def pa_on_stock():
+    if get_stat("STAGE_CLEARED", 0) != 0:
+        return False
+    stock_z = zone_count() - 1
+    if zone_size(stock_z) == 0:
+        return False
+    top = zone_size(stock_z) - 1
+    move_cards(stock_z, top, 0)
+    flip_card(0, zone_size(0) - 1, True)
+    pa_set_streak(0)
+    return True
+
+def pa_on_turn_end():
+    zc = zone_count()
+    stock_z = zc - 1
+    z = 1
+    while z < stock_z:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1) and not is_card_blocked(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+
+    if get_stat("TAGS_INIT", 0) == 0:
+        pa_init_stage_tags()
+
+    # Check stage completion
+    if pa_remaining_tableau() == 0 and get_stat("STAGE_CLEARED", 0) == 0:
+        f = pa_stage()
+        set_run_stat("CARRIED_SCORE", get_run_stat("CARRIED_SCORE", 0) + 250 + zone_size(stock_z) * 20)
+        if f < 3:
+            set_stat("STAGE_CLEARED", 1)
+            play_sound("magic")
+            show_toast("Stage " + str(f) + " Cleared! Choose your reward.", 3.0)
+        else:
+            # Final stage victory: update persistent series stats!
+            set_series_stat("RUNS_WON", get_series_stat("RUNS_WON", 0) + 1)
+            set_series_stat("BEST_STAGE", 3)
+            clear_run_stats()
+            play_sound("magic")
+            show_toast("Peradventure Complete! The Deep Vault is conquered!", 4.0)
+
+    pa_refresh_hud()
+    return True
+
+def pa_card_action(action_id):
+    if action_id == "use_torch":
+        t = get_stat("TORCHES", 0)
+        if t > 0 and get_stat("WILD_ARMED", 0) == 0:
+            set_stat("TORCHES", t - 1)
+            set_run_stat("TORCHES", t - 1)
+            set_stat("WILD_ARMED", 1)
+            if not is_solver_sim():
+                play_sound("magic")
+                show_toast("Torch lit! Play any exposed card (even Locked!).", 2.4)
+                pa_refresh_hud()
+            return True
+        return False
+
+    if action_id == "new_run":
+        request_new_run()
+        return True
+
+    if action_id == "reward_torch":
+        f = pa_stage()
+        set_run_stat("TORCHES", get_run_stat("TORCHES", 0) + 1)
+        set_run_stat("STAGE", f + 1)
+        request_next_room()
+        return True
+
+    if action_id == "reward_gold":
+        f = pa_stage()
+        set_run_stat("GOLD", get_run_stat("GOLD", 0) + 30)
+        set_series_stat("TOTAL_GOLD", get_series_stat("TOTAL_GOLD", 0) + 30)
+        set_run_stat("STAGE", f + 1)
+        request_next_room()
+        return True
+
+    if action_id == "reward_stock":
+        f = pa_stage()
+        set_run_stat("BONUS_STOCK", get_run_stat("BONUS_STOCK", 0) + 3)
+        set_run_stat("STAGE", f + 1)
+        request_next_room()
+        return True
+
+    if action_id == "__refresh":
+        pa_refresh_hud()
+        return True
+    return False
+
+def pa_status():
+    if pa_remaining_tableau() == 0 and (is_solver_sim() or pa_stage() >= 3):
+        return "victory"
+    return "playing"
+
+def pa_solver_actions():
+    if get_stat("TORCHES", 0) > 0 and get_stat("WILD_ARMED", 0) == 0:
+        return ["use_torch"]
+    return []
+
+def pa_eval():
+    zc = zone_count()
+    stock_z = zc - 1
+    rem = 0
+    face_up = 0
+    locked_cnt = 0
+    z = 1
+    while z < stock_z:
+        if zone_size(z) > 0:
+            rem = rem + 1
+            if card_face_up(z, 0):
+                face_up = face_up + 1
+            if card_has_tag(z, 0, "locked"):
+                locked_cnt = locked_cnt + 1
+        z = z + 1
+    return (36 - rem) * 140 + face_up * 18 + zone_size(stock_z) * 35 - locked_cnt * 60 + get_stat("STREAK", 0) * 12
+
+# =============================================================================
+# Bundled Stage Presets (Game-Private / Hidden from Global Preset Manager)
+# =============================================================================
+
+sol.define_preset({
+    id: "pa_stage1_castle_gate",
+    name: "Castle Gate (Sunlit Forest)",
+    description: "Sunlit leaf-litter forest floor with swaying canopy shadows and woodlands ambience.",
+    hidden: True,
+    deck: "classic",
+    low_poly_seed: 14,
+    card_back: "gilded_atelier",
+    card_wear: 2,
+    card_stock: 4,
+    card_color_mode: 0,
+    card_corners: 3,
+    card_deviation: 0.698918,
+    theme: "forest_floor",
+    theme_option: "leaf_litter",
+    postfx: "filmic_grade",
+    postfx_intensity: 1,
+    show_table_markings: False,
+    sound_pack: "default",
+    ambience: "woodlands",
+    ambience_volume: 0.185053,
+    music: "off",
+    music_volume: 0.322064,
+    lighting: {
+        preset: 6,
+        angle: 0,
+        shadow_gobo: 3,
+        waver: 0.860182,
+        waver_speed: 0.379939,
+        flicker: 0,
+        gobo_softness: 0.849701,
+        cloud_opacity: 0.428571,
+        dust_motes: 0.538806,
+        scene_darkness: 0.68465,
+        light_strength: 2
+    }
+})
+
+sol.define_preset({
+    id: "pa_stage2_river_crossing",
+    name: "River Crossing (Dark Woods)",
+    description: "Dark, gloom-shrouded forest floor with flickering canopy shadows and eerie atmosphere.",
+    hidden: True,
+    deck: "classic",
+    low_poly_seed: 14,
+    card_back: "gilded_atelier",
+    card_wear: 2,
+    card_stock: 4,
+    card_color_mode: 0,
+    card_corners: 3,
+    card_deviation: 0.698918,
+    theme: "forest_floor",
+    theme_option: "leaf_litter",
+    postfx: "noir_red_pop",
+    postfx_intensity: 1,
+    show_table_markings: False,
+    sound_pack: "default",
+    ambience: "woodlands",
+    ambience_volume: 0.0460993,
+    music: "off",
+    music_volume: 0.172598,
+    lighting: {
+        preset: 5,
+        angle: 0,
+        shadow_gobo: 3,
+        waver: 0.522796,
+        waver_speed: 0.121581,
+        flicker: 0.319149,
+        gobo_softness: 0.519328,
+        cloud_opacity: 0.696049,
+        dust_motes: 1,
+        scene_darkness: 0.490881,
+        light_strength: 2
+    }
+})
+
+sol.define_preset({
+    id: "pa_stage3_deep_vault",
+    name: "The Deep Vault",
+    description: "Torchlit cavern dungeon floor with vintage cards, gilded atelier backs, and flickering firelight.",
+    hidden: True,
+    deck: "classic",
+    low_poly_seed: 33,
+    card_back: "gilded_atelier",
+    card_wear: 3,
+    card_stock: 4,
+    card_color_mode: 0,
+    card_corners: 3,
+    card_deviation: 0.62806,
+    theme: "dungeon_floor",
+    theme_option: "cavern_floor",
+    postfx: "filmic_grade",
+    postfx_intensity: 1,
+    show_table_markings: False,
+    sound_pack: "copag_plastic",
+    ambience: "torchlit_dungeon",
+    ambience_volume: 0.0602837,
+    music: "off",
+    music_volume: 0.322064,
+    lighting: {
+        preset: 8,
+        angle: 0,
+        shadow_gobo: 1,
+        waver: 1,
+        waver_speed: 0.522796,
+        flicker: 0.410334,
+        gobo_softness: 0.0797761,
+        cloud_opacity: 0.382979,
+        dust_motes: 0.629851,
+        scene_darkness: 0.682067,
+        light_strength: 2
+    }
+})
+
+# =============================================================================
+# Series & Game Registration
+# =============================================================================
+
+sol.define_series({
+    id: "peradventure_campaign",
+    name: "Peradventure",
+    author: "SolEngine",
+    description: "A 3-stage roguelite solitaire adventure across sunlit woods, gloom-shrouded crossings, and torchlit vaults — guided by chance, relics, and wit.",
+    preset: "pa_stage1_castle_gate",
+    games: ["peradventure"]
+})
+
+sol.define_game({
+    id: "peradventure",
+    name: "Peradventure",
+    family: "Peradventure",
+    series_id: "peradventure_campaign",
+    series_name: "Peradventure",
+    series_order: 1,
+    category: "RPG",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["procedural", "rpg", "roguelite", "campaign", "wrapping", "single_deck"],
+    layout: "grid",
+    wrap_ranks: True,
+    description: "A 3-stage roguelite solitaire adventure (Castle Gate -> River Crossing -> The Deep Vault). Play exposed cards +-1 rank, wield Joker wilds and Torches, unlock sealed cards with Keys, cleanse adjacent Curses, and claim relics between stages!",
+    decks: 1,
+    jokers: 2,
+    tableaus: 22,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    foundation_starter_card: True,
+    stock_deal_mode: "deal_to_foundation",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 42,
+    demo_seeds: [42, 7, 13, 25, 108],
+    supports_solver: True,
+    dynamic_layout: False,
+    on_configure: pa_configure,
+    on_layout: pa_layout,
+    on_deal: pa_deal,
+    can_pick: pa_can_pick,
+    can_drop: pa_can_drop,
+    on_drop: pa_on_drop,
+    on_card_click: pa_on_click,
+    on_stock_click: pa_on_stock,
+    on_turn_end: pa_on_turn_end,
+    on_card_action: pa_card_action,
+    solver_actions: pa_solver_actions,
+    get_status: pa_status,
+    eval_heuristic: pa_eval,
+    doc: {
+        meta: [2, "Medium", 3, "Roguelite", 2, "Campaign"],
+        aliases: ["Peradventure Solitaire", "Fairytale Campaign"],
+        goal: [
+            "Journey across 3 procedural stages (Castle Gate -> River Crossing -> The Deep Vault) by playing exposed cards +-1 rank (wrapping K <-> A).",
+            "Wield Jokers as natural Wilds, light Torches to breach Sealed cards, and choose a relic between stages!"
+        ],
+        stats: [
+            { name: "STAGE", desc: "Current adventure stage (1 to 3)." },
+            { name: "GOLD", desc: "Treasure gold collected during your current run." },
+            { name: "TORCH", desc: "Wild charges that let you play any exposed card (including Locked cards)." }
+        ],
+        tags: [
+            { name: "KEY", desc: "Clearing a Key unlocks all Sealed/Locked cards in the stage." },
+            { name: "LOCK", desc: "Sealed until the stage's Key is cleared or a Wild Torch is lit." },
+            { name: "JOKER", desc: "Natural Wild card — playable onto any rank, and any rank may follow it." },
+            { name: "CURSE", desc: "Cleansed automatically for bonus points when an adjacent card is cleared." },
+            { name: "LOOT", desc: "Grants +15 Treasure Gold and +100 bonus score." }
+        ],
+        zones: [
+            { index: 0, name: "Foundation", desc: "Build +-1 in rank regardless of suit, wrapping King <-> Ace." },
+            { index: 1, name: "Adventure Stage", desc: "Seeded layered cascade of cards with Keys, Locks, Jokers, Curses, and Treasure." }
+        ]
+    }
+})

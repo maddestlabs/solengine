@@ -2,9 +2,11 @@
 #include "solengine/classic_deck_symbols.hpp"
 #include "solengine/deterministic_rng.hpp"
 #include "solengine/vector_binary.hpp"
+#include "eatsbits/ui/batch_renderer_2d.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <utility>
@@ -1477,7 +1479,7 @@ void emitLowPolyGauntlet(VectorImage& img, Suit suit, DeterministicRng& rng) {
     emitTris(img, tris, 50.0f, 72.0f);
 }
 
-void emitLowPolyGem(VectorImage& img, Suit suit, DeterministicRng& rng) {
+std::vector<Tri3> buildLowPolyGemTris(Suit suit) {
     const Ramp4 ruby    = {0xFF881337u, 0xFFBE123Cu, 0xFFE11D48u, 0xFFFB7185u};
     const Ramp4 emerald = {0xFF065F46u, 0xFF059669u, 0xFF10B981u, 0xFF6EE7B7u};
     const Ramp4 sapph   = {0xFF1E3A8Au, 0xFF1D4ED8u, 0xFF3B82F6u, 0xFF93C5FDu};
@@ -1485,10 +1487,8 @@ void emitLowPolyGem(VectorImage& img, Suit suit, DeterministicRng& rng) {
     const Ramp4& gem = (suit == Suit::Hearts) ? ruby
                      : (suit == Suit::Diamonds) ? amber
                      : (suit == Suit::Clubs) ? emerald : sapph;
-    const float tilt = randRange(rng, -5.0f, 5.0f);
 
     std::vector<Tri3> tris;
-    // Octagonal brilliant-cut crown table & bevels
     const Vec3 ctr{0, 0, 16};
     const std::array<Vec3, 8> inner = {{
         {0, -15, 14}, {11, -11, 14}, {15, 0, 14}, {11, 11, 14},
@@ -1504,13 +1504,329 @@ void emitLowPolyGem(VectorImage& img, Suit suit, DeterministicRng& rng) {
         tris.push_back({inner[i], outer[i], outer[n], gem});
         tris.push_back({inner[i], outer[n], inner[n], gem});
     }
+    return tris;
+}
 
+void emitLowPolyGem(VectorImage& img, Suit suit, DeterministicRng& rng) {
+    auto tris = buildLowPolyGemTris(suit);
+    const float tilt = randRange(rng, -5.0f, 5.0f);
     for (auto& t : tris) {
         t.v0 = rotZ(t.v0, tilt);
         t.v1 = rotZ(t.v1, tilt);
         t.v2 = rotZ(t.v2, tilt);
     }
     emitTris(img, tris, 50.0f, 72.0f);
+}
+
+std::vector<Tri3> buildLowPolyTorchTris(Suit suit) {
+    const Ramp4 wood  = {0xFF451A03u, 0xFF78350Fu, 0xFF92400Eu, 0xFFB45309u};
+    const Ramp4 brass = {0xFF713F12u, 0xFFA16207u, 0xFFCA8A04u, 0xFFFACC15u};
+    const Ramp4 flameOuter = (suit == Suit::Spades || suit == Suit::Clubs)
+        ? Ramp4{0xFF0E7490u, 0xFF0891B2u, 0xFF22D3EEu, 0xFF67E8F9u}   // Arcane blue-cyan flame
+        : Ramp4{0xFF991B1Bu, 0xFFDC2626u, 0xFFEA580Cu, 0xFFF97316u};  // Warm crimson-orange flame
+    const Ramp4 flameCore = (suit == Suit::Spades || suit == Suit::Clubs)
+        ? Ramp4{0xFF67E8F9u, 0xFFA5F3FCu, 0xFFE0F2FEu, 0xFFFFFFFFu}
+        : Ramp4{0xFFF59E0Bu, 0xFFFBBF24u, 0xFFFDE047u, 0xFFFEF9C3u};
+
+    std::vector<Tri3> tris;
+    // Tapered wooden handle (y: 3 -> 30)
+    const Vec3 hTL{-6, 3, 4}, hTR{6, 3, 4}, hMid{0, 16, 10}, hBL{-3.5f, 30, 3}, hBR{3.5f, 30, 3}, hTip{0, 32, 6};
+    tris.push_back({hTL, hTR, hMid, wood});
+    tris.push_back({hTL, hMid, hBL, wood});
+    tris.push_back({hTR, hBR, hMid, wood});
+    tris.push_back({hBL, hMid, hBR, wood});
+    tris.push_back({hBL, hBR, hTip, brass});
+
+    // Brass sconce collar / cup (y: -4 -> 5)
+    const Vec3 cTL{-11, -4, 6}, cTR{11, -4, 6}, cCtr{0, 0, 12}, cBL{-7, 5, 6}, cBR{7, 5, 6};
+    tris.push_back({cTL, cTR, cCtr, brass});
+    tris.push_back({cTL, cCtr, cBL, brass});
+    tris.push_back({cTR, cBR, cCtr, brass});
+    tris.push_back({cBL, cCtr, cBR, brass});
+
+    // Layered 3D outer flame (y: -31 -> -3)
+    const Vec3 fTop{0, -31, 8}, fL{-14, -13, 5}, fR{14, -13, 5}, fUL{-9, -22, 7}, fUR{9, -22, 7};
+    const Vec3 fCtr{0, -14, 14}, fBL{-9, -3, 7}, fBR{9, -3, 7};
+    tris.push_back({fTop, fUL, fCtr, flameOuter});
+    tris.push_back({fTop, fCtr, fUR, flameOuter});
+    tris.push_back({fUL, fL, fCtr, flameOuter});
+    tris.push_back({fUR, fCtr, fR, flameOuter});
+    tris.push_back({fL, fBL, fCtr, flameOuter});
+    tris.push_back({fR, fCtr, fBR, flameOuter});
+    tris.push_back({fBL, fBR, fCtr, flameOuter});
+
+    // Inner bright flame core
+    const Vec3 iTop{0, -23, 15}, iL{-6, -11, 15}, iR{6, -11, 15}, iBot{0, -5, 16};
+    tris.push_back({iTop, iL, iBot, flameCore});
+    tris.push_back({iTop, iBot, iR, flameCore});
+    return tris;
+}
+
+void emitLowPolyTorch(VectorImage& img, Suit suit, DeterministicRng& rng) {
+    auto tris = buildLowPolyTorchTris(suit);
+    const float tilt = randRange(rng, -5.0f, 5.0f);
+    for (auto& t : tris) {
+        t.v0 = rotZ(t.v0, tilt);
+        t.v1 = rotZ(t.v1, tilt);
+        t.v2 = rotZ(t.v2, tilt);
+    }
+    emitTris(img, tris, 50.0f, 72.0f);
+}
+
+std::vector<Tri3> buildLowPolyKeyTris(Suit suit) {
+    const Ramp4 gold = (suit == Suit::Spades || suit == Suit::Clubs)
+        ? Ramp4{0xFF64748Bu, 0xFF94A3B8u, 0xFFCBD5E1u, 0xFFF1F5F9u}   // Silver dungeon key
+        : Ramp4{0xFF78350Fu, 0xFFB45309u, 0xFFEAB308u, 0xFFFEF08Au};  // Ornate gold key
+    const Ramp4 hole = {0xFF0F172Au, 0xFF1E293Bu, 0xFF334155u, 0xFF475569u};
+
+    std::vector<Tri3> tris;
+    // Ornate octagonal bow (head) centered around y = -16
+    const Vec3 bCtr{0, -16, 12};
+    const std::array<Vec3, 8> bOut = {{
+        {0, -30, 5}, {10, -26, 5}, {14, -16, 5}, {10, -6, 5},
+        {0, -2, 5}, {-10, -6, 5}, {-14, -16, 5}, {-10, -26, 5}
+    }};
+    const std::array<Vec3, 8> bIn = {{
+        {0, -22, 13}, {5, -20, 13}, {6, -16, 13}, {5, -12, 13},
+        {0, -10, 13}, {-5, -12, 13}, {-6, -16, 13}, {-5, -20, 13}
+    }};
+    for (size_t i = 0; i < 8; ++i) {
+        size_t n = (i + 1) % 8;
+        tris.push_back({bOut[i], bOut[n], bIn[i], gold});
+        tris.push_back({bIn[i], bOut[n], bIn[n], gold});
+        tris.push_back({bCtr, bIn[i], bIn[n], hole});
+    }
+
+    // Shaft (y: -3 -> 29)
+    const Vec3 sTL{-3.8f, -3, 6}, sTR{3.8f, -3, 6}, sMid{0, 13, 11}, sBL{-3.5f, 29, 5}, sBR{3.5f, 29, 5}, sTip{0, 32, 7};
+    tris.push_back({sTL, sTR, sMid, gold});
+    tris.push_back({sTL, sMid, sBL, gold});
+    tris.push_back({sTR, sBR, sMid, gold});
+    tris.push_back({sBL, sMid, sBR, gold});
+    tris.push_back({sBL, sBR, sTip, gold});
+
+    // Twin key teeth extending right
+    const Vec3 t1L{3, 12, 6}, t1R{15, 12, 5}, t1BR{15, 18, 5}, t1BL{3, 18, 6}, t1C{9, 15, 10};
+    tris.push_back({t1L, t1R, t1C, gold});
+    tris.push_back({t1R, t1BR, t1C, gold});
+    tris.push_back({t1BR, t1BL, t1C, gold});
+    tris.push_back({t1BL, t1L, t1C, gold});
+
+    const Vec3 t2L{3, 21, 6}, t2R{13, 21, 5}, t2BR{13, 27, 5}, t2BL{3, 27, 6}, t2C{8, 24, 10};
+    tris.push_back({t2L, t2R, t2C, gold});
+    tris.push_back({t2R, t2BR, t2C, gold});
+    tris.push_back({t2BR, t2BL, t2C, gold});
+    tris.push_back({t2BL, t2L, t2C, gold});
+
+    return tris;
+}
+
+void emitLowPolyKey(VectorImage& img, Suit suit, DeterministicRng& rng) {
+    auto tris = buildLowPolyKeyTris(suit);
+    const float tilt = randRange(rng, -6.0f, 6.0f);
+    for (auto& t : tris) {
+        t.v0 = rotZ(t.v0, tilt);
+        t.v1 = rotZ(t.v1, tilt);
+        t.v2 = rotZ(t.v2, tilt);
+    }
+    emitTris(img, tris, 50.0f, 72.0f);
+}
+
+std::vector<Tri3> buildLowPolyLockTris(Suit suit) {
+    const Ramp4 steel = {0xFF334155u, 0xFF475569u, 0xFF94A3B8u, 0xFFE2E8F0u};
+    const Ramp4 body  = (suit == Suit::Hearts || suit == Suit::Diamonds)
+        ? Ramp4{0xFF78350Fu, 0xFFA16207u, 0xFFD97706u, 0xFFFDE047u}   // Heavy brass lock
+        : Ramp4{0xFF1E293Bu, 0xFF334155u, 0xFF64748Bu, 0xFF94A3B8u};  // Forged iron lock
+    const Ramp4 hole  = {0xFF020617u, 0xFF0F172Au, 0xFF1E293Bu, 0xFF334155u};
+
+    std::vector<Tri3> tris;
+    // Arched steel shackle (5 segments)
+    const std::array<Vec3, 6> shOut = {{
+        {-15, -3, 5}, {-15, -18, 5}, {-8, -28, 6}, {8, -28, 6}, {15, -18, 5}, {15, -3, 5}
+    }};
+    const std::array<Vec3, 6> shIn = {{
+        {-9, -3, 9}, {-9, -15, 9}, {-4, -21, 10}, {4, -21, 10}, {9, -15, 9}, {9, -3, 9}
+    }};
+    for (size_t i = 0; i < 5; ++i) {
+        tris.push_back({shOut[i], shOut[i + 1], shIn[i], steel});
+        tris.push_back({shIn[i], shOut[i + 1], shIn[i + 1], steel});
+    }
+
+    // Chamfered padlock body (y: -4 -> 28)
+    const Vec3 bTL{-20, -4, 6}, bTR{20, -4, 6}, bBL{-20, 24, 6}, bBR{20, 24, 6};
+    const Vec3 bBotL{-14, 29, 5}, bBotR{14, 29, 5};
+    const Vec3 bCtr{0, 12, 15};
+    tris.push_back({bTL, bTR, bCtr, body});
+    tris.push_back({bTR, bBR, bCtr, body});
+    tris.push_back({bBR, bBotR, bCtr, body});
+    tris.push_back({bBotR, bBotL, bCtr, body});
+    tris.push_back({bBotL, bBL, bCtr, body});
+    tris.push_back({bBL, bTL, bCtr, body});
+
+    // Keyhole (circle top + trapezoid slot)
+    const Vec3 kTop{0, 4, 17}, kL{-4.5f, 8.5f, 17}, kR{4.5f, 8.5f, 17}, kMid{0, 13, 17};
+    const Vec3 kBL{-3.2f, 21, 17}, kBR{3.2f, 21, 17};
+    tris.push_back({kTop, kL, kMid, hole});
+    tris.push_back({kTop, kMid, kR, hole});
+    tris.push_back({kL, kBL, kMid, hole});
+    tris.push_back({kR, kMid, kBR, hole});
+    tris.push_back({kBL, kBR, kMid, hole});
+
+    return tris;
+}
+
+void emitLowPolyLock(VectorImage& img, Suit suit, DeterministicRng& rng) {
+    auto tris = buildLowPolyLockTris(suit);
+    const float tilt = randRange(rng, -4.0f, 4.0f);
+    for (auto& t : tris) {
+        t.v0 = rotZ(t.v0, tilt);
+        t.v1 = rotZ(t.v1, tilt);
+        t.v2 = rotZ(t.v2, tilt);
+    }
+    emitTris(img, tris, 50.0f, 72.0f);
+}
+
+std::vector<Tri3> buildLowPolyCurseTris(Suit suit) {
+    const Ramp4 aura = (suit == Suit::Hearts || suit == Suit::Diamonds)
+        ? Ramp4{0xFF7F1D1Du, 0xFF991B1Bu, 0xFFDC2626u, 0xFFF87171u}   // Crimson hex aura
+        : Ramp4{0xFF4C1D95u, 0xFF6D28D9u, 0xFF8B5CF6u, 0xFFC4B5FDu};  // Violet arcane aura
+    const Ramp4 bone = {0xFF64748Bu, 0xFF94A3B8u, 0xFFE2E8F0u, 0xFFF8FAFCu};
+    const Ramp4 eye  = {0xFF991B1Bu, 0xFFDC2626u, 0xFFEF4444u, 0xFFFCA5A5u};
+
+    std::vector<Tri3> tris;
+    // Spiked hex diamond aura behind skull
+    const Vec3 aCtr{0, 0, 2};
+    const std::array<Vec3, 8> aPts = {{
+        {0, -32, 1}, {16, -20, 1}, {27, 0, 1}, {16, 20, 1},
+        {0, 32, 1}, {-16, 20, 1}, {-27, 0, 1}, {-16, -20, 1}
+    }};
+    for (size_t i = 0; i < 8; ++i) {
+        tris.push_back({aCtr, aPts[i], aPts[(i + 1) % 8], aura});
+    }
+
+    // Faceted low-poly skull cranium
+    const Vec3 sTop{0, -21, 10}, sUL{-13, -15, 9}, sUR{13, -15, 9};
+    const Vec3 sML{-16, -1, 10}, sMR{16, -1, 10}, sBrow{0, -7, 16};
+    const Vec3 sCheekL{-11, 10, 11}, sCheekR{11, 10, 11}, sNose{0, 6, 15};
+    const Vec3 sJawL{-8, 20, 10}, sJawR{8, 20, 10}, sChin{0, 23, 12};
+
+    tris.push_back({sTop, sUL, sBrow, bone});
+    tris.push_back({sTop, sBrow, sUR, bone});
+    tris.push_back({sUL, sML, sBrow, bone});
+    tris.push_back({sUR, sBrow, sMR, bone});
+    tris.push_back({sML, sCheekL, sBrow, bone});
+    tris.push_back({sMR, sBrow, sCheekR, bone});
+    tris.push_back({sBrow, sCheekL, sNose, bone});
+    tris.push_back({sBrow, sNose, sCheekR, bone});
+    tris.push_back({sCheekL, sJawL, sNose, bone});
+    tris.push_back({sCheekR, sNose, sJawR, bone});
+    tris.push_back({sJawL, sChin, sNose, bone});
+    tris.push_back({sJawR, sNose, sChin, bone});
+
+    // Glowing cursed eye sockets + nasal triangle
+    tris.push_back({{-10, -3, 18}, {-3, -1, 18}, {-7, 4, 18}, eye});
+    tris.push_back({{10, -3, 18}, {7, 4, 18}, {3, -1, 18}, eye});
+    tris.push_back({{0, 4, 18}, {-2.5f, 10, 18}, {2.5f, 10, 18}, aura});
+
+    return tris;
+}
+
+void emitLowPolyCurse(VectorImage& img, Suit suit, DeterministicRng& rng) {
+    auto tris = buildLowPolyCurseTris(suit);
+    const float tilt = randRange(rng, -4.0f, 4.0f);
+    for (auto& t : tris) {
+        t.v0 = rotZ(t.v0, tilt);
+        t.v1 = rotZ(t.v1, tilt);
+        t.v2 = rotZ(t.v2, tilt);
+    }
+    emitTris(img, tris, 50.0f, 72.0f);
+}
+
+std::vector<Tri3> buildLowPolyGoldTris() {
+    const Ramp4 gold = {0xFF92400Eu, 0xFFD97706u, 0xFFF59E0Bu, 0xFFFEF08Au};
+    const Ramp4 rim  = {0xFF78350Fu, 0xFFB45309u, 0xFFD97706u, 0xFFFDE047u};
+    std::vector<Tri3> tris;
+    const Vec3 ctr{0, 0, 16};
+    const std::array<Vec3, 8> inP = {{
+        {0, -14, 15}, {10, -10, 15}, {14, 0, 15}, {10, 10, 15},
+        {0, 14, 15}, {-10, 10, 15}, {-14, 0, 15}, {-10, -10, 15}
+    }};
+    const std::array<Vec3, 8> outP = {{
+        {0, -25, 6}, {18, -18, 6}, {25, 0, 6}, {18, 18, 6},
+        {0, 25, 6}, {-18, 18, 6}, {-25, 0, 6}, {-18, -18, 6}
+    }};
+    for (size_t i = 0; i < 8; ++i) {
+        size_t n = (i + 1) % 8;
+        tris.push_back({ctr, inP[i], inP[n], gold});
+        tris.push_back({inP[i], outP[i], outP[n], rim});
+        tris.push_back({inP[i], outP[n], inP[n], rim});
+    }
+    return tris;
+}
+
+std::vector<Tri3> buildLowPolyStockTris() {
+    const Ramp4 backCard  = {0xFF1E3A8Au, 0xFF2563EBu, 0xFF3B82F6u, 0xFF93C5FDu};
+    const Ramp4 frontCard = {0xFFCBD5E1u, 0xFFE2E8F0u, 0xFFF1F5F9u, 0xFFFFFFFFu};
+    const Ramp4 pip       = {0xFF991B1Bu, 0xFFDC2626u, 0xFFEF4444u, 0xFFF87171u};
+    std::vector<Tri3> tris;
+    // Back card tilted left
+    const Vec3 bTL{-22, -20, 4}, bTR{4, -26, 4}, bBL{-12, 22, 4}, bBR{14, 16, 4};
+    tris.push_back({bTL, bTR, bBR, backCard});
+    tris.push_back({bTL, bBR, bBL, backCard});
+    // Front card upright-right
+    const Vec3 fTL{-6, -20, 10}, fTR{22, -20, 10}, fBL{-6, 24, 10}, fBR{22, 24, 10};
+    tris.push_back({fTL, fTR, fBR, frontCard});
+    tris.push_back({fTL, fBR, fBL, frontCard});
+    // Center diamond pip on front card
+    const Vec3 pT{8, -7, 14}, pR{15, 2, 14}, pB{8, 11, 14}, pL{1, 2, 14};
+    tris.push_back({pT, pR, pB, pip});
+    tris.push_back({pT, pB, pL, pip});
+    return tris;
+}
+
+void emitTrisToBatch(
+    eatsbits::ui::BatchRenderer2D& r,
+    const std::vector<Tri3>& tris,
+    float cx,
+    float cy,
+    float scale,
+    float alpha
+) {
+    struct DrawTri {
+        float depth;
+        float x0, y0, x1, y1, x2, y2;
+        uint32_t col;
+    };
+    const Vec3 lightDir = vNorm({-0.52f, -0.62f, 0.59f});
+    std::vector<DrawTri> items;
+    items.reserve(tris.size());
+
+    for (const auto& t : tris) {
+        Vec3 n = vCross(vSub(t.v1, t.v0), vSub(t.v2, t.v0));
+        Vec3 nn = vNorm(n);
+        if (nn.z < 0.0f) nn = {-nn.x, -nn.y, -nn.z};
+        const float intensity = std::clamp(0.5f + 0.5f * vDot(nn, lightDir), 0.0f, 1.0f);
+        const int idx = std::min(3, static_cast<int>(intensity * 4.0f));
+        const uint32_t col = t.ramp[static_cast<size_t>(idx)];
+        const float depth = (t.v0.z + t.v1.z + t.v2.z) / 3.0f;
+        items.push_back({
+            depth,
+            cx + t.v0.x * scale, cy + t.v0.y * scale,
+            cx + t.v1.x * scale, cy + t.v1.y * scale,
+            cx + t.v2.x * scale, cy + t.v2.y * scale,
+            col
+        });
+    }
+    std::stable_sort(items.begin(), items.end(), [](const DrawTri& a, const DrawTri& b) {
+        return a.depth < b.depth;
+    });
+    for (const auto& it : items) {
+        const float cr = static_cast<float>((it.col >> 16) & 0xFFu) / 255.0f;
+        const float cg = static_cast<float>((it.col >> 8) & 0xFFu) / 255.0f;
+        const float cb = static_cast<float>(it.col & 0xFFu) / 255.0f;
+        const float ca = (static_cast<float>((it.col >> 24) & 0xFFu) / 255.0f) * alpha;
+        r.drawTriangle(it.x0, it.y0, it.x1, it.y1, it.x2, it.y2, cr, cg, cb, ca);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1840,14 +2156,15 @@ VectorImage buildCardFaceVector(Suit suit, Rank rank, const LowPolyDeckOptions& 
             emitScoundrelMonster(img, suit, rn, rng);
         }
     } else if (opts.style == LowPolyStyle::Memory) {
-        const Ramp4 blackRamp{0xFF334155u, 0xFF475569u, 0xFF94A3B8u, 0xFFE2E8F0u};
-        const Ramp4 redRamp{0xFF7F1D1Du, 0xFF9E1B24u, 0xFFC8202Au, 0xFFEF4444u};
-        const Ramp4& suitRamp = (suit == Suit::Hearts || suit == Suit::Diamonds) ? redRamp : blackRamp;
         const int rn = rankToInt(rank);
         if (rank == Rank::Ace) {
-            emitTris(img, buildSuitTris(suit, suitRamp), 50.0f, 70.0f, 1.18f);
-        } else if (rank == Rank::Jack || rank == Rank::Queen || rank == Rank::King) {
-            emitClassicCourt(img, suit, rank, rng, opts);
+            emitLowPolyCurse(img, suit, rng);
+        } else if (rank == Rank::Jack) {
+            emitLowPolyTorch(img, suit, rng);
+        } else if (rank == Rank::Queen) {
+            emitLowPolyKey(img, suit, rng);
+        } else if (rank == Rank::King) {
+            emitLowPolyLock(img, suit, rng);
         } else if (rn == 10) {
             emitScoundrelMonster(img, suit, 10, rng);
         } else if (rn == 9) {
@@ -2495,6 +2812,44 @@ bool LowPolyDeckGenerator::generateCardBackTexture(
     if (cardW <= 0 || cardH <= 0) return false;
     rasterizeVectorIntoTexture(buildCardBackVector(opts), cardW, cardH, outTex);
     return !outTex.rgba.empty();
+}
+
+bool LowPolyDeckGenerator::drawRpgIcon(
+    eatsbits::ui::BatchRenderer2D& r,
+    std::string_view iconName,
+    float x,
+    float y,
+    float size,
+    float alpha
+) {
+    if (iconName.empty() || size <= 1.0f || alpha <= 0.001f) return false;
+    std::string key(iconName);
+    for (char& ch : key) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+
+    std::vector<Tri3> tris;
+    if (key == "torch" || key == "wild" || key == "flame") {
+        tris = buildLowPolyTorchTris(Suit::Hearts);
+    } else if (key == "key") {
+        tris = buildLowPolyKeyTris(Suit::Diamonds);
+    } else if (key == "lock" || key == "sealed" || key == "padlock") {
+        tris = buildLowPolyLockTris(Suit::Spades);
+    } else if (key == "curse" || key == "hazard" || key == "skull") {
+        tris = buildLowPolyCurseTris(Suit::Spades);
+    } else if (key == "gem" || key == "loot" || key == "treasure" || key == "relic") {
+        tris = buildLowPolyGemTris(Suit::Clubs);
+    } else if (key == "gold" || key == "coin") {
+        tris = buildLowPolyGoldTris();
+    } else if (key == "stock" || key == "cards" || key == "deck") {
+        tris = buildLowPolyStockTris();
+    } else {
+        return false;
+    }
+
+    const float cx = x + size * 0.5f;
+    const float cy = y + size * 0.5f;
+    const float scale = size / 66.0f;
+    emitTrisToBatch(r, tris, cx, cy, scale, alpha);
+    return true;
 }
 
 } // namespace solengine

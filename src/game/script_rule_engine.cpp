@@ -1,4 +1,5 @@
 #include "solengine/script_rule_engine.hpp"
+#include "solengine/campaign_store.hpp"
 #include "solengine/game_definition.hpp"
 #include "solengine/deterministic_rng.hpp"
 #include <algorithm>
@@ -105,6 +106,7 @@ ScriptRuleEngine::ScriptRuleEngine(const ScriptRuleEngine& other)
     , hasGetLayoutFamily_(other.hasGetLayoutFamily_)
     , hasGetStatus_(other.hasGetStatus_)
     , hasEvalHeuristic_(other.hasEvalHeuristic_)
+    , hasSolverActions_(other.hasSolverActions_)
     , layoutFamilies_(other.layoutFamilies_)
     , docManifest_(other.docManifest_)
     , victoryChoreography_(other.victoryChoreography_) {
@@ -137,6 +139,7 @@ ScriptRuleEngine& ScriptRuleEngine::operator=(const ScriptRuleEngine& other) {
     hasGetLayoutFamily_ = other.hasGetLayoutFamily_;
     hasGetStatus_ = other.hasGetStatus_;
     hasEvalHeuristic_ = other.hasEvalHeuristic_;
+    hasSolverActions_ = other.hasSolverActions_;
     layoutFamilies_ = other.layoutFamilies_;
     docManifest_ = other.docManifest_;
     victoryChoreography_ = other.victoryChoreography_;
@@ -169,6 +172,7 @@ ScriptRuleEngine::ScriptRuleEngine(ScriptRuleEngine&& other) noexcept
     , hasGetLayoutFamily_(other.hasGetLayoutFamily_)
     , hasGetStatus_(other.hasGetStatus_)
     , hasEvalHeuristic_(other.hasEvalHeuristic_)
+    , hasSolverActions_(other.hasSolverActions_)
     , layoutFamilies_(std::move(other.layoutFamilies_))
     , docManifest_(std::move(other.docManifest_))
     , victoryChoreography_(std::move(other.victoryChoreography_)) {
@@ -203,6 +207,7 @@ ScriptRuleEngine& ScriptRuleEngine::operator=(ScriptRuleEngine&& other) noexcept
     hasGetLayoutFamily_ = other.hasGetLayoutFamily_;
     hasGetStatus_ = other.hasGetStatus_;
     hasEvalHeuristic_ = other.hasEvalHeuristic_;
+    hasSolverActions_ = other.hasSolverActions_;
     layoutFamilies_ = std::move(other.layoutFamilies_);
     docManifest_ = std::move(other.docManifest_);
     victoryChoreography_ = std::move(other.victoryChoreography_);
@@ -235,6 +240,7 @@ void ScriptRuleEngine::reset() noexcept {
     hasGetLayoutFamily_ = false;
     hasGetStatus_ = false;
     hasEvalHeuristic_ = false;
+    hasSolverActions_ = false;
     layoutFamilies_.clear();
     docManifest_.clear();
     victoryChoreography_.clear();
@@ -336,6 +342,7 @@ bool ScriptRuleEngine::loadScriptForGame(const std::string& source, const std::s
     bindFn("get_layout_family", hasGetLayoutFamily_);
     bindFn("get_status", hasGetStatus_);
     bindFn("eval_heuristic", hasEvalHeuristic_);
+    bindFn("solver_actions", hasSolverActions_);
 
     layoutFamilies_.clear();
     if (foundDefinedGame && matchedGameDef.isDict() && matchedGameDef.hasKey("layout_families")) {
@@ -833,6 +840,9 @@ void ScriptRuleEngine::registerHostApi() {
                 row.label = args[1].isString() ? args[1].asString() : args[1].toString();
                 row.actionId = args[2].isString() ? args[2].asString() : args[2].toString();
                 row.active = (args.size() >= 4) ? args[3].asBoolean(false) : false;
+                if (args.size() >= 5 && args[4].isString()) {
+                    row.icon = args[4].asString();
+                }
                 c.rows.push_back(std::move(row));
                 return Value(true);
             }
@@ -1353,6 +1363,197 @@ void ScriptRuleEngine::registerHostApi() {
         if (!boundCtx_ || !boundCtx_->requestedEngineAction) return Value(false);
         *boundCtx_->requestedEngineAction = "open_layout_filter";
         return Value(true);
+    });
+
+    // --- Persistent Series / Campaign & Active Run Storage ---
+    auto resolveCampaignNs = [this]() -> std::string {
+        if (!boundCtx_) return "default";
+        return CampaignStore::resolveNamespace(boundCtx_->seriesId, boundCtx_->gameId);
+    };
+
+    evaluator_.registerFunction("get_series_id", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        return Value(boundCtx_ ? boundCtx_->seriesId : std::string{});
+    });
+
+    evaluator_.registerFunction("get_game_id", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        return Value(boundCtx_ ? boundCtx_->gameId : std::string{});
+    });
+
+    evaluator_.registerFunction("is_solver_sim", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        return Value(boundCtx_ ? boundCtx_->isSolverSim : false);
+    });
+
+    evaluator_.registerFunction("get_series_stat", [this, resolveCampaignNs](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_) return Value(0);
+        int fallback = args.size() >= 2 ? args[1].asInt(0) : 0;
+        return Value(CampaignStore::instance().getSeriesInt(resolveCampaignNs(), args[0].asString(), fallback));
+    });
+
+    evaluator_.registerFunction("set_series_stat", [this, resolveCampaignNs](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        CampaignStore::instance().setSeriesInt(resolveCampaignNs(), args[0].asString(), args[1].asInt(0));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("get_series_str", [this, resolveCampaignNs](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_) return Value("");
+        std::string fallback = args.size() >= 2 ? args[1].asString() : "";
+        return Value(CampaignStore::instance().getSeriesStr(resolveCampaignNs(), args[0].asString(), fallback));
+    });
+
+    evaluator_.registerFunction("set_series_str", [this, resolveCampaignNs](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        CampaignStore::instance().setSeriesStr(resolveCampaignNs(), args[0].asString(), args[1].asString());
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("clear_series_stats", [this, resolveCampaignNs](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        CampaignStore::instance().clearSeries(resolveCampaignNs());
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("get_run_stat", [this, resolveCampaignNs](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_) return Value(0);
+        int fallback = args.size() >= 2 ? args[1].asInt(0) : 0;
+        return Value(CampaignStore::instance().getRunInt(resolveCampaignNs(), args[0].asString(), fallback));
+    });
+
+    evaluator_.registerFunction("set_run_stat", [this, resolveCampaignNs](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        CampaignStore::instance().setRunInt(resolveCampaignNs(), args[0].asString(), args[1].asInt(0));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("get_run_str", [this, resolveCampaignNs](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_) return Value("");
+        std::string fallback = args.size() >= 2 ? args[1].asString() : "";
+        return Value(CampaignStore::instance().getRunStr(resolveCampaignNs(), args[0].asString(), fallback));
+    });
+
+    evaluator_.registerFunction("set_run_str", [this, resolveCampaignNs](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        CampaignStore::instance().setRunStr(resolveCampaignNs(), args[0].asString(), args[1].asString());
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("clear_run_stats", [this, resolveCampaignNs](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        CampaignStore::instance().clearRun(resolveCampaignNs());
+        return Value(true);
+    });
+
+    // --- Multi-Room Transitions, Atmosphere & Feedback Requests ---
+    evaluator_.registerFunction("request_next_room", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "next_room";
+        if (!args.empty()) {
+            double s = args[0].asNumber(0.0);
+            if (s > 0.0) req.seed = static_cast<uint32_t>(s);
+        }
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("request_game", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "switch_game";
+        req.targetId = args[0].asString();
+        if (args.size() >= 2) {
+            double s = args[1].asNumber(0.0);
+            if (s > 0.0) req.seed = static_cast<uint32_t>(s);
+        }
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("request_new_run", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "new_run";
+        if (!args.empty()) {
+            double s = args[0].asNumber(0.0);
+            if (s > 0.0) req.seed = static_cast<uint32_t>(s);
+        }
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("apply_preset", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "apply_preset";
+        req.targetId = args[0].asString();
+        if (args.size() >= 2 && args[1].isString()) {
+            req.label = args[1].asString();
+        }
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("show_toast", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "toast";
+        req.targetId = args[0].isString() ? args[0].asString() : args[0].toString();
+        if (args.size() >= 2) {
+            req.durationSec = std::clamp(static_cast<float>(args[1].asNumber(2.5)), 0.5f, 10.0f);
+        }
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("play_sound", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "play_sound";
+        req.targetId = args[0].asString();
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    // --- Spatial Adjacency Queries (Dungeon Hazards & Adjacency Solitaire) ---
+    evaluator_.registerFunction("get_card_pos", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_ || !boundCtx_->piles) return Value(std::vector<Value>{Value(0.0), Value(0.0)});
+        int z = args[0].asInt(-1);
+        int i = args[1].asInt(-1);
+        if (!validCard(boundCtx_, z, i)) return Value(std::vector<Value>{Value(0.0), Value(0.0)});
+        const Card& c = (*boundCtx_->piles)[static_cast<size_t>(z)].cards[static_cast<size_t>(i)];
+        return Value(std::vector<Value>{
+            Value(static_cast<double>(c.targetX + boundCtx_->cardW * 0.5f)),
+            Value(static_cast<double>(c.targetY + boundCtx_->cardH * 0.5f))
+        });
+    });
+
+    evaluator_.registerFunction("cards_adjacent", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 4 || !boundCtx_ || !boundCtx_->piles) return Value(false);
+        int z1 = args[0].asInt(-1);
+        int i1 = args[1].asInt(-1);
+        int z2 = args[2].asInt(-1);
+        int i2 = args[3].asInt(-1);
+        if (!validCard(boundCtx_, z1, i1) || !validCard(boundCtx_, z2, i2)) return Value(false);
+        if (z1 == z2 && i1 == i2) return Value(false);
+        const float maxCwDist = (args.size() >= 5) ? static_cast<float>(args[4].asNumber(1.6)) : 1.6f;
+        const float cw = std::max(1.0f, boundCtx_->cardW);
+        const Card& c1 = (*boundCtx_->piles)[static_cast<size_t>(z1)].cards[static_cast<size_t>(i1)];
+        const Card& c2 = (*boundCtx_->piles)[static_cast<size_t>(z2)].cards[static_cast<size_t>(i2)];
+        const float dx = (c1.targetX - c2.targetX) / cw;
+        const float dy = (c1.targetY - c2.targetY) / cw;
+        return Value((dx * dx + dy * dy) <= (maxCwDist * maxCwDist));
     });
 
     evaluator_.registerFunction("is_layout_filter_active", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
@@ -3225,6 +3426,22 @@ int32_t ScriptRuleEngine::invokeEvalHeuristic(ScriptBoardContext& ctx) {
     Value res = invokeHook("eval_heuristic");
     bindContext(nullptr);
     return res.asInt(0);
+}
+
+std::vector<std::string> ScriptRuleEngine::invokeSolverActions(ScriptBoardContext& ctx) {
+    std::vector<std::string> out;
+    if (!hasSolverActions_) return out;
+    bindContext(&ctx);
+    Value res = invokeHook("solver_actions");
+    bindContext(nullptr);
+    if (res.isList()) {
+        for (const auto& item : res.listVal) {
+            if (item.isString() && !item.asString().empty()) {
+                out.push_back(item.asString());
+            }
+        }
+    }
+    return out;
 }
 
 // --- Atomic BoardOp Apply / Revert ---
