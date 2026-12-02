@@ -457,11 +457,6 @@ def pa_status():
         return "victory"
     return "playing"
 
-def pa_solver_actions():
-    if get_stat("TORCHES", 0) > 0 and get_stat("WILD_ARMED", 0) == 0:
-        return ["use_torch"]
-    return []
-
 def pa_eval():
     zc = zone_count()
     stock_z = zc - 1
@@ -649,7 +644,6 @@ sol.define_game({
     on_stock_click: pa_on_stock,
     on_turn_end: pa_on_turn_end,
     on_card_action: pa_card_action,
-    solver_actions: pa_solver_actions,
     get_status: pa_status,
     eval_heuristic: pa_eval,
     doc: {
