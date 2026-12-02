@@ -4,7 +4,9 @@
 #   - Memory (8x3, default landscape 24-card)
 #   - Memory (4x4, 16-card quick)
 #   - Memory (13x4, 52-card classic)
-#   - Memory Engine (Seeded Procedural Layouts: Curves + Motifs + Symmetry)
+#   - Memory Infinite (Seeded Procedural Layouts: Curves + Motifs + Symmetry)
+#   - Buried Memory (3-Tier Symmetrical Occluded Memory — Reverse-Dealt Solvable)
+#   - Buried Memory Infinite (Seeded Generative Occluded Memory — Cascades & Compact Pagodas)
 # =============================================================================
 
 # --- Shared Memory Rules ---
@@ -117,7 +119,7 @@ def memory_status_52():
         return "victory"
     return "playing"
 
-# --- Procedural Memory Engine (Curves + Proven-Part Motifs + Symmetry) ---
+# --- Procedural Memory Infinite (Curves + Proven-Part Motifs + Symmetry) ---
 
 def mem_exclude_list(k):
     if k <= 0:
@@ -169,6 +171,64 @@ def mem_engine_configure(lseed):
         config_deck(1, 4, mem_exclude_list(13 - ranks_needed))
     return True
 
+def mem_add_layout_buttons(card_id, lseed):
+    if is_layout_locked():
+        add_card_button(card_id, "EXACT #" + str(math.floor(lseed)), "toggle_lock", True)
+    elif is_family_locked():
+        add_card_button(card_id, "FAM: " + get_locked_family(), "toggle_lock", True)
+    else:
+        add_card_button(card_id, "LOCK: OFF", "toggle_lock", False)
+    add_card_button(card_id, "NEW LAYOUT", "new_layout", False)
+    filt = is_layout_filter_active()
+    if filt:
+        cnts = get_layout_filter_counts()
+        add_card_button(card_id, "LAYOUTS (" + str(cnts[0]) + "/" + str(cnts[1]) + ")", "filter_layouts", True)
+    else:
+        add_card_button(card_id, "LAYOUTS", "filter_layouts", False)
+    return True
+
+def mem_cycle_lock():
+    if is_layout_locked():
+        set_layout_locked(False)
+    elif is_family_locked():
+        set_family_locked(False)
+        set_layout_locked(True)
+    else:
+        set_family_locked(True)
+    return True
+
+def mem_engine_layout_family(lseed):
+    arch = seed_int(lseed, 1, 0, 6)
+    if arch == 0:
+        return "CLOCKWORK"
+    if arch == 1:
+        return "FIGURE-8"
+    if arch == 2:
+        return "ARCHWAY"
+    if arch == 3:
+        return "TWIN WAVE"
+    if arch == 4:
+        return "DIAMOND PALACE"
+    if arch == 5:
+        return "SYMMETRY"
+    return "GRID"
+
+def mem_engine_card_action(action_id):
+    if action_id == "toggle_lock":
+        mem_cycle_lock()
+        mem_engine_refresh_card()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "filter_layouts":
+        open_layout_filter()
+        return True
+    if action_id == "__refresh":
+        mem_engine_refresh_card()
+        return True
+    return False
+
 def mem_engine_refresh_card():
     pairs = get_stat("PAIRS", 0)
     turns = get_stat("TURNS", 0)
@@ -177,11 +237,12 @@ def mem_engine_refresh_card():
         total_pairs = 8
     lseed = get_layout_seed()
     shape = layout_preset("random", lseed)
-    set_board_card("mem_stats", "MEMORY ENGINE", "top_right")
+    set_board_card("mem_stats", "MEMORY INFINITE", "top_right")
     clear_card_rows("mem_stats")
     add_card_row("mem_stats", "SHAPE", shape)
     add_card_bar("mem_stats", "PAIRS", pairs, total_pairs)
     add_card_row("mem_stats", "TURNS", str(turns))
+    mem_add_layout_buttons("mem_stats", lseed)
     return True
 
 def mem_engine_on_deal():
@@ -401,13 +462,13 @@ sol.define_game({
 })
 
 sol.define_game({
-    id: "memory_engine",
-    name: "Memory Engine",
+    id: "memory_infinite",
+    name: "Memory Infinite",
     family: "Memory",
     category: "MATCHING",
     mechanic: "matching",
     visibility: "closed",
-    tags: ["procedural", "memory", "pairs", "shaped", "radial", "symmetry"],
+    tags: ["procedural", "infinite", "memory", "pairs", "shaped", "radial", "symmetry"],
     layout: "grid",
     description: "Seeded procedural Memory. Generates Clockwork rings, asymmetric Figure-8s, Archways, Twin Waves, carved Diamond Palaces, Symmetry motifs, and compact Grids — always guaranteed exact pairs. Lock any layout in the Seed Dialog to reshuffle cards on your favorite shape.",
     decks: 1,
@@ -426,6 +487,9 @@ sol.define_game({
     on_configure: mem_engine_configure,
     on_deal: mem_engine_on_deal,
     on_layout: mem_engine_layout,
+    on_card_action: mem_engine_card_action,
+    get_layout_family: mem_engine_layout_family,
+    layout_families: ["CLOCKWORK", "FIGURE-8", "ARCHWAY", "TWIN WAVE", "DIAMOND PALACE", "SYMMETRY", "GRID"],
     can_pick: memory_can_pick,
     can_drop: memory_can_drop,
     on_card_click: mem_engine_on_card_click,
@@ -433,7 +497,7 @@ sol.define_game({
     get_status: mem_engine_status,
     doc: {
         meta: [2, "Quick", 1, "Pure Memory", 3, "Focus"],
-        aliases: ["Procedural Memory", "Memory Procgen", "Shaped Memory"],
+        aliases: ["Memory Engine", "Procedural Memory", "Memory Procgen", "Shaped Memory"],
         goal: ["Match and collect all pairs of equal-rank cards from the procedurally generated layout.", "No lose condition — finish in as few turns as possible."],
         zones: [
             { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
@@ -441,6 +505,503 @@ sol.define_game({
         stats: [
             { key: "TURNS", name: "Turns", desc: "Total pair-flip attempts taken." },
             { key: "PAIRS", name: "Pairs Found", desc: "Number of matched pairs collected." }
+        ]
+    }
+})
+
+# --- Buried Memory (3-Tier Symmetrical Occluded Memory — Reverse-Dealt Solvable) ---
+# Zone 0      = Cleared Pairs Discard (offscreen top-left)
+# Zones 1..26 = 26 Face-Down Cards (13 exact rank pairs, Spades + Hearts) across 3 quad-symmetric layers:
+#   Layer 0 (z = 0,  14 cards): Wide cathedral base (4 + 6 + 4); outer 2 wing tips open on Turn 1
+#   Layer 1 (z = 10,  8 cards): Middle tier (4 + 4); outer 4 corners open on Turn 1
+#   Layer 2 (z = 20,  4 cards): Central diamond crown; all 4 open on Turn 1 (10 open / 16 buried)
+
+def bm_count_open():
+    open_n = 0
+    z = 1
+    while z <= 26:
+        if zone_size(z) > 0 and not is_card_blocked(z, 0):
+            open_n = open_n + 1
+        z = z + 1
+    return open_n
+
+def bm_refresh_card():
+    pairs = get_stat("PAIRS", 0)
+    turns = get_stat("TURNS", 0)
+    open_n = bm_count_open()
+    set_board_card("bm_stats", "BURIED MEMORY", "top_right")
+    clear_card_rows("bm_stats")
+    add_card_bar("bm_stats", "PAIRS", pairs, 13)
+    add_card_row("bm_stats", "OPEN", str(open_n))
+    add_card_row("bm_stats", "TURNS", str(turns))
+    return True
+
+def bm_ensure_solvable():
+    if get_stat("DEALT_SOLVABLE", 0) == 0:
+        deal_solvable_pairs(1, 26)
+        set_stat("DEALT_SOLVABLE", 1)
+    return True
+
+def bm_on_deal():
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("TURNS", 0)
+    set_stat("PAIRS", 0)
+    set_stat("DEALT_SOLVABLE", 0)
+    bm_refresh_card()
+    return True
+
+def bm_turn_end():
+    bm_ensure_solvable()
+    bm_refresh_card()
+    return True
+
+def bm_collect_pair():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        move_cards(z1, 0, 0)
+    if z2 >= 1 and zone_size(z2) > 0:
+        move_cards(z2, 0, 0)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("PAIRS", get_stat("PAIRS", 0) + 1)
+    add_score(25)
+    bm_refresh_card()
+    return True
+
+def bm_flip_pair_down():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        flip_card(z1, 0, False)
+    if z2 >= 1 and zone_size(z2) > 0:
+        flip_card(z2, 0, False)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    bm_refresh_card()
+    return True
+
+def bm_on_card_click(z, i):
+    bm_ensure_solvable()
+    if z < 1 or z > 26 or zone_size(z) == 0 or card_face_up(z, 0):
+        return False
+    if is_card_blocked(z, 0):
+        return False
+    if get_stat("SECOND_Z", -1) != -1:
+        return False
+    first_z = get_stat("FIRST_Z", -1)
+    if first_z == -1:
+        flip_card(z, 0, True)
+        set_stat("FIRST_Z", z)
+        return True
+    if first_z == z:
+        return False
+    flip_card(z, 0, True)
+    set_stat("SECOND_Z", z)
+    set_stat("TURNS", get_stat("TURNS", 0) + 1)
+    bm_refresh_card()
+    if card_rank(first_z, 0) == card_rank(z, 0):
+        schedule_action(0.45, "bm_collect_pair", True)
+    else:
+        schedule_action(0.85, "bm_flip_pair_down", True)
+    return True
+
+def bm_on_demo_step():
+    bm_ensure_solvable()
+    if get_stat("SECOND_Z", -1) != -1:
+        return False
+    first_z = get_stat("FIRST_Z", -1)
+    if first_z != -1 and zone_size(first_z) > 0:
+        target_r = card_rank(first_z, 0)
+        z = 1
+        while z <= 26:
+            if z != first_z and zone_size(z) > 0 and not card_face_up(z, 0) and not is_card_blocked(z, 0) and card_rank(z, 0) == target_r:
+                return bm_on_card_click(z, 0)
+            z = z + 1
+        return False
+    pair = find_solvable_pair(1, 26)
+    if len(pair) == 2:
+        return bm_on_card_click(pair[0], 0)
+    return False
+
+def bm_status():
+    if zone_size(0) >= 26:
+        return "victory"
+    return "playing"
+
+def bm_layout(bw, bh):
+    layout_begin()
+    # Layer 0 (z = 0): 14-card quad-symmetric cathedral base
+    # Top row (4 cards)
+    layout_add(-2.10, -1.65, 0.0, 0)
+    layout_add(-0.70, -1.65, 0.0, 0)
+    layout_add( 0.70, -1.65, 0.0, 0)
+    layout_add( 2.10, -1.65, 0.0, 0)
+    # Center row (6 cards; outer +-3.40 are open wing tips)
+    layout_add(-3.40,  0.00, 0.0, 0)
+    layout_add(-2.10,  0.00, 0.0, 0)
+    layout_add(-0.70,  0.00, 0.0, 0)
+    layout_add( 0.70,  0.00, 0.0, 0)
+    layout_add( 2.10,  0.00, 0.0, 0)
+    layout_add( 3.40,  0.00, 0.0, 0)
+    # Bottom row (4 cards)
+    layout_add(-2.10,  1.65, 0.0, 0)
+    layout_add(-0.70,  1.65, 0.0, 0)
+    layout_add( 0.70,  1.65, 0.0, 0)
+    layout_add( 2.10,  1.65, 0.0, 0)
+
+    # Layer 1 (z = 10): 8-card middle tier (outer +-2.30 open; inner +-0.80 buried under crown)
+    layout_add(-2.30, -0.85, 0.0, 10)
+    layout_add(-0.80, -0.85, 0.0, 10)
+    layout_add( 0.80, -0.85, 0.0, 10)
+    layout_add( 2.30, -0.85, 0.0, 10)
+    layout_add(-2.30,  0.85, 0.0, 10)
+    layout_add(-0.80,  0.85, 0.0, 10)
+    layout_add( 0.80,  0.85, 0.0, 10)
+    layout_add( 2.30,  0.85, 0.0, 10)
+
+    # Layer 2 (z = 20): 4-card central diamond crown (all 4 open on Turn 1)
+    layout_add(-1.20,  0.00, 0.0, 20)
+    layout_add( 1.20,  0.00, 0.0, 20)
+    layout_add( 0.00, -0.85, 0.0, 20)
+    layout_add( 0.00,  0.85, 0.0, 20)
+
+    pad_top = max(24.0, get_safe_top() + 18.0)
+    pad_bot = max(50.0, get_safe_bottom() + 44.0)
+    pad_x = max(24.0, max(get_safe_left(), get_safe_right()) + 20.0)
+    layout_apply(1, bw, bh, pad_top, pad_bot, pad_x)
+
+    # Fly cleared pairs cleanly offscreen top-left
+    cw = get_card_width()
+    ch = get_card_height()
+    set_zone_pose(0, -cw * 1.35, -ch * 0.45, -12.0, -10)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
+sol.define_game({
+    id: "buried_memory",
+    name: "Buried Memory",
+    family: "Memory",
+    category: "MATCHING",
+    mechanic: "matching",
+    visibility: "closed",
+    tags: ["memory", "pairs", "layered", "pyramid", "symmetry"],
+    layout: "grid",
+    description: "Occluded 3-tier symmetrical Memory. Match pairs of equal-rank unblocked face-down cards to excavate the buried layers beneath. Uses exact reverse-dealing across 13 unique pairs (26 cards) so every deal is guaranteed deadlock-free and winnable.",
+    decks: 1,
+    suit_count: 2,
+    tableaus: 26,
+    foundations: 1,
+    freecells: 0,
+    grid_cols: 6,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    stock_deal_mode: "none",
+    supports_solver: False,
+    allow_undo: False,
+    demo_seed: 2026,
+    demo_seeds: [2026, 1, 3, 7, 13, 25],
+    on_deal: bm_on_deal,
+    on_layout: bm_layout,
+    can_pick: memory_can_pick,
+    can_drop: memory_can_drop,
+    on_card_click: bm_on_card_click,
+    on_turn_end: bm_turn_end,
+    on_demo_step: bm_on_demo_step,
+    get_status: bm_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Memory", 3, "Focus"],
+        aliases: ["Pyramid Memory", "Stacked Memory", "Layered Memory"],
+        goal: ["Excavate and match all 13 exact pairs from the 3-tier symmetrical stack.", "Every deal is reverse-dealt to be 100% deadlock-free — finish in as few turns as possible."],
+        zones: [
+            { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
+        ],
+        stats: [
+            { key: "TURNS", name: "Turns", desc: "Total pair-flip attempts taken." },
+            { key: "PAIRS", name: "Pairs Found", desc: "Number of matched pairs excavated (out of 13)." }
+        ]
+    }
+})
+
+# --- Buried Memory Infinite (Seeded Generative Occluded Memory) ---
+# Zone 0     = Cleared Pairs Discard (offscreen top-left)
+# Zones 1..N = 16..26 Face-Down Cards (8..13 exact unique pairs, Spades + Hearts)
+#              across constructive multi-layer Cascades & compact 3-tier Pagodas.
+# Always reverse-dealt via deal_solvable_pairs(1, N) -> 100% deadlock-free & solvable!
+
+def bmi_exclude_list(k):
+    if k <= 0:
+        return []
+    if k == 1:
+        return [2]
+    if k == 2:
+        return [2, 3]
+    if k == 3:
+        return [2, 3, 4]
+    if k == 4:
+        return [2, 3, 4, 5]
+    return [2, 3, 4, 5, 6]
+
+def bmi_is_pagoda(lseed):
+    return seed_int(lseed, 920, 0, 1) == 1
+
+def bmi_target_cards(lseed):
+    if bmi_is_pagoda(lseed):
+        return 24
+    return 18 + seed_int(lseed, 921, 0, 4) * 2
+
+def bmi_target_layers(lseed):
+    if bmi_is_pagoda(lseed):
+        return 3
+    return seed_int(lseed, 922, 3, 4)
+
+def bmi_shape_name(lseed):
+    if bmi_is_pagoda(lseed):
+        return layout_gen_layered(lseed, 24, 3, "pagoda")
+    return layout_gen_layered(lseed, bmi_target_cards(lseed), bmi_target_layers(lseed), "cascade")
+
+def bmi_build(lseed):
+    bmi_shape_name(lseed)
+    n = layout_count()
+    if n > 26:
+        n = 26
+    n = n - (n % 2)
+    if n < 16:
+        n = 16
+    layout_trim_to(n)
+    return n
+
+def bmi_configure(lseed):
+    n = bmi_build(lseed)
+    config_tableaus(n, 1)
+    ranks_needed = math.floor(n / 2)
+    config_deck(1, 2, bmi_exclude_list(13 - ranks_needed))
+    config_all_face_up(False)
+    return True
+
+def bmi_count_open():
+    zc = zone_count()
+    open_n = 0
+    z = 1
+    while z < zc:
+        if zone_size(z) > 0 and not is_card_blocked(z, 0):
+            open_n = open_n + 1
+        z = z + 1
+    return open_n
+
+def bmi_layout_family(lseed):
+    if bmi_is_pagoda(lseed):
+        sm = seed_int(lseed, 501, 0, 3)
+        if sm == 0:
+            return "QUAD PAGODA"
+        if sm == 1:
+            return "WING PAGODA"
+        if sm == 2:
+            return "RADIAL PAGODA"
+        return "TURTLE PAGODA"
+    prof = seed_int(lseed, 701, 0, 4)
+    if prof == 0:
+        return "PEAKS"
+    if prof == 1:
+        return "VALLEY"
+    if prof == 2:
+        return "DIAMOND"
+    if prof == 3:
+        return "TWIN RIDGE"
+    return "TERRACE"
+
+def bmi_card_action(action_id):
+    if action_id == "toggle_lock":
+        mem_cycle_lock()
+        bmi_refresh_card()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "filter_layouts":
+        open_layout_filter()
+        return True
+    if action_id == "__refresh":
+        bmi_refresh_card()
+        return True
+    return False
+
+def bmi_refresh_card():
+    total_pairs = math.floor((zone_count() - 1) / 2)
+    if total_pairs < 1:
+        total_pairs = 12
+    pairs = get_stat("PAIRS", 0)
+    turns = get_stat("TURNS", 0)
+    open_n = bmi_count_open()
+    lseed = get_layout_seed()
+    shape = bmi_shape_name(lseed)
+    set_board_card("bmi_stats", "BURIED MEMORY INFINITE", "top_right")
+    clear_card_rows("bmi_stats")
+    add_card_row("bmi_stats", "SHAPE", shape)
+    add_card_bar("bmi_stats", "PAIRS", pairs, total_pairs)
+    add_card_row("bmi_stats", "OPEN", str(open_n))
+    add_card_row("bmi_stats", "TURNS", str(turns))
+    mem_add_layout_buttons("bmi_stats", lseed)
+    return True
+
+def bmi_ensure_solvable():
+    if get_stat("DEALT_SOLVABLE", 0) == 0:
+        deal_solvable_pairs(1, zone_count() - 1)
+        set_stat("DEALT_SOLVABLE", 1)
+    return True
+
+def bmi_on_deal():
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("TURNS", 0)
+    set_stat("PAIRS", 0)
+    set_stat("DEALT_SOLVABLE", 0)
+    bmi_refresh_card()
+    return True
+
+def bmi_turn_end():
+    bmi_ensure_solvable()
+    bmi_refresh_card()
+    return True
+
+def bmi_collect_pair():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        move_cards(z1, 0, 0)
+    if z2 >= 1 and zone_size(z2) > 0:
+        move_cards(z2, 0, 0)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("PAIRS", get_stat("PAIRS", 0) + 1)
+    add_score(25)
+    bmi_refresh_card()
+    return True
+
+def bmi_flip_pair_down():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        flip_card(z1, 0, False)
+    if z2 >= 1 and zone_size(z2) > 0:
+        flip_card(z2, 0, False)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    bmi_refresh_card()
+    return True
+
+def bmi_on_card_click(z, i):
+    bmi_ensure_solvable()
+    zc = zone_count()
+    if z < 1 or z >= zc or zone_size(z) == 0 or card_face_up(z, 0):
+        return False
+    if is_card_blocked(z, 0):
+        return False
+    if get_stat("SECOND_Z", -1) != -1:
+        return False
+    first_z = get_stat("FIRST_Z", -1)
+    if first_z == -1:
+        flip_card(z, 0, True)
+        set_stat("FIRST_Z", z)
+        return True
+    if first_z == z:
+        return False
+    flip_card(z, 0, True)
+    set_stat("SECOND_Z", z)
+    set_stat("TURNS", get_stat("TURNS", 0) + 1)
+    bmi_refresh_card()
+    if card_rank(first_z, 0) == card_rank(z, 0):
+        schedule_action(0.45, "bmi_collect_pair", True)
+    else:
+        schedule_action(0.85, "bmi_flip_pair_down", True)
+    return True
+
+def bmi_on_demo_step():
+    bmi_ensure_solvable()
+    if get_stat("SECOND_Z", -1) != -1:
+        return False
+    zc = zone_count()
+    first_z = get_stat("FIRST_Z", -1)
+    if first_z != -1 and zone_size(first_z) > 0:
+        target_r = card_rank(first_z, 0)
+        z = 1
+        while z < zc:
+            if z != first_z and zone_size(z) > 0 and not card_face_up(z, 0) and not is_card_blocked(z, 0) and card_rank(z, 0) == target_r:
+                return bmi_on_card_click(z, 0)
+            z = z + 1
+        return False
+    pair = find_solvable_pair(1, zc - 1)
+    if len(pair) == 2:
+        return bmi_on_card_click(pair[0], 0)
+    return False
+
+def bmi_status():
+    total = zone_count() - 1
+    if total > 0 and zone_size(0) >= total:
+        return "victory"
+    return "playing"
+
+def bmi_layout(bw, bh):
+    lseed = get_layout_seed()
+    bmi_build(lseed)
+    pad_top = max(24.0, get_safe_top() + 18.0)
+    pad_bot = max(50.0, get_safe_bottom() + 44.0)
+    pad_x = max(24.0, max(get_safe_left(), get_safe_right()) + 20.0)
+    layout_apply(1, bw, bh, pad_top, pad_bot, pad_x)
+
+    # Fly cleared pairs cleanly offscreen top-left
+    cw = get_card_width()
+    ch = get_card_height()
+    set_zone_pose(0, -cw * 1.35, -ch * 0.45, -12.0, -10)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
+sol.define_game({
+    id: "buried_memory_infinite",
+    name: "Buried Memory Infinite",
+    family: "Memory",
+    category: "MATCHING",
+    mechanic: "matching",
+    visibility: "closed",
+    tags: ["procedural", "infinite", "memory", "pairs", "layered", "pyramid", "symmetry"],
+    layout: "grid",
+    description: "Seeded generative occluded Memory. Synthesizes unique multi-layer cascades (peaks, valleys, diamonds, waves, arches) and compact 3-tier 3D pagodas (quad, wing, radial, turtle) on every seed. Match unblocked face-down pairs to excavate buried layers — reverse-dealt across unique pairs so every board is 100% deadlock-free.",
+    decks: 1,
+    suit_count: 2,
+    tableaus: 24,
+    foundations: 1,
+    freecells: 0,
+    grid_cols: 6,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    stock_deal_mode: "none",
+    supports_solver: False,
+    allow_undo: False,
+    demo_seed: 25,
+    demo_seeds: [25, 1, 2, 3, 4, 5, 6, 7],
+    on_configure: bmi_configure,
+    on_deal: bmi_on_deal,
+    on_layout: bmi_layout,
+    on_card_action: bmi_card_action,
+    get_layout_family: bmi_layout_family,
+    layout_families: ["PEAKS", "VALLEY", "DIAMOND", "TWIN RIDGE", "TERRACE", "QUAD PAGODA", "WING PAGODA", "RADIAL PAGODA", "TURTLE PAGODA"],
+    can_pick: memory_can_pick,
+    can_drop: memory_can_drop,
+    on_card_click: bmi_on_card_click,
+    on_turn_end: bmi_turn_end,
+    on_demo_step: bmi_on_demo_step,
+    get_status: bmi_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Memory", 3, "Focus"],
+        aliases: ["Pyramid Memory Infinite", "Stacked Memory Infinite", "Layered Memory Infinite"],
+        goal: ["Excavate and match all exact pairs from the procedurally generated layered stack.", "Every deal is reverse-dealt across unique pairs to be 100% deadlock-free — finish in as few turns as possible."],
+        zones: [
+            { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
+        ],
+        stats: [
+            { key: "TURNS", name: "Turns", desc: "Total pair-flip attempts taken." },
+            { key: "PAIRS", name: "Pairs Found", desc: "Number of matched pairs excavated." }
         ]
     }
 })

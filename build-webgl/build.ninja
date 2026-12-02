@@ -174,164 +174,174 @@ build libeats_script.a: CXX_STATIC_LIBRARY_LINKER__eats_script_Release CMakeFile
 #############################################
 # Order-only phony target for solengine_core
 
-build cmake_object_order_depends_target_solengine_core: phony || cmake_object_order_depends_target_eats_script
+build cmake_object_order_depends_target_solengine_core: phony || cmake_object_order_depends_target_eats_script cmake_object_order_depends_target_xmp_lite_static
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solitaire_board.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/solitaire_board.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\solitaire_board.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solitaire_solver.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/solitaire_solver.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\solitaire_solver.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/replay_track.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/replay_track.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\replay_track.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/auto_play_controller.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/auto_play_controller.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\auto_play_controller.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/script_rule_engine.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/script_rule_engine.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\script_rule_engine.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = CMakeFiles\solengine_core.dir
+  OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game
+  TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
+
+build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/campaign_store.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/campaign_store.cpp || cmake_object_order_depends_target_solengine_core
+  CONFIG = Release
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\campaign_store.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/audio/audio_foley.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/audio/audio_foley.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\audio\audio_foley.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\audio
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/batch_renderer_2d.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/ui/batch_renderer_2d.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui\batch_renderer_2d.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/webgl_batch_backend.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/web-webgl/webgl_batch_backend.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\webgl_batch_backend.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/svg_path.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/ui/svg_path.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui\svg_path.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/base64.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/ui/base64.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui\base64.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/monospace_font_8x16.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/ui/monospace_font_8x16.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui\monospace_font_8x16.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/theme.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/ui/theme.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui\theme.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/ebf_font.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/ui/glyph/ebf_font.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui\glyph\ebf_font.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui\glyph
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/vector_font.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/ui/glyph/vector_font.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui\glyph\vector_font.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui\glyph
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/glyph_packs.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/ui/glyph/glyph_packs.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui\glyph\glyph_packs.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\ui\glyph
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
 build CMakeFiles/solengine_core.dir/C_/git/solengine/third_party/stb/stb_image.c.o: C_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/third_party/stb/stb_image.c || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\third_party\stb\stb_image.c.o.d
   FLAGS = -O3 -DNDEBUG -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\third_party\stb
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
@@ -344,7 +354,7 @@ build CMakeFiles/solengine_core.dir/C_/git/solengine/third_party/stb/stb_image.c
 #############################################
 # Link the static library libsolengine_core.a
 
-build libsolengine_core.a: CXX_STATIC_LIBRARY_LINKER__solengine_core_Release CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solitaire_board.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solitaire_solver.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/replay_track.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/auto_play_controller.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/script_rule_engine.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/audio/audio_foley.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/batch_renderer_2d.cpp.o CMakeFiles/solengine_core.dir/webgl_batch_backend.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/svg_path.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/base64.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/monospace_font_8x16.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/theme.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/ebf_font.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/vector_font.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/glyph_packs.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/third_party/stb/stb_image.c.o || libeats_script.a
+build libsolengine_core.a: CXX_STATIC_LIBRARY_LINKER__solengine_core_Release CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solitaire_board.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solitaire_solver.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/replay_track.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/auto_play_controller.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/script_rule_engine.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/campaign_store.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/audio/audio_foley.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/batch_renderer_2d.cpp.o CMakeFiles/solengine_core.dir/webgl_batch_backend.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/svg_path.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/base64.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/monospace_font_8x16.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/theme.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/ebf_font.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/vector_font.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/glyph_packs.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/third_party/stb/stb_image.c.o || libeats_script.a libxmp-lite/libxmp_lite_static.a
   CONFIG = Release
   LANGUAGE_COMPILE_FLAGS = -O3 -DNDEBUG
   OBJECT_DIR = CMakeFiles\solengine_core.dir
@@ -418,234 +428,254 @@ build libeats_proctex_core.a: CXX_STATIC_LIBRARY_LINKER__eats_proctex_core_Relea
 #############################################
 # Order-only phony target for solengine_render
 
-build cmake_object_order_depends_target_solengine_render: phony || cmake_object_order_depends_target_eats_proctex_core cmake_object_order_depends_target_eats_script cmake_object_order_depends_target_solengine_core
+build cmake_object_order_depends_target_solengine_render: phony || cmake_object_order_depends_target_eats_proctex_core cmake_object_order_depends_target_eats_script cmake_object_order_depends_target_solengine_core cmake_object_order_depends_target_xmp_lite_static
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/table_renderer.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/render/table_renderer.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render\table_renderer.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/dynamic_light.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/render/dynamic_light.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render\dynamic_light.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/card_texture_cache.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/render/card_texture_cache.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render\card_texture_cache.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/lowpoly_deck_generator.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/render/lowpoly_deck_generator.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render\lowpoly_deck_generator.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/card_canvas.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/render/card_canvas.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render\card_canvas.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/vector_binary.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/render/vector_binary.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render\vector_binary.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/card_back.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/render/card_back.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render\card_back.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/procedural_background.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/render/procedural_background.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render\procedural_background.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/postfx_system.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/render/postfx_system.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render\postfx_system.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/proctex_api.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/render/proctex_api.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render\proctex_api.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\render
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/settings_manager.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/game/settings_manager.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\game\settings_manager.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/session_manager.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/game/session_manager.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\game\session_manager.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/game_definition.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/game/game_definition.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\game\game_definition.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/command_registry.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/game/command_registry.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\game\command_registry.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/eats_package_loader.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/game/eats_package_loader.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\game\eats_package_loader.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/svg_icon_renderer.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/ui/svg_icon_renderer.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui\svg_icon_renderer.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/settings_dialog.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/ui/settings_dialog.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui\settings_dialog.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/option_list_dialog.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/ui/option_list_dialog.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui\option_list_dialog.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = CMakeFiles\solengine_render.dir
+  OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui
+  TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
+
+build CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/preset_manager_dialog.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/ui/preset_manager_dialog.cpp || cmake_object_order_depends_target_solengine_render
+  CONFIG = Release
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui\preset_manager_dialog.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/seed_dialog.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/ui/seed_dialog.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui\seed_dialog.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/loading_dialog.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/ui/loading_dialog.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui\loading_dialog.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = CMakeFiles\solengine_render.dir
+  OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui
+  TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
+
+build CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/live_demo_stage.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/ui/live_demo_stage.cpp || cmake_object_order_depends_target_solengine_render
+  CONFIG = Release
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui\live_demo_stage.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/game_browser_dialog.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/ui/game_browser_dialog.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui\game_browser_dialog.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/command_palette_dialog.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/ui/command_palette_dialog.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui\command_palette_dialog.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
 
 build CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/clockwork_theme.cpp.o: CXX_COMPILER__solengine_render_unscanned_Release C$:/git/solengine/src/ui/clockwork_theme.cpp || cmake_object_order_depends_target_solengine_render
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui\clockwork_theme.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_render.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_render.dir\C_\git\solengine\src\ui
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_render.dir
@@ -658,7 +688,7 @@ build CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/clockwork_theme.cp
 #############################################
 # Link the static library libsolengine_render.a
 
-build libsolengine_render.a: CXX_STATIC_LIBRARY_LINKER__solengine_render_Release CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/table_renderer.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/dynamic_light.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/card_texture_cache.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/lowpoly_deck_generator.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/card_canvas.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/vector_binary.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/card_back.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/procedural_background.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/postfx_system.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/proctex_api.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/settings_manager.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/session_manager.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/game_definition.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/command_registry.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/eats_package_loader.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/svg_icon_renderer.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/settings_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/option_list_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/seed_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/loading_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/game_browser_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/command_palette_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/clockwork_theme.cpp.o || libeats_proctex_core.a libeats_script.a libsolengine_core.a
+build libsolengine_render.a: CXX_STATIC_LIBRARY_LINKER__solengine_render_Release CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/table_renderer.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/dynamic_light.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/card_texture_cache.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/lowpoly_deck_generator.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/card_canvas.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/vector_binary.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/card_back.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/procedural_background.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/postfx_system.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/render/proctex_api.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/settings_manager.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/session_manager.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/game_definition.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/command_registry.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/game/eats_package_loader.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/svg_icon_renderer.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/settings_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/option_list_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/preset_manager_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/seed_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/loading_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/live_demo_stage.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/game_browser_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/command_palette_dialog.cpp.o CMakeFiles/solengine_render.dir/C_/git/solengine/src/ui/clockwork_theme.cpp.o || libeats_proctex_core.a libeats_script.a libsolengine_core.a libxmp-lite/libxmp_lite_static.a
   CONFIG = Release
   LANGUAGE_COMPILE_FLAGS = -O3 -DNDEBUG
   OBJECT_DIR = CMakeFiles\solengine_render.dir
@@ -675,14 +705,14 @@ build libsolengine_render.a: CXX_STATIC_LIBRARY_LINKER__solengine_render_Release
 #############################################
 # Order-only phony target for solengine_webgl
 
-build cmake_object_order_depends_target_solengine_webgl: phony || cmake_object_order_depends_target_eats_proctex_core cmake_object_order_depends_target_eats_script cmake_object_order_depends_target_solengine_core cmake_object_order_depends_target_solengine_render
+build cmake_object_order_depends_target_solengine_webgl: phony || cmake_object_order_depends_target_eats_proctex_core cmake_object_order_depends_target_eats_script cmake_object_order_depends_target_solengine_core cmake_object_order_depends_target_solengine_render cmake_object_order_depends_target_xmp_lite_static
 
 build CMakeFiles/solengine_webgl.dir/C_/git/solengine/src/main.cpp.o: CXX_COMPILER__solengine_webgl_unscanned_Release C$:/git/solengine/src/main.cpp || cmake_object_order_depends_target_solengine_webgl
   CONFIG = Release
-  DEFINES = -DEATS_ENABLE_WEBGL2 -DNDEBUG -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNDEBUG -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_webgl.dir\C_\git\solengine\src\main.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
-  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/nanosvg -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/glfw/deps -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_webgl.dir
   OBJECT_FILE_DIR = CMakeFiles\solengine_webgl.dir\C_\git\solengine\src
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_webgl.dir
@@ -695,11 +725,11 @@ build CMakeFiles/solengine_webgl.dir/C_/git/solengine/src/main.cpp.o: CXX_COMPIL
 #############################################
 # Link the executable solengine.html
 
-build solengine.html: CXX_EXECUTABLE_LINKER__solengine_webgl_Release CMakeFiles/solengine_webgl.dir/C_/git/solengine/src/main.cpp.o | libsolengine_render.a libsolengine_core.a libeats_proctex_core.a libeats_script.a C$:/git/solengine/decks/classic.eats C$:/git/solengine/decks/minimal.eats C$:/git/solengine/themes/brushed_chrome.eats C$:/git/solengine/themes/denim.eats C$:/git/solengine/themes/forest_floor.eats C$:/git/solengine/themes/gingham.eats C$:/git/solengine/themes/leather.eats C$:/git/solengine/themes/marble.eats C$:/git/solengine/themes/moss.eats C$:/git/solengine/themes/paintedwood.eats C$:/git/solengine/themes/pebbled_cowhide.eats C$:/git/solengine/themes/perilous_shores.eats C$:/git/solengine/themes/sands.eats C$:/git/solengine/themes/shader_arcane_parchment.eats C$:/git/solengine/themes/shader_pool_caustics.eats C$:/git/solengine/themes/shader_royal_velvet.eats C$:/git/solengine/themes/shader_topographic.eats C$:/git/solengine/themes/shader_velvet_noir.eats C$:/git/solengine/themes/shader_watered_silk.eats C$:/git/solengine/themes/striped_jersey.eats C$:/git/solengine/themes/timber_grain.eats C$:/git/solengine/themes/workbench.eats C$:/git/solengine/card_backs/classic_atelier.eats C$:/git/solengine/card_backs/highland_moss.eats C$:/git/solengine/card_backs/rippled_sands.eats C$:/git/solengine/postfx/crt_trinitron.eats C$:/git/solengine/postfx/dither.eats C$:/git/solengine/postfx/filmic_grade.eats C$:/git/solengine/postfx/noir_red_pop.eats C$:/git/solengine/postfx/realism.eats C$:/git/solengine/postfx/tilt_shift.eats C$:/git/solengine/games/accordion.eats C$:/git/solengine/games/aces_up.eats C$:/git/solengine/games/auld_lang_syne.eats C$:/git/solengine/games/bakers_dozen.eats C$:/git/solengine/games/bowling.eats C$:/git/solengine/games/calculation.eats C$:/git/solengine/games/canfield.eats C$:/git/solengine/games/cribbage_squares.eats C$:/git/solengine/games/fan.eats C$:/git/solengine/games/flower_garden.eats C$:/git/solengine/games/forty_thieves.eats C$:/git/solengine/games/freecell.eats C$:/git/solengine/games/gaps.eats C$:/git/solengine/games/golf.eats C$:/git/solengine/games/klondike.eats C$:/git/solengine/games/mahjong.eats C$:/git/solengine/games/memory.eats C$:/git/solengine/games/poker_squares.eats C$:/git/solengine/games/pyramid.eats C$:/git/solengine/games/scorpion.eats C$:/git/solengine/games/scoundrel.eats C$:/git/solengine/games/simple_addition.eats C$:/git/solengine/games/simple_pairs.eats C$:/git/solengine/games/spider.eats C$:/git/solengine/games/windmill.eats C$:/git/solengine/games/yukon.eats C$:/git/solengine/sounds/bass_heavy.eats C$:/git/solengine/sounds/copag_plastic.eats C$:/git/solengine/sounds/default.eats C$:/git/solengine/sounds/futuristic.eats C$:/git/solengine/sounds/glass_crystal.eats C$:/git/solengine/sounds/retro_8bit.eats C$:/git/solengine/sounds/vintage_bicycle.eats C$:/git/solengine/ambience/campfire.eats C$:/git/solengine/ambience/catacombs.eats C$:/git/solengine/ambience/deep_vault.eats C$:/git/solengine/ambience/fireplace.eats C$:/git/solengine/ambience/night_shore.eats C$:/git/solengine/ambience/ocean_surf.eats C$:/git/solengine/ambience/rain.eats C$:/git/solengine/ambience/riverbed.eats C$:/git/solengine/ambience/rocky_cove.eats C$:/git/solengine/ambience/torchlit_dungeon.eats C$:/git/solengine/ambience/whitenoise.eats C$:/git/solengine/ambience/wind.eats C$:/git/solengine/ambience/woodlands.eats C$:/git/solengine/presets/classic_parlor.eats C$:/git/solengine/presets/mobile_jumbo.eats C$:/git/solengine/presets/retro_dungeon.eats C$:/git/solengine/presets/sunlit_beach.eats C$:/git/solengine/presets/velvet_noir.eats C$:/git/solengine/presets/woodland_clearing.eats preload_assets.rsp C$:/git/solengine/web-webgl/index.html || libeats_proctex_core.a libeats_script.a libsolengine_core.a libsolengine_render.a
+build solengine.html: CXX_EXECUTABLE_LINKER__solengine_webgl_Release CMakeFiles/solengine_webgl.dir/C_/git/solengine/src/main.cpp.o | libsolengine_render.a libsolengine_core.a libxmp-lite/libxmp_lite_static.a libeats_proctex_core.a libeats_script.a C$:/git/solengine/decks/classic.eats C$:/git/solengine/decks/minimal.eats C$:/git/solengine/themes/brushed_chrome.eats C$:/git/solengine/themes/denim.eats C$:/git/solengine/themes/dungeon_floor.eats C$:/git/solengine/themes/forest_floor.eats C$:/git/solengine/themes/gingham.eats C$:/git/solengine/themes/leather.eats C$:/git/solengine/themes/marble.eats C$:/git/solengine/themes/moss.eats C$:/git/solengine/themes/paintedwood.eats C$:/git/solengine/themes/pebbled_cowhide.eats C$:/git/solengine/themes/perilous_shores.eats C$:/git/solengine/themes/sands.eats C$:/git/solengine/themes/shader_arcane_parchment.eats C$:/git/solengine/themes/shader_pool_caustics.eats C$:/git/solengine/themes/shader_royal_velvet.eats C$:/git/solengine/themes/shader_topographic.eats C$:/git/solengine/themes/shader_velvet_noir.eats C$:/git/solengine/themes/shader_watered_silk.eats C$:/git/solengine/themes/striped_jersey.eats C$:/git/solengine/themes/timber_grain.eats C$:/git/solengine/themes/workbench.eats C$:/git/solengine/card_backs/classic_atelier.eats C$:/git/solengine/card_backs/gilded_atelier.eats C$:/git/solengine/card_backs/gilded_baroque.eats C$:/git/solengine/card_backs/highland_moss.eats C$:/git/solengine/card_backs/rippled_sands.eats C$:/git/solengine/postfx/crt_trinitron.eats C$:/git/solengine/postfx/dither.eats C$:/git/solengine/postfx/filmic_grade.eats C$:/git/solengine/postfx/noir_red_pop.eats C$:/git/solengine/postfx/pencil.eats C$:/git/solengine/postfx/realism.eats C$:/git/solengine/postfx/tilt_shift.eats C$:/git/solengine/games/accordion.eats C$:/git/solengine/games/aces_up.eats C$:/git/solengine/games/bakers_dozen.eats C$:/git/solengine/games/bowling.eats C$:/git/solengine/games/calculation.eats C$:/git/solengine/games/canfield.eats C$:/git/solengine/games/cribbage_squares.eats C$:/git/solengine/games/fan.eats C$:/git/solengine/games/flower_garden.eats C$:/git/solengine/games/forty_thieves.eats C$:/git/solengine/games/freecell.eats C$:/git/solengine/games/gaps.eats C$:/git/solengine/games/golf.eats C$:/git/solengine/games/klondike.eats C$:/git/solengine/games/mahjong.eats C$:/git/solengine/games/memory.eats C$:/git/solengine/games/peradventure.eats C$:/git/solengine/games/poker_squares.eats C$:/git/solengine/games/pyramid.eats C$:/git/solengine/games/scorpion.eats C$:/git/solengine/games/scoundrel.eats C$:/git/solengine/games/simple_addition.eats C$:/git/solengine/games/simple_pairs.eats C$:/git/solengine/games/sir_tommy.eats C$:/git/solengine/games/spider.eats C$:/git/solengine/games/windmill.eats C$:/git/solengine/games/yukon.eats C$:/git/solengine/sounds/bass_heavy.eats C$:/git/solengine/sounds/copag_plastic.eats C$:/git/solengine/sounds/default.eats C$:/git/solengine/sounds/futuristic.eats C$:/git/solengine/sounds/glass_crystal.eats C$:/git/solengine/sounds/retro_8bit.eats C$:/git/solengine/sounds/vintage_bicycle.eats C$:/git/solengine/ambience/campfire.eats C$:/git/solengine/ambience/catacombs.eats C$:/git/solengine/ambience/deep_vault.eats C$:/git/solengine/ambience/fireplace.eats C$:/git/solengine/ambience/night_shore.eats C$:/git/solengine/ambience/ocean_surf.eats C$:/git/solengine/ambience/rain.eats C$:/git/solengine/ambience/riverbed.eats C$:/git/solengine/ambience/rocky_cove.eats C$:/git/solengine/ambience/torchlit_dungeon.eats C$:/git/solengine/ambience/whitenoise.eats C$:/git/solengine/ambience/wind.eats C$:/git/solengine/ambience/woodlands.eats C$:/git/solengine/presets/8_bits.eats C$:/git/solengine/presets/classic_parlor.eats C$:/git/solengine/presets/dungeon_depths.eats C$:/git/solengine/presets/forest_bliss.eats C$:/git/solengine/presets/frosted_sketch.eats C$:/git/solengine/presets/mobile_jumbo.eats C$:/git/solengine/presets/penciled_in.eats C$:/git/solengine/presets/retro_dungeon.eats C$:/git/solengine/presets/sunlit_beach.eats C$:/git/solengine/presets/velvet_noir.eats C$:/git/solengine/presets/woodland_clearing.eats C$:/git/solengine/music/pysol_classics.eats preload_assets.rsp C$:/git/solengine/web-webgl/index.html || libeats_proctex_core.a libeats_script.a libsolengine_core.a libsolengine_render.a libxmp-lite/libxmp_lite_static.a
   CONFIG = Release
   FLAGS = -O3 -DNDEBUG
-  LINK_FLAGS = -O3 -flto -fwasm-exceptions -sUSE_WEBGL2=1 -sFULL_ES3=1 -sUSE_GLFW=3 -sNO_EXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=67108864 -sEXPORTED_FUNCTIONS=['_main','_solengine_load_file_from_web','_solengine_load_game_from_web','_solengine_set_search_query','_solengine_on_web_resize'] -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] @"C:/git/solengine/build-webgl/preload_assets.rsp" --shell-file "C:/git/solengine/web-webgl/index.html"
-  LINK_LIBRARIES = libsolengine_render.a  libsolengine_core.a  libeats_proctex_core.a  libeats_script.a
+  LINK_FLAGS = -O3 -flto -fwasm-exceptions -sUSE_WEBGL2=1 -sFULL_ES3=1 -sUSE_GLFW=3 -sNO_EXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=67108864 -sEXPORTED_FUNCTIONS=['_main','_solengine_load_file_from_web','_solengine_load_game_from_web','_solengine_set_search_query','_solengine_on_web_resize','_solengine_register_remote_music','_solengine_load_music_from_web'] -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] @"C:/git/solengine/build-webgl/preload_assets.rsp" --shell-file "C:/git/solengine/web-webgl/index.html"
+  LINK_LIBRARIES = libsolengine_render.a  libsolengine_core.a  libxmp-lite/libxmp_lite_static.a  libeats_proctex_core.a  libeats_script.a
   OBJECT_DIR = CMakeFiles\solengine_webgl.dir
   POST_BUILD = C:\WINDOWS\system32\cmd.exe /C "cd /D C:\git\solengine\build-webgl && "C:\Program Files\CMake\bin\cmake.exe" -E copy_if_different C:/git/solengine/build-webgl/solengine.html C:/git/solengine/build-webgl/index.html && "C:\Program Files\CMake\bin\cmake.exe" -E copy_if_different C:/git/solengine/web/manifest.json C:/git/solengine/build-webgl/manifest.json && "C:\Program Files\CMake\bin\cmake.exe" -E copy_if_different C:/git/solengine/web/app_icon.png C:/git/solengine/build-webgl/app_icon.png && "C:\Program Files\CMake\bin\cmake.exe" -E copy_if_different C:/git/solengine/web/favicon.ico C:/git/solengine/build-webgl/favicon.ico && "C:\Program Files\CMake\bin\cmake.exe" -E copy_if_different C:/git/solengine/web/icon-192.png C:/git/solengine/build-webgl/icon-192.png && "C:\Program Files\CMake\bin\cmake.exe" -E copy_if_different C:/git/solengine/web/icon-512.png C:/git/solengine/build-webgl/icon-512.png && "C:\Program Files\CMake\bin\cmake.exe" -E copy_if_different C:/git/solengine/web/icon-192-maskable.png C:/git/solengine/build-webgl/icon-192-maskable.png && "C:\Program Files\CMake\bin\cmake.exe" -E copy_if_different C:/git/solengine/web/icon-512-maskable.png C:/git/solengine/build-webgl/icon-512-maskable.png && "C:\Program Files\CMake\bin\cmake.exe" -E copy_if_different C:/git/solengine/web/apple-touch-icon.png C:/git/solengine/build-webgl/apple-touch-icon.png && "C:\Program Files\CMake\bin\cmake.exe" -E copy_if_different C:/git/solengine/web/solengine_logo.svg C:/git/solengine/build-webgl/solengine_logo.svg"
   PRE_LINK = cd .
@@ -732,17 +762,377 @@ build CMakeFiles/rebuild_cache.util: CUSTOM_COMMAND
 build rebuild_cache: phony CMakeFiles/rebuild_cache.util
 
 # =============================================================================
+# Write statements declared in CMakeLists.txt:
+# C:/git/solengine/web-webgl/CMakeLists.txt
+# =============================================================================
+
+# =============================================================================
+# Object build statements for STATIC_LIBRARY target xmp_lite_static
+
+
+#############################################
+# Order-only phony target for xmp_lite_static
+
+build cmake_object_order_depends_target_xmp_lite_static: phony || .
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/virtual.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/virtual.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\virtual.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/format.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/format.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\format.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/period.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/period.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\period.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/player.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/player.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\player.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/read_event.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/read_event.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\read_event.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/misc.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/misc.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\misc.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/dataio.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/dataio.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\dataio.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/lfo.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/lfo.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\lfo.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/scan.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/scan.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\scan.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/control.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/control.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\control.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/filter.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/filter.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\filter.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/effects.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/effects.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\effects.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/flow.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/flow.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\flow.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/mixer.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/mixer.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\mixer.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/mix_all.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/mix_all.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\mix_all.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/load_helpers.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/load_helpers.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\load_helpers.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/load.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/load.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\load.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/filetype.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/filetype.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\filetype.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/hio.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/hio.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\hio.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/smix.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/smix.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\smix.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/memio.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/memio.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\memio.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/rng.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/rng.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\rng.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/win32.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/win32.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\win32.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/common.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/loaders/common.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders\common.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/itsex.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/loaders/itsex.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders\itsex.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/sample.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/loaders/sample.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders\sample.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/xm_load.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/loaders/xm_load.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders\xm_load.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/mod_load.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/loaders/mod_load.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders\mod_load.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/s3m_load.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/loaders/s3m_load.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders\s3m_load.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+build libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/it_load.c.o: C_COMPILER__xmp_lite_static_unscanned_Release C$:/git/solengine/third_party/libxmp-lite/src/loaders/it_load.c || cmake_object_order_depends_target_xmp_lite_static
+  CONFIG = Release
+  DEFINES = -DHAVE_POWF=1 -DLIBXMP_CORE_PLAYER -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_REENTRANT
+  DEP_FILE = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders\it_load.c.o.d
+  FLAGS = -O3 -DNDEBUG -std=gnu99 -Wall -Wextra -O3 -fwasm-exceptions -flto -w
+  INCLUDES = -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  OBJECT_FILE_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir\src\loaders
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+
+# =============================================================================
+# Link build statements for STATIC_LIBRARY target xmp_lite_static
+
+
+#############################################
+# Link the static library libxmp-lite\libxmp_lite_static.a
+
+build libxmp-lite/libxmp_lite_static.a: C_STATIC_LIBRARY_LINKER__xmp_lite_static_Release libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/virtual.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/format.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/period.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/player.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/read_event.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/misc.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/dataio.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/lfo.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/scan.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/control.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/filter.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/effects.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/flow.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/mixer.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/mix_all.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/load_helpers.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/load.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/filetype.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/hio.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/smix.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/memio.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/rng.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/win32.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/common.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/itsex.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/sample.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/xm_load.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/mod_load.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/s3m_load.c.o libxmp-lite/CMakeFiles/xmp_lite_static.dir/src/loaders/it_load.c.o
+  CONFIG = Release
+  LANGUAGE_COMPILE_FLAGS = -O3 -DNDEBUG
+  OBJECT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_FILE = libxmp-lite\libxmp_lite_static.a
+  TARGET_PDB = xmp_lite_static.a.dbg
+  TARGET_SUPPORT_DIR = libxmp-lite\CMakeFiles\xmp_lite_static.dir
+
+
+#############################################
+# Utility command for edit_cache
+
+build libxmp-lite/CMakeFiles/edit_cache.util: CUSTOM_COMMAND
+  COMMAND = C:\WINDOWS\system32\cmd.exe /C "cd /D C:\git\solengine\build-webgl\libxmp-lite && "C:\Program Files\CMake\bin\cmake-gui.exe" -SC:\git\solengine\web-webgl -BC:\git\solengine\build-webgl"
+  DESC = Running CMake cache editor...
+  pool = console
+  restat = 1
+
+build libxmp-lite/edit_cache: phony libxmp-lite/CMakeFiles/edit_cache.util
+
+
+#############################################
+# Utility command for rebuild_cache
+
+build libxmp-lite/CMakeFiles/rebuild_cache.util: CUSTOM_COMMAND
+  COMMAND = C:\WINDOWS\system32\cmd.exe /C "cd /D C:\git\solengine\build-webgl\libxmp-lite && "C:\Program Files\CMake\bin\cmake.exe" --regenerate-during-build -SC:\git\solengine\web-webgl -BC:\git\solengine\build-webgl"
+  DESC = Running CMake to regenerate build system...
+  pool = console
+  restat = 1
+
+build libxmp-lite/rebuild_cache: phony libxmp-lite/CMakeFiles/rebuild_cache.util
+
+# =============================================================================
 # Target aliases.
 
 build eats_proctex_core: phony libeats_proctex_core.a
 
 build eats_script: phony libeats_script.a
 
+build libxmp_lite_static.a: phony libxmp-lite/libxmp_lite_static.a
+
 build solengine_core: phony libsolengine_core.a
 
 build solengine_render: phony libsolengine_render.a
 
 build solengine_webgl: phony solengine.html
+
+build xmp_lite_static: phony libxmp-lite/libxmp_lite_static.a
 
 # =============================================================================
 # Folder targets.
@@ -753,6 +1143,13 @@ build solengine_webgl: phony solengine.html
 # Folder: C:/git/solengine/build-webgl
 
 build all: phony libeats_script.a libsolengine_core.a libeats_proctex_core.a libsolengine_render.a solengine.html
+
+# =============================================================================
+
+#############################################
+# Folder: C:/git/solengine/build-webgl/libxmp-lite
+
+build libxmp-lite/all: phony libxmp-lite/libxmp_lite_static.a
 
 # =============================================================================
 # Built-in targets
@@ -775,14 +1172,14 @@ build C$:/git/solengine/build-webgl/CMakeFiles/cmake.verify_globs: VERIFY_GLOBS 
 #############################################
 # Re-run CMake if any of its inputs changed.
 
-build build.ninja C$:/git/solengine/build-webgl/cmake_install.cmake: RERUN_CMAKE C$:/git/solengine/build-webgl/CMakeFiles/cmake.verify_globs | C$:/git/solengine/build-webgl/CMakeFiles/VerifyGlobs.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCXXInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCommonLanguageInclude.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeGenericSystem.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeInitializeConfigs.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeLanguageInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeSystemSpecificInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeSystemSpecificInitialize.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/CMakeCommonCompilerMacros.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/GNU.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCXXLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCommonLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Initialize.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD.cmake C$:/git/eatsbits/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake C$:/git/solengine/web-webgl/CMakeLists.txt CMakeCache.txt CMakeFiles/4.4.2/CMakeCCompiler.cmake CMakeFiles/4.4.2/CMakeCXXCompiler.cmake CMakeFiles/4.4.2/CMakeSystem.cmake
+build build.ninja C$:/git/solengine/build-webgl/cmake_install.cmake C$:/git/solengine/build-webgl/libxmp-lite/cmake_install.cmake: RERUN_CMAKE C$:/git/solengine/build-webgl/CMakeFiles/cmake.verify_globs | C$:/git/solengine/build-webgl/CMakeFiles/VerifyGlobs.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCXXInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCommonLanguageInclude.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeGenericSystem.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeInitializeConfigs.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeLanguageInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeSystemSpecificInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeSystemSpecificInitialize.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/CMakeCommonCompilerMacros.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/GNU.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCXXLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCommonLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Initialize.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD.cmake C$:/git/eatsbits/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake C$:/git/solengine/third_party/libxmp-lite/CMakeLists.txt C$:/git/solengine/third_party/libxmp-lite/cmake/libxmp-sources.cmake C$:/git/solengine/web-webgl/CMakeLists.txt CMakeCache.txt CMakeFiles/4.4.2/CMakeCCompiler.cmake CMakeFiles/4.4.2/CMakeCXXCompiler.cmake CMakeFiles/4.4.2/CMakeSystem.cmake
   pool = console
 
 
 #############################################
 # A missing CMake input file is not an error.
 
-build C$:/git/solengine/build-webgl/CMakeFiles/VerifyGlobs.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCXXInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCommonLanguageInclude.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeGenericSystem.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeInitializeConfigs.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeLanguageInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeSystemSpecificInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeSystemSpecificInitialize.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/CMakeCommonCompilerMacros.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/GNU.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCXXLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCommonLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Initialize.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD.cmake C$:/git/eatsbits/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake C$:/git/solengine/web-webgl/CMakeLists.txt CMakeCache.txt CMakeFiles/4.4.2/CMakeCCompiler.cmake CMakeFiles/4.4.2/CMakeCXXCompiler.cmake CMakeFiles/4.4.2/CMakeSystem.cmake: phony
+build C$:/git/solengine/build-webgl/CMakeFiles/VerifyGlobs.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCXXInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeCommonLanguageInclude.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeGenericSystem.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeInitializeConfigs.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeLanguageInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeSystemSpecificInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/CMakeSystemSpecificInitialize.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/CMakeCommonCompilerMacros.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/Clang.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Compiler/GNU.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCXXLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Internal/CMakeCommonLinkerInformation.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Clang.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten-Initialize.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Emscripten.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD-C.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD-CXX.cmake C$:/Program$ Files/CMake/share/cmake-4.4/Modules/Platform/Linker/Emscripten-LLD.cmake C$:/git/eatsbits/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake C$:/git/solengine/third_party/libxmp-lite/CMakeLists.txt C$:/git/solengine/third_party/libxmp-lite/cmake/libxmp-sources.cmake C$:/git/solengine/web-webgl/CMakeLists.txt CMakeCache.txt CMakeFiles/4.4.2/CMakeCCompiler.cmake CMakeFiles/4.4.2/CMakeCXXCompiler.cmake CMakeFiles/4.4.2/CMakeSystem.cmake: phony
 
 
 #############################################

@@ -46,6 +46,7 @@ add_library(solengine_core STATIC
     ${SOLENGINE_ROOT}/src/game/replay_track.cpp
     ${SOLENGINE_ROOT}/src/game/auto_play_controller.cpp
     ${SOLENGINE_ROOT}/src/game/script_rule_engine.cpp
+    ${SOLENGINE_ROOT}/src/game/campaign_store.cpp
     ${SOLENGINE_ROOT}/src/audio/audio_foley.cpp
     ${SOLENGINE_ROOT}/src/ui/batch_renderer_2d.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/webgl_batch_backend.cpp

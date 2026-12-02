@@ -180,7 +180,7 @@ sol.define_game({
     tableau_build: "any",
     empty_tableau: "any",
     move_group: "single",
-    foundation_mode: "custom",
+    foundation_mode: "modular_steps",
     description: "Pure-skill classic. Build 4 suitless foundations by +1, +2, +3, and +4 (ending on Kings) using 4 waste piles.",
     decks: 1,
     tableaus: 4,

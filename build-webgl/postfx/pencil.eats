@@ -1,0 +1,191 @@
+# SolEngine Post-FX — Pencil Sketchpad
+# High-key Color-Dodge graphite sketching with sweeping directional 2B pencil strokes,
+# razor-fine 1px contours, and cold-press archival paper tooth — plus bold charcoal presets.
+
+sol.define_postfx({
+    id: "pencil",
+    name: "Pencil Sketch",
+    author: "Maddest Labs",
+    description: "Realistic high-key 2B graphite sketchbook or bold charcoal cross-hatching",
+    option_label: "Medium",
+    gpu_cost: "Med",
+    options: [
+        # u0: strokeScale, u1: edgeStrength, u2: sketchMode (1.0=High-Key Sketchbook, 0.0=Bold Charcoal), u3: colorMode (0=Graphite, 1=Red Pop, 2=Indigo)
+        # param1: wobbleAmount, param2: redWeight
+        { id: "sketchbook_red", name: "Sketchbook + Red Pop", u: [1.25, 0.72, 1.0, 1.0], param1: 0.45, param2: 0.24 },
+        { id: "sketchbook",     name: "Sketchbook Graphite",  u: [1.25, 0.72, 1.0, 0.0], param1: 0.45, param2: 0.48 },
+        { id: "indigo_draft",   name: "Indigo Sketchbook",    u: [1.35, 0.70, 1.0, 2.0], param1: 0.35, param2: 0.46 },
+        { id: "charcoal_red",   name: "Charcoal + Red Pop",   u: [1.00, 1.10, 0.0, 1.0], param1: 1.15, param2: 0.24 },
+        { id: "charcoal",       name: "Charcoal Sketchpad",   u: [1.00, 1.05, 0.0, 0.0], param1: 1.15, param2: 0.42 }
+    ],
+    wgsl: """
+fn pen_hash21(p: vec2<f32>) -> f32 {
+    var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+fn pen_noise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(
+        mix(pen_hash21(i + vec2<f32>(0.0, 0.0)), pen_hash21(i + vec2<f32>(1.0, 0.0)), u.x),
+        mix(pen_hash21(i + vec2<f32>(0.0, 1.0)), pen_hash21(i + vec2<f32>(1.0, 1.0)), u.x),
+        u.y
+    );
+}
+
+// Custom luminance preserving clear tonal separation between red suits and black suits
+fn pen_luma(rgb: vec3<f32>, redWeight: f32) -> f32 {
+    return clamp(dot(rgb, vec3<f32>(redWeight, 0.46, 0.10)), 0.0, 1.0);
+}
+
+// Long, silky directional 2B pencil stroke texture (side-of-lead shading)
+fn pen_stroke_layer(coord: vec2<f32>, c: f32, s: f32, freq: f32, seed: f32) -> f32 {
+    let rx = (c * coord.x - s * coord.y) * freq;
+    let ry = (s * coord.x + c * coord.y) * freq;
+    let px = rx * 0.052;
+    let py = ry + pen_noise(vec2<f32>(px * 0.30, seed)) * 1.15;
+    let p = vec2<f32>(px, py);
+
+    let n1 = pen_noise(p + vec2<f32>(seed * 17.3, seed * 9.1));
+    let n2 = pen_noise(p * vec2<f32>(0.55, 2.25) - vec2<f32>(seed * 4.7, 0.0));
+    return clamp(n1 * 0.62 + n2 * 0.38, 0.0, 1.0);
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let inten: f32 = clamp(ufx.intensity, 0.0, 1.0);
+    let base = sample_scene(in.uv);
+    if (inten <= 0.001) {
+        return base;
+    }
+
+    let strokeScale: f32 = select(1.25, ufx.u0, ufx.u0 > 0.0);
+    let edgeStrength: f32 = select(0.72, ufx.u1, ufx.u1 > 0.0);
+    let highKey: f32 = clamp(ufx.u2, 0.0, 1.0);
+    let styleMode: f32 = ufx.u3;
+    let wobbleAmt: f32 = select(0.45, ufx.param1, ufx.param1 > 0.0);
+    let redWeight: f32 = select(0.46, ufx.param2, ufx.param2 > 0.0);
+
+    // Resolution-normalized coordinates for consistent paper tooth & pencil stroke width
+    let resScale: f32 = max(1.0, ufx.height / 720.0);
+    let normCoord = vec2<f32>(in.uv.x * ufx.width, in.uv.y * ufx.height) / resScale;
+    let rawTexel = vec2<f32>(ufx.texel_x, ufx.texel_y);
+
+    // Subtle organic hand-drawn UV tremor (computed once per pixel)
+    let wnc = normCoord * 0.032 + vec2<f32>(11.7, 11.7);
+    let warp = vec2<f32>(
+        pen_noise(wnc) - 0.5,
+        pen_noise(wnc + vec2<f32>(43.1, 19.8)) - 0.5
+    ) * rawTexel * (wobbleAmt * mix(resScale, 1.0, highKey));
+    let wuv = in.uv + warp;
+
+    let baseLuma = pen_luma(base.rgb, redWeight);
+
+    // 1. Multi-scale neighborhood sampling (12 taps total: 4 inner + 8 outer)
+    //    Gives us fine 1px Color-Dodge line art, wide shadow pooling, AND crisp 1px edge gradients together.
+    let innerStep = rawTexel * mix(resScale, mix(1.0, resScale, 0.25), highKey);
+    let lL = pen_luma(sample_scene(wuv + vec2<f32>(-innerStep.x,          0.0)).rgb, redWeight);
+    let lR = pen_luma(sample_scene(wuv + vec2<f32>( innerStep.x,          0.0)).rgb, redWeight);
+    let lT = pen_luma(sample_scene(wuv + vec2<f32>(         0.0, -innerStep.y)).rgb, redWeight);
+    let lB = pen_luma(sample_scene(wuv + vec2<f32>(         0.0,  innerStep.y)).rgb, redWeight);
+    let innerAvg = (baseLuma * 2.0 + lL + lR + lT + lB) / 6.0;
+
+    // Wide ring (~5.5px) for Color-Dodge local contrast (lifts dark flat tables to airy paper while keeping shadows)
+    let wideStep = rawTexel * (5.2 * resScale);
+    let w0 = pen_luma(sample_scene(wuv + vec2<f32>( wideStep.x,          0.0)).rgb, redWeight);
+    let w1 = pen_luma(sample_scene(wuv + vec2<f32>(-wideStep.x,          0.0)).rgb, redWeight);
+    let w2 = pen_luma(sample_scene(wuv + vec2<f32>(        0.0,  wideStep.y)).rgb, redWeight);
+    let w3 = pen_luma(sample_scene(wuv + vec2<f32>(        0.0, -wideStep.y)).rgb, redWeight);
+    let dStep = wideStep * 0.7071;
+    let w4 = pen_luma(sample_scene(wuv + vec2<f32>( dStep.x,  dStep.y)).rgb, redWeight);
+    let w5 = pen_luma(sample_scene(wuv + vec2<f32>(-dStep.x,  dStep.y)).rgb, redWeight);
+    let w6 = pen_luma(sample_scene(wuv + vec2<f32>( dStep.x, -dStep.y)).rgb, redWeight);
+    let w7 = pen_luma(sample_scene(wuv + vec2<f32>(-dStep.x, -dStep.y)).rgb, redWeight);
+    let wideAvg = (innerAvg * 2.0 + w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) / 10.0;
+
+    // Color-Dodge detail & local shadow ratios (preserves razor-thin court-card art & card borders without thickening!)
+    let fineDodge = clamp(baseLuma / max(innerAvg, 0.08), 0.0, 1.0);
+    let wideDodge = clamp(baseLuma / max(wideAvg, 0.06), 0.0, 1.0);
+
+    // High-key pencil tone curve: lifts dark table surfaces into airy paper while preserving shadows & pips
+    let globalHighKey = pow(clamp(baseLuma, 0.0, 1.0), 0.46);
+    let localTone = mix(wideDodge, fineDodge, 0.35);
+    let highKeyTone = clamp(mix(globalHighKey, localTone, 0.56) * (0.68 + 0.32 * fineDodge), 0.0, 1.0);
+
+    // Charcoal mode stays closer to true scene luminance for bold dramatic shading
+    let charcoalTone = clamp(mix(baseLuma, localTone, 0.22), 0.0, 1.0);
+    let tone = mix(charcoalTone, highKeyTone, highKey);
+
+    // 2. Cold-press archival sketchbook paper tooth & subtle fiber
+    let fineTooth = pen_noise(normCoord * 0.95);
+    let coarseFiber = pen_noise(normCoord * 0.13);
+    let paperTooth = mix(fineTooth, coarseFiber, 0.38);
+
+    // 3. Sweeping directional 2B graphite shading (broad parallel diagonal strokes + subtle deep-shadow cross)
+    let darkness = clamp(1.0 - tone, 0.0, 1.0);
+    var graphite: f32 = 1.0;
+
+    if (darkness > 0.04) {
+        let freq = 0.72 * strokeScale;
+        // Primary sweeping ~38 deg pencil stroke (broad side-of-lead shading like a real sketch)
+        let h1 = pen_stroke_layer(normCoord, 0.7880, 0.6157, freq, 1.0);
+        // Soft continuous graphite bed + directional stroke texture
+        let strokeMix = mix(0.52, 1.18, h1);
+        let shade1 = clamp(darkness * strokeMix, 0.0, 0.92);
+        graphite = 1.0 - shade1 * mix(0.88, 0.78, highKey);
+
+        // Secondary subtle cross-stroke (~-28 deg) in medium-dark shadows (leaf shadows, card backs, pips)
+        if (darkness > 0.36) {
+            let h2 = pen_stroke_layer(normCoord, 0.8829, -0.4695, freq * 1.15, 2.5);
+            let s2 = smoothstep(0.36, 0.82, darkness) * smoothstep(0.32, 0.88, h2);
+            graphite = graphite * (1.0 - s2 * mix(0.45, 0.28, highKey));
+        }
+
+        // Paper tooth breakup: graphite catches high ridges, leaving microscopic paper valleys untouched
+        let toothCatch = smoothstep(0.08, 0.90, paperTooth * 0.82 + tone * 0.28);
+        graphite = mix(1.0, graphite, mix(0.75, 1.0, toothCatch));
+    }
+
+    // 4. Razor-fine 1px hand-drawn contour lines (from free inner gradient + subtle pressure variation)
+    let grad = length(vec2<f32>(lR - lL, lB - lT));
+    let edgeLo = mix(0.10, 0.14, highKey);
+    let edgeHi = mix(0.42, 0.56, highKey);
+    let pressure = 0.68 + 0.42 * pen_noise(normCoord * 0.025 + vec2<f32>(5.0, 5.0));
+    let contour = smoothstep(edgeLo, edgeHi, grad) * pressure * edgeStrength;
+    // Also reinforce ultra-crisp dark micro-details (card pips, ranks, court filigree) via fineDodge
+    let detailInk = smoothstep(0.92, 0.38, fineDodge) * 0.55 * edgeStrength;
+    let combinedLine = clamp(max(contour, detailInk), 0.0, mix(0.88, 0.76, highKey));
+
+    var finalGraphite = clamp(graphite * (1.0 - combinedLine), mix(0.10, 0.18, highKey), 1.0);
+
+    // 5. Archival paper tint + authentic cool-neutral graphite lead color
+    var paperBase = vec3<f32>(0.955, 0.942, 0.910);
+    var leadColor = mix(vec3<f32>(0.15, 0.155, 0.165), vec3<f32>(0.19, 0.195, 0.205), highKey);
+    if (styleMode > 1.5) {
+        paperBase = vec3<f32>(0.928, 0.946, 0.968);
+        leadColor = vec3<f32>(0.13, 0.21, 0.39);
+    }
+    let paperGrain = mix(0.42, 0.30, highKey);
+    let paperTint = paperBase - vec3<f32>((1.0 - paperTooth) * (0.060 * paperGrain));
+
+    // Optional deep crimson colored-pencil pop for Hearts & Diamonds (styleMode == 1)
+    if (styleMode > 0.5 && styleMode < 1.5) {
+        let redDelta = base.r - max(base.g, base.b);
+        let redMask = smoothstep(0.07, 0.24, redDelta) * smoothstep(0.14, 0.36, base.r);
+        // Preserve the source red's darker tonal intensity (crimson pips -> deep burgundy shadows)
+        let redShade = clamp(base.r * 0.82, 0.30, 0.74);
+        let redPencil = vec3<f32>(redShade, redShade * 0.07, redShade * 0.08);
+        leadColor = mix(leadColor, redPencil, redMask * 0.98);
+        // Rich colored-pencil coverage with subtle paper-tooth texture (prevents high-key pink washout)
+        let redCoverage = clamp(finalGraphite * 0.22 + (1.0 - paperTooth) * 0.10, 0.05, 0.32);
+        finalGraphite = mix(finalGraphite, redCoverage, redMask * 0.95);
+    }
+
+    let sketched = mix(leadColor, paperTint, finalGraphite);
+    return vec4<f32>(mix(base.rgb, clamp(sketched, vec3<f32>(0.0), vec3<f32>(1.0)), inten), base.a);
+}
+"""
+})

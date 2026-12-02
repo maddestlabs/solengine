@@ -8,9 +8,18 @@ sol.define_ambience({
     id: "catacombs",
     name: "Dripping Catacombs",
     master_gain: 1.0,
+    acoustics: {
+        preset: "stone_hall",
+        open_air: 0.0,
+        reflection_gain: 0.22,
+        room_size_ms: 64.0,
+        wall_damping_hz: 6400.0,
+        air_cutoff_hz: 16500.0,
+        low_mid_cut_db: 0.0
+    },
     layers: [
-        # 1. Deep cavern atmospheric pressure bed
         {
+            name: "Cavern Pressure",
             type: "noise_bed",
             color: "brown",
             filter: "lowpass",
@@ -21,54 +30,80 @@ sol.define_ambience({
             lfo_depth: 28.0,
             amp_mod: 0.14
         },
-        # 2. Hollow wind sighing through narrow crypt tunnels
         {
+            name: "Tunnel Wind",
             type: "noise_bed",
             color: "pink",
             filter: "bandpass",
             cutoff: 270.0,
             q: 3.1,
-            gain: 0.22,
+            gain: 0.24,
             lfo_rate: 0.06,
             lfo_depth: 150.0,
-            amp_mod: 0.42
+            amp_mod: 0.42,
+            azimuth: -52.0,
+            elevation: 8.0,
+            distance: 5.5,
+            stereo_spread: 0.55,
+            drift_rate: 0.025,
+            drift_arc: 38.0,
+            reverb_send: 0.35
         },
-        # 3. Faint distant subterranean trickle & dampness
         {
+            name: "Subterranean Seep",
             type: "noise_bed",
             color: "pink",
             filter: "bandpass",
             cutoff: 1250.0,
             q: 0.85,
-            gain: 0.075,
+            gain: 0.085,
             lfo_rate: 0.14,
             lfo_depth: 260.0,
-            amp_mod: 0.22
+            amp_mod: 0.22,
+            azimuth: 62.0,
+            elevation: -18.0,
+            distance: 4.5,
+            stereo_spread: 0.45,
+            reverb_send: 0.30
         },
-        # 4. Crisp water droplets off stone ceilings (high-Q resonant plinks, Deep Vault style)
         {
+            name: "Ceiling Drips",
             type: "stochastic_grains",
             rate: 0.55,
             freq_min: 2200.0,
             freq_max: 4800.0,
             decay: 0.055,
             q: 14.5,
-            gain: 0.19,
-            stereo_spread: 0.88
+            gain: 0.22,
+            stereo_spread: 0.88,
+            azimuth: 0.0,
+            azimuth_spread: 165.0,
+            elevation: 52.0,
+            elevation_spread: 22.0,
+            distance: 5.5,
+            distance_spread: 3.5,
+            reverb_send: 0.65
         },
-        # 5. Slower, deeper resonant drops into standing cavern pools
         {
+            name: "Pool Drops",
             type: "stochastic_grains",
             rate: 0.22,
             freq_min: 1150.0,
             freq_max: 2300.0,
             decay: 0.075,
             q: 16.0,
-            gain: 0.20,
-            stereo_spread: 0.82
+            gain: 0.23,
+            stereo_spread: 0.82,
+            azimuth: 25.0,
+            azimuth_spread: 140.0,
+            elevation: -24.0,
+            elevation_spread: 12.0,
+            distance: 6.0,
+            distance_spread: 3.5,
+            reverb_send: 0.70
         },
-        # 6. Rare, soft high-register cavern bat chirps in the upper vault
         {
+            name: "Cavern Bats",
             type: "chirp_spawner",
             tonal: true,
             rate: 0.06,
@@ -76,8 +111,15 @@ sol.define_ambience({
             freq_max: 4700.0,
             freq_sweep: 0.82,
             decay: 0.10,
-            gain: 0.09,
-            stereo_spread: 0.90
+            gain: 0.12,
+            stereo_spread: 0.90,
+            azimuth: 0.0,
+            azimuth_spread: 170.0,
+            elevation: 58.0,
+            elevation_spread: 20.0,
+            distance: 9.5,
+            distance_spread: 4.5,
+            reverb_send: 0.75
         }
     ]
 })

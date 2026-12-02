@@ -1,0 +1,299 @@
+# =============================================================================
+# SolEngine Game Family: Sir Tommy (.eats)
+# Consolidated suitless rank-up foundation classics:
+#   - Sir Tommy (1870, Lady Adelaide Cadogan — oldest documented patience)
+#   - Auld Lang Syne (pre-dealt Aces, 4-at-a-time row deals)
+#   - Tam O'Shanter (shuffled Aces, 4-at-a-time row deals)
+# References: [Cadogan1870], [Parlett1979], [KellerWorstSolitaire]
+# =============================================================================
+# Generic Columns Zone Map (solitaire_board.cpp: layout == "columns"):
+#   0    : Stock (0 redeals)
+#   1    : Draw Slot (used by Sir Tommy; unused in Auld Lang Syne / Tam O'Shanter)
+#   2..5 : 4 Foundations (build up A->K REGARDLESS OF SUIT)
+#   6..9 : 4 Waste / Reserve Piles (top card only plays to Foundations)
+
+def st_can_build_found(f_zone, rank):
+    fsz = zone_size(f_zone)
+    if fsz >= 13:
+        return False
+    if fsz == 0:
+        return rank == 1
+    return rank == card_rank(f_zone, fsz - 1) + 1
+
+def st_status():
+    total = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    if total == 52:
+        return "victory"
+    return "playing"
+
+# -----------------------------------------------------------------------------
+# Sir Tommy (Strategy / Old Patience) hooks
+# -----------------------------------------------------------------------------
+
+def st_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 250
+    score = score + zone_size(0) * 12
+    z = 6
+    while z <= 9:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 30
+        else:
+            if card_rank(z, 0) == 13:
+                score = score + 35
+            i = 1
+            while i < sz:
+                cur_r = card_rank(z, i)
+                prev_r = card_rank(z, i - 1)
+                if cur_r <= prev_r:
+                    score = score + 22
+                else:
+                    score = score - (cur_r - prev_r) * 18
+                i = i + 1
+        z = z + 1
+    return score
+
+def st_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    if z == 1 or (z >= 6 and z <= 9):
+        return True
+    return False
+
+def st_can_drop(from_z, i, to_z):
+    if from_z == to_z or not st_can_pick(from_z, i):
+        return False
+    r = card_rank(from_z, i)
+    if to_z >= 2 and to_z <= 5:
+        return st_can_build_found(to_z, r)
+    # 4 Waste Piles (6..9): accept any card from Draw slot (1) ONLY; no pile-to-pile moves
+    if to_z >= 6 and to_z <= 9:
+        return from_z == 1
+    return False
+
+def st_stock():
+    # Must play or park the current drawn card before turning the next card from Stock
+    if zone_size(1) > 0:
+        return False
+    if zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    return False
+
+# -----------------------------------------------------------------------------
+# Auld Lang Syne & Tam O'Shanter hooks
+# -----------------------------------------------------------------------------
+
+def als_on_deal():
+    # Pre-place all 4 Aces onto Foundations 2..5
+    f_zone = 2
+    i = zone_size(0) - 1
+    while i >= 0 and f_zone <= 5:
+        if card_rank(0, i) == 1:
+            extract_card(0, i, f_zone)
+            flip_card(f_zone, zone_size(f_zone) - 1, True)
+            f_zone = f_zone + 1
+        i = i - 1
+
+    # Deal initial row of 4 cards onto piles 6..9
+    z = 6
+    while z <= 9 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def tos_on_deal():
+    # Tam O'Shanter: Aces remain in the deck; deal initial row of 4 cards onto piles 6..9
+    z = 6
+    while z <= 9 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def als_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 250
+    z = 6
+    while z <= 9:
+        if zone_size(z) == 0:
+            score = score + 30
+        z = z + 1
+    score = score + zone_size(0) * 15
+    return score
+
+def als_can_pick(z, i):
+    sz = zone_size(z)
+    if z < 6 or z > 9 or sz == 0:
+        return False
+    return i == sz - 1
+
+def als_can_drop(from_z, i, to_z):
+    if not als_can_pick(from_z, i):
+        return False
+    if to_z < 2 or to_z > 5:
+        return False
+    return st_can_build_found(to_z, card_rank(from_z, i))
+
+def als_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 6
+    while z <= 9 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+# =============================================================================
+# Variant Definitions
+# =============================================================================
+
+sol.define_game({
+    id: "sir_tommy",
+    name: "Sir Tommy",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "skill", "waste_piles", "single_deck", "historic"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "The oldest documented solitaire (1870). Build 4 suitless Foundations from Ace to King by sorting each drawn card onto 4 free-build waste piles.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 42,
+    demo_seeds: [42, 71, 108],
+    eval_heuristic: st_eval,
+    can_pick: st_can_pick,
+    can_drop: st_can_drop,
+    on_stock_click: st_stock,
+    get_status: st_status,
+    doc: {
+        meta: [2, "Quick", 2, "High Skill", 4, "Tactical"],
+        aliases: ["Old Patience", "Try Again", "Strategy"],
+        goal: [
+            "Build all 4 Foundations up from Ace to King regardless of suit.",
+            "Stock is exhausted and no remaining waste-pile top cards can play to Foundations."
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to turn 1 card into the Draw slot (must play or park it before drawing again; no redeals)." },
+            { index: 1, name: "Draw Slot", desc: "Play the drawn card onto a Foundation or park it on any of the 4 Waste Piles." },
+            { index: 2, name: "Foundations (1-4)", desc: "Start with Aces and build up in rank to King REGARDLESS OF SUIT." },
+            { index: 6, name: "Waste Piles (1-4)", desc: "Park any drawn card here (aim to keep higher ranks at the bottom); top cards play only to Foundations." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "auld_lang_syne",
+    name: "Auld Lang Syne",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "quick", "luck", "row_deal", "single_deck"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "Infamous Victorian curiosity. 4 pre-placed Aces build up regardless of suit; no tableau building; deal 4 cards at a time.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 4,
+    max_redeals: 0,
+    prefer_curated_solvable: True,
+    demo_seed: 4753,
+    demo_seeds: [4753],
+    eval_heuristic: als_eval,
+    on_deal: als_on_deal,
+    can_pick: als_can_pick,
+    can_drop: als_can_drop,
+    on_stock_click: als_stock,
+    get_status: st_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: ["Scots Wha Hae"],
+        goal: [
+            "Build all 4 Foundations up from Ace to King regardless of suit.",
+            "Stock is exhausted and no top reserve cards can play onto Foundations."
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card onto each of the 4 reserve piles (no redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Start with all 4 Aces pre-placed; build up in rank to King REGARDLESS OF SUIT." },
+            { index: 6, name: "Reserve Piles (1-4)", desc: "No tableau building; only top cards may move directly to Foundations." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "tam_o_shanter",
+    name: "Tam O'Shanter",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "quick", "luck", "row_deal", "single_deck"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "Strict variant of Auld Lang Syne where all 4 Aces remain shuffled in the deck. Deal 4 cards at a time and build suitless Foundations from Ace to King.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 4,
+    max_redeals: 0,
+    prefer_curated_solvable: True,
+    demo_seed: 4753,
+    demo_seeds: [4753],
+    eval_heuristic: als_eval,
+    on_deal: tos_on_deal,
+    can_pick: als_can_pick,
+    can_drop: als_can_drop,
+    on_stock_click: als_stock,
+    get_status: st_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: ["Auld Lang Syne (Shuffled Aces)"],
+        goal: [
+            "Uncover Aces and build all 4 Foundations up to King regardless of suit.",
+            "Stock is exhausted and no top reserve cards can play onto Foundations."
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card onto each of the 4 reserve piles (no redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Start empty; place any Ace and build up in rank to King REGARDLESS OF SUIT." },
+            { index: 6, name: "Reserve Piles (1-4)", desc: "No tableau building; only top cards may move directly to Foundations." }
+        ]
+    }
+})

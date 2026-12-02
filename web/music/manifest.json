@@ -1,32 +1,32 @@
-﻿[
-    {
-        "id":  "astral_dreams",
-        "name":  "Astral Dreams",
-        "url":  "./music/pysol/Astral_Dreams.it",
-        "source":  "PySolFC"
-    },
-    {
-        "id":  "bye_for_now",
-        "name":  "Bye For Now",
-        "url":  "./music/pysol/Bye_For_Now.s3m",
-        "source":  "PySolFC"
-    },
-    {
-        "id":  "past_and_future",
-        "name":  "Past And Future",
-        "url":  "./music/pysol/Past_and_Future.it",
-        "source":  "PySolFC"
-    },
-    {
-        "id":  "ranger_song",
-        "name":  "Ranger Song",
-        "url":  "./music/pysol/Ranger_Song.s3m",
-        "source":  "PySolFC"
-    },
-    {
-        "id":  "subsequential",
-        "name":  "Subsequential",
-        "url":  "./music/pysol/Subsequential.mod",
-        "source":  "PySolFC"
-    }
+[
+  {
+    "id": "astral_dreams",
+    "name": "Astral Dreams",
+    "url": "./music/pysol/Astral_Dreams.it",
+    "source": "PySolFC"
+  },
+  {
+    "id": "bye_for_now",
+    "name": "Bye For Now",
+    "url": "./music/pysol/Bye_For_Now.s3m",
+    "source": "PySolFC"
+  },
+  {
+    "id": "past_and_future",
+    "name": "Past And Future",
+    "url": "./music/pysol/Past_and_Future.it",
+    "source": "PySolFC"
+  },
+  {
+    "id": "ranger_song",
+    "name": "Ranger Song",
+    "url": "./music/pysol/Ranger_Song.s3m",
+    "source": "PySolFC"
+  },
+  {
+    "id": "subsequential",
+    "name": "Subsequential",
+    "url": "./music/pysol/Subsequential.mod",
+    "source": "PySolFC"
+  }
 ]

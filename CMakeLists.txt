@@ -274,6 +274,7 @@ else()
         src/game/solitaire_board.cpp
         src/game/solitaire_solver.cpp
         src/game/script_rule_engine.cpp
+        src/game/campaign_store.cpp
     )
     target_compile_definitions(solcli PRIVATE SOLENGINE_HEADLESS_CLI)
     target_include_directories(solcli PRIVATE
