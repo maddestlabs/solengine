@@ -244,7 +244,9 @@ public:
         const std::vector<GhostCardCue>* ghostCards = nullptr,
         const class LiveDemoStage* helpLiveDemo = nullptr,
         const VictoryGatherState* victoryGather = nullptr,
-        bool flushPostFxBeforeHud = false
+        bool flushPostFxBeforeHud = false,
+        const float* dragChainPosX = nullptr,
+        const float* dragChainPosY = nullptr
     );
 
     static void renderMiniBoard(

@@ -129,6 +129,7 @@ void SettingsDialog::close() {
     draggingLightWaverSpeed_ = false;
     draggingLightFlicker_ = false;
     draggingCloudOpacity_ = false;
+    draggingDragTrailSpeed_ = false;
 }
 
 void SettingsDialog::update(float dt) noexcept {
@@ -228,28 +229,43 @@ void SettingsDialog::applyLivePreview(SolitaireBoard& board, AudioFoleyEngine& f
     }
     cache.setActiveCardBack(s.cardBackId);
 
-    bool themeChanged = (board.tableThemeSlug() != s.tableThemeSlug || board.tableTheme() != s.tableTheme);
-    if (ProceduralBackgroundSystem::instance().tableTint() != s.tableTint) {
-        ProceduralBackgroundSystem::instance().setTableTint(s.tableTint);
-        ProceduralBackgroundSystem::instance().invalidateCache();
+    auto& bg = ProceduralBackgroundSystem::instance();
+    const size_t targetIdx = bg.findThemeIndex(s.tableThemeSlug, s.tableTheme);
+    const TableThemeDef* targetDef = bg.getThemeDef(targetIdx);
+    const std::string resolvedSlug = targetDef ? targetDef->id : s.tableThemeSlug;
+    const size_t curIdx = bg.findThemeIndex(board.tableThemeSlug(), board.tableTheme());
+    const TableThemeDef* curDef = bg.getThemeDef(curIdx);
+    const std::string curSlug = curDef ? curDef->id : board.tableThemeSlug();
+
+    std::string resolvedOpt;
+    if (targetDef && !targetDef->options.empty()) {
+        resolvedOpt = targetDef->options[0].id;
+        for (const auto& o : targetDef->options) {
+            if (o.id == s.tableThemeOption) { resolvedOpt = o.id; break; }
+        }
     }
-    if (ProceduralBackgroundSystem::instance().themeOption() != s.tableThemeOption) {
-        board.setTableThemeOption(s.tableThemeOption);
-        ProceduralBackgroundSystem::instance().setThemeOption(s.tableThemeOption);
-        ProceduralBackgroundSystem::instance().invalidateCache();
+
+    const bool themeChanged = (curSlug != resolvedSlug);
+    const bool tintChanged = (bg.tableTint() != s.tableTint);
+    const bool optionChanged = (targetDef && !targetDef->options.empty() && bg.themeOption() != resolvedOpt);
+
+    if (tintChanged) {
+        bg.setTableTint(s.tableTint);
+        bg.invalidateCache();
+    }
+    if (optionChanged) {
+        board.setTableThemeOption(resolvedOpt);
+        bg.setThemeOption(resolvedOpt);
+        bg.invalidateCache();
     }
     if (themeChanged) {
-        board.setTableTheme(s.tableTheme);
-        board.setTableThemeSlug(s.tableThemeSlug);
-        ProceduralBackgroundSystem::instance().clearCustomEatsTheme();
-        if (!s.tableThemeSlug.empty()) {
-            size_t tIdx = ProceduralBackgroundSystem::instance().findThemeIndex(s.tableThemeSlug, s.tableTheme);
-            const auto* def = ProceduralBackgroundSystem::instance().getThemeDef(tIdx);
-            if (def && !def->filePath.empty()) {
-                ProceduralBackgroundSystem::instance().loadCustomEatsTheme(def->filePath);
-            }
+        board.setTableTheme(targetDef && targetDef->legacyId != TableThemeId::Count ? targetDef->legacyId : s.tableTheme);
+        board.setTableThemeSlug(resolvedSlug);
+        bg.clearCustomEatsTheme();
+        if (targetDef && !targetDef->filePath.empty()) {
+            bg.loadCustomEatsTheme(targetDef->filePath);
         }
-        ProceduralBackgroundSystem::instance().invalidateCache();
+        bg.invalidateCache();
     }
 
     if (onPreviewDeck) {
@@ -1542,24 +1558,36 @@ void SettingsDialog::render(
         eatsbits::ui::glyph::drawVectorText(r, "Hides pile wells, suit runes, and board guides for a pure real-world card table feel.", contentX + 16.0f, curY, 9.5f, 0.70f, 0.68f, 0.62f, 0.85f);
         curY += 20.0f;
 
-        drawSectionHeader("INTERFACE STYLE");
-        const char* uiModes[2] = { "CLOCKWORK ENGINE", "CLASSIC" };
-        const GuiThemeStyle uiVals[2] = { GuiThemeStyle::ClockworkEngine, GuiThemeStyle::Classic };
-        for (int u = 0; u < 2; ++u) {
-            float ux = contentX + 16.0f + u * (gBtnW + 8.0f);
-            bool isSel = (tempSettings_.guiTheme == uiVals[u]);
-            bool uHov = (mouseX >= ux && mouseX <= ux + gBtnW && mouseY >= curY && mouseY <= curY + 28.0f);
-            if (isClockwork) {
-                clockwork_ui::drawBrassButton(r, ux, curY, gBtnW, 28.0f, 4.0f, uiModes[u], uHov, isSel, 10.5f);
-            } else {
-                r.drawRoundedRect(ux, curY, gBtnW, 28.0f, 4.0f, isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (uHov ? 0.06f : 0.0f)), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
-                r.drawRoundedRectOutline(ux, curY, gBtnW, 28.0f, 4.0f, isSel ? pal.accentR : pal.trimR, isSel ? pal.accentG : pal.trimG, isSel ? pal.accentB : pal.trimB, isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
-                float uTextW = eatsbits::ui::glyph::getVectorTextWidth(10.5f, uiModes[u]);
-                eatsbits::ui::glyph::drawVectorText(r, uiModes[u], ux + (gBtnW - uTextW) * 0.5f, curY + 8.0f, 10.5f, isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
-            }
+        drawSectionHeader("CARD DRAG TRAIL SPEED");
+        dragTrailTrackX_ = contentX + 16.0f;
+        dragTrailTrackY_ = curY;
+        dragTrailTrackW_ = contentW - 40.0f;
+        dragTrailTrackH_ = 24.0f;
+        const float dragPctVal = std::clamp(tempSettings_.dragTrailSpeed, 0.0f, 1.0f);
+        const int dragPctInt = static_cast<int>(std::round(dragPctVal * 100.0f));
+        const char* dragDesc = "CLASSIC";
+        if (dragPctInt <= 15) dragDesc = "DREAMY / WIDE";
+        else if (dragPctInt <= 39) dragDesc = "FLOWING";
+        else if (dragPctInt <= 62) dragDesc = "CLASSIC";
+        else if (dragPctInt <= 84) dragDesc = "BRISK";
+        else dragDesc = "SNAPPY / TIGHT";
+        std::string dragStr = "FOLLOW SPEED: " + std::to_string(dragPctInt) + "% (" + dragDesc + ")";
+        const bool dragHov = (mouseX >= dragTrailTrackX_ && mouseX <= dragTrailTrackX_ + dragTrailTrackW_ &&
+                              mouseY >= dragTrailTrackY_ && mouseY <= dragTrailTrackY_ + dragTrailTrackH_);
+        if (isClockwork) {
+            clockwork_ui::drawGlassSlider(r, dragTrailTrackX_, dragTrailTrackY_, dragTrailTrackW_, dragTrailTrackH_, dragPctVal, nullptr, dragHov || draggingDragTrailSpeed_, 0.0f);
+            eatsbits::ui::glyph::drawVectorText(r, dragStr.c_str(), dragTrailTrackX_ + 10.0f, dragTrailTrackY_ + 6.5f, 9.8f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 1.0f);
+        } else {
+            r.drawRoundedRect(dragTrailTrackX_, dragTrailTrackY_, dragTrailTrackW_, dragTrailTrackH_, 4.0f, 0.10f, 0.09f, 0.08f, 0.95f, 4);
+            r.drawRoundedRectOutline(dragTrailTrackX_, dragTrailTrackY_, dragTrailTrackW_, dragTrailTrackH_, 4.0f, pal.trimR, pal.trimG, pal.trimB, 0.70f, 1.1f, 4);
+            float fillW = (dragTrailTrackW_ - 4.0f) * dragPctVal;
+            r.drawRoundedRect(dragTrailTrackX_ + 2.0f, dragTrailTrackY_ + 2.0f, fillW, dragTrailTrackH_ - 4.0f, 3.0f, pal.accentR * 0.8f, pal.accentG * 0.8f, pal.accentB * 0.8f, 0.90f, 3);
+            eatsbits::ui::glyph::drawVectorText(r, dragStr.c_str(), dragTrailTrackX_ + 8.0f, dragTrailTrackY_ + 6.5f, 9.8f, 0.98f, 0.95f, 0.88f, 1.0f);
         }
 
-        curY += 38.0f;
+        curY += 30.0f;
+        eatsbits::ui::glyph::drawVectorText(r, "Controls how loosely or quickly trailing cards follow the lead card while dragging a stack.", contentX + 16.0f, curY, 9.5f, 0.70f, 0.68f, 0.62f, 0.85f);
+        curY += 20.0f;
 
         drawSectionHeader("VICTORY ANIMATION");
         const char* victoryLabels[6] = { "GAME DEFAULT", "CASCADE", "FIGURE 8", "SPIRAL", "ORBIT RING", "FIREWORKS" };
@@ -2120,6 +2148,7 @@ bool SettingsDialog::handleMouseButton(
         draggingLightWaverSpeed_ = false;
         draggingLightFlicker_ = false;
         draggingCloudOpacity_ = false;
+        draggingDragTrailSpeed_ = false;
         draggingThemeScrollbar_ = false;
         if (contentScroller_.isPointerDown()) {
             contentScroller_.endDrag();
@@ -2883,18 +2912,12 @@ bool SettingsDialog::handleMouseButton(
             };
             int stepZone = 0;
 
-            auto applyTableThemeByIndex = [this](size_t idx, SolitaireBoard& b, AudioFoleyEngine& f) {
+            auto applyTableThemeByIndex = [this](size_t idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
                 const auto& themes = ProceduralBackgroundSystem::instance().availableThemes();
                 if (idx >= themes.size()) return;
                 tempSettings_.tableThemeSlug = themes[idx].id;
                 tempSettings_.tableTheme = (themes[idx].legacyId != TableThemeId::Count)
                     ? themes[idx].legacyId : TableThemeId::PaintedWood;
-                b.setTableThemeSlug(tempSettings_.tableThemeSlug);
-                b.setTableTheme(tempSettings_.tableTheme);
-                ProceduralBackgroundSystem::instance().clearCustomEatsTheme();
-                if (!themes[idx].filePath.empty()) {
-                    ProceduralBackgroundSystem::instance().loadCustomEatsTheme(themes[idx].filePath);
-                }
                 const auto& newDef = themes[idx];
                 if (!newDef.options.empty()) {
                     auto it = tempSettings_.tableThemeOptions.find(newDef.id);
@@ -2903,9 +2926,6 @@ bool SettingsDialog::handleMouseButton(
                 } else {
                     tempSettings_.tableThemeOption.clear();
                 }
-                b.setTableThemeOption(tempSettings_.tableThemeOption);
-                ProceduralBackgroundSystem::instance().setThemeOption(tempSettings_.tableThemeOption);
-                ProceduralBackgroundSystem::instance().invalidateCache();
                 f.triggerSound(FoleySound::WoodClick, 0.8f);
             };
 
@@ -2964,13 +2984,10 @@ bool SettingsDialog::handleMouseButton(
                             std::move(title),
                             std::move(items),
                             static_cast<int>(optIdx),
-                            [this, themeId = std::move(themeId), ids = std::move(ids)](int idx, SolitaireBoard& b, AudioFoleyEngine& f) {
+                            [this, themeId = std::move(themeId), ids = std::move(ids)](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
                                 if (idx >= 0 && idx < static_cast<int>(ids.size())) {
                                     tempSettings_.tableThemeOption = ids[static_cast<size_t>(idx)];
                                     tempSettings_.tableThemeOptions[themeId] = tempSettings_.tableThemeOption;
-                                    b.setTableThemeOption(tempSettings_.tableThemeOption);
-                                    ProceduralBackgroundSystem::instance().setThemeOption(tempSettings_.tableThemeOption);
-                                    ProceduralBackgroundSystem::instance().invalidateCache();
                                     f.triggerSound(FoleySound::WoodClick, 0.75f);
                                 }
                             }
@@ -2981,9 +2998,6 @@ bool SettingsDialog::handleMouseButton(
                     optIdx = (stepZone < 0) ? ((optIdx + opts.size() - 1u) % opts.size()) : ((optIdx + 1u) % opts.size());
                     tempSettings_.tableThemeOption = opts[optIdx].id;
                     tempSettings_.tableThemeOptions[curThemeDefForOpt->id] = opts[optIdx].id;
-                    board.setTableThemeOption(tempSettings_.tableThemeOption);
-                    ProceduralBackgroundSystem::instance().setThemeOption(tempSettings_.tableThemeOption);
-                    ProceduralBackgroundSystem::instance().invalidateCache();
                     foley.triggerSound(FoleySound::WoodClick, 0.75f);
                     return true;
                 }
@@ -3280,17 +3294,16 @@ bool SettingsDialog::handleMouseButton(
         }
 
         curY += 34.0f + 20.0f + 24.0f;
-        const GuiThemeStyle uiVals[2] = { GuiThemeStyle::ClockworkEngine, GuiThemeStyle::Classic };
-        for (int u = 0; u < 2; ++u) {
-            float ux = contentX + 16.0f + u * (gBtnW + 8.0f);
-            if (mouseX >= ux && mouseX <= ux + gBtnW && mouseY >= curY && mouseY <= curY + 28.0f) {
-                tempSettings_.guiTheme = uiVals[u];
-                foley.triggerSound(FoleySound::WoodClick, 0.8f);
-                return true;
-            }
+        if (mouseX >= dragTrailTrackX_ && mouseX <= dragTrailTrackX_ + dragTrailTrackW_ &&
+            mouseY >= dragTrailTrackY_ && mouseY <= dragTrailTrackY_ + dragTrailTrackH_) {
+            float pct = std::clamp((mouseX - dragTrailTrackX_) / std::max(1.0f, dragTrailTrackW_), 0.0f, 1.0f);
+            tempSettings_.dragTrailSpeed = pct;
+            draggingDragTrailSpeed_ = true;
+            foley.triggerSound(FoleySound::WoodClick, 0.65f);
+            return true;
         }
 
-        curY += 38.0f + 24.0f;
+        curY += 30.0f + 20.0f + 24.0f;
         const VictoryAnimOverride victoryVals[6] = {
             VictoryAnimOverride::GameDefault,
             VictoryAnimOverride::CascadeBounce,
@@ -3744,6 +3757,7 @@ void SettingsDialog::commitSettings() {
         g.renderResolution = tempSettings_.renderResolution;
         g.postFxAffectUi = tempSettings_.postFxAffectUi;
         g.guiTheme = tempSettings_.guiTheme;
+        g.dragTrailSpeed = tempSettings_.dragTrailSpeed;
         g.layoutMode = tempSettings_.layoutMode;
         g.menuAnchor = tempSettings_.menuAnchor;
         g.menuFlowVertical = tempSettings_.menuFlowVertical;
@@ -3755,6 +3769,7 @@ void SettingsDialog::commitSettings() {
         g.autoPlayFxDim = tempSettings_.autoPlayFxDim;
         g.autoPlayFxParticles = tempSettings_.autoPlayFxParticles;
         g.autoPlayFxZoomPan = tempSettings_.autoPlayFxZoomPan;
+        g.autoPlayFxRuleNotes = tempSettings_.autoPlayFxRuleNotes;
         g.masterVolume = tempSettings_.masterVolume;
         g.muted = tempSettings_.muted;
         g.shuffleStyle = tempSettings_.shuffleStyle;
@@ -3841,6 +3856,10 @@ bool SettingsDialog::handleMouseMove(
         float dev = std::clamp((mouseX - devTrackX_) / devTrackW_, 0.0f, 1.0f);
         tempSettings_.cardDeviation = dev;
         board.setCardDeviation(dev);
+        return true;
+    }
+    if (draggingDragTrailSpeed_ && dragTrailTrackW_ > 1.0f) {
+        tempSettings_.dragTrailSpeed = std::clamp((mouseX - dragTrailTrackX_) / dragTrailTrackW_, 0.0f, 1.0f);
         return true;
     }
     if (draggingPostFxIntensity_ && postFxTrackW_ > 1.0f) {

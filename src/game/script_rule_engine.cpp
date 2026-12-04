@@ -3456,11 +3456,19 @@ bool ScriptRuleEngine::applyOp(ScriptBoardContext& ctx, const BoardOp& op) {
             if (op.cardIdx > src.size() || op.cardIdx + op.count > src.size()) return false;
             const size_t insertIdx = op.nextBool ? 0 : dst.size();
             dst.insert(dst.begin() + insertIdx, src.begin() + op.cardIdx, src.begin() + op.cardIdx + op.count);
+            const bool isFoundationRunSweep = (op.count >= 4 && dstPile.type == PileType::Foundation);
             for (size_t k = 0; k < op.count; ++k) {
-                dst[insertIdx + k].targetX = dstPile.x;
-                dst[insertIdx + k].targetY = dstPile.y;
-                dst[insertIdx + k].targetAngle = dstPile.angle;
-                dst[insertIdx + k].elevation = std::max(dst[insertIdx + k].elevation, 9.0f);
+                auto& movedCard = dst[insertIdx + k];
+                movedCard.targetX = dstPile.x;
+                movedCard.targetY = dstPile.y;
+                movedCard.targetAngle = dstPile.angle;
+                if (isFoundationRunSweep) {
+                    movedCard.elevation = 0.0f;
+                    movedCard.animDelaySec = 0.22f + static_cast<float>(k) * 0.052f;
+                    movedCard.dealSoundPending = true;
+                } else {
+                    movedCard.elevation = std::max(movedCard.elevation, 9.0f);
+                }
             }
             src.erase(src.begin() + op.cardIdx, src.begin() + op.cardIdx + op.count);
             return true;

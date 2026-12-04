@@ -21,7 +21,7 @@ public:
     ~LoadingDialog() = default;
 
     void open(
-        const std::string& title = "LOADING...",
+        const std::string& title = "LOADING CONTENT...",
         const std::string& initialStatus = "",
         bool cancellable = true
     );
@@ -33,6 +33,7 @@ public:
 
     void setTitle(const std::string& title);
     void setStatus(const std::string& status);
+    [[nodiscard]] const std::string& title() const noexcept { return title_; }
 
     [[nodiscard]] bool isCancelRequested() const noexcept { return cancelRequested_; }
     void requestCancel() noexcept { cancelRequested_ = true; }
@@ -68,8 +69,8 @@ private:
     bool cancellable_{true};
     bool cancelRequested_{false};
     float progress_{0.0f};
-    std::string title_{"PREPARING PROCEDURAL ASSETS"};
-    std::string status_{"Synthesizing..."};
+    std::string title_{"LOADING CONTENT..."};
+    std::string status_{"Preparing assets..."};
 
     // Cached dialog bounds for layout & hit-testing
     float dialogX_{0.0f};

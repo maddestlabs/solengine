@@ -1926,7 +1926,7 @@ std::string CardTextureCache::currentDeckSlug() const {
         case DeckThemeId::StainedGlass:      return "shader_stained_glass";
         case DeckThemeId::PolychromeCrt:     return "shader_holo_synthwave";
         case DeckThemeId::WatercolorSketch:  return "shader_watercolor_sketch";
-        case DeckThemeId::Custom:            return "custom";
+        case DeckThemeId::Custom:            return !currentDeckId_.empty() ? currentDeckId_ : "custom";
         case DeckThemeId::SolPolyWhite:      return "solpoly";
         case DeckThemeId::SolPolyDark:       return "solpoly_dark";
         case DeckThemeId::ScoundrelLowPoly:  return "scoundrel_lowpoly";
@@ -2320,69 +2320,157 @@ static bool sliceSheetRgbaToTextures(const std::vector<uint8_t>& sheetRgba, int 
     return true;
 }
 
+static bool isNineBySevenSheet(int sheetW, int sheetH) noexcept {
+    if (sheetW <= 0 || sheetH <= 0) return false;
+    const float aspect = static_cast<float>(sheetW) / static_cast<float>(sheetH);
+    // 9x6 (5:7 cells) has aspect ~1.071; 9x7 (5:7 cells) has aspect ~0.918
+    return aspect < 0.99f;
+}
+
+static void extractSheetCellRgba(
+    const uint8_t* sheetData,
+    int sheetW,
+    int cellSrcW,
+    int cellSrcH,
+    int col,
+    int row,
+    int cardW,
+    int cardH,
+    CardTexture& tex
+) {
+    const int srcStartX = col * cellSrcW;
+    const int srcStartY = row * cellSrcH;
+    tex.width = cardW;
+    tex.height = cardH;
+    tex.rgba.resize(static_cast<size_t>(cardW * cardH * 4));
+
+    if (cellSrcW == cardW && cellSrcH == cardH) {
+        for (int y = 0; y < cardH; ++y) {
+            const uint8_t* src = &sheetData[static_cast<size_t>((srcStartY + y) * sheetW + srcStartX) * 4];
+            uint8_t* dst = &tex.rgba[static_cast<size_t>(y * cardW) * 4];
+            std::memcpy(dst, src, static_cast<size_t>(cardW * 4));
+        }
+    } else {
+        for (int y = 0; y < cardH; ++y) {
+            float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(cardH) * static_cast<float>(cellSrcH) - 0.5f;
+            int y0 = std::clamp(static_cast<int>(std::floor(v)), 0, cellSrcH - 1);
+            int y1 = std::clamp(y0 + 1, 0, cellSrcH - 1);
+            float fy = v - std::floor(v);
+
+            uint8_t* dst = &tex.rgba[static_cast<size_t>(y * cardW) * 4];
+            for (int x = 0; x < cardW; ++x) {
+                float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(cardW) * static_cast<float>(cellSrcW) - 0.5f;
+                int x0 = std::clamp(static_cast<int>(std::floor(u)), 0, cellSrcW - 1);
+                int x1 = std::clamp(x0 + 1, 0, cellSrcW - 1);
+                float fx = u - std::floor(u);
+
+                const uint8_t* p00 = &sheetData[static_cast<size_t>((srcStartY + y0) * sheetW + srcStartX + x0) * 4];
+                const uint8_t* p10 = &sheetData[static_cast<size_t>((srcStartY + y0) * sheetW + srcStartX + x1) * 4];
+                const uint8_t* p01 = &sheetData[static_cast<size_t>((srcStartY + y1) * sheetW + srcStartX + x0) * 4];
+                const uint8_t* p11 = &sheetData[static_cast<size_t>((srcStartY + y1) * sheetW + srcStartX + x1) * 4];
+
+                for (int c = 0; c < 4; ++c) {
+                    float top = p00[c] * (1.0f - fx) + p10[c] * fx;
+                    float bot = p01[c] * (1.0f - fx) + p11[c] * fx;
+                    dst[x * 4 + c] = static_cast<uint8_t>(std::clamp(std::round(top * (1.0f - fy) + bot * fy), 0.0f, 255.0f));
+                }
+            }
+        }
+    }
+}
+
+static bool isCellPopulated(const CardTexture& tex) noexcept {
+    if (tex.width <= 0 || tex.height <= 0 || tex.rgba.size() < static_cast<size_t>(tex.width * tex.height * 4)) {
+        return false;
+    }
+    uint8_t maxA = 0;
+    int minL = 255, maxL = 0;
+    int minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+    const int stepY = std::max(1, tex.height / 32);
+    const int stepX = std::max(1, tex.width / 24);
+    for (int y = stepY; y < tex.height - stepY; y += stepY) {
+        for (int x = stepX; x < tex.width - stepX; x += stepX) {
+            const uint8_t* p = &tex.rgba[static_cast<size_t>(y * tex.width + x) * 4];
+            if (p[3] > maxA) maxA = p[3];
+            if (p[3] >= 16) {
+                int lum = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8;
+                minL = std::min(minL, lum);
+                maxL = std::max(maxL, lum);
+                minR = std::min<int>(minR, p[0]); maxR = std::max<int>(maxR, p[0]);
+                minG = std::min<int>(minG, p[1]); maxG = std::max<int>(maxG, p[1]);
+                minB = std::min<int>(minB, p[2]); maxB = std::max<int>(maxB, p[2]);
+            }
+        }
+    }
+    if (maxA < 16) return false;
+    // Reject solid flat blank placeholder cells
+    if ((maxL - minL) < 8 && (maxR - minR) < 8 && (maxG - minG) < 8 && (maxB - minB) < 8) {
+        return false;
+    }
+    return true;
+}
+
+static void registerEmbeddedDeckBacks(const std::string& deckSlug, const std::vector<CardTexture>& embeddedBacks) {
+    if (deckSlug.empty() || embeddedBacks.empty()) return;
+    auto& reg = CardBackRegistry::instance();
+    reg.clearDeckBacks(deckSlug);
+    for (size_t i = 0; i < embeddedBacks.size(); ++i) {
+        CardBackDescriptor desc;
+        desc.id = deckSlug + "_back_" + std::to_string(i + 1);
+        desc.displayName = "Deck Back " + std::to_string(i + 1);
+        desc.deckOrigin = deckSlug;
+        desc.type = CardBackType::Bitmap;
+        desc.baseTexture = embeddedBacks[i];
+        reg.registerDeckBack(desc);
+    }
+    std::cout << "[SolEngine] Registered " << embeddedBacks.size()
+              << " embedded row-7 card back(s) for deck '" << deckSlug << "'.\n";
+}
+
 static bool processDecodedSheet(const uint8_t* sheetData, int sheetW, int sheetH,
                                 int cardW, int cardH,
                                 std::array<CardTexture, CardTextureCache::kTotalTextures>& textures,
                                 DeckThemeId currentTheme,
-                                const std::string& binPath) {
+                                const std::string& binPath,
+                                std::vector<CardTexture>* outEmbeddedBacks = nullptr) {
     constexpr int cols = 9;
-    constexpr int rows = 6;
+    const bool hasBackRow = isNineBySevenSheet(sheetW, sheetH);
+    const int rows = hasBackRow ? 7 : 6;
     const int cellSrcW = sheetW / cols;
     const int cellSrcH = sheetH / rows;
 
     for (const auto& m : buildSheetCellMappings()) {
-        size_t cell = m.cell;
-        size_t destIdx = m.destIdx;
-
-            int col = static_cast<int>(cell % cols);
-            int row = static_cast<int>(cell / cols);
-            int srcStartX = col * cellSrcW;
-            int srcStartY = row * cellSrcH;
-
-            CardTexture& tex = textures[destIdx];
-            tex.width = cardW;
-            tex.height = cardH;
-            tex.rgba.resize(static_cast<size_t>(cardW * cardH * 4));
-
-            if (cellSrcW == cardW && cellSrcH == cardH) {
-                for (int y = 0; y < cardH; ++y) {
-                    const uint8_t* src = &sheetData[static_cast<size_t>((srcStartY + y) * sheetW + srcStartX) * 4];
-                    uint8_t* dst = &tex.rgba[static_cast<size_t>(y * cardW) * 4];
-                    std::memcpy(dst, src, static_cast<size_t>(cardW * 4));
-                }
-            } else {
-                for (int y = 0; y < cardH; ++y) {
-                    float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(cardH) * static_cast<float>(cellSrcH) - 0.5f;
-                    int y0 = std::clamp(static_cast<int>(std::floor(v)), 0, cellSrcH - 1);
-                    int y1 = std::clamp(y0 + 1, 0, cellSrcH - 1);
-                    float fy = v - std::floor(v);
-
-                    uint8_t* dst = &tex.rgba[static_cast<size_t>(y * cardW) * 4];
-                    for (int x = 0; x < cardW; ++x) {
-                        float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(cardW) * static_cast<float>(cellSrcW) - 0.5f;
-                        int x0 = std::clamp(static_cast<int>(std::floor(u)), 0, cellSrcW - 1);
-                        int x1 = std::clamp(x0 + 1, 0, cellSrcW - 1);
-                        float fx = u - std::floor(u);
-
-                        const uint8_t* p00 = &sheetData[static_cast<size_t>((srcStartY + y0) * sheetW + srcStartX + x0) * 4];
-                        const uint8_t* p10 = &sheetData[static_cast<size_t>((srcStartY + y0) * sheetW + srcStartX + x1) * 4];
-                        const uint8_t* p01 = &sheetData[static_cast<size_t>((srcStartY + y1) * sheetW + srcStartX + x0) * 4];
-                        const uint8_t* p11 = &sheetData[static_cast<size_t>((srcStartY + y1) * sheetW + srcStartX + x1) * 4];
-
-                        for (int c = 0; c < 4; ++c) {
-                            float top = p00[c] * (1.0f - fx) + p10[c] * fx;
-                            float bot = p01[c] * (1.0f - fx) + p11[c] * fx;
-                            dst[x * 4 + c] = static_cast<uint8_t>(std::clamp(std::round(top * (1.0f - fy) + bot * fy), 0.0f, 255.0f));
-                        }
-                    }
-                }
-            }
+        int col = static_cast<int>(m.cell % cols);
+        int row = static_cast<int>(m.cell / cols);
+        extractSheetCellRgba(sheetData, sheetW, cellSrcW, cellSrcH, col, row, cardW, cardH, textures[m.destIdx]);
     }
 
-    bakeThemeCardBack(textures[CardTextureCache::kCardBackIndex], currentTheme, cardW, cardH);
+    if (outEmbeddedBacks) {
+        outEmbeddedBacks->clear();
+    }
+    bool foundEmbeddedBack = false;
+    if (hasBackRow) {
+        for (int col = 0; col < cols; ++col) {
+            CardTexture backTex;
+            extractSheetCellRgba(sheetData, sheetW, cellSrcW, cellSrcH, col, 6, cardW, cardH, backTex);
+            if (isCellPopulated(backTex)) {
+                if (!foundEmbeddedBack) {
+                    textures[CardTextureCache::kCardBackIndex] = backTex;
+                    foundEmbeddedBack = true;
+                }
+                if (outEmbeddedBacks) {
+                    outEmbeddedBacks->push_back(std::move(backTex));
+                }
+            }
+        }
+    }
+
+    if (!foundEmbeddedBack) {
+        bakeThemeCardBack(textures[CardTextureCache::kCardBackIndex], currentTheme, cardW, cardH);
+    }
     syncArgb32AndMips(textures);
 
-    if (!binPath.empty()) {
+    if (!binPath.empty() && !hasBackRow) {
         saveBinaryCache(binPath, cardW, cardH, textures);
     }
     return true;
@@ -2483,9 +2571,20 @@ static bool loadBaseFromMemory(
     DeckThemeId theme,
     const std::string& cacheKey,
     std::array<CardTexture, CardTextureCache::kTotalTextures>& outBase,
-    const CardTextureCache::ProgressCallback& onProgress = nullptr
+    const CardTextureCache::ProgressCallback& onProgress = nullptr,
+    std::vector<CardTexture>* outEmbeddedBacks = nullptr
 ) {
     if (!data || size == 0) return false;
+
+    bool skipBinCache = false;
+    if (outEmbeddedBacks && (format == "png" || format == "bitmap" || format == "jpg" || format == "jpeg")) {
+        int infoW = 0, infoH = 0, infoC = 0;
+        if (stbi_info_from_memory(reinterpret_cast<const stbi_uc*>(data), static_cast<int>(size), &infoW, &infoH, &infoC)) {
+            if (isNineBySevenSheet(infoW, infoH)) {
+                skipBinCache = true;
+            }
+        }
+    }
 
     std::string binPath;
     if (!cacheKey.empty()) {
@@ -2496,7 +2595,7 @@ static bool loadBaseFromMemory(
         } else {
             binPath += ".bin";
         }
-        if (tryLoadBinaryCache(binPath, cacheKey, cardW, cardH, outBase)) {
+        if (!skipBinCache && tryLoadBinaryCache(binPath, cacheKey, cardW, cardH, outBase)) {
             if (onProgress && !onProgress(1.0f, "Loaded cached deck artwork.")) return false;
             return true;
         }
@@ -2580,7 +2679,7 @@ static bool loadBaseFromMemory(
             stbi_image_free(sheetData);
             return false;
         }
-        bool ok = processDecodedSheet(sheetData, sheetW, sheetH, cardW, cardH, outBase, theme, binPath);
+        bool ok = processDecodedSheet(sheetData, sheetW, sheetH, cardW, cardH, outBase, theme, binPath, outEmbeddedBacks);
         stbi_image_free(sheetData);
         if (ok && onProgress && !onProgress(1.0f, "Bitmap card sheet extracted.")) return false;
         return ok;
@@ -2596,14 +2695,17 @@ static bool loadBaseFromBitmap(
     int cardH,
     DeckThemeId& inOutTheme,
     std::array<CardTexture, CardTextureCache::kTotalTextures>& outBase,
-    const CardTextureCache::ProgressCallback& onProgress = nullptr
+    const CardTextureCache::ProgressCallback& onProgress = nullptr,
+    std::vector<CardTexture>* outEmbeddedBacks = nullptr
 ) {
-    if (bitmapFilePath.find("baroque_light") != std::string::npos || bitmapFilePath.find("baroque_alabaster") != std::string::npos) {
-        inOutTheme = DeckThemeId::BaroqueLight;
-    } else if (bitmapFilePath.find("baroque_dark") != std::string::npos) {
-        inOutTheme = DeckThemeId::BaroqueDark;
-    } else if (bitmapFilePath.find("baroque_noir") != std::string::npos || bitmapFilePath.find("baroque") != std::string::npos) {
-        inOutTheme = DeckThemeId::BaroqueNoir;
+    if (inOutTheme != DeckThemeId::Custom) {
+        if (bitmapFilePath.find("baroque_light") != std::string::npos || bitmapFilePath.find("baroque_alabaster") != std::string::npos) {
+            inOutTheme = DeckThemeId::BaroqueLight;
+        } else if (bitmapFilePath.find("baroque_dark") != std::string::npos) {
+            inOutTheme = DeckThemeId::BaroqueDark;
+        } else if (bitmapFilePath.find("baroque_noir") != std::string::npos || bitmapFilePath.find("baroque") != std::string::npos) {
+            inOutTheme = DeckThemeId::BaroqueNoir;
+        }
     }
 
     std::string binPath = bitmapFilePath;
@@ -2614,7 +2716,15 @@ static bool loadBaseFromBitmap(
         binPath += ".bin";
     }
 
-    if (tryLoadBinaryCache(binPath, bitmapFilePath, cardW, cardH, outBase)) {
+    bool skipBinCache = false;
+    if (outEmbeddedBacks) {
+        int infoW = 0, infoH = 0, infoC = 0;
+        if (stbi_info(bitmapFilePath.c_str(), &infoW, &infoH, &infoC) && isNineBySevenSheet(infoW, infoH)) {
+            skipBinCache = true;
+        }
+    }
+
+    if (!skipBinCache && tryLoadBinaryCache(binPath, bitmapFilePath, cardW, cardH, outBase)) {
         if (onProgress && !onProgress(1.0f, "Loaded cached deck artwork.")) return false;
         return true;
     }
@@ -2637,7 +2747,7 @@ static bool loadBaseFromBitmap(
         stbi_image_free(sheetData);
         return false;
     }
-    bool ok = processDecodedSheet(sheetData, sheetW, sheetH, cardW, cardH, outBase, inOutTheme, binPath);
+    bool ok = processDecodedSheet(sheetData, sheetW, sheetH, cardW, cardH, outBase, inOutTheme, binPath, outEmbeddedBacks);
     stbi_image_free(sheetData);
     if (ok && onProgress && !onProgress(1.0f, "Bitmap card sheet extracted.")) return false;
     return ok;
@@ -2692,7 +2802,8 @@ static bool loadBaseFromEats(
     DeckThemeId& outTheme,
     float& outCornerRadius,
     std::array<CardTexture, CardTextureCache::kTotalTextures>& outBase,
-    const CardTextureCache::ProgressCallback& onProgress = nullptr
+    const CardTextureCache::ProgressCallback& onProgress = nullptr,
+    std::vector<CardTexture>* outEmbeddedBacks = nullptr
 ) {
     int cardW = inOutCardW;
     int cardH = inOutCardH;
@@ -3174,7 +3285,7 @@ static bool loadBaseFromEats(
 
     inOutCardW = cardW;
     inOutCardH = cardH;
-    return loadBaseFromMemory(rawBytes.data(), rawBytes.size(), format, cardW, cardH, outTheme, eatsFilePath, outBase, onProgress);
+    return loadBaseFromMemory(rawBytes.data(), rawBytes.size(), format, cardW, cardH, outTheme, eatsFilePath, outBase, onProgress, outEmbeddedBacks);
 }
 
 bool CardTextureCache::loadBaseDeckTheme(
@@ -3538,6 +3649,10 @@ bool CardTextureCache::loadDeckTheme(DeckThemeId theme, int cardW, int cardH) {
     if (!loadBaseDeckTheme(theme, cardW, cardH, baseTextures_, nullptr)) {
         return false;
     }
+    if (theme != DeckThemeId::Custom) {
+        currentDeckId_ = currentDeckSlug();
+    }
+    loadedLowPolySeed_ = lowPolySeed_;
     isLoaded_ = true;
     setActiveCardBack(activeCardBackId_, true);
     applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
@@ -3660,6 +3775,10 @@ bool CardTextureCache::loadStagedFileDeck(
     }
 
     staging.theme = DeckThemeId::Custom;
+    if (staging.deckId.empty()) {
+        staging.deckId = "custom";
+    }
+    staging.customFilePath = filePath;
     staging.wearLevel = wear;
     staging.cardStock = stock;
     staging.cardColorMode = colorMode;
@@ -3680,15 +3799,16 @@ bool CardTextureCache::loadStagedFileDeck(
         return onProgress(0.02f + p * 0.70f, msg);
     };
 
+    staging.embeddedBacks.clear();
     bool loaded = false;
     if (ext == ".eats") {
-        loaded = loadBaseFromEats(filePath, staging.cardW, staging.cardH, staging.theme, staging.cornerRadius, staging.baseTextures, baseProgress);
+        loaded = loadBaseFromEats(filePath, staging.cardW, staging.cardH, staging.theme, staging.cornerRadius, staging.baseTextures, baseProgress, &staging.embeddedBacks);
     } else if (ext == ".png" || ext == ".jpg" || ext == ".jpeg") {
-        loaded = loadBaseFromBitmap(filePath, staging.cardW, staging.cardH, staging.theme, staging.baseTextures, baseProgress);
+        loaded = loadBaseFromBitmap(filePath, staging.cardW, staging.cardH, staging.theme, staging.baseTextures, baseProgress, &staging.embeddedBacks);
     } else if (ext == ".svg") {
         loaded = loadBaseFromSvg(filePath, staging.cardW, staging.cardH, staging.theme, staging.baseTextures, baseProgress);
     } else {
-        loaded = loadBaseFromEats(filePath, staging.cardW, staging.cardH, staging.theme, staging.cornerRadius, staging.baseTextures, baseProgress);
+        loaded = loadBaseFromEats(filePath, staging.cardW, staging.cardH, staging.theme, staging.cornerRadius, staging.baseTextures, baseProgress, &staging.embeddedBacks);
     }
 
     if (!loaded) {
@@ -3735,7 +3855,8 @@ bool CardTextureCache::loadStagedMemoryDeck(
         return onProgress(0.02f + p * 0.70f, msg);
     };
 
-    if (!loadBaseFromMemory(data, size, format, cardW, cardH, theme, cacheKey, staging.baseTextures, baseProgress)) {
+    staging.embeddedBacks.clear();
+    if (!loadBaseFromMemory(data, size, format, cardW, cardH, theme, cacheKey, staging.baseTextures, baseProgress, &staging.embeddedBacks)) {
         return false;
     }
     staging.hasNewBase = true;
@@ -3755,14 +3876,23 @@ void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
     }
     if (staging.hasNewBase) {
         baseTextures_ = std::move(staging.baseTextures);
+        loadedLowPolySeed_ = lowPolySeed_;
     }
     textures_ = std::move(staging.textures);
     currentTheme_ = staging.theme;
     if (!staging.deckId.empty()) {
         currentDeckId_ = staging.deckId;
     } else if (currentTheme_ != DeckThemeId::Custom) {
-        currentDeckId_ = deckThemeName(currentTheme_);
-        for (char& c : currentDeckId_) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        currentDeckId_ = currentDeckSlug();
+    } else {
+        currentDeckId_ = "custom";
+    }
+    if (currentDeckId_ == "custom") {
+        currentTheme_ = DeckThemeId::Custom;
+        if (!staging.customFilePath.empty()) {
+            customDeckPath_ = staging.customFilePath;
+        }
+        registerCustomDeck(customDeckPath_);
     }
     wearLevel_ = staging.wearLevel;
     cardStock_ = staging.cardStock;
@@ -3779,6 +3909,9 @@ void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
     previewStock_ = cardStock_;
     previewColorMode_ = colorMode_;
     previewLowPolySeed_ = lowPolySeed_;
+    if (!staging.embeddedBacks.empty()) {
+        registerEmbeddedDeckBacks(currentDeckSlug(), staging.embeddedBacks);
+    }
     isLoaded_ = true;
     setActiveCardBack(activeCardBackId_, true);
     atlasDirty_ = true;
@@ -3809,18 +3942,21 @@ bool CardTextureCache::loadEatsDeck(const std::string& eatsFilePath, int cardW, 
     float cornerRadius = -1.0f;
     int targetW = cardW;
     int targetH = cardH;
-    if (!loadBaseFromEats(eatsFilePath, targetW, targetH, theme, cornerRadius, baseTextures_, nullptr)) {
+    std::vector<CardTexture> embeddedBacks;
+    if (!loadBaseFromEats(eatsFilePath, targetW, targetH, theme, cornerRadius, baseTextures_, nullptr, &embeddedBacks)) {
         return false;
     }
     currentTheme_ = theme;
     if (theme != DeckThemeId::Custom) {
-        currentDeckId_ = deckThemeName(theme);
-        for (char& c : currentDeckId_) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        currentDeckId_ = currentDeckSlug();
     }
     cardW_ = targetW;
     cardH_ = targetH;
     if (cornerRadius >= 0.0f) {
         setDeckCornerRadius(cornerRadius);
+    }
+    if (!embeddedBacks.empty()) {
+        registerEmbeddedDeckBacks(currentDeckSlug(), embeddedBacks);
     }
     applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
     isLoaded_ = true;
@@ -3829,12 +3965,16 @@ bool CardTextureCache::loadEatsDeck(const std::string& eatsFilePath, int cardW, 
 
 bool CardTextureCache::loadBitmapDeck(const std::string& bitmapFilePath, int cardW, int cardH) {
     DeckThemeId theme = currentTheme_;
-    if (!loadBaseFromBitmap(bitmapFilePath, cardW, cardH, theme, baseTextures_, nullptr)) {
+    std::vector<CardTexture> embeddedBacks;
+    if (!loadBaseFromBitmap(bitmapFilePath, cardW, cardH, theme, baseTextures_, nullptr, &embeddedBacks)) {
         return false;
     }
     currentTheme_ = theme;
     cardW_ = cardW;
     cardH_ = cardH;
+    if (!embeddedBacks.empty()) {
+        registerEmbeddedDeckBacks(currentDeckSlug(), embeddedBacks);
+    }
     applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
     isLoaded_ = true;
     return true;
@@ -4287,6 +4427,18 @@ void CardTextureCache::registerDeck(const DeckDef& def) {
     scannedDecks_.push_back(def);
 }
 
+void CardTextureCache::registerCustomDeck(const std::string& filePath, const std::string& displayName) {
+    if (!filePath.empty()) {
+        customDeckPath_ = filePath;
+    }
+    DeckDef def;
+    def.id = "custom";
+    def.name = displayName.empty() ? "CUSTOM" : displayName;
+    def.filePath = customDeckPath_;
+    def.legacyId = DeckThemeId::Custom;
+    registerDeck(def);
+}
+
 size_t CardTextureCache::findDeckIndex(const std::string& slug, DeckThemeId legacyFallback) const {
     const auto& decks = scannedDecks_;
     std::string low = toLowerCopy(slug);
@@ -4307,19 +4459,44 @@ const CardTextureCache::DeckDef* CardTextureCache::getDeckDef(size_t index) cons
 }
 
 bool CardTextureCache::loadDeckByDef(const DeckDef& def, int cardW, int cardH) {
+    const std::string prevDeckId = currentDeckId_;
+    const DeckThemeId prevTheme = currentTheme_;
+    currentDeckId_ = def.id;
+    currentTheme_ = def.legacyId;
     bool ok = false;
     if (!def.filePath.empty()) {
-        ok = loadEatsDeck(def.filePath, cardW, cardH);
+        std::string ext;
+        size_t dot = def.filePath.rfind('.');
+        if (dot != std::string::npos) {
+            ext = toLowerCopy(def.filePath.substr(dot));
+        }
+        if (ext == ".png" || ext == ".jpg" || ext == ".jpeg") {
+            ok = loadBitmapDeck(def.filePath, cardW, cardH);
+        } else if (ext == ".svg") {
+            ok = loadSvgDeck(def.filePath, cardW, cardH);
+        } else {
+            ok = loadEatsDeck(def.filePath, cardW, cardH);
+        }
+    } else if (def.id == "custom" && prevDeckId == "custom" && isLoaded_) {
+        ok = true;
     } else {
         ok = loadDeckTheme(def.legacyId, cardW, cardH);
     }
-    if (ok) {
-        currentDeckId_ = def.id;
-        if (def.legacyId != DeckThemeId::Custom) {
-            currentTheme_ = def.legacyId;
-        }
+    if (!ok) {
+        currentDeckId_ = prevDeckId;
+        currentTheme_ = prevTheme;
+        return false;
     }
-    return ok;
+    currentDeckId_ = def.id;
+    if (def.id == "custom") {
+        currentTheme_ = DeckThemeId::Custom;
+        if (!def.filePath.empty()) {
+            customDeckPath_ = def.filePath;
+        }
+    } else if (def.legacyId != DeckThemeId::Custom) {
+        currentTheme_ = def.legacyId;
+    }
+    return true;
 }
 
 bool CardTextureCache::loadStagedDeckByDef(
@@ -4339,6 +4516,15 @@ bool CardTextureCache::loadStagedDeckByDef(
             staging.theme = def.legacyId;
         }
         return ok;
+    }
+    if (def.id == "custom" && currentDeckId_ == "custom" && isLoaded_) {
+        staging.theme = DeckThemeId::Custom;
+        staging.customFilePath = customDeckPath_;
+        staging.cardW = cardW_;
+        staging.cardH = cardH_;
+        staging.baseTextures = baseTextures_;
+        staging.hasNewBase = false;
+        return bakeStagedConditioning(staging, wear, stock, onProgress, colorMode);
     }
     return loadStagedDeckTheme(staging, def.legacyId, wear, stock, cardW, cardH, onProgress, colorMode);
 }

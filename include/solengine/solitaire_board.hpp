@@ -124,6 +124,7 @@ public:
     // Advance spring-damper card flight trajectories, 2.5D flips, and elevations
     void updateAnimations(float dt);
     [[nodiscard]] bool isInputLocked() const noexcept;
+    [[nodiscard]] bool hasPendingFoundationSweep() const noexcept;
     uint8_t consumePendingDealPans(float* outPans, uint8_t maxCount) noexcept;
     uint8_t consumePendingBoardSounds(BoardSoundKind* outKinds, uint8_t maxCount) noexcept;
 

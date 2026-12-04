@@ -137,6 +137,46 @@ public:
     );
 
     /**
+     * Re-bake the currently active surface (including custom loaded themes) for new dimensions.
+     * Reuses loaded PBR material maps when only viewport dimensions changed.
+     */
+    bool prebakeCurrentSurface(
+        const std::string& themeSlug,
+        TableThemeId legacyTheme,
+        float w, float h,
+        const eatsbits::ui::LightSource2D& light,
+        const std::function<bool(float progress, const std::string& status)>& onProgress = nullptr
+    );
+
+    /**
+     * Check whether the given theme/tint/option/dimensions require a procedural background bake
+     * compared to what is currently cached.
+     */
+    [[nodiscard]] bool needsBakeFor(
+        const std::string& themeSlug,
+        TableThemeId legacyTheme,
+        float w, float h,
+        TableTintPreset tint,
+        const std::string& optionId
+    ) const noexcept;
+
+    /**
+     * Check whether the currently active background needs a re-bake for new viewport dimensions.
+     */
+    [[nodiscard]] bool needsResizeBake(
+        const std::string& themeSlug,
+        TableThemeId legacyTheme,
+        float w, float h
+    ) const noexcept;
+
+    /**
+     * Defer synchronous main-thread bakes during resize/orientation settle or queued async re-render.
+     * While true, renderBackground() scales the existing cached surface instead of stalling.
+     */
+    void setDeferSynchronousBake(bool defer) noexcept;
+    [[nodiscard]] bool isDeferringSynchronousBake() const noexcept;
+
+    /**
      * Enable or disable seamless AmbientCG PBR texture baking.
      */
     void setPbrTexturesEnabled(bool enable) noexcept;

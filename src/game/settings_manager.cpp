@@ -112,6 +112,7 @@ bool SettingsManager::load() {
             settings_.autoPlayFxDim = g["autoPlayFxDim"].asBool(true);
             settings_.autoPlayFxParticles = g["autoPlayFxParticles"].asBool(true);
             settings_.autoPlayFxZoomPan = g["autoPlayFxZoomPan"].asBool(true);
+            settings_.autoPlayFxRuleNotes = g["autoPlayFxRuleNotes"].asBool(true);
             settings_.victoryAnimOverride = static_cast<VictoryAnimOverride>(
                 std::clamp(g["victoryAnimOverride"].asInt(static_cast<int>(VictoryAnimOverride::SpiralVortex)), 0, static_cast<int>(VictoryAnimOverride::Fireworks)));
         }
@@ -176,9 +177,13 @@ bool SettingsManager::load() {
             }
             settings_.deckTheme = static_cast<DeckThemeId>(std::clamp(a["deckTheme"].asInt(0), 0, static_cast<int>(DeckThemeId::Count) - 1));
             settings_.deckSlug = (a.contains("deckSlug") && a["deckSlug"].isString()) ? a["deckSlug"].asString() : "";
+            settings_.customDeckPath = (a.contains("customDeckPath") && a["customDeckPath"].isString()) ? a["customDeckPath"].asString() : "";
             settings_.lowPolySeed = static_cast<uint32_t>(std::max(1, a["lowPolySeed"].asInt(42)));
             settings_.cardBackId = (a.contains("cardBackId") && a["cardBackId"].isString()) ? a["cardBackId"].asString() : "solpoly_classic";
-            settings_.guiTheme = static_cast<GuiThemeStyle>(std::clamp(a["guiTheme"].asInt(static_cast<int>(GuiThemeStyle::ClockworkEngine)), 0, 1));
+            settings_.guiTheme = GuiThemeStyle::ClockworkEngine;
+            if (a.contains("dragTrailSpeed") && a["dragTrailSpeed"].isNumber()) {
+                settings_.dragTrailSpeed = std::clamp(a["dragTrailSpeed"].asFloat(0.50f), 0.0f, 1.0f);
+            }
             if (a.contains("helpFontScale") && a["helpFontScale"].isNumber()) {
                 settings_.helpFontScale = std::clamp(a["helpFontScale"].asFloat(1.0f), 0.85f, 1.35f);
             }
@@ -411,6 +416,7 @@ bool SettingsManager::save() {
     g["autoPlayFxDim"] = settings_.autoPlayFxDim;
     g["autoPlayFxParticles"] = settings_.autoPlayFxParticles;
     g["autoPlayFxZoomPan"] = settings_.autoPlayFxZoomPan;
+    g["autoPlayFxRuleNotes"] = settings_.autoPlayFxRuleNotes;
     g["victoryAnimOverride"] = static_cast<int>(settings_.victoryAnimOverride);
     root["game"] = g;
 
@@ -465,9 +471,13 @@ bool SettingsManager::save() {
     if (!settings_.deckSlug.empty()) {
         a["deckSlug"] = settings_.deckSlug;
     }
+    if (!settings_.customDeckPath.empty()) {
+        a["customDeckPath"] = settings_.customDeckPath;
+    }
     a["lowPolySeed"] = static_cast<int>(settings_.lowPolySeed);
     a["cardBackId"] = settings_.cardBackId;
     a["guiTheme"] = static_cast<int>(settings_.guiTheme);
+    a["dragTrailSpeed"] = static_cast<double>(settings_.dragTrailSpeed);
     a["helpFontScale"] = static_cast<double>(settings_.helpFontScale);
     a["cardWear"] = static_cast<int>(settings_.cardWear);
     a["cardStock"] = static_cast<int>(settings_.cardStock);
@@ -680,6 +690,12 @@ void SettingsManager::applyToGame(SolitaireBoard& board, AudioFoleyEngine& foley
     cache.setActiveCardBack(eff.cardBackId);
     if (applyTextures) {
         cache.setLowPolySeed(eff.lowPolySeed);
+        if (!eff.customDeckPath.empty()) {
+            std::error_code ec;
+            if (std::filesystem::exists(eff.customDeckPath, ec)) {
+                cache.registerCustomDeck(eff.customDeckPath);
+            }
+        }
         const auto& decks = cache.availableDecks();
         size_t dIdx = cache.findDeckIndex(eff.deckSlug, eff.deckTheme);
         if (dIdx < decks.size()) {
@@ -730,6 +746,9 @@ void SettingsManager::syncFromGame(const SolitaireBoard& board, const AudioFoley
     const auto& cache = CardTextureCache::instance();
     settings_.deckTheme = cache.currentDeckTheme();
     settings_.deckSlug = cache.currentDeckId();
+    if (!cache.customDeckPath().empty()) {
+        settings_.customDeckPath = cache.customDeckPath();
+    }
     settings_.cardBackId = cache.currentCardBackId();
     settings_.cardWear = cache.cardWearLevel();
     settings_.cardStock = cache.cardStock();

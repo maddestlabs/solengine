@@ -947,6 +947,9 @@ void AutoPlayController::update(float dt, SolitaireBoard& board, AudioFoleyEngin
         if (isLiveDemoMode_ && board.isInputLocked()) {
             return;
         }
+        if (board.hasPendingFoundationSweep()) {
+            return;
+        }
         moveTimer_ += dt;
         if (moveTimer_ >= moveInterval()) {
             moveTimer_ = 0.0f;

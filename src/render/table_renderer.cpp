@@ -1861,9 +1861,10 @@ void drawTransportBar(
         (fxCfg.autoPlayFxOutline ? 1 : 0) +
         (fxCfg.autoPlayFxDim ? 1 : 0) +
         (fxCfg.autoPlayFxParticles ? 1 : 0) +
-        (fxCfg.autoPlayFxZoomPan ? 1 : 0);
+        (fxCfg.autoPlayFxZoomPan ? 1 : 0) +
+        (fxCfg.autoPlayFxRuleNotes ? 1 : 0);
     const bool fxAnyActive = fxCfg.autoPlayFxEnabled && (fxActiveCount > 0);
-    const bool fxPartial = fxCfg.autoPlayFxEnabled && (fxActiveCount > 0 && fxActiveCount < 4);
+    const bool fxPartial = fxCfg.autoPlayFxEnabled && (fxActiveCount > 0 && fxActiveCount < 5);
 
     for (const auto& b : buttons) {
         bool hov = (hoveredBtnId == b.id);
@@ -1915,6 +1916,142 @@ void drawTransportBar(
 bool computeReplayHighlightBounds(const SolitaireBoard& board, const ReplayHighlight& h,
                                   float& outX, float& outY, float& outW, float& outH) noexcept;
 
+std::string buildAutoRuleNote(const SolitaireBoard& board, const SolverMove& mv) {
+    const auto& def = board.activeGameDef();
+    const auto& piles = board.piles();
+
+    if (mv.action == SolverMove::Action::DrawStock) {
+        if (!piles.empty() && piles[0].type == PileType::Stock && piles[0].cards.empty()) {
+            return "Recycle: turn the waste pile back into the stock.";
+        }
+        if (def.stockDealMode == "deal_to_all_columns" || board.isSpider()) {
+            return "Stock deal: deal one card onto every tableau column.";
+        }
+        if (def.stockDealMode == "waste_draw_3" || board.variant() == GameVariant::KlondikeDraw3) {
+            return "Stock: turn 3 cards to the waste; only the top card is playable.";
+        }
+        if (def.stockDealMode == "deal_to_foundation" || board.isGolf()) {
+            return "Stock: flip a fresh base card to continue your chain.";
+        }
+        return "Stock: turn the next card onto the waste pile.";
+    }
+
+    if (mv.action == SolverMove::Action::PairPyramid) {
+        return "Pyramid pair: two exposed cards whose ranks total 13 clear together.";
+    }
+
+    if (mv.fromPile >= piles.size()) return {};
+    const Pile& sp = piles[mv.fromPile];
+    if (sp.cards.empty()) return {};
+    const size_t cardIdx = std::min<size_t>(mv.cardIndex, sp.cards.size() - 1);
+    const Card& lead = sp.cards[cardIdx];
+    const size_t movingCount = sp.cards.size() - cardIdx;
+
+    if (mv.action == SolverMove::Action::ClickCard) {
+        if (board.isPyramidGame() && lead.rank == Rank::King) {
+            return "Pyramid King: an exposed King equals 13 and clears on its own.";
+        }
+        if (def.mechanic == "clearing" || board.isGolf()) {
+            if (def.wrapRanks) {
+                return "Clear: play any exposed card 1 rank higher or lower (K wraps to A).";
+            }
+            if (def.kingDeadEnd) {
+                return "Clear: play 1 rank higher or lower; Kings end a chain.";
+            }
+            return "Clear: play any exposed card 1 rank higher or lower.";
+        }
+        return {};
+    }
+
+    if (mv.action != SolverMove::Action::MoveCards || mv.toPile >= piles.size() || mv.fromPile == mv.toPile) {
+        return {};
+    }
+    const Pile& dp = piles[mv.toPile];
+
+    if (dp.type == PileType::Foundation) {
+        if (def.foundationMode == "completed_run" || board.isSpider()) {
+            return "Foundation: completed King-to-Ace same-suit runs sweep off the board.";
+        }
+        if (def.mechanic == "clearing" || board.isGolf()) {
+            if (def.wrapRanks) {
+                return "Clear: play any exposed card 1 rank higher or lower (K wraps to A).";
+            }
+            if (def.kingDeadEnd) {
+                return "Clear: play 1 rank higher or lower; Kings end a chain.";
+            }
+            return "Clear: play any exposed card 1 rank higher or lower.";
+        }
+        if (dp.cards.empty()) {
+            if (def.foundationMode == "canfield_wrap") {
+                return "Foundation: start with the base rank and build up by suit (wrapping K to A).";
+            }
+            if (lead.rank == Rank::Ace) {
+                return "Foundation: start with an Ace, then build up by suit to King.";
+            }
+            return "Foundation: start a new foundation stack and build upward.";
+        }
+        if (def.foundationMode == "canfield_wrap") {
+            return "Foundation: build up by suit, wrapping from King back to Ace.";
+        }
+        if (def.foundationMode == "rank_up") {
+            return "Foundation: build up in rank regardless of suit.";
+        }
+        return "Foundation: build up in the same suit (next higher rank).";
+    }
+
+    if (dp.type == PileType::FreeCell) {
+        return "FreeCell: park a single card temporarily to uncover buried cards.";
+    }
+
+    if (dp.type == PileType::Tableau) {
+        if (dp.cards.empty()) {
+            const bool kingOnly = (def.emptyTableau == "king") ||
+                (def.emptyTableau.empty() &&
+                 (board.variant() == GameVariant::KlondikeDraw1 ||
+                  board.variant() == GameVariant::KlondikeDraw3));
+            if (kingOnly) {
+                return "Empty tableau: only Kings (or a run led by a King) may fill an open column.";
+            }
+            if (movingCount > 1) {
+                return "Empty tableau: any legal sequence may move into an open column.";
+            }
+            return "Empty tableau: any playable card may fill an open column.";
+        }
+
+        if (movingCount > 1) {
+            if (def.moveGroup == "any_face_up") {
+                return "Yukon move: any face-up card and all cards atop it can move together.";
+            }
+            if (board.isSpider()) {
+                return "Spider run: same-suit descending sequences can be dragged together.";
+            }
+            if (board.variant() == GameVariant::FreeCell) {
+                return "Supermove: open FreeCells and columns let you move multi-card runs at once.";
+            }
+        }
+
+        if (def.tableauBuild == "alt_color" ||
+            (def.tableauBuild.empty() &&
+             (board.variant() == GameVariant::KlondikeDraw1 ||
+              board.variant() == GameVariant::KlondikeDraw3 ||
+              board.variant() == GameVariant::FreeCell))) {
+            return "Tableau: build down in descending rank with alternating colors.";
+        }
+        if (def.tableauBuild == "same_suit") {
+            return "Tableau: build down in descending rank of the same suit.";
+        }
+        if (def.tableauBuild == "any_suit" || board.isSpider()) {
+            if (board.isSpider()) {
+                return "Spider: any suit stacks down by rank, but only same-suit runs move together.";
+            }
+            return "Tableau: build down in descending rank regardless of suit.";
+        }
+        return "Tableau: place onto a legal target card.";
+    }
+
+    return {};
+}
+
 void drawReplayCommentaryCaption(
     eatsbits::ui::BatchRenderer2D& r,
     const SolitaireBoard& board,
@@ -1928,9 +2065,24 @@ void drawReplayCommentaryCaption(
 
     const bool hasNudge = !controller.nudgeText().empty();
     const ReplayNote* note = controller.activeNote();
-    if (!hasNudge && (!note || note->text.empty())) return;
+    const bool hasAuthoredNote = (note != nullptr && !note->text.empty());
 
-    const std::string& captionText = hasNudge ? controller.nudgeText() : note->text;
+    std::string autoRuleText;
+    if (!hasNudge && !hasAuthoredNote && !controller.isHistoryMode() &&
+        controller.state() != AutoPlayState::Completed &&
+        controller.state() != AutoPlayState::Solving &&
+        controller.state() != AutoPlayState::Failed) {
+        const auto& fxCfg = SettingsManager::instance().settings();
+        if (fxCfg.autoPlayFxEnabled && fxCfg.autoPlayFxRuleNotes) {
+            if (const SolverMove* mv = controller.peekCurrentOrNextMove()) {
+                autoRuleText = buildAutoRuleNote(board, *mv);
+            }
+        }
+    }
+    if (!hasNudge && !hasAuthoredNote && autoRuleText.empty()) return;
+
+    const std::string& captionText = hasNudge ? controller.nudgeText()
+        : (hasAuthoredNote ? note->text : autoRuleText);
     const float fontSize = (width < 600.0f) ? 11.0f : 12.0f;
     const float padX = 12.0f;
     const float padY = 9.0f;
@@ -4190,7 +4342,9 @@ void TableRenderer::renderBoard(
     const std::vector<GhostCardCue>* ghostCards,
     const LiveDemoStage* helpLiveDemo,
     const VictoryGatherState* victoryGather,
-    bool flushPostFxBeforeHud
+    bool flushPostFxBeforeHud,
+    const float* dragChainPosX,
+    const float* dragChainPosY
 ) {
     const ThemePalette pal = getPalette(board.tableTheme());
     // Overhead table illumination: dynamic swaying light or centered static default
@@ -5041,15 +5195,21 @@ void TableRenderer::renderBoard(
             thread_local std::vector<float> chainX;
             thread_local std::vector<float> chainY;
             thread_local std::vector<float> chainAng;
+            thread_local std::vector<float> chainElev;
             chainX.resize(count);
             chainY.resize(count);
             chainAng.resize(count);
+            chainElev.resize(count);
 
+            const bool hasSnakePositions = (dragChainPosX != nullptr && dragChainPosY != nullptr && dragChainCount >= count);
             for (size_t k = 0; k < count; ++k) {
                 const float theta = (dragChainAngles && k < dragChainCount) ? dragChainAngles[k] : dragPivotAngle;
                 chainAng[k] = theta;
                 const Card& baseC = p.cards[firstDrag + k];
-                if (k == 0) {
+                if (hasSnakePositions) {
+                    chainX[k] = dragChainPosX[k];
+                    chainY[k] = dragChainPosY[k];
+                } else if (k == 0) {
                     const float cx = baseC.x + dragOffsetX + cw * 0.5f;
                     const float cy = baseC.y + dragOffsetY + ch * 0.5f;
                     const float dx = cx - pivotX;
@@ -5070,22 +5230,46 @@ void TableRenderer::renderBoard(
                     chainX[k] = (parentCx + cosP * offX - sinP * offY) - cw * 0.5f;
                     chainY[k] = (parentCy + sinP * offX + cosP * offY) - ch * 0.5f;
                 }
+                // Slight cascading elevation with extra aerodynamic lift when trailing far behind
+                float baseElev = std::max(10.0f, 16.0f - static_cast<float>(k) * 0.55f);
+                if (k > 0 && hasSnakePositions) {
+                    const Card& prevBase = p.cards[firstDrag + k - 1];
+                    const float restX = chainX[k - 1] + (baseC.x - prevBase.x);
+                    const float restY = chainY[k - 1] + (baseC.y - prevBase.y);
+                    const float stretch = std::hypot(chainX[k] - restX, chainY[k] - restY);
+                    baseElev += std::min(4.5f, stretch * 0.025f);
+                }
+                chainElev[k] = baseElev;
+            }
+
+            if (count > 1 && sWasDraggingForDust) {
+                const float tailCx = chainX[count - 1] + cw * 0.5f;
+                const float tailCy = chainY[count - 1] + ch * 0.5f;
+                const float wakeVx = (chainX[count - 2] - chainX[count - 1]) * 5.0f;
+                const float wakeVy = (chainY[count - 2] - chainY[count - 1]) * 5.0f;
+                if (wakeVx * wakeVx + wakeVy * wakeVy > 400.0f) {
+                    r.addDustWake(tailCx, tailCy, wakeVx, wakeVy, std::max(cw, ch) * 1.1f, 0.0f);
+                }
             }
 
             r.beginShadowLayer();
             for (size_t k = 0; k < count; ++k) {
                 Card c = p.cards[firstDrag + k];
-                c.elevation = 14.0f;
+                c.elevation = chainElev[k];
                 c.angle += chainAng[k];
                 drawProceduralCard(r, c, chainX[k], chainY[k], cw, ch, pal, light, CardRenderPass::ShadowOnly);
             }
             r.endShadowLayer();
+            const float overlapThreshold = std::hypot(cw, ch) * 0.92f;
             for (size_t k = 0; k < count; ++k) {
                 Card c = p.cards[firstDrag + k];
-                c.elevation = 14.0f;
+                c.elevation = chainElev[k];
                 c.angle += chainAng[k];
                 if (k > 0) {
-                    drawInterCardContactShadow(r, c, chainX[k], chainY[k], cw, ch, light);
+                    const float sep = std::hypot(chainX[k] - chainX[k - 1], chainY[k] - chainY[k - 1]);
+                    if (sep < overlapThreshold) {
+                        drawInterCardContactShadow(r, c, chainX[k], chainY[k], cw, ch, light);
+                    }
                 }
                 drawProceduralCard(r, c, chainX[k], chainY[k], cw, ch, pal, light, CardRenderPass::BodyOnly);
             }
@@ -6490,7 +6674,7 @@ AutoPlayFxMenuLayout computeAutoPlayFxMenuLayout(
     float anchorY
 ) noexcept {
     AutoPlayFxMenuLayout l{};
-    constexpr int kNumItems = 4;
+    constexpr int kNumItems = 5;
     constexpr float footerPadTop = 8.0f;
     l.menuH = l.headerH + 6.0f + static_cast<float>(kNumItems) * l.itemH + footerPadTop + l.footerBtnH + l.pad;
     l.menuX = std::clamp(anchorX - l.menuW * 0.5f, 8.0f, std::max(8.0f, screenW - l.menuW - 8.0f));
@@ -6549,20 +6733,21 @@ void drawAutoPlayFxMenu(
     r.drawLine(l.menuX + 10.0f, l.menuY + l.headerH, l.menuX + l.menuW - 10.0f, l.menuY + l.headerH,
                cpal.brassDarkR, cpal.brassDarkG, cpal.brassDarkB, 0.75f, 1.0f);
 
-    // 4. Four FX toggle rows
+    // 4. Five FX toggle rows
     struct FxRowDef {
         const char* label;
         bool checked;
     };
-    const FxRowDef rows[4] = {
+    const FxRowDef rows[5] = {
         { "Card Outline",      s.autoPlayFxOutline },
         { "Background Dim",    s.autoPlayFxDim },
         { "Move Particles",    s.autoPlayFxParticles },
-        { "Camera Zoom / Pan", s.autoPlayFxZoomPan }
+        { "Camera Zoom / Pan", s.autoPlayFxZoomPan },
+        { "Rule Notes",        s.autoPlayFxRuleNotes }
     };
 
     float curY = l.itemsStartY;
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 5; ++i) {
         const bool hovered = (mouseX >= l.menuX + l.pad && mouseX <= l.menuX + l.menuW - l.pad &&
                               mouseY >= curY && mouseY <= curY + l.itemH);
         const bool active = s.autoPlayFxEnabled && rows[i].checked;
@@ -6798,7 +6983,23 @@ struct InteractiveContext {
     float prevDragOffsetY = 0.0f;
     std::array<float, 52> dragChainAngles{};
     std::array<float, 52> dragChainVels{};
+    std::array<float, 52> dragChainPosX{};
+    std::array<float, 52> dragChainPosY{};
+    std::array<float, 52> dragChainVelX{};
+    std::array<float, 52> dragChainVelY{};
     size_t dragChainCount = 0;
+    bool dragChainInitialized = false;
+    // Virtual hand drag state for Auto-Play / Replay / Show Me playback
+    bool autoDragActive = false;
+    size_t autoDragMoveIdx = SIZE_MAX;
+    int autoDragPile = -1;
+    int autoDragCardIdx = -1;
+    float autoDragStartX = 0.0f;
+    float autoDragStartY = 0.0f;
+    float autoDragEndX = 0.0f;
+    float autoDragEndY = 0.0f;
+    float autoDragOffsetX = 0.0f;
+    float autoDragOffsetY = 0.0f;
     float dragSoundAccumulator = 0.0f;
     double lastDragMouseX = 0.0;
     double lastDragMouseY = 0.0;
@@ -7212,6 +7413,8 @@ struct InteractiveContext {
         DeckLoad,
         TableTheme,
         PresetLoad,
+        SettingsApply,
+        DisplayResize,
         FileDrop,
         SolvableDeal
     };
@@ -7221,7 +7424,7 @@ struct InteractiveContext {
         std::atomic<bool> cancelRequested{false};
         std::atomic<float> progress{0.0f};
         std::mutex mutex;
-        std::string statusText{"Initializing..."};
+        std::string statusText{"Preparing assets..."};
         AsyncOp opType{AsyncOp::None};
         CardTextureCache::StagingDeck stagingDeck;
         bool stagingDeckReady{false};
@@ -7232,6 +7435,8 @@ struct InteractiveContext {
         TableThemeId targetTheme{TableThemeId::EmeraldLawn};
         std::string targetThemeSlug;
         bool themeReady{false};
+        bool settingsApplyReady{false};
+        bool displayResizeReady{false};
         std::string presetId;
         std::string presetName;
         bool presetPerGameScope{false};
@@ -7249,14 +7454,17 @@ struct InteractiveContext {
         uint32_t solvableSeed{0};
         bool solvableSeedReady{false};
         SolitaireGameDef solvableDef;
-        std::string dialogTitle{"PREPARING PROCEDURAL ASSETS"};
-        std::string dialogInitialStatus{"Initializing..."};
+        std::string dialogTitle{"LOADING CONTENT..."};
+        std::string dialogInitialStatus{"Preparing assets..."};
         bool dialogCancellable{true};
         bool silent{false};
         double startTime{0.0};
         double debounceSeconds{0.12}; // 120ms debounce threshold to prevent micro-flashes on fast cache hits
 #if !defined(__EMSCRIPTEN__) || defined(__EMSCRIPTEN_PTHREADS__)
         std::thread workerThread;
+#else
+        std::function<void()> deferredSyncWork;
+        bool deferredSyncPainted{false};
 #endif
 
         void joinWorker() {
@@ -7277,6 +7485,8 @@ struct InteractiveContext {
         void resetState() {
             opType = AsyncOp::None;
             themeReady = false;
+            settingsApplyReady = false;
+            displayResizeReady = false;
             targetThemeSlug.clear();
             stagingDeckReady = false;
             stagingDeck = CardTextureCache::StagingDeck{};
@@ -7300,12 +7510,19 @@ struct InteractiveContext {
             cancelRequested.store(false);
             isBusy.store(false);
             progress.store(0.0f);
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+            deferredSyncWork = nullptr;
+            deferredSyncPainted = false;
+#endif
         }
 
         ~AsyncManager() {
             stopWorker();
         }
     } asyncManager;
+
+    bool pendingDisplayRerender = false;
+    float displayRerenderSettleTimer = 0.0f;
 
     void startAsyncTableTheme(const TableThemeDef& def) {
         asyncManager.stopWorker();
@@ -7706,10 +7923,11 @@ struct InteractiveContext {
                                 targetSettings.deckTheme == DeckThemeId::LowPolyWar ||
                                 targetSettings.deckTheme == DeckThemeId::SolPolyJumbo);
         const bool backUsesSeed = cache.cardBackSupportsSeed(targetSettings.cardBackId);
-        const bool deckSeedChanged = isLowPoly && (targetSettings.lowPolySeed != cache.lowPolySeed());
+        const bool deckSeedChanged = isLowPoly && (targetSettings.lowPolySeed != cache.loadedLowPolySeed());
         const bool backSeedChanged = backUsesSeed && (targetSettings.lowPolySeed != cache.lowPolySeed());
-        const bool deckChanged = deckSeedChanged || ((!targetSettings.deckSlug.empty())
-            ? (targetSettings.deckSlug != cache.currentDeckId())
+        const std::string targetDeckId = hasDeckDef ? deckDef.id : targetSettings.deckSlug;
+        const bool deckChanged = deckSeedChanged || ((!targetDeckId.empty())
+            ? (targetDeckId != cache.currentDeckId())
             : (targetSettings.deckTheme != cache.currentDeckTheme()));
         const bool wearChanged = (targetSettings.cardWear != cache.cardWearLevel());
         const bool stockChanged = (targetSettings.cardStock != cache.cardStock());
@@ -8216,13 +8434,15 @@ struct InteractiveContext {
 
         bool deckConfigured = false;
         if (setDeckCalled && !capturedDeckBytes.empty()) {
+            asyncManager.stagingDeck.deckId = "custom";
+            asyncManager.stagingDeck.customFilePath = filePath;
             asyncManager.stagingDeck.cornerRadius = capturedCornerRadius;
             if (CardTextureCache::instance().loadStagedMemoryDeck(
                     asyncManager.stagingDeck,
                     capturedDeckBytes.data(),
                     capturedDeckBytes.size(),
                     capturedFormat,
-                    capturedDeckTheme,
+                    DeckThemeId::Custom,
                     filePath,
                     wear,
                     stock,
@@ -8233,6 +8453,7 @@ struct InteractiveContext {
                 asyncManager.stagingDeckReady = true;
             }
         } else {
+            asyncManager.stagingDeck.deckId = "custom";
             if (CardTextureCache::instance().loadStagedFileDeck(
                     asyncManager.stagingDeck, filePath, wear, stock, cardW, cardH, progressCb)) {
                 if (capturedCornerRadius >= 0.0f && asyncManager.stagingDeck.cornerRadius < 0.0f) {
@@ -8279,6 +8500,7 @@ struct InteractiveContext {
         }
 
         if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".svg") {
+            asyncManager.stagingDeck.deckId = "custom";
             bool ok = CardTextureCache::instance().loadStagedFileDeck(
                 asyncManager.stagingDeck, filePath, wear, stock, cardW, cardH, progressCb
             );
@@ -9484,8 +9706,12 @@ struct InteractiveContext {
         lightController.setPreset(s.lightingPreset);
 
         board.setCardDeviation(s.cardDeviation);
+        const bool layoutChanged = (board.layoutMode() != s.layoutMode || board.stockPosition() != s.stockPosition);
         board.setLayoutMode(s.layoutMode);
         board.setStockPosition(s.stockPosition);
+        if (layoutChanged && width > 0 && height > 0) {
+            board.computeLayout(static_cast<float>(width), static_cast<float>(height));
+        }
         foley.setMasterVolume(s.masterVolume);
         foley.setMuted(s.muted);
         foley.setShufflePreference(s.shuffleStyle);
@@ -9500,73 +9726,422 @@ struct InteractiveContext {
         CardTextureCache::instance().setCornerStyle(s.cardCorners);
 
         auto& cache = CardTextureCache::instance();
-        bool themeChanged = !s.tableThemeSlug.empty()
-            ? (s.tableThemeSlug != board.tableThemeSlug())
-            : (s.tableTheme != board.tableTheme() || !board.tableThemeSlug().empty());
-        bool tintChanged = (s.tableTint != ProceduralBackgroundSystem::instance().tableTint());
-        if (tintChanged) {
-            ProceduralBackgroundSystem::instance().setTableTint(s.tableTint);
-            ProceduralBackgroundSystem::instance().invalidateCache();
-        }
-        if (s.tableThemeOption != ProceduralBackgroundSystem::instance().themeOption()) {
-            board.setTableThemeOption(s.tableThemeOption);
-            ProceduralBackgroundSystem::instance().setThemeOption(s.tableThemeOption);
-            ProceduralBackgroundSystem::instance().invalidateCache();
-        }
+        auto& bg = ProceduralBackgroundSystem::instance();
 
-        if (!applyTexturesAndThemes) return;
+        // Normalize target and active table themes so equivalent slugs/options never cause false reloads
+        const size_t targetThemeIdx = bg.findThemeIndex(s.tableThemeSlug, s.tableTheme);
+        const TableThemeDef* targetThemePtr = bg.getThemeDef(targetThemeIdx);
+        const TableThemeDef themeDef = targetThemePtr
+            ? *targetThemePtr
+            : TableThemeDef{s.tableThemeSlug, SolitaireBoard::themeName(s.tableTheme), "", s.tableTheme, false};
 
-        auto applyThemeNow = [&]() {
-            if (!themeChanged) return;
-            ProceduralBackgroundSystem::instance().clearCustomEatsTheme();
-            size_t idx = ProceduralBackgroundSystem::instance().findThemeIndex(s.tableThemeSlug, s.tableTheme);
-            const auto* def = ProceduralBackgroundSystem::instance().getThemeDef(idx);
-            if (def && !def->filePath.empty()) {
-                ProceduralBackgroundSystem::instance().loadCustomEatsTheme(def->filePath);
-                board.setTableTheme((def->legacyId != TableThemeId::Count) ? def->legacyId : TableThemeId::PaintedWood);
-                board.setTableThemeSlug(def->id);
-                foley.setSurfaceMaterialFromTheme(def->id);
-            } else {
-                board.setTableTheme(s.tableTheme);
-                board.setTableThemeSlug(s.tableThemeSlug);
-                foley.setSurfaceMaterialFromTheme(s.tableThemeSlug);
+        const size_t curThemeIdx = bg.findThemeIndex(board.tableThemeSlug(), board.tableTheme());
+        const TableThemeDef* curThemePtr = bg.getThemeDef(curThemeIdx);
+        const std::string curThemeId = curThemePtr ? curThemePtr->id : board.tableThemeSlug();
+
+        std::string resolvedThemeOption;
+        if (!themeDef.options.empty()) {
+            bool matched = false;
+            if (!s.tableThemeOption.empty()) {
+                for (const auto& o : themeDef.options) {
+                    if (o.id == s.tableThemeOption) {
+                        resolvedThemeOption = o.id;
+                        matched = true;
+                        break;
+                    }
+                }
             }
-            ProceduralBackgroundSystem::instance().invalidateCache();
-        };
+            if (!matched) {
+                auto it = s.tableThemeOptions.find(themeDef.id);
+                if (it != s.tableThemeOptions.end()) {
+                    for (const auto& o : themeDef.options) {
+                        if (o.id == it->second) {
+                            resolvedThemeOption = o.id;
+                            matched = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!matched) {
+                resolvedThemeOption = themeDef.options[0].id;
+            }
+        }
 
-        if (syncDeckAndConditioning(s, false, applyThemeNow)) {
+        const bool themeChanged = (themeDef.id != curThemeId);
+        const bool tintChanged = (s.tableTint != bg.tableTint());
+        const bool optionChanged = (!themeDef.options.empty() && resolvedThemeOption != bg.themeOption());
+
+        if (!applyTexturesAndThemes) {
+            if (tintChanged) {
+                bg.setTableTint(s.tableTint);
+                bg.invalidateCache();
+            }
+            if (optionChanged) {
+                board.setTableThemeOption(resolvedThemeOption);
+                bg.setThemeOption(resolvedThemeOption);
+                bg.invalidateCache();
+            }
             return;
         }
-        if (themeChanged) {
-            size_t idx = ProceduralBackgroundSystem::instance().findThemeIndex(s.tableThemeSlug, s.tableTheme);
-            const auto* def = ProceduralBackgroundSystem::instance().getThemeDef(idx);
-            if (def) {
-                startAsyncTableTheme(*def);
-            } else {
-                startAsyncTableTheme(s.tableTheme);
+
+        // Determine if background actually needs an async bake
+        const bool isProceduralTheme = !themeDef.filePath.empty() &&
+                                       themeDef.id != "pastel" &&
+                                       themeDef.id != "pastel_tan";
+        const bool needThemeBake = isProceduralTheme &&
+            (themeChanged || tintChanged || optionChanged) &&
+            bg.needsBakeFor(themeDef.id, themeDef.legacyId,
+                            static_cast<float>(width), static_cast<float>(height),
+                            s.tableTint, resolvedThemeOption);
+
+        // Determine if card deck or conditioning actually needs work
+        const auto& decks = cache.availableDecks();
+        const size_t dIdx = cache.findDeckIndex(s.deckSlug, s.deckTheme);
+        const bool hasDeckDef = (dIdx < decks.size());
+        CardTextureCache::DeckDef deckDef{};
+        DeckThemeId resolvedDeckTheme = s.deckTheme;
+        if (hasDeckDef) {
+            deckDef = decks[dIdx];
+            resolvedDeckTheme = deckDef.legacyId;
+        }
+        const std::string targetDeckId = hasDeckDef ? deckDef.id : s.deckSlug;
+
+        const bool isLowPoly = (resolvedDeckTheme == DeckThemeId::SolPolyWhite ||
+                                resolvedDeckTheme == DeckThemeId::SolPolyDark ||
+                                resolvedDeckTheme == DeckThemeId::ScoundrelLowPoly ||
+                                resolvedDeckTheme == DeckThemeId::MemoryLowPoly ||
+                                resolvedDeckTheme == DeckThemeId::SolPolyClassic ||
+                                resolvedDeckTheme == DeckThemeId::SolPolyMobile ||
+                                resolvedDeckTheme == DeckThemeId::LowPolyWar ||
+                                resolvedDeckTheme == DeckThemeId::SolPolyJumbo);
+        const bool backUsesSeed = cache.cardBackSupportsSeed(s.cardBackId);
+        const bool deckSeedChanged = isLowPoly && (s.lowPolySeed != cache.loadedLowPolySeed());
+        const bool backSeedChanged = backUsesSeed && (s.lowPolySeed != cache.lowPolySeed());
+        const bool deckChanged = deckSeedChanged || ((!targetDeckId.empty())
+            ? (targetDeckId != cache.currentDeckId())
+            : (resolvedDeckTheme != cache.currentDeckTheme()));
+        const bool wearChanged = (s.cardWear != cache.cardWearLevel());
+        const bool stockChanged = (s.cardStock != cache.cardStock());
+        const bool colorModeChanged = (s.cardColorMode != cache.cardColorMode());
+        const bool cardBackChanged = (s.cardBackId != cache.currentCardBackId());
+
+        std::string webDeckId;
+        bool needDeckLoad = deckChanged;
+#if defined(__EMSCRIPTEN__)
+        if (needDeckLoad && hasDeckDef) {
+            const bool isProceduralBuiltin = (deckDef.legacyId == DeckThemeId::SolEngineClassic ||
+                                              deckDef.legacyId == DeckThemeId::SolPolyWhite ||
+                                              deckDef.legacyId == DeckThemeId::SolPolyDark ||
+                                              deckDef.legacyId == DeckThemeId::ScoundrelLowPoly ||
+                                              deckDef.legacyId == DeckThemeId::MemoryLowPoly ||
+                                              deckDef.legacyId == DeckThemeId::SolPolyClassic ||
+                                              deckDef.legacyId == DeckThemeId::SolPolyMobile ||
+                                              deckDef.legacyId == DeckThemeId::LowPolyWar ||
+                                              deckDef.legacyId == DeckThemeId::SolPolyJumbo);
+            if (deckDef.filePath.empty() && !isProceduralBuiltin) {
+                webDeckId = deckDef.id;
+                needDeckLoad = false;
             }
         }
+#endif
+        const bool needConditioning = (!deckChanged && (wearChanged || stockChanged || colorModeChanged));
+        const bool needDeckWork = (needDeckLoad || needConditioning);
+
+        // Lightweight non-bake theme updates (e.g. PastelTan vector surface or tint/option on flat theme)
+        if (!needThemeBake) {
+            if (tintChanged) {
+                bg.setTableTint(s.tableTint);
+            }
+            if (optionChanged || (!themeDef.options.empty() && board.tableThemeOption() != resolvedThemeOption)) {
+                board.setTableThemeOption(resolvedThemeOption);
+                bg.setThemeOption(resolvedThemeOption);
+            }
+            if (themeChanged) {
+                bg.clearCustomEatsTheme();
+                board.setTableTheme((themeDef.legacyId != TableThemeId::Count) ? themeDef.legacyId : s.tableTheme);
+                board.setTableThemeSlug(themeDef.id);
+                foley.setSurfaceMaterialFromTheme(themeDef.id);
+                bg.invalidateCache();
+            }
+        }
+
+        // If nothing heavy changed (e.g., Display / Audio / Game / Lighting / Card Back / Corners / Deviation),
+        // apply instantly with zero deck/theme reloads and no loading dialog!
+        if (!needThemeBake && !needDeckWork) {
+            if (deckSeedChanged || backSeedChanged) {
+                cache.setLowPolySeed(s.lowPolySeed);
+            }
+            if (cardBackChanged) {
+                cache.setActiveCardBack(s.cardBackId);
+            }
+#if defined(__EMSCRIPTEN__)
+            if (!webDeckId.empty()) {
+                EM_ASM({
+                    if (window.loadDeckByName) {
+                        window.loadDeckByName(UTF8ToString($0));
+                    }
+                }, webDeckId.c_str());
+            }
+#endif
+            return;
+        }
+
+        // Context-aware async loader: runs ONLY what actually changed!
+        startAsyncSettingsApply(
+            s, themeDef, resolvedThemeOption,
+            hasDeckDef, deckDef, resolvedDeckTheme,
+            needThemeBake, needDeckLoad, needConditioning,
+            deckSeedChanged || backSeedChanged, webDeckId
+        );
+    }
+
+    void startAsyncSettingsApply(
+        const AppSettings& targetSettings,
+        const TableThemeDef& themeDef,
+        const std::string& resolvedThemeOption,
+        bool hasDeckDef,
+        const CardTextureCache::DeckDef& deckDef,
+        DeckThemeId resolvedDeckTheme,
+        bool needThemeBake,
+        bool needDeckLoad,
+        bool needConditioning,
+        bool updateSeed,
+        const std::string& webDeckId
+    ) {
+        auto& cache = CardTextureCache::instance();
+        auto& bg = ProceduralBackgroundSystem::instance();
+
+        asyncManager.stopWorker();
+        asyncManager.resetState();
+
+        // Snapshot live state for clean cancellation rollback
+        asyncManager.presetPrevTheme = board.tableTheme();
+        asyncManager.presetPrevThemeSlug = board.tableThemeSlug();
+        asyncManager.presetPrevTint = bg.tableTint();
+        asyncManager.presetPrevOption = bg.themeOption();
+        asyncManager.presetPrevLowPolySeed = cache.lowPolySeed();
+
+        asyncManager.presetTargetSettings = targetSettings;
+        asyncManager.presetTargetSettings.tableThemeOption = resolvedThemeOption;
+        asyncManager.presetHasThemeBake = needThemeBake;
+        asyncManager.presetHasDeckWork = (needDeckLoad || needConditioning);
+        asyncManager.presetWebDeckId = webDeckId;
+        asyncManager.targetTheme = (themeDef.legacyId != TableThemeId::Count) ? themeDef.legacyId : TableThemeId::PaintedWood;
+        asyncManager.targetThemeSlug = themeDef.id;
+
+        if (needThemeBake) {
+            bg.setTableTint(targetSettings.tableTint);
+            bg.setThemeOption(resolvedThemeOption);
+        }
+        if (updateSeed) {
+            cache.setLowPolySeed(targetSettings.lowPolySeed);
+        }
+        if (needConditioning) {
+            asyncManager.stagingDeck = CardTextureCache::StagingDeck{};
+            asyncManager.stagingDeck.hasNewBase = false;
+            asyncManager.stagingDeck.theme = cache.currentDeckTheme();
+            asyncManager.stagingDeck.deckId = cache.currentDeckId();
+            asyncManager.stagingDeck.cardW = cache.cardWidth();
+            asyncManager.stagingDeck.cardH = cache.cardHeight();
+        }
+
+        asyncManager.opType = AsyncOp::SettingsApply;
+        if (needThemeBake && (needDeckLoad || needConditioning)) {
+            asyncManager.dialogTitle = "LOADING CONTENT...";
+            asyncManager.dialogInitialStatus = "Updating table surface and card deck...";
+        } else if (needThemeBake) {
+            asyncManager.dialogTitle = "LOADING BACKGROUND THEME";
+            asyncManager.dialogInitialStatus = "Synthesizing table surface: " + themeDef.name + "...";
+        } else if (needDeckLoad) {
+            asyncManager.dialogTitle = "LOADING CARD DECK";
+            asyncManager.dialogInitialStatus = "Loading " + (hasDeckDef ? deckDef.name : std::string(CardTextureCache::deckThemeName(resolvedDeckTheme))) + "...";
+        } else {
+            asyncManager.dialogTitle = "CONDITIONING PLAYING CARDS";
+            asyncManager.dialogInitialStatus = "Synthesizing physical paper stock & wear...";
+        }
+        asyncManager.dialogCancellable = true;
+        asyncManager.silent = false;
+        asyncManager.startTime = glfwGetTime();
+        asyncManager.debounceSeconds = 0.05;
+        asyncManager.isBusy.store(true);
+        {
+            std::lock_guard<std::mutex> lock(asyncManager.mutex);
+            asyncManager.statusText = asyncManager.dialogInitialStatus;
+        }
+
+        const float curW = static_cast<float>(width);
+        const float curH = static_cast<float>(height);
+        const CardWearLevel wear = targetSettings.cardWear;
+        const CardStock stock = targetSettings.cardStock;
+        const CardColorMode colorMode = targetSettings.cardColorMode;
+
+        auto runWork = [this, themeDef, curW, curH, needThemeBake, needDeckLoad, needConditioning, hasDeckDef, deckDef, resolvedDeckTheme, wear, stock, colorMode]() {
+            const float themeEnd = (needThemeBake && (needDeckLoad || needConditioning)) ? 0.40f : 1.0f;
+            const float deckStart = needThemeBake ? themeEnd : 0.0f;
+
+            if (needThemeBake) {
+                bool ok = ProceduralBackgroundSystem::instance().prebakeThemeDef(
+                    themeDef, curW, curH,
+                    eatsbits::ui::LightSource2D{curW * 0.5f, -200.0f, 1.0f},
+                    [this, themeEnd](float p, const std::string& msg) -> bool {
+                        asyncManager.progress.store(p * themeEnd);
+                        {
+                            std::lock_guard<std::mutex> lock(asyncManager.mutex);
+                            asyncManager.statusText = msg;
+                        }
+                        return !asyncManager.cancelRequested.load();
+                    }
+                );
+                if (!ok || asyncManager.cancelRequested.load()) {
+                    asyncManager.isBusy.store(false);
+                    return;
+                }
+                asyncManager.themeReady = true;
+            }
+
+            if (needDeckLoad) {
+                auto deckProgress = [this, deckStart](float p, const std::string& msg) -> bool {
+                    asyncManager.progress.store(deckStart + p * (1.0f - deckStart));
+                    {
+                        std::lock_guard<std::mutex> lock(asyncManager.mutex);
+                        asyncManager.statusText = msg;
+                    }
+                    return !asyncManager.cancelRequested.load();
+                };
+                bool ok = hasDeckDef
+                    ? CardTextureCache::instance().loadStagedDeckByDef(
+                          asyncManager.stagingDeck, deckDef, wear, stock,
+                          CardTextureCache::kDefaultCardW, CardTextureCache::kDefaultCardH, deckProgress, colorMode)
+                    : CardTextureCache::instance().loadStagedDeckTheme(
+                          asyncManager.stagingDeck, resolvedDeckTheme, wear, stock,
+                          CardTextureCache::kDefaultCardW, CardTextureCache::kDefaultCardH, deckProgress, colorMode);
+                if (!ok || asyncManager.cancelRequested.load()) {
+                    asyncManager.isBusy.store(false);
+                    return;
+                }
+                asyncManager.stagingDeckReady = true;
+            } else if (needConditioning) {
+                bool ok = CardTextureCache::instance().bakeStagedConditioning(
+                    asyncManager.stagingDeck, wear, stock,
+                    [this, deckStart](float p, const std::string& msg) -> bool {
+                        asyncManager.progress.store(deckStart + p * (1.0f - deckStart));
+                        {
+                            std::lock_guard<std::mutex> lock(asyncManager.mutex);
+                            asyncManager.statusText = msg;
+                        }
+                        return !asyncManager.cancelRequested.load();
+                    },
+                    colorMode
+                );
+                if (!ok || asyncManager.cancelRequested.load()) {
+                    asyncManager.isBusy.store(false);
+                    return;
+                }
+                asyncManager.stagingDeckReady = true;
+            }
+
+            if (!asyncManager.cancelRequested.load()) {
+                asyncManager.settingsApplyReady = true;
+            }
+            asyncManager.isBusy.store(false);
+        };
+
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+        asyncManager.debounceSeconds = 0.0;
+        asyncManager.deferredSyncWork = std::move(runWork);
+        asyncManager.deferredSyncPainted = false;
+#else
+        asyncManager.workerThread = std::thread(std::move(runWork));
+#endif
+    }
+
+    void startAsyncDisplayRerender(const std::string& title = "RE-RENDERING DISPLAY") {
+        auto& bg = ProceduralBackgroundSystem::instance();
+        const float curW = static_cast<float>(width);
+        const float curH = static_cast<float>(height);
+        if (curW <= 0.0f || curH <= 0.0f ||
+            !bg.needsResizeBake(board.tableThemeSlug(), board.tableTheme(), curW, curH)) {
+            bg.setDeferSynchronousBake(false);
+            return;
+        }
+        if (asyncManager.isBusy.load() || asyncManager.opType != AsyncOp::None) {
+            // Another async task is in flight; keep display rerender queued until it finishes
+            pendingDisplayRerender = true;
+            displayRerenderSettleTimer = 0.0f;
+            return;
+        }
+
+        asyncManager.resetState();
+        bg.setDeferSynchronousBake(true);
+
+        asyncManager.opType = AsyncOp::DisplayResize;
+        asyncManager.dialogTitle = title.empty() ? "RE-RENDERING DISPLAY" : title;
+        asyncManager.dialogInitialStatus = "Re-rendering scene for new display size...";
+        asyncManager.dialogCancellable = false;
+        asyncManager.silent = false;
+        asyncManager.startTime = glfwGetTime();
+        asyncManager.debounceSeconds = 0.0; // Show immediately so user knows display is re-rendering
+        asyncManager.progress.store(-1.0f); // Indeterminate bar until progress reports
+        asyncManager.isBusy.store(true);
+        {
+            std::lock_guard<std::mutex> lock(asyncManager.mutex);
+            asyncManager.statusText = asyncManager.dialogInitialStatus;
+        }
+
+        const std::string slug = board.tableThemeSlug();
+        const TableThemeId legacyTheme = board.tableTheme();
+
+        auto runResizeWork = [this, slug, legacyTheme, curW, curH]() {
+            bool ok = ProceduralBackgroundSystem::instance().prebakeCurrentSurface(
+                slug, legacyTheme, curW, curH,
+                eatsbits::ui::LightSource2D{curW * 0.5f, -200.0f, 1.0f},
+                [this](float p, const std::string& msg) -> bool {
+                    asyncManager.progress.store(p);
+                    {
+                        std::lock_guard<std::mutex> lock(asyncManager.mutex);
+                        asyncManager.statusText = msg;
+                    }
+                    return true;
+                }
+            );
+            asyncManager.displayResizeReady = ok;
+            asyncManager.isBusy.store(false);
+        };
+
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+        asyncManager.deferredSyncWork = std::move(runResizeWork);
+        asyncManager.deferredSyncPainted = false;
+#else
+        asyncManager.workerThread = std::thread(std::move(runResizeWork));
+#endif
     }
 
     bool syncDeckAndConditioning(const AppSettings& s, bool silent, const std::function<void()>& beforeLoad = {}) {
         auto& cache = CardTextureCache::instance();
-        const bool isLowPoly = (s.deckTheme == DeckThemeId::SolPolyWhite ||
-                                s.deckTheme == DeckThemeId::SolPolyDark ||
-                                s.deckTheme == DeckThemeId::ScoundrelLowPoly ||
-                                s.deckTheme == DeckThemeId::MemoryLowPoly ||
-                                s.deckTheme == DeckThemeId::SolPolyClassic ||
-                                s.deckTheme == DeckThemeId::SolPolyMobile ||
-                                s.deckTheme == DeckThemeId::LowPolyWar ||
-                                s.deckTheme == DeckThemeId::SolPolyJumbo);
+        const auto& decks = cache.availableDecks();
+        const size_t dIdx = cache.findDeckIndex(s.deckSlug, s.deckTheme);
+        const bool hasDeckDef = (dIdx < decks.size());
+        const DeckThemeId resolvedDeckTheme = hasDeckDef ? decks[dIdx].legacyId : s.deckTheme;
+        const std::string targetDeckId = hasDeckDef ? decks[dIdx].id : s.deckSlug;
+
+        const bool isLowPoly = (resolvedDeckTheme == DeckThemeId::SolPolyWhite ||
+                                resolvedDeckTheme == DeckThemeId::SolPolyDark ||
+                                resolvedDeckTheme == DeckThemeId::ScoundrelLowPoly ||
+                                resolvedDeckTheme == DeckThemeId::MemoryLowPoly ||
+                                resolvedDeckTheme == DeckThemeId::SolPolyClassic ||
+                                resolvedDeckTheme == DeckThemeId::SolPolyMobile ||
+                                resolvedDeckTheme == DeckThemeId::LowPolyWar ||
+                                resolvedDeckTheme == DeckThemeId::SolPolyJumbo);
         const bool backUsesSeed = cache.cardBackSupportsSeed(s.cardBackId);
-        bool deckSeedChanged = isLowPoly && (s.lowPolySeed != cache.lowPolySeed());
+        bool deckSeedChanged = isLowPoly && (s.lowPolySeed != cache.loadedLowPolySeed());
         bool backSeedChanged = backUsesSeed && (s.lowPolySeed != cache.lowPolySeed());
         if (deckSeedChanged || backSeedChanged) {
             cache.setLowPolySeed(s.lowPolySeed);
         }
-        bool deckChanged = deckSeedChanged || ((!s.deckSlug.empty())
-            ? (s.deckSlug != cache.currentDeckId())
-            : (s.deckTheme != cache.currentDeckTheme()));
+        bool deckChanged = deckSeedChanged || ((!targetDeckId.empty())
+            ? (targetDeckId != cache.currentDeckId())
+            : (resolvedDeckTheme != cache.currentDeckTheme()));
         bool wearChanged = (s.cardWear != cache.cardWearLevel());
         bool stockChanged = (s.cardStock != cache.cardStock());
         bool colorModeChanged = (s.cardColorMode != cache.cardColorMode());
@@ -9574,12 +10149,10 @@ struct InteractiveContext {
 
         if (deckChanged) {
             if (beforeLoad) beforeLoad();
-            const auto& decks = cache.availableDecks();
-            size_t dIdx = cache.findDeckIndex(s.deckSlug, s.deckTheme);
-            if (dIdx < decks.size()) {
+            if (hasDeckDef) {
                 startAsyncDeckDef(decks[dIdx], s.cardWear, s.cardStock, silent, s.cardColorMode);
             } else {
-                startAsyncDeckTheme(s.deckTheme, s.cardWear, s.cardStock, silent, s.cardColorMode);
+                startAsyncDeckTheme(resolvedDeckTheme, s.cardWear, s.cardStock, silent, s.cardColorMode);
             }
             return true;
         }
@@ -9998,7 +10571,7 @@ struct InteractiveContext {
                 break;
             case BtnAutoPlayFxToggle: {
                 auto& s = SettingsManager::instance().settings();
-                const bool anyOn = s.autoPlayFxOutline || s.autoPlayFxDim || s.autoPlayFxParticles || s.autoPlayFxZoomPan;
+                const bool anyOn = s.autoPlayFxOutline || s.autoPlayFxDim || s.autoPlayFxParticles || s.autoPlayFxZoomPan || s.autoPlayFxRuleNotes;
                 if (s.autoPlayFxEnabled && anyOn) {
                     s.autoPlayFxEnabled = false;
                 } else {
@@ -10008,6 +10581,7 @@ struct InteractiveContext {
                         s.autoPlayFxDim = true;
                         s.autoPlayFxParticles = true;
                         s.autoPlayFxZoomPan = true;
+                        s.autoPlayFxRuleNotes = true;
                     }
                 }
                 SettingsManager::instance().save();
@@ -10164,6 +10738,20 @@ struct InteractiveContext {
                 }
             }
 
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+            // On single-threaded WASM, let the loading dialog paint for 1 frame before running synchronous work
+            if (asyncManager.deferredSyncWork) {
+                if (asyncManager.deferredSyncPainted) {
+                    auto work = std::move(asyncManager.deferredSyncWork);
+                    asyncManager.deferredSyncWork = nullptr;
+                    asyncManager.deferredSyncPainted = false;
+                    work();
+                } else {
+                    asyncManager.deferredSyncPainted = true;
+                }
+            }
+#endif
+
             if (!asyncManager.isBusy.load()) {
                 asyncManager.joinWorker();
                 bool resetAsyncState = true;
@@ -10173,9 +10761,18 @@ struct InteractiveContext {
                         loadingDialog.close();
                     }
                     foley.triggerSound(FoleySound::WoodClick, 0.6f);
-                    if (asyncManager.opType == AsyncOp::PresetLoad) {
+                    if (asyncManager.opType == AsyncOp::PresetLoad || asyncManager.opType == AsyncOp::SettingsApply) {
                         rollbackPresetPreviewState();
-                    } else if (asyncManager.opType != AsyncOp::SolvableDeal) {
+                        if (asyncManager.opType == AsyncOp::SettingsApply && !SettingsManager::instance().hasGameProfile(activeGameId())) {
+                            SettingsManager::instance().settings().deckTheme = CardTextureCache::instance().currentDeckTheme();
+                            SettingsManager::instance().settings().deckSlug = CardTextureCache::instance().currentDeckId();
+                            SettingsManager::instance().settings().cardWear = CardTextureCache::instance().cardWearLevel();
+                            SettingsManager::instance().settings().cardStock = CardTextureCache::instance().cardStock();
+                            SettingsManager::instance().settings().tableTheme = board.tableTheme();
+                            SettingsManager::instance().settings().tableThemeSlug = board.tableThemeSlug();
+                            SettingsManager::instance().save();
+                        }
+                    } else if (asyncManager.opType != AsyncOp::SolvableDeal && asyncManager.opType != AsyncOp::DisplayResize) {
                         // Cancelled! Revert settings to active baseline so user isn't stuck on next boot
                         SettingsManager::instance().settings().deckTheme = CardTextureCache::instance().currentDeckTheme();
                         SettingsManager::instance().settings().deckSlug = CardTextureCache::instance().currentDeckId();
@@ -10183,6 +10780,48 @@ struct InteractiveContext {
                         SettingsManager::instance().settings().cardStock = CardTextureCache::instance().cardStock();
                         SettingsManager::instance().save();
                     }
+                } else if (asyncManager.opType == AsyncOp::DisplayResize) {
+                    ProceduralBackgroundSystem::instance().setDeferSynchronousBake(false);
+                    renderer.invalidateBgTexture();
+                    if (loadingDialog.isOpen()) {
+                        loadingDialog.close();
+                    }
+                } else if (asyncManager.opType == AsyncOp::SettingsApply && asyncManager.settingsApplyReady) {
+                    if (asyncManager.stagingDeckReady) {
+                        CardTextureCache::instance().commitStagedDeck(std::move(asyncManager.stagingDeck));
+                        CardTextureCache::instance().setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
+                        if (eatsbits::ui::isGpuBackend(renderer.getBackendType())) {
+                            CardTextureCache::instance().buildGpuAtlas(renderer);
+                        }
+                    } else {
+                        CardTextureCache::instance().setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
+                    }
+                    if (asyncManager.themeReady) {
+                        board.setTableTheme(asyncManager.targetTheme);
+                        board.setTableThemeSlug(asyncManager.targetThemeSlug);
+                        board.setTableThemeOption(asyncManager.presetTargetSettings.tableThemeOption);
+                        foley.setSurfaceMaterialFromTheme(asyncManager.targetThemeSlug);
+                        renderer.invalidateBgTexture();
+                    }
+#if defined(__EMSCRIPTEN__)
+                    if (!asyncManager.presetWebDeckId.empty()) {
+                        EM_ASM({
+                            if (window.loadDeckByName) {
+                                window.loadDeckByName(UTF8ToString($0));
+                            }
+                        }, asyncManager.presetWebDeckId.c_str());
+                    }
+#endif
+                    if (loadingDialog.isOpen()) {
+                        loadingDialog.close();
+                    }
+                    foley.triggerSound(FoleySound::Shuffle, 0.80f);
+                } else if (asyncManager.opType == AsyncOp::SettingsApply) {
+                    if (loadingDialog.isOpen()) {
+                        loadingDialog.close();
+                    }
+                    rollbackPresetPreviewState();
+                    foley.triggerSound(FoleySound::WoodClick, 0.6f);
                 } else if (asyncManager.opType == AsyncOp::PresetLoad && asyncManager.presetReady) {
                     if (asyncManager.stagingDeckReady) {
                         CardTextureCache::instance().commitStagedDeck(std::move(asyncManager.stagingDeck));
@@ -10198,6 +10837,7 @@ struct InteractiveContext {
                         board.setTableThemeSlug(asyncManager.targetThemeSlug);
                         board.setTableThemeOption(asyncManager.presetTargetSettings.tableThemeOption);
                         foley.setSurfaceMaterialFromTheme(asyncManager.targetThemeSlug);
+                        renderer.invalidateBgTexture();
                     } else if (!asyncManager.presetTargetSettings.tableThemeSlug.empty()
                                ? (asyncManager.presetTargetSettings.tableThemeSlug != board.tableThemeSlug())
                                : (asyncManager.presetTargetSettings.tableTheme != board.tableTheme() || !board.tableThemeSlug().empty())) {
@@ -10247,6 +10887,7 @@ struct InteractiveContext {
                     board.setTableTheme(asyncManager.targetTheme);
                     board.setTableThemeSlug(asyncManager.targetThemeSlug);
                     foley.setSurfaceMaterialFromTheme(asyncManager.targetThemeSlug);
+                    renderer.invalidateBgTexture();
                     lightController.applyThemeDefault(asyncManager.targetTheme);
                     if (!SettingsManager::instance().hasGameProfile(activeGameId())) {
                         SettingsManager::instance().settings().tableTheme = asyncManager.targetTheme;
@@ -10314,6 +10955,12 @@ struct InteractiveContext {
                         CardTextureCache::instance().setActiveCardBack(effectiveSettings_.cardBackId);
                         if (eatsbits::ui::isGpuBackend(renderer.getBackendType())) {
                             CardTextureCache::instance().buildGpuAtlas(renderer);
+                        }
+                        if (CardTextureCache::instance().currentDeckId() == "custom") {
+                            effectiveSettings_.deckTheme = DeckThemeId::Custom;
+                            effectiveSettings_.deckSlug = "custom";
+                            effectiveSettings_.customDeckPath = CardTextureCache::instance().customDeckPath();
+                            SettingsManager::instance().settings().customDeckPath = CardTextureCache::instance().customDeckPath();
                         }
                         if (!settingsDialog.isOpen() && !SettingsManager::instance().hasGameProfile(activeGameId())) {
                             SettingsManager::instance().settings().deckTheme = CardTextureCache::instance().currentDeckTheme();
@@ -10402,6 +11049,13 @@ struct InteractiveContext {
                 renderer.setRenderScale(currentDpr, currentDpr);
                 renderer.resize(fbWidth, fbHeight);
                 needsBoardLayout = true;
+                if (ProceduralBackgroundSystem::instance().needsResizeBake(
+                        board.tableThemeSlug(), board.tableTheme(),
+                        static_cast<float>(width), static_cast<float>(height))) {
+                    ProceduralBackgroundSystem::instance().setDeferSynchronousBake(true);
+                    pendingDisplayRerender = true;
+                    displayRerenderSettleTimer = 0.0f;
+                }
             }
         }
         if (needsBoardLayout) {
@@ -10416,9 +11070,23 @@ struct InteractiveContext {
                 height = static_cast<uint32_t>(winH);
                 renderer.resize(width, height);
                 board.computeLayout(static_cast<float>(width), static_cast<float>(height));
+                if (ProceduralBackgroundSystem::instance().needsResizeBake(
+                        board.tableThemeSlug(), board.tableTheme(),
+                        static_cast<float>(width), static_cast<float>(height))) {
+                    ProceduralBackgroundSystem::instance().setDeferSynchronousBake(true);
+                    pendingDisplayRerender = true;
+                    displayRerenderSettleTimer = 0.16f; // Wait briefly for window drag resize to settle
+                }
             }
         }
 #endif
+        if (pendingDisplayRerender && !asyncManager.isBusy.load() && asyncManager.opType == AsyncOp::None) {
+            displayRerenderSettleTimer -= dt;
+            if (displayRerenderSettleTimer <= 0.0f) {
+                pendingDisplayRerender = false;
+                startAsyncDisplayRerender("RE-RENDERING DISPLAY");
+            }
+        }
 
         double mx = 0.0, my = 0.0;
         glfwGetCursorPos(window, &mx, &my);
@@ -10659,14 +11327,15 @@ struct InteractiveContext {
                 );
                 if (uiFmx >= l.menuX && uiFmx <= l.menuX + l.menuW && uiFmy >= l.menuY && uiFmy <= l.menuY + l.menuH) {
                     auto& s = SettingsManager::instance().settings();
-                    bool* fields[4] = {
+                    bool* fields[5] = {
                         &s.autoPlayFxOutline,
                         &s.autoPlayFxDim,
                         &s.autoPlayFxParticles,
-                        &s.autoPlayFxZoomPan
+                        &s.autoPlayFxZoomPan,
+                        &s.autoPlayFxRuleNotes
                     };
                     float curY = l.itemsStartY;
-                    for (int i = 0; i < 4; ++i) {
+                    for (int i = 0; i < 5; ++i) {
                         if (uiFmx >= l.menuX + l.pad && uiFmx <= l.menuX + l.menuW - l.pad &&
                             uiFmy >= curY && uiFmy <= curY + l.itemH) {
                             if (!s.autoPlayFxEnabled) {
@@ -10688,6 +11357,7 @@ struct InteractiveContext {
                             s.autoPlayFxDim = true;
                             s.autoPlayFxParticles = true;
                             s.autoPlayFxZoomPan = true;
+                            s.autoPlayFxRuleNotes = true;
                             SettingsManager::instance().save();
                             foley.triggerSound(FoleySound::WoodClick, 0.85f);
                         } else if (uiFmx >= l.allOffX && uiFmx <= l.allOffX + l.footerBtnW) {
@@ -10959,11 +11629,21 @@ struct InteractiveContext {
                         dragPivotVel = 0.0f;
                         dragChainAngles.fill(0.0f);
                         dragChainVels.fill(0.0f);
+                        dragChainVelX.fill(0.0f);
+                        dragChainVelY.fill(0.0f);
                         dragChainCount = 0;
+                        dragChainInitialized = false;
                         const auto& hitP = board.piles()[static_cast<size_t>(hitPile)];
                         if (hitCard >= 0 && static_cast<size_t>(hitCard) < hitP.cards.size()) {
                             dragGrabLocalX = boardFmx - hitP.cards[static_cast<size_t>(hitCard)].x;
                             dragGrabLocalY = boardFmy - hitP.cards[static_cast<size_t>(hitCard)].y;
+                            const size_t initCount = std::min<size_t>(hitP.cards.size() - static_cast<size_t>(hitCard), dragChainPosX.size());
+                            for (size_t k = 0; k < initCount; ++k) {
+                                dragChainPosX[k] = hitP.cards[static_cast<size_t>(hitCard) + k].x;
+                                dragChainPosY[k] = hitP.cards[static_cast<size_t>(hitCard) + k].y;
+                            }
+                            dragChainCount = initCount;
+                            dragChainInitialized = true;
                         } else {
                             dragGrabLocalX = board.cardWidth() * 0.5f;
                             dragGrabLocalY = board.cardHeight() * 0.5f;
@@ -11207,9 +11887,16 @@ struct InteractiveContext {
                                                                 dropCx, dropCy);
 
                         for (size_t cIdx = static_cast<size_t>(draggedCardIdx); cIdx < srcPile.cards.size(); ++cIdx) {
-                            srcPile.cards[cIdx].x += dragOffsetX;
-                            srcPile.cards[cIdx].y += dragOffsetY;
-                            srcPile.cards[cIdx].elevation = 14.0f;
+                            const size_t k = cIdx - static_cast<size_t>(draggedCardIdx);
+                            if (dragChainInitialized && k < dragChainCount) {
+                                srcPile.cards[cIdx].x = dragChainPosX[k];
+                                srcPile.cards[cIdx].y = dragChainPosY[k];
+                                srcPile.cards[cIdx].angle += dragChainAngles[k];
+                            } else {
+                                srcPile.cards[cIdx].x += dragOffsetX;
+                                srcPile.cards[cIdx].y += dragOffsetY;
+                            }
+                            srcPile.cards[cIdx].elevation = std::max(10.0f, 16.0f - static_cast<float>(k) * 0.55f);
                         }
 
                         if (bestTarget >= 0) {
@@ -11237,6 +11924,8 @@ struct InteractiveContext {
                 draggedCardIdx = -1;
                 dragOffsetX = 0.0f;
                 dragOffsetY = 0.0f;
+                dragChainInitialized = false;
+                dragChainCount = 0;
             } else if (isGesturing || feltPanning) {
                 const bool wasGesturing = isGesturing;
                 const bool wasFeltPan = feltPanning;
@@ -11566,6 +12255,35 @@ struct InteractiveContext {
             }
         }
 
+        // If Auto-Play virtual drag is active and this tick will commit the move,
+        // hand off live linked-snake card poses to the board right before executeMove().
+        if (autoDragActive && draggedPile < 0 && autoPlayController.isPlaying() &&
+            autoPlayController.currentMoveIndex() == autoDragMoveIdx) {
+            const float nextProg = autoPlayController.moveProgress() + dt / std::max(0.01f, autoPlayController.moveInterval());
+            if (nextProg >= 1.0f &&
+                autoDragPile >= 0 && autoDragPile < static_cast<int>(board.piles().size()) &&
+                autoDragCardIdx >= 0) {
+                auto& srcPile = board.piles()[static_cast<size_t>(autoDragPile)];
+                if (static_cast<size_t>(autoDragCardIdx) < srcPile.cards.size()) {
+                    for (size_t cIdx = static_cast<size_t>(autoDragCardIdx); cIdx < srcPile.cards.size(); ++cIdx) {
+                        const size_t k = cIdx - static_cast<size_t>(autoDragCardIdx);
+                        if (dragChainInitialized && k < dragChainCount) {
+                            srcPile.cards[cIdx].x = dragChainPosX[k];
+                            srcPile.cards[cIdx].y = dragChainPosY[k];
+                            srcPile.cards[cIdx].angle += dragChainAngles[k];
+                        } else {
+                            srcPile.cards[cIdx].x += autoDragOffsetX;
+                            srcPile.cards[cIdx].y += autoDragOffsetY;
+                        }
+                        srcPile.cards[cIdx].elevation = std::max(10.0f, 16.0f - static_cast<float>(k) * 0.55f);
+                    }
+                }
+                autoDragActive = false;
+                dragChainInitialized = false;
+                dragChainCount = 0;
+            }
+        }
+
         autoPlayController.update(dt, board, &foley);
         updateVictoryGather(dt);
         if (screensaverActive) {
@@ -11763,40 +12481,213 @@ struct InteractiveContext {
                 }
             }
 
-            if (draggedPile >= 0 && draggedPile < static_cast<int>(board.piles().size()) && draggedCardIdx >= 0) {
-            const float safeDt = std::clamp(dt, 0.001f, 0.05f);
-            const float vx = (dragOffsetX - prevDragOffsetX) / safeDt;
-            const float vy = (dragOffsetY - prevDragOffsetY) / safeDt;
-            prevDragOffsetX = dragOffsetX;
-            prevDragOffsetY = dragOffsetY;
+            // Virtual hand drag driver for Auto-Play / Replay / Show Me playback
+            if (draggedPile >= 0) {
+                autoDragActive = false;
+            } else if (autoPlayController.isPlaying() &&
+                       !autoPlayController.isLiveDemoMode() &&
+                       !autoPlayController.isHistoryMode()) {
+                const SolverMove* nextMv = autoPlayController.peekNextMove();
+                const auto& piles = board.piles();
+                constexpr float kAutoDragStart = 0.45f;
+                constexpr float kAutoDragEnd = 0.96f;
+                const float prog = autoPlayController.moveProgress();
+                if (nextMv && nextMv->action == SolverMove::Action::MoveCards &&
+                    nextMv->fromPile != nextMv->toPile &&
+                    nextMv->fromPile < piles.size() && nextMv->toPile < piles.size() &&
+                    nextMv->cardIndex < piles[nextMv->fromPile].cards.size() &&
+                    prog >= kAutoDragStart) {
+                    const auto& sp = piles[nextMv->fromPile];
+                    const auto& dp = piles[nextMv->toPile];
+                    const size_t ci = nextMv->cardIndex;
+                    if (!autoDragActive ||
+                        autoDragMoveIdx != autoPlayController.currentMoveIndex() ||
+                        autoDragPile != static_cast<int>(nextMv->fromPile) ||
+                        autoDragCardIdx != static_cast<int>(ci)) {
+                        autoDragActive = true;
+                        autoDragMoveIdx = autoPlayController.currentMoveIndex();
+                        autoDragPile = static_cast<int>(nextMv->fromPile);
+                        autoDragCardIdx = static_cast<int>(ci);
+                        autoDragStartX = sp.cards[ci].x;
+                        autoDragStartY = sp.cards[ci].y;
+                        if (dp.cards.empty()) {
+                            autoDragEndX = dp.x;
+                            autoDragEndY = dp.y;
+                        } else if (dp.type == PileType::Tableau) {
+                            const Card& back = dp.cards.back();
+                            if (dp.cards.size() >= 2 && back.faceUp && dp.cards[dp.cards.size() - 2].faceUp) {
+                                const Card& prev = dp.cards[dp.cards.size() - 2];
+                                autoDragEndX = back.x + (back.x - prev.x);
+                                autoDragEndY = back.y + (back.y - prev.y);
+                            } else {
+                                autoDragEndX = back.x;
+                                autoDragEndY = back.y + board.cardHeight() * 0.22f;
+                            }
+                        } else {
+                            autoDragEndX = dp.cards.back().x;
+                            autoDragEndY = dp.cards.back().y;
+                        }
+                        autoDragOffsetX = 0.0f;
+                        autoDragOffsetY = 0.0f;
+                        prevDragOffsetX = 0.0f;
+                        prevDragOffsetY = 0.0f;
+                        dragPivotAngle = 0.0f;
+                        dragPivotVel = 0.0f;
+                        dragChainAngles.fill(0.0f);
+                        dragChainVels.fill(0.0f);
+                        dragChainVelX.fill(0.0f);
+                        dragChainVelY.fill(0.0f);
+                        dragChainCount = 0;
+                        dragChainInitialized = false;
+                        foley.triggerSound(FoleySound::Snap, 0.50f,
+                                           screenPan(autoDragStartX + board.cardWidth() * 0.5f),
+                                           1.0f,
+                                           screenYNorm(autoDragStartY + board.cardHeight() * 0.5f),
+                                           0.06f);
+                    }
+                    const float u = std::clamp((prog - kAutoDragStart) / (kAutoDragEnd - kAutoDragStart), 0.0f, 1.0f);
+                    const float t = u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f);
+                    const float dist = std::hypot(autoDragEndX - autoDragStartX, autoDragEndY - autoDragStartY);
+                    const float arcLift = std::clamp(dist * 0.22f, 22.0f, 110.0f);
+                    const float ctrlX = (autoDragStartX + autoDragEndX) * 0.5f;
+                    const float ctrlY = std::min(autoDragStartY, autoDragEndY) - arcLift;
+                    const float omt = 1.0f - t;
+                    const float curX = omt * omt * autoDragStartX + 2.0f * omt * t * ctrlX + t * t * autoDragEndX;
+                    const float curY = omt * omt * autoDragStartY + 2.0f * omt * t * ctrlY + t * t * autoDragEndY;
+                    autoDragOffsetX = curX - sp.cards[ci].x;
+                    autoDragOffsetY = curY - sp.cards[ci].y;
+                } else {
+                    autoDragActive = false;
+                }
+            } else {
+                autoDragActive = false;
+            }
 
-            const auto& dp = board.piles()[static_cast<size_t>(draggedPile)];
-            const size_t firstIdx = static_cast<size_t>(draggedCardIdx);
+            const int effectiveDragPile = (draggedPile >= 0) ? draggedPile : (autoDragActive ? autoDragPile : -1);
+            const int effectiveDragCardIdx = (draggedPile >= 0) ? draggedCardIdx : (autoDragActive ? autoDragCardIdx : -1);
+            const float effectiveDragOffsetX = (draggedPile >= 0) ? dragOffsetX : (autoDragActive ? autoDragOffsetX : 0.0f);
+            const float effectiveDragOffsetY = (draggedPile >= 0) ? dragOffsetY : (autoDragActive ? autoDragOffsetY : 0.0f);
+            const float effectiveDragGrabX = (draggedPile >= 0) ? dragGrabLocalX : (board.cardWidth() * 0.5f);
+            const float effectiveDragGrabY = (draggedPile >= 0) ? dragGrabLocalY : (board.cardHeight() * 0.22f);
+
+            if (effectiveDragPile >= 0 && effectiveDragPile < static_cast<int>(board.piles().size()) && effectiveDragCardIdx >= 0) {
+            const float safeDt = std::clamp(dt, 0.001f, 0.05f);
+            const float vx = (effectiveDragOffsetX - prevDragOffsetX) / safeDt;
+            const float vy = (effectiveDragOffsetY - prevDragOffsetY) / safeDt;
+            prevDragOffsetX = effectiveDragOffsetX;
+            prevDragOffsetY = effectiveDragOffsetY;
+
+            const auto& dp = board.piles()[static_cast<size_t>(effectiveDragPile)];
+            const size_t firstIdx = static_cast<size_t>(effectiveDragCardIdx);
             if (firstIdx < dp.cards.size()) {
                 const size_t count = std::min<size_t>(dp.cards.size() - firstIdx, dragChainAngles.size());
-                dragChainCount = count;
-                const float cmX = board.cardWidth() * 0.5f;
-                const float cmY = board.cardHeight() * 0.5f;
-                const float rx = cmX - dragGrabLocalX;
-                const float ry = cmY - dragGrabLocalY;
-                const float torque0 = (-vx * ry + vy * rx) * 0.00018f;
-                dragChainVels[0] += (torque0 - 150.0f * dragChainAngles[0] - 13.5f * dragChainVels[0]) * safeDt;
-                dragChainAngles[0] = std::clamp(dragChainAngles[0] + dragChainVels[0] * safeDt, -0.30f, 0.30f);
+                if (!dragChainInitialized || dragChainCount != count) {
+                    for (size_t k = 0; k < count; ++k) {
+                        dragChainPosX[k] = dp.cards[firstIdx + k].x + effectiveDragOffsetX;
+                        dragChainPosY[k] = dp.cards[firstIdx + k].y + effectiveDragOffsetY;
+                        dragChainVelX[k] = 0.0f;
+                        dragChainVelY[k] = 0.0f;
+                        dragChainAngles[k] = 0.0f;
+                        dragChainVels[k] = 0.0f;
+                    }
+                    dragChainCount = count;
+                    dragChainInitialized = true;
+                }
+
+                const float cw = board.cardWidth();
+                const float ch = board.cardHeight();
+                const float cmX = cw * 0.5f;
+                const float cmY = ch * 0.5f;
+                const float rx = cmX - effectiveDragGrabX;
+                const float ry = cmY - effectiveDragGrabY;
+
+                // Lead card (k = 0): crisp 1:1 cursor tracking with lively grab-pivot swing
+                const float torque0 = (vx * ry - vy * rx) * 0.00024f + vx * 0.0011f;
+                dragChainVels[0] += (torque0 - 135.0f * dragChainAngles[0] - 14.0f * dragChainVels[0]) * safeDt;
+                dragChainAngles[0] = std::clamp(dragChainAngles[0] + dragChainVels[0] * safeDt, -0.36f, 0.36f);
                 dragPivotAngle = dragChainAngles[0];
 
-                for (size_t k = 1; k < count; ++k) {
-                    const float offY = dp.cards[firstIdx + k].y - dp.cards[firstIdx + k - 1].y;
-                    const float linkTorque = -vx * std::max(8.0f, offY) * 0.00014f;
-                    const float couple = 105.0f * (dragChainAngles[k - 1] - dragChainAngles[k]);
-                    const float restore = -45.0f * dragChainAngles[k];
-                    dragChainVels[k] += (linkTorque + couple + restore - 12.0f * dragChainVels[k]) * safeDt;
-                    dragChainAngles[k] = std::clamp(dragChainAngles[k] + dragChainVels[k] * safeDt, -0.36f, 0.36f);
+                const Card& lead = dp.cards[firstIdx];
+                const float pivotX = lead.x + effectiveDragOffsetX + effectiveDragGrabX;
+                const float pivotY = lead.y + effectiveDragOffsetY + effectiveDragGrabY;
+                const float leadCx = lead.x + effectiveDragOffsetX + cmX;
+                const float leadCy = lead.y + effectiveDragOffsetY + cmY;
+                const float pdx = leadCx - pivotX;
+                const float pdy = leadCy - pivotY;
+                const float cos0 = std::cos(dragChainAngles[0]);
+                const float sin0 = std::sin(dragChainAngles[0]);
+                dragChainPosX[0] = (pivotX + cos0 * pdx - sin0 * pdy) - cmX;
+                dragChainPosY[0] = (pivotY + sin0 * pdx + cos0 * pdy) - cmY;
+                dragChainVelX[0] = vx;
+                dragChainVelY[0] = vy;
+
+                // Follower cards (k >= 1): Hardwood Solitaire 3-style linked snake / cursor-trail chain
+                // Sub-stepped near-critically-damped 2D spring cascade scaled by Settings > Display dragTrailSpeed.
+                // 50% default = brisk Hardwood-style trail; 0% = dreamy wide ribbon; 100% = ultra-snappy follow.
+                const float dragTrailSpeed = std::clamp(SettingsManager::instance().settings().dragTrailSpeed, 0.0f, 1.0f);
+                const float speedFactor = std::pow(2.0f, (dragTrailSpeed - 0.5f) * 1.8f);
+                constexpr int kSubSteps = 10;
+                const float subDt = safeDt / static_cast<float>(kSubSteps);
+                const float omega = (32.7f + 0.84f * static_cast<float>(std::min<size_t>(count, 13))) * speedFactor;
+                const float zeta = 0.88f + 0.12f * dragTrailSpeed;
+                const float springK = omega * omega;
+                const float springC = 2.0f * zeta * omega;
+                const float maxLinkStretch = std::max(cw, ch) * (1.15f - 0.80f * dragTrailSpeed);
+
+                for (int step = 0; step < kSubSteps; ++step) {
+                    for (size_t k = 1; k < count; ++k) {
+                        const float offX = dp.cards[firstIdx + k].x - dp.cards[firstIdx + k - 1].x;
+                        const float offY = dp.cards[firstIdx + k].y - dp.cards[firstIdx + k - 1].y;
+                        const float fanAng = dragChainAngles[k - 1] * 0.55f;
+                        const float cosF = std::cos(fanAng);
+                        const float sinF = std::sin(fanAng);
+                        const float targetX = dragChainPosX[k - 1] + (cosF * offX - sinF * offY);
+                        const float targetY = dragChainPosY[k - 1] + (sinF * offX + cosF * offY);
+
+                        const float errX = targetX - dragChainPosX[k];
+                        const float errY = targetY - dragChainPosY[k];
+                        const float ax = springK * errX - springC * dragChainVelX[k];
+                        const float ay = springK * errY - springC * dragChainVelY[k];
+                        dragChainVelX[k] += ax * subDt;
+                        dragChainVelY[k] += ay * subDt;
+                        dragChainPosX[k] += dragChainVelX[k] * subDt;
+                        dragChainPosY[k] += dragChainVelY[k] * subDt;
+
+                        // Soft elastic leash so extreme flicks keep the snake linked instead of detaching
+                        const float postErrX = targetX - dragChainPosX[k];
+                        const float postErrY = targetY - dragChainPosY[k];
+                        const float stretch = std::hypot(postErrX, postErrY);
+                        if (stretch > maxLinkStretch && stretch > 0.001f) {
+                            const float pull = (stretch - maxLinkStretch) * 0.45f / stretch;
+                            dragChainPosX[k] += postErrX * pull;
+                            dragChainPosY[k] += postErrY * pull;
+                        }
+                    }
+                }
+
+                // Dynamic curve-following bank & whip angle for each trailing card
+                const float angK = 224.0f * speedFactor;
+                const float angC = 20.5f * std::sqrt(speedFactor);
+                constexpr int kAngSteps = 2;
+                const float angDt = safeDt / static_cast<float>(kAngSteps);
+                for (int step = 0; step < kAngSteps; ++step) {
+                    for (size_t k = 1; k < count; ++k) {
+                        const float offX = dp.cards[firstIdx + k].x - dp.cards[firstIdx + k - 1].x;
+                        const float pullX = (dragChainPosX[k - 1] + offX) - dragChainPosX[k];
+                        const float targetAng = std::clamp(
+                            pullX * 0.0038f + dragChainVelX[k] * 0.00028f + dragChainAngles[k - 1] * 0.35f,
+                            -0.52f, 0.52f);
+                        const float angAcc = angK * (targetAng - dragChainAngles[k]) - angC * dragChainVels[k];
+                        dragChainVels[k] += angAcc * angDt;
+                        dragChainAngles[k] = std::clamp(dragChainAngles[k] + dragChainVels[k] * angDt, -0.52f, 0.52f);
+                    }
                 }
             }
         } else {
             dragPivotAngle = 0.0f;
             dragPivotVel = 0.0f;
             dragChainCount = 0;
+            dragChainInitialized = false;
         }
 
         for (size_t gi = 0; gi < activeGhostCards.size();) {
@@ -12096,18 +12987,20 @@ struct InteractiveContext {
                                  directorState.active ? directorState.moveFocusCard : -1,
                                  directorState.active ? directorState.moveFocusTo : -1);
             TableRenderer::renderBoard(renderer, board, static_cast<float>(width), static_cast<float>(height),
-                                       draggedPile, draggedCardIdx, dragOffsetX, dragOffsetY, hoveredBtn,
+                                       effectiveDragPile, effectiveDragCardIdx, effectiveDragOffsetX, effectiveDragOffsetY, hoveredBtn,
                                        menuOpen, menuAnchor, menuFlowVertical, isDraggingMenu, dragPreviewAnchor, dragPreviewFlowVertical,
                                        isGesturing, gestureStartX, gestureStartY, gestureCurX, gestureCurY,
                                        &dynamicLight, &autoPlayController,
                                        helpOpen, activeHighlightZone, helpScroller.offset(), fmx, fmy, &oddsSnap, &magicParticles, &hintHighlight,
                                        screensaverActive, &showcaseCam, directorHideHud,
-                                       dragPivotAngle, dragGrabLocalX, dragGrabLocalY,
+                                       dragPivotAngle, effectiveDragGrabX, effectiveDragGrabY,
                                        dragChainCount > 0 ? dragChainAngles.data() : nullptr, dragChainCount,
                                        activeGhostCards.empty() ? nullptr : &activeGhostCards,
                                        helpOpen ? &helpLiveDemo : nullptr,
                                        victoryGather.active ? &victoryGather : nullptr,
-                                       (!activeCfg.postFxAffectUi || pixelArtMode));
+                                       (!activeCfg.postFxAffectUi || pixelArtMode),
+                                       (dragChainInitialized && dragChainCount > 0) ? dragChainPosX.data() : nullptr,
+                                       (dragChainInitialized && dragChainCount > 0) ? dragChainPosY.data() : nullptr);
             if (!activeCfg.postFxAffectUi || pixelArtMode) {
                 renderer.applyPostFxPass();
             }

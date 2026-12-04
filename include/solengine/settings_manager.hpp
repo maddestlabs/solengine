@@ -99,6 +99,7 @@ struct AppSettings {
     TableTintPreset tableTint{TableTintPreset::Auto};
     DeckThemeId deckTheme{DeckThemeId::SolPolyClassic};
     std::string deckSlug{"solpoly_classic"};
+    std::string customDeckPath;
     uint32_t lowPolySeed{42};
     std::string cardBackId{"solpoly_classic"};
     GuiThemeStyle guiTheme{GuiThemeStyle::ClockworkEngine};
@@ -107,6 +108,7 @@ struct AppSettings {
     CardColorMode cardColorMode{CardColorMode::None};
     CardCornerStyle cardCorners{CardCornerStyle::Round};
     float cardDeviation{0.50f}; // 0.0 = perfectly neat (0px, 0 deg), 0.25 = Subtle (+-2.5px, +-1.25 deg), 1.0 = maximum organic skew (+-10px, +-5 deg)
+    float dragTrailSpeed{0.50f}; // 0.0 = dreamy wide snake trail, 0.5 = classic Hardwood Solitaire feel, 1.0 = snappy/tight follow
     ResponsiveLayoutMode layoutMode{ResponsiveLayoutMode::Auto};
     StockPosition stockPosition{StockPosition::Auto};
     MenuAnchor menuAnchor{MenuAnchor::BottomLeft};
@@ -148,6 +150,7 @@ struct AppSettings {
     bool autoPlayFxDim{true};
     bool autoPlayFxParticles{true};
     bool autoPlayFxZoomPan{true};
+    bool autoPlayFxRuleNotes{true};
     bool showTableMarkings{true}; // true = guides/runes/wells, false = pure bare tabletop (cards only)
     VictoryAnimOverride victoryAnimOverride{VictoryAnimOverride::SpiralVortex};
     std::vector<std::string> favorites{

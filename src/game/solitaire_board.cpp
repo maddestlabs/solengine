@@ -2653,7 +2653,7 @@ bool SolitaireBoard::collectCompletedSpiderRuns() {
         for (size_t k = 0; k < 13; ++k) {
             Card c = tab.cards[n - 13 + k];
             c.elevation = 0.0f;
-            c.animDelaySec = static_cast<float>(k + 1) * 0.045f;
+            c.animDelaySec = 0.22f + static_cast<float>(k) * 0.052f;
             c.dealSoundPending = true;
             found.cards.push_back(c);
         }
@@ -2662,6 +2662,7 @@ bool SolitaireBoard::collectCompletedSpiderRuns() {
         if (!tab.cards.empty() && !tab.cards.back().faceUp) {
             tab.cards.back().faceUp = true;
             tab.cards.back().flipAngle = kPi;
+            tab.cards.back().animDelaySec = 0.28f;
         }
         score_ += 100;
         collectedAny = true;
@@ -2670,6 +2671,16 @@ bool SolitaireBoard::collectCompletedSpiderRuns() {
         updateCardTargets();
     }
     return collectedAny;
+}
+
+bool SolitaireBoard::hasPendingFoundationSweep() const noexcept {
+    for (const auto& p : piles_) {
+        if (p.type != PileType::Foundation) continue;
+        for (const auto& c : p.cards) {
+            if (c.animDelaySec > 0.0f) return true;
+        }
+    }
+    return false;
 }
 
 bool SolitaireBoard::executeCardTarget(uint8_t fromPileIdx, size_t fromCardIdx, uint8_t toPileIdx, size_t toCardIdx, bool recordUndo) {

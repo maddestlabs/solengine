@@ -886,6 +886,8 @@ bool bakeCanvasSurface(
 struct ProceduralBackgroundSystem::Impl {
     mutable std::recursive_mutex cacheMutex;
     std::atomic<bool> prebaking{false};
+    std::atomic<bool> deferSyncBake{false};
+    std::atomic<bool> bgTextureDirty{false};
     bool pbrEnabled{true};
     std::unordered_map<std::string, std::string> themeSources;
 
@@ -1402,11 +1404,203 @@ bool ProceduralBackgroundSystem::prebakeThemeDef(
         impl_->cachedSlug = def.id;
         impl_->cachedTint = tint;
         impl_->cachedOption = option;
+        impl_->bgTextureDirty.store(true, std::memory_order_release);
     }
 
     if (onProgress && !onProgress(1.0f, "Table surface synthesis complete.")) {
         return false;
     }
+    return true;
+}
+
+void ProceduralBackgroundSystem::setDeferSynchronousBake(bool defer) noexcept {
+    if (impl_) {
+        impl_->deferSyncBake.store(defer, std::memory_order_release);
+    }
+}
+
+bool ProceduralBackgroundSystem::isDeferringSynchronousBake() const noexcept {
+    return impl_ && impl_->deferSyncBake.load(std::memory_order_acquire);
+}
+
+bool ProceduralBackgroundSystem::needsBakeFor(
+    const std::string& themeSlug,
+    TableThemeId legacyTheme,
+    float w, float h,
+    TableTintPreset tint,
+    const std::string& optionId
+) const noexcept {
+    if (!impl_ || !impl_->pbrEnabled || w <= 0.0f || h <= 0.0f) return false;
+    std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
+    const size_t idx = findThemeIndex(themeSlug, legacyTheme);
+    const TableThemeDef* def = getThemeDef(idx);
+    if (!def || def->id == "pastel" || def->id == "pastel_tan" ||
+        (def->filePath.empty() && !impl_->customThemeLoaded)) {
+        return false;
+    }
+
+    // Resolve effective option id for this theme (empty if theme defines no options)
+    std::string effectiveOpt;
+    if (!def->options.empty()) {
+        bool matched = false;
+        if (!optionId.empty()) {
+            for (const auto& o : def->options) {
+                if (o.id == optionId) {
+                    effectiveOpt = optionId;
+                    matched = true;
+                    break;
+                }
+            }
+        }
+        if (!matched) {
+            effectiveOpt = def->options[0].id;
+        }
+    }
+
+    std::string cachedEffectiveOpt;
+    if (!def->options.empty()) {
+        bool matched = false;
+        if (!impl_->cachedOption.empty() && impl_->cachedOption != "__none__") {
+            for (const auto& o : def->options) {
+                if (o.id == impl_->cachedOption) {
+                    cachedEffectiveOpt = impl_->cachedOption;
+                    matched = true;
+                    break;
+                }
+            }
+        }
+        if (!matched) {
+            cachedEffectiveOpt = def->options[0].id;
+        }
+    }
+
+    const int bakeW = static_cast<int>(std::ceil(w));
+    const int bakeH = static_cast<int>(std::ceil(h));
+
+    if (impl_->cachedBakedRgba.empty()) return true;
+    if (impl_->cachedSlug != def->id) return true;
+    if (impl_->cachedTint != tint) return true;
+    if (cachedEffectiveOpt != effectiveOpt) return true;
+    if (impl_->cachedW != bakeW || impl_->cachedH != bakeH) return true;
+    return false;
+}
+
+bool ProceduralBackgroundSystem::needsResizeBake(
+    const std::string& themeSlug,
+    TableThemeId legacyTheme,
+    float w, float h
+) const noexcept {
+    if (!impl_ || !impl_->pbrEnabled || w <= 0.0f || h <= 0.0f) return false;
+    std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
+    const int bakeW = static_cast<int>(std::ceil(w));
+    const int bakeH = static_cast<int>(std::ceil(h));
+    if (impl_->customThemeLoaded && (impl_->isCanvasTheme || impl_->customTexture.loaded)) {
+        return impl_->cachedBakedRgba.empty() || impl_->cachedW != bakeW || impl_->cachedH != bakeH;
+    }
+    const size_t idx = findThemeIndex(themeSlug, legacyTheme);
+    const TableThemeDef* def = getThemeDef(idx);
+    if (!def || def->id == "pastel" || def->id == "pastel_tan" || def->filePath.empty()) {
+        return false;
+    }
+    return impl_->cachedBakedRgba.empty() || impl_->cachedW != bakeW || impl_->cachedH != bakeH;
+}
+
+bool ProceduralBackgroundSystem::prebakeCurrentSurface(
+    const std::string& themeSlug,
+    TableThemeId legacyTheme,
+    float w, float h,
+    const eatsbits::ui::LightSource2D& light,
+    const std::function<bool(float progress, const std::string& status)>& onProgress
+) {
+    if (!impl_ || w <= 0.0f || h <= 0.0f) return false;
+
+    bool hasLoadedCustom = false;
+    bool isCanvas = false;
+    std::string canvasSrc;
+    bool hasPbr = false;
+    PbrTextureData pbrTex;
+    PbrMaterialDef pbrDef;
+    TableTintPreset tint = TableTintPreset::Auto;
+    std::string option;
+    TableThemeDef activeDef;
+    float bakedLacquer = 0.0f;
+    float bakedRelief = 2.4f;
+
+    {
+        std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
+        if (impl_->customThemeLoaded && (impl_->isCanvasTheme || impl_->customTexture.loaded)) {
+            hasLoadedCustom = true;
+            isCanvas = impl_->isCanvasTheme && !impl_->canvasThemeSource.empty();
+            if (isCanvas) {
+                canvasSrc = impl_->canvasThemeSource;
+            } else if (impl_->customTexture.loaded) {
+                hasPbr = true;
+                pbrTex = impl_->customTexture;
+                pbrDef = impl_->customDef;
+            }
+            activeDef = impl_->activeCustomThemeDef;
+            bakedLacquer = impl_->activeLacquer;
+            bakedRelief = impl_->activeReliefBump;
+            tint = impl_->currentTint;
+            option = impl_->currentOption;
+        }
+    }
+
+    if (hasLoadedCustom) {
+        struct PrebakeGuard {
+            std::atomic<bool>& flag;
+            explicit PrebakeGuard(std::atomic<bool>& f) : flag(f) { flag.store(true, std::memory_order_release); }
+            ~PrebakeGuard() { flag.store(false, std::memory_order_release); }
+        } prebakeGuard(impl_->prebaking);
+
+        if (onProgress && !onProgress(0.20f, "Re-rendering table surface for display size...")) {
+            return false;
+        }
+
+        const ThemeOptionChoice* optChoice = activeDef.id.empty() ? nullptr : getActiveOption(activeDef);
+        std::vector<uint8_t> bakedRgba;
+        int bakedW = 0;
+        int bakedH = 0;
+        bool bakedOk = false;
+        if (isCanvas) {
+            bakedOk = bakeCanvasSurface(canvasSrc, 0.0f, 0.0f, w, h, light,
+                                        bakedRgba, bakedW, bakedH, optChoice, tint,
+                                        &bakedLacquer, &bakedRelief);
+        } else if (hasPbr) {
+            bakedOk = bakePbrSurface(pbrTex, pbrDef, 0.0f, 0.0f, w, h,
+                                     bakedRgba, bakedW, bakedH, optChoice, tint);
+        }
+
+        if (bakedOk) {
+            std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
+            impl_->cachedBakedRgba = std::move(bakedRgba);
+            impl_->cachedW = bakedW;
+            impl_->cachedH = bakedH;
+            if (isCanvas) {
+                impl_->activeLacquer = bakedLacquer;
+                impl_->activeReliefBump = bakedRelief;
+            }
+            impl_->cachedCustom = true;
+            if (!activeDef.id.empty()) {
+                impl_->cachedSlug = activeDef.id;
+                impl_->cachedTheme = activeDef.legacyId;
+            }
+            impl_->cachedTint = tint;
+            impl_->cachedOption = option;
+            impl_->bgTextureDirty.store(true, std::memory_order_release);
+        }
+        if (onProgress && !onProgress(1.0f, "Display surface ready.")) {
+            return false;
+        }
+        return bakedOk;
+    }
+
+    const size_t idx = findThemeIndex(themeSlug, legacyTheme);
+    const TableThemeDef* def = getThemeDef(idx);
+    if (def && !def->filePath.empty()) {
+        return prebakeThemeDef(*def, w, h, light, onProgress);
+    }
+    if (onProgress) onProgress(1.0f, "Display surface ready.");
     return true;
 }
 
@@ -1768,7 +1962,11 @@ void ProceduralBackgroundSystem::renderBackground(
     }
 
     if (impl_ && impl_->pbrEnabled) {
-        if (impl_->prebaking.load(std::memory_order_acquire)) {
+        if (impl_->bgTextureDirty.exchange(false, std::memory_order_acq_rel)) {
+            r.invalidateBgTexture();
+        }
+        if (impl_->prebaking.load(std::memory_order_acquire) ||
+            impl_->deferSyncBake.load(std::memory_order_acquire)) {
             std::unique_lock<std::recursive_mutex> lk(impl_->cacheMutex, std::try_to_lock);
             if (lk.owns_lock() && !impl_->cachedBakedRgba.empty() && impl_->cachedW > 0 && impl_->cachedH > 0) {
                 r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);

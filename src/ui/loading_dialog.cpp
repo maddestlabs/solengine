@@ -17,8 +17,8 @@ void LoadingDialog::open(const std::string& title, const std::string& initialSta
     cancellable_ = cancellable;
     cancelRequested_ = false;
     progress_ = 0.0f;
-    title_ = title.empty() ? "PREPARING PROCEDURAL ASSETS" : title;
-    status_ = initialStatus.empty() ? "Initializing synthesis..." : initialStatus;
+    title_ = title.empty() ? "LOADING CONTENT..." : title;
+    status_ = initialStatus.empty() ? "Preparing assets..." : initialStatus;
 }
 
 void LoadingDialog::close() {
@@ -28,7 +28,7 @@ void LoadingDialog::close() {
 }
 
 void LoadingDialog::setProgress(float progress) noexcept {
-    progress_ = std::clamp(progress, 0.0f, 1.0f);
+    progress_ = (progress < 0.0f) ? -1.0f : std::clamp(progress, 0.0f, 1.0f);
 }
 
 void LoadingDialog::setTitle(const std::string& title) {
@@ -55,7 +55,8 @@ void LoadingDialog::render(
 
     // 2. Center modal dialog box (responsively bounded)
     dialogW_ = std::min(std::max(screenW - 24.0f, 280.0f), 580.0f);
-    dialogH_ = std::min(screenH - 24.0f, 230.0f);
+    const float targetH = cancellable_ ? 230.0f : 182.0f;
+    dialogH_ = std::min(screenH - 24.0f, targetH);
     dialogX_ = (screenW - dialogW_) * 0.5f;
     dialogY_ = (screenH - dialogH_) * 0.5f;
 
@@ -133,23 +134,34 @@ void LoadingDialog::render(
     r.drawRoundedRect(barX, barY, barW, barH, 4.0f, 0.08f, 0.06f, 0.05f, 0.95f, 4);
     r.drawRoundedRectOutline(barX, barY, barW, barH, 4.0f, pal.trimR, pal.trimG, pal.trimB, 0.45f, 1.0f, 4);
 
-    // Fill
-    float fillW = std::clamp(progress_, 0.0f, 1.0f) * (barW - 4.0f);
-    if (fillW > 2.0f) {
+    // Fill (supports indeterminate animated bar when progress_ < 0)
+    if (progress_ < 0.0f) {
+        const float innerW = std::max(4.0f, barW - 4.0f);
+        const float segW = innerW * 0.28f;
+        const float phase = static_cast<float>(std::fmod(currentTime * 0.85, 1.0));
+        const float offset = phase * (innerW - segW);
         r.drawRoundedRect(
-            barX + 2.0f, barY + 2.0f, fillW, barH - 4.0f, 2.5f,
+            barX + 2.0f + offset, barY + 2.0f, segW, barH - 4.0f, 2.5f,
             pal.accentR, pal.accentG, pal.accentB, 0.95f, 2
         );
-    }
+    } else {
+        float fillW = std::clamp(progress_, 0.0f, 1.0f) * (barW - 4.0f);
+        if (fillW > 2.0f) {
+            r.drawRoundedRect(
+                barX + 2.0f, barY + 2.0f, fillW, barH - 4.0f, 2.5f,
+                pal.accentR, pal.accentG, pal.accentB, 0.95f, 2
+            );
+        }
 
-    // Percentage Label
-    char pctStr[16];
-    std::snprintf(pctStr, sizeof(pctStr), "%3d%%", static_cast<int>(std::round(progress_ * 100.0f)));
-    eatsbits::ui::glyph::drawVectorText(
-        r, pctStr,
-        dialogX_ + dialogW_ - 60.0f, barY - 18.0f, 11.0f,
-        pal.accentR, pal.accentG, pal.accentB, 0.95f
-    );
+        // Percentage Label
+        char pctStr[16];
+        std::snprintf(pctStr, sizeof(pctStr), "%3d%%", static_cast<int>(std::round(progress_ * 100.0f)));
+        eatsbits::ui::glyph::drawVectorText(
+            r, pctStr,
+            dialogX_ + dialogW_ - 60.0f, barY - 18.0f, 11.0f,
+            pal.accentR, pal.accentG, pal.accentB, 0.95f
+        );
+    }
 
     // 7. Cancel Button
     if (cancellable_) {
