@@ -95,6 +95,8 @@ private:
     bool isStereoEffect_{false};
     int slotInL_{-1};
     int slotInR_{-1};
+    int slotAliasInL_{-1};
+    int slotAliasInR_{-1};
     ShaderSlotBindings shaderSlots_{};
 
     // Pre-allocated runtime evaluation environment (Zero runtime allocations)

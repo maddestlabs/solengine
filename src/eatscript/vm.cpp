@@ -180,6 +180,8 @@ bool VM::compileFunction(FunctionDef* func) {
     isStereoEffect_ = false;
     slotInL_ = -1;
     slotInR_ = -1;
+    slotAliasInL_ = -1;
+    slotAliasInR_ = -1;
 
     // Check if parameters indicate an Audio FX: e.g. input_l, input_r or in_l, in_r
     if (func->params.size() >= 2) {
@@ -203,8 +205,8 @@ bool VM::compileFunction(FunctionDef* func) {
     addLocal("note");
     int defL = addLocal("input_l");
     int defR = addLocal("input_r");
-    addLocal("in_l");
-    addLocal("in_r");
+    slotAliasInL_ = addLocal("in_l");
+    slotAliasInR_ = addLocal("in_r");
     if (slotInL_ == -1) slotInL_ = defL;
     if (slotInR_ == -1) slotInR_ = defR;
 
@@ -721,10 +723,8 @@ std::pair<double, double> VM::executeStereoProcess(double inL, double inR, const
         locals_[slotInR_] = inR;
     }
 
-    int sInL = resolveLocal("in_l");
-    if (sInL >= 0 && sInL < static_cast<int>(LOCALS_MAX)) locals_[sInL] = inL;
-    int sInR = resolveLocal("in_r");
-    if (sInR >= 0 && sInR < static_cast<int>(LOCALS_MAX)) locals_[sInR] = inR;
+    if (slotAliasInL_ >= 0 && slotAliasInL_ < static_cast<int>(LOCALS_MAX)) locals_[slotAliasInL_] = inL;
+    if (slotAliasInR_ >= 0 && slotAliasInR_ < static_cast<int>(LOCALS_MAX)) locals_[slotAliasInR_] = inR;
 
     // Load parameters
     if (params && numParams > 0) {

@@ -256,7 +256,7 @@ private:
     const CachedIconTexture* getOrRasterizeXml(const std::string& xml, int targetW, int targetH);
 
     std::unordered_map<uint64_t, CachedIconTexture> stockCache_;
-    std::unordered_map<std::string, CachedIconTexture> xmlCache_;
+    std::unordered_map<uint64_t, CachedIconTexture> xmlCache_;
     std::vector<uint32_t> blitBuffer_;
     void* rasterizer_{nullptr};
 };

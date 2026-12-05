@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <vector>
 #include <cstdint>
+#include <cstring>
 #include <string>
 
 namespace solengine {
@@ -88,6 +89,76 @@ std::string buildMoveNotation(const SolitaireBoard& board, const SolverMove& m) 
 
 namespace {
 
+// Open-addressing 64-bit hash set (contiguous vector, zero per-node heap allocations)
+class FlatHashSet64 {
+public:
+    struct InsertResult {
+        bool second;
+    };
+
+    void reserve(size_t expectedCount) {
+        size_t need = 64u;
+        const size_t target = expectedCount * 2u;
+        while (need < target && need < (1u << 24)) {
+            need <<= 1;
+        }
+        if (need > table_.size()) {
+            rehash(need);
+        }
+    }
+
+    InsertResult insert(uint64_t key) {
+        // Remap 0 -> 1 so 0 can serve as the empty slot sentinel
+        if (key == 0ull) key = 1ull;
+        if (table_.empty()) {
+            rehash(1024u);
+        } else if ((size_ + 1u) * 2u > table_.size()) {
+            rehash(table_.size() * 2u);
+        }
+        const size_t mask = table_.size() - 1u;
+        size_t idx = mix(key) & mask;
+        while (true) {
+            uint64_t cur = table_[idx];
+            if (cur == 0ull) {
+                table_[idx] = key;
+                ++size_;
+                return {true};
+            }
+            if (cur == key) {
+                return {false};
+            }
+            idx = (idx + 1u) & mask;
+        }
+    }
+
+private:
+    static inline size_t mix(uint64_t x) noexcept {
+        x ^= x >> 30;
+        x *= 0xbf58476d1ce4e5b9ull;
+        x ^= x >> 27;
+        x *= 0x94d049bb133111ebull;
+        x ^= x >> 31;
+        return static_cast<size_t>(x);
+    }
+
+    void rehash(size_t newCap) {
+        std::vector<uint64_t> next(newCap, 0ull);
+        const size_t mask = newCap - 1u;
+        for (uint64_t k : table_) {
+            if (k == 0ull) continue;
+            size_t idx = mix(k) & mask;
+            while (next[idx] != 0ull) {
+                idx = (idx + 1u) & mask;
+            }
+            next[idx] = k;
+        }
+        table_.swap(next);
+    }
+
+    std::vector<uint64_t> table_;
+    size_t size_{0};
+};
+
 uint64_t hashScriptedSnapshot(const SolitaireBoard::ScriptedSnapshot& snap) noexcept {
     uint64_t h = 14695981039346656037ull;
     auto mix = [&](uint64_t v) noexcept {
@@ -152,7 +223,7 @@ SolveResult solveScriptedBoard(
         return nodes[a].score < nodes[b].score;
     };
     std::priority_queue<uint32_t, std::vector<uint32_t>, decltype(cmp)> open(cmp);
-    std::unordered_set<uint64_t> visited;
+    FlatHashSet64 visited;
     visited.reserve(std::min<size_t>(maxStates * 2, 8192u));
 
     ScriptNode root{};
@@ -491,6 +562,49 @@ struct CompactBoard {
     uint8_t numPiles{0};
     CompactPile piles[kMaxPiles];
 };
+
+// Compact packed representation (~388 B vs 6,785 B) for storing open/closed nodes in the search arena
+static constexpr size_t kMaxPackedCards = 256;
+struct PackedBoard {
+    uint8_t numPiles{0};
+    uint16_t totalCards{0};
+    PileType pileTypes[kMaxPiles]{};
+    uint8_t pileCounts[kMaxPiles]{};
+    CompactCard cards[kMaxPackedCards]{};
+};
+
+inline PackedBoard packBoard(const CompactBoard& src) noexcept {
+    PackedBoard dst{};
+    dst.numPiles = std::min<uint8_t>(src.numPiles, static_cast<uint8_t>(kMaxPiles));
+    size_t cursor = 0;
+    for (uint8_t p = 0; p < dst.numPiles; ++p) {
+        dst.pileTypes[p] = src.piles[p].type;
+        const size_t cnt = std::min<size_t>(src.piles[p].count, kMaxPackedCards - cursor);
+        dst.pileCounts[p] = static_cast<uint8_t>(cnt);
+        if (cnt > 0) {
+            std::memcpy(&dst.cards[cursor], src.piles[p].cards, cnt * sizeof(CompactCard));
+            cursor += cnt;
+        }
+    }
+    dst.totalCards = static_cast<uint16_t>(cursor);
+    return dst;
+}
+
+inline CompactBoard unpackBoard(const PackedBoard& src) noexcept {
+    CompactBoard dst{};
+    dst.numPiles = std::min<uint8_t>(src.numPiles, static_cast<uint8_t>(kMaxPiles));
+    size_t cursor = 0;
+    for (uint8_t p = 0; p < dst.numPiles; ++p) {
+        dst.piles[p].type = src.pileTypes[p];
+        const size_t cnt = std::min<size_t>(src.pileCounts[p], std::min<size_t>(kMaxCardsPerPile, kMaxPackedCards - cursor));
+        dst.piles[p].count = static_cast<uint8_t>(cnt);
+        if (cnt > 0) {
+            std::memcpy(dst.piles[p].cards, &src.cards[cursor], cnt * sizeof(CompactCard));
+            cursor += cnt;
+        }
+    }
+    return dst;
+}
 
 struct CompactMove {
     SolverMove::Action action{SolverMove::Action::MoveCards};
@@ -1292,7 +1406,7 @@ struct SearchNode {
     int score{0};
     uint16_t depth{0};
     uint8_t stockRecycles{0};
-    CompactBoard board{};
+    PackedBoard board{};
 };
 
 struct NodeComparator {
@@ -1543,7 +1657,7 @@ SolveResult solveRpgCrawlBoard(
         uint32_t depth{0};
         int32_t score{0};
         SolverMove move{};
-        CompactBoard board{};
+        PackedBoard board{};
         RpgCrawlState state{};
     };
 
@@ -1557,12 +1671,12 @@ SolveResult solveRpgCrawlBoard(
     };
     std::priority_queue<uint32_t, std::vector<uint32_t>, decltype(cmp)> open(cmp);
 
-    std::unordered_set<uint64_t> visited;
+    FlatHashSet64 visited;
     visited.reserve(std::min<size_t>(cappedMax * 2u, 131072u));
 
     RpgNode root{};
     root.id = 0;
-    root.board = rootBoard;
+    root.board = packBoard(rootBoard);
     root.state = rootState;
     root.score = evalRpgCrawlHeuristic(rootBoard, rootState, cfg, 0);
     nodes.push_back(root);
@@ -1606,17 +1720,16 @@ SolveResult solveRpgCrawlBoard(
                 return false;
             }
 
-            RpgNode child{};
-            child.id = static_cast<uint32_t>(nodes.size());
+            const uint32_t childId = static_cast<uint32_t>(nodes.size());
+            RpgNode& child = nodes.emplace_back();
+            child.id = childId;
             child.parentId = curId;
             child.depth = curDepth + 1;
             child.move = std::move(mv);
-            child.board = nextBoard;
+            child.board = packBoard(nextBoard);
             child.state = nextState;
             child.score = evalRpgCrawlHeuristic(nextBoard, nextState, cfg, child.depth);
-            const uint32_t childId = child.id;
             const int32_t childScore = child.score;
-            nodes.push_back(child);
 
             if (child.depth >= 2u && childScore > bestPartialScore) {
                 bestPartialScore = childScore;
@@ -1639,7 +1752,7 @@ SolveResult solveRpgCrawlBoard(
             return false;
         };
 
-        const CompactBoard curBoard = nodes[curId].board;
+        const CompactBoard curBoard = unpackBoard(nodes[curId].board);
         const RpgCrawlState curState = nodes[curId].state;
 
         // 1. Room card actions (ClickCard, plus barehanded MoveCards to graveyard when armed)
@@ -1804,7 +1917,7 @@ SolveResult solveRibbonBoard(
         nodes.reserve(std::min<size_t>(limit, 32768u));
         std::vector<uint32_t> dfsStack;
         dfsStack.reserve(4096u);
-        std::unordered_set<uint64_t> visited;
+        FlatHashSet64 visited;
         visited.reserve(std::min<size_t>(limit * 2, 65536u));
 
         visited.insert(hashRibbonArray(root.topCards, root.count));
@@ -1948,7 +2061,7 @@ SolveResult solveRibbonBoard(
         nodes.reserve(std::min<size_t>(limit, 16384u));
         std::vector<uint32_t> dfsStack;
         dfsStack.reserve(2048u);
-        std::unordered_set<uint64_t> visited;
+        FlatHashSet64 visited;
         visited.reserve(std::min<size_t>(limit * 2, 32768u));
 
         visited.insert(hashRibbonArray(root.rib, root.ribCount, root.stockRem));
@@ -2399,7 +2512,7 @@ SolveResult solveHubAndCornersBoard(
         return nodes[a].score < nodes[b].score;
     };
     std::priority_queue<uint32_t, std::vector<uint32_t>, decltype(cmp)> open(cmp);
-    std::unordered_set<uint64_t> visited;
+    FlatHashSet64 visited;
     visited.reserve(std::min<size_t>(maxStates * 2u, 262144u));
 
     visited.insert(hashHubNode(root));
@@ -2778,7 +2891,7 @@ SolveResult solveRankUpBoard(
         return nodes[a].score < nodes[b].score;
     };
     std::priority_queue<uint32_t, std::vector<uint32_t>, decltype(cmp)> open(cmp);
-    std::unordered_set<uint64_t> visited;
+    FlatHashSet64 visited;
     visited.reserve(std::min<size_t>(maxStates * 2u, 131072u));
 
     visited.insert(hashNode(root));
@@ -3129,7 +3242,7 @@ SolveResult solveModularStepsBoard(
         return nodes[a].score < nodes[b].score;
     };
     std::priority_queue<uint32_t, std::vector<uint32_t>, decltype(cmp)> open(cmp);
-    std::unordered_set<uint64_t> visited;
+    FlatHashSet64 visited;
     visited.reserve(std::min<size_t>(maxStates * 2u, 131072u));
 
     visited.insert(hashModNode(root));
@@ -3416,7 +3529,7 @@ SolveResult solveLayeredSum13Board(
     std::priority_queue<uint32_t, std::vector<uint32_t>, decltype(cmp)> open(cmp);
     open.push(0);
 
-    std::unordered_set<uint64_t> visited;
+    FlatHashSet64 visited;
     visited.reserve(std::min<size_t>(cappedMax, 16384u));
     visited.insert(hashState(rootState));
 
@@ -3817,7 +3930,7 @@ SolveResult solveInternal(
 
     std::priority_queue<uint32_t, std::vector<uint32_t>, NodeComparator> openQueue(NodeComparator{&allNodes});
 
-    std::unordered_set<uint64_t> visited;
+    FlatHashSet64 visited;
     visited.reserve(std::min<size_t>(maxStates * 2, 65536u));
 
     SearchNode root;
@@ -3825,10 +3938,10 @@ SolveResult solveInternal(
     root.parentId = 0;
     root.depth = 0;
     root.stockRecycles = 0;
-    root.board = rootBoard;
-    root.score = evaluateHeuristic(root.board, rules);
+    root.board = packBoard(rootBoard);
+    root.score = evaluateHeuristic(rootBoard, rules);
 
-    uint64_t rootHash = computeBoardHash(root.board);
+    uint64_t rootHash = computeBoardHash(rootBoard);
     visited.insert(rootHash);
     allNodes.push_back(root);
     openQueue.push(0);
@@ -3860,7 +3973,7 @@ SolveResult solveInternal(
             }
         }
 
-        const CompactBoard currentBoard = allNodes[currentId].board;
+        const CompactBoard currentBoard = unpackBoard(allNodes[currentId].board);
         const uint16_t currentDepth = allNodes[currentId].depth;
         const uint8_t currentStockRecycles = allNodes[currentId].stockRecycles;
 
@@ -4136,16 +4249,15 @@ SolveResult solveInternal(
             }
 
             uint32_t nextId = static_cast<uint32_t>(allNodes.size());
-            SearchNode child;
+            SearchNode& child = allNodes.emplace_back();
             child.id = nextId;
             child.parentId = currentId;
             child.move = sm;
             child.depth = currentDepth + 1;
             child.stockRecycles = nextRecycle;
-            child.board = nextBoard;
-            child.score = evaluateHeuristic(child.board, rules);
+            child.board = packBoard(nextBoard);
+            child.score = evaluateHeuristic(nextBoard, rules);
 
-            allNodes.push_back(child);
             if (child.depth >= 2u && child.score > bestPartialScore) {
                 bestPartialScore = child.score;
                 bestPartialId = nextId;

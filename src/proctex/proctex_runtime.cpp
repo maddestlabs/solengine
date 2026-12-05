@@ -521,11 +521,15 @@ void ProcTexRuntime::registerBindings() {
         pbrBundle_.albedo = *alb;
         pbrBundle_.height = floatFieldToGrayscaleImage(activeH);
         pbrBundle_.normal = computeNormalMap(activeH, normStr);
-        pbrBundle_.ao = floatFieldToGrayscaleImage(computeAmbientOcclusion(activeH, 6, std::max(0.5f, aoInt)));
+        const FloatField bundleAoField = computeAmbientOcclusion(activeH, 6, std::max(0.5f, aoInt));
+        pbrBundle_.ao = floatFieldToGrayscaleImage(bundleAoField);
         pbrBundle_.roughness = roughField ? floatFieldToGrayscaleImage(*roughField)
                                           : ColorImage(width_, height_, {roughScalar, roughScalar, roughScalar, 1.0f});
 
-        return Value(allocImage(shadePBR(*alb, activeH, roughField, roughScalar, metallic, normStr, aoInt, azDeg, elDeg, lightInt, ambient)));
+        // Reuse already-computed normal map (and AO map when intensities match) to avoid redundant full-res passes
+        const FloatField* reuseAo = (aoInt >= 0.5f) ? &bundleAoField : nullptr;
+        return Value(allocImage(shadePBR(*alb, activeH, roughField, roughScalar, metallic, normStr, aoInt,
+                                         azDeg, elDeg, lightInt, ambient, &pbrBundle_.normal, reuseAo)));
     });
 
     // 27. pixel_art(img, target_w=32, target_h=32, palette="endesga32", dither="bayer4x4", dither_strength=0.35, upscale_to_canvas=true)

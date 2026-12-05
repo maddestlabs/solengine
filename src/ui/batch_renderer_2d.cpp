@@ -2579,13 +2579,25 @@ public:
             wgpuRenderPipelineRelease(postFxPipeline_);
             postFxPipeline_ = nullptr;
         }
+        if (postFxPipeline4x_) {
+            wgpuRenderPipelineRelease(postFxPipeline4x_);
+            postFxPipeline4x_ = nullptr;
+        }
         if (passthroughPostFxPipeline_) {
             wgpuRenderPipelineRelease(passthroughPostFxPipeline_);
             passthroughPostFxPipeline_ = nullptr;
         }
+        if (passthroughPostFxPipeline4x_) {
+            wgpuRenderPipelineRelease(passthroughPostFxPipeline4x_);
+            passthroughPostFxPipeline4x_ = nullptr;
+        }
         if (sharpBilinearPostFxPipeline_) {
             wgpuRenderPipelineRelease(sharpBilinearPostFxPipeline_);
             sharpBilinearPostFxPipeline_ = nullptr;
+        }
+        if (sharpBilinearPostFxPipeline4x_) {
+            wgpuRenderPipelineRelease(sharpBilinearPostFxPipeline4x_);
+            sharpBilinearPostFxPipeline4x_ = nullptr;
         }
         if (postFxBindGroup_) {
             wgpuBindGroupRelease(postFxBindGroup_);
@@ -2810,13 +2822,25 @@ public:
             wgpuRenderPipelineRelease(postFxPipeline_);
             postFxPipeline_ = nullptr;
         }
+        if (postFxPipeline4x_) {
+            wgpuRenderPipelineRelease(postFxPipeline4x_);
+            postFxPipeline4x_ = nullptr;
+        }
         if (passthroughPostFxPipeline_) {
             wgpuRenderPipelineRelease(passthroughPostFxPipeline_);
             passthroughPostFxPipeline_ = nullptr;
         }
+        if (passthroughPostFxPipeline4x_) {
+            wgpuRenderPipelineRelease(passthroughPostFxPipeline4x_);
+            passthroughPostFxPipeline4x_ = nullptr;
+        }
         if (sharpBilinearPostFxPipeline_) {
             wgpuRenderPipelineRelease(sharpBilinearPostFxPipeline_);
             sharpBilinearPostFxPipeline_ = nullptr;
+        }
+        if (sharpBilinearPostFxPipeline4x_) {
+            wgpuRenderPipelineRelease(sharpBilinearPostFxPipeline4x_);
+            sharpBilinearPostFxPipeline4x_ = nullptr;
         }
         if (postFxBindGroup_) {
             wgpuBindGroupRelease(postFxBindGroup_);
@@ -2949,6 +2973,7 @@ public:
         }
         isFirstBatchOfFrame_ = true;
         postFxAppliedThisFrame_ = false;
+        postFxRenderedToMsaa_ = false;
         inShadowLayer_ = false;
         shadowLayerFirstBatch_ = false;
         shadowLayerHasDraws_ = false;
@@ -3098,7 +3123,8 @@ public:
         const bool scaledScenePass = (renderToPostFxScene && postFxSceneW_ > 0 && postFxSceneH_ > 0 &&
                                       (postFxSceneW_ != width_ || postFxSceneH_ != height_));
         WGPUTextureView activeMsaaView = scaledScenePass ? postFxMsaaTextureView_ : msaaTextureView_;
-        const bool useMsaa = (!inShadowLayer_ && !postFxAppliedThisFrame_ && !(renderToPostFxScene && pixelArtMode_) && sampleCount_ > 1 && activeMsaaView != nullptr);
+        const bool postFxAllowsMsaa = (!postFxAppliedThisFrame_ || postFxRenderedToMsaa_);
+        const bool useMsaa = (!inShadowLayer_ && postFxAllowsMsaa && !(renderToPostFxScene && pixelArtMode_) && sampleCount_ > 1 && activeMsaaView != nullptr);
         if (useMsaa) {
             colorAttachment.view = activeMsaaView;
             // Defer surface resolve until endPass() so swapchain texture is resolved only once per frame
@@ -3330,7 +3356,7 @@ public:
 
     void endPass() override {
         if (isOffscreenSceneActive() && !postFxAppliedThisFrame_ && !customTargetView_) {
-            applyPostFxPass();
+            applyPostFxPassInternal(true);
         }
         if (!frameDraws_.empty()) {
             flushPendingDraws(nullptr, true);
@@ -3627,6 +3653,10 @@ public:
             wgpuRenderPipelineRelease(postFxPipeline_);
             postFxPipeline_ = nullptr;
         }
+        if (postFxPipeline4x_) {
+            wgpuRenderPipelineRelease(postFxPipeline4x_);
+            postFxPipeline4x_ = nullptr;
+        }
         cachedPostFxWgsl_.clear();
         cachedPostFxPtr_ = nullptr;
         cachedPostFxLen_ = 0;
@@ -3669,6 +3699,8 @@ public:
         pipeDesc.fragment = &fragState;
 
         postFxPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+        pipeDesc.multisample.count = 4;
+        postFxPipeline4x_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
         wgpuShaderModuleRelease(sm);
 
         if (postFxPipeline_) {
@@ -3708,14 +3740,29 @@ public:
     }
 
     void applyPostFxPass() override {
+        applyPostFxPassInternal(false);
+    }
+
+    void applyPostFxPassInternal(bool isFinalPass) {
         if (!device_ || !queue_ || !isOffscreenSceneActive() ||
             postFxAppliedThisFrame_ || customTargetView_ || !postFxSceneView_) {
             return;
         }
         ensurePostFxResources();
-        WGPURenderPipeline activePipeline = (postFxActive_ && postFxPipeline_)
-            ? postFxPipeline_
-            : ((pixelArtMode_ && sharpBilinearPostFxPipeline_) ? sharpBilinearPostFxPipeline_ : passthroughPostFxPipeline_);
+        WGPURenderPipeline activePipeline1x = nullptr;
+        WGPURenderPipeline activePipeline4x = nullptr;
+        if (postFxActive_ && postFxPipeline_) {
+            activePipeline1x = postFxPipeline_;
+            activePipeline4x = postFxPipeline4x_;
+        } else if (pixelArtMode_ && sharpBilinearPostFxPipeline_) {
+            activePipeline1x = sharpBilinearPostFxPipeline_;
+            activePipeline4x = sharpBilinearPostFxPipeline4x_;
+        } else {
+            activePipeline1x = passthroughPostFxPipeline_;
+            activePipeline4x = passthroughPostFxPipeline4x_;
+        }
+        const bool renderToMsaa = (!isFinalPass && sampleCount_ > 1 && msaaTextureView_ != nullptr && activePipeline4x != nullptr);
+        WGPURenderPipeline activePipeline = renderToMsaa ? activePipeline4x : activePipeline1x;
         if (!activePipeline || !postFxBindGroup_) return;
 
         if (!currentBackBufferView_) {
@@ -3770,7 +3817,7 @@ public:
         }
 
         WGPURenderPassColorAttachment colorAttachment{};
-        colorAttachment.view = currentBackBufferView_;
+        colorAttachment.view = renderToMsaa ? msaaTextureView_ : currentBackBufferView_;
         colorAttachment.resolveTarget = nullptr;
         colorAttachment.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
         colorAttachment.loadOp = WGPULoadOp_Clear;
@@ -3789,6 +3836,10 @@ public:
         wgpuRenderPassEncoderRelease(pass);
 
         postFxAppliedThisFrame_ = true;
+        postFxRenderedToMsaa_ = renderToMsaa;
+        if (renderToMsaa) {
+            msaaNeedsSurfaceResolve_ = true;
+        }
         isFirstBatchOfFrame_ = false;
     }
 
@@ -5224,7 +5275,7 @@ private:
             plDesc.bindGroupLayouts = &postFxBindGroupLayout_;
             postFxPipelineLayout_ = wgpuDeviceCreatePipelineLayout(device_, &plDesc);
         }
-        if (!passthroughPostFxPipeline_ && postFxPipelineLayout_) {
+        if ((!passthroughPostFxPipeline_ || !passthroughPostFxPipeline4x_) && postFxPipelineLayout_) {
             static const char* kPassthroughWgsl = R"(
 @group(0) @binding(1) var sceneTex: texture_2d<f32>;
 @group(0) @binding(2) var sceneSampler: sampler;
@@ -5266,11 +5317,17 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
                 pipeDesc.multisample.count = 1;
                 pipeDesc.multisample.mask = 0xFFFFFFFF;
                 pipeDesc.fragment = &fragState;
-                passthroughPostFxPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+                if (!passthroughPostFxPipeline_) {
+                    passthroughPostFxPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+                }
+                if (!passthroughPostFxPipeline4x_) {
+                    pipeDesc.multisample.count = 4;
+                    passthroughPostFxPipeline4x_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+                }
                 wgpuShaderModuleRelease(sm);
             }
         }
-        if (!sharpBilinearPostFxPipeline_ && postFxPipelineLayout_) {
+        if ((!sharpBilinearPostFxPipeline_ || !sharpBilinearPostFxPipeline4x_) && postFxPipelineLayout_) {
             static const char* kSharpBilinearWgsl = R"(
 struct PostFxUniforms {
     u0: f32, u1: f32, u2: f32, u3: f32,
@@ -5323,7 +5380,13 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
                 pipeDesc.multisample.count = 1;
                 pipeDesc.multisample.mask = 0xFFFFFFFF;
                 pipeDesc.fragment = &fragState;
-                sharpBilinearPostFxPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+                if (!sharpBilinearPostFxPipeline_) {
+                    sharpBilinearPostFxPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+                }
+                if (!sharpBilinearPostFxPipeline4x_) {
+                    pipeDesc.multisample.count = 4;
+                    sharpBilinearPostFxPipeline4x_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+                }
                 wgpuShaderModuleRelease(sm);
             }
         }
@@ -5378,13 +5441,17 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
     WGPUBindGroup postFxBindGroup_{nullptr};
     bool postFxBindGroupNearest_{false};
     WGPURenderPipeline postFxPipeline_{nullptr};
+    WGPURenderPipeline postFxPipeline4x_{nullptr};
     WGPURenderPipeline passthroughPostFxPipeline_{nullptr};
+    WGPURenderPipeline passthroughPostFxPipeline4x_{nullptr};
     WGPURenderPipeline sharpBilinearPostFxPipeline_{nullptr};
+    WGPURenderPipeline sharpBilinearPostFxPipeline4x_{nullptr};
     std::string cachedPostFxWgsl_;
     const char* cachedPostFxPtr_{nullptr};
     size_t cachedPostFxLen_{0};
     bool postFxActive_{false};
     bool postFxAppliedThisFrame_{false};
+    bool postFxRenderedToMsaa_{false};
     float postFxIntensity_{1.0f};
     float postFxU_[4]{0.0f, 0.0f, 0.0f, 0.0f};
     void beginShadowLayer() override {
@@ -5418,7 +5485,8 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
         const bool scaledScenePass = (renderToPostFxScene && postFxSceneW_ > 0 && postFxSceneH_ > 0 &&
                                       (postFxSceneW_ != width_ || postFxSceneH_ != height_));
         WGPUTextureView activeMsaaView = scaledScenePass ? postFxMsaaTextureView_ : msaaTextureView_;
-        const bool useMsaa = (!postFxAppliedThisFrame_ && !(renderToPostFxScene && pixelArtMode_) && sampleCount_ > 1 && activeMsaaView != nullptr);
+        const bool postFxAllowsMsaa = (!postFxAppliedThisFrame_ || postFxRenderedToMsaa_);
+        const bool useMsaa = (postFxAllowsMsaa && !(renderToPostFxScene && pixelArtMode_) && sampleCount_ > 1 && activeMsaaView != nullptr);
         WGPURenderPipeline compPipe = useMsaa ? shadowCompositePipeline4x_ : shadowCompositePipeline1x_;
         if (!compPipe) return;
 
@@ -6386,6 +6454,8 @@ void BatchRenderer2D::invalidateChromeCache() noexcept {
 
 bool BatchRenderer2D::beginChromeRecording() {
     if (!chromeCacheEnabled_) return false;
+    // GPU backends do not implement CPU framebuffer snapshots; skip recording to avoid 2 redundant flushes/frame
+    if (backend_ && isGpuBackend(getBackendType())) return false;
     flush();
     inChromeRecording_ = true;
     return true;
@@ -6466,8 +6536,7 @@ void BatchRenderer2D::drawTexturedPolygon(const Point2D* points, const Point2D* 
                                          const Point2D* localUVs) {
     if (!points || !uvs || count < 3) return;
     uint32_t col = packColor(r, g, b, a);
-    std::vector<Vertex2D> v(count);
-    for (size_t i = 0; i < count; ++i) {
+    auto makeVert = [&](size_t i) -> Vertex2D {
         float px = points[i].x;
         float py = points[i].y;
         applyTransform(px, py);
@@ -6487,12 +6556,17 @@ void BatchRenderer2D::drawTexturedPolygon(const Point2D* points, const Point2D* 
             vert.localUV[0] = uvs[i].x;
             vert.localUV[1] = uvs[i].y;
         }
-        v[i] = vert;
-    }
-    for (size_t i = 1; i + 1 < count; ++i) {
-        vertices_.push_back(v[0]);
-        vertices_.push_back(v[i]);
-        vertices_.push_back(v[i + 1]);
+        return vert;
+    };
+    const Vertex2D v0 = makeVert(0);
+    Vertex2D vPrev = makeVert(1);
+    vertices_.reserve(vertices_.size() + (count - 2) * 3);
+    for (size_t i = 2; i < count; ++i) {
+        const Vertex2D vCur = makeVert(i);
+        vertices_.push_back(v0);
+        vertices_.push_back(vPrev);
+        vertices_.push_back(vCur);
+        vPrev = vCur;
     }
 }
 
@@ -7114,21 +7188,7 @@ void BatchRenderer2D::drawRgbaBitmap(float x, float y, float w, float h, const u
 void BatchRenderer2D::drawRgbaBitmapRegion(float x, float y, float w, float h, const uint8_t* rgba, int imgW, int imgH,
                                            float u0, float v0, float u1, float v1, float opacity) {
     if (!rgba || imgW <= 0 || imgH <= 0 || w <= 0.0f || h <= 0.0f || opacity <= 0.001f) return;
-    if (backend_ && !vertices_.empty()) {
-        if (std::abs(renderScaleX_ - 1.0f) > 0.001f || std::abs(renderScaleY_ - 1.0f) > 0.001f) {
-            for (auto& v : vertices_) {
-                v.x *= renderScaleX_;
-                v.y *= renderScaleY_;
-                if (v.mode == 2) {
-                    v.u *= renderScaleX_;
-                    v.pad[0] *= renderScaleX_;
-                    v.pad[1] *= renderScaleY_;
-                }
-            }
-        }
-        backend_->renderBatch(vertices_);
-        vertices_.clear();
-    }
+    flush();
     if (backend_) {
         float rx = x, ry = y, rw = w, rh = h;
         if (cameraActive_) {
@@ -8713,65 +8773,6 @@ void BatchRenderer2D::drawMonospaceCell(float x, float y, float w, float h,
     // Attribute: Underline
     if (attrs & static_cast<uint8_t>(tui::TextAttr::Underline)) {
         drawRect(cx, cy + h - 1.5f, w, 1.0f, fgR, fgG, fgB, fgA);
-    }
-}
-
-static inline uint32_t decodeUtf8Codepoint(const char*& p, const char* end) noexcept {
-    if (p >= end) return 0;
-    unsigned char c = static_cast<unsigned char>(*p++);
-    if (c < 0x80) return c;
-    if ((c & 0xE0) == 0xC0 && p < end) {
-        uint32_t cp = (c & 0x1F) << 6;
-        cp |= (static_cast<unsigned char>(*p++) & 0x3F);
-        return cp;
-    }
-    if ((c & 0xF0) == 0xE0 && p + 1 < end) {
-        uint32_t cp = (c & 0x0F) << 12;
-        cp |= (static_cast<unsigned char>(*p++) & 0x3F) << 6;
-        cp |= (static_cast<unsigned char>(*p++) & 0x3F);
-        return cp;
-    }
-    if ((c & 0xF8) == 0xF0 && p + 2 < end) {
-        uint32_t cp = (c & 0x07) << 18;
-        cp |= (static_cast<unsigned char>(*p++) & 0x3F) << 12;
-        cp |= (static_cast<unsigned char>(*p++) & 0x3F) << 6;
-        cp |= (static_cast<unsigned char>(*p++) & 0x3F);
-        return cp;
-    }
-    return c;
-}
-
-void BatchRenderer2D::drawMonospaceText(float x, float y, float charW, float charH,
-                                       std::string_view text,
-                                       uint32_t fgColor,
-                                       uint32_t bgColor,
-                                       uint8_t attrs,
-                                       float subpixelOffsetX,
-                                       float subpixelOffsetY) {
-    float curX = x;
-    float curY = y;
-    const char* ptr = text.data();
-    const char* end = ptr + text.size();
-    while (ptr < end) {
-        uint32_t cp = decodeUtf8Codepoint(ptr, end);
-        if (cp == '\n') {
-            curY += charH;
-            curX = x;
-            continue;
-        } else if (cp == '\r') {
-            curX = x;
-            continue;
-        } else if (cp == '\t') {
-            float col = (curX - x) / charW;
-            int nextCol = ((static_cast<int>(col) / 4) + 1) * 4;
-            curX = x + nextCol * charW;
-            continue;
-        }
-        drawMonospaceCell(curX, curY, charW, charH,
-                          static_cast<char32_t>(cp),
-                          fgColor, bgColor, attrs,
-                          subpixelOffsetX, subpixelOffsetY);
-        curX += charW;
     }
 }
 

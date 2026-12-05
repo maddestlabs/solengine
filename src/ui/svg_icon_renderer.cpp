@@ -816,7 +816,16 @@ const SvgIconRenderer::CachedIconTexture* SvgIconRenderer::getOrRasterize(SvgIco
 const SvgIconRenderer::CachedIconTexture* SvgIconRenderer::getOrRasterizeXml(const std::string& xml, int targetW, int targetH) {
     if (xml.empty() || targetW <= 0 || targetH <= 0) return nullptr;
 
-    std::string key = xml + "_" + std::to_string(targetW) + "x" + std::to_string(targetH);
+    // Zero-allocation 64-bit FNV-1a hash key combining XML content and target dimensions
+    uint64_t key = 14695981039346656037ull;
+    for (unsigned char c : xml) {
+        key ^= static_cast<uint64_t>(c);
+        key *= 1099511628211ull;
+    }
+    key ^= (static_cast<uint64_t>(static_cast<uint32_t>(targetW)) << 32) |
+           static_cast<uint64_t>(static_cast<uint32_t>(targetH));
+    key *= 1099511628211ull;
+
     auto it = xmlCache_.find(key);
     if (it != xmlCache_.end()) {
         return &it->second;

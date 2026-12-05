@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -149,10 +150,15 @@ public:
 private:
     EbfHeader header_{};
     std::vector<EbfGlyphRecord> glyphs_;
+    std::vector<uint8_t> glyphHasTriangles_;
+    std::array<int32_t, 128> asciiLut_{};
     std::vector<uint8_t> commandData_;
     std::vector<EbfKerningPair> kerningPairs_;
     bool valid_{false};
 
+    [[nodiscard]] int32_t findGlyphIndex(uint32_t codepoint) const noexcept;
+    bool renderGlyphByIndex(BatchRenderer2D& r, int32_t glyphIdx, float x, float baselineY,
+                            float fontSize, float red, float green, float blue, float alpha) const;
     void parseFromBuffer(const uint8_t* data, size_t size);
 };
 

@@ -558,14 +558,6 @@ public:
                            float subpixelOffsetX = 0.0f,
                            float subpixelOffsetY = 0.0f);
 
-    void drawMonospaceText(float x, float y, float charW, float charH,
-                           std::string_view text,
-                           uint32_t fgColor,
-                           uint32_t bgColor = 0,
-                           uint8_t attrs = 0,
-                           float subpixelOffsetX = 0.0f,
-                           float subpixelOffsetY = 0.0f);
-
     [[nodiscard]] static bool isBoxDrawingOrBlock(char32_t cp) noexcept;
 
     void drawTerminalGrid(float startX, float startY, float cellW, float cellH,

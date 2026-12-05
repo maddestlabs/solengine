@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <string_view>
 #include <xmp.h>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -145,9 +146,14 @@ void miniaudioCallback(ma_device* pDevice, void* pOutput, const void* /*pInput*/
 } // namespace
 
 AudioFoleyEngine::AudioFoleyEngine() {
-    velvetNoiseBuffer_.resize(kNoiseBufferSize, 0.0f);
+    velvetNoiseBuffers_[0].resize(kNoiseBufferSize, 0.0f);
+    velvetNoiseBuffers_[1].resize(kNoiseBufferSize, 0.0f);
+    activeVelvetIdx_.store(0, std::memory_order_relaxed);
     continuousNoiseBuffer_.resize(kNoiseBufferSize, 0.0f);
     regenerateVelvetBuffer(4200.0f, 48000.0f);
+    // Keep both velvet slots initialized so an immediate second swap never sees zeros
+    velvetNoiseBuffers_[1 - activeVelvetIdx_.load(std::memory_order_relaxed)] =
+        velvetNoiseBuffers_[activeVelvetIdx_.load(std::memory_order_relaxed)];
     generateContinuousNoise(48000.0f);
 
     populateDefaultBank(soundBanks_[0]);
@@ -164,22 +170,33 @@ AudioFoleyEngine::~AudioFoleyEngine() {
 }
 
 void AudioFoleyEngine::regenerateVelvetBuffer(float density, float sampleRate) {
-    if (velvetNoiseBuffer_.size() < kNoiseBufferSize) {
-        velvetNoiseBuffer_.resize(kNoiseBufferSize, 0.0f);
+    const uint32_t inactiveIdx = 1u - activeVelvetIdx_.load(std::memory_order_relaxed);
+    auto& buf = velvetNoiseBuffers_[inactiveIdx];
+    if (buf.size() < kNoiseBufferSize) {
+        buf.resize(kNoiseBufferSize, 0.0f);
     }
-    std::fill(velvetNoiseBuffer_.begin(), velvetNoiseBuffer_.end(), 0.0f);
+    std::fill(buf.begin(), buf.end(), 0.0f);
     const float avgInterval = sampleRate / std::clamp(density, 500.0f, 20000.0f);
+    // Local RNG avoids racing on rngState_ with the real-time audio thread
+    uint32_t localRng = 0x9E3779B9u ^ static_cast<uint32_t>(density * 100.0f);
+    auto localNoise = [&localRng]() noexcept -> float {
+        localRng ^= localRng << 13;
+        localRng ^= localRng >> 17;
+        localRng ^= localRng << 5;
+        return static_cast<float>(static_cast<int32_t>(localRng)) * (1.0f / 2147483648.0f);
+    };
     size_t cursor = 0;
-    while (cursor < velvetNoiseBuffer_.size()) {
-        float randVal = static_cast<float>(nextNoise() * 0.5f + 0.5f);
+    while (cursor < buf.size()) {
+        float randVal = localNoise() * 0.5f + 0.5f;
         size_t step = static_cast<size_t>(avgInterval * (0.55f + randVal * 0.90f));
         cursor += std::max<size_t>(1, step);
-        if (cursor < velvetNoiseBuffer_.size()) {
-            float sign = (nextNoise() > 0.0f) ? 1.0f : -1.0f;
-            float amp = 0.5f + std::abs(nextNoise()) * 0.5f;
-            velvetNoiseBuffer_[cursor] = sign * amp;
+        if (cursor < buf.size()) {
+            float sign = (localNoise() > 0.0f) ? 1.0f : -1.0f;
+            float amp = 0.5f + std::abs(localNoise()) * 0.5f;
+            buf[cursor] = sign * amp;
         }
     }
+    activeVelvetIdx_.store(inactiveIdx, std::memory_order_release);
 }
 
 void AudioFoleyEngine::generateContinuousNoise(float /*sampleRate*/) {
@@ -1367,7 +1384,8 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
     const auto& bank = soundBanks_[activeBankIndex_.load(std::memory_order_acquire)];
     const auto& pp = bank.physicalParams;
 
-    const bool hasVelvet = !velvetNoiseBuffer_.empty();
+    const auto& velvetBuf = velvetNoiseBuffers_[activeVelvetIdx_.load(std::memory_order_acquire)];
+    const bool hasVelvet = !velvetBuf.empty();
     const bool hasContinuous = !continuousNoiseBuffer_.empty();
 
     // Sync space acoustics (open-air EQ + sparse early-reflection FIR) only when ambience or sample rate changes
@@ -1513,7 +1531,7 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
                     case VoiceType::PeelFriction: {
                         if (hasVelvet) {
                             size_t vIdx = static_cast<size_t>(v.velvetIdx) % kNoiseBufferSize;
-                            float velvet = velvetNoiseBuffer_[vIdx];
+                            float velvet = velvetBuf[vIdx];
                             v.velvetIdx += v.velvetPlaybackRate;
                             if (v.velvetIdx >= static_cast<float>(kNoiseBufferSize)) v.velvetIdx -= static_cast<float>(kNoiseBufferSize);
 
@@ -1545,7 +1563,7 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
                         float noiseOut = 0.0f;
                         if (v.ageSec < 0.038f && hasVelvet) {
                             size_t vIdx = static_cast<size_t>(v.velvetIdx) % kNoiseBufferSize;
-                            float velvet = velvetNoiseBuffer_[vIdx];
+                            float velvet = velvetBuf[vIdx];
                             v.velvetIdx += v.velvetPlaybackRate;
                             if (v.velvetIdx >= static_cast<float>(kNoiseBufferSize)) v.velvetIdx -= static_cast<float>(kNoiseBufferSize);
 
@@ -1612,7 +1630,7 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
                         float velvet = 0.0f;
                         if (hasVelvet) {
                             size_t vIdx = static_cast<size_t>(v.velvetIdx) % kNoiseBufferSize;
-                            velvet = velvetNoiseBuffer_[vIdx];
+                            velvet = velvetBuf[vIdx];
                             v.velvetIdx += v.velvetPlaybackRate;
                             if (v.velvetIdx >= static_cast<float>(kNoiseBufferSize)) v.velvetIdx -= static_cast<float>(kNoiseBufferSize);
                         } else {
@@ -1669,7 +1687,7 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
                         float inNoise = 0.0f;
                         if (hasVelvet) {
                             size_t vIdx = static_cast<size_t>(v.velvetIdx) % kNoiseBufferSize;
-                            inNoise = velvetNoiseBuffer_[vIdx] * 0.70f;
+                            inNoise = velvetBuf[vIdx] * 0.70f;
                             v.velvetIdx += v.velvetPlaybackRate;
                             if (v.velvetIdx >= static_cast<float>(kNoiseBufferSize)) v.velvetIdx -= static_cast<float>(kNoiseBufferSize);
                         }
@@ -1864,7 +1882,7 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
                         float inNoise = 0.0f;
                         if (hasVelvet) {
                             size_t vIdx = static_cast<size_t>(v.velvetIdx) % kNoiseBufferSize;
-                            inNoise = velvetNoiseBuffer_[vIdx];
+                            inNoise = velvetBuf[vIdx];
                             v.velvetIdx += v.velvetPlaybackRate;
                             if (v.velvetIdx >= static_cast<float>(kNoiseBufferSize)) v.velvetIdx -= static_cast<float>(kNoiseBufferSize);
                         } else {
@@ -2952,25 +2970,41 @@ SpaceAcousticProfile AudioFoleyEngine::spaceAcousticsForPreset(SpaceAcousticPres
 }
 
 SpaceAcousticProfile AudioFoleyEngine::inferSpaceAcoustics(const std::string& envId) noexcept {
-    std::string s;
-    s.reserve(envId.size());
-    for (char c : envId) s += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    // Zero-allocation ASCII case-insensitive substring check (safe on RT audio thread)
+    auto containsCI = [](std::string_view hay, std::string_view needle) noexcept -> bool {
+        if (needle.empty() || needle.size() > hay.size()) return false;
+        const size_t limit = hay.size() - needle.size();
+        for (size_t i = 0; i <= limit; ++i) {
+            bool match = true;
+            for (size_t j = 0; j < needle.size(); ++j) {
+                unsigned char c = static_cast<unsigned char>(hay[i + j]);
+                if (c >= 'A' && c <= 'Z') c = static_cast<unsigned char>(c - 'A' + 'a');
+                if (c != static_cast<unsigned char>(needle[j])) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) return true;
+        }
+        return false;
+    };
 
-    if (s.find("ocean") != std::string::npos || s.find("shore") != std::string::npos ||
-        s.find("cove") != std::string::npos || s.find("beach") != std::string::npos ||
-        s.find("wind") != std::string::npos) {
+    const std::string_view s(envId);
+    if (containsCI(s, "ocean") || containsCI(s, "shore") ||
+        containsCI(s, "cove") || containsCI(s, "beach") ||
+        containsCI(s, "wind")) {
         return spaceAcousticsForPreset(SpaceAcousticPreset::OpenAir);
     }
-    if (s.find("woodland") != std::string::npos || s.find("river") != std::string::npos ||
-        s.find("campfire") != std::string::npos || s.find("forest") != std::string::npos) {
+    if (containsCI(s, "woodland") || containsCI(s, "river") ||
+        containsCI(s, "campfire") || containsCI(s, "forest")) {
         return spaceAcousticsForPreset(SpaceAcousticPreset::Woodland);
     }
-    if (s.find("catacomb") != std::string::npos || s.find("vault") != std::string::npos ||
-        s.find("dungeon") != std::string::npos || s.find("crypt") != std::string::npos) {
+    if (containsCI(s, "catacomb") || containsCI(s, "vault") ||
+        containsCI(s, "dungeon") || containsCI(s, "crypt")) {
         return spaceAcousticsForPreset(SpaceAcousticPreset::StoneHall);
     }
-    if (s.find("fireplace") != std::string::npos || s.find("rain") != std::string::npos ||
-        s.find("parlor") != std::string::npos) {
+    if (containsCI(s, "fireplace") || containsCI(s, "rain") ||
+        containsCI(s, "parlor")) {
         return spaceAcousticsForPreset(SpaceAcousticPreset::WarmRoom);
     }
     return spaceAcousticsForPreset(SpaceAcousticPreset::NeutralRoom);
@@ -3592,6 +3626,24 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
         }
     };
 
+    // Hoist per-layer atomic gain loads out of the inner sample loop
+    std::array<float, kMaxAmbienceLayers> targetLayerGains{};
+    for (size_t li = 0; li < numLayers; ++li) {
+        targetLayerGains[li] = ambienceLayerGains_[li].load(std::memory_order_relaxed);
+    }
+
+    int activeGrainCount = 0;
+    for (const auto& g : ambienceGrains_) {
+        if (g.active) ++activeGrainCount;
+    }
+
+    auto fastTanh = [](float x) noexcept -> float {
+        if (x >= 3.0f) return 1.0f;
+        if (x <= -3.0f) return -1.0f;
+        const float x2 = x * x;
+        return x * (27.0f + x2) / (27.0f + 9.0f * x2);
+    };
+
     for (uint32_t f = 0; f < frameCount; ++f) {
         if (ambienceFadeGain_ < targetFade) {
             ambienceFadeGain_ = std::min(targetFade, ambienceFadeGain_ + fadeStep);
@@ -3610,7 +3662,7 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
         for (size_t li = 0; li < numLayers; ++li) {
             const auto& layer = env.layers[li];
             auto& bed = ambienceBedStates_[li];
-            const float targetLayerGain = ambienceLayerGains_[li].load(std::memory_order_relaxed);
+            const float targetLayerGain = targetLayerGains[li];
             ambienceLayerSmoothedGains_[li] += (targetLayerGain - ambienceLayerSmoothedGains_[li]) * 0.002f;
             const float layerGain = ambienceLayerSmoothedGains_[li];
 
@@ -3640,17 +3692,24 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                     sR = wR * 0.45f;
                 }
 
-                // Dual-sine organic LFO for non-repetitive gusts & swells
+                const bool isControlTick = ((bed.subCounter++ & 31) == 0);
+
+                // Dual-sine organic LFO evaluated at 32-sample control rate with linear per-sample interpolation
                 float lfoVal = 0.0f;
                 if (layer.lfoRate > 0.001f) {
-                    bed.lfoPhase1 += kTwoPi * layer.lfoRate * dt;
-                    bed.lfoPhase2 += kTwoPi * (layer.lfoRate * 1.37f) * dt;
-                    if (bed.lfoPhase1 >= kTwoPi) bed.lfoPhase1 -= kTwoPi;
-                    if (bed.lfoPhase2 >= kTwoPi) bed.lfoPhase2 -= kTwoPi;
-                    lfoVal = 0.65f * std::sin(bed.lfoPhase1) + 0.35f * std::sin(bed.lfoPhase2);
+                    if (isControlTick) {
+                        const float ctrlDt = 32.0f * dt;
+                        bed.lfoPhase1 += kTwoPi * layer.lfoRate * ctrlDt;
+                        bed.lfoPhase2 += kTwoPi * (layer.lfoRate * 1.37f) * ctrlDt;
+                        if (bed.lfoPhase1 >= kTwoPi) bed.lfoPhase1 -= kTwoPi;
+                        if (bed.lfoPhase2 >= kTwoPi) bed.lfoPhase2 -= kTwoPi;
+                        const float targetLfo = 0.65f * std::sin(bed.lfoPhase1) + 0.35f * std::sin(bed.lfoPhase2);
+                        bed.lfoStep = (targetLfo - bed.lfoVal) * (1.0f / 32.0f);
+                    }
+                    bed.lfoVal += bed.lfoStep;
+                    lfoVal = bed.lfoVal;
                 }
 
-                const bool isControlTick = ((bed.subCounter++ & 31) == 0);
                 if (isControlTick && layer.filterType != FoleyFilter::None) {
                     float modCutoff = std::clamp(layer.cutoff + lfoVal * layer.lfoDepth, 30.0f, sampleRate * 0.42f);
                     BiquadCoeffs c{};
@@ -3671,17 +3730,21 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
 
                 if (layer.spatialEnabled) {
                     if (isControlTick) {
-                        float curAz = layer.azimuthDeg;
-                        if (layer.driftRateHz > 0.0001f && layer.driftArcDeg > 0.01f) {
-                            const float ctrlDt = 32.0f * dt;
-                            bed.driftPhase1 += kTwoPi * layer.driftRateHz * ctrlDt;
-                            bed.driftPhase2 += kTwoPi * (layer.driftRateHz * 0.618f) * ctrlDt;
-                            if (bed.driftPhase1 >= kTwoPi) bed.driftPhase1 -= kTwoPi;
-                            if (bed.driftPhase2 >= kTwoPi) bed.driftPhase2 -= kTwoPi;
-                            const float drift = 0.65f * std::sin(bed.driftPhase1) + 0.35f * std::sin(bed.driftPhase2);
-                            curAz += drift * layer.driftArcDeg;
+                        const bool hasDrift = (layer.driftRateHz > 0.0001f && layer.driftArcDeg > 0.01f);
+                        if (hasDrift || !bed.spatialInitialized) {
+                            float curAz = layer.azimuthDeg;
+                            if (hasDrift) {
+                                const float ctrlDt = 32.0f * dt;
+                                bed.driftPhase1 += kTwoPi * layer.driftRateHz * ctrlDt;
+                                bed.driftPhase2 += kTwoPi * (layer.driftRateHz * 0.618f) * ctrlDt;
+                                if (bed.driftPhase1 >= kTwoPi) bed.driftPhase1 -= kTwoPi;
+                                if (bed.driftPhase2 >= kTwoPi) bed.driftPhase2 -= kTwoPi;
+                                const float drift = 0.65f * std::sin(bed.driftPhase1) + 0.35f * std::sin(bed.driftPhase2);
+                                curAz += drift * layer.driftArcDeg;
+                            }
+                            configureSpatial(bed.spatial, curAz, layer.elevationDeg, layer.distanceM, layer.reverbSend, true);
+                            bed.spatialInitialized = true;
                         }
-                        configureSpatial(bed.spatial, curAz, layer.elevationDeg, layer.distanceM, layer.reverbSend, true);
                     }
                     float spL = 0.0f;
                     float spR = 0.0f;
@@ -3722,6 +3785,8 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                                     ? layer.decaySec * (0.75f + 0.55f * rand01())
                                     : std::max(0.004f, layer.decaySec * (0.65f + 0.75f * rand01()) * 4.5f);
                                 g.decayRate = 1.0f / std::max(0.002f, layer.decaySec * (0.75f + 0.5f * rand01()));
+                                g.env = 1.0f;
+                                g.envDecayMult = std::exp(-g.decayRate * dt);
                                 g.phase = 0.0f;
                                 g.freq = layer.freqMin + (layer.freqMax - layer.freqMin) * rand01();
                                 float endFreq = std::clamp(g.freq * layer.freqSweep, 40.0f, sampleRate * 0.42f);
@@ -3749,6 +3814,7 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                                     0.5f, 50.0f);
                                 g.spatial.reset();
                                 configureSpatial(g.spatial, az, el, dist, layer.reverbSend, false);
+                                ++activeGrainCount;
                                 break;
                             }
                         }
@@ -3758,54 +3824,58 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
         }
 
         // Render active ambient grains / chirps with 3D binaural spatialization
-        for (auto& g : ambienceGrains_) {
-            if (!g.active) continue;
-            g.ageSec += dt;
-            if (g.ageSec >= g.durationSec) {
-                g.active = false;
-                continue;
-            }
-
-            float sample = 0.0f;
-            if (g.tonal) {
-                float instFreq = g.freq;
-                if (g.isChirp) {
-                    g.chirpModPhase += kTwoPi * g.chirpModRate * dt;
-                    instFreq *= (1.0f + g.chirpModDepth * std::sin(g.chirpModPhase));
+        if (activeGrainCount > 0) {
+            for (auto& g : ambienceGrains_) {
+                if (!g.active) continue;
+                g.ageSec += dt;
+                if (g.ageSec >= g.durationSec) {
+                    g.active = false;
+                    --activeGrainCount;
+                    continue;
                 }
-                g.phase += kTwoPi * instFreq * dt;
-                if (g.phase >= kTwoPi) g.phase -= kTwoPi;
-                g.freq *= g.freqMult;
+                g.env *= g.envDecayMult;
 
-                float grainEnv = 1.0f;
-                if (g.isChirp) {
-                    float tNorm = g.ageSec / g.durationSec;
-                    if (g.chirpModDepth < 0.05f) {
-                        // Soft distant owl hoot: gentle "hoo... hoooo" swell with zero harsh attack
-                        float breathDip = 1.0f - 0.55f * std::exp(-std::pow((tNorm - 0.28f) / 0.075f, 2.0f));
-                        grainEnv = std::sin(kPi * tNorm) * breathDip;
-                    } else {
-                        // Smooth bell/2-syllable woodland chirp envelope
-                        grainEnv = std::sin(kPi * tNorm) * (0.65f + 0.35f * std::sin(kTwoPi * 2.0f * tNorm));
+                float sample = 0.0f;
+                if (g.tonal) {
+                    float instFreq = g.freq;
+                    if (g.isChirp) {
+                        g.chirpModPhase += kTwoPi * g.chirpModRate * dt;
+                        instFreq *= (1.0f + g.chirpModDepth * std::sin(g.chirpModPhase));
                     }
-                } else {
-                    float att = std::min(1.0f, g.ageSec / 0.0025f);
-                    grainEnv = att * std::exp(-g.ageSec * g.decayRate);
-                }
-                sample = std::sin(g.phase) * grainEnv * 0.35f;
-            } else {
-                float grainEnv = std::exp(-g.ageSec * g.decayRate);
-                sample = g.filter.process(nextNoise()) * grainEnv;
-            }
+                    g.phase += kTwoPi * instFreq * dt;
+                    if (g.phase >= kTwoPi) g.phase -= kTwoPi;
+                    g.freq *= g.freqMult;
 
-            float gL = 0.0f;
-            float gR = 0.0f;
-            processSpatial(g.spatial, sample * g.amp, gL, gR);
-            ambL += gL;
-            ambR += gR;
-            if (hasEarlyRefl && g.spatial.reverbSend > 0.001f) {
-                reflInL += gL * g.spatial.reverbSend;
-                reflInR += gR * g.spatial.reverbSend;
+                    float grainEnv = 1.0f;
+                    if (g.isChirp) {
+                        float tNorm = g.ageSec / g.durationSec;
+                        if (g.chirpModDepth < 0.05f) {
+                            // Soft distant owl hoot: gentle "hoo... hoooo" swell with zero harsh attack
+                            const float breathD = (tNorm - 0.28f) * (1.0f / 0.075f);
+                            float breathDip = 1.0f - 0.55f * std::exp(-(breathD * breathD));
+                            grainEnv = std::sin(kPi * tNorm) * breathDip;
+                        } else {
+                            // Smooth bell/2-syllable woodland chirp envelope
+                            grainEnv = std::sin(kPi * tNorm) * (0.65f + 0.35f * std::sin(kTwoPi * 2.0f * tNorm));
+                        }
+                    } else {
+                        float att = std::min(1.0f, g.ageSec * (1.0f / 0.0025f));
+                        grainEnv = att * g.env;
+                    }
+                    sample = std::sin(g.phase) * grainEnv * 0.35f;
+                } else {
+                    sample = g.filter.process(nextNoise()) * g.env;
+                }
+
+                float gL = 0.0f;
+                float gR = 0.0f;
+                processSpatial(g.spatial, sample * g.amp, gL, gR);
+                ambL += gL;
+                ambR += gR;
+                if (hasEarlyRefl && g.spatial.reverbSend > 0.001f) {
+                    reflInL += gL * g.spatial.reverbSend;
+                    reflInR += gR * g.spatial.reverbSend;
+                }
             }
         }
 
@@ -3830,9 +3900,9 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
         }
 
         const float scale = ambVol * env.masterGain * ambienceFadeGain_;
-        // Gentle tanh soft-clip on the ambience bus prevents harsh distortion when boosting layers
-        const float busL = std::tanh(ambL * scale);
-        const float busR = std::tanh(ambR * scale);
+        // Gentle Padé tanh soft-clip on the ambience bus prevents harsh distortion when boosting layers
+        const float busL = fastTanh(ambL * scale);
+        const float busR = fastTanh(ambR * scale);
         outInterleavedStereo[f * 2 + 0] = std::clamp(outInterleavedStereo[f * 2 + 0] + busL, -0.95f, 0.95f);
         outInterleavedStereo[f * 2 + 1] = std::clamp(outInterleavedStereo[f * 2 + 1] + busR, -0.95f, 0.95f);
     }

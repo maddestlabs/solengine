@@ -1978,6 +1978,24 @@ void ProceduralBackgroundSystem::renderBackground(
         }
 
         std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
+        const int bakeW = static_cast<int>(std::ceil(w));
+        const int bakeH = static_cast<int>(std::ceil(h));
+
+        // Fast-path steady-state cache hit: avoid linear theme scan + string lowercasing every frame
+        if (!impl_->customThemeLoaded &&
+            !impl_->cachedCustom &&
+            !themeSlug.empty() &&
+            impl_->cachedSlug == themeSlug &&
+            impl_->cachedTint == impl_->currentTint &&
+            impl_->cachedOption == impl_->currentOption &&
+            impl_->cachedW == bakeW &&
+            impl_->cachedH == bakeH &&
+            !impl_->cachedBakedRgba.empty()) {
+            r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);
+            r.drawRgbaBitmap(x, y, w, h, impl_->cachedBakedRgba.data(), impl_->cachedW, impl_->cachedH, 1.0f);
+            return;
+        }
+
         const TableThemeDef* themeDef = nullptr;
         if (impl_->customThemeLoaded && !impl_->activeCustomThemeDef.id.empty()) {
             themeDef = &impl_->activeCustomThemeDef;
@@ -1992,8 +2010,6 @@ void ProceduralBackgroundSystem::renderBackground(
         }
 
         const ThemeOptionChoice* optChoice = getActiveOption(*themeDef);
-        int bakeW = static_cast<int>(std::ceil(w));
-        int bakeH = static_cast<int>(std::ceil(h));
 
         // 1. Custom dynamically loaded theme (via loadCustomEatsTheme / drag-and-drop)
         if (impl_->customThemeLoaded) {

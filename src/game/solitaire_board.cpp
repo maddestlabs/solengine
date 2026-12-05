@@ -1,6 +1,7 @@
 #include "solengine/solitaire_board.hpp"
 #include "solengine/deterministic_rng.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace solengine {
@@ -3274,16 +3275,25 @@ bool SolitaireBoard::hitTestCard(float px, float py, int& outPileIdx, int& outCa
     };
 
     // Sort pile indices by descending (zIndex, pIdx) so higher-zIndex piles are hit-tested first
-    std::vector<size_t> hitOrder(piles_.size());
-    for (size_t i = 0; i < piles_.size(); ++i) hitOrder[i] = i;
-    std::sort(hitOrder.begin(), hitOrder.end(), [this](size_t a, size_t b) noexcept {
+    // Stack buffer avoids heap allocation on every pointer click/hover for standard boards (<= 64 piles)
+    std::array<size_t, 64> stackOrder{};
+    std::vector<size_t> heapOrder;
+    size_t* hitOrderPtr = stackOrder.data();
+    const size_t numPiles = piles_.size();
+    if (numPiles > stackOrder.size()) {
+        heapOrder.resize(numPiles);
+        hitOrderPtr = heapOrder.data();
+    }
+    for (size_t i = 0; i < numPiles; ++i) hitOrderPtr[i] = i;
+    std::sort(hitOrderPtr, hitOrderPtr + numPiles, [this](size_t a, size_t b) noexcept {
         if (piles_[a].zIndex != piles_[b].zIndex) {
             return piles_[a].zIndex > piles_[b].zIndex;
         }
         return a > b;
     });
 
-    for (size_t idx : hitOrder) {
+    for (size_t oi = 0; oi < numPiles; ++oi) {
+        const size_t idx = hitOrderPtr[oi];
         const int pIdx = static_cast<int>(idx);
         const Pile& p = piles_[idx];
         if (p.type == PileType::Stock) {
@@ -3316,12 +3326,13 @@ bool SolitaireBoard::hitTestCard(float px, float py, int& outPileIdx, int& outCa
 
 int SolitaireBoard::findBestDropPile(uint8_t fromPileIdx, size_t startCardIdx, float dropCenterX, float dropCenterY) const noexcept {
     int bestPile = -1;
-    float bestDist = std::max(cardW_ * 1.15f, 54.0f); // Generous Hardwood 3.0 magnetic snap radius
+    const float maxDist = std::max(cardW_ * 1.15f, 54.0f); // Generous Hardwood 3.0 magnetic snap radius
+    float bestDistSq = maxDist * maxDist;
 
     for (size_t d = 0; d < piles_.size(); ++d) {
         if (d == fromPileIdx) continue;
-        if (!canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(d))) continue;
 
+        // Distance-first squared-radius reject before invoking canMoveCards / EatScript hooks
         const Pile& dst = piles_[d];
         float targetX = dst.x + cardW_ * 0.5f;
         float targetY = dst.y + cardH_ * 0.5f;
@@ -3330,11 +3341,15 @@ int SolitaireBoard::findBestDropPile(uint8_t fromPileIdx, size_t startCardIdx, f
             targetY = dst.cards.back().targetY + cardH_ * 0.5f;
         }
 
-        float dist = std::hypot(dropCenterX - targetX, dropCenterY - targetY);
-        if (dist < bestDist) {
-            bestDist = dist;
-            bestPile = static_cast<int>(d);
-        }
+        const float dx = dropCenterX - targetX;
+        const float dy = dropCenterY - targetY;
+        const float distSq = dx * dx + dy * dy;
+        if (distSq >= bestDistSq) continue;
+
+        if (!canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(d))) continue;
+
+        bestDistSq = distSq;
+        bestPile = static_cast<int>(d);
     }
     return bestPile;
 }

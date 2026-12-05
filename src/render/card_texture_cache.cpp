@@ -128,8 +128,9 @@ static void syncArgb32AndMipsSingle(CardTexture& tex) {
 }
 
 static void syncArgb32AndMips(std::array<CardTexture, CardTextureCache::kTotalTextures>& textures) {
-    for (size_t i = 0; i < CardTextureCache::kTotalTextures; ++i) {
-        syncArgb32AndMipsSingle(textures[i]);
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < static_cast<int>(CardTextureCache::kTotalTextures); ++i) {
+        syncArgb32AndMipsSingle(textures[static_cast<size_t>(i)]);
     }
 }
 
@@ -1441,7 +1442,13 @@ static void conditionSingleCard(
 
                         float hDotN = bnx * -0.32f + bny * -0.32f + nz * 0.89f;
                         float specAtten = (1.0f - edgeScuff * 0.65f) * (0.28f + 0.72f * lightnessFactor);
-                        float spec = (hDotN > 0.82f) ? std::pow(hDotN, 14.0f) * 0.35f * specAtten : 0.0f;
+                        float spec = 0.0f;
+                        if (hDotN > 0.82f) {
+                            float h2 = hDotN * hDotN;
+                            float h4 = h2 * h2;
+                            float h8 = h4 * h4;
+                            spec = (h8 * h4 * h2) * 0.35f * specAtten;
+                        }
 
                         float ao = std::clamp(effectiveDist / 1.5f, 0.68f, 1.0f);
                         float lightMod = std::clamp(1.0f + relShade, 0.48f, 1.45f) * ao;
@@ -1511,32 +1518,35 @@ static bool applyCardConditioning(
 
     WearParams wp = getWearParams(wearLevel, cardStock);
 
-    for (size_t i = 0; i < CardTextureCache::kTotalTextures; ++i) {
-        if (onProgress) {
-            float frac = static_cast<float>(i) / static_cast<float>(CardTextureCache::kTotalTextures);
-            char desc[128];
-            if (i >= CardTextureCache::kCardBackIndex) {
-                std::snprintf(desc, sizeof(desc), "Conditioning Card Back...");
-            } else if (i == CardTextureCache::kJokerBlackIndex) {
-                std::snprintf(desc, sizeof(desc), "Card 53/54: Black Joker");
-            } else if (i == CardTextureCache::kJokerRedIndex) {
-                std::snprintf(desc, sizeof(desc), "Card 54/54: Red Joker");
-            } else {
-                Suit s = static_cast<Suit>(i / 13);
-                uint8_t r = static_cast<uint8_t>((i % 13) + 1);
-                const char* rStr = (r == 1) ? "Ace" : (r == 11) ? "Jack" : (r == 12) ? "Queen" : (r == 13) ? "King" : "";
-                const char* sStr = (s == Suit::Spades) ? "Spades" : (s == Suit::Hearts) ? "Hearts" : (s == Suit::Diamonds) ? "Diamonds" : "Clubs";
-                if (rStr[0] != '\0') {
-                    std::snprintf(desc, sizeof(desc), "Card %zu/54: %s of %s", i + 1, rStr, sStr);
-                } else {
-                    std::snprintf(desc, sizeof(desc), "Card %zu/54: %u of %s", i + 1, r, sStr);
-                }
-            }
-            if (!onProgress(frac, desc)) {
-                return false;
-            }
+    if (!onProgress) {
+        #pragma omp parallel for schedule(dynamic, 2)
+        for (int i = 0; i < static_cast<int>(CardTextureCache::kTotalTextures); ++i) {
+            const size_t idx = static_cast<size_t>(i);
+            conditionSingleCard(srcTextures[idx], dstTextures[idx], idx, wearLevel, cardStock, wp, colorMode);
         }
-        conditionSingleCard(srcTextures[i], dstTextures[i], i, wearLevel, cardStock, wp, colorMode);
+        return true;
+    }
+
+    // Process in parallel chunks so progress/cancellation callbacks stay strictly on the calling thread
+    constexpr size_t kChunkSize = 8;
+    for (size_t base = 0; base < CardTextureCache::kTotalTextures; base += kChunkSize) {
+        const size_t end = std::min(base + kChunkSize, CardTextureCache::kTotalTextures);
+        float frac = static_cast<float>(base) / static_cast<float>(CardTextureCache::kTotalTextures);
+        char desc[128];
+        if (base >= CardTextureCache::kCardBackIndex) {
+            std::snprintf(desc, sizeof(desc), "Conditioning Card Back...");
+        } else {
+            std::snprintf(desc, sizeof(desc), "Conditioning cards %zu-%zu/54...",
+                          std::min<size_t>(base + 1, 54), std::min<size_t>(end, 54));
+        }
+        if (!onProgress(frac, desc)) {
+            return false;
+        }
+        #pragma omp parallel for schedule(dynamic, 1)
+        for (int i = static_cast<int>(base); i < static_cast<int>(end); ++i) {
+            const size_t idx = static_cast<size_t>(i);
+            conditionSingleCard(srcTextures[idx], dstTextures[idx], idx, wearLevel, cardStock, wp, colorMode);
+        }
     }
     return true;
 }
@@ -2312,7 +2322,6 @@ static bool sliceSheetRgbaToTextures(const std::vector<uint8_t>& sheetRgba, int 
     }
 
     bakeThemeCardBack(textures[CardTextureCache::kCardBackIndex], currentTheme, cardW, cardH);
-    syncArgb32AndMips(textures);
 
     if (!binPath.empty()) {
         saveBinaryCache(binPath, cardW, cardH, textures);
@@ -2468,7 +2477,6 @@ static bool processDecodedSheet(const uint8_t* sheetData, int sheetW, int sheetH
     if (!foundEmbeddedBack) {
         bakeThemeCardBack(textures[CardTextureCache::kCardBackIndex], currentTheme, cardW, cardH);
     }
-    syncArgb32AndMips(textures);
 
     if (!binPath.empty() && !hasBackRow) {
         saveBinaryCache(binPath, cardW, cardH, textures);
@@ -4152,11 +4160,11 @@ bool CardTextureCache::buildGpuAtlas(eatsbits::ui::BatchRenderer2D& renderer) {
     atlasDirty_ = false;
     atlasCardBackDirty_ = false;
     atlasPreviewDirty_ = false;
-#if defined(__EMSCRIPTEN__)
+    // Release conditioned CPU RGBA buffers now that they are uploaded to the GPU atlas
+    // (baseTextures_ is retained for re-conditioning, and argb32/mips remain for CPU fallback)
     for (auto& tex : textures_) {
         std::vector<uint8_t>().swap(tex.rgba);
     }
-#endif
     std::cout << "[SolEngine] Card texture GPU atlas built successfully (4096x4096 RGBA8, 53 cards, slot size "
               << reportedW << "x" << reportedH << ").\n";
     return true;

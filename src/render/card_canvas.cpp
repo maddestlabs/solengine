@@ -3693,6 +3693,17 @@ void CardCanvas::applyFinish(const std::string& style, float lightAzimuth, float
         const float aoStrength = aoIntensity / 1.35f;
 
         // 3. Per-Pixel 3D Relief & Material-Aware PBR Shading
+        // Capture raw pointers from this thread's thread_local scratch buffers before entering OpenMP
+        const float* heightPtr    = height.data();
+        const float* heightRawPtr = heightRaw.data();
+        const float* lobeSeedPtr  = lobeSeed.data();
+        const float* distLobePtr  = distLobe.data();
+        const float* blur1Ptr     = blur1.data();
+        const float* blur2Ptr     = blur2.data();
+        const float* blur3Ptr     = blur3.data();
+        const float* elevBlurPtr  = elevBlur.data();
+
+        #pragma omp parallel for schedule(static)
         for (int y = 0; y < h; ++y) {
             int ym1 = std::max(0, y - 1);
             int yp1 = std::min(h - 1, y + 1);
@@ -3715,13 +3726,13 @@ void CardCanvas::applyFinish(const std::string& style, float lightAzimuth, float
                 int xm2 = std::max(0, x - 2);
                 int xp2 = std::min(w - 1, x + 2);
 
-                float hCenter = height[idx];
+                float hCenter = heightPtr[idx];
 
                 // Dual-scale gradient for crisp filigree details + smooth broad domes
-                float gx1 = (height[rowIdx + xp1] - height[rowIdx + xm1]) * 0.5f;
-                float gy1 = (height[rowP1 + x] - height[rowM1 + x]) * 0.5f;
-                float gx2 = (height[rowIdx + xp2] - height[rowIdx + xm2]) * 0.25f;
-                float gy2 = (height[rowP2 + x] - height[rowM2 + x]) * 0.25f;
+                float gx1 = (heightPtr[rowIdx + xp1] - heightPtr[rowIdx + xm1]) * 0.5f;
+                float gy1 = (heightPtr[rowP1 + x] - heightPtr[rowM1 + x]) * 0.5f;
+                float gx2 = (heightPtr[rowIdx + xp2] - heightPtr[rowIdx + xm2]) * 0.25f;
+                float gy2 = (heightPtr[rowP2 + x] - heightPtr[rowM2 + x]) * 0.25f;
 
                 float dzdx = (gx1 * 0.65f + gx2 * 0.35f) * normalStrength;
                 float dzdy = (gy1 * 0.65f + gy2 * 0.35f) * normalStrength;
@@ -3733,20 +3744,20 @@ void CardCanvas::applyFinish(const std::string& style, float lightAzimuth, float
                 nx *= invLen; ny *= invLen; nz *= invLen;
 
                 // Local convexity / ridge curvature (+ on sculpted crests, - in carved creases)
-                float localMeanH = heightRaw[idx];
+                float localMeanH = heightRawPtr[idx];
                 float curvature = (hCenter - localMeanH) * 6.0f;
                 float ridge = std::clamp(curvature, -1.0f, 1.0f);
                 float crevice = std::max(0.0f, -curvature);
 
                 // Multi-scale Ambient Occlusion (tight crevices + elevation step overhang + base-plate contact halo)
                 float m = reliefMask_[idx];
-                float mLobe = lobeSeed[idx];
+                float mLobe = lobeSeedPtr[idx];
                 float zElev = reliefElevation_[idx];
                 float bulge = reliefBulge_[idx];
                 float undercutCrease = m * (1.0f - mLobe) * 0.62f;
-                float stepOverhangOcc = std::max(0.0f, elevBlur[idx] - zElev) * 1.45f;
-                float pocketOcc = std::max(0.0f, blur2[idx] * 0.68f - hCenter) * 1.15f;
-                float baseContact = (1.0f - m * 0.88f) * (0.48f * blur1[idx] + 0.36f * blur2[idx] + 0.16f * blur3[idx]);
+                float stepOverhangOcc = std::max(0.0f, elevBlurPtr[idx] - zElev) * 1.45f;
+                float pocketOcc = std::max(0.0f, blur2Ptr[idx] * 0.68f - hCenter) * 1.15f;
+                float baseContact = (1.0f - m * 0.88f) * (0.48f * blur1Ptr[idx] + 0.36f * blur2Ptr[idx] + 0.16f * blur3Ptr[idx]);
                 float aoOcc = (crevice * 0.78f + undercutCrease + stepOverhangOcc + pocketOcc + baseContact * 0.85f) * aoStrength;
                 float aoVal = std::clamp(1.0f - aoOcc, 0.10f, 1.0f);
 
@@ -3757,7 +3768,7 @@ void CardCanvas::applyFinish(const std::string& style, float lightAzimuth, float
                     float d = stepBase * scaleFactor;
                     int sx = std::clamp(static_cast<int>(std::round(static_cast<float>(x) + rayDirX * d)), 0, w - 1);
                     int sy = std::clamp(static_cast<int>(std::round(static_cast<float>(y) + rayDirY * d)), 0, h - 1);
-                    float hSample = height[static_cast<size_t>(sy * w + sx)];
+                    float hSample = heightPtr[static_cast<size_t>(sy * w + sx)];
                     float blocker = (hSample - hCenter) - d * rayTanEl;
                     if (blocker > 0.0f) {
                         shadowAccum = std::max(shadowAccum, std::clamp(blocker * 3.2f, 0.0f, 1.0f));
@@ -3781,7 +3792,7 @@ void CardCanvas::applyFinish(const std::string& style, float lightAzimuth, float
 
                 // 2) Dark Carved Onyx / Polished Obsidian weight (lets dark foregrounds gleam in 3D)
                 float wDark = std::clamp((0.36f - lum0) / 0.26f, 0.0f, 1.0f) *
-                              std::clamp(m * 1.4f + blur1[idx] * 0.4f, 0.0f, 1.0f);
+                              std::clamp(m * 1.4f + blur1Ptr[idx] * 0.4f, 0.0f, 1.0f);
                 if (matTag == 4) wDark = std::max(wDark, 0.92f);
 
                 // 3) Translucent Cabochon / Faceted Gemstone weight (Material Branch D: wGem)
@@ -3827,15 +3838,28 @@ void CardCanvas::applyFinish(const std::string& style, float lightAzimuth, float
                 }
 
                 // Multi-lobe Specular & Grazing Rim Reflections
-                // Gate specular by slope/curvature so flat dark basins stay deep jet-black while curved slopes gleam!
-                float bulgeSpecBoost = std::clamp(0.75f + 0.30f * bulge, 0.60f, 1.35f);
+                // Gate specular by slope/curvature and active material weights so flat/background pixels skip pows
+                float wOther = std::max(0.0f, 1.0f - wDark - wGold - wGem) * std::clamp(m * 1.2f, 0.0f, 1.0f);
                 float slopeGate = std::clamp(slopeMag * 2.3f + std::max(0.0f, ridge) * 0.7f, 0.0f, 1.0f);
-                float shadowVis = (1.0f - castShadow * 0.88f) * (0.25f + 0.75f * aoVal) * bulgeSpecBoost;
-                float specBroad = std::pow(nDotH1, 7.0f) * slopeGate * (0.35f + 0.65f * fresnel) * shadowVis;
-                float specMid   = std::pow(nDotH1, 20.0f) * slopeGate * shadowVis;
-                float specSharp = std::pow(nDotH1, 52.0f) * (0.25f + 0.75f * slopeGate) * shadowVis;
-                float specRim   = std::pow(nDotH2, 5.0f) * fresnel * aoVal * 0.65f;
-                float ridgeGlint = std::max(0.0f, ridge) * std::pow(nDotH1, 4.0f) * shadowVis * 0.45f;
+                float specBroad = 0.0f, specMid = 0.0f, specSharp = 0.0f, specRim = 0.0f, ridgeGlint = 0.0f;
+                if (wDark > 0.01f || wGold > 0.01f || wOther > 0.01f) {
+                    float bulgeSpecBoost = std::clamp(0.75f + 0.30f * bulge, 0.60f, 1.35f);
+                    float shadowVis = (1.0f - castShadow * 0.88f) * (0.25f + 0.75f * aoVal) * bulgeSpecBoost;
+                    float h1_2 = nDotH1 * nDotH1;
+                    float h1_4 = h1_2 * h1_2;
+                    float h1_7 = h1_4 * h1_2 * nDotH1;
+                    float h1_8 = h1_4 * h1_4;
+                    float h1_16 = h1_8 * h1_8;
+                    float h1_20 = h1_16 * h1_4;
+                    float h1_52 = (h1_16 * h1_16) * h1_16 * h1_4;
+                    float h2_2 = nDotH2 * nDotH2;
+                    float h2_5 = h2_2 * h2_2 * nDotH2;
+                    specBroad = h1_7 * slopeGate * (0.35f + 0.65f * fresnel) * shadowVis;
+                    specMid   = h1_20 * slopeGate * shadowVis;
+                    specSharp = h1_52 * (0.25f + 0.75f * slopeGate) * shadowVis;
+                    specRim   = h2_5 * fresnel * aoVal * 0.65f;
+                    ridgeGlint = std::max(0.0f, ridge) * h1_4 * shadowVis * 0.45f;
+                }
 
                 float rOut = rDiff;
                 float gOut = gDiff;
@@ -3868,7 +3892,7 @@ void CardCanvas::applyFinish(const std::string& style, float lightAzimuth, float
 
                 // D) Translucent Cabochon & Faceted Gemstones (Beer-Lambert Rim + Subsurface Caustic Belly Glow + Fresnel Window)
                 if (wGem > 0.01f) {
-                    float dLobeNorm = std::clamp(distLobe[idx] / maxLobeDist, 0.0f, 1.0f);
+                    float dLobeNorm = std::clamp(distLobePtr[idx] / maxLobeDist, 0.0f, 1.0f);
                     // 1. Beer-Lambert optical edge absorption near the collet bezel (dLobeNorm -> 0)
                     float edgeTrans = std::pow( std::clamp(dLobeNorm * 2.2f, 0.06f, 1.0f), 0.65f );
                     // 2. Internal subsurface caustic belly glow on the slope opposite the key light (-N_xy . L_xy > 0)
@@ -3880,9 +3904,18 @@ void CardCanvas::applyFinish(const std::string& style, float lightAzimuth, float
                         ? (std::clamp(oppLight * 0.85f + nDotL2 * 0.65f, 0.0f, 1.0f) * 0.55f + std::max(0.0f, ridge) * 0.45f)
                         : 0.0f;
                     // 4. Razor-sharp dielectric crystal window reflection on upper-left crown
-                    float gemWindowSpec = (std::pow(nDotH1, 76.0f) * 0.92f + std::pow(nDotH1, 18.0f) * 0.28f * slopeGate) *
+                    float gh1_2 = nDotH1 * nDotH1;
+                    float gh1_4 = gh1_2 * gh1_2;
+                    float gh1_8 = gh1_4 * gh1_4;
+                    float gh1_16 = gh1_8 * gh1_8;
+                    float gh1_18 = gh1_16 * gh1_2;
+                    float gh1_32 = gh1_16 * gh1_16;
+                    float gh1_76 = (gh1_32 * gh1_32) * gh1_8 * gh1_4;
+                    float gh2_2 = nDotH2 * nDotH2;
+                    float gh2_6 = gh2_2 * gh2_2 * gh2_2;
+                    float gemWindowSpec = (gh1_76 * 0.92f + gh1_18 * 0.28f * slopeGate) *
                                           (1.0f - castShadow * 0.75f);
-                    float gemRimBounce = std::pow(nDotH2, 6.0f) * fresnel * 0.48f;
+                    float gemRimBounce = gh2_6 * fresnel * 0.48f;
 
                     float gemR = r0 * (0.28f + 0.78f * edgeTrans * aoVal) + (causticGlow * 0.95f + facetGlow * 0.70f + gemRimBounce * 0.45f) * std::min(1.0f, r0 * 1.55f + 0.25f);
                     float gemG = g0 * (0.18f + 0.65f * edgeTrans * aoVal) + (causticGlow * 0.24f + facetGlow * 0.18f) * std::min(1.0f, r0 * 1.2f) + (causticGlow + facetGlow) * g0 * 0.85f;
@@ -3898,7 +3931,6 @@ void CardCanvas::applyFinish(const std::string& style, float lightAzimuth, float
                 }
 
                 // C) Standard Dielectric Specular (e.g. Painted Enamel, Ivory, Silver/Pewter)
-                float wOther = std::max(0.0f, 1.0f - wDark - wGold - wGem) * std::clamp(m * 1.2f, 0.0f, 1.0f);
                 if (wOther > 0.01f) {
                     float coatSpec = wOther * (specBroad * 0.14f + specMid * 0.32f + specSharp * 0.45f + specRim * 0.16f + ridgeGlint * 0.35f);
                     rOut += coatSpec * hlR;
@@ -4415,17 +4447,37 @@ void CardCanvas::applyShader(eatsbits::eatscript::FunctionDef* funcDef, const st
     const float mixW = std::clamp(intensity, 0.0f, 1.0f);
     if (mixW <= 1e-4f) return;
 
-    eatsbits::eatscript::VM vm;
-    bool compiled = false;
+    std::shared_ptr<eatsbits::eatscript::VM> vmPtr;
     if (funcDef) {
-        compiled = vm.compileShaderFunction(funcDef);
+        vmPtr = std::make_shared<eatsbits::eatscript::VM>();
+        if (!vmPtr->compileShaderFunction(funcDef)) return;
     } else if (!inlineSource.empty()) {
-        compiled = vm.compileShaderSource(inlineSource);
+        static std::mutex sShaderCacheMutex;
+        static std::unordered_map<std::string, std::shared_ptr<eatsbits::eatscript::VM>> sInlineShaderCache;
+        {
+            std::lock_guard<std::mutex> lock(sShaderCacheMutex);
+            auto it = sInlineShaderCache.find(inlineSource);
+            if (it != sInlineShaderCache.end()) {
+                vmPtr = it->second;
+            }
+        }
+        if (!vmPtr) {
+            auto compiledVm = std::make_shared<eatsbits::eatscript::VM>();
+            if (!compiledVm->compileShaderSource(inlineSource)) return;
+            std::lock_guard<std::mutex> lock(sShaderCacheMutex);
+            if (sInlineShaderCache.size() >= 32) {
+                sInlineShaderCache.clear();
+            }
+            sInlineShaderCache[inlineSource] = compiledVm;
+            vmPtr = std::move(compiledVm);
+        }
     }
-    if (!compiled) return;
+    if (!vmPtr) return;
+    const eatsbits::eatscript::VM& vm = *vmPtr;
 
     const size_t totalPixels = static_cast<size_t>(w * h);
-    std::vector<uint8_t> srcCopy = rgba_;
+    static thread_local std::vector<uint8_t> srcCopy;
+    srcCopy.assign(rgba_.begin(), rgba_.end());
     const uint8_t* srcData = srcCopy.data();
 
     const double dSuit = static_cast<double>(static_cast<int>(suit));

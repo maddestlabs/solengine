@@ -4,9 +4,11 @@
 #include "solengine/deterministic_rng.hpp"
 #include <algorithm>
 #include <cmath>
+#include <mutex>
 #include <numbers>
 #include <sstream>
 #include <iostream>
+#include <unordered_map>
 
 namespace eatsbits::eatscript {
 
@@ -235,13 +237,32 @@ Value Evaluator::evaluate(const Program& program) {
 
 Value Evaluator::evaluateSource(const std::string& source) {
     try {
-        Lexer lexer(source);
-        auto tokens = lexer.tokenize();
-        Parser parser(std::move(tokens));
-        auto prog = parser.parse();
+        static std::mutex sAstCacheMutex;
+        static std::unordered_map<std::string, std::shared_ptr<const Program>> sAstCache;
+
+        std::shared_ptr<const Program> prog;
+        {
+            std::lock_guard<std::mutex> lock(sAstCacheMutex);
+            auto it = sAstCache.find(source);
+            if (it != sAstCache.end()) {
+                prog = it->second;
+            }
+        }
         if (!prog) {
-            lastError_ = "Failed to parse program";
-            return Value();
+            Lexer lexer(source);
+            auto tokens = lexer.tokenize();
+            Parser parser(std::move(tokens));
+            auto parsed = parser.parse();
+            if (!parsed) {
+                lastError_ = "Failed to parse program";
+                return Value();
+            }
+            prog = std::shared_ptr<const Program>(std::move(parsed));
+            std::lock_guard<std::mutex> lock(sAstCacheMutex);
+            if (sAstCache.size() >= 64) {
+                sAstCache.clear();
+            }
+            sAstCache[source] = prog;
         }
         return evaluate(*prog);
     } catch (const std::exception& e) {
@@ -329,19 +350,30 @@ Value Evaluator::evalStmt(Stmt* stmt) {
     if (auto* ia = ast_cast<IndexAssignStmt>(stmt)) {
         Value idx = evalExpr(ia->index.get());
         Value val = evalExpr(ia->value.get());
-        Value var = getVariable(ia->variableName);
-        if (var.isDict()) {
-            var.dictVal[idx.toString()] = val;
-            setVariable(ia->variableName, var);
-        } else if (var.isList()) {
+        // Mutate existing container in-place to avoid O(N) deep-copying dicts/lists on every indexed write
+        Value* target = nullptr;
+        if (!localScopes_.empty()) {
+            auto lit = localScopes_.back().find(ia->variableName);
+            if (lit != localScopes_.back().end()) {
+                target = &lit->second;
+            }
+        }
+        if (!target) {
+            auto git = globals_.find(ia->variableName);
+            if (git != globals_.end()) {
+                target = &git->second;
+            }
+        }
+        if (target && target->isDict()) {
+            target->dictVal[idx.toString()] = val;
+        } else if (target && target->isList()) {
             size_t i = static_cast<size_t>(idx.asNumber());
-            if (i < var.listVal.size()) {
-                var.listVal[i] = val;
-                setVariable(ia->variableName, var);
+            if (i < target->listVal.size()) {
+                target->listVal[i] = val;
             }
         } else {
-            var = Value(std::map<std::string, Value>{{idx.toString(), val}});
-            setVariable(ia->variableName, var);
+            Value created(std::map<std::string, Value>{{idx.toString(), val}});
+            setVariable(ia->variableName, std::move(created));
         }
         return val;
     }
@@ -410,14 +442,14 @@ Value Evaluator::evalExpr(Expr* expr) {
         for (const auto& elem : list->elements) {
             elements.push_back(evalExpr(elem.get()));
         }
-        return Value(elements);
+        return Value(std::move(elements));
     }
     if (auto* dict = ast_cast<DictLiteral>(expr)) {
         std::map<std::string, Value> entries;
         for (const auto& entry : dict->entries) {
             entries[entry.key] = evalExpr(entry.value.get());
         }
-        return Value(entries);
+        return Value(std::move(entries));
     }
     if (auto* mem = ast_cast<MemberExpr>(expr)) {
         // Namespace or property lookup: e.g. eat.daw, math.pi, dict["key"]
@@ -440,6 +472,15 @@ Value Evaluator::evalExpr(Expr* expr) {
     }
     if (auto* bin = ast_cast<BinaryExpr>(expr)) {
         Value left = evalExpr(bin->left.get());
+        // Short-circuit logical operators before evaluating RHS
+        if (bin->op == TokenType::And) {
+            if (!left.asBoolean()) return Value(false);
+            return Value(evalExpr(bin->right.get()).asBoolean());
+        }
+        if (bin->op == TokenType::Or) {
+            if (left.asBoolean()) return Value(true);
+            return Value(evalExpr(bin->right.get()).asBoolean());
+        }
         Value right = evalExpr(bin->right.get());
 
         switch (bin->op) {
@@ -522,20 +563,21 @@ Value Evaluator::evalCall(CallExpr* call) {
 
     // Evaluate arguments and map kwargs
     std::vector<Value> args;
+    args.reserve(call->args.size());
     std::map<std::string, Value> kwargs;
 
     for (size_t i = 0; i < call->args.size(); ++i) {
         Value v = evalExpr(call->args[i].get());
         if (i < call->argNames.size() && !call->argNames[i].empty()) {
-            kwargs[call->argNames[i]] = v;
+            kwargs[call->argNames[i]] = std::move(v);
         } else {
-            args.push_back(v);
+            args.push_back(std::move(v));
         }
     }
 
     // Special check for member method calls: e.g. eat.daw.set_tempo(...) or project.log(...)
     if (auto* mem = ast_cast<MemberExpr>(call->callee.get())) {
-        std::string methodName = mem->member;
+        const std::string& methodName = mem->member;
 
         // Check if object is a nested member like eat.daw
         if (auto* parentMem = ast_cast<MemberExpr>(mem->object.get())) {

@@ -308,7 +308,7 @@ FloatField generateWorley(uint32_t width, uint32_t height,
                     } else if (metricType == 2) {
                         dist = std::max(std::abs(vx), std::abs(vy));
                     } else {
-                        dist = std::sqrt(vx * vx + vy * vy);
+                        dist = vx * vx + vy * vy;
                     }
 
                     if (dist < f1) {
@@ -320,6 +320,11 @@ FloatField generateWorley(uint32_t width, uint32_t height,
                         f2 = dist;
                     }
                 }
+            }
+
+            if (metricType == 0) {
+                f1 = std::sqrt(f1);
+                f2 = std::sqrt(f2);
             }
 
             float val = 0.0f;
@@ -993,35 +998,46 @@ FloatField opBlendFields(const FloatField& a,
     weight = std::clamp(weight, 0.0f, 1.0f);
     const size_t n = std::min(a.data.size(), b.data.size());
 
-    for (size_t i = 0; i < n; ++i) {
-        const float va = a.data[i];
-        const float vb = b.data[i];
+    enum class FieldBlendOp { Lerp, Add, Sub, Mul, Screen, Overlay, SoftLight, Min, Max, AbsDiff };
+    FieldBlendOp op = FieldBlendOp::Lerp;
+    if (mode == "add") op = FieldBlendOp::Add;
+    else if (mode == "subtract" || mode == "sub") op = FieldBlendOp::Sub;
+    else if (mode == "multiply" || mode == "mul") op = FieldBlendOp::Mul;
+    else if (mode == "screen") op = FieldBlendOp::Screen;
+    else if (mode == "overlay") op = FieldBlendOp::Overlay;
+    else if (mode == "soft_light") op = FieldBlendOp::SoftLight;
+    else if (mode == "min") op = FieldBlendOp::Min;
+    else if (mode == "max") op = FieldBlendOp::Max;
+    else if (mode == "abs_diff") op = FieldBlendOp::AbsDiff;
+
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < static_cast<int>(n); ++i) {
+        const size_t idx = static_cast<size_t>(i);
+        const float va = a.data[idx];
+        const float vb = b.data[idx];
         float res = va;
-        if (mode == "add") {
-            res = va + vb * weight;
-        } else if (mode == "subtract" || mode == "sub") {
-            res = va - vb * weight;
-        } else if (mode == "multiply" || mode == "mul") {
-            res = lerpF(va, va * vb, weight);
-        } else if (mode == "screen") {
-            const float sc = 1.0f - (1.0f - va) * (1.0f - vb);
-            res = lerpF(va, sc, weight);
-        } else if (mode == "overlay") {
-            const float ov = (va < 0.5f) ? (2.0f * va * vb) : (1.0f - 2.0f * (1.0f - va) * (1.0f - vb));
-            res = lerpF(va, ov, weight);
-        } else if (mode == "soft_light") {
-            const float sl = (1.0f - 2.0f * vb) * va * va + 2.0f * vb * va;
-            res = lerpF(va, sl, weight);
-        } else if (mode == "min") {
-            res = lerpF(va, std::min(va, vb), weight);
-        } else if (mode == "max") {
-            res = lerpF(va, std::max(va, vb), weight);
-        } else if (mode == "abs_diff") {
-            res = lerpF(va, std::abs(va - vb), weight);
-        } else {
-            res = lerpF(va, vb, weight);
+        switch (op) {
+            case FieldBlendOp::Add: res = va + vb * weight; break;
+            case FieldBlendOp::Sub: res = va - vb * weight; break;
+            case FieldBlendOp::Mul: res = lerpF(va, va * vb, weight); break;
+            case FieldBlendOp::Screen: res = lerpF(va, 1.0f - (1.0f - va) * (1.0f - vb), weight); break;
+            case FieldBlendOp::Overlay: {
+                const float ov = (va < 0.5f) ? (2.0f * va * vb) : (1.0f - 2.0f * (1.0f - va) * (1.0f - vb));
+                res = lerpF(va, ov, weight);
+                break;
+            }
+            case FieldBlendOp::SoftLight: {
+                const float sl = (1.0f - 2.0f * vb) * va * va + 2.0f * vb * va;
+                res = lerpF(va, sl, weight);
+                break;
+            }
+            case FieldBlendOp::Min: res = lerpF(va, std::min(va, vb), weight); break;
+            case FieldBlendOp::Max: res = lerpF(va, std::max(va, vb), weight); break;
+            case FieldBlendOp::AbsDiff: res = lerpF(va, std::abs(va - vb), weight); break;
+            case FieldBlendOp::Lerp:
+            default: res = lerpF(va, vb, weight); break;
         }
-        out.data[i] = std::clamp(res, 0.0f, 1.0f);
+        out.data[idx] = std::clamp(res, 0.0f, 1.0f);
     }
     return out;
 }
@@ -1066,8 +1082,10 @@ FloatField computeAmbientOcclusion(const FloatField& heightField, int radius, fl
     radius = std::clamp(radius, 1, 32);
 
     constexpr int kDirs = 8;
+    constexpr float kInvSqrt2 = 0.7071067811865475244f;
     const int dx[kDirs] = {1, 1, 0, -1, -1, -1, 0, 1};
     const int dy[kDirs] = {0, 1, 1, 1, 0, -1, -1, -1};
+    const float invDirLen[kDirs] = {1.0f, kInvSqrt2, 1.0f, kInvSqrt2, 1.0f, kInvSqrt2, 1.0f, kInvSqrt2};
 
     #pragma omp parallel for schedule(static)
     for (int y = 0; y < static_cast<int>(heightField.height); ++y) {
@@ -1077,12 +1095,12 @@ FloatField computeAmbientOcclusion(const FloatField& heightField, int radius, fl
 
             for (int d = 0; d < kDirs; ++d) {
                 float maxSlope = 0.0f;
+                const float dirScale = 12.0f * invDirLen[d];
                 for (int s = 1; s <= radius; ++s) {
                     const float hs = heightField.atWrapped(x + dx[d] * s, y + dy[d] * s);
                     const float dh = hs - h0;
                     if (dh > 0.0f) {
-                        const float dist = std::hypot(static_cast<float>(dx[d] * s), static_cast<float>(dy[d] * s));
-                        maxSlope = std::max(maxSlope, (dh * 12.0f) / dist);
+                        maxSlope = std::max(maxSlope, (dh * dirScale) / static_cast<float>(s));
                     }
                 }
                 occSum += std::atan(maxSlope) / (0.5f * kPi);
@@ -1189,24 +1207,39 @@ ColorImage blendColorImages(const ColorImage& a,
     weight = std::clamp(weight, 0.0f, 1.0f);
     const size_t n = std::min(a.pixels.size(), b.pixels.size());
 
-    auto blendChan = [&](float ca, float cb) -> float {
-        if (mode == "multiply" || mode == "mul") return ca * cb;
-        if (mode == "screen") return 1.0f - (1.0f - ca) * (1.0f - cb);
-        if (mode == "overlay") return (ca < 0.5f) ? (2.0f * ca * cb) : (1.0f - 2.0f * (1.0f - ca) * (1.0f - cb));
-        if (mode == "soft_light") return (1.0f - 2.0f * cb) * ca * ca + 2.0f * cb * ca;
-        if (mode == "add") return std::min(1.0f, ca + cb);
-        if (mode == "min") return std::min(ca, cb);
-        if (mode == "max") return std::max(ca, cb);
-        return cb;
+    enum class ColorBlendOp { Normal, Mul, Screen, Overlay, SoftLight, Add, Min, Max };
+    ColorBlendOp op = ColorBlendOp::Normal;
+    if (mode == "multiply" || mode == "mul") op = ColorBlendOp::Mul;
+    else if (mode == "screen") op = ColorBlendOp::Screen;
+    else if (mode == "overlay") op = ColorBlendOp::Overlay;
+    else if (mode == "soft_light") op = ColorBlendOp::SoftLight;
+    else if (mode == "add") op = ColorBlendOp::Add;
+    else if (mode == "min") op = ColorBlendOp::Min;
+    else if (mode == "max") op = ColorBlendOp::Max;
+
+    auto blendChan = [op](float ca, float cb) noexcept -> float {
+        switch (op) {
+            case ColorBlendOp::Mul: return ca * cb;
+            case ColorBlendOp::Screen: return 1.0f - (1.0f - ca) * (1.0f - cb);
+            case ColorBlendOp::Overlay: return (ca < 0.5f) ? (2.0f * ca * cb) : (1.0f - 2.0f * (1.0f - ca) * (1.0f - cb));
+            case ColorBlendOp::SoftLight: return (1.0f - 2.0f * cb) * ca * ca + 2.0f * cb * ca;
+            case ColorBlendOp::Add: return std::min(1.0f, ca + cb);
+            case ColorBlendOp::Min: return std::min(ca, cb);
+            case ColorBlendOp::Max: return std::max(ca, cb);
+            case ColorBlendOp::Normal:
+            default: return cb;
+        }
     };
 
-    for (size_t i = 0; i < n; ++i) {
-        const float w = (mask && i < mask->data.size())
-                            ? std::clamp(mask->data[i] * weight, 0.0f, 1.0f)
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < static_cast<int>(n); ++i) {
+        const size_t idx = static_cast<size_t>(i);
+        const float w = (mask && idx < mask->data.size())
+                            ? std::clamp(mask->data[idx] * weight, 0.0f, 1.0f)
                             : weight;
-        const RGBAf& pa = a.pixels[i];
-        const RGBAf& pb = b.pixels[i];
-        out.pixels[i] = {
+        const RGBAf& pa = a.pixels[idx];
+        const RGBAf& pb = b.pixels[idx];
+        out.pixels[idx] = {
             std::clamp(lerpF(pa.r, blendChan(pa.r, pb.r), w), 0.0f, 1.0f),
             std::clamp(lerpF(pa.g, blendChan(pa.g, pb.g), w), 0.0f, 1.0f),
             std::clamp(lerpF(pa.b, blendChan(pa.b, pb.b), w), 0.0f, 1.0f),
@@ -1223,17 +1256,26 @@ ColorImage adjustColorImage(const ColorImage& src,
                             float gamma) {
     ColorImage out = src;
     const float invGamma = 1.0f / std::max(0.05f, gamma);
-    for (auto& p : out.pixels) {
+    const bool applyGamma = (std::abs(invGamma - 1.0f) > 1e-5f);
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < static_cast<int>(out.pixels.size()); ++i) {
+        RGBAf& p = out.pixels[static_cast<size_t>(i)];
         float r = (p.r - 0.5f) * contrast + 0.5f + brightness;
         float g = (p.g - 0.5f) * contrast + 0.5f + brightness;
         float b = (p.b - 0.5f) * contrast + 0.5f + brightness;
         const float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
-        r = lerpF(lum, r, saturation);
-        g = lerpF(lum, g, saturation);
-        b = lerpF(lum, b, saturation);
-        p.r = std::pow(std::clamp(r, 0.0f, 1.0f), invGamma);
-        p.g = std::pow(std::clamp(g, 0.0f, 1.0f), invGamma);
-        p.b = std::pow(std::clamp(b, 0.0f, 1.0f), invGamma);
+        r = std::clamp(lerpF(lum, r, saturation), 0.0f, 1.0f);
+        g = std::clamp(lerpF(lum, g, saturation), 0.0f, 1.0f);
+        b = std::clamp(lerpF(lum, b, saturation), 0.0f, 1.0f);
+        if (applyGamma) {
+            p.r = std::pow(r, invGamma);
+            p.g = std::pow(g, invGamma);
+            p.b = std::pow(b, invGamma);
+        } else {
+            p.r = r;
+            p.g = g;
+            p.b = b;
+        }
     }
     return out;
 }
@@ -1289,12 +1331,20 @@ ColorImage shadePBR(const ColorImage& albedo,
                     float lightAzimuthDeg,
                     float lightElevationDeg,
                     float lightIntensity,
-                    float ambientIntensity) {
+                    float ambientIntensity,
+                    const ColorImage* precomputedNormalMap,
+                    const FloatField* precomputedAoMap) {
     ColorImage out(albedo.width, albedo.height);
-    const ColorImage normalMap = computeNormalMap(heightField, normalStrength);
-    const FloatField aoMap = (aoIntensity > 0.01f)
-                                 ? computeAmbientOcclusion(heightField, 6, aoIntensity)
-                                 : FloatField(albedo.width, albedo.height, 1.0f);
+    ColorImage localNormalMap;
+    const ColorImage& normalMap = (precomputedNormalMap && precomputedNormalMap->pixels.size() == albedo.pixels.size())
+                                      ? *precomputedNormalMap
+                                      : (localNormalMap = computeNormalMap(heightField, normalStrength));
+    FloatField localAoMap;
+    const FloatField& aoMap = (precomputedAoMap && precomputedAoMap->data.size() == albedo.pixels.size())
+                                  ? *precomputedAoMap
+                                  : (localAoMap = (aoIntensity > 0.01f)
+                                                      ? computeAmbientOcclusion(heightField, 6, aoIntensity)
+                                                      : FloatField(albedo.width, albedo.height, 1.0f));
     const FloatField curvMap = computeCurvature(heightField, 0.85f, 1);
 
     const float azRad = lightAzimuthDeg * (kPi / 180.0f);
@@ -1313,6 +1363,8 @@ ColorImage shadePBR(const ColorImage& albedo,
     hz /= hLen;
 
     metallicScalar = std::clamp(metallicScalar, 0.0f, 1.0f);
+    const float clampedRoughScalar = std::clamp(roughnessScalar, 0.04f, 1.0f);
+    const float scalarShininess = std::pow(2.0f, (1.0f - clampedRoughScalar) * 9.5f);
 
     #pragma omp parallel for schedule(static)
     for (int i = 0; i < static_cast<int>(albedo.pixels.size()); ++i) {
@@ -1323,10 +1375,8 @@ ColorImage shadePBR(const ColorImage& albedo,
         const float ny = nCol.g * 2.0f - 1.0f;
         const float nz = nCol.b * 2.0f - 1.0f;
 
-        const float rough = std::clamp(
-            (roughnessField && idx < roughnessField->data.size()) ? roughnessField->data[idx] : roughnessScalar,
-            0.04f, 1.0f
-        );
+        const bool hasRoughField = (roughnessField && idx < roughnessField->data.size());
+        const float rough = hasRoughField ? std::clamp(roughnessField->data[idx], 0.04f, 1.0f) : clampedRoughScalar;
         const float ao = aoMap.data[idx];
         const float curv = curvMap.data[idx]; // 0.5 = neutral, >0.5 ridge, <0.5 crevice
 
@@ -1334,9 +1384,12 @@ ColorImage shadePBR(const ColorImage& albedo,
         const float nDotH = std::max(0.0f, nx * hx + ny * hy + nz * hz);
 
         // GGX / Blinn-Phong microfacet specular approximation
-        const float shininess = std::pow(2.0f, (1.0f - rough) * 9.5f);
-        const float specStrength = (1.0f - rough * 0.82f) * (0.08f + 0.75f * metallicScalar);
-        const float spec = std::pow(nDotH, shininess) * specStrength * lightIntensity * ao;
+        float spec = 0.0f;
+        if (nDotH > 1e-4f) {
+            const float shininess = hasRoughField ? std::pow(2.0f, (1.0f - rough) * 9.5f) : scalarShininess;
+            const float specStrength = (1.0f - rough * 0.82f) * (0.08f + 0.75f * metallicScalar);
+            spec = std::pow(nDotH, shininess) * specStrength * lightIntensity * ao;
+        }
 
         // Subtle micro-curvature ridge highlight & crevice darkening
         const float cavityMod = 1.0f + (curv - 0.5f) * 0.24f;

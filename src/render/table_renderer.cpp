@@ -679,26 +679,46 @@ struct Card3DTransform {
     float thickness{2.4f};
     float fovDist{720.0f};
 
+    mutable float cachedYaw_{1e9f};
+    mutable float cachedPitch_{1e9f};
+    mutable float cachedRoll_{1e9f};
+    mutable float cosY_{1.0f}, sinY_{0.0f};
+    mutable float cosP_{1.0f}, sinP_{0.0f};
+    mutable float cosR_{1.0f}, sinR_{0.0f};
+
+    void ensureTrig() const noexcept {
+        if (yaw != cachedYaw_) {
+            cachedYaw_ = yaw;
+            cosY_ = std::cos(yaw);
+            sinY_ = std::sin(yaw);
+        }
+        if (pitch != cachedPitch_) {
+            cachedPitch_ = pitch;
+            cosP_ = std::cos(pitch);
+            sinP_ = std::sin(pitch);
+        }
+        if (roll != cachedRoll_) {
+            cachedRoll_ = roll;
+            cosR_ = std::cos(roll);
+            sinR_ = std::sin(roll);
+        }
+    }
+
     Point2D projectLocal(float lx, float ly, float lz) const {
+        ensureTrig();
         // 1. Yaw around Y (local 3D card turn-over)
-        const float cosY = std::cos(yaw);
-        const float sinY = std::sin(yaw);
-        const float yx = lx * cosY + lz * sinY;
+        const float yx = lx * cosY_ + lz * sinY_;
         const float yy = ly;
-        const float yz = -lx * sinY + lz * cosY;
+        const float yz = -lx * sinY_ + lz * cosY_;
 
         // 2. Pitch around X (subtle 3D lift tilt)
-        const float cosP = std::cos(pitch);
-        const float sinP = std::sin(pitch);
         const float px = yx;
-        const float py = yy * cosP - yz * sinP;
-        const float pz = yy * sinP + yz * cosP;
+        const float py = yy * cosP_ - yz * sinP_;
+        const float pz = yy * sinP_ + yz * cosP_;
 
         // 3. Roll around Z in table plane (matches 2D card angle at both yaw=pi and yaw=0)
-        const float cosR = std::cos(roll);
-        const float sinR = std::sin(roll);
-        const float wx = px * cosR - py * sinR;
-        const float wy = px * sinR + py * cosR;
+        const float wx = px * cosR_ - py * sinR_;
+        const float wy = px * sinR_ + py * cosR_;
         const float wz = cz + pz;
 
         // 4. Perspective projection
@@ -719,18 +739,14 @@ struct Card3DTransform {
     }
 
     float getScaleUV(float u, float v, float zSign = 1.0f) const {
+        ensureTrig();
         const float lx = (u - 0.5f) * baseW;
         const float ly = (v - 0.5f) * baseH;
         const float lz = zSign * (thickness * 0.5f);
 
-        const float cosY = std::cos(yaw);
-        const float sinY = std::sin(yaw);
         const float yy = ly;
-        const float yz = -lx * sinY + lz * cosY;
-
-        const float cosP = std::cos(pitch);
-        const float sinP = std::sin(pitch);
-        const float pz = yy * sinP + yz * cosP;
+        const float yz = -lx * sinY_ + lz * cosY_;
+        const float pz = yy * sinP_ + yz * cosP_;
 
         const float wz = cz + pz;
         const float dist = std::max(60.0f, fovDist - wz);
@@ -738,26 +754,21 @@ struct Card3DTransform {
     }
 
     Point2D projectShadow(float u, float v, const eatsbits::ui::LightSource2D& light) const {
+        ensureTrig();
         const float lx = (u - 0.5f) * baseW;
         const float ly = (v - 0.5f) * baseH;
         const float lz = 0.0f;
 
-        const float cosY = std::cos(yaw);
-        const float sinY = std::sin(yaw);
-        const float yx = lx * cosY + lz * sinY;
+        const float yx = lx * cosY_ + lz * sinY_;
         const float yy = ly;
-        const float yz = -lx * sinY + lz * cosY;
+        const float yz = -lx * sinY_ + lz * cosY_;
 
-        const float cosP = std::cos(pitch);
-        const float sinP = std::sin(pitch);
         const float px = yx;
-        const float py = yy * cosP - yz * sinP;
-        const float pz = yy * sinP + yz * cosP;
+        const float py = yy * cosP_ - yz * sinP_;
+        const float pz = yy * sinP_ + yz * cosP_;
 
-        const float cosR = std::cos(roll);
-        const float sinR = std::sin(roll);
-        const float wx = px * cosR - py * sinR;
-        const float wy = px * sinR + py * cosR;
+        const float wx = px * cosR_ - py * sinR_;
+        const float wy = px * sinR_ + py * cosR_;
 
         const float vx = cx + wx;
         const float vy = cy + wy;
@@ -4445,8 +4456,11 @@ void TableRenderer::renderBoard(
 
         // Precompute occupied card/pile rects for smart empty-space auto-placement
         struct BoardRect { float x, y, w, h; };
-        std::vector<BoardRect> occupiedRects;
-        occupiedRects.reserve(piles.size() * 2 + 8);
+        static thread_local std::vector<BoardRect> occupiedRects;
+        occupiedRects.clear();
+        if (occupiedRects.capacity() < piles.size() * 2 + 8) {
+            occupiedRects.reserve(piles.size() * 2 + 8);
+        }
         float minLeft = width, maxRight = 0.0f, minTop = height, maxBottom = 0.0f;
         bool hasTableau = false;
         for (const auto& p : piles) {
@@ -12356,23 +12370,41 @@ struct InteractiveContext {
         const auto aCol = lightController.getAmbientColor();
 
         if (width > 0 && height > 0) {
-            bool postFxEnabled = false;
-            if (!activeCfg.postFxId.empty() && activeCfg.postFxId != "none" &&
-                !(settingsDialog.isOpen() && settingsDialog.isPeekingPostFx())) {
-                const auto& available = PostFxSystem::instance().availableEffects();
-                (void)available;
-                const PostFxDef* pfx = PostFxSystem::instance().getEffectById(activeCfg.postFxId);
-                if (pfx && !pfx->wgslSource.empty()) {
-                    if (renderer.setPostFxShader(pfx->wgslSource)) {
-                        float u[4]{};
-                        float p1 = 0.0f, p2 = 0.0f;
-                        PostFxSystem::instance().resolveParams(activeCfg.postFxId, activeCfg.postFxOption, u, p1, p2);
-                        renderer.setPostFxParams(activeCfg.postFxIntensity, u[0], u[1], u[2], u[3], p1, p2);
-                        postFxEnabled = true;
+            const bool peekingPfx = settingsDialog.isOpen() && settingsDialog.isPeekingPostFx();
+            const size_t availPfxCount = PostFxSystem::instance().availableEffects().size();
+            static std::string sLastPfxId;
+            static std::string sLastPfxOpt;
+            static float sLastPfxIntensity = -1.0f;
+            static bool sLastPeeking = false;
+            static size_t sLastAvailCount = 0;
+            static bool sCachedPfxEnabled = false;
+
+            const bool pfxChanged = (sLastPfxId != activeCfg.postFxId) ||
+                                    (sLastPfxOpt != activeCfg.postFxOption) ||
+                                    (std::abs(sLastPfxIntensity - activeCfg.postFxIntensity) > 1e-4f) ||
+                                    (sLastPeeking != peekingPfx) ||
+                                    (sLastAvailCount != availPfxCount);
+            if (pfxChanged) {
+                sLastPfxId = activeCfg.postFxId;
+                sLastPfxOpt = activeCfg.postFxOption;
+                sLastPfxIntensity = activeCfg.postFxIntensity;
+                sLastPeeking = peekingPfx;
+                sLastAvailCount = availPfxCount;
+                sCachedPfxEnabled = false;
+                if (!activeCfg.postFxId.empty() && activeCfg.postFxId != "none" && !peekingPfx) {
+                    const PostFxDef* pfx = PostFxSystem::instance().getEffectById(activeCfg.postFxId);
+                    if (pfx && !pfx->wgslSource.empty()) {
+                        if (renderer.setPostFxShader(pfx->wgslSource)) {
+                            float u[4]{};
+                            float p1 = 0.0f, p2 = 0.0f;
+                            PostFxSystem::instance().resolveParams(activeCfg.postFxId, activeCfg.postFxOption, u, p1, p2);
+                            renderer.setPostFxParams(activeCfg.postFxIntensity, u[0], u[1], u[2], u[3], p1, p2);
+                            sCachedPfxEnabled = true;
+                        }
                     }
                 }
             }
-            renderer.setPostFxActive(postFxEnabled);
+            renderer.setPostFxActive(sCachedPfxEnabled);
 
             settingsDialog.setLowCapabilityHardware(renderer.isLowCapabilityHardware());
             uint32_t maxRenderW = 0;
@@ -13740,6 +13772,10 @@ int TableRenderer::runInteractiveWindow(
         }
     } else {
         while (!glfwWindowShouldClose(window)) {
+            if (glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
+                glfwWaitEventsTimeout(0.1);
+                continue;
+            }
             ctx.updateAndRender();
         }
     }

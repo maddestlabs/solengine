@@ -534,8 +534,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let blurStep = 2.5 * pxSize.x;
         for (var bx: i32 = -1; bx <= 1; bx = bx + 1) {
             for (var by: i32 = -1; by <= 1; by = by + 1) {
-                let bPos = reflectedUV + vec2<f32>(f32(bx) * blurStep, f32(by) * blurStep);
-                blurred = blurred + crt_tex(bPos, border, bColor, true, frame);
+                let bPos = clamp(reflectedUV + vec2<f32>(f32(bx) * blurStep, f32(by) * blurStep),
+                                 vec2<f32>(0.0), vec2<f32>(1.0));
+                blurred = blurred + sample_scene(bPos).rgb;
             }
         }
         blurred = blurred / 18.0;

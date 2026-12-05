@@ -304,7 +304,6 @@ float evalGoboMask(vec2 worldPos, float zOffset, bool includeClouds) {
 
 void main() {
     vec4 col = vColor;
-    vec2 uvDeriv = fwidth(vLocalUV);
     vec2 cardMicroNorm = vec2(0.0);
     float cardMicroAA = 1.0;
     uint baseMode = vMode & 15u;
@@ -351,6 +350,7 @@ void main() {
         }
         col = vec4(shadowRgb, finalAlpha);
     } else if (baseMode == 3u) {
+        vec2 uvDeriv = fwidth(vLocalUV);
         vec2 sampleUV = vUV;
         float distortAmt = vLocalPos.x;
         if (distortAmt > 0.0001) {
@@ -1364,6 +1364,11 @@ public:
         uniformsDirty_ = true;
         blendMode_ = BlendMode::Normal;
         hasScissor_ = false;
+        vboOffset_ = 0;
+        if (vbo_ && vboCapacity_ > 0) {
+            glBindBuffer(GL_ARRAY_BUFFER, vbo_);
+            glBufferData(GL_ARRAY_BUFFER, vboCapacity_, nullptr, GL_STREAM_DRAW);
+        }
 
         bindActiveSceneFbo();
         glViewport(0, 0, static_cast<GLsizei>(sceneW_), static_cast<GLsizei>(sceneH_));
@@ -1412,14 +1417,17 @@ public:
         const GLsizeiptr byteSize = static_cast<GLsizeiptr>(vertices.size() * sizeof(Vertex2D));
         glBindVertexArray(vao_);
         glBindBuffer(GL_ARRAY_BUFFER, vbo_);
-        if (byteSize > vboCapacity_) {
-            vboCapacity_ = std::max<GLsizeiptr>(byteSize, std::max<GLsizeiptr>(524288, vboCapacity_ * 2));
+        if (vboOffset_ + byteSize > vboCapacity_) {
+            if (byteSize > vboCapacity_) {
+                vboCapacity_ = std::max<GLsizeiptr>(byteSize, std::max<GLsizeiptr>(524288, vboCapacity_ * 2));
+            }
+            // Orphan buffer storage once per frame (or on overflow) instead of every draw call
             glBufferData(GL_ARRAY_BUFFER, vboCapacity_, nullptr, GL_STREAM_DRAW);
-        } else {
-            // Orphan previous buffer storage to avoid pipeline stalls
-            glBufferData(GL_ARRAY_BUFFER, vboCapacity_, nullptr, GL_STREAM_DRAW);
+            vboOffset_ = 0;
         }
-        glBufferSubData(GL_ARRAY_BUFFER, 0, byteSize, vertices.data());
+        glBufferSubData(GL_ARRAY_BUFFER, vboOffset_, byteSize, vertices.data());
+        const GLint firstVertex = static_cast<GLint>(vboOffset_ / static_cast<GLsizeiptr>(sizeof(Vertex2D)));
+        vboOffset_ += byteSize;
 
         glUseProgram(mainProg_);
 
@@ -1437,7 +1445,7 @@ public:
         }
 
         applyScissorForCurrentTarget();
-        glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertices.size()));
+        glDrawArrays(GL_TRIANGLES, firstVertex, static_cast<GLsizei>(vertices.size()));
     }
 
     void renderRgbaRegion(float x, float y, float w, float h, const uint8_t* rgba, int imgW, int imgH,
@@ -1474,15 +1482,17 @@ public:
         const float qV1 = v1 * maxV;
         const uint32_t vMode = VertexMode::BgTexture | 16u;
 
-        std::vector<Vertex2D> quad(6);
-        quad[0] = { x,     y,     qU0, qV0, col, vMode, {tableLacquer_, tableBump_}, {0.0f, 0.0f} };
-        quad[1] = { x + w, y,     qU1, qV0, col, vMode, {tableLacquer_, tableBump_}, {1.0f, 0.0f} };
-        quad[2] = { x + w, y + h, qU1, qV1, col, vMode, {tableLacquer_, tableBump_}, {1.0f, 1.0f} };
-        quad[3] = { x,     y,     qU0, qV0, col, vMode, {tableLacquer_, tableBump_}, {0.0f, 0.0f} };
-        quad[4] = { x + w, y + h, qU1, qV1, col, vMode, {tableLacquer_, tableBump_}, {1.0f, 1.0f} };
-        quad[5] = { x,     y + h, qU0, qV1, col, vMode, {tableLacquer_, tableBump_}, {0.0f, 1.0f} };
+        if (scratchQuad_.size() != 6) {
+            scratchQuad_.resize(6);
+        }
+        scratchQuad_[0] = { x,     y,     qU0, qV0, col, vMode, {tableLacquer_, tableBump_}, {0.0f, 0.0f} };
+        scratchQuad_[1] = { x + w, y,     qU1, qV0, col, vMode, {tableLacquer_, tableBump_}, {1.0f, 0.0f} };
+        scratchQuad_[2] = { x + w, y + h, qU1, qV1, col, vMode, {tableLacquer_, tableBump_}, {1.0f, 1.0f} };
+        scratchQuad_[3] = { x,     y,     qU0, qV0, col, vMode, {tableLacquer_, tableBump_}, {0.0f, 0.0f} };
+        scratchQuad_[4] = { x + w, y + h, qU1, qV1, col, vMode, {tableLacquer_, tableBump_}, {1.0f, 1.0f} };
+        scratchQuad_[5] = { x,     y + h, qU0, qV1, col, vMode, {tableLacquer_, tableBump_}, {0.0f, 1.0f} };
 
-        renderBatch(quad);
+        renderBatch(scratchQuad_);
     }
 
     void renderRgba(float x, float y, float w, float h, const uint8_t* rgba, int imgW, int imgH, float opacity) override {
@@ -1524,13 +1534,9 @@ public:
         glBindTexture(GL_TEXTURE_2D, sceneTex_);
 
         if (pixelArtMode_ && sharpBilinearProg_) {
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glUseProgram(sharpBilinearProg_);
             glUniform2f(sharpTexSizeLoc_, static_cast<float>(sceneW_), static_cast<float>(sceneH_));
         } else {
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glUseProgram(passthroughProg_);
         }
 
@@ -2485,6 +2491,8 @@ private:
     GLuint emptyVao_{0};
     GLuint vbo_{0};
     GLsizeiptr vboCapacity_{0};
+    GLsizeiptr vboOffset_{0};
+    std::vector<Vertex2D> scratchQuad_;
     GLuint ubo_{0};
     GLuint postFxUbo_{0};
 

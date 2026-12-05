@@ -41,9 +41,14 @@ bool cardsOverlapOBB(float ax, float ay, float aAngle,
     const float dx = bcx - acx;
     const float dy = bcy - acy;
 
-    // Fast radial reject before SAT projections
-    const float maxR = std::hypot(hw, hh) * 2.0f;
-    if (dx * dx + dy * dy >= maxR * maxR) {
+    // Fast-path AABB overlap when both cards are axis-aligned (avoids hypot + 4 trig calls)
+    if (std::abs(aAngle) < 1e-4f && std::abs(bAngle) < 1e-4f) {
+        return std::abs(dx) < (hw * 2.0f) && std::abs(dy) < (hh * 2.0f);
+    }
+
+    // Fast squared radial reject before SAT projections (avoids std::hypot)
+    const float maxRSq = 4.0f * (hw * hw + hh * hh);
+    if (dx * dx + dy * dy >= maxRSq) {
         return false;
     }
 

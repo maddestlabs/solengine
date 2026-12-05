@@ -596,7 +596,7 @@ void CardBackRegistry::initialize(int cardW, int cardH) {
                 ctx.applyShader(nullptr, kClassicSapphireShader, 1, Suit::Spades, 1.0f);
             });
         };
-        d.generator(d.baseTexture, cardW, cardH);
+        // Lazily generated on first selection in setActiveCardBack() to avoid startup stalls
         universalBacks_.push_back(std::move(d));
     }
 
@@ -612,7 +612,7 @@ void CardBackRegistry::initialize(int cardW, int cardH) {
                 ctx.applyShader(nullptr, kClassicCrimsonShader, 1, Suit::Diamonds, 1.0f);
             });
         };
-        d.generator(d.baseTexture, cardW, cardH);
+        // Lazily generated on first selection in setActiveCardBack() to avoid startup stalls
         universalBacks_.push_back(std::move(d));
     }
 
@@ -656,7 +656,7 @@ void CardBackRegistry::initialize(int cardW, int cardH) {
                 ctx.applyFinish("relief", 135.0f, 48.0f, 1.25f, 2.8f, 0xFF0A0B0E, 0xFFFFF5D6, 0.04f, 0.0f);
             });
         };
-        d.generator(d.baseTexture, cardW, cardH);
+        // Lazily generated on first selection in setActiveCardBack() to avoid startup stalls
         universalBacks_.push_back(std::move(d));
     }
 
@@ -672,7 +672,7 @@ void CardBackRegistry::initialize(int cardW, int cardH) {
                 ctx.applyShader(nullptr, kEmeraldFiligreeShader, 1, Suit::Clubs, 1.0f);
             });
         };
-        d.generator(d.baseTexture, cardW, cardH);
+        // Lazily generated on first selection in setActiveCardBack() to avoid startup stalls
         universalBacks_.push_back(std::move(d));
     }
 

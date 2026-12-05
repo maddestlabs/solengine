@@ -1,5 +1,6 @@
 #include "eatsbits/ui/theme.hpp"
 #include <array>
+#include <atomic>
 #include <mutex>
 
 namespace eatsbits::ui {
@@ -283,8 +284,8 @@ namespace {
 struct PresetRegistry {
     std::vector<ThemeTokens> presets;
     std::vector<Theme::PresetMetadata> catalog;
-    Theme::Preset currentPreset{Theme::Preset::AteTrack};
-    ControlAestheticMode controlMode{ControlAestheticMode::AutoThemeDefault};
+    std::atomic<Theme::Preset> currentPreset{Theme::Preset::AteTrack};
+    std::atomic<ControlAestheticMode> controlMode{ControlAestheticMode::AutoThemeDefault};
     std::mutex mutex;
 
     PresetRegistry() {
@@ -675,20 +676,17 @@ const ThemeTokens& Theme::get(Preset preset) {
 
 const ThemeTokens& Theme::current() {
     auto& reg = getRegistry();
-    std::lock_guard<std::mutex> lock(reg.mutex);
-    return get(reg.currentPreset);
+    return get(reg.currentPreset.load(std::memory_order_relaxed));
 }
 
 void Theme::setPreset(Preset preset) {
     auto& reg = getRegistry();
-    std::lock_guard<std::mutex> lock(reg.mutex);
-    reg.currentPreset = preset;
+    reg.currentPreset.store(preset, std::memory_order_relaxed);
 }
 
 Theme::Preset Theme::getCurrentPreset() {
     auto& reg = getRegistry();
-    std::lock_guard<std::mutex> lock(reg.mutex);
-    return reg.currentPreset;
+    return reg.currentPreset.load(std::memory_order_relaxed);
 }
 
 const std::vector<ThemeTokens>& Theme::getAllPresets() {
@@ -702,7 +700,7 @@ const std::vector<Theme::PresetMetadata>& Theme::getPresetCatalog() {
 void Theme::setControlMode(ControlAestheticMode mode) {
     auto& reg = getRegistry();
     std::lock_guard<std::mutex> lock(reg.mutex);
-    reg.controlMode = mode;
+    reg.controlMode.store(mode, std::memory_order_relaxed);
     for (auto& p : reg.presets) {
         p.controlMode = mode;
     }
@@ -710,8 +708,7 @@ void Theme::setControlMode(ControlAestheticMode mode) {
 
 ControlAestheticMode Theme::getControlMode() {
     auto& reg = getRegistry();
-    std::lock_guard<std::mutex> lock(reg.mutex);
-    return reg.controlMode;
+    return reg.controlMode.load(std::memory_order_relaxed);
 }
 
 } // namespace eatsbits::ui

@@ -184,7 +184,9 @@ ColorImage shadePBR(const ColorImage& albedo,
                     float lightAzimuthDeg,
                     float lightElevationDeg,
                     float lightIntensity,
-                    float ambientIntensity);
+                    float ambientIntensity,
+                    const ColorImage* precomputedNormalMap = nullptr,
+                    const FloatField* precomputedAoMap = nullptr);
 
 ColorImage quantizePixelArt(const ColorImage& src,
                             uint32_t targetW,

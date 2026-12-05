@@ -55,7 +55,9 @@ inline uint32_t decodeUtf8(const char*& ptr, const char* end) noexcept {
 
 } // anonymous namespace
 
-EbfFont::EbfFont() = default;
+EbfFont::EbfFont() {
+    asciiLut_.fill(-1);
+}
 
 EbfFont::EbfFont(EbfFont&&) noexcept = default;
 EbfFont& EbfFont::operator=(EbfFont&&) noexcept = default;
@@ -102,6 +104,8 @@ bool EbfFont::loadFromTtfMemory(const uint8_t* data, size_t size) {
 void EbfFont::parseFromBuffer(const uint8_t* data, size_t size) {
     valid_ = false;
     glyphs_.clear();
+    glyphHasTriangles_.clear();
+    asciiLut_.fill(-1);
     commandData_.clear();
     kerningPairs_.clear();
 
@@ -134,6 +138,33 @@ void EbfFont::parseFromBuffer(const uint8_t* data, size_t size) {
     std::sort(glyphs_.begin(), glyphs_.end(), [](const EbfGlyphRecord& a, const EbfGlyphRecord& b) {
         return a.codepoint < b.codepoint;
     });
+
+    // Build O(1) ASCII LUT and precompute per-glyph triangle presence once at load time
+    glyphHasTriangles_.assign(glyphs_.size(), 0);
+    for (size_t i = 0; i < glyphs_.size(); ++i) {
+        const auto& g = glyphs_[i];
+        if (g.codepoint < 128u) {
+            asciiLut_[g.codepoint] = static_cast<int32_t>(i);
+        }
+        if (g.commandLength > 0 && g.commandOffset < commandData_.size()) {
+            const uint8_t* p = commandData_.data() + g.commandOffset;
+            const size_t safeLen = std::min<size_t>(g.commandLength, commandData_.size() - g.commandOffset);
+            const uint8_t* pEnd = p + safeLen;
+            for (const uint8_t* scan = p; scan < pEnd; ++scan) {
+                if (*scan == static_cast<uint8_t>(EbfOpcode::Triangle)) {
+                    glyphHasTriangles_[i] = 1;
+                    break;
+                }
+            }
+        }
+    }
+
+    if (!kerningPairs_.empty()) {
+        std::sort(kerningPairs_.begin(), kerningPairs_.end(), [](const EbfKerningPair& a, const EbfKerningPair& b) {
+            if (a.leftCodepoint != b.leftCodepoint) return a.leftCodepoint < b.leftCodepoint;
+            return a.rightCodepoint < b.rightCodepoint;
+        });
+    }
 
     valid_ = true;
 }
@@ -169,25 +200,38 @@ float EbfFont::getLineHeight(float fontSize) const noexcept {
     return (h / u) * fontSize;
 }
 
-const EbfGlyphRecord* EbfFont::findGlyph(uint32_t codepoint) const noexcept {
-    if (glyphs_.empty()) return nullptr;
+int32_t EbfFont::findGlyphIndex(uint32_t codepoint) const noexcept {
+    if (glyphs_.empty()) return -1;
+    if (codepoint < 128u) {
+        return asciiLut_[codepoint];
+    }
     auto it = std::lower_bound(glyphs_.begin(), glyphs_.end(), codepoint,
                                [](const EbfGlyphRecord& rec, uint32_t cp) {
                                    return rec.codepoint < cp;
                                });
     if (it != glyphs_.end() && it->codepoint == codepoint) {
-        return &(*it);
+        return static_cast<int32_t>(it - glyphs_.begin());
     }
-    return nullptr;
+    return -1;
+}
+
+const EbfGlyphRecord* EbfFont::findGlyph(uint32_t codepoint) const noexcept {
+    const int32_t idx = findGlyphIndex(codepoint);
+    return (idx >= 0) ? &glyphs_[static_cast<size_t>(idx)] : nullptr;
 }
 
 float EbfFont::getKerning(uint32_t leftCp, uint32_t rightCp, float fontSize) const noexcept {
     if (kerningPairs_.empty()) return 0.0f;
-    float u = (header_.unitsPerEm > 0) ? static_cast<float>(header_.unitsPerEm) : 1000.0f;
-    for (const auto& kp : kerningPairs_) {
-        if (kp.leftCodepoint == leftCp && kp.rightCodepoint == rightCp) {
-            return (static_cast<float>(kp.kerningAmount) / u) * fontSize;
-        }
+    const uint64_t targetKey = (static_cast<uint64_t>(leftCp) << 32) | static_cast<uint64_t>(rightCp);
+    auto it = std::lower_bound(kerningPairs_.begin(), kerningPairs_.end(), targetKey,
+                               [](const EbfKerningPair& kp, uint64_t key) {
+                                   const uint64_t kpKey = (static_cast<uint64_t>(kp.leftCodepoint) << 32) |
+                                                          static_cast<uint64_t>(kp.rightCodepoint);
+                                   return kpKey < key;
+                               });
+    if (it != kerningPairs_.end() && it->leftCodepoint == leftCp && it->rightCodepoint == rightCp) {
+        float u = (header_.unitsPerEm > 0) ? static_cast<float>(header_.unitsPerEm) : 1000.0f;
+        return (static_cast<float>(it->kerningAmount) / u) * fontSize;
     }
     return 0.0f;
 }
@@ -253,11 +297,18 @@ EbfTextMetrics EbfFont::measureTextDetailed(std::string_view text, float fontSiz
 
 bool EbfFont::renderGlyph(BatchRenderer2D& r, uint32_t codepoint, float x, float baselineY,
                           float fontSize, float red, float green, float blue, float alpha) const {
-    const auto* g = findGlyph(codepoint);
-    if (!g) {
-        g = findGlyph('?');
-        if (!g) return false;
+    int32_t gIdx = findGlyphIndex(codepoint);
+    if (gIdx < 0) {
+        gIdx = findGlyphIndex('?');
+        if (gIdx < 0) return false;
     }
+    return renderGlyphByIndex(r, gIdx, x, baselineY, fontSize, red, green, blue, alpha);
+}
+
+bool EbfFont::renderGlyphByIndex(BatchRenderer2D& r, int32_t glyphIdx, float x, float baselineY,
+                                 float fontSize, float red, float green, float blue, float alpha) const {
+    if (glyphIdx < 0 || static_cast<size_t>(glyphIdx) >= glyphs_.size()) return false;
+    const EbfGlyphRecord* g = &glyphs_[static_cast<size_t>(glyphIdx)];
 
     if (g->commandLength == 0 || g->commandOffset >= commandData_.size()) {
         return true; // Space or non-rendering glyph
@@ -275,15 +326,9 @@ bool EbfFont::renderGlyph(BatchRenderer2D& r, uint32_t codepoint, float x, float
     const uint8_t* p = commandData_.data() + g->commandOffset;
     const uint8_t* pEnd = p + g->commandLength;
 
-    // Fast check: if glyph contains solid triangle geometry, do not stroke perimeter boundaries
-    // to prevent artificial bolding, choked counters, and blurred small text.
-    bool hasTriangles = false;
-    for (const uint8_t* scan = p; scan < pEnd; ++scan) {
-        if (*scan == static_cast<uint8_t>(EbfOpcode::Triangle)) {
-            hasTriangles = true;
-            break;
-        }
-    }
+    // Precomputed at load time in parseFromBuffer()
+    const bool hasTriangles = (static_cast<size_t>(glyphIdx) < glyphHasTriangles_.size()) &&
+                              (glyphHasTriangles_[static_cast<size_t>(glyphIdx)] != 0);
 
     float lastX = x;
     float lastY = baselineY;
@@ -529,14 +574,17 @@ void EbfFont::drawText(BatchRenderer2D& r, float x, float y, float fontSize,
             continue;
         }
 
-        const auto* g = findGlyph(cp);
-        if (!g) g = findGlyph('?');
+        int32_t gIdx = findGlyphIndex(cp);
+        if (gIdx < 0) gIdx = findGlyphIndex('?');
+        const EbfGlyphRecord* g = (gIdx >= 0) ? &glyphs_[static_cast<size_t>(gIdx)] : nullptr;
 
         if (prevCp != 0) {
             curX += getKerning(prevCp, cp, fontSize);
         }
 
-        renderGlyph(r, cp, curX, baselineY, fontSize, red, green, blue, alpha);
+        if (gIdx >= 0) {
+            renderGlyphByIndex(r, gIdx, curX, baselineY, fontSize, red, green, blue, alpha);
+        }
 
         float adv = g ? static_cast<float>(g->advanceX) * scale : (static_cast<float>(header_.maxAdvance) * scale * 0.5f);
         curX += adv;

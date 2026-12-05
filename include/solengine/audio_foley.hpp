@@ -717,7 +717,8 @@ private:
     std::atomic<uint32_t> activeBankIndex_{0};
 
     static constexpr size_t kNoiseBufferSize = 96000; // 2.0s at 48kHz
-    std::vector<float> velvetNoiseBuffer_;
+    std::array<std::vector<float>, 2> velvetNoiseBuffers_;
+    std::atomic<uint32_t> activeVelvetIdx_{0};
     std::vector<float> continuousNoiseBuffer_;
     size_t continuousNoiseReadIdx_{0};
 
@@ -807,9 +808,12 @@ private:
         float brownL{0.0f}, brownR{0.0f};
         float lfoPhase1{0.0f};
         float lfoPhase2{0.0f};
+        float lfoVal{0.0f};
+        float lfoStep{0.0f};
         float driftPhase1{0.0f};
         float driftPhase2{0.0f};
         uint8_t subCounter{0};
+        bool spatialInitialized{false};
         BiquadFilter filterL;
         BiquadFilter filterR;
         AmbienceSpatialState spatial;
@@ -818,8 +822,10 @@ private:
             pinkR0 = pinkR1 = pinkR2 = 0.0f;
             brownL = brownR = 0.0f;
             lfoPhase1 = lfoPhase2 = 0.0f;
+            lfoVal = lfoStep = 0.0f;
             driftPhase1 = driftPhase2 = 0.0f;
             subCounter = 0;
+            spatialInitialized = false;
             filterL.reset();
             filterR.reset();
             spatial.reset();
@@ -833,6 +839,8 @@ private:
         float ageSec{0.0f};
         float durationSec{0.02f};
         float decayRate{1.0f};
+        float env{1.0f};
+        float envDecayMult{1.0f};
         float phase{0.0f};
         float freq{1000.0f};
         float freqMult{1.0f};
