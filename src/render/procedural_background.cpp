@@ -378,10 +378,11 @@ bool loadMaterialFromEats(const std::string& filePath, PbrTextureData& outTex, P
         // Check array tint: [r, g, b]
         if (optsDict && optsDict->hasKey("tint")) {
             auto tintVal = optsDict->get("tint");
-            if (tintVal.isList() && tintVal.listVal.size() >= 3) {
-                ioDef.tintR = tintVal.listVal[0].asFloat(ioDef.tintR);
-                ioDef.tintG = tintVal.listVal[1].asFloat(ioDef.tintG);
-                ioDef.tintB = tintVal.listVal[2].asFloat(ioDef.tintB);
+            if (tintVal.isList() && tintVal.asList().size() >= 3) {
+                const auto& tl = tintVal.asList();
+                ioDef.tintR = tl[0].asFloat(ioDef.tintR);
+                ioDef.tintG = tl[1].asFloat(ioDef.tintG);
+                ioDef.tintB = tl[2].asFloat(ioDef.tintB);
             }
         }
 
@@ -864,12 +865,12 @@ bool bakeCanvasSurface(
         }
     } else if (evaluator.hasFunction("background_shader")) {
         auto fnVal = evaluator.getVariable("background_shader");
-        if (fnVal.isFunction() && fnVal.funcDef) {
+        if (fnVal.isFunction() && fnVal.asFuncDef()) {
             float sU0 = static_cast<float>(evaluator.getVariable("u0").asFloat());
             float sU1 = static_cast<float>(evaluator.getVariable("u1").asFloat());
             float sU2 = static_cast<float>(evaluator.getVariable("u2").asFloat());
             float sU3 = static_cast<float>(evaluator.getVariable("u3").asFloat());
-            canvas.applyShader(fnVal.funcDef.get(), "", 1, Suit::Spades, 1.0f, sU0, sU1, sU2, sU3);
+            canvas.applyShader(fnVal.asFuncDef().get(), "", 1, Suit::Spades, 1.0f, sU0, sU1, sU2, sU3);
         }
     }
 
@@ -994,15 +995,18 @@ struct ProceduralBackgroundSystem::Impl {
                 if (dictVal.hasKey("options")) {
                     auto opts = dictVal.get("options");
                     if (opts.isList()) {
-                        for (const auto& item : opts.listVal) {
+                        for (const auto& item : opts.asList()) {
                             if (item.isDict()) {
                                 ThemeOptionChoice choice;
                                 choice.id = item.get("id").asString();
                                 choice.name = item.get("name").asString();
-                                if (item.hasKey("u") && item.get("u").isList()) {
-                                    const auto& uList = item.get("u").listVal;
-                                    for (size_t ui = 0; ui < 4 && ui < uList.size(); ++ui) {
-                                        choice.u[ui] = uList[ui].asFloat(0.0f);
+                                if (item.hasKey("u")) {
+                                    const auto uVal = item.get("u");
+                                    if (uVal.isList()) {
+                                        const auto& uList = uVal.asList();
+                                        for (size_t ui = 0; ui < 4 && ui < uList.size(); ++ui) {
+                                            choice.u[ui] = uList[ui].asFloat(0.0f);
+                                        }
                                     }
                                 }
                                 if (!choice.id.empty()) {
@@ -1672,9 +1676,8 @@ void ProceduralBackgroundSystem::setThemeOption(const std::string& optionId) noe
     }
 }
 
-const std::string& ProceduralBackgroundSystem::themeOption() const noexcept {
-    static const std::string s_empty;
-    if (!impl_) return s_empty;
+std::string ProceduralBackgroundSystem::themeOption() const noexcept {
+    if (!impl_) return {};
     std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
     return impl_->currentOption;
 }
@@ -1791,22 +1794,26 @@ bool ProceduralBackgroundSystem::loadProceduralTheme(
         return true;
     }
 
-    if (impl_->activeCustomThemeDef.options.empty()) {
-        std::string pId, pName, pOptLbl;
-        float pLac = 0.0f, pBmp = 2.4f;
-        std::vector<ThemeOptionChoice> pOpts;
-        if (Impl::parseThemeMetadata(content, pId, pName, pLac, pBmp, pOptLbl, pOpts)) {
-            std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
-            impl_->activeCustomThemeDef.id = pId;
-            impl_->activeCustomThemeDef.name = pName;
-            impl_->activeCustomThemeDef.optionLabel = pOptLbl;
-            impl_->activeCustomThemeDef.options = std::move(pOpts);
-            impl_->activeCustomThemeDef.lacquer = pLac;
-            impl_->activeCustomThemeDef.reliefBump = pBmp;
+    TableThemeDef customThemeDefCopy;
+    {
+        std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
+        if (impl_->activeCustomThemeDef.options.empty()) {
+            std::string pId, pName, pOptLbl;
+            float pLac = 0.0f, pBmp = 2.4f;
+            std::vector<ThemeOptionChoice> pOpts;
+            if (Impl::parseThemeMetadata(content, pId, pName, pLac, pBmp, pOptLbl, pOpts)) {
+                impl_->activeCustomThemeDef.id = pId;
+                impl_->activeCustomThemeDef.name = pName;
+                impl_->activeCustomThemeDef.optionLabel = pOptLbl;
+                impl_->activeCustomThemeDef.options = std::move(pOpts);
+                impl_->activeCustomThemeDef.lacquer = pLac;
+                impl_->activeCustomThemeDef.reliefBump = pBmp;
+            }
         }
+        customThemeDefCopy = impl_->activeCustomThemeDef;
     }
 
-    const ThemeOptionChoice* initOpt = getActiveOption(impl_->activeCustomThemeDef);
+    const ThemeOptionChoice* initOpt = getActiveOption(customThemeDefCopy);
     ProceduralBakeOptions pbrOpts = options;
     pbrOpts.width = 512;
     pbrOpts.height = 512;
@@ -1832,7 +1839,7 @@ bool ProceduralBackgroundSystem::loadProceduralTheme(
     customTex.orm = std::move(maps.orm);
     customTex.loaded = true;
 
-    const float normStr = (impl_->activeCustomThemeDef.reliefBump <= 0.05f) ? 0.0f : 1.35f;
+    const float normStr = (customThemeDefCopy.reliefBump <= 0.05f) ? 0.0f : 1.35f;
     PbrMaterialDef customDef{
         "ProceduralTheme", "procedural",
         0.0f, normStr, 0.25f, 0.22f, 0.85f,

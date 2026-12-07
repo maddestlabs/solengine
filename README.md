@@ -20,6 +20,11 @@ To minimize runtime, SolEngine leans heavily into procedural generation and desp
 Play instantly in your browser:  
 👉 **[Launch SolEngine](https://solitaireengine.org/)**
 
+Create your own deck, game, background and more. Post it on GitHub Gist and see it instantly:
+https://solitaireengine.org?gist=gist_id
+
+👉 **[Launch with RevK decks](https://solitaireengine.org?gist=fb45d94be327ddcfe4111c77c05b2b84)**
+
 ---
 
 ## The Core

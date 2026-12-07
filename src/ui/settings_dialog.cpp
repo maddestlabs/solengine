@@ -9,7 +9,7 @@
 #include "solengine/card_back.hpp"
 #include "solengine/procedural_background.hpp"
 #include "solengine/postfx_system.hpp"
-#include "eatsbits/ui/glyph/font_engine.hpp"
+#include "eatsbits/ui/glyph/vector_font.hpp"
 #include <random>
 #include <chrono>
 #include <algorithm>
@@ -125,6 +125,7 @@ void SettingsDialog::close() {
     draggingLightStrength_ = false;
     draggingGoboSoftness_ = false;
     draggingDustMotes_ = false;
+    draggingRainIntensity_ = false;
     draggingLightWaver_ = false;
     draggingLightWaverSpeed_ = false;
     draggingLightFlicker_ = false;
@@ -395,8 +396,11 @@ void SettingsDialog::render(
         const float logoY = dialogY_ + 24.0f;
         clockwork_ui::drawClockworkLogo(r, logoX, logoY, logoR, timeSec);
 
+        const char* headerTitle = (dialogW_ < 540.0f)
+            ? "PREFERENCES & SETTINGS"
+            : "SOLITAIRE ENGINE PREFERENCES & GAME SETTINGS";
         eatsbits::ui::glyph::drawVectorText(
-            r, "SOLITAIRE ENGINE PREFERENCES & GAME SETTINGS", dialogX_ + 47.0f, dialogY_ + 17.5f, 13.0f,
+            r, headerTitle, dialogX_ + 47.0f, dialogY_ + 17.5f, 13.0f,
             cpal.furnaceCoreR, cpal.furnaceCoreG, cpal.furnaceCoreB, 1.0f
         );
     } else {
@@ -408,8 +412,11 @@ void SettingsDialog::render(
         const float logoY = dialogY_ + 24.0f;
         clockwork_ui::drawClockworkLogo(r, logoX, logoY, logoR, timeSec);
 
+        const char* headerTitle = (dialogW_ < 540.0f)
+            ? "PREFERENCES & SETTINGS"
+            : "SOLITAIRE ENGINE PREFERENCES & GAME SETTINGS";
         eatsbits::ui::glyph::drawVectorText(
-            r, "SOLITAIRE ENGINE PREFERENCES & GAME SETTINGS", dialogX_ + 46.0f, dialogY_ + 17.0f, 14.0f,
+            r, headerTitle, dialogX_ + 46.0f, dialogY_ + 17.0f, 14.0f,
             pal.accentR, pal.accentG, pal.accentB, 1.0f
         );
     }
@@ -420,6 +427,29 @@ void SettingsDialog::render(
     const float closeBtnY = dialogY_ + (headerH - closeBtnSize) * 0.5f;
     bool closeHovered = (mouseX >= closeBtnX && mouseX <= closeBtnX + closeBtnSize && mouseY >= closeBtnY && mouseY <= closeBtnY + closeBtnSize);
     clockwork_ui::drawClockworkCloseButton(r, closeBtnX, closeBtnY, closeBtnSize, closeHovered, timeSec);
+
+    // Import Gist / .eats Button in header bar (accessible from every tab)
+    if (onOpenGistImport) {
+        const float gistBtnW = 98.0f;
+        const float gistBtnH = 26.0f;
+        const float gistBtnX = closeBtnX - gistBtnW - 8.0f;
+        const float gistBtnY = dialogY_ + (headerH - gistBtnH) * 0.5f;
+        const bool gistHovered = (mouseX >= gistBtnX && mouseX <= gistBtnX + gistBtnW &&
+                                  mouseY >= gistBtnY && mouseY <= gistBtnY + gistBtnH);
+        if (isClockwork) {
+            clockwork_ui::drawBrassButton(r, gistBtnX, gistBtnY, gistBtnW, gistBtnH, 4.0f, "IMPORT GIST", gistHovered, false, 9.5f);
+        } else {
+            r.drawRoundedRect(gistBtnX, gistBtnY, gistBtnW, gistBtnH, 4.0f,
+                              pal.woodR0 + 0.08f + (gistHovered ? 0.08f : 0.0f),
+                              pal.woodG0 + 0.06f, pal.woodB0 + 0.04f, 0.96f, 4);
+            r.drawRoundedRectOutline(gistBtnX, gistBtnY, gistBtnW, gistBtnH, 4.0f,
+                                     pal.accentR, pal.accentG, pal.accentB, 0.85f, 1.2f, 4);
+            float txtW = eatsbits::ui::glyph::getVectorTextWidth(9.5f, "IMPORT GIST");
+            eatsbits::ui::glyph::drawVectorText(r, "IMPORT GIST", gistBtnX + (gistBtnW - txtW) * 0.5f,
+                                                gistBtnY + (gistBtnH - 9.5f) * 0.5f, 9.5f,
+                                                pal.accentR, pal.accentG, pal.accentB, 1.0f);
+        }
+    }
 
     // 4. Tab Navigation Bar (5 tabs)
     const float tabY = dialogY_ + headerH + 10.0f;
@@ -1301,8 +1331,14 @@ void SettingsDialog::render(
         drawSceneStepper(std::string("Light Angle: ") + kAngleNames[angIdx]);
         curY += rowH + rowGap;
 
-        static const char* kGoboNames[4] = { "None (Open)", "Window Frame", "Venetian Blinds", "Tree Canopy" };
-        int goboIdx = std::clamp(static_cast<int>(tempSettings_.shadowGobo), 0, 3);
+        static const char* kGoboNames[static_cast<int>(ShadowGobo::Count)] = {
+            "None (Open)", "Window Frame", "Venetian Blinds", "Tree Canopy",
+            "Dungeon Grate", "Palm Fronds", "Rain on Glass", "Ceiling Fan",
+            "Water Caustics", "Trellis Lattice", "Sheer Curtain", "Hanging Lamp",
+            "Cathedral Rose"
+        };
+        constexpr int kGoboCount = static_cast<int>(ShadowGobo::Count);
+        int goboIdx = std::clamp(static_cast<int>(tempSettings_.shadowGobo), 0, kGoboCount - 1);
         drawSceneStepper(std::string("Cast Shadows: ") + kGoboNames[goboIdx]);
         curY += rowH + rowGap;
 
@@ -1357,14 +1393,22 @@ void SettingsDialog::render(
             curY += goboSoftTrackH_ + rowGap;
         }
 
-        // Dust Motes (full row width)
+        // Dust Motes & Rain side by side
         dustMotesTrackX_ = rowX;
         dustMotesTrackY_ = curY;
-        dustMotesTrackW_ = rowW;
+        dustMotesTrackW_ = halfW;
         dustMotesTrackH_ = 24.0f;
         char dustStr[48];
         std::snprintf(dustStr, sizeof(dustStr), "DUST MOTES: %d%%", static_cast<int>(std::round(tempSettings_.dustMotesIntensity * 100.0f)));
         drawSceneSlider(dustMotesTrackX_, dustMotesTrackY_, dustMotesTrackW_, dustMotesTrackH_, tempSettings_.dustMotesIntensity, dustStr);
+
+        rainTrackX_ = rowX + halfW + sliderGap;
+        rainTrackY_ = curY;
+        rainTrackW_ = halfW;
+        rainTrackH_ = 24.0f;
+        char rainStr[48];
+        std::snprintf(rainStr, sizeof(rainStr), "RAIN: %d%%", static_cast<int>(std::round(tempSettings_.rainIntensity * 100.0f)));
+        drawSceneSlider(rainTrackX_, rainTrackY_, rainTrackW_, rainTrackH_, tempSettings_.rainIntensity, rainStr);
         curY += 24.0f + rowGap;
 
         // Scene Darkness & Light Strength side by side
@@ -1617,9 +1661,71 @@ void SettingsDialog::render(
             }
         }
 
-        // Scrollbar math for Display tab (2 rows of victory buttons: 34 + 28 = 62px)
+        curY += 72.0f;
+
+        drawSectionHeader("ANTIALIASING (FULLSCREEN MSAA)");
+        const char* aaLabels[2] = { "1X (DEFAULT / FAST)", "4X MSAA (HIGH)" };
+        const int aaVals[2] = { 1, 4 };
+        const float aaBtnW = (contentW - 40.0f) * 0.5f;
+        for (int m = 0; m < 2; ++m) {
+            float ax = contentX + 16.0f + m * (aaBtnW + 8.0f);
+            bool isSel = ((tempSettings_.aaMode >= 4 ? 4 : 1) == aaVals[m]);
+            bool aHov = (mouseX >= ax && mouseX <= ax + aaBtnW && mouseY >= curY && mouseY <= curY + 28.0f);
+            if (isClockwork) {
+                clockwork_ui::drawBrassButton(r, ax, curY, aaBtnW, 28.0f, 4.0f, aaLabels[m], aHov, isSel, 10.5f);
+            } else {
+                r.drawRoundedRect(ax, curY, aaBtnW, 28.0f, 4.0f, isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (aHov ? 0.06f : 0.0f)), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
+                r.drawRoundedRectOutline(ax, curY, aaBtnW, 28.0f, 4.0f, isSel ? pal.accentR : pal.trimR, isSel ? pal.accentG : pal.trimG, isSel ? pal.accentB : pal.trimB, isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
+                float aTextW = eatsbits::ui::glyph::getVectorTextWidth(10.5f, aaLabels[m]);
+                eatsbits::ui::glyph::drawVectorText(r, aaLabels[m], ax + (aaBtnW - aTextW) * 0.5f, curY + 8.0f, 10.5f, isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
+            }
+        }
+        curY += 34.0f;
+        eatsbits::ui::glyph::drawVectorText(r, "Text uses dedicated 4x4 supersampled glyph AA. Enable 4x MSAA only if you want smoother polygon edges.", contentX + 16.0f, curY, 9.5f, 0.70f, 0.68f, 0.62f, 0.85f);
+        curY += 20.0f;
+
+        drawSectionHeader("AIRBORNE RAIN RENDERING");
+        const char* rainModeLabels[2] = { "FAST QUADS (DEFAULT)", "REFRACTIVE (POSTFX)" };
+        const float rmBtnW = (contentW - 40.0f) * 0.5f;
+        for (int rm = 0; rm < 2; ++rm) {
+            float rx = contentX + 16.0f + rm * (rmBtnW + 8.0f);
+            bool isSel = (rm == 0 ? !tempSettings_.rainRefractionPostFx : tempSettings_.rainRefractionPostFx);
+            bool rHov = (mouseX >= rx && mouseX <= rx + rmBtnW && mouseY >= curY && mouseY <= curY + 28.0f);
+            if (isClockwork) {
+                clockwork_ui::drawBrassButton(r, rx, curY, rmBtnW, 28.0f, 4.0f, rainModeLabels[rm], rHov, isSel, 10.5f);
+            } else {
+                r.drawRoundedRect(rx, curY, rmBtnW, 28.0f, 4.0f, isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (rHov ? 0.06f : 0.0f)), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
+                r.drawRoundedRectOutline(rx, curY, rmBtnW, 28.0f, 4.0f, isSel ? pal.accentR : pal.trimR, isSel ? pal.accentG : pal.trimG, isSel ? pal.accentB : pal.trimB, isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
+                float rTextW = eatsbits::ui::glyph::getVectorTextWidth(10.5f, rainModeLabels[rm]);
+                eatsbits::ui::glyph::drawVectorText(r, rainModeLabels[rm], rx + (rmBtnW - rTextW) * 0.5f, curY + 8.0f, 10.5f, isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
+            }
+        }
+        curY += 34.0f;
+        eatsbits::ui::glyph::drawVectorText(r, "Fast Quads draws falling streaks directly without an extra fullscreen offscreen PostFX pass.", contentX + 16.0f, curY, 9.5f, 0.70f, 0.68f, 0.62f, 0.85f);
+        curY += 20.0f;
+
+        drawSectionHeader("GPU ADAPTER PREFERENCE (RESTART REQUIRED)");
+        const char* gpuModeLabels[2] = { "HIGH PERFORMANCE (DISCRETE)", "LOW POWER (INTEGRATED)" };
+        const float gpBtnW = (contentW - 40.0f) * 0.5f;
+        for (int gp = 0; gp < 2; ++gp) {
+            float gx = contentX + 16.0f + gp * (gpBtnW + 8.0f);
+            bool isSel = (gp == 0 ? !tempSettings_.preferLowPowerGpu : tempSettings_.preferLowPowerGpu);
+            bool gHov = (mouseX >= gx && mouseX <= gx + gpBtnW && mouseY >= curY && mouseY <= curY + 28.0f);
+            if (isClockwork) {
+                clockwork_ui::drawBrassButton(r, gx, curY, gpBtnW, 28.0f, 4.0f, gpuModeLabels[gp], gHov, isSel, 10.0f);
+            } else {
+                r.drawRoundedRect(gx, curY, gpBtnW, 28.0f, 4.0f, isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (gHov ? 0.06f : 0.0f)), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
+                r.drawRoundedRectOutline(gx, curY, gpBtnW, 28.0f, 4.0f, isSel ? pal.accentR : pal.trimR, isSel ? pal.accentG : pal.trimG, isSel ? pal.accentB : pal.trimB, isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
+                float gTextW = eatsbits::ui::glyph::getVectorTextWidth(10.0f, gpuModeLabels[gp]);
+                eatsbits::ui::glyph::drawVectorText(r, gpuModeLabels[gp], gx + (gpBtnW - gTextW) * 0.5f, curY + 8.0f, 10.0f, isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
+            }
+        }
+        curY += 34.0f;
+        eatsbits::ui::glyph::drawVectorText(r, "Chooses discrete or integrated GPU on laptops (takes effect on next launch, or pass --low-power).", contentX + 16.0f, curY, 9.5f, 0.70f, 0.68f, 0.62f, 0.85f);
+
+        // Scrollbar math for Display tab
         const float scrollY = contentScroller_.offset();
-        const float totalBottom = curY + 62.0f + 12.0f + scrollY;
+        const float totalBottom = curY + 24.0f + scrollY;
         contentScroller_.setBounds(totalBottom - contentY, contentH);
         if (contentScroller_.maxOffset() > 1.0f) {
             const float sbTrackY = contentY + 8.0f;
@@ -2144,6 +2250,7 @@ bool SettingsDialog::handleMouseButton(
         draggingLightStrength_ = false;
         draggingGoboSoftness_ = false;
         draggingDustMotes_ = false;
+        draggingRainIntensity_ = false;
         draggingLightWaver_ = false;
         draggingLightWaverSpeed_ = false;
         draggingLightFlicker_ = false;
@@ -2186,6 +2293,20 @@ bool SettingsDialog::handleMouseButton(
         close();
         foley.triggerSound(FoleySound::WoodClick, 0.8f);
         return true;
+    }
+
+    // Import Gist / .eats button in header
+    if (onOpenGistImport) {
+        const float gistBtnW = 98.0f;
+        const float gistBtnH = 26.0f;
+        const float gistBtnX = closeBtnX - gistBtnW - 8.0f;
+        const float gistBtnY = dialogY_ + (headerH - gistBtnH) * 0.5f;
+        if (mouseX >= gistBtnX && mouseX <= gistBtnX + gistBtnW &&
+            mouseY >= gistBtnY && mouseY <= gistBtnY + gistBtnH) {
+            foley.triggerSound(FoleySound::WoodClick, 0.8f);
+            onOpenGistImport();
+            return true;
+        }
     }
 
     // Tab buttons (5 tabs)
@@ -2861,6 +2982,12 @@ bool SettingsDialog::handleMouseButton(
                 tempSettings_.dustMotesIntensity = std::clamp((mouseX - dustMotesTrackX_) / dustMotesTrackW_, 0.0f, 1.0f);
                 return true;
             }
+            if (mouseX >= rainTrackX_ && mouseX <= rainTrackX_ + rainTrackW_ &&
+                mouseY >= rainTrackY_ && mouseY <= rainTrackY_ + rainTrackH_) {
+                draggingRainIntensity_ = true;
+                tempSettings_.rainIntensity = std::clamp((mouseX - rainTrackX_) / rainTrackW_, 0.0f, 1.0f);
+                return true;
+            }
             if (mouseX >= darkTrackX_ && mouseX <= darkTrackX_ + darkTrackW_ &&
                 mouseY >= darkTrackY_ && mouseY <= darkTrackY_ + darkTrackH_) {
                 draggingDarkness_ = true;
@@ -3081,12 +3208,18 @@ bool SettingsDialog::handleMouseButton(
 
             // Shadow Gobo stepper
             if (testSceneStepper(stepZone)) {
-                int cur = static_cast<int>(tempSettings_.shadowGobo) % 4;
+                constexpr int kGoboCount = static_cast<int>(ShadowGobo::Count);
+                int cur = static_cast<int>(tempSettings_.shadowGobo) % kGoboCount;
                 if (stepZone == 0) {
-                    static const char* kGoboNames[4] = { "None (Open)", "Window Frame", "Venetian Blinds", "Tree Canopy" };
+                    static const char* kGoboNames[kGoboCount] = {
+                        "None (Open)", "Window Frame", "Venetian Blinds", "Tree Canopy",
+                        "Dungeon Grate", "Palm Fronds", "Rain on Glass", "Ceiling Fan",
+                        "Water Caustics", "Trellis Lattice", "Sheer Curtain", "Hanging Lamp",
+                        "Cathedral Rose"
+                    };
                     std::vector<OptionListItem> items;
-                    items.reserve(4);
-                    for (int i = 0; i < 4; ++i) {
+                    items.reserve(kGoboCount);
+                    for (int i = 0; i < kGoboCount; ++i) {
                         items.push_back(OptionListItem{kGoboNames[i], ""});
                     }
                     openOptionPicker(
@@ -3094,7 +3227,7 @@ bool SettingsDialog::handleMouseButton(
                         std::move(items),
                         cur,
                         [this](int chosen, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
-                            if (chosen >= 0 && chosen < 4) {
+                            if (chosen >= 0 && chosen < kGoboCount) {
                                 tempSettings_.shadowGobo = static_cast<ShadowGobo>(chosen);
                                 f.triggerSound(FoleySound::WoodClick, 0.75f);
                             }
@@ -3103,7 +3236,7 @@ bool SettingsDialog::handleMouseButton(
                     foley.triggerSound(FoleySound::WoodClick, 0.65f);
                     return true;
                 }
-                cur = (stepZone < 0) ? ((cur + 3) % 4) : ((cur + 1) % 4);
+                cur = (stepZone < 0) ? ((cur + kGoboCount - 1) % kGoboCount) : ((cur + 1) % kGoboCount);
                 tempSettings_.shadowGobo = static_cast<ShadowGobo>(cur);
                 foley.triggerSound(FoleySound::WoodClick, 0.75f);
                 return true;
@@ -3320,6 +3453,39 @@ bool SettingsDialog::handleMouseButton(
             float vy = curY + row * 34.0f;
             if (mouseX >= vx && mouseX <= vx + vBtnW && mouseY >= vy && mouseY <= vy + 28.0f) {
                 tempSettings_.victoryAnimOverride = victoryVals[v];
+                foley.triggerSound(FoleySound::WoodClick, 0.8f);
+                return true;
+            }
+        }
+
+        curY += 72.0f + 24.0f;
+        const float aaBtnW = (contentW - 40.0f) * 0.5f;
+        for (int m = 0; m < 2; ++m) {
+            float ax = contentX + 16.0f + m * (aaBtnW + 8.0f);
+            if (mouseX >= ax && mouseX <= ax + aaBtnW && mouseY >= curY && mouseY <= curY + 28.0f) {
+                tempSettings_.aaMode = (m == 0) ? 1 : 4;
+                foley.triggerSound(FoleySound::WoodClick, 0.8f);
+                return true;
+            }
+        }
+
+        curY += 34.0f + 20.0f + 24.0f;
+        const float rmBtnW = (contentW - 40.0f) * 0.5f;
+        for (int rm = 0; rm < 2; ++rm) {
+            float rx = contentX + 16.0f + rm * (rmBtnW + 8.0f);
+            if (mouseX >= rx && mouseX <= rx + rmBtnW && mouseY >= curY && mouseY <= curY + 28.0f) {
+                tempSettings_.rainRefractionPostFx = (rm == 1);
+                foley.triggerSound(FoleySound::WoodClick, 0.8f);
+                return true;
+            }
+        }
+
+        curY += 34.0f + 20.0f + 24.0f;
+        const float gpBtnW = (contentW - 40.0f) * 0.5f;
+        for (int gp = 0; gp < 2; ++gp) {
+            float gx = contentX + 16.0f + gp * (gpBtnW + 8.0f);
+            if (mouseX >= gx && mouseX <= gx + gpBtnW && mouseY >= curY && mouseY <= curY + 28.0f) {
+                tempSettings_.preferLowPowerGpu = (gp == 1);
                 foley.triggerSound(FoleySound::WoodClick, 0.8f);
                 return true;
             }
@@ -3755,6 +3921,9 @@ void SettingsDialog::commitSettings() {
         g.guaranteeSolvable = tempSettings_.guaranteeSolvable;
         g.lastSeed = tempSettings_.lastSeed;
         g.renderResolution = tempSettings_.renderResolution;
+        g.aaMode = (tempSettings_.aaMode >= 4) ? 4 : 1;
+        g.rainRefractionPostFx = tempSettings_.rainRefractionPostFx;
+        g.preferLowPowerGpu = tempSettings_.preferLowPowerGpu;
         g.postFxAffectUi = tempSettings_.postFxAffectUi;
         g.guiTheme = tempSettings_.guiTheme;
         g.dragTrailSpeed = tempSettings_.dragTrailSpeed;
@@ -3899,6 +4068,10 @@ bool SettingsDialog::handleMouseMove(
     }
     if (draggingCloudOpacity_ && cloudOpacityTrackW_ > 1.0f) {
         tempSettings_.cloudOpacity = std::clamp((mouseX - cloudOpacityTrackX_) / cloudOpacityTrackW_, 0.0f, 1.0f);
+        return true;
+    }
+    if (draggingRainIntensity_ && rainTrackW_ > 1.0f) {
+        tempSettings_.rainIntensity = std::clamp((mouseX - rainTrackX_) / rainTrackW_, 0.0f, 1.0f);
         return true;
     }
     if (draggingThemeScrollbar_ && (currentTab_ == 0 || currentTab_ == 1 || currentTab_ == 2 || currentTab_ == 3 || currentTab_ == 4) && contentScroller_.maxOffset() > 1.0f) {

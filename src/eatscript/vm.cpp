@@ -555,28 +555,35 @@ double VM::executeProcess(double time, double freq, double note, const float* pa
     const uint8_t* code = processChunk_.code.data();
     const size_t codeSize = processChunk_.code.size();
     const double* constants = processChunk_.constants.data();
+    const size_t constCount = processChunk_.constants.size();
+    constexpr int kMaxAudioSteps = 65536;
+    int stepBudget = kMaxAudioSteps;
 
-    while (ip < codeSize) {
+    while (ip < codeSize && --stepBudget >= 0) {
         auto op = static_cast<OpCode>(code[ip++]);
         switch (op) {
             case OpCode::Constant: {
+                if (ip >= codeSize) { ip = codeSize; break; }
                 uint8_t idx = code[ip++];
-                stack_[sp++] = constants[idx];
+                if (sp < STACK_MAX) stack_[sp++] = (idx < constCount) ? constants[idx] : 0.0;
                 break;
             }
             case OpCode::GetLocal: {
+                if (ip >= codeSize) { ip = codeSize; break; }
                 uint8_t slot = code[ip++];
-                stack_[sp++] = locals_[slot];
+                if (sp < STACK_MAX) stack_[sp++] = locals_[slot];
                 break;
             }
             case OpCode::SetLocal: {
+                if (ip >= codeSize) { ip = codeSize; break; }
                 uint8_t slot = code[ip++];
-                locals_[slot] = stack_[--sp];
+                locals_[slot] = (sp > 0) ? stack_[--sp] : 0.0;
                 break;
             }
             case OpCode::GetParam: {
+                if (ip >= codeSize) { ip = codeSize; break; }
                 uint8_t idx = code[ip++];
-                stack_[sp++] = static_cast<double>(params_[idx]);
+                if (sp < STACK_MAX) stack_[sp++] = (idx < PARAMS_MAX) ? static_cast<double>(params_[idx]) : 0.0;
                 break;
             }
             case OpCode::Add: {
@@ -739,28 +746,35 @@ std::pair<double, double> VM::executeStereoProcess(double inL, double inR, const
     const uint8_t* code = processChunk_.code.data();
     const size_t codeSize = processChunk_.code.size();
     const double* constants = processChunk_.constants.data();
+    const size_t constCount = processChunk_.constants.size();
+    constexpr int kMaxAudioSteps = 65536;
+    int stepBudget = kMaxAudioSteps;
 
-    while (ip < codeSize) {
+    while (ip < codeSize && --stepBudget >= 0) {
         auto op = static_cast<OpCode>(code[ip++]);
         switch (op) {
             case OpCode::Constant: {
+                if (ip >= codeSize) { ip = codeSize; break; }
                 uint8_t idx = code[ip++];
-                stack_[sp++] = constants[idx];
+                if (sp < STACK_MAX) stack_[sp++] = (idx < constCount) ? constants[idx] : 0.0;
                 break;
             }
             case OpCode::GetLocal: {
+                if (ip >= codeSize) { ip = codeSize; break; }
                 uint8_t slot = code[ip++];
-                stack_[sp++] = locals_[slot];
+                if (sp < STACK_MAX) stack_[sp++] = locals_[slot];
                 break;
             }
             case OpCode::SetLocal: {
+                if (ip >= codeSize) { ip = codeSize; break; }
                 uint8_t slot = code[ip++];
-                locals_[slot] = stack_[--sp];
+                locals_[slot] = (sp > 0) ? stack_[--sp] : 0.0;
                 break;
             }
             case OpCode::GetParam: {
+                if (ip >= codeSize) { ip = codeSize; break; }
                 uint8_t idx = code[ip++];
-                stack_[sp++] = static_cast<double>(params_[idx]);
+                if (sp < STACK_MAX) stack_[sp++] = (idx < PARAMS_MAX) ? static_cast<double>(params_[idx]) : 0.0;
                 break;
             }
             case OpCode::Add: {

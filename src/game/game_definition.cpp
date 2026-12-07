@@ -791,7 +791,7 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
         if (ev.hasVariable("demo_seeds")) {
             auto ds = ev.getVariable("demo_seeds");
             if (ds.isList()) {
-                for (const auto& v : ds.listVal) {
+                for (const auto& v : ds.asList()) {
                     int s = v.asInt(0);
                     if (s > 0) outDef.demoSeeds.push_back(static_cast<uint32_t>(s));
                 }
@@ -803,7 +803,7 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
         if (ev.hasVariable("alternate_names")) {
             auto alts = ev.getVariable("alternate_names");
             if (alts.isList()) {
-                for (const auto& a : alts.listVal) {
+                for (const auto& a : alts.asList()) {
                     if (a.isString() && !a.asString().empty()) {
                         outDef.alternateNames.push_back(a.asString());
                     }
@@ -821,7 +821,7 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
         if (ev.hasVariable("tags")) {
             auto tv = ev.getVariable("tags");
             if (tv.isList()) {
-                for (const auto& t : tv.listVal) {
+                for (const auto& t : tv.asList()) {
                     std::string ts = toLowerStr(t.asString());
                     if (!ts.empty()) outDef.tags.push_back(std::move(ts));
                 }
@@ -858,7 +858,7 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
         if (ev.hasVariable("exclude_ranks")) {
             auto er = ev.getVariable("exclude_ranks");
             if (er.isList()) {
-                for (const auto& v : er.listVal) {
+                for (const auto& v : er.asList()) {
                     int r = v.asInt(0);
                     if (r >= 1 && r <= 13) outDef.excludeRanks.push_back(static_cast<uint8_t>(r));
                 }
@@ -872,7 +872,7 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
             auto val = ev.getVariable("tableau_deal_counts");
             if (val.isList()) {
                 outDef.tableauDealCounts.clear();
-                for (const auto& c : val.listVal) {
+                for (const auto& c : val.asList()) {
                     outDef.tableauDealCounts.push_back(static_cast<uint8_t>(c.asInt(5)));
                 }
             }
@@ -899,7 +899,7 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
         if (ev.hasVariable("demo_seeds")) {
             auto ds = ev.getVariable("demo_seeds");
             if (ds.isList()) {
-                for (const auto& v : ds.listVal) {
+                for (const auto& v : ds.asList()) {
                     int s = v.asInt(0);
                     if (s > 0) outDef.demoSeeds.push_back(static_cast<uint32_t>(s));
                 }
@@ -911,7 +911,7 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
         if (ev.hasVariable("alternate_names")) {
             auto alts = ev.getVariable("alternate_names");
             if (alts.isList()) {
-                for (const auto& a : alts.listVal) {
+                for (const auto& a : alts.asList()) {
                     if (a.isString() && !a.asString().empty()) {
                         outDef.alternateNames.push_back(a.asString());
                     }

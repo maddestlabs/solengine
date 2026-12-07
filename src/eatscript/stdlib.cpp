@@ -170,9 +170,9 @@ void registerStandardLibrary(Evaluator& evaluator, abi::HostRegistry* hostRegist
     auto lenFn = [](const std::vector<Value>& args, const auto&) -> Value {
         if (args.empty()) return Value(0.0);
         const auto& v = args[0];
-        if (v.isString()) return Value(static_cast<double>(v.stringVal.length()));
-        if (v.isList()) return Value(static_cast<double>(v.listVal.size()));
-        if (v.isDict()) return Value(static_cast<double>(v.dictVal.size()));
+        if (v.isString()) return Value(static_cast<double>(v.asString().length()));
+        if (v.isList()) return Value(static_cast<double>(v.asList().size()));
+        if (v.isDict()) return Value(static_cast<double>(v.asDict().size()));
         return Value(0.0);
     };
     evaluator.registerFunction("len", lenFn);
@@ -266,7 +266,7 @@ void registerStandardLibrary(Evaluator& evaluator, abi::HostRegistry* hostRegist
     evaluator.registerMemberFunction("string", "join", [](const std::vector<Value>& args, const auto&) -> Value {
         if (args.size() < 2) return Value("");
         std::string delim = args[0].asString();
-        const auto& listVal = args[1].listVal;
+        const auto& listVal = args[1].asList();
         std::string result;
         for (size_t i = 0; i < listVal.size(); ++i) {
             if (i > 0) result += delim;

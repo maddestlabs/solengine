@@ -7,24 +7,15 @@
 - environmental shadows: subtractive blend mode
 - eatsdither; dither shader + procedural library for easy reuse across eatsbits apps
 - c header style apis from solengine
-- Fairytale Solitaire and similiar videogame board mechanics where some plays unlock other parts of the board
 - LowPoly War should become default deck. We'll name it as SolEngine, overwriting the existing deck. The existing procedural deck could then become SolEngine Classic. We'll maintain our procedural decks and totally remove the curren SolEngine Classic that bundles binary directly (we should gain a little runtime size from this).
-- lowpoly memory deck needs distinct pictures. Currently reuses lowpoly dark so court cards are hard to distinguish.
 - gist loader (where did it go, we used to have an option in-app)?
 - Unsocial Score. Similar to badges in Steam and other platforms, Unsocial Scoring tracks player's use of the engine. Deck config, background choices, etc. Players earn points from being unsocial. Is this worth considering?
-- Marble background
 - Fix shadows across various scenes.
 - Game library: sort-by and a filter drop-down. It's impossible for a user to type on mobile and still use the filtered list like on desktop. We need a better solution for mobile, maybe providing our own built-in keyboard.
 
 - stat cards and badges look terrible in 360p mode and visuals are disparate across higher res and this low res mode.
 
 - card throwing game
-
-- does eatscript facilitate variables so we can store progress/stats across a game series?
-
-## Presets
-
-Settings presets need refinement and a full dialog similar to game library.
 
 ## Language and Accessibility
 

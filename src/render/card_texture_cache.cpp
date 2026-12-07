@@ -1493,6 +1493,79 @@ static void conditionSingleCard(
         }
 }
 
+static void ensureCardBackVariantsPopulated(
+    std::array<CardTexture, CardTextureCache::kTotalTextures>& textures
+) {
+    const auto& primary = textures[CardTextureCache::kCardBackIndex];
+    if (primary.width <= 0 || primary.height <= 0 || primary.rgba.empty()) {
+        return;
+    }
+    for (size_t v = 1; v < CardTextureCache::kCardBackVariants; ++v) {
+        auto& dst = textures[CardTextureCache::kCardBackIndex + v];
+        if (dst.width != primary.width || dst.height != primary.height || dst.rgba.size() != primary.rgba.size()) {
+            dst = primary;
+        }
+    }
+}
+
+static bool sampleTextureEdgeColor(const CardTexture& tex, float& outR, float& outG, float& outB) noexcept {
+    if (tex.width < 16 || tex.height < 16) return false;
+    const bool hasRgba = tex.rgba.size() >= static_cast<size_t>(tex.width * tex.height * 4);
+    const bool hasArgb = tex.argb32.size() >= static_cast<size_t>(tex.width * tex.height);
+    if (!hasRgba && !hasArgb) return false;
+
+    const int w = tex.width;
+    const int h = tex.height;
+    const int insetX = std::clamp(w / 60, 2, 6);
+    const int insetY = std::clamp(h / 80, 2, 6);
+    const int xStart = w / 5;
+    const int xEnd = w - w / 5;
+    const int yStart = h / 5;
+    const int yEnd = h - h / 5;
+
+    double sumR = 0.0, sumG = 0.0, sumB = 0.0;
+    int count = 0;
+    auto samplePx = [&](int px, int py) {
+        if (px < 0 || px >= w || py < 0 || py >= h) return;
+        const size_t idx = static_cast<size_t>(py * w + px);
+        uint8_t r = 0, g = 0, b = 0, a = 0;
+        if (hasRgba) {
+            r = tex.rgba[idx * 4 + 0];
+            g = tex.rgba[idx * 4 + 1];
+            b = tex.rgba[idx * 4 + 2];
+            a = tex.rgba[idx * 4 + 3];
+        } else {
+            uint32_t c = tex.argb32[idx];
+            a = static_cast<uint8_t>((c >> 24) & 0xFF);
+            r = static_cast<uint8_t>((c >> 16) & 0xFF);
+            g = static_cast<uint8_t>((c >> 8) & 0xFF);
+            b = static_cast<uint8_t>(c & 0xFF);
+        }
+        if (a < 200) return;
+        sumR += static_cast<double>(r);
+        sumG += static_cast<double>(g);
+        sumB += static_cast<double>(b);
+        ++count;
+    };
+
+    const int xStep = std::max(1, (xEnd - xStart) / 16);
+    const int yStep = std::max(1, (yEnd - yStart) / 16);
+    for (int x = xStart; x < xEnd; x += xStep) {
+        samplePx(x, insetY);
+        samplePx(x, h - 1 - insetY);
+    }
+    for (int y = yStart; y < yEnd; y += yStep) {
+        samplePx(insetX, y);
+        samplePx(w - 1 - insetX, y);
+    }
+    if (count == 0) return false;
+    const double inv = 1.0 / (255.0 * static_cast<double>(count));
+    outR = static_cast<float>(sumR * inv);
+    outG = static_cast<float>(sumG * inv);
+    outB = static_cast<float>(sumB * inv);
+    return true;
+}
+
 static bool applyCardConditioning(
     const std::array<CardTexture, CardTextureCache::kTotalTextures>& srcTextures,
     std::array<CardTexture, CardTextureCache::kTotalTextures>& dstTextures,
@@ -1501,6 +1574,13 @@ static bool applyCardConditioning(
     const std::function<bool(float progress, const char* desc)>& onProgress = nullptr,
     CardColorMode colorMode = CardColorMode::None
 ) {
+    auto resolveSrc = [&srcTextures](size_t idx) -> const CardTexture& {
+        if (idx >= CardTextureCache::kCardBackIndex && srcTextures[idx].rgba.empty()) {
+            return srcTextures[CardTextureCache::kCardBackIndex];
+        }
+        return srcTextures[idx];
+    };
+
     if (cardStock == CardStock::None && wearLevel == CardWearLevel::Pristine && colorMode == CardColorMode::None) {
         for (size_t i = 0; i < CardTextureCache::kTotalTextures; ++i) {
             if (onProgress && (i % 13 == 0 || i == CardTextureCache::kCardBackIndex)) {
@@ -1509,9 +1589,10 @@ static bool applyCardConditioning(
                     return false;
                 }
             }
-            dstTextures[i].width = srcTextures[i].width;
-            dstTextures[i].height = srcTextures[i].height;
-            dstTextures[i].rgba = srcTextures[i].rgba;
+            const CardTexture& src = resolveSrc(i);
+            dstTextures[i].width = src.width;
+            dstTextures[i].height = src.height;
+            dstTextures[i].rgba = src.rgba;
         }
         return true;
     }
@@ -1522,7 +1603,7 @@ static bool applyCardConditioning(
         #pragma omp parallel for schedule(dynamic, 2)
         for (int i = 0; i < static_cast<int>(CardTextureCache::kTotalTextures); ++i) {
             const size_t idx = static_cast<size_t>(i);
-            conditionSingleCard(srcTextures[idx], dstTextures[idx], idx, wearLevel, cardStock, wp, colorMode);
+            conditionSingleCard(resolveSrc(idx), dstTextures[idx], idx, wearLevel, cardStock, wp, colorMode);
         }
         return true;
     }
@@ -1545,7 +1626,7 @@ static bool applyCardConditioning(
         #pragma omp parallel for schedule(dynamic, 1)
         for (int i = static_cast<int>(base); i < static_cast<int>(end); ++i) {
             const size_t idx = static_cast<size_t>(i);
-            conditionSingleCard(srcTextures[idx], dstTextures[idx], idx, wearLevel, cardStock, wp, colorMode);
+            conditionSingleCard(resolveSrc(idx), dstTextures[idx], idx, wearLevel, cardStock, wp, colorMode);
         }
     }
     return true;
@@ -2014,8 +2095,35 @@ void CardTextureCache::setActiveCardBack(const std::string& backId, bool force) 
         conditionSingleCard(baseTextures_[kCardBackIndex + v], textures_[kCardBackIndex + v], kCardBackIndex + v, wearLevel_, cardStock_, wp, colorMode_);
         syncArgb32AndMipsSingle(textures_[kCardBackIndex + v]);
     }
+    updateSampledEdgeColors();
     if (hasGpuAtlas_) {
         atlasCardBackDirty_ = true;
+    }
+}
+
+void CardTextureCache::updateSampledEdgeColors() noexcept {
+    float r = 0.86f, g = 0.84f, b = 0.80f;
+    if (sampleTextureEdgeColor(textures_[cardIndex(Suit::Spades, Rank::Ace)], r, g, b)) {
+        faceEdgeR_ = r;
+        faceEdgeG_ = g;
+        faceEdgeB_ = b;
+    }
+    if (sampleTextureEdgeColor(textures_[kCardBackIndex], r, g, b)) {
+        backEdgeR_ = r;
+        backEdgeG_ = g;
+        backEdgeB_ = b;
+    }
+}
+
+void CardTextureCache::getCardEdgeColor(bool faceUp, float& outR, float& outG, float& outB) const noexcept {
+    if (faceUp) {
+        outR = faceEdgeR_;
+        outG = faceEdgeG_;
+        outB = faceEdgeB_;
+    } else {
+        outR = backEdgeR_;
+        outG = backEdgeG_;
+        outB = backEdgeB_;
     }
 }
 
@@ -2023,8 +2131,10 @@ void CardTextureCache::applyConditioningAndSync(CardWearLevel wear, CardStock st
     wearLevel_ = wear;
     cardStock_ = stock;
     colorMode_ = colorMode;
+    ensureCardBackVariantsPopulated(baseTextures_);
     applyCardConditioning(baseTextures_, textures_, wear, stock, nullptr, colorMode);
     syncArgb32AndMips(textures_);
+    updateSampledEdgeColors();
     previewFaceTexture_ = textures_[cardIndex(Suit::Spades, Rank::Queen)];
     previewDeckTheme_ = currentTheme_;
     previewWear_ = wearLevel_;
@@ -2322,6 +2432,7 @@ static bool sliceSheetRgbaToTextures(const std::vector<uint8_t>& sheetRgba, int 
     }
 
     bakeThemeCardBack(textures[CardTextureCache::kCardBackIndex], currentTheme, cardW, cardH);
+    ensureCardBackVariantsPopulated(textures);
 
     if (!binPath.empty()) {
         saveBinaryCache(binPath, cardW, cardH, textures);
@@ -2477,6 +2588,7 @@ static bool processDecodedSheet(const uint8_t* sheetData, int sheetW, int sheetH
     if (!foundEmbeddedBack) {
         bakeThemeCardBack(textures[CardTextureCache::kCardBackIndex], currentTheme, cardW, cardH);
     }
+    ensureCardBackVariantsPopulated(textures);
 
     if (!binPath.empty() && !hasBackRow) {
         saveBinaryCache(binPath, cardW, cardH, textures);
@@ -2811,7 +2923,8 @@ static bool loadBaseFromEats(
     float& outCornerRadius,
     std::array<CardTexture, CardTextureCache::kTotalTextures>& outBase,
     const CardTextureCache::ProgressCallback& onProgress = nullptr,
-    std::vector<CardTexture>* outEmbeddedBacks = nullptr
+    std::vector<CardTexture>* outEmbeddedBacks = nullptr,
+    int singleCardIndex = -1
 ) {
     int cardW = inOutCardW;
     int cardH = inOutCardH;
@@ -3028,7 +3141,7 @@ static bool loadBaseFromEats(
         if (optsDict && optsDict->hasKey("card_backs")) {
             const auto& cbs = optsDict->get("card_backs");
             if (cbs.isList()) {
-                for (const auto& item : cbs.listVal) {
+                for (const auto& item : cbs.asList()) {
                     declaredBacks.push_back(parseBackDict(item));
                 }
             }
@@ -3095,6 +3208,11 @@ static bool loadBaseFromEats(
         for (int sIdx = 0; sIdx < 4; ++sIdx) {
             Suit s = suits[sIdx];
             for (int rIdx = 1; rIdx <= 13; ++rIdx) {
+                Rank r = static_cast<Rank>(rIdx);
+                size_t destIdx = CardTextureCache::cardIndex(s, r);
+                if (singleCardIndex >= 0 && static_cast<int>(destIdx) != singleCardIndex) {
+                    continue;
+                }
                 int cardNum = sIdx * 13 + rIdx;
                 if (onProgress) {
                     float frac = 0.05f + 0.88f * (static_cast<float>(cardNum - 1) / static_cast<float>(CardTextureCache::kTotalTextures));
@@ -3105,8 +3223,6 @@ static bool loadBaseFromEats(
                     }
                 }
 
-                Rank r = static_cast<Rank>(rIdx);
-                size_t destIdx = CardTextureCache::cardIndex(s, r);
                 CardTexture& tex = outBase[destIdx];
                 tex.width = cardW;
                 tex.height = cardH;
@@ -3129,6 +3245,12 @@ static bool loadBaseFromEats(
                 }
                 tex.rgba = canvas.rgba();
             }
+        }
+
+        if (singleCardIndex >= 0) {
+            inOutCardW = cardW;
+            inOutCardH = cardH;
+            return true;
         }
 
         if (onProgress && !onProgress(0.93f, "Synthesizing Card 53/53 (Card Back)...")) {
@@ -3922,6 +4044,7 @@ void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
     }
     isLoaded_ = true;
     setActiveCardBack(activeCardBackId_, true);
+    updateSampledEdgeColors();
     atlasDirty_ = true;
 }
 
@@ -4021,7 +4144,11 @@ const CardTexture* CardTextureCache::getJokerTexture(bool red) const noexcept {
 const CardTexture* CardTextureCache::getCardBackTexture(uint8_t cardId) const noexcept {
     if (!isLoaded_) return nullptr;
     const size_t v = static_cast<size_t>(cardId) % kCardBackVariants;
-    return &textures_[kCardBackIndex + v];
+    const CardTexture& tex = textures_[kCardBackIndex + v];
+    if (tex.width > 0 && (!tex.argb32.empty() || !tex.rgba.empty())) {
+        return &tex;
+    }
+    return &textures_[kCardBackIndex];
 }
 
 const CardTexture* CardTextureCache::getTextureByIndex(size_t index) const noexcept {
@@ -4181,7 +4308,11 @@ const CardAtlasSlot& CardTextureCache::getJokerAtlasSlot(bool red) const noexcep
 
 const CardAtlasSlot& CardTextureCache::getBackAtlasSlot(uint8_t cardId) const noexcept {
     const size_t v = static_cast<size_t>(cardId) % kCardBackVariants;
-    return atlasSlots_[kCardBackIndex + v];
+    const CardAtlasSlot& slot = atlasSlots_[kCardBackIndex + v];
+    if (slot.width > 0 && slot.height > 0) {
+        return slot;
+    }
+    return atlasSlots_[kCardBackIndex];
 }
 
 const CardAtlasSlot& CardTextureCache::getAtlasSlotByIndex(size_t index) const noexcept {
@@ -4518,6 +4649,30 @@ bool CardTextureCache::loadStagedDeckByDef(
     CardColorMode colorMode
 ) {
     staging.deckId = def.id;
+    if (!def.blobBase64.empty()) {
+        std::vector<uint8_t> deckBytes = eatsbits::ui::base64Decode(def.blobBase64);
+        if (!deckBytes.empty()) {
+            if (def.cornerRadius >= 0.0f) staging.cornerRadius = def.cornerRadius;
+            bool ok = loadStagedMemoryDeck(
+                staging,
+                deckBytes.data(),
+                deckBytes.size(),
+                def.format.empty() ? "evecz" : def.format,
+                def.legacyId,
+                def.id,
+                wear,
+                stock,
+                cardW,
+                cardH,
+                onProgress,
+                colorMode
+            );
+            if (ok && def.legacyId != DeckThemeId::Custom) {
+                staging.theme = def.legacyId;
+            }
+            return ok;
+        }
+    }
     if (!def.filePath.empty()) {
         bool ok = loadStagedFileDeck(staging, def.filePath, wear, stock, cardW, cardH, onProgress, colorMode);
         if (ok && def.legacyId != DeckThemeId::Custom) {
@@ -4562,6 +4717,28 @@ void CardTextureCache::updatePreviewCardByDef(const DeckDef& def, CardWearLevel 
         } else if (!textures_[qIdx].rgba.empty()) {
             pristineSrc = &textures_[qIdx];
         }
+    } else if (!def.blobBase64.empty()) {
+        auto it = sampleDeckCardCache_.find(def.id);
+        if (it != sampleDeckCardCache_.end()) {
+            pristineSrc = &it->second;
+        } else {
+            std::vector<uint8_t> deckBytes = eatsbits::ui::base64Decode(def.blobBase64);
+            if (!deckBytes.empty()) {
+                std::array<CardTexture, kTotalTextures> tempBase;
+                if (loadBaseFromMemory(
+                        deckBytes.data(),
+                        deckBytes.size(),
+                        def.format.empty() ? "evecz" : def.format,
+                        cardW_,
+                        cardH_,
+                        def.legacyId,
+                        def.id,
+                        tempBase)) {
+                    sampleDeckCardCache_[def.id] = std::move(tempBase[qIdx]);
+                    pristineSrc = &sampleDeckCardCache_[def.id];
+                }
+            }
+        }
     } else if (!def.filePath.empty()) {
         auto it = sampleDeckCardCache_.find(def.id);
         if (it != sampleDeckCardCache_.end()) {
@@ -4571,7 +4748,7 @@ void CardTextureCache::updatePreviewCardByDef(const DeckDef& def, CardWearLevel 
             DeckThemeId dummyTheme = def.legacyId;
             float dummyRadius = -1.0f;
             int w = cardW_, h = cardH_;
-            if (loadBaseFromEats(def.filePath, w, h, dummyTheme, dummyRadius, tempBase, nullptr)) {
+            if (loadBaseFromEats(def.filePath, w, h, dummyTheme, dummyRadius, tempBase, nullptr, nullptr, static_cast<int>(qIdx))) {
                 sampleDeckCardCache_[def.id] = std::move(tempBase[qIdx]);
                 pristineSrc = &sampleDeckCardCache_[def.id];
             }

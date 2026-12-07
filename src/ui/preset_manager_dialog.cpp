@@ -3,7 +3,7 @@
 #include "solengine/ui/clockwork_theme.hpp"
 #include "solengine/audio_foley.hpp"
 #include "solengine/table_renderer.hpp"
-#include "eatsbits/ui/glyph/font_engine.hpp"
+#include "eatsbits/ui/glyph/vector_font.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -12,10 +12,9 @@ namespace solengine {
 namespace {
 std::string truncateText(const std::string& text, float fontSize, float maxW) {
     if (maxW <= 12.0f || text.empty()) return {};
-    auto& fe = eatsbits::ui::glyph::FontEngine::instance();
-    if (fe.measureText(text, fontSize) <= maxW) return text;
+    if (eatsbits::ui::glyph::getVectorTextWidth(fontSize, text) <= maxW) return text;
     std::string out = text;
-    while (out.size() > 1 && fe.measureText(out + "...", fontSize) > maxW) {
+    while (out.size() > 1 && eatsbits::ui::glyph::getVectorTextWidth(fontSize, out + "...") > maxW) {
         out.pop_back();
     }
     return out + "...";

@@ -276,6 +276,7 @@ public:
     [[nodiscard]] const CardTexture* getJokerTexture(bool red = false) const noexcept;
     [[nodiscard]] const CardTexture* getCardBackTexture(uint8_t cardId = 0) const noexcept;
     [[nodiscard]] const CardTexture* getTextureByIndex(size_t index) const noexcept;
+    void getCardEdgeColor(bool faceUp, float& outR, float& outG, float& outB) const noexcept;
 
     bool buildGpuAtlas(eatsbits::ui::BatchRenderer2D& renderer);
     [[nodiscard]] const CardAtlasSlot& getAtlasSlot(Suit s, Rank r) const noexcept;
@@ -374,6 +375,9 @@ private:
     std::array<CardTexture, kTotalTextures> baseTextures_{};
     std::array<CardTexture, kTotalTextures> textures_{};
     std::array<CardAtlasSlot, kTotalTextures> atlasSlots_{};
+    float faceEdgeR_{0.86f}, faceEdgeG_{0.84f}, faceEdgeB_{0.80f};
+    float backEdgeR_{0.86f}, backEdgeG_{0.84f}, backEdgeB_{0.80f};
+    void updateSampledEdgeColors() noexcept;
 };
 
 } // namespace solengine

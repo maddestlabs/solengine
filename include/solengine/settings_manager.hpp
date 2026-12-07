@@ -59,6 +59,7 @@ struct GameSceneProfile {
     std::optional<float> goboSoftness;
     std::optional<float> cloudOpacity;
     std::optional<float> dustMotesIntensity;
+    std::optional<float> rainIntensity;
     std::optional<float> sceneDarkness;
     std::optional<float> lightStrength;
 
@@ -117,7 +118,9 @@ struct AppSettings {
     ToolbarScale toolbarScale{ToolbarScale::Regular};
     float helpFontScale{1.0f}; // 0.85f to 1.35f scale for Help Sidebar text
     uint32_t toolbarItems{ToolbarItem_Default};
-    int aaMode{4}; // Permanently 4x MSAA (supersampled anti-aliasing)
+    int aaMode{1}; // 1 = 1x (default, crisp glyph-atlas AA), 4 = 4x MSAA (high)
+    bool rainRefractionPostFx{false}; // false = fast quad airborne rain (default), true = refractive PostFX pass
+    bool preferLowPowerGpu{false}; // true = request integrated/low-power GPU adapter (takes effect on restart)
     LightingPreset lightingPreset{LightingPreset::GoldenHour}; // Light mood palette
     LightAngle lightAngle{LightAngle::TopLeft};
     ShadowGobo shadowGobo{ShadowGobo::WindowFrame};
@@ -127,6 +130,7 @@ struct AppSettings {
     float goboSoftness{0.45f};       // 0.05 = crisp mullions, 1.0 = soft diffused penumbra
     float cloudOpacity{0.0f};        // 0.0 = clear sky, 1.0 = full drifting cloud shadows beyond gobo
     float dustMotesIntensity{0.0f};   // 0.0 = off, up to 1.0 = sunlit floating dust
+    float rainIntensity{0.0f};        // 0.0 = dry, up to 1.0 = heavy top-down rain & table ripples
     float sceneDarkness{0.22f}; // 0.0 = 0% darkening, 0.22 = 22% subtle atmospheric darkening, up to 0.85
     float lightStrength{1.20f}; // 0.0 = off, 1.20 = 120% warm overhead light pool, up to 2.00
     float masterVolume{0.85f};

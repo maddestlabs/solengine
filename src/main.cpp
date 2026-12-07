@@ -134,6 +134,10 @@ int main(int argc, char** argv) {
             outputPngPath = argv[++i];
         } else if (arg == "--screensaver") {
             startScreensaver = true;
+        } else if (arg == "--low-power" || arg == "--gpu-low-power" || arg == "--gpu=integrated") {
+            solengine::SettingsManager::instance().settings().preferLowPowerGpu = true;
+        } else if (arg == "--high-performance" || arg == "--gpu-high-performance" || arg == "--gpu=discrete") {
+            solengine::SettingsManager::instance().settings().preferLowPowerGpu = false;
         }
     }
 
@@ -230,7 +234,7 @@ int main(int argc, char** argv) {
         } else {
             cache.loadDeckTheme(loadedSettings.deckTheme);
         }
-        cache.applyConditioningAndSync(loadedSettings.cardWear, loadedSettings.cardStock);
+        cache.applyConditioningAndSync(loadedSettings.cardWear, loadedSettings.cardStock, loadedSettings.cardColorMode);
 
         if (solengine::TableRenderer::renderToPng(*board, width, height, outputPngPath, effectiveAa)) {
             std::cout << "[SolEngine] Successfully wrote " << outputPngPath << "\n";

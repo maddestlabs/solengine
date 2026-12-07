@@ -104,7 +104,22 @@ bool HostRegistry::registerFunction(const EatsFunctionDescriptor& desc) {
         rec.descriptor.paramNames = nullptr;
     }
 
-    impl_->functions[rec.nameOwned] = std::move(rec);
+    std::string key = rec.nameOwned;
+    auto& stored = impl_->functions[key];
+    stored = std::move(rec);
+    stored.descriptor.name = stored.nameOwned.c_str();
+    stored.descriptor.docstring = stored.docstringOwned.c_str();
+    if (!stored.paramTypesOwned.empty()) {
+        stored.descriptor.paramTypes = stored.paramTypesOwned.data();
+    }
+    if (!stored.paramNamesOwned.empty()) {
+        stored.paramNamePointers.clear();
+        stored.paramNamePointers.reserve(stored.paramNamesOwned.size());
+        for (const auto& pn : stored.paramNamesOwned) {
+            stored.paramNamePointers.push_back(pn.c_str());
+        }
+        stored.descriptor.paramNames = stored.paramNamePointers.data();
+    }
     return true;
 }
 
@@ -352,8 +367,8 @@ void HostRegistry::freeMemory(void* ptr) {
     auto it = std::find(impl_->allocatedBuffers.begin(), impl_->allocatedBuffers.end(), ptr);
     if (it != impl_->allocatedBuffers.end()) {
         impl_->allocatedBuffers.erase(it);
+        std::free(ptr);
     }
-    std::free(ptr);
 }
 
 EatsMemoryBuffer HostRegistry::createBuffer(size_t sizeBytes,

@@ -6,7 +6,7 @@
 #include "solengine/deterministic_rng.hpp"
 #include "solengine/audio_foley.hpp"
 #include "solengine/table_renderer.hpp"
-#include "eatsbits/ui/glyph/font_engine.hpp"
+#include "eatsbits/ui/glyph/vector_font.hpp"
 
 #if !defined(__EMSCRIPTEN__)
 #include <GLFW/glfw3.h>
@@ -527,7 +527,7 @@ void SeedDialog::render(
             std::string rangeStr = std::to_string(firstVisIdx + 1) + "-" +
                                    std::to_string(std::min(totalHist, firstVisIdx + visibleHistoryRows_)) +
                                    "/" + std::to_string(totalHist);
-            const float rangeW = eatsbits::ui::glyph::FontEngine::instance().measureText(rangeStr, 9.5f);
+            const float rangeW = eatsbits::ui::glyph::getVectorTextWidth(9.5f, rangeStr);
             eatsbits::ui::glyph::drawVectorText(
                 r, rangeStr.c_str(), upX - rangeW - 8.0f, curY + 5.0f, 9.5f,
                 cPal.brassBrightR, cPal.brassBrightG, cPal.brassBrightB, 0.72f
@@ -602,14 +602,13 @@ void SeedDialog::render(
                 );
 
                 // Game name / ID reference (truncated to fit cleanly before PLAY button)
-                const float seedLblW = eatsbits::ui::glyph::FontEngine::instance().measureText(seedLbl, 11.5f);
+                const float seedLblW = eatsbits::ui::glyph::getVectorTextWidth(11.5f, seedLbl);
                 const float gameTextX = textX + std::max(88.0f, seedLblW + 10.0f);
                 const float maxGameW = (playX - 8.0f) - gameTextX;
                 if (maxGameW > 24.0f) {
                     std::string gLabel = !entry.gameName.empty() ? entry.gameName : entry.gameId;
-                    auto& fe = eatsbits::ui::glyph::FontEngine::instance();
-                    if (fe.measureText(gLabel, 10.5f) > maxGameW) {
-                        while (gLabel.size() > 3 && fe.measureText(gLabel + "...", 10.5f) > maxGameW) {
+                    if (eatsbits::ui::glyph::getVectorTextWidth(10.5f, gLabel) > maxGameW) {
+                        while (gLabel.size() > 3 && eatsbits::ui::glyph::getVectorTextWidth(10.5f, gLabel + "...") > maxGameW) {
                             gLabel.pop_back();
                         }
                         gLabel += "...";

@@ -164,7 +164,11 @@ bool SolitaireBoard::restoreSessionState(
 }
 
 void SolitaireBoard::restartDeal() {
-    newDeal(seed_, activeDef_.id.empty() ? *GameRegistry::instance().findByVariant(variant_) : activeDef_);
+    if (!activeDef_.id.empty()) {
+        newDeal(seed_, activeDef_);
+    } else {
+        newDeal(seed_, variant_);
+    }
 }
 
 void SolitaireBoard::newDeal(uint32_t seed, GameVariant variant) {
@@ -338,9 +342,11 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
     }
 
     // Fisher-Yates shuffle with deterministic Mulberry32 seed
-    for (size_t i = deck.size() - 1; i > 0; --i) {
-        size_t j = static_cast<size_t>(nextRandom() % static_cast<uint32_t>(i + 1));
-        std::swap(deck[i], deck[j]);
+    if (deck.size() > 1) {
+        for (size_t i = deck.size() - 1; i > 0; --i) {
+            size_t j = static_cast<size_t>(nextRandom() % static_cast<uint32_t>(i + 1));
+            std::swap(deck[i], deck[j]);
+        }
     }
 
     if (activeDef_.family == "Yukon") {
@@ -1910,42 +1916,76 @@ void SolitaireBoard::updateCardTargets() {
             }
         } else if (p.type == PileType::Waste) {
             const size_t n = p.cards.size();
+            const bool isDraw3 = (variant_ == GameVariant::KlondikeDraw3 && n > 1);
+            const size_t visibleStart = (isDraw3 && n > 3) ? (n - 3) : 0;
+            auto computeStackLiftPx = [cardScale](size_t cardIdx) noexcept -> float {
+                const float raw = static_cast<float>(cardIdx) * 0.32f;
+                const float compressed = (raw <= 9.0f)
+                    ? raw
+                    : (9.0f + 3.8f * (1.0f - std::exp(-(raw - 9.0f) / 6.0f)));
+                return compressed * cardScale;
+            };
             for (size_t i = 0; i < n; ++i) {
                 float fanOffset = 0.0f;
-                if (variant_ == GameVariant::KlondikeDraw3 && n > 1) {
-                    size_t visibleStart = (n > 3) ? (n - 3) : 0;
+                size_t liftIdx = i;
+                if (isDraw3) {
                     size_t visibleIdx = (i >= visibleStart) ? (i - visibleStart) : 0;
                     fanOffset = static_cast<float>(visibleIdx) * std::round(cardW_ * 0.22f);
+                    // Base stack rises under the leftmost card; fanned cards step gently on top
+                    liftIdx = (i <= visibleStart) ? i : (visibleStart + (visibleIdx > 0 ? 1u : 0u));
                 }
+                const float lift = computeStackLiftPx(liftIdx);
+                const float liftX = -lift * 0.22f;
+                const float liftY = -lift * 0.85f;
                 const float jx = cardHashNoise(seed_, p.cards[i].id, 201) * (maxPosDev * 0.80f);
                 const float jy = cardHashNoise(seed_, p.cards[i].id, 202) * (maxPosDev * 0.70f);
                 const float ja = cardHashNoise(seed_, p.cards[i].id, 203) * (maxAngleRad * 0.85f);
 
-                p.cards[i].targetX = p.x + fanOffset + jx;
-                p.cards[i].targetY = p.y + jy;
+                p.cards[i].targetX = p.x + fanOffset + liftX + jx;
+                p.cards[i].targetY = p.y + liftY + jy;
                 p.cards[i].targetAngle = p.angle + ja;
                 p.cards[i].targetElevation = 0.0f;
             }
         } else if (p.type == PileType::Stock) {
+            auto computeStackLiftPx = [cardScale](size_t cardIdx) noexcept -> float {
+                const float raw = static_cast<float>(cardIdx) * 0.34f;
+                const float compressed = (raw <= 9.5f)
+                    ? raw
+                    : (9.5f + 4.0f * (1.0f - std::exp(-(raw - 9.5f) / 6.0f)));
+                return compressed * cardScale;
+            };
             for (size_t i = 0; i < p.cards.size(); ++i) {
-                // Stratified physical deck edge thickness & organic stacking
+                // Progressive perspective stack lift + organic hand-stacked micro-jitter
+                const float lift = computeStackLiftPx(i);
+                const float liftX = -lift * 0.24f;
+                const float liftY = -lift * 0.88f;
                 const float jx = cardHashNoise(seed_, p.cards[i].id, 301) * (maxPosDev * 0.75f);
                 const float jy = cardHashNoise(seed_, p.cards[i].id, 302) * (maxPosDev * 0.75f);
                 const float ja = cardHashNoise(seed_, p.cards[i].id, 303) * (maxAngleRad * 0.75f);
 
-                p.cards[i].targetX = p.x + jx;
-                p.cards[i].targetY = p.y + jy;
+                p.cards[i].targetX = p.x + liftX + jx;
+                p.cards[i].targetY = p.y + liftY + jy;
                 p.cards[i].targetAngle = p.angle + ja;
                 p.cards[i].targetElevation = 0.0f;
             }
         } else if (p.type == PileType::Foundation) {
+            auto computeStackLiftPx = [cardScale](size_t cardIdx) noexcept -> float {
+                const float raw = static_cast<float>(cardIdx) * 0.32f;
+                const float compressed = (raw <= 8.5f)
+                    ? raw
+                    : (8.5f + 3.5f * (1.0f - std::exp(-(raw - 8.5f) / 6.0f)));
+                return compressed * cardScale;
+            };
             for (size_t i = 0; i < p.cards.size(); ++i) {
+                const float lift = computeStackLiftPx(i);
+                const float liftX = -lift * 0.22f;
+                const float liftY = -lift * 0.86f;
                 const float jx = cardHashNoise(seed_, p.cards[i].id, 401) * (maxPosDev * 0.60f);
                 const float jy = cardHashNoise(seed_, p.cards[i].id, 402) * (maxPosDev * 0.60f);
                 const float ja = cardHashNoise(seed_, p.cards[i].id, 403) * (maxAngleRad * 0.65f);
 
-                p.cards[i].targetX = p.x + jx;
-                p.cards[i].targetY = p.y + jy;
+                p.cards[i].targetX = p.x + liftX + jx;
+                p.cards[i].targetY = p.y + liftY + jy;
                 p.cards[i].targetAngle = p.angle + ja;
                 p.cards[i].targetElevation = 0.0f;
             }
@@ -2120,6 +2160,21 @@ bool SolitaireBoard::executeDemoStep() {
     return true;
 }
 
+bool SolitaireBoard::peekDemoStepTransaction(TurnTransaction& outTx, std::string& outRuleNote) const {
+    if (!scriptEngine_.hasOnDemoStep()) return false;
+    SolitaireBoard sim = *this;
+    sim.blackboard_.setStr("AUTO_RULE_NOTE", "");
+    TurnTransaction tx;
+    auto ctx = sim.makeScriptContext(&tx);
+    ctx.isSolverSim = true;
+    if (!sim.scriptEngine_.invokeOnDemoStep(ctx)) {
+        return false;
+    }
+    outTx = std::move(tx);
+    outRuleNote = sim.blackboard_.getStr("AUTO_RULE_NOTE", "");
+    return true;
+}
+
 bool SolitaireBoard::drawFromStock() {
     if (isInputLocked()) return false;
     if (scriptEngine_.hasOnStockClick()) {
@@ -2250,7 +2305,7 @@ bool SolitaireBoard::isPyramidGame() const noexcept {
 }
 
 bool SolitaireBoard::isCardExposedInPyramid(size_t pileIdx) const noexcept {
-    if (pileIdx < 3 || pileIdx > 30) return false;
+    if (pileIdx < 3 || pileIdx > 30 || pileIdx >= piles_.size()) return false;
     if (piles_[pileIdx].cards.empty()) return false;
     const size_t k = pileIdx - 3;
     uint8_t r = 0;
@@ -2739,7 +2794,7 @@ bool SolitaireBoard::smartMove(uint8_t fromPileIdx, size_t startCardIdx) {
             return executeMove(fromPileIdx, src.cards.size() - 1, 2);
         }
 
-        if (selectedPileIdx_ >= 0) {
+        if (selectedPileIdx_ >= 0 && static_cast<size_t>(selectedPileIdx_) < piles_.size()) {
             if (selectedPileIdx_ == static_cast<int>(fromPileIdx)) {
                 clearSelection();
                 updateCardTargets();
@@ -2761,7 +2816,7 @@ bool SolitaireBoard::smartMove(uint8_t fromPileIdx, size_t startCardIdx) {
             return true;
         }
 
-        if (fromPileIdx != 1 && !piles_[1].cards.empty()) {
+        if (fromPileIdx != 1 && piles_.size() > 1 && !piles_[1].cards.empty()) {
             const int rankW = static_cast<int>(piles_[1].cards.back().rank);
             if (rankW + static_cast<int>(card.rank) == 13) {
                 clearSelection();
@@ -3112,6 +3167,10 @@ bool SolitaireBoard::undo() {
     MoveCommand cmd = undoStack_.back();
     undoStack_.pop_back();
 
+    if (cmd.fromPile >= piles_.size() || cmd.toPile >= piles_.size()) {
+        return false;
+    }
+
     Pile& src = piles_[cmd.fromPile];
     Pile& dst = piles_[cmd.toPile];
 
@@ -3168,7 +3227,8 @@ bool SolitaireBoard::undo() {
             src.cards.back().faceUp = false;
             src.cards.back().flipAngle = 0.0f;
         }
-        const size_t startIdx = dst.cards.size() - cmd.cardCount;
+        const size_t moveCount = std::min<size_t>(cmd.cardCount, dst.cards.size());
+        const size_t startIdx = dst.cards.size() - moveCount;
         for (size_t i = startIdx; i < dst.cards.size(); ++i) {
             Card c = dst.cards[i];
             if (src.type == PileType::Stock) {
@@ -3214,14 +3274,17 @@ bool SolitaireBoard::redo() {
     if (cmd.spiderStockDeal) {
         return drawFromStock();
     }
-    if (cmd.fromPile == 0 && cmd.toPile == 1 && piles_[0].type == PileType::Stock) {
+    if (cmd.fromPile == 0 && cmd.toPile == 1 && !piles_.empty() && piles_[0].type == PileType::Stock) {
         return drawFromStock();
     }
     if (cmd.recycledWaste) {
         return drawFromStock();
     }
-    if (cmd.isPairMove && cmd.secondFromPile < piles_.size()) {
+    if (cmd.isPairMove && cmd.fromPile < piles_.size() && cmd.secondFromPile < piles_.size() && cmd.toPile < piles_.size()) {
         return executePyramidPair(cmd.fromPile, cmd.secondFromPile, cmd.toPile);
+    }
+    if (cmd.fromPile >= piles_.size() || cmd.toPile >= piles_.size()) {
+        return false;
     }
     const Pile& src = piles_[cmd.fromPile];
     if (src.cards.size() >= cmd.cardCount) {

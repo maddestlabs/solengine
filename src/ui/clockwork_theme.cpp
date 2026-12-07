@@ -1,7 +1,6 @@
 #include "solengine/ui/clockwork_theme.hpp"
 #include "solengine/ui/svg_icon_renderer.hpp"
 #include "eatsbits/ui/glyph/vector_font.hpp"
-#include "eatsbits/ui/glyph/font_engine.hpp"
 #include <cmath>
 #include <algorithm>
 #include <array>
@@ -1597,7 +1596,7 @@ int buildSolLogoTriangles(SolLogoTri* out, int maxOut, float rotRad) noexcept {
         pushTri(tx, ty, rx, ry, mx, my, SolLogoMat::Steel, -0.18f);
     }
 
-    // 5. Core-font 'S' overlay (exact centerline from vector_font.cpp / ebf_font.cpp)
+    // 5. Core-font 'S' overlay (exact centerline from vector_font.cpp)
     constexpr float kFontScale = 17.6f * kInvTip;
     constexpr float kHw = 18.5f * kInvTip;
     constexpr float kSpinePts[8][2] = {

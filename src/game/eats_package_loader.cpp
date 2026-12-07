@@ -46,16 +46,19 @@ std::string serializeSoundPackScript(const Value& d) {
     if (d.hasKey("master_variance")) {
         ss << "audio.set_master_variance(" << d.get("master_variance").asNumber(1.0) << ")\n";
     }
-    if (d.hasKey("physical_params") && d.get("physical_params").isDict()) {
-        const auto& pp = d.get("physical_params").dictVal;
-        ss << "audio.set_physical_params({\n";
-        bool first = true;
-        for (const auto& [k, v] : pp) {
-            if (!first) ss << ",\n";
-            ss << "    " << k << ": " << v.asNumber(0.0);
-            first = false;
+    if (d.hasKey("physical_params")) {
+        const Value ppVal = d.get("physical_params");
+        if (ppVal.isDict()) {
+            const auto& pp = ppVal.asDict();
+            ss << "audio.set_physical_params({\n";
+            bool first = true;
+            for (const auto& [k, v] : pp) {
+                if (!first) ss << ",\n";
+                ss << "    " << k << ": " << v.asNumber(0.0);
+                first = false;
+            }
+            ss << "\n})\n";
         }
-        ss << "\n})\n";
     }
     return ss.str();
 }
@@ -161,10 +164,13 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             if (def.category.empty()) def.category = "CUSTOM";
             def.mechanic = toLowerAscii(d.get("mechanic").asString());
             def.visibility = toLowerAscii(d.get("visibility").asString());
-            if (d.hasKey("tags") && d.get("tags").isList()) {
-                for (const auto& t : d.get("tags").listVal) {
-                    std::string ts = toLowerAscii(t.asString());
-                    if (!ts.empty()) def.tags.push_back(std::move(ts));
+            if (d.hasKey("tags")) {
+                const Value tv = d.get("tags");
+                if (tv.isList()) {
+                    for (const auto& t : tv.asList()) {
+                        std::string ts = toLowerAscii(t.asString());
+                        if (!ts.empty()) def.tags.push_back(std::move(ts));
+                    }
                 }
             }
             def.layout = d.get("layout", Value("columns")).asString();
@@ -187,19 +193,25 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             def.preferCuratedSolvable = d.get("prefer_curated_solvable", Value(false)).asBoolean(false);
             def.dynamicLayout = d.get("dynamic_layout", Value(false)).asBoolean(false);
             def.allowUndo = d.get("allow_undo", Value(true)).asBoolean(true);
-            if (d.hasKey("exclude_ranks") && d.get("exclude_ranks").isList()) {
-                for (const auto& v : d.get("exclude_ranks").listVal) {
-                    int r = v.asInt(0);
-                    if (r >= 1 && r <= 13) def.excludeRanks.push_back(static_cast<uint8_t>(r));
+            if (d.hasKey("exclude_ranks")) {
+                const Value erv = d.get("exclude_ranks");
+                if (erv.isList()) {
+                    for (const auto& v : erv.asList()) {
+                        int r = v.asInt(0);
+                        if (r >= 1 && r <= 13) def.excludeRanks.push_back(static_cast<uint8_t>(r));
+                    }
                 }
             }
             def.tableaus = static_cast<uint8_t>(std::clamp(d.get("tableaus", Value(7)).asInt(7), 0, 104));
             def.foundations = static_cast<uint8_t>(std::clamp(d.get("foundations", Value(4)).asInt(4), 0, 16));
             def.freecells = static_cast<uint8_t>(std::clamp(d.get("freecells", Value(0)).asInt(0), 0, 16));
 
-            if (d.hasKey("tableau_deal_counts") && d.get("tableau_deal_counts").isList()) {
-                for (const auto& v : d.get("tableau_deal_counts").listVal) {
-                    def.tableauDealCounts.push_back(static_cast<uint8_t>(std::max(0, v.asInt(0))));
+            if (d.hasKey("tableau_deal_counts")) {
+                const Value tdc = d.get("tableau_deal_counts");
+                if (tdc.isList()) {
+                    for (const auto& v : tdc.asList()) {
+                        def.tableauDealCounts.push_back(static_cast<uint8_t>(std::max(0, v.asInt(0))));
+                    }
                 }
             }
             def.tableauAllFaceUp = d.get("tableau_all_face_up", Value(false)).asBoolean(false);
@@ -208,10 +220,13 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             def.stockDealCount = d.get("stock_deal_count", Value(1)).asInt(1);
             def.maxRedeals = d.get("max_redeals", Value(0)).asInt(0);
             def.demoSeed = static_cast<uint32_t>(std::max(1, d.get("demo_seed", Value(2026)).asInt(2026)));
-            if (d.hasKey("demo_seeds") && d.get("demo_seeds").isList()) {
-                for (const auto& v : d.get("demo_seeds").listVal) {
-                    int s = v.asInt(0);
-                    if (s > 0) def.demoSeeds.push_back(static_cast<uint32_t>(s));
+            if (d.hasKey("demo_seeds")) {
+                const Value dsv = d.get("demo_seeds");
+                if (dsv.isList()) {
+                    for (const auto& v : dsv.asList()) {
+                        int s = v.asInt(0);
+                        if (s > 0) def.demoSeeds.push_back(static_cast<uint32_t>(s));
+                    }
                 }
             }
             def.defaultDeckSlug = d.get("deck").asString();
@@ -275,10 +290,13 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             series.description = d.get("description").asString();
             series.presetId = toLowerAscii(d.get("preset").asString());
             series.filePath = virtualPath;
-            if (d.hasKey("games") && d.get("games").isList()) {
-                for (const auto& g : d.get("games").listVal) {
-                    if (g.isString() && !g.asString().empty()) {
-                        series.gameIds.push_back(toLowerAscii(g.asString()));
+            if (d.hasKey("games")) {
+                const Value gv = d.get("games");
+                if (gv.isList()) {
+                    for (const auto& g : gv.asList()) {
+                        if (g.isString() && !g.asString().empty()) {
+                            series.gameIds.push_back(toLowerAscii(g.asString()));
+                        }
                     }
                 }
             }
@@ -302,19 +320,25 @@ bool EatsPackageLoader::loadSource(const std::string& source,
         def.lacquer = d.get("lacquer", Value(0.0)).asFloat(0.0f);
         def.reliefBump = d.get("relief_bump", Value(2.4)).asFloat(2.4f);
         def.optionLabel = d.get("option_label").asString();
-        if (d.hasKey("options") && d.get("options").isList()) {
-            for (const auto& opt : d.get("options").listVal) {
-                if (!opt.isDict()) continue;
-                ThemeOptionChoice ch{};
-                ch.id = toLowerAscii(opt.get("id").asString());
-                ch.name = opt.get("name").asString();
-                if (opt.hasKey("u") && opt.get("u").isList()) {
-                    const auto& ulist = opt.get("u").listVal;
-                    for (size_t i = 0; i < 4 && i < ulist.size(); ++i) {
-                        ch.u[i] = ulist[i].asFloat(0.0f);
+        if (d.hasKey("options")) {
+            const Value optsVal = d.get("options");
+            if (optsVal.isList()) {
+                for (const auto& opt : optsVal.asList()) {
+                    if (!opt.isDict()) continue;
+                    ThemeOptionChoice ch{};
+                    ch.id = toLowerAscii(opt.get("id").asString());
+                    ch.name = opt.get("name").asString();
+                    if (opt.hasKey("u")) {
+                        const Value uv = opt.get("u");
+                        if (uv.isList()) {
+                            const auto& ulist = uv.asList();
+                            for (size_t i = 0; i < 4 && i < ulist.size(); ++i) {
+                                ch.u[i] = ulist[i].asFloat(0.0f);
+                            }
+                        }
                     }
+                    def.options.push_back(std::move(ch));
                 }
-                def.options.push_back(std::move(ch));
             }
         }
         ProceduralBackgroundSystem::instance().registerTheme(def, source);
@@ -422,23 +446,29 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             def.wgslSource = transpiler.transpilePostFxSource(source, def.shaderFunc, nullptr);
         }
 
-        if (d.hasKey("options") && d.get("options").isList()) {
-            for (const auto& opt : d.get("options").listVal) {
-                if (!opt.isDict()) continue;
-                PostFxOptionChoice ch{};
-                ch.id = toLowerAscii(opt.get("id").asString());
-                ch.name = opt.get("name").asString();
-                ch.param1 = opt.get("param1", Value(0.0)).asFloat(0.0f);
-                ch.param2 = opt.get("param2", Value(0.0)).asFloat(0.0f);
-                if (opt.hasKey("u") && opt.get("u").isList()) {
-                    const auto& ul = opt.get("u").listVal;
-                    for (size_t i = 0; i < 4 && i < ul.size(); ++i) {
-                        ch.u[i] = ul[i].asFloat(0.0f);
+        if (d.hasKey("options")) {
+            const Value optsVal = d.get("options");
+            if (optsVal.isList()) {
+                for (const auto& opt : optsVal.asList()) {
+                    if (!opt.isDict()) continue;
+                    PostFxOptionChoice ch{};
+                    ch.id = toLowerAscii(opt.get("id").asString());
+                    ch.name = opt.get("name").asString();
+                    ch.param1 = opt.get("param1", Value(0.0)).asFloat(0.0f);
+                    ch.param2 = opt.get("param2", Value(0.0)).asFloat(0.0f);
+                    if (opt.hasKey("u")) {
+                        const Value uv = opt.get("u");
+                        if (uv.isList()) {
+                            const auto& ul = uv.asList();
+                            for (size_t i = 0; i < 4 && i < ul.size(); ++i) {
+                                ch.u[i] = ul[i].asFloat(0.0f);
+                            }
+                        }
                     }
-                }
-                if (!ch.id.empty()) {
-                    if (ch.name.empty()) ch.name = ch.id;
-                    def.options.push_back(std::move(ch));
+                    if (!ch.id.empty()) {
+                        if (ch.name.empty()) ch.name = ch.id;
+                        def.options.push_back(std::move(ch));
+                    }
                 }
             }
         }
@@ -488,7 +518,7 @@ bool EatsPackageLoader::loadSource(const std::string& source,
                 const auto& l = d.get("lighting");
                 if (l.hasKey("preset")) p.lightingPreset = static_cast<LightingPreset>(l.get("preset").asInt(6));
                 if (l.hasKey("angle")) p.lightAngle = static_cast<LightAngle>(l.get("angle").asInt(0));
-                if (l.hasKey("shadow_gobo")) p.shadowGobo = static_cast<ShadowGobo>(l.get("shadow_gobo").asInt(1));
+                if (l.hasKey("shadow_gobo")) p.shadowGobo = static_cast<ShadowGobo>(std::clamp(l.get("shadow_gobo").asInt(1), 0, static_cast<int>(ShadowGobo::Count) - 1));
                 if (l.hasKey("waver")) p.lightWaver = l.get("waver").asFloat(0.45f);
                 if (l.hasKey("waver_speed")) p.lightWaverSpeed = l.get("waver_speed").asFloat(0.30f);
                 if (l.hasKey("flicker")) p.lightFlicker = l.get("flicker").asFloat(0.0f);
@@ -564,12 +594,15 @@ bool EatsPackageLoader::loadSource(const std::string& source,
                 pl.defaultMode = MusicPlayMode::LoopPlaylist;
             }
 
-            if (d.hasKey("tracks") && d.get("tracks").isList()) {
-                for (const auto& item : d.get("tracks").listVal) {
-                    if (item.isString()) {
-                        std::string tid = toLowerAscii(item.asString());
-                        if (!tid.empty() && tid != "off") {
-                            pl.tracks.push_back(std::move(tid));
+            if (d.hasKey("tracks")) {
+                const Value tv = d.get("tracks");
+                if (tv.isList()) {
+                    for (const auto& item : tv.asList()) {
+                        if (item.isString()) {
+                            std::string tid = toLowerAscii(item.asString());
+                            if (!tid.empty() && tid != "off") {
+                                pl.tracks.push_back(std::move(tid));
+                            }
                         }
                     }
                 }

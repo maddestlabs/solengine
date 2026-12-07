@@ -13,20 +13,31 @@
 namespace eatsbits::eatscript {
 
 std::string Value::toString() const {
+    thread_local int sToStringDepth = 0;
+    if (sToStringDepth >= 32) {
+        return (type == Type::List) ? "[...]" : (type == Type::Dict ? "{...}" : "...");
+    }
+    struct DepthGuard {
+        int& d;
+        explicit DepthGuard(int& depth) : d(depth) { ++d; }
+        ~DepthGuard() { --d; }
+    } guard{sToStringDepth};
+
     switch (type) {
         case Type::Nil: return "None";
         case Type::Number: {
             std::ostringstream ss;
-            ss << numberVal;
+            ss << asNumber();
             return ss.str();
         }
-        case Type::String: return stringVal;
-        case Type::Boolean: return boolVal ? "True" : "False";
+        case Type::String: return asString();
+        case Type::Boolean: return asBoolean() ? "True" : "False";
         case Type::List: {
+            const auto& lst = asList();
             std::string out = "[";
-            for (size_t i = 0; i < listVal.size(); ++i) {
+            for (size_t i = 0; i < lst.size(); ++i) {
                 if (i > 0) out += ", ";
-                out += listVal[i].toString();
+                out += lst[i].toString();
             }
             out += "]";
             return out;
@@ -34,7 +45,7 @@ std::string Value::toString() const {
         case Type::Dict: {
             std::string out = "{";
             bool first = true;
-            for (const auto& [k, v] : dictVal) {
+            for (const auto& [k, v] : asDict()) {
                 if (!first) out += ", ";
                 first = false;
                 out += "\"" + k + "\": " + v.toString();
@@ -136,9 +147,9 @@ void Evaluator::registerBuiltins() {
     registerFunction("len", [](const auto& args, const auto&) {
         if (args.empty()) return Value(0.0);
         const auto& v = args[0];
-        if (v.isString()) return Value(static_cast<double>(v.stringVal.size()));
-        if (v.isList()) return Value(static_cast<double>(v.listVal.size()));
-        if (v.isDict()) return Value(static_cast<double>(v.dictVal.size()));
+        if (v.isString()) return Value(static_cast<double>(v.asString().size()));
+        if (v.isList()) return Value(static_cast<double>(v.asList().size()));
+        if (v.isDict()) return Value(static_cast<double>(v.asDict().size()));
         return Value(0.0);
     });
 
@@ -302,12 +313,17 @@ Value Evaluator::callFunction(const std::string& funcName,
 Value Evaluator::invokeCallable(const Value& callable,
                                 const std::vector<Value>& args,
                                 const std::map<std::string, Value>& kwargs) {
-    if (callable.hostFn) {
-        return callable.hostFn(args, kwargs);
+    if (const auto* hfn = callable.asHostFn()) {
+        return (*hfn)(args, kwargs);
     }
 
-    if (callable.funcDef) {
-        auto* def = callable.funcDef.get();
+    if (const auto& fdef = callable.asFuncDef()) {
+        constexpr size_t kMaxCallDepth = 128;
+        if (localScopes_.size() >= kMaxCallDepth) {
+            lastError_ = "Maximum recursion depth exceeded";
+            return Value();
+        }
+        auto* def = fdef.get();
         std::map<std::string, Value> frame;
         for (size_t i = 0; i < def->params.size(); ++i) {
             const std::string& pName = def->params[i];
@@ -365,11 +381,14 @@ Value Evaluator::evalStmt(Stmt* stmt) {
             }
         }
         if (target && target->isDict()) {
-            target->dictVal[idx.toString()] = val;
+            target->mutableDict()[idx.toString()] = val;
         } else if (target && target->isList()) {
-            size_t i = static_cast<size_t>(idx.asNumber());
-            if (i < target->listVal.size()) {
-                target->listVal[i] = val;
+            const double numIdx = idx.asNumber();
+            if (std::isfinite(numIdx) && numIdx >= 0.0) {
+                size_t i = static_cast<size_t>(numIdx);
+                if (i < target->asList().size()) {
+                    target->mutableList()[i] = val;
+                }
             }
         } else {
             Value created(std::map<std::string, Value>{{idx.toString(), val}});
@@ -504,14 +523,14 @@ Value Evaluator::evalExpr(Expr* expr) {
             case TokenType::Power:
                 return Value(std::pow(left.asNumber(), right.asNumber()));
             case TokenType::Equals:
-                if (left.isNumber() && right.isNumber()) return Value(left.numberVal == right.numberVal);
-                if (left.isString() && right.isString()) return Value(left.stringVal == right.stringVal);
-                if (left.isBoolean() && right.isBoolean()) return Value(left.boolVal == right.boolVal);
+                if (left.isNumber() && right.isNumber()) return Value(left.asNumber() == right.asNumber());
+                if (left.isString() && right.isString()) return Value(left.asString() == right.asString());
+                if (left.isBoolean() && right.isBoolean()) return Value(left.asBoolean() == right.asBoolean());
                 return Value(false);
             case TokenType::NotEquals:
-                if (left.isNumber() && right.isNumber()) return Value(left.numberVal != right.numberVal);
-                if (left.isString() && right.isString()) return Value(left.stringVal != right.stringVal);
-                if (left.isBoolean() && right.isBoolean()) return Value(left.boolVal != right.boolVal);
+                if (left.isNumber() && right.isNumber()) return Value(left.asNumber() != right.asNumber());
+                if (left.isString() && right.isString()) return Value(left.asString() != right.asString());
+                if (left.isBoolean() && right.isBoolean()) return Value(left.asBoolean() != right.asBoolean());
                 return Value(true);
             case TokenType::Less:
                 return Value(left.asNumber() < right.asNumber());
@@ -546,9 +565,13 @@ Value Evaluator::evalExpr(Expr* expr) {
             return obj.get(idx.toString());
         }
         if (obj.isList()) {
-            size_t i = static_cast<size_t>(idx.asNumber());
-            if (i < obj.listVal.size()) {
-                return obj.listVal[i];
+            const double numIdx = idx.asNumber();
+            if (std::isfinite(numIdx) && numIdx >= 0.0) {
+                size_t i = static_cast<size_t>(numIdx);
+                const auto& lst = obj.asList();
+                if (i < lst.size()) {
+                    return lst[i];
+                }
             }
             return Value();
         }

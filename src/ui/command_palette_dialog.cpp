@@ -2,7 +2,7 @@
 #include "solengine/ui/clockwork_theme.hpp"
 #include "solengine/audio_foley.hpp"
 #include "solengine/table_renderer.hpp"
-#include "eatsbits/ui/glyph/font_engine.hpp"
+#include "eatsbits/ui/glyph/vector_font.hpp"
 
 #include <algorithm>
 #include <cmath>

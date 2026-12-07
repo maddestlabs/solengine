@@ -26,7 +26,7 @@ sol.define_preset({
     lighting: {
         preset: 8,
         angle: 0,
-        shadow_gobo: 1,
+        shadow_gobo: 4,
         waver: 1,
         waver_speed: 0.522796,
         flicker: 0.410334,

@@ -5,7 +5,7 @@
 #include "solengine/table_renderer.hpp"
 #include "solengine/settings_manager.hpp"
 #include "solengine/ui/svg_icon_renderer.hpp"
-#include "eatsbits/ui/glyph/font_engine.hpp"
+#include "eatsbits/ui/glyph/vector_font.hpp"
 #include <algorithm>
 #include <random>
 #include <chrono>

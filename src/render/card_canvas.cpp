@@ -1349,6 +1349,595 @@ void CardCanvas::drawMineralB64(const std::string& b64Data, float noiseAmp, bool
     stbi_image_free(mineral);
 }
 
+namespace {
+
+inline uint32_t marbleHashU32(int x, int y, uint32_t seed) noexcept {
+    uint32_t h = static_cast<uint32_t>(x) * 374761393u +
+                 static_cast<uint32_t>(y) * 668265263u +
+                 seed * 2246822519u + 3266489917u;
+    h = (h ^ (h >> 15)) * 2246822519u;
+    h = (h ^ (h >> 13)) * 3266489917u;
+    return h ^ (h >> 16);
+}
+
+inline float marbleGradNoise2D(float x, float y, uint32_t seed) noexcept {
+    static constexpr float kGrads[16][2] = {
+        { 1.00000000f,  0.00000000f}, { 0.92387953f,  0.38268343f},
+        { 0.70710678f,  0.70710678f}, { 0.38268343f,  0.92387953f},
+        { 0.00000000f,  1.00000000f}, {-0.38268343f,  0.92387953f},
+        {-0.70710678f,  0.70710678f}, {-0.92387953f,  0.38268343f},
+        {-1.00000000f,  0.00000000f}, {-0.92387953f, -0.38268343f},
+        {-0.70710678f, -0.70710678f}, {-0.38268343f, -0.92387953f},
+        { 0.00000000f, -1.00000000f}, { 0.38268343f, -0.92387953f},
+        { 0.70710678f, -0.70710678f}, { 0.92387953f, -0.38268343f}
+    };
+    const int ix = static_cast<int>(std::floor(x));
+    const int iy = static_cast<int>(std::floor(y));
+    const float fx = x - static_cast<float>(ix);
+    const float fy = y - static_cast<float>(iy);
+
+    const uint32_t i00 = (marbleHashU32(ix,     iy,     seed) >> 24) & 15u;
+    const uint32_t i10 = (marbleHashU32(ix + 1, iy,     seed) >> 24) & 15u;
+    const uint32_t i01 = (marbleHashU32(ix,     iy + 1, seed) >> 24) & 15u;
+    const uint32_t i11 = (marbleHashU32(ix + 1, iy + 1, seed) >> 24) & 15u;
+
+    const float n00 = kGrads[i00][0] * fx          + kGrads[i00][1] * fy;
+    const float n10 = kGrads[i10][0] * (fx - 1.0f) + kGrads[i10][1] * fy;
+    const float n01 = kGrads[i01][0] * fx          + kGrads[i01][1] * (fy - 1.0f);
+    const float n11 = kGrads[i11][0] * (fx - 1.0f) + kGrads[i11][1] * (fy - 1.0f);
+
+    const float wx = fx * fx * fx * (fx * (fx * 6.0f - 15.0f) + 10.0f);
+    const float wy = fy * fy * fy * (fy * (fy * 6.0f - 15.0f) + 10.0f);
+
+    const float nx0 = n00 + (n10 - n00) * wx;
+    const float nx1 = n01 + (n11 - n01) * wx;
+    return (nx0 + (nx1 - nx0) * wy) * 1.41421356f;
+}
+
+inline float marbleFbm2D(float x, float y, int octaves, uint32_t seed) noexcept {
+    float sum = 0.0f;
+    float amp = 0.5f;
+    float norm = 0.0f;
+    float cx = x;
+    float cy = y;
+    for (int i = 0; i < octaves; ++i) {
+        sum += amp * marbleGradNoise2D(cx, cy, seed + static_cast<uint32_t>(i) * 37u);
+        norm += amp;
+        // Rotated octave scaling (0.8, -0.6; 0.6, 0.8) * 2.03 avoids grid alignment
+        const float nx = (cx * 0.8f - cy * 0.6f) * 2.03f + 13.7f;
+        const float ny = (cx * 0.6f + cy * 0.8f) * 2.03f - 9.2f;
+        cx = nx;
+        cy = ny;
+        amp *= 0.5f;
+    }
+    return (norm > 0.0f) ? (sum / norm) : 0.0f;
+}
+
+inline float marbleSmoothstep(float e0, float e1, float x) noexcept {
+    const float d = e1 - e0;
+    if (std::abs(d) < 1e-6f) return (x >= e0) ? 1.0f : 0.0f;
+    const float t = std::clamp((x - e0) / d, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+struct MarbleVoronoiResult {
+    float f1;       // Distance to closest clast/pillow center
+    float dEdge;    // f2 - f1: exact distance to nearest clast boundary (0 on crack)
+    float dTriple;  // f3 - f1: small near triple-junction calcite pockets
+    float cellId1;  // [0..1] deterministic hash for clast tone
+    float cellId2;  // [0..1] deterministic hash for clast hue/warmth
+    float edgeDirX; // Unit normal pointing across nearest boundary (for micro-bevel lighting)
+    float edgeDirY;
+};
+
+// Fast 3x3 integer-hash Voronoi (only 3 sqrts at the end)
+inline MarbleVoronoiResult marbleVoronoi2D(float x, float y, float jitter, uint32_t seed) noexcept {
+    const int ix = static_cast<int>(std::floor(x));
+    const int iy = static_cast<int>(std::floor(y));
+    const float fx = x - static_cast<float>(ix);
+    const float fy = y - static_cast<float>(iy);
+
+    float d1Sq = 1e9f;
+    float d2Sq = 1e9f;
+    float d3Sq = 1e9f;
+    float v1x = 0.0f, v1y = 0.0f;
+    float v2x = 0.0f, v2y = 0.0f;
+    uint32_t bestHash = 0u;
+
+    const float halfOff = 0.5f * (1.0f - jitter);
+    for (int dy = -1; dy <= 1; ++dy) {
+        const int cy = iy + dy;
+        for (int dx = -1; dx <= 1; ++dx) {
+            const int cx = ix + dx;
+            const uint32_t h = marbleHashU32(cx, cy, seed);
+            const float ox = halfOff + jitter * (static_cast<float>(h & 0xFFFFu) / 65535.0f);
+            const float oy = halfOff + jitter * (static_cast<float>((h >> 16) & 0xFFFFu) / 65535.0f);
+            const float rx = static_cast<float>(dx) + ox - fx;
+            const float ry = static_cast<float>(dy) + oy - fy;
+            const float dSq = rx * rx + ry * ry;
+
+            if (dSq < d1Sq) {
+                d3Sq = d2Sq;
+                d2Sq = d1Sq;
+                v2x = v1x; v2y = v1y;
+                d1Sq = dSq;
+                v1x = rx; v1y = ry;
+                bestHash = h;
+            } else if (dSq < d2Sq) {
+                d3Sq = d2Sq;
+                d2Sq = dSq;
+                v2x = rx; v2y = ry;
+            } else if (dSq < d3Sq) {
+                d3Sq = dSq;
+            }
+        }
+    }
+
+    const float f1 = std::sqrt(d1Sq);
+    const float f2 = std::sqrt(d2Sq);
+    const float f3 = std::sqrt(d3Sq);
+
+    // True Euclidean perpendicular distance to Voronoi bisector: dot(0.5*(v1+v2), normalize(v2-v1))
+    const float bx = v2x - v1x;
+    const float by = v2y - v1y;
+    const float bLen = std::sqrt(bx * bx + by * by);
+    float dEdge = f2 - f1;
+    float ex = 0.0f, ey = 0.0f;
+    if (bLen > 1e-5f) {
+        const float invBLen = 1.0f / bLen;
+        ex = bx * invBLen;
+        ey = by * invBLen;
+        dEdge = std::max(0.0f, 0.5f * ((v1x + v2x) * ex + (v1y + v2y) * ey));
+    }
+
+    const float id1 = static_cast<float>(bestHash & 0xFFFFu) / 65535.0f;
+    const float id2 = static_cast<float>((bestHash >> 16) & 0xFFFFu) / 65535.0f;
+    return {f1, dEdge, f3 - f1, id1, id2, ex, ey};
+}
+
+} // namespace
+
+void CardCanvas::drawMarble(const MarbleParams& params) {
+    if (width_ <= 0 || height_ <= 0) return;
+
+    const float fx0 = params.x;
+    const float fy0 = params.y;
+    const float fw = (params.w > 0.0f) ? params.w : static_cast<float>(width_);
+    const float fh = (params.h > 0.0f) ? params.h : static_cast<float>(height_);
+
+    const int rx0 = std::clamp(static_cast<int>(std::floor(fx0)), 0, width_);
+    const int ry0 = std::clamp(static_cast<int>(std::floor(fy0)), 0, height_);
+    const int rx1 = std::clamp(static_cast<int>(std::ceil(fx0 + fw)), 0, width_);
+    const int ry1 = std::clamp(static_cast<int>(std::ceil(fy0 + fh)), 0, height_);
+    const int regW = rx1 - rx0;
+    const int regH = ry1 - ry0;
+    if (regW <= 0 || regH <= 0) return;
+
+    const float baseA = static_cast<float>((params.baseColor >> 24) & 0xFF) / 255.0f;
+    const float baseR = static_cast<float>((params.baseColor >> 16) & 0xFF) / 255.0f;
+    const float baseG = static_cast<float>((params.baseColor >> 8)  & 0xFF) / 255.0f;
+    const float baseB = static_cast<float>((params.baseColor)       & 0xFF) / 255.0f;
+
+    const float veinR = static_cast<float>((params.veinColor >> 16) & 0xFF) / 255.0f;
+    const float veinG = static_cast<float>((params.veinColor >> 8)  & 0xFF) / 255.0f;
+    const float veinB = static_cast<float>((params.veinColor)       & 0xFF) / 255.0f;
+
+    const float haloR = static_cast<float>((params.haloColor >> 16) & 0xFF) / 255.0f;
+    const float haloG = static_cast<float>((params.haloColor >> 8)  & 0xFF) / 255.0f;
+    const float haloB = static_cast<float>((params.haloColor)       & 0xFF) / 255.0f;
+
+    const float accR  = static_cast<float>((params.accentColor >> 16) & 0xFF) / 255.0f;
+    const float accG  = static_cast<float>((params.accentColor >> 8)  & 0xFF) / 255.0f;
+    const float accB  = static_cast<float>((params.accentColor)       & 0xFF) / 255.0f;
+
+    const float scale          = std::max(0.25f, params.scale);
+    const float warp           = std::clamp(params.warp, 0.0f, 3.5f);
+    const float sharp          = std::clamp(params.veinSharpness, 0.0f, 1.0f);
+    const float veinStrength   = std::clamp(params.veinStrength, 0.0f, 1.5f);
+    const float crossVeins     = std::clamp(params.crossVeins, 0.0f, 1.5f);
+    const float accentStrength = std::clamp(params.accentStrength, 0.0f, 1.5f);
+    const float cloudStrength  = std::clamp(params.cloudStrength, 0.0f, 1.0f);
+    const float breccia        = std::clamp(params.breccia, 0.0f, 1.0f);
+    const float translucency   = std::clamp(params.translucency, 0.0f, 1.0f);
+    const float inclusions     = std::clamp(params.inclusions, 0.0f, 1.0f);
+    const float macroGrad      = std::clamp(params.macroGradient, 0.0f, 1.0f);
+    const float lightResp      = std::clamp(params.lightResponse, 0.0f, 1.0f);
+    const float grainAmp       = std::clamp(params.grain, 0.0f, 0.08f);
+    const uint32_t seed        = params.seed;
+
+    const float rad = params.angleDeg * (kPi / 180.0f);
+    const float cosA = std::cos(rad);
+    const float sinA = std::sin(rad);
+
+    // Anisotropy: elongated organic pillows for translucent veined marble, chunkier plates for breccia
+    const float anisoX = 0.56f + 0.34f * breccia;
+    const float anisoY = 1.42f - 0.32f * breccia;
+
+    // Aspect-preserving normalized coordinates centered on the target region
+    const float minDim = static_cast<float>(std::max(1, std::min(regW, regH)));
+    const float invDim = scale / minDim;
+    const float invRegW = 1.0f / static_cast<float>(std::max(1, regW));
+    const float invRegH = 1.0f / static_cast<float>(std::max(1, regH));
+    const float midX = static_cast<float>(rx0) + static_cast<float>(regW) * 0.5f;
+    const float midY = static_cast<float>(ry0) + static_cast<float>(regH) * 0.5f;
+
+    // Light source setup (falls back to gentle upper-left studio light if unset)
+    const float lPosX = hasLightSource_ ? lightX_ : (static_cast<float>(rx0) + static_cast<float>(regW) * 0.35f);
+    const float lPosY = hasLightSource_ ? lightY_ : (static_cast<float>(ry0) + static_cast<float>(regH) * 0.25f);
+    const float lPosZ = hasLightSource_ ? std::max(lightZ_, minDim * 0.45f) : (minDim * 0.95f);
+    const float lInten = hasLightSource_ ? std::clamp(lightIntensity_, 0.25f, 2.0f) : 1.0f;
+
+    // Detect light vs dark stone matrix for tailored shading / milky translucency
+    const float baseLum = baseR * 0.299f + baseG * 0.587f + baseB * 0.114f;
+    const float veinLum = veinR * 0.299f + veinG * 0.587f + veinB * 0.114f;
+    const float veinIsBright = (veinLum > baseLum + 0.08f) ? 1.0f : 0.0f;
+
+    // 4-corner geological gradient anchors (subtle warm/cool/deep/luminous mineral zoning)
+    const float tlR = (baseR * 0.80f + haloR * 0.20f) * 1.06f;
+    const float tlG = (baseG * 0.84f + haloG * 0.16f) * 1.01f;
+    const float tlB = (baseB * 0.90f + haloB * 0.10f) * 0.94f;
+
+    const float trR = (baseR * 0.90f + haloR * 0.10f) * 0.95f;
+    const float trG = (baseG * 0.84f + haloG * 0.16f) * 1.00f;
+    const float trB = (baseB * 0.78f + haloB * 0.22f) * 1.06f;
+
+    const float blR = baseR * 0.86f;
+    const float blG = baseG * 0.86f;
+    const float blB = baseB * 0.88f;
+
+    const float brR = (baseR * 0.76f + haloR * 0.24f) * 1.07f;
+    const float brG = (baseG * 0.76f + haloG * 0.24f) * 1.06f;
+    const float brB = (baseB * 0.76f + haloB * 0.24f) * 1.05f;
+
+    // Stage 1: Coarse 1/4-res prepass (16x fewer pixels) for expensive multi-octave warps,
+    // milky clouding, multi-hue mineral drift, variable vein width, and subsurface buried veins.
+    constexpr int kStep = 4;
+    const int gw = (regW + kStep - 1) / kStep + 2;
+    const int gh = (regH + kStep - 1) / kStep + 2;
+
+    struct CoarseSample {
+        float wx;
+        float wy;
+        float cloud;
+        float widthMod;
+        float mineralHue;
+        float buried;
+    };
+    std::vector<CoarseSample> coarse(static_cast<size_t>(gw) * static_cast<size_t>(gh));
+
+    #pragma omp parallel for schedule(static)
+    for (int gy = 0; gy < gh; ++gy) {
+        const float py = static_cast<float>(ry0 + gy * kStep) - midY;
+        CoarseSample* row = coarse.data() + static_cast<size_t>(gy) * static_cast<size_t>(gw);
+        for (int gx = 0; gx < gw; ++gx) {
+            const float px = static_cast<float>(rx0 + gx * kStep) - midX;
+            const float sx = (px * cosA - py * sinA) * invDim;
+            const float sy = (px * sinA + py * cosA) * invDim;
+
+            // 2-level nested geological domain warp
+            const float wx1 = marbleFbm2D(sx * 0.72f + 1.7f, sy * 0.72f + 4.3f, 4, seed + 11u);
+            const float wy1 = marbleFbm2D(sx * 0.72f + 8.3f, sy * 0.72f + 2.1f, 4, seed + 29u);
+
+            const float wx2 = marbleFbm2D(sx * 1.55f + wx1 * 0.90f + 3.1f, sy * 1.55f + wy1 * 0.90f + 6.7f, 3, seed + 47u);
+            const float wy2 = marbleFbm2D(sx * 1.55f + wx1 * 0.90f + 9.4f, sy * 1.55f + wy1 * 0.90f + 1.3f, 3, seed + 61u);
+
+            const float totWx = wx1 * 0.74f + wx2 * 0.34f;
+            const float totWy = wy1 * 0.74f + wy2 * 0.34f;
+
+            // Broad milky calcite clouding
+            const float cloud = std::clamp(
+                0.5f + 0.60f * marbleFbm2D(sx * 1.05f + totWx * 0.85f + 5.4f, sy * 1.05f + totWy * 0.85f - 3.2f, 3, seed + 83u),
+                0.0f, 1.0f);
+
+            // Variable vein width & pinch/swell modulation along cracks
+            const float widthMod = std::clamp(
+                0.50f + 0.78f * marbleFbm2D(sx * 1.35f - totWy * 0.45f + 2.6f, sy * 1.35f + totWx * 0.45f + 7.9f, 3, seed + 101u),
+                0.0f, 1.0f);
+
+            // Multi-hue mineral drift (shifts veins between primary veinColor and accentColor)
+            const float mineralHue = std::clamp(
+                0.50f + 0.68f * marbleFbm2D(sx * 0.95f + totWx * 0.55f - 6.1f, sy * 0.95f + totWy * 0.55f + 4.8f, 2, seed + 119u),
+                0.0f, 1.0f);
+
+            // Subsurface "buried" veins (slightly offset deeper in crystal slab, soft-blurred)
+            float buried = 0.0f;
+            if (translucency > 0.01f) {
+                const float bpx = (sx + totWx * warp * 0.88f + 0.11f) * anisoX;
+                const float bpy = (sy + totWy * warp * 0.88f + 0.08f) * anisoY;
+                const MarbleVoronoiResult bv = marbleVoronoi2D(bpx * 1.12f, bpy * 1.12f, 0.86f, seed + 137u);
+                const float bSoft = 1.0f - marbleSmoothstep(0.0f, 0.24f + 0.14f * widthMod, bv.dEdge);
+                buried = bSoft * bSoft;
+            }
+
+            row[gx] = {totWx, totWy, cloud, widthMod, mineralHue, buried};
+        }
+    }
+
+    const float invStep = 1.0f / static_cast<float>(kStep);
+    const float cr = cornerRadius_;
+    const float cw = static_cast<float>(width_);
+    const float ch = static_cast<float>(height_);
+
+    // Cross-cutting late tectonic tension fracture rotation (~64 degrees from primary flow)
+    constexpr float kTensCos = 0.43837115f;
+    constexpr float kTensSin = 0.89879405f;
+
+    // Stage 2: Full-resolution Voronoi clasts + jagged stylolites + tension cracks + physical lighting
+    #pragma omp parallel for schedule(static)
+    for (int py = ry0; py < ry1; ++py) {
+        const float dy = static_cast<float>(py) - midY;
+        const float vNorm = static_cast<float>(py - ry0) * invRegH;
+        const float gyf = static_cast<float>(py - ry0) * invStep;
+        const int gy0 = std::min(static_cast<int>(gyf), gh - 2);
+        const float fy = gyf - static_cast<float>(gy0);
+        const CoarseSample* cRow0 = coarse.data() + static_cast<size_t>(gy0) * static_cast<size_t>(gw);
+        const CoarseSample* cRow1 = cRow0 + gw;
+
+        uint8_t* dstRow = rgba_.data() + static_cast<size_t>(py * width_) * 4;
+
+        for (int px = rx0; px < rx1; ++px) {
+            float cornerCov = 1.0f;
+            if (cr > 0.5f) {
+                const float cx = static_cast<float>(px) + 0.5f;
+                const float cy = static_cast<float>(py) + 0.5f;
+                const float qx = std::abs(cx - cw * 0.5f) - (cw * 0.5f - cr);
+                const float qy = std::abs(cy - ch * 0.5f) - (ch * 0.5f - cr);
+                const float d = std::hypot(std::max(qx, 0.0f), std::max(qy, 0.0f)) + std::min(std::max(qx, qy), 0.0f) - cr;
+                cornerCov = std::clamp(0.5f - d, 0.0f, 1.0f);
+                if (cornerCov <= 0.0f) continue;
+            }
+
+            const float gxf = static_cast<float>(px - rx0) * invStep;
+            const int gx0 = std::min(static_cast<int>(gxf), gw - 2);
+            const float fx = gxf - static_cast<float>(gx0);
+
+            const CoarseSample& s00 = cRow0[gx0];
+            const CoarseSample& s10 = cRow0[gx0 + 1];
+            const CoarseSample& s01 = cRow1[gx0];
+            const CoarseSample& s11 = cRow1[gx0 + 1];
+
+            const float w00 = (1.0f - fx) * (1.0f - fy);
+            const float w10 = fx * (1.0f - fy);
+            const float w01 = (1.0f - fx) * fy;
+            const float w11 = fx * fy;
+
+            const float totWx      = s00.wx * w00 + s10.wx * w10 + s01.wx * w01 + s11.wx * w11;
+            const float totWy      = s00.wy * w00 + s10.wy * w10 + s01.wy * w01 + s11.wy * w11;
+            const float cloud      = s00.cloud * w00 + s10.cloud * w10 + s01.cloud * w01 + s11.cloud * w11;
+            const float widthMod   = s00.widthMod * w00 + s10.widthMod * w10 + s01.widthMod * w01 + s11.widthMod * w11;
+            const float mineralHue = s00.mineralHue * w00 + s10.mineralHue * w10 + s01.mineralHue * w01 + s11.mineralHue * w11;
+            const float buried     = s00.buried * w00 + s10.buried * w10 + s01.buried * w01 + s11.buried * w11;
+
+            const float dx = static_cast<float>(px) - midX;
+            const float sx = (dx * cosA - dy * sinA) * invDim;
+            const float sy = (dx * sinA + dy * cosA) * invDim;
+
+            // High-frequency geological jaggedness (gives authentic crinkled stylolite & shattered rock edges)
+            const float pxBase = sx + totWx * warp * 0.72f;
+            const float pyBase = sy + totWy * warp * 0.72f;
+            const float jag1 = marbleGradNoise2D(pxBase * 5.8f, pyBase * 5.8f, seed + 151u);
+            const float jag2 = marbleGradNoise2D(pxBase * 14.5f + 4.1f, pyBase * 14.5f - 2.7f, seed + 173u);
+            const float jx = jag1 * 0.085f + jag2 * 0.026f;
+            const float jy = marbleGradNoise2D(pxBase * 5.8f + 9.3f, pyBase * 5.8f - 5.1f, seed + 191u) * 0.085f - jag2 * 0.024f;
+
+            // 1. Primary warped Voronoi clast/pillow network (ZERO periodic sine waves!)
+            const float vx = (sx + totWx * warp * 0.85f + jx) * anisoX;
+            const float vy = (sy + totWy * warp * 0.85f + jy) * anisoY;
+            const MarbleVoronoiResult vor = marbleVoronoi2D(vx * 1.15f, vy * 1.15f, 0.88f, seed + 137u);
+
+            // Per-clast rock fragment tone & warmth (strong on breccia like Rosso Levanto, subtle on Rosa/Carrara)
+            const float clastContrast = 0.04f + 0.24f * breccia;
+            const float clastTone = 1.0f + (vor.cellId1 - 0.5f) * 2.0f * clastContrast;
+            const float clastWarm = (vor.cellId2 - 0.5f) * (0.025f + 0.075f * breccia);
+            // Occasional markedly darker embedded rock fragments in breccia (like the dark umber clasts in Rosso Levanto)
+            const float darkClast = (breccia > 0.25f) ? (marbleSmoothstep(0.76f, 0.94f, vor.cellId1) * breccia * 0.34f) : 0.0f;
+
+            // Variable-width crack/stylolite profile: pinches to razor hairlines, swells at intersections & pockets
+            const float pocketBoost = (1.0f - marbleSmoothstep(0.04f, 0.28f, vor.dTriple)) * (0.045f + 0.065f * breccia);
+            const float baseCrackW = (0.012f + (1.0f - sharp) * 0.042f) * (0.35f + 1.35f * widthMod) + pocketBoost * widthMod;
+            const float crackEdge = std::max(0.004f, baseCrackW);
+            const float primaryCore = (1.0f - marbleSmoothstep(crackEdge * 0.25f, crackEdge * 1.15f, vor.dEdge)) * veinStrength;
+
+            // Soft mineral halo flanking the primary crack/stylolite
+            const float haloW = crackEdge * (2.6f + 2.4f * (1.0f - breccia)) + 0.025f;
+            const float primaryHalo = (1.0f - marbleSmoothstep(crackEdge * 0.4f, haloW, vor.dEdge)) * (0.45f + 0.35f * widthMod) * veinStrength;
+
+            // Thin dark pressure-solution rim hugging bright calcite cracks (seen clearly in brecciated red marble!)
+            const float darkRim = veinIsBright * breccia *
+                marbleSmoothstep(crackEdge * 0.65f, crackEdge * 1.25f, vor.dEdge) *
+                (1.0f - marbleSmoothstep(crackEdge * 1.25f, crackEdge * 2.6f, vor.dEdge)) *
+                (0.35f + 0.45f * widthMod);
+
+            // 2. Long, sharp late-stage tectonic tension fractures cutting across clasts (lightly warped)
+            float tensionVein = 0.0f;
+            float tensionHalo = 0.0f;
+            if (crossVeins > 0.001f) {
+                const float tx = (sx * kTensCos - sy * kTensSin) + totWx * warp * 0.26f + jx * 0.42f;
+                const float ty = (sx * kTensSin + sy * kTensCos) + totWy * warp * 0.26f + jy * 0.42f;
+                // Two non-periodic tension fault planes via stretched noise zero-crossings
+                const float fA = std::abs(marbleGradNoise2D(tx * 1.65f + 3.4f, ty * 0.58f - 1.9f, seed + 211u));
+                const float fB = std::abs(marbleGradNoise2D(tx * 0.62f - 7.1f, ty * 1.95f + 5.2f, seed + 233u));
+                const float fMin = std::min(fA, fB);
+                const float tW = (0.011f + (1.0f - sharp) * 0.022f) * (0.45f + 0.95f * (1.0f - widthMod * 0.5f));
+                const float tMask = 0.35f + 0.65f * marbleSmoothstep(0.18f, 0.78f, cloud);
+                tensionVein = (1.0f - marbleSmoothstep(tW * 0.2f, tW, fMin)) * crossVeins * tMask;
+                tensionHalo = (1.0f - marbleSmoothstep(tW * 0.5f, tW * 3.2f, fMin)) * crossVeins * 0.38f * tMask;
+            }
+
+            // 3. Base stone matrix + clast tone + translucent pillow highlights + buried subsurface veins
+            const float shade = clastTone * (1.0f - darkClast) * (1.0f + (cloud - 0.5f) * cloudStrength * 0.26f);
+            float r = baseR * shade + clastWarm;
+            float g = baseG * shade + clastWarm * 0.35f;
+            float b = baseB * shade - clastWarm * 0.55f;
+
+            // Milky translucent calcite pillow glow (for soft stones like Rosa Portogallo & Carrara)
+            if (translucency > 0.01f) {
+                const float pillow = marbleSmoothstep(0.12f, 0.58f, vor.dEdge) * marbleSmoothstep(0.32f, 0.85f, cloud);
+                const float milky = pillow * translucency * (0.16f + 0.16f * (1.0f - breccia));
+                const float milkR = std::min(1.0f, baseR * 0.55f + 0.45f);
+                const float milkG = std::min(1.0f, baseG * 0.55f + 0.45f);
+                const float milkB = std::min(1.0f, baseB * 0.55f + 0.44f);
+                r = r * (1.0f - milky) + milkR * milky;
+                g = g * (1.0f - milky) + milkG * milky;
+                b = b * (1.0f - milky) + milkB * milky;
+
+                // Soft subsurface "buried" vein shadow visible through translucent calcite
+                const float buriedT = buried * translucency * (0.34f * (1.0f - breccia * 0.55f));
+                const float burR = haloR * 0.72f + veinR * 0.28f;
+                const float burG = haloG * 0.72f + veinG * 0.28f;
+                const float burB = haloB * 0.72f + veinB * 0.28f;
+                r = r * (1.0f - buriedT) + burR * buriedT;
+                g = g * (1.0f - buriedT) + burG * buriedT;
+                b = b * (1.0f - buriedT) + burB * buriedT;
+            }
+
+            // Multi-hue mineral color for veins & halos (natural transitions e.g. rose -> ochre -> olive-grey)
+            const float hueMix = std::clamp(mineralHue * accentStrength * 0.85f, 0.0f, 0.85f);
+            const float effVeinR = veinR * (1.0f - hueMix) + accR * hueMix;
+            const float effVeinG = veinG * (1.0f - hueMix) + accG * hueMix;
+            const float effVeinB = veinB * (1.0f - hueMix) + accB * hueMix;
+
+            const float haloTot = std::clamp(primaryHalo + tensionHalo, 0.0f, 0.82f);
+            const float effHaloR = haloR * (1.0f - hueMix * 0.45f) + accR * (hueMix * 0.45f);
+            const float effHaloG = haloG * (1.0f - hueMix * 0.45f) + accG * (hueMix * 0.45f);
+            const float effHaloB = haloB * (1.0f - hueMix * 0.45f) + accB * (hueMix * 0.45f);
+            r = r * (1.0f - haloTot) + effHaloR * haloTot;
+            g = g * (1.0f - haloTot) + effHaloG * haloTot;
+            b = b * (1.0f - haloTot) + effHaloB * haloTot;
+
+            // Apply dark pressure-solution rim next to bright calcite veins
+            if (darkRim > 0.001f) {
+                const float rimKeep = 1.0f - darkRim * 0.52f;
+                r *= rimKeep;
+                g *= rimKeep;
+                b *= rimKeep;
+            }
+
+            // Apply crisp surface veins & cross-cutting tension fractures
+            const float veinTot = std::clamp(std::max(primaryCore, tensionVein * 0.96f), 0.0f, 1.0f);
+            // Tension fractures stay crisper/purer veinColor; primary stylolites pick up multi-hue drift
+            const float coreR = (tensionVein > primaryCore) ? veinR : effVeinR;
+            const float coreG = (tensionVein > primaryCore) ? veinG : effVeinG;
+            const float coreB = (tensionVein > primaryCore) ? veinB : effVeinB;
+            r = r * (1.0f - veinTot) + coreR * veinTot;
+            g = g * (1.0f - veinTot) + coreG * veinTot;
+            b = b * (1.0f - veinTot) + coreB * veinTot;
+
+            // 4. Natural mineral inclusions: clustered dark iron specks & pale calcite flecks
+            if (inclusions > 0.001f) {
+                const float cluster = marbleSmoothstep(0.32f, 0.78f, cloud);
+                const float speckN = marbleGradNoise2D(pxBase * 24.0f + 1.3f, pyBase * 24.0f - 6.7f, seed + 257u);
+                const float speckFine = marbleGradNoise2D(pxBase * 48.0f - 4.2f, pyBase * 48.0f + 3.9f, seed + 271u);
+                const float darkSpeck = marbleSmoothstep(0.62f, 0.86f, speckN * 0.65f + speckFine * 0.50f) * cluster * inclusions * (1.0f - veinTot * 0.8f);
+                if (darkSpeck > 0.001f) {
+                    const float dk = 1.0f - darkSpeck * 0.58f;
+                    r *= dk; g *= dk; b *= dk;
+                }
+                if (breccia > 0.25f) {
+                    const float paleSpeck = marbleSmoothstep(0.76f, 0.93f, -speckN * 0.7f + jag2 * 0.45f) * inclusions * breccia * (1.0f - veinTot);
+                    if (paleSpeck > 0.001f) {
+                        const float pk = paleSpeck * 0.55f;
+                        r = r * (1.0f - pk) + veinR * pk;
+                        g = g * (1.0f - pk) + veinG * pk;
+                        b = b * (1.0f - pk) + veinB * pk;
+                    }
+                }
+            }
+
+            // 5. Subtle 4-corner geological slab gradient (organic macro drift, breaks flatness)
+            if (macroGrad > 0.001f) {
+                const float uNorm = static_cast<float>(px - rx0) * invRegW;
+                const float gu = std::clamp(uNorm + totWx * 0.14f, 0.0f, 1.0f);
+                const float gv = std::clamp(vNorm + totWy * 0.14f, 0.0f, 1.0f);
+                const float gTopR = tlR + (trR - tlR) * gu;
+                const float gTopG = tlG + (trG - tlG) * gu;
+                const float gTopB = tlB + (trB - tlB) * gu;
+                const float gBotR = blR + (brR - blR) * gu;
+                const float gBotG = blG + (brG - blG) * gu;
+                const float gBotB = blB + (brB - blB) * gu;
+                const float gr = gTopR + (gBotR - gTopR) * gv;
+                const float gg = gTopG + (gBotG - gTopG) * gv;
+                const float gb = gTopB + (gBotB - gTopB) * gv;
+                const float gwgt = macroGrad * (1.0f - veinTot * 0.55f);
+                r = r * (1.0f - gwgt) + gr * gwgt;
+                g = g * (1.0f - gwgt) + gg * gwgt;
+                b = b * (1.0f - gwgt) + gb * gwgt;
+            }
+
+            // 6. Physical light-source interaction:
+            //    - Subsurface light scatter in open calcite matrix
+            //    - Light absorption in dark mineral seams/stylolites
+            //    - Micro-bevel catchlight along Voronoi fracture edges toward light source
+            if (lightResp > 0.001f) {
+                const float lvx = lPosX - static_cast<float>(px);
+                const float lvy = lPosY - static_cast<float>(py);
+                const float lDistSq = lvx * lvx + lvy * lvy + lPosZ * lPosZ;
+                const float invLDist = 1.0f / std::max(1.0f, std::sqrt(lDistSq));
+                const float ldx = lvx * invLDist;
+                const float ldy = lvy * invLDist;
+                const float ldz = lPosZ * invLDist; // cos(incidence) to flat slab
+
+                // Broad radial subsurface glow under the light + gentle falloff away from it
+                const float sssGlow = (ldz - 0.68f) * (0.20f + 0.22f * translucency) * lightResp * lInten;
+                // Dark mineral veins absorb light; bright calcite crystals reflect slightly more
+                const float matReflect = (veinIsBright > 0.5f)
+                    ? (1.0f + veinTot * 0.06f * lightResp)
+                    : (1.0f - veinTot * 0.08f * lightResp);
+                const float lightMul = std::clamp((1.0f + sssGlow) * matReflect, 0.78f, 1.24f);
+                r *= lightMul;
+                g *= lightMul;
+                b *= lightMul;
+
+                // Subtle micro-bevel along clast/fracture walls (rotated back from slab space to screen space)
+                const float bevelBand = marbleSmoothstep(crackEdge * 0.2f, crackEdge * 1.1f, vor.dEdge) *
+                                        (1.0f - marbleSmoothstep(crackEdge * 1.1f, crackEdge * 3.0f, vor.dEdge));
+                if (bevelBand > 0.001f) {
+                    const float scrEx = vor.edgeDirX * cosA + vor.edgeDirY * sinA;
+                    const float scrEy = -vor.edgeDirX * sinA + vor.edgeDirY * cosA;
+                    const float bevelDot = (scrEx * ldx + scrEy * ldy) * bevelBand * (0.045f + 0.055f * breccia) * lightResp * lInten;
+                    r += bevelDot;
+                    g += bevelDot;
+                    b += bevelDot;
+                }
+            }
+
+            // 7. Multi-scale crystalline stone grain (soft 2-4px calcite facets + 1px mineral grit)
+            if (grainAmp > 0.0001f) {
+                const float pxF = static_cast<float>(px);
+                const float pyF = static_cast<float>(py);
+                const float facet = marbleGradNoise2D(pxF * 0.22f, pyF * 0.22f, seed + 281u) * 0.60f +
+                                    marbleGradNoise2D(pxF * 0.52f + 11.3f, pyF * 0.52f - 7.7f, seed + 293u) * 0.40f;
+                const uint32_t ghHash = marbleHashU32(px, py, seed + 251u);
+                const float grit = (static_cast<float>(ghHash & 0xFFFFu) / 65535.0f - 0.5f) * 2.0f;
+                const float chroma = (static_cast<float>((ghHash >> 16) & 0xFFFFu) / 65535.0f - 0.5f) * 0.35f;
+                const float totalGrain = (facet * 0.62f + grit * 0.52f) * grainAmp;
+                r += totalGrain + chroma * grainAmp * 0.45f;
+                g += totalGrain;
+                b += totalGrain - chroma * grainAmp * 0.45f;
+            }
+
+            const float outA = baseA * cornerCov;
+            uint8_t* dst = dstRow + static_cast<size_t>(px) * 4;
+            if (outA >= 0.999f) {
+                dst[0] = static_cast<uint8_t>(std::clamp(r * 255.0f, 0.0f, 255.0f));
+                dst[1] = static_cast<uint8_t>(std::clamp(g * 255.0f, 0.0f, 255.0f));
+                dst[2] = static_cast<uint8_t>(std::clamp(b * 255.0f, 0.0f, 255.0f));
+                dst[3] = 255;
+            } else {
+                const float invA = 1.0f - outA;
+                const float dr = static_cast<float>(dst[0]) / 255.0f;
+                const float dg = static_cast<float>(dst[1]) / 255.0f;
+                const float db = static_cast<float>(dst[2]) / 255.0f;
+                const float da = static_cast<float>(dst[3]) / 255.0f;
+                dst[0] = static_cast<uint8_t>(std::clamp((r * outA + dr * invA) * 255.0f, 0.0f, 255.0f));
+                dst[1] = static_cast<uint8_t>(std::clamp((g * outA + dg * invA) * 255.0f, 0.0f, 255.0f));
+                dst[2] = static_cast<uint8_t>(std::clamp((b * outA + db * invA) * 255.0f, 0.0f, 255.0f));
+                dst[3] = static_cast<uint8_t>(std::clamp((outA + da * invA) * 255.0f, 0.0f, 255.0f));
+            }
+        }
+    }
+}
+
 void CardCanvas::drawSvgPath(const std::string& pathD, float cx, float cy, float scale, uint32_t color) {
     if (symmetryActive_) {
         symmetryQueue_.push_back([this, pathD, cx, cy, scale, color]() { drawSvgPath(pathD, cx, cy, scale, color); });
@@ -4896,7 +5485,7 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
     auto resolveColorVal = [](const eatsbits::eatscript::Value& val) -> uint32_t {
         if (val.isString()) return CardCanvas::parseColor(val.asString());
         if (val.isList()) {
-            const auto& l = val.listVal;
+            const auto& l = val.asList();
             if (l.size() >= 3) {
                 float r = l[0].asFloat();
                 float g = l[1].asFloat();
@@ -5187,7 +5776,7 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         std::vector<std::string> lines;
         const auto& spriteVal = args[0];
         if (spriteVal.isList()) {
-            for (const auto& item : spriteVal.listVal) {
+            for (const auto& item : spriteVal.asList()) {
                 lines.push_back(item.asString());
             }
         } else if (spriteVal.isString()) {
@@ -5294,16 +5883,18 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float x1 = 0.0f, y1 = 0.0f, x2 = 100.0f, y2 = 100.0f;
         if (kwargs.find("from") != kwargs.end()) {
             auto fVal = kwargs.at("from");
-            if (fVal.isList() && fVal.listVal.size() >= 2) {
-                x1 = fVal.listVal[0].asFloat();
-                y1 = fVal.listVal[1].asFloat();
+            if (fVal.isList() && fVal.asList().size() >= 2) {
+                const auto& fl = fVal.asList();
+                x1 = fl[0].asFloat();
+                y1 = fl[1].asFloat();
             }
         }
         if (kwargs.find("to") != kwargs.end()) {
             auto tVal = kwargs.at("to");
-            if (tVal.isList() && tVal.listVal.size() >= 2) {
-                x2 = tVal.listVal[0].asFloat();
-                y2 = tVal.listVal[1].asFloat();
+            if (tVal.isList() && tVal.asList().size() >= 2) {
+                const auto& tl = tVal.asList();
+                x2 = tl[0].asFloat();
+                y2 = tl[1].asFloat();
             }
         }
         int lobes = eatsbits::eatscript::resolveArg(args, kwargs, 4, "lobes", eatsbits::eatscript::Value(4)).asInt(4);
@@ -5622,14 +6213,14 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         eatsbits::eatscript::FunctionDef* funcDef = nullptr;
         std::string inlineCode;
-        if (fnVal.isFunction() && fnVal.funcDef) {
-            funcDef = fnVal.funcDef.get();
+        if (fnVal.isFunction() && fnVal.asFuncDef()) {
+            funcDef = fnVal.asFuncDef().get();
         } else if (fnVal.isString()) {
             const std::string& s = fnVal.asString();
             if (eval.hasVariable(s)) {
                 auto v = eval.getVariable(s);
-                if (v.isFunction() && v.funcDef) {
-                    funcDef = v.funcDef.get();
+                if (v.isFunction() && v.asFuncDef()) {
+                    funcDef = v.asFuncDef().get();
                 }
             }
             if (!funcDef && s.find("def ") != std::string::npos) {
@@ -5773,6 +6364,70 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         bool cover = eatsbits::eatscript::resolveArg(args, kwargs, 2, "cover", eatsbits::eatscript::Value(true)).asInt(1) != 0;
         float tileSize = eatsbits::eatscript::resolveArg(args, kwargs, 3, "tile_size", eatsbits::eatscript::Value(512.0)).asFloat(512.0f);
         canvas->drawMineralB64(b64Val.asString(), noiseAmp, cover, tileSize);
+        return eatsbits::eatscript::Value(true);
+    });
+
+    eval.registerMemberFunction("ctx", "draw_marble", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+        if (!canvas) return eatsbits::eatscript::Value(false);
+        CardCanvas::MarbleParams p;
+
+        // Support either a single dict argument or named kwargs / positional args
+        if (!args.empty() && args[0].isDict()) {
+            const auto& d = args[0];
+            if (d.hasKey("x"))               p.x = d.get("x").asFloat(0.0f);
+            if (d.hasKey("y"))               p.y = d.get("y").asFloat(0.0f);
+            if (d.hasKey("w"))               p.w = d.get("w").asFloat(-1.0f);
+            if (d.hasKey("h"))               p.h = d.get("h").asFloat(-1.0f);
+            if (d.hasKey("base_color"))      p.baseColor = resolveColorVal(d.get("base_color"));
+            if (d.hasKey("vein_color"))      p.veinColor = resolveColorVal(d.get("vein_color"));
+            if (d.hasKey("halo_color"))      p.haloColor = resolveColorVal(d.get("halo_color"));
+            if (d.hasKey("accent_color"))    p.accentColor = resolveColorVal(d.get("accent_color"));
+            if (d.hasKey("scale"))           p.scale = d.get("scale").asFloat(p.scale);
+            if (d.hasKey("warp"))            p.warp = d.get("warp").asFloat(p.warp);
+            if (d.hasKey("vein_sharpness"))  p.veinSharpness = d.get("vein_sharpness").asFloat(p.veinSharpness);
+            if (d.hasKey("vein_strength"))   p.veinStrength = d.get("vein_strength").asFloat(p.veinStrength);
+            if (d.hasKey("cross_veins"))     p.crossVeins = d.get("cross_veins").asFloat(p.crossVeins);
+            if (d.hasKey("accent_strength")) p.accentStrength = d.get("accent_strength").asFloat(p.accentStrength);
+            if (d.hasKey("cloud_strength"))  p.cloudStrength = d.get("cloud_strength").asFloat(p.cloudStrength);
+            if (d.hasKey("breccia"))         p.breccia = d.get("breccia").asFloat(p.breccia);
+            if (d.hasKey("translucency"))    p.translucency = d.get("translucency").asFloat(p.translucency);
+            if (d.hasKey("inclusions"))      p.inclusions = d.get("inclusions").asFloat(p.inclusions);
+            if (d.hasKey("macro_gradient"))  p.macroGradient = d.get("macro_gradient").asFloat(p.macroGradient);
+            if (d.hasKey("light_response"))  p.lightResponse = d.get("light_response").asFloat(p.lightResponse);
+            if (d.hasKey("angle"))           p.angleDeg = d.get("angle").asFloat(p.angleDeg);
+            if (d.hasKey("grain"))           p.grain = d.get("grain").asFloat(p.grain);
+            if (d.hasKey("seed"))            p.seed = static_cast<uint32_t>(d.get("seed").asInt(static_cast<int>(p.seed)));
+        } else {
+            auto baseVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "base_color", eatsbits::eatscript::Value());
+            auto veinVal = eatsbits::eatscript::resolveArg(args, kwargs, 1, "vein_color", eatsbits::eatscript::Value());
+            auto haloVal = eatsbits::eatscript::resolveArg(args, kwargs, 2, "halo_color", eatsbits::eatscript::Value());
+            auto accVal  = eatsbits::eatscript::resolveArg(args, kwargs, 3, "accent_color", eatsbits::eatscript::Value());
+            if (!baseVal.isNil()) p.baseColor   = resolveColorVal(baseVal);
+            if (!veinVal.isNil()) p.veinColor   = resolveColorVal(veinVal);
+            if (!haloVal.isNil()) p.haloColor   = resolveColorVal(haloVal);
+            if (!accVal.isNil())  p.accentColor = resolveColorVal(accVal);
+            p.x              = eatsbits::eatscript::resolveArg(args, kwargs, 4,  "x",               eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
+            p.y              = eatsbits::eatscript::resolveArg(args, kwargs, 5,  "y",               eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
+            p.w              = eatsbits::eatscript::resolveArg(args, kwargs, 6,  "w",               eatsbits::eatscript::Value(-1.0)).asFloat(-1.0f);
+            p.h              = eatsbits::eatscript::resolveArg(args, kwargs, 7,  "h",               eatsbits::eatscript::Value(-1.0)).asFloat(-1.0f);
+            p.scale          = eatsbits::eatscript::resolveArg(args, kwargs, 8,  "scale",           eatsbits::eatscript::Value(static_cast<double>(p.scale))).asFloat(p.scale);
+            p.warp           = eatsbits::eatscript::resolveArg(args, kwargs, 9,  "warp",            eatsbits::eatscript::Value(static_cast<double>(p.warp))).asFloat(p.warp);
+            p.veinSharpness  = eatsbits::eatscript::resolveArg(args, kwargs, 10, "vein_sharpness",  eatsbits::eatscript::Value(static_cast<double>(p.veinSharpness))).asFloat(p.veinSharpness);
+            p.veinStrength   = eatsbits::eatscript::resolveArg(args, kwargs, 11, "vein_strength",   eatsbits::eatscript::Value(static_cast<double>(p.veinStrength))).asFloat(p.veinStrength);
+            p.crossVeins     = eatsbits::eatscript::resolveArg(args, kwargs, 12, "cross_veins",     eatsbits::eatscript::Value(static_cast<double>(p.crossVeins))).asFloat(p.crossVeins);
+            p.accentStrength = eatsbits::eatscript::resolveArg(args, kwargs, 13, "accent_strength", eatsbits::eatscript::Value(static_cast<double>(p.accentStrength))).asFloat(p.accentStrength);
+            p.cloudStrength  = eatsbits::eatscript::resolveArg(args, kwargs, 14, "cloud_strength",  eatsbits::eatscript::Value(static_cast<double>(p.cloudStrength))).asFloat(p.cloudStrength);
+            p.angleDeg       = eatsbits::eatscript::resolveArg(args, kwargs, 15, "angle",           eatsbits::eatscript::Value(static_cast<double>(p.angleDeg))).asFloat(p.angleDeg);
+            p.grain          = eatsbits::eatscript::resolveArg(args, kwargs, 16, "grain",           eatsbits::eatscript::Value(static_cast<double>(p.grain))).asFloat(p.grain);
+            p.seed           = static_cast<uint32_t>(eatsbits::eatscript::resolveArg(args, kwargs, 17, "seed", eatsbits::eatscript::Value(p.seed)).asInt(static_cast<int>(p.seed)));
+            p.breccia        = eatsbits::eatscript::resolveArg(args, kwargs, 18, "breccia",         eatsbits::eatscript::Value(static_cast<double>(p.breccia))).asFloat(p.breccia);
+            p.translucency   = eatsbits::eatscript::resolveArg(args, kwargs, 19, "translucency",    eatsbits::eatscript::Value(static_cast<double>(p.translucency))).asFloat(p.translucency);
+            p.inclusions     = eatsbits::eatscript::resolveArg(args, kwargs, 20, "inclusions",      eatsbits::eatscript::Value(static_cast<double>(p.inclusions))).asFloat(p.inclusions);
+            p.macroGradient  = eatsbits::eatscript::resolveArg(args, kwargs, 21, "macro_gradient",  eatsbits::eatscript::Value(static_cast<double>(p.macroGradient))).asFloat(p.macroGradient);
+            p.lightResponse  = eatsbits::eatscript::resolveArg(args, kwargs, 22, "light_response",  eatsbits::eatscript::Value(static_cast<double>(p.lightResponse))).asFloat(p.lightResponse);
+        }
+
+        canvas->drawMarble(p);
         return eatsbits::eatscript::Value(true);
     });
 }

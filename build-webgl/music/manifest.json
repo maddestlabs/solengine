@@ -1,5 +1,11 @@
 [
   {
+    "id": "cj_north",
+    "name": "Cj North",
+    "url": "./music/cj-north.it",
+    "source": "Local"
+  },
+  {
     "id": "astral_dreams",
     "name": "Astral Dreams",
     "url": "./music/pysol/Astral_Dreams.it",

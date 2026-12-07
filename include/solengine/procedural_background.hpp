@@ -186,7 +186,7 @@ public:
      * Set the active theme option / variant for the current theme (e.g. "navy_blue", "cognac").
      */
     void setThemeOption(const std::string& optionId) noexcept;
-    [[nodiscard]] const std::string& themeOption() const noexcept;
+    [[nodiscard]] std::string themeOption() const noexcept;
 
     /**
      * Helper to resolve the active ThemeOptionChoice for a given theme definition.

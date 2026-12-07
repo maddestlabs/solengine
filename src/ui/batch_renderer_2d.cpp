@@ -415,8 +415,12 @@ public:
             std::abs(u1 - 1.0f) < 0.001f && std::abs(v1 - 1.0f) < 0.001f &&
             opacity >= 0.999f) {
             int srcStartX = minX - static_cast<int>(std::floor(x));
-            int copyW = maxX - minX + 1;
-            if (copyW > 0) {
+            if (srcStartX < 0) {
+                minX -= srcStartX;
+                srcStartX = 0;
+            }
+            int copyW = std::min(maxX - minX + 1, imgW - srcStartX);
+            if (copyW > 0 && minX <= maxX) {
                 for (int py = minY; py <= maxY; ++py) {
                     int srcY = py - static_cast<int>(std::floor(y));
                     if (srcY >= 0 && srcY < imgH) {
@@ -2451,7 +2455,9 @@ public:
 
         WGPURequestAdapterOptions aOpt{};
         aOpt.compatibleSurface = surface_;
-        aOpt.powerPreference = WGPUPowerPreference_HighPerformance;
+        aOpt.powerPreference = BatchRenderer2D::preferLowPowerGpu()
+            ? WGPUPowerPreference_LowPower
+            : WGPUPowerPreference_HighPerformance;
 
         WGPURequestAdapterCallbackInfo aCb{};
         aCb.mode = WGPUCallbackMode_AllowProcessEvents;
@@ -2500,6 +2506,38 @@ public:
         }
 
         WGPUDeviceDescriptor dDesc{};
+        dDesc.deviceLostCallbackInfo.mode = WGPUCallbackMode_AllowSpontaneous;
+        dDesc.deviceLostCallbackInfo.callback = [](WGPUDevice const*, WGPUDeviceLostReason reason, WGPUStringView msg, void*, void*) {
+            if (reason == WGPUDeviceLostReason_Destroyed) return;
+            std::cerr << "[WebGPU] Device lost (" << static_cast<int>(reason) << "): ";
+            if (msg.data && msg.length > 0) {
+                std::cerr.write(msg.data, static_cast<std::streamsize>(msg.length));
+            }
+            std::cerr << "\n";
+            std::ofstream ofs("wgpu_error.log", std::ios::app);
+            if (ofs) {
+                ofs << "[WebGPU] Device lost (" << static_cast<int>(reason) << "): ";
+                if (msg.data && msg.length > 0) {
+                    ofs.write(msg.data, static_cast<std::streamsize>(msg.length));
+                }
+                ofs << "\n";
+            }
+        };
+        dDesc.uncapturedErrorCallbackInfo.callback = [](WGPUDevice const*, WGPUErrorType type, WGPUStringView msg, void*, void*) {
+            std::cerr << "[WebGPU] Uncaptured error (" << static_cast<int>(type) << "): ";
+            if (msg.data && msg.length > 0) {
+                std::cerr.write(msg.data, static_cast<std::streamsize>(msg.length));
+            }
+            std::cerr << "\n";
+            std::ofstream ofs("wgpu_error.log", std::ios::app);
+            if (ofs) {
+                ofs << "[WebGPU] Uncaptured error (" << static_cast<int>(type) << "): ";
+                if (msg.data && msg.length > 0) {
+                    ofs.write(msg.data, static_cast<std::streamsize>(msg.length));
+                }
+                ofs << "\n";
+            }
+        };
         WGPURequestDeviceCallbackInfo dCb{};
         dCb.mode = WGPUCallbackMode_AllowProcessEvents;
         dCb.callback = [](WGPURequestDeviceStatus status, WGPUDevice dev, WGPUStringView, void* u, void*) {
@@ -2539,6 +2577,7 @@ public:
             if (!foundUnorm && caps.formatCount > 0) {
                 surfaceFormat_ = caps.formats[0];
             }
+            wgpuSurfaceCapabilitiesFreeMembers(caps);
         }
         isSrgbSurface_ = (surfaceFormat_ == WGPUTextureFormat_BGRA8UnormSrgb ||
                           surfaceFormat_ == WGPUTextureFormat_RGBA8UnormSrgb);
@@ -2557,6 +2596,8 @@ public:
             config.height = height_;
             config.presentMode = WGPUPresentMode_Fifo;
             wgpuSurfaceConfigure(surface_, &config);
+            surfaceConfiguredWidth_ = width_;
+            surfaceConfiguredHeight_ = height_;
         }
 
         queue_ = wgpuDeviceGetQueue(device_);
@@ -2599,6 +2640,14 @@ public:
             wgpuRenderPipelineRelease(sharpBilinearPostFxPipeline4x_);
             sharpBilinearPostFxPipeline4x_ = nullptr;
         }
+        if (rainRefractPostFxPipeline_) {
+            wgpuRenderPipelineRelease(rainRefractPostFxPipeline_);
+            rainRefractPostFxPipeline_ = nullptr;
+        }
+        if (rainRefractPostFxPipeline4x_) {
+            wgpuRenderPipelineRelease(rainRefractPostFxPipeline4x_);
+            rainRefractPostFxPipeline4x_ = nullptr;
+        }
         if (postFxBindGroup_) {
             wgpuBindGroupRelease(postFxBindGroup_);
             postFxBindGroup_ = nullptr;
@@ -2623,11 +2672,12 @@ public:
             wgpuSamplerRelease(postFxNearestSampler_);
             postFxNearestSampler_ = nullptr;
         }
-        if (!customTargetView_ && currentBackBufferView_) {
+        if (!customTargetView_ && !captureEnabled_ && currentBackBufferView_) {
             wgpuTextureViewRelease(currentBackBufferView_);
         }
         currentBackBufferView_ = nullptr;
         customTargetView_ = nullptr;
+        disableOffscreenCapture();
         if (currentSurfaceTexture_.texture) {
             wgpuTextureRelease(currentSurfaceTexture_.texture);
             currentSurfaceTexture_.texture = nullptr;
@@ -2680,6 +2730,28 @@ public:
             wgpuTextureDestroy(cloudTexture_);
             wgpuTextureRelease(cloudTexture_);
             cloudTexture_ = nullptr;
+        }
+        if (wetMapBindGroup_) {
+            wgpuBindGroupRelease(wetMapBindGroup_);
+            wetMapBindGroup_ = nullptr;
+        }
+        if (wetMapPipeline_) {
+            wgpuRenderPipelineRelease(wetMapPipeline_);
+            wetMapPipeline_ = nullptr;
+        }
+        if (wetMapUniformBuffer_) {
+            wgpuBufferDestroy(wetMapUniformBuffer_);
+            wgpuBufferRelease(wetMapUniformBuffer_);
+            wetMapUniformBuffer_ = nullptr;
+        }
+        if (wetMapView_) {
+            wgpuTextureViewRelease(wetMapView_);
+            wetMapView_ = nullptr;
+        }
+        if (wetMapTexture_) {
+            wgpuTextureDestroy(wetMapTexture_);
+            wgpuTextureRelease(wetMapTexture_);
+            wetMapTexture_ = nullptr;
         }
         if (fontTextureView_) {
             wgpuTextureViewRelease(fontTextureView_);
@@ -2813,59 +2885,15 @@ public:
             msaaTextureView_ = nullptr;
         }
         if (msaaTexture_) {
-            wgpuTextureDestroy(msaaTexture_);
+            if (!frameEncoder_) {
+                wgpuTextureDestroy(msaaTexture_);
+            }
             wgpuTextureRelease(msaaTexture_);
             msaaTexture_ = nullptr;
         }
+        // Only release size-dependent offscreen textures and their bind group; keep
+        // PostFX pipelines, layouts, uniform buffer, and samplers compiled across resizes.
         releasePostFxSceneTexture();
-        if (postFxPipeline_) {
-            wgpuRenderPipelineRelease(postFxPipeline_);
-            postFxPipeline_ = nullptr;
-        }
-        if (postFxPipeline4x_) {
-            wgpuRenderPipelineRelease(postFxPipeline4x_);
-            postFxPipeline4x_ = nullptr;
-        }
-        if (passthroughPostFxPipeline_) {
-            wgpuRenderPipelineRelease(passthroughPostFxPipeline_);
-            passthroughPostFxPipeline_ = nullptr;
-        }
-        if (passthroughPostFxPipeline4x_) {
-            wgpuRenderPipelineRelease(passthroughPostFxPipeline4x_);
-            passthroughPostFxPipeline4x_ = nullptr;
-        }
-        if (sharpBilinearPostFxPipeline_) {
-            wgpuRenderPipelineRelease(sharpBilinearPostFxPipeline_);
-            sharpBilinearPostFxPipeline_ = nullptr;
-        }
-        if (sharpBilinearPostFxPipeline4x_) {
-            wgpuRenderPipelineRelease(sharpBilinearPostFxPipeline4x_);
-            sharpBilinearPostFxPipeline4x_ = nullptr;
-        }
-        if (postFxBindGroup_) {
-            wgpuBindGroupRelease(postFxBindGroup_);
-            postFxBindGroup_ = nullptr;
-        }
-        if (postFxBindGroupLayout_) {
-            wgpuBindGroupLayoutRelease(postFxBindGroupLayout_);
-            postFxBindGroupLayout_ = nullptr;
-        }
-        if (postFxPipelineLayout_) {
-            wgpuPipelineLayoutRelease(postFxPipelineLayout_);
-            postFxPipelineLayout_ = nullptr;
-        }
-        if (postFxUniformBuffer_) {
-            wgpuBufferRelease(postFxUniformBuffer_);
-            postFxUniformBuffer_ = nullptr;
-        }
-        if (postFxSampler_) {
-            wgpuSamplerRelease(postFxSampler_);
-            postFxSampler_ = nullptr;
-        }
-        if (postFxNearestSampler_) {
-            wgpuSamplerRelease(postFxNearestSampler_);
-            postFxNearestSampler_ = nullptr;
-        }
         if (sampleCount_ <= 1 || !device_ || width == 0 || height == 0) {
             return;
         }
@@ -2901,7 +2929,7 @@ public:
         width_ = width;
         height_ = height;
         if (currentBackBufferView_) {
-            if (!customTargetView_) {
+            if (!customTargetView_ && !captureEnabled_) {
                 wgpuTextureViewRelease(currentBackBufferView_);
             }
             currentBackBufferView_ = nullptr;
@@ -2920,6 +2948,8 @@ public:
             config.height = height_;
             config.presentMode = WGPUPresentMode_Fifo;
             wgpuSurfaceConfigure(surface_, &config);
+            surfaceConfiguredWidth_ = width_;
+            surfaceConfiguredHeight_ = height_;
         }
         reallocateMsaaTexture(width, height);
     }
@@ -2932,7 +2962,7 @@ public:
         float lightIntensity;
         float lightColor[4];
         float ambientLight[4];
-        float sceneAtmosphere[4]; // x=goboType (0..3), y=goboSoftness, z=unused, w=dustMotes
+        float sceneAtmosphere[4]; // x=goboType (0..12), y=goboSoftness, z=rainIntensity (0..1), w=dustMotes
         float steadyLight[4];     // x,y,z=steady base light pos, w=lightAngle (0..3)
         float cameraTransform[4]; // x=invZoom, y=focusX, z=focusY, w=active (0 or 1)
         float cloudParams[4];     // x=cloudOpacity (0..1)
@@ -2963,7 +2993,7 @@ public:
         width_ = static_cast<uint32_t>(std::round(width));
         height_ = static_cast<uint32_t>(std::round(height));
         uniformsDirty_ = true;
-        if (!customTargetView_ && currentBackBufferView_) {
+        if (!customTargetView_ && !captureEnabled_ && currentBackBufferView_) {
             wgpuTextureViewRelease(currentBackBufferView_);
         }
         currentBackBufferView_ = nullptr;
@@ -2972,12 +3002,14 @@ public:
             currentSurfaceTexture_.texture = nullptr;
         }
         isFirstBatchOfFrame_ = true;
+        wetMapUpdatedThisFrame_ = false;
         postFxAppliedThisFrame_ = false;
         postFxRenderedToMsaa_ = false;
         inShadowLayer_ = false;
         shadowLayerFirstBatch_ = false;
         shadowLayerHasDraws_ = false;
         msaaNeedsSurfaceResolve_ = false;
+        msaaNeedsPostFxResolve_ = false;
         vertexBufferUsed_ = 0;
         if (frameEncoder_) {
             wgpuCommandEncoderRelease(frameEncoder_);
@@ -2986,7 +3018,8 @@ public:
     }
 
     void updateFontTexture(int x, int y, int w, int h, const unsigned char* data, int atlasW, int atlasH) override {
-        if (!device_ || !fontTexture_ || !data || w <= 0 || h <= 0) return;
+        if (!device_ || !queue_ || !fontTexture_ || !data || w <= 0 || h <= 0 || atlasW <= 0 || atlasH <= 0) return;
+        if (x < 0 || y < 0 || x + w > 1024 || y + h > 1024 || x + w > atlasW || y + h > atlasH) return;
 
         WGPUTexelCopyTextureInfo dst{};
         dst.texture = fontTexture_;
@@ -3019,9 +3052,63 @@ public:
             WGPUCommandBuffer commands = wgpuCommandEncoderFinish(frameEncoder_, &cmdBufDesc);
             wgpuCommandEncoderRelease(frameEncoder_);
             frameEncoder_ = nullptr;
-            wgpuQueueSubmit(queue_, 1, &commands);
-            wgpuCommandBufferRelease(commands);
+            if (commands) {
+                wgpuQueueSubmit(queue_, 1, &commands);
+                wgpuCommandBufferRelease(commands);
+            }
         }
+    }
+
+    bool acquireSurfaceTexture() {
+        if (!surface_ || !device_) return false;
+        wgpuSurfaceGetCurrentTexture(surface_, &currentSurfaceTexture_);
+        if (currentSurfaceTexture_.status == WGPUSurfaceGetCurrentTextureStatus_Outdated ||
+            currentSurfaceTexture_.status == WGPUSurfaceGetCurrentTextureStatus_Lost) {
+            if (currentSurfaceTexture_.texture) {
+                wgpuTextureRelease(currentSurfaceTexture_.texture);
+                currentSurfaceTexture_.texture = nullptr;
+            }
+            if (width_ > 0 && height_ > 0) {
+                WGPUSurfaceConfiguration config{};
+                config.device = device_;
+                config.format = surfaceFormat_;
+                config.usage = WGPUTextureUsage_RenderAttachment;
+                config.alphaMode = WGPUCompositeAlphaMode_Auto;
+                config.width = width_;
+                config.height = height_;
+                config.presentMode = WGPUPresentMode_Fifo;
+                wgpuSurfaceConfigure(surface_, &config);
+                surfaceConfiguredWidth_ = width_;
+                surfaceConfiguredHeight_ = height_;
+                wgpuSurfaceGetCurrentTexture(surface_, &currentSurfaceTexture_);
+            }
+        }
+        if (currentSurfaceTexture_.status != WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal &&
+            currentSurfaceTexture_.status != WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal) {
+            if (currentSurfaceTexture_.texture) {
+                wgpuTextureRelease(currentSurfaceTexture_.texture);
+                currentSurfaceTexture_.texture = nullptr;
+            }
+            return false;
+        }
+        if (!currentSurfaceTexture_.texture) return false;
+
+        WGPUTextureViewDescriptor viewDesc{};
+        viewDesc.format = surfaceFormat_;
+        viewDesc.dimension = WGPUTextureViewDimension_2D;
+        viewDesc.baseMipLevel = 0;
+        viewDesc.mipLevelCount = 1;
+        viewDesc.baseArrayLayer = 0;
+        viewDesc.arrayLayerCount = 1;
+        viewDesc.aspect = WGPUTextureAspect_All;
+
+        currentBackBufferView_ = wgpuTextureCreateView(currentSurfaceTexture_.texture, &viewDesc);
+        if (!currentBackBufferView_) {
+            wgpuTextureRelease(currentSurfaceTexture_.texture);
+            currentSurfaceTexture_.texture = nullptr;
+            return false;
+        }
+        return true;
     }
 
     void flushPendingDraws(WGPUCommandEncoder existingEncoder = nullptr, bool resolveToTarget = false) {
@@ -3051,8 +3138,12 @@ public:
         WGPUTextureView targetView = nullptr;
         if (inShadowLayer_) {
             ShadowTarget& shadowSlot = renderToPostFxScene ? shadowTargetScene_ : shadowTargetNative_;
-            ensureShadowTexture(shadowSlot, targetW, targetH);
+            const uint32_t shadowW = std::max(1u, (targetW + 1u) / 2u);
+            const uint32_t shadowH = std::max(1u, (targetH + 1u) / 2u);
+            ensureShadowTexture(shadowSlot, shadowW, shadowH);
             targetView = shadowSlot.view;
+            targetW = shadowW;
+            targetH = shadowH;
         } else if (renderToPostFxScene) {
             targetView = postFxSceneView_;
         }
@@ -3062,25 +3153,7 @@ public:
             } else if (customTargetView_) {
                 currentBackBufferView_ = customTargetView_;
             } else if (!currentBackBufferView_) {
-                wgpuSurfaceGetCurrentTexture(surface_, &currentSurfaceTexture_);
-                if (currentSurfaceTexture_.status != WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal &&
-                    currentSurfaceTexture_.status != WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal) {
-                    frameDraws_.clear();
-                    frameVertices_.clear();
-                    return;
-                }
-
-                WGPUTextureViewDescriptor viewDesc{};
-                viewDesc.format = surfaceFormat_;
-                viewDesc.dimension = WGPUTextureViewDimension_2D;
-                viewDesc.baseMipLevel = 0;
-                viewDesc.mipLevelCount = 1;
-                viewDesc.baseArrayLayer = 0;
-                viewDesc.arrayLayerCount = 1;
-                viewDesc.aspect = WGPUTextureAspect_All;
-
-                currentBackBufferView_ = wgpuTextureCreateView(currentSurfaceTexture_.texture, &viewDesc);
-                if (!currentBackBufferView_) {
+                if (!acquireSurfaceTexture()) {
                     frameDraws_.clear();
                     frameVertices_.clear();
                     return;
@@ -3090,7 +3163,10 @@ public:
         }
 
         const uint64_t bufferSize = static_cast<uint64_t>(frameVertices_.size()) * sizeof(Vertex2D);
-        if (uniformsDirty_ && device_ && uniformBuffer_ && width_ > 0 && height_ > 0) {
+        if (uniformsDirty_ && device_ && queue_ && uniformBuffer_ && width_ > 0 && height_ > 0) {
+            if (!existingEncoder && frameEncoder_) {
+                submitFrameEncoder();
+            }
             GpuUniforms ubo{};
             fillGpuUniforms(ubo, static_cast<float>(width_), static_cast<float>(height_));
             wgpuQueueWriteBuffer(queue_, uniformBuffer_, 0, &ubo, sizeof(ubo));
@@ -3110,6 +3186,13 @@ public:
             bufDesc.size = newCap;
             bufDesc.usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst;
             vertexBuffer_ = wgpuDeviceCreateBuffer(device_, &bufDesc);
+            if (!vertexBuffer_) {
+                vertexBufferSize_ = 0;
+                vertexBufferUsed_ = 0;
+                frameDraws_.clear();
+                frameVertices_.clear();
+                return;
+            }
             vertexBufferSize_ = newCap;
             writeOffset = 0;
         }
@@ -3119,6 +3202,11 @@ public:
         WGPUCommandEncoder encoder = existingEncoder ? existingEncoder : ensureFrameEncoder();
         if (!encoder) return;
 
+        if (!wetMapUpdatedThisFrame_ && sceneAtmosphere_[2] > 0.004f) {
+            updateWetMapPass(encoder);
+            wetMapUpdatedThisFrame_ = true;
+        }
+
         WGPURenderPassColorAttachment colorAttachment{};
         const bool scaledScenePass = (renderToPostFxScene && postFxSceneW_ > 0 && postFxSceneH_ > 0 &&
                                       (postFxSceneW_ != width_ || postFxSceneH_ != height_));
@@ -3127,11 +3215,13 @@ public:
         const bool useMsaa = (!inShadowLayer_ && postFxAllowsMsaa && !(renderToPostFxScene && pixelArtMode_) && sampleCount_ > 1 && activeMsaaView != nullptr);
         if (useMsaa) {
             colorAttachment.view = activeMsaaView;
-            // Defer surface resolve until endPass() so swapchain texture is resolved only once per frame
-            const bool deferSurfaceResolve = (!renderToPostFxScene && !resolveToTarget);
-            colorAttachment.resolveTarget = deferSurfaceResolve ? nullptr : targetView;
-            if (!renderToPostFxScene) {
-                msaaNeedsSurfaceResolve_ = deferSurfaceResolve;
+            // Defer MSAA resolve until applyPostFxPassInternal() / endPass() so target is resolved only once
+            const bool deferResolve = !resolveToTarget;
+            colorAttachment.resolveTarget = deferResolve ? nullptr : targetView;
+            if (renderToPostFxScene) {
+                msaaNeedsPostFxResolve_ = deferResolve;
+            } else {
+                msaaNeedsSurfaceResolve_ = deferResolve;
             }
         } else {
             colorAttachment.view = targetView;
@@ -3172,15 +3262,16 @@ public:
         wgpuRenderPassEncoderSetVertexBuffer(pass, 0, vertexBuffer_, writeOffset, bufferSize);
 
         bool curScissorActive = false;
-        const float scissorScaleX = (scaledScenePass && width_ > 0) ? (static_cast<float>(targetW) / static_cast<float>(width_)) : 1.0f;
-        const float scissorScaleY = (scaledScenePass && height_ > 0) ? (static_cast<float>(targetH) / static_cast<float>(height_)) : 1.0f;
+        const bool scaledTargetPass = (targetW != width_ || targetH != height_);
+        const float scissorScaleX = (scaledTargetPass && width_ > 0) ? (static_cast<float>(targetW) / static_cast<float>(width_)) : 1.0f;
+        const float scissorScaleY = (scaledTargetPass && height_ > 0) ? (static_cast<float>(targetH) / static_cast<float>(height_)) : 1.0f;
         uint32_t curSx = 0, curSy = 0, curSw = targetW, curSh = targetH;
         for (const auto& d : frameDraws_) {
             uint32_t targetSx = d.hasScissor ? d.scissorX : 0;
             uint32_t targetSy = d.hasScissor ? d.scissorY : 0;
             uint32_t targetSw = d.hasScissor ? d.scissorW : targetW;
             uint32_t targetSh = d.hasScissor ? d.scissorH : targetH;
-            if (d.hasScissor && scaledScenePass) {
+            if (d.hasScissor && scaledTargetPass) {
                 targetSx = static_cast<uint32_t>(std::floor(static_cast<float>(targetSx) * scissorScaleX));
                 targetSy = static_cast<uint32_t>(std::floor(static_cast<float>(targetSy) * scissorScaleY));
                 targetSw = static_cast<uint32_t>(std::ceil(static_cast<float>(targetSw) * scissorScaleX));
@@ -3250,6 +3341,9 @@ public:
             if (!frameDraws_.empty()) {
                 flushPendingDraws();
             }
+            if (frameEncoder_) {
+                submitFrameEncoder();
+            }
             lastBgRgba_ = rgba;
             lastBgUploadW_ = uploadW;
             lastBgUploadH_ = uploadH;
@@ -3316,7 +3410,8 @@ public:
     }
 
     void updateRgbaTexture(int x, int y, int w, int h, const uint8_t* data, int atlasW, int atlasH) override {
-        if (!device_ || !rgbaTexture_ || !data || w <= 0 || h <= 0 || atlasW <= 0 || atlasH <= 0) return;
+        if (!device_ || !queue_ || !rgbaTexture_ || !data || w <= 0 || h <= 0 || atlasW <= 0 || atlasH <= 0) return;
+        if (x < 0 || y < 0 || x + w > 4096 || y + h > 4096 || w > atlasW || h > atlasH) return;
 
         WGPUTexelCopyTextureInfo dst{};
         dst.texture = rgbaTexture_;
@@ -3379,7 +3474,7 @@ public:
         }
         submitFrameEncoder();
 #if !defined(__EMSCRIPTEN__)
-        if (surface_ && !captureEnabled_) {
+        if (surface_ && !captureEnabled_ && currentSurfaceTexture_.texture) {
             wgpuSurfacePresent(surface_);
         }
 #endif
@@ -3391,6 +3486,11 @@ public:
             wgpuTextureRelease(currentSurfaceTexture_.texture);
             currentSurfaceTexture_.texture = nullptr;
         }
+#if !defined(__EMSCRIPTEN__)
+        if (device_) {
+            wgpuDevicePoll(device_, false, nullptr);
+        }
+#endif
         if (instance_) {
             wgpuInstanceProcessEvents(instance_);
         }
@@ -3492,6 +3592,7 @@ public:
             return false;
         }
         WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(device_, nullptr);
+        if (!encoder) return false;
         WGPUTexelCopyTextureInfo src{};
         src.texture = captureTexture_;
         src.mipLevel = 0;
@@ -3507,9 +3608,10 @@ public:
         WGPUExtent3D copySize{captureW_, captureH_, 1};
         wgpuCommandEncoderCopyTextureToBuffer(encoder, &src, &dst, &copySize);
         WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(encoder, nullptr);
+        wgpuCommandEncoderRelease(encoder);
+        if (!cmd) return false;
         wgpuQueueSubmit(queue_, 1, &cmd);
         wgpuCommandBufferRelease(cmd);
-        wgpuCommandEncoderRelease(encoder);
 
         struct MapState {
             bool done{false};
@@ -3574,6 +3676,7 @@ public:
             return false;
         }
         WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(device_, nullptr);
+        if (!encoder) return false;
         WGPUTexelCopyTextureInfo src{};
         src.texture = captureTexture_;
         src.mipLevel = 0;
@@ -3589,9 +3692,10 @@ public:
         WGPUExtent3D copySize{captureW_, captureH_, 1};
         wgpuCommandEncoderCopyTextureToBuffer(encoder, &src, &dst, &copySize);
         WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(encoder, nullptr);
+        wgpuCommandEncoderRelease(encoder);
+        if (!cmd) return false;
         wgpuQueueSubmit(queue_, 1, &cmd);
         wgpuCommandBufferRelease(cmd);
-        wgpuCommandEncoderRelease(encoder);
 
         struct MapState {
             bool done{false};
@@ -3751,9 +3855,15 @@ public:
         ensurePostFxResources();
         WGPURenderPipeline activePipeline1x = nullptr;
         WGPURenderPipeline activePipeline4x = nullptr;
+        const bool usingRainRefract = !(postFxActive_ && postFxPipeline_) &&
+                                      (sceneAtmosphere_[2] > 0.004f) &&
+                                      (rainRefractPostFxPipeline_ != nullptr);
         if (postFxActive_ && postFxPipeline_) {
             activePipeline1x = postFxPipeline_;
             activePipeline4x = postFxPipeline4x_;
+        } else if (usingRainRefract) {
+            activePipeline1x = rainRefractPostFxPipeline_;
+            activePipeline4x = rainRefractPostFxPipeline4x_;
         } else if (pixelArtMode_ && sharpBilinearPostFxPipeline_) {
             activePipeline1x = sharpBilinearPostFxPipeline_;
             activePipeline4x = sharpBilinearPostFxPipeline4x_;
@@ -3769,22 +3879,7 @@ public:
             if (captureEnabled_ && captureView_) {
                 currentBackBufferView_ = captureView_;
             } else {
-                if (!surface_) return;
-                wgpuSurfaceGetCurrentTexture(surface_, &currentSurfaceTexture_);
-                if (currentSurfaceTexture_.status != WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal &&
-                    currentSurfaceTexture_.status != WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal) {
-                    return;
-                }
-                WGPUTextureViewDescriptor viewDesc{};
-                viewDesc.format = surfaceFormat_;
-                viewDesc.dimension = WGPUTextureViewDimension_2D;
-                viewDesc.baseMipLevel = 0;
-                viewDesc.mipLevelCount = 1;
-                viewDesc.baseArrayLayer = 0;
-                viewDesc.arrayLayerCount = 1;
-                viewDesc.aspect = WGPUTextureAspect_All;
-                currentBackBufferView_ = wgpuTextureCreateView(currentSurfaceTexture_.texture, &viewDesc);
-                if (!currentBackBufferView_) return;
+                if (!acquireSurfaceTexture()) return;
             }
         }
 
@@ -3793,20 +3888,37 @@ public:
             float intensity, param1, param2, time;
             float width, height, texelX, texelY;
         } ubo{};
-        ubo.u0 = postFxU_[0];
-        ubo.u1 = postFxU_[1];
-        ubo.u2 = postFxU_[2];
-        ubo.u3 = postFxU_[3];
-        ubo.intensity = postFxIntensity_;
-        ubo.param1 = postFxParam1_;
-        ubo.param2 = postFxParam2_;
-        ubo.time = shaderTime_;
         const uint32_t fxW = (postFxSceneW_ > 0) ? postFxSceneW_ : width_;
         const uint32_t fxH = (postFxSceneH_ > 0) ? postFxSceneH_ : height_;
-        ubo.width = static_cast<float>(fxW);
-        ubo.height = static_cast<float>(fxH);
-        ubo.texelX = (fxW > 0) ? (1.0f / static_cast<float>(fxW)) : 0.0f;
-        ubo.texelY = (fxH > 0) ? (1.0f / static_cast<float>(fxH)) : 0.0f;
+        if (usingRainRefract) {
+            const float flags = (cameraTransform_[3] >= 0.5f ? 1.0f : 0.0f) + (pixelArtMode_ ? 2.0f : 0.0f);
+            const float cwPacked = std::floor(std::clamp(cloudParams_[1] > 8.0f ? cloudParams_[1] : 96.0f, 24.0f, 512.0f));
+            ubo.u0 = cameraTransform_[0];
+            ubo.u1 = cameraTransform_[1];
+            ubo.u2 = cameraTransform_[2];
+            ubo.u3 = cwPacked * 4.0f + flags;
+            ubo.intensity = sceneAtmosphere_[2];
+            ubo.param1 = globalLight_.x;
+            ubo.param2 = globalLight_.y;
+            ubo.time = shaderTime_;
+            ubo.width = static_cast<float>(width_);
+            ubo.height = static_cast<float>(height_);
+            ubo.texelX = (fxW > 0) ? (1.0f / static_cast<float>(fxW)) : 0.0f;
+            ubo.texelY = (fxH > 0) ? (1.0f / static_cast<float>(fxH)) : 0.0f;
+        } else {
+            ubo.u0 = postFxU_[0];
+            ubo.u1 = postFxU_[1];
+            ubo.u2 = postFxU_[2];
+            ubo.u3 = postFxU_[3];
+            ubo.intensity = postFxIntensity_;
+            ubo.param1 = postFxParam1_;
+            ubo.param2 = postFxParam2_;
+            ubo.time = shaderTime_;
+            ubo.width = static_cast<float>(fxW);
+            ubo.height = static_cast<float>(fxH);
+            ubo.texelX = (fxW > 0) ? (1.0f / static_cast<float>(fxW)) : 0.0f;
+            ubo.texelY = (fxH > 0) ? (1.0f / static_cast<float>(fxH)) : 0.0f;
+        }
         wgpuQueueWriteBuffer(queue_, postFxUniformBuffer_, 0, &ubo, sizeof(ubo));
 
         WGPUCommandEncoder encoder = ensureFrameEncoder();
@@ -3814,6 +3926,27 @@ public:
 
         if (!frameDraws_.empty()) {
             flushPendingDraws(encoder, true);
+        } else if (msaaNeedsPostFxResolve_) {
+            const bool scaledScenePass = (postFxSceneW_ > 0 && postFxSceneH_ > 0 &&
+                                          (postFxSceneW_ != width_ || postFxSceneH_ != height_));
+            WGPUTextureView activeMsaaView = scaledScenePass ? postFxMsaaTextureView_ : msaaTextureView_;
+            if (activeMsaaView && postFxSceneView_) {
+                WGPURenderPassColorAttachment resolveAtt{};
+                resolveAtt.view = activeMsaaView;
+                resolveAtt.resolveTarget = postFxSceneView_;
+                resolveAtt.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+                resolveAtt.loadOp = WGPULoadOp_Load;
+                resolveAtt.storeOp = WGPUStoreOp_Store;
+                WGPURenderPassDescriptor resolveDesc{};
+                resolveDesc.colorAttachmentCount = 1;
+                resolveDesc.colorAttachments = &resolveAtt;
+                WGPURenderPassEncoder resolvePass = wgpuCommandEncoderBeginRenderPass(encoder, &resolveDesc);
+                if (resolvePass) {
+                    wgpuRenderPassEncoderEnd(resolvePass);
+                    wgpuRenderPassEncoderRelease(resolvePass);
+                }
+            }
+            msaaNeedsPostFxResolve_ = false;
         }
 
         WGPURenderPassColorAttachment colorAttachment{};
@@ -3863,16 +3996,19 @@ public:
                             float dustMotesIntensity,
                             float steadyX, float steadyY,
                             float steadyZ, uint8_t lightAngle,
-                            float cloudOpacity = 0.0f) override {
+                            float cloudOpacity = 0.0f,
+                            float rainIntensity = 0.0f,
+                            float cardWidthPx = 96.0f) override {
         sceneAtmosphere_[0] = static_cast<float>(goboType);
         sceneAtmosphere_[1] = goboSoftness;
-        sceneAtmosphere_[2] = 0.0f;
+        sceneAtmosphere_[2] = std::clamp(rainIntensity, 0.0f, 1.0f);
         sceneAtmosphere_[3] = dustMotesIntensity;
         steadyLight_[0] = steadyX;
         steadyLight_[1] = steadyY;
         steadyLight_[2] = steadyZ;
         steadyLight_[3] = static_cast<float>(lightAngle);
         cloudParams_[0] = cloudOpacity;
+        cloudParams_[1] = std::clamp(cardWidthPx > 8.0f ? cardWidthPx : 96.0f, 24.0f, 512.0f);
         uniformsDirty_ = true;
     }
 
@@ -3922,6 +4058,7 @@ private:
             @group(0) @binding(4) var bgTexture: texture_2d<f32>;
             @group(0) @binding(5) var cloudTexture: texture_2d<f32>;
             @group(0) @binding(6) var cloudSampler: sampler;
+            @group(0) @binding(7) var wetMapTexture: texture_2d<f32>;
 
             struct VertexInput {
                 @location(0) position: vec2<f32>,
@@ -3999,6 +4136,12 @@ private:
                 return projectGoboUVBoard(toBoardSpace(worldPos), zOffset);
             }
 
+            fn rainHash3(p: vec3<f32>) -> vec3<f32> {
+                var q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973));
+                q = q + dot(q, q.yxz + vec3<f32>(33.33));
+                return fract((q.xxy + q.yxx) * q.zyx);
+            }
+
             fn evalCloudMaskAtProj(proj: vec2<f32>) -> f32 {
                 let cloudOpacity = clamp(uniforms.cloudParams.x, 0.0, 1.0);
                 if (cloudOpacity <= 0.005) {
@@ -4019,6 +4162,65 @@ private:
                 return 1.0 - cloudShadow * mix(0.38, 0.88, cloudOpacity);
             }
 
+            fn goboHash11(p: f32) -> f32 {
+                return fract(sin(p * 127.1 + 311.7) * 43758.5453);
+            }
+
+            fn goboPalmFrond(p: vec2<f32>, origin: vec2<f32>, angle: f32, scale: f32, bend: f32, phase: f32, t: f32, soft: f32) -> f32 {
+                let sway = sin(t * 0.62 + phase) * 0.055 + sin(t * 1.45 + phase * 1.7) * 0.015;
+                let a = angle + sway;
+                let c = cos(a);
+                let sA = sin(a);
+                let rel = p - origin;
+                let local = vec2<f32>(rel.x * c + rel.y * sA, -rel.x * sA + rel.y * c) / scale;
+                let s = local.x;
+                let sc = clamp(s, 0.0, 1.0);
+                let spineY = bend * sc * sc + sin(t * 0.95 + phase + sc * 2.2) * 0.025 * sc * sc;
+                let dy = local.y - spineY;
+                let ady = abs(dy);
+                let env = sin(sc * 3.14159265) * smoothstep(0.0, 0.08, s) * (1.0 - smoothstep(0.92, 1.02, s));
+                let reach = 0.28 * env;
+                let inLen = smoothstep(-0.02, 0.06, s) * (1.0 - smoothstep(0.94, 1.04, s));
+                let stemW = 0.011 * (1.0 - sc * 0.55);
+                let stemPen = mix(0.004, 0.022, soft);
+                let stemOcc = (1.0 - smoothstep(max(0.0005, stemW - stemPen), stemW + stemPen, ady)) * inLen;
+                let sweepS = s * 15.5 - ady * 7.5;
+                let blade = abs(fract(sweepS) - 0.5);
+                let bladeW = mix(0.24, 0.13, clamp(ady / max(reach, 0.001), 0.0, 1.0));
+                let pen = mix(0.04, 0.22, soft);
+                let inEnv = 1.0 - smoothstep(max(0.001, reach - pen * 0.25), reach + pen * 0.25, ady);
+                let leafOcc = (1.0 - smoothstep(max(0.001, bladeW - pen), bladeW + pen, blade)) * inEnv * inLen;
+                return 1.0 - clamp(max(leafOcc, stemOcc), 0.0, 1.0);
+            }
+
+            fn goboRainLayer(uv: vec2<f32>, cols: f32, speed: f32, t: f32, soft: f32) -> f32 {
+                let gx = uv.x * cols;
+                let colId = floor(gx);
+                let h1 = goboHash11(colId * 13.7 + cols);
+                let h2 = goboHash11(colId * 29.3 + cols * 2.1);
+                let spd = speed * (0.65 + 0.75 * h1);
+                let yScroll = uv.y * 2.6 - t * spd + h2 * 10.0;
+                let rowId = floor(yScroll);
+                let fy = fract(yScroll);
+                let dropActive = select(0.0, 1.0, goboHash11(colId * 17.3 + rowId * 53.1) >= 0.32);
+                let wiggle = sin(uv.y * 14.0 + h1 * 6.2831853 + rowId * 2.1) * 0.16;
+                let fx = fract(gx) - 0.5 + wiggle;
+                let headDist = length(vec2<f32>(fx * 1.45, (fy - 0.78) * 4.2));
+                let beadPen = mix(0.08, 0.30, soft);
+                let bead = 1.0 - smoothstep(0.14, 0.14 + beadPen, headDist);
+                let trailMask = smoothstep(0.12, 0.76, fy) * (1.0 - smoothstep(0.76, 0.83, fy));
+                let trailW = mix(0.03, 0.085, smoothstep(0.12, 0.76, fy));
+                let trail = (1.0 - smoothstep(trailW, trailW + mix(0.04, 0.18, soft), abs(fx))) * trailMask * 0.58;
+                return max(bead, trail) * dropActive;
+            }
+
+            fn goboCausticLayer(uv: vec2<f32>, t: f32) -> f32 {
+                let p = uv + vec2<f32>(sin(uv.y * 1.3 + t * 0.9), cos(uv.x * 1.3 - t * 0.8)) * 0.48;
+                let q = p + vec2<f32>(cos(p.y * 1.9 - t * 1.1), sin(p.x * 1.9 + t * 0.7)) * 0.36;
+                let w = abs(sin(q.x) + cos(q.y));
+                return clamp(1.0 - w * 0.55, 0.0, 1.0);
+            }
+        )") + R"(
             fn evalGoboMaskBoard(boardPos: vec2<f32>, zOffset: f32, includeClouds: bool) -> f32 {
                 let goboType = uniforms.sceneAtmosphere.x;
                 let cloudOpacity = clamp(uniforms.cloudParams.x, 0.0, 1.0);
@@ -4027,6 +4229,7 @@ private:
                 }
                 let proj = projectGoboUVBoard(boardPos, zOffset);
                 let soft = clamp(uniforms.sceneAtmosphere.y, 0.05, 1.0);
+                let aspect = uniforms.viewport.x / max(uniforms.viewport.y, 1.0);
 
                 var goboMask = 1.0;
                 if (goboType >= 0.5 && goboType < 1.5) {
@@ -4051,7 +4254,7 @@ private:
                     let slatCoord = dot(p, vec2<f32>(0.42, 0.91)) * 8.5;
                     let slat = abs(fract(slatCoord) - 0.5);
                     goboMask = smoothstep(0.18 - pen, 0.18 + pen, slat);
-                } else if (goboType >= 2.5) {
+                } else if (goboType >= 2.5 && goboType < 3.5) {
                     // 3: Animated Tree Canopy (2-layer swaying branches & dappled foliage)
                     let t = uniforms.time;
                     // Gentle natural breeze gust envelope (~10-12s period)
@@ -4097,6 +4300,128 @@ private:
                     let thresh = mix(0.42, 0.34, softT);
                     let pen = mix(0.18, 0.42, softT);
                     goboMask = 1.0 - smoothstep(thresh - pen, thresh + pen, occ);
+                } else if (goboType >= 3.5 && goboType < 4.5) {
+                    // 4: Dungeon Grate & Pointed Gothic Arch
+                    let c = cos(0.24);
+                    let s = sin(0.24);
+                    let ap = vec2<f32>((proj.x - 0.5) * aspect, proj.y - 0.5);
+                    let rp = vec2<f32>(ap.x * c - ap.y * s, ap.x * s + ap.y * c);
+                    let archDist = length(vec2<f32>(abs(rp.x) + 0.18, min(rp.y, 0.04) - 0.04)) - 0.62;
+                    let openingSdf = max(archDist, rp.y - 0.44);
+                    let archPen = mix(0.012, 0.085, soft);
+                    let archOpen = 1.0 - smoothstep(-archPen, archPen, openingSdf);
+                    let barPen = mix(0.018, 0.11, soft);
+                    let vBar = abs(fract(rp.x * 5.8 + 0.5) - 0.5);
+                    let hBar = abs(fract(rp.y * 3.4 + 0.35) - 0.5);
+                    let vx = smoothstep(max(0.002, 0.078 - barPen), 0.078 + barPen, vBar);
+                    let hy = smoothstep(max(0.002, 0.055 - barPen), 0.055 + barPen, hBar);
+                    goboMask = clamp(archOpen * vx * hy, 0.0, 1.0);
+                } else if (goboType >= 4.5 && goboType < 5.5) {
+                    // 5: Swaying Tropical Palm Fronds
+                    let t = uniforms.time;
+                    let ap = vec2<f32>(proj.x * aspect, proj.y);
+                    let f1 = goboPalmFrond(ap, vec2<f32>(-0.08 * aspect, -0.06), 0.58, 1.18, 0.18, 0.0, t, soft);
+                    let f2 = goboPalmFrond(ap, vec2<f32>(1.08 * aspect, 0.06), 2.52, 1.12, -0.16, 2.1, t, soft);
+                    let f3 = goboPalmFrond(ap, vec2<f32>(-0.04 * aspect, 0.62), -0.26, 0.92, 0.15, 4.3, t, soft);
+                    goboMask = min(f1, min(f2, f3));
+                } else if (goboType >= 5.5 && goboType < 6.5) {
+                    // 6: Rain on Glass (stormy window with running raindrop rivulets)
+                    let t = uniforms.time;
+                    let c = cos(0.18);
+                    let s = sin(0.18);
+                    let p = proj - vec2<f32>(0.5, 0.5);
+                    let rp = vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c) + vec2<f32>(0.5, 0.5);
+                    let r1 = goboRainLayer(rp, 16.0, 0.34, t, soft);
+                    let r2 = goboRainLayer(rp + vec2<f32>(0.37, 0.19), 26.0, 0.22, t, soft);
+                    let dropOcc = clamp(max(r1, r2 * 0.72), 0.0, 1.0);
+                    // Subtle window frame mullion behind the rain
+                    let pen = mix(0.020, 0.10, soft);
+                    let barX = abs(fract(rp.x * 1.85 + 0.15) - 0.5);
+                    let barY = abs(fract(rp.y * 1.35 + 0.22) - 0.5);
+                    let frame = mix(0.35, 1.0, smoothstep(max(0.002, 0.045 - pen), 0.045 + pen, barX) *
+                                               smoothstep(max(0.002, 0.040 - pen), 0.040 + pen, barY));
+                    goboMask = clamp(frame * (1.0 - dropOcc * mix(0.62, 0.40, soft)), 0.0, 1.0);
+                } else if (goboType >= 6.5 && goboType < 7.5) {
+                    // 7: Overhead Ceiling Fan (slowly rotating 5-blade paddle sweep)
+                    let hubPos = vec2<f32>(0.53, 0.44);
+                    let fp = vec2<f32>((proj.x - hubPos.x) * aspect, proj.y - hubPos.y);
+                    let r = length(fp);
+                    let ang = atan2(fp.y, fp.x) - uniforms.time * 0.58;
+                    let sector = abs(fract(ang * 5.0 / 6.2831853) - 0.5) * (6.2831853 / 5.0);
+                    let bladeDist = sector * r;
+                    let halfW = mix(0.022, 0.074, smoothstep(0.08, 0.58, r));
+                    let pen = mix(0.015, 0.085, soft);
+                    let inBladeW = 1.0 - smoothstep(max(0.002, halfW - pen), halfW + pen, bladeDist);
+                    let inBladeR = smoothstep(0.05, 0.10, r) * (1.0 - smoothstep(max(0.05, 0.64 - pen), 0.64 + pen, r));
+                    let hubOcc = 1.0 - smoothstep(max(0.005, 0.085 - pen), 0.085 + pen, r);
+                    let fanOcc = clamp(max(hubOcc, inBladeW * inBladeR), 0.0, 1.0);
+                    goboMask = 1.0 - fanOcc * mix(0.92, 0.72, soft);
+                } else if (goboType >= 7.5 && goboType < 8.5) {
+                    // 8: Animated Water Caustics (dual-layer domain-warped light web)
+                    let t = uniforms.time;
+                    let ap = vec2<f32>(proj.x * aspect, proj.y);
+                    let c1 = goboCausticLayer(ap * 9.5 + vec2<f32>(t * 0.35, t * 0.22), t * 0.85);
+                    let c2 = goboCausticLayer(ap * 13.5 + vec2<f32>(-t * 0.28 + 3.1, t * 0.31 + 1.7), t * 1.05);
+                    let web = clamp(c1 * c1 * 0.65 + c2 * c2 * 0.55, 0.0, 1.0);
+                    let lo = mix(0.22, 0.06, soft);
+                    let hi = mix(0.72, 0.94, soft);
+                    goboMask = mix(0.28, 1.0, smoothstep(lo, hi, web));
+                } else if (goboType >= 8.5 && goboType < 9.5) {
+                    // 9: Trellis / Pergola Lattice (diagonal diamond arbor + overhead rafters)
+                    let c = cos(0.22);
+                    let s = sin(0.22);
+                    let tp = vec2<f32>((proj.x - 0.5) * aspect, proj.y - 0.5);
+                    let rp = vec2<f32>(tp.x * c - tp.y * s, tp.x * s + tp.y * c);
+                    let pen = mix(0.020, 0.13, soft);
+                    let d1 = abs(fract((rp.x + rp.y) * 4.6) - 0.5);
+                    let d2 = abs(fract((rp.x - rp.y) * 4.6) - 0.5);
+                    let m1 = smoothstep(max(0.002, 0.085 - pen), 0.085 + pen, d1);
+                    let m2 = smoothstep(max(0.002, 0.085 - pen), 0.085 + pen, d2);
+                    let beam = abs(fract(rp.y * 1.75 + 0.25) - 0.5);
+                    let mb = smoothstep(max(0.002, 0.075 - pen * 0.8), 0.075 + pen * 0.8, beam);
+                    goboMask = clamp(m1 * m2 * mb, 0.0, 1.0);
+                } else if (goboType >= 9.5 && goboType < 10.5) {
+                    // 10: Sheer Curtain (billowing translucent lace along left edge)
+                    let t = uniforms.time;
+                    let billow = sin(proj.y * 3.8 - t * 0.85) * 0.065 + sin(proj.y * 7.4 + t * 0.52) * 0.025;
+                    let hemX = 0.44 - proj.y * 0.14 + billow;
+                    let hemPen = mix(0.025, 0.14, soft);
+                    let insideCurtain = 1.0 - smoothstep(hemX - hemPen, hemX + hemPen, proj.x);
+                    let pleatCoord = (proj.x - billow * 0.7) * 24.0 + sin(proj.y * 4.5 - t * 0.85) * 1.4;
+                    let pleat = 0.5 + 0.5 * sin(pleatCoord);
+                    let lace1 = abs(fract((proj.x * aspect + proj.y) * 22.0 + billow * 3.0) - 0.5);
+                    let lace2 = abs(fract((proj.x * aspect - proj.y) * 22.0 + billow * 3.0) - 0.5);
+                    let mesh = smoothstep(0.06, 0.20, min(lace1, lace2));
+                    let meshFade = mix(mesh, 0.65, soft * 0.75);
+                    let curtainTrans = mix(0.38, 0.82, pleat * 0.65 + meshFade * 0.35);
+                    goboMask = mix(1.0, curtainTrans, insideCurtain);
+                } else if (goboType >= 10.5 && goboType < 11.5) {
+                    // 11: Hanging Lamp / Pendant Pool (focused billiard shade with gentle sway)
+                    let t = uniforms.time;
+                    let sway = vec2<f32>(sin(t * 0.72) * 0.022, cos(t * 0.54) * 0.014);
+                    let lp = (proj - (vec2<f32>(0.5, 0.48) + sway)) * vec2<f32>(aspect * 0.68, 1.0);
+                    let r = length(lp);
+                    let pen = mix(0.04, 0.28, soft);
+                    let pool = 1.0 - smoothstep(max(0.05, 0.46 - pen), 0.46 + pen, r);
+                    goboMask = mix(0.12, 1.0, pool);
+                } else if (goboType >= 11.5) {
+                    // 12: Cathedral Rose Window (ornate radial stained-glass tracery)
+                    let rp0 = vec2<f32>((proj.x - 0.5) * aspect, proj.y - 0.5);
+                    let r = length(rp0);
+                    let ang = atan2(rp0.y, rp0.x) + 0.12;
+                    let pen = mix(0.008, 0.055, soft);
+                    let outer = 1.0 - smoothstep(max(0.05, 0.55 - pen), 0.55 + pen, r);
+                    let ring1 = smoothstep(max(0.002, 0.016 - pen), 0.016 + pen, abs(r - 0.13));
+                    let ring2 = smoothstep(max(0.002, 0.018 - pen), 0.018 + pen, abs(r - 0.32));
+                    let ring3 = smoothstep(max(0.002, 0.022 - pen), 0.022 + pen, abs(r - 0.53));
+                    let spokeAng = abs(fract(ang * 12.0 / 6.2831853) - 0.5) * (6.2831853 / 12.0);
+                    let spokeDist = spokeAng * r;
+                    let spokes = mix(1.0, smoothstep(max(0.002, 0.012 - pen), 0.012 + pen, spokeDist), smoothstep(0.10, 0.14, r));
+                    let petalWave = 0.42 + 0.075 * abs(sin(ang * 6.0));
+                    let petalRing = smoothstep(max(0.002, 0.014 - pen), 0.014 + pen, abs(r - petalWave));
+                    let hubSpoke = abs(fract(ang * 6.0 / 6.2831853) - 0.5) * (6.2831853 / 6.0) * r;
+                    let hubMask = mix(smoothstep(max(0.002, 0.009 - pen), 0.009 + pen, hubSpoke), 1.0, smoothstep(0.11, 0.14, r));
+                    goboMask = clamp(outer * ring1 * ring2 * ring3 * spokes * petalRing * hubMask, 0.0, 1.0);
                 }
 
                 if (includeClouds && cloudOpacity > 0.005) {
@@ -4108,7 +4433,7 @@ private:
             fn evalGoboMask(worldPos: vec2<f32>, zOffset: f32, includeClouds: bool) -> f32 {
                 return evalGoboMaskBoard(toBoardSpace(worldPos), zOffset, includeClouds);
             }
-        )") + R"(
+        )" + R"(
             @fragment
             fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
                 var col = in.color;
@@ -4118,6 +4443,12 @@ private:
                 var cardMicroAA = 1.0;
                 let baseMode = in.mode & 15u;
                 let isSceneLit = (in.mode & 16u) != 0u;
+                let goboBoardPos = toBoardSpace(in.worldPos);
+                let goboEvalZ = select(select(select(0.0, 8.0, baseMode == 3u), 48.0, baseMode == 9u), mix(4.0, 96.0, clamp(in.uv.x, 0.0, 1.0)), baseMode == 8u);
+                var goboOnlyCached = 1.0;
+                if (isSceneLit || baseMode == 8u || baseMode == 9u) {
+                    goboOnlyCached = evalGoboMaskBoard(goboBoardPos, goboEvalZ, false);
+                }
                 if (baseMode == 1u || baseMode == 4u) {
                     let alpha = textureSampleLevel(fontTexture, fontSampler, in.uv, 0.0).r;
                     col = vec4<f32>(in.color.rgb, in.color.a * alpha);
@@ -4148,7 +4479,7 @@ private:
                     }
                     var shadowRgb = in.color.rgb;
                     if (isSceneLit && outset > 0.5) {
-                        let gobo = evalGoboMask(in.worldPos, 0.0, true);
+                        let gobo = goboOnlyCached * evalCloudMaskAtProj(projectGoboUVBoard(goboBoardPos, 0.0));
                         let contactKeep = select(0.25, 0.48, hasShadowVec) * contactFactor;
                         let dirScale = mix(0.28, 1.0, gobo);
                         finalAlpha = clamp(finalAlpha * mix(dirScale, 1.0, contactKeep), 0.0, 0.92);
@@ -4282,25 +4613,101 @@ private:
                     if (speck <= 0.001) {
                         discard;
                     }
-                    let goboZ = mix(4.0, 96.0, depth);
-                    let goboHere = evalGoboMask(in.worldPos, goboZ, true);
+                    let goboHere = goboOnlyCached * evalCloudMaskAtProj(projectGoboUVBoard(goboBoardPos, goboEvalZ));
                     let lit = smoothstep(0.32, 0.78, goboHere);
                     let a = speck * lit * in.color.a;
                     if (a <= 0.001) {
                         discard;
                     }
                     col = vec4<f32>(in.color.rgb, a);
+            )" + R"(
+                } else if (baseMode == 9u) {
+                    // Stateless Top-Down Pseudo-3D Radial Falling Rain in Board Space (3 depth layers)
+                    let rainLevel = clamp(uniforms.sceneAtmosphere.z, 0.0, 1.0);
+                    if (rainLevel <= 0.004) {
+                        discard;
+                    }
+                    let rainDensity = rainLevel * (0.04 + 0.18 * rainLevel);
+                    let vpSafe = max(uniforms.viewport.xy, vec2<f32>(1.0));
+                    let boardPos = goboBoardPos;
+                    let invZoom = select(1.0, uniforms.cameraTransform.x, uniforms.cameraTransform.w >= 0.5);
+                    let vanish = vpSafe * vec2<f32>(0.52, 0.44);
+                    let rel = boardPos - vanish;
+                    let r = length(rel);
+                    let fadeOuter = max(240.0, min(vpSafe.x, vpSafe.y) * 0.48);
+                    let cFadeLin = smoothstep(52.0, fadeOuter, r);
+                    let centerFade = cFadeLin * cFadeLin;
+                    if (centerFade <= 0.002) {
+                        discard;
+                    }
+                    let ang = atan2(rel.y, rel.x);
+                    let angNorm = ang * 0.15915494 + 0.5;
+                    let logR = log(max(r, 24.0));
+                    let tRain = uniforms.time;
+
+                    let cardW = select(96.0, uniforms.cloudParams.y, uniforms.cloudParams.y > 8.0);
+                    let cardScale = clamp(cardW / 96.0, 0.35, 3.0);
+                    var streakSum = 0.0;
+                    for (var li = 0; li < 3; li = li + 1) {
+                        let lf = f32(li);
+                        let angCells = select(select(40.0, 66.0, li == 1), 96.0, li == 2);
+                        let radFreq = select(select(3.4, 5.0, li == 1), 7.0, li == 2);
+                        let fallSpeed = select(select(14.5, 11.2, li == 1), 8.2, li == 2);
+                        let baseHalfW = select(select(1.45, 1.00, li == 1), 0.70, li == 2) * cardScale;
+                        let layerOpacity = select(select(0.46, 0.74, li == 1), 0.92, li == 2);
+                        let layerDensity = select(select(0.46, 0.66, li == 1), 0.86, li == 2);
+
+                        let u = angNorm * angCells + lf * 17.31;
+                        let v = logR * radFreq + tRain * fallSpeed + lf * 9.73;
+                        let iu = floor(u);
+                        let iv = floor(v);
+                        let fu = fract(u);
+                        let fv = fract(v);
+
+                        let h = rainHash3(vec3<f32>(iu, iv, lf * 13.7 + 1.0));
+                        if (h.z < rainDensity * layerDensity) {
+                            let hx = 0.18 + 0.64 * h.x;
+                            let halfWidthPx = max(0.65, baseHalfW * (0.70 + 0.60 * h.y) * max(1.0, invZoom * 0.85));
+                            let cellWidthPx = (6.2831853 * max(r, 24.0)) / angCells;
+                            let distPx = abs(fu - hx) * cellWidthPx;
+                            let wMask = smoothstep(halfWidthPx, halfWidthPx * 0.12, distPx);
+
+                            let streakLen = 0.16 + 0.24 * h.y;
+                            let headPos = 0.08 + 0.18 * h.x;
+                            let headMask = smoothstep(headPos - 0.04, headPos + 0.02, fv);
+                            let tailProg = clamp((fv - headPos) / max(streakLen, 0.04), 0.0, 1.0);
+                            let tailMask = (1.0 - tailProg) * (1.0 - tailProg) * select(1.0, 0.0, fv > headPos + streakLen);
+                            let headGlint = 0.75 + 0.65 * (1.0 - tailProg);
+                            streakSum = streakSum + wMask * headMask * tailMask * headGlint * layerOpacity;
+                        }
+                    }
+
+                    if (streakSum <= 0.002) {
+                        discard;
+                    }
+                    let dxyL = boardPos - uniforms.lightPos.xy;
+                    let refRL = max(300.0, max(vpSafe.x, vpSafe.y) * 0.62);
+                    let lFall = 1.0 / (1.0 + 1.15 * dot(dxyL, dxyL) / (refRL * refRL));
+                    let goboRain = goboOnlyCached * evalCloudMaskAtProj(projectGoboUVBoard(boardPos, 48.0));
+                    let lightVis = mix(0.40, 1.0, clamp(lFall * mix(0.35, 1.0, goboRain), 0.0, 1.0));
+                    let rainRgb = mix(vec3<f32>(0.78, 0.87, 0.97), uniforms.lightColor.rgb, 0.42);
+                    let visScale = mix(0.11, 0.30, sqrt(rainLevel)) * smoothstep(0.0, 0.04, rainLevel);
+                    let alpha = clamp(streakSum * centerFade * lightVis * visScale, 0.0, 0.38);
+                    if (alpha <= 0.002) {
+                        discard;
+                    }
+                    col = vec4<f32>(rainRgb, alpha);
                 }
             )" + R"(
                 if (isSceneLit && !(baseMode == 2u && in.uv.y > 0.5)) {
                     let darkness = uniforms.ambientLight.w;
                     let strength = uniforms.lightColor.w * uniforms.lightIntensity;
-                    let litBoardPos = toBoardSpace(in.worldPos);
+                    let litBoardPos = goboBoardPos;
                     let dxy = litBoardPos - uniforms.lightPos.xy;
                     let refR = max(300.0, max(uniforms.viewport.x, uniforms.viewport.y) * 0.62);
                     let r2 = dot(dxy, dxy) / (refR * refR);
                     let falloff = 1.0 / (1.0 + 1.25 * r2);
-                    let goboOnly = evalGoboMaskBoard(litBoardPos, select(0.0, 8.0, baseMode == 3u), false);
+                    let goboOnly = goboOnlyCached;
                     let cloudSun = evalCloudMaskAtProj(projectGoboUVBoard(litBoardPos, 0.0));
                     let cloudShade = 1.0 - cloudSun;
                     let gobo = goboOnly * cloudSun;
@@ -4547,6 +4954,64 @@ private:
                                 gain = gain * mix(1.0, mix(0.90, 1.12, nDotL), clamp(lacquerLevel, 0.0, 1.0));
                             }
                         }
+            )" + R"(
+                        // Tileable 512x512 Wet-Map Tabletop Rain (1 texture lookup vs 18-iteration Voronoi loop)
+                        let rainLevel = clamp(uniforms.sceneAtmosphere.z, 0.0, 1.0);
+                        if (rainLevel > 0.004) {
+                            let toLightW = vec3<f32>(uniforms.lightPos.xy - litBoardPos, max(120.0, uniforms.lightPos.z));
+                            let lightDirW = normalize(toLightW);
+                            let halfDirW = normalize(lightDirW + vec3<f32>(0.0, 0.0, 1.0));
+
+                            // Material response weights from table lacquerLevel:
+                            //   < 0.25: absorbent felt/wood/leather (dark soaking spots + micro-splash)
+                            //   0.25..0.65: satin/painted wood (beaded droplets + faint dampness)
+                            //   > 0.65: polished stone/water (tight thin-film micro-ripples + sheen)
+                            let absorbentW = 1.0 - smoothstep(0.15, 0.45, lacquerLevel);
+                            let glossFilmW = smoothstep(0.55, 0.85, lacquerLevel);
+                            let beadW = clamp(1.0 - absorbentW * 0.85 - glossFilmW * 0.45, 0.0, 1.0);
+
+                            // Gentle global damp darkening only as rain builds up (zero floor at 1%)
+                            let globalDamp = rainLevel * rainLevel;
+                            col = vec4<f32>(col.rgb * (1.0 - globalDamp * mix(0.08, 0.13, absorbentW)), col.a);
+                            let baseWetSheen = pow(max(0.0, halfDirW.z), 30.0) * 0.10 * globalDamp * (0.35 + 0.65 * glossFilmW) * strength * falloff;
+                            specHighlight = specHighlight + uniforms.lightColor.rgb * baseWetSheen;
+
+                            let cardW = select(96.0, uniforms.cloudParams.y, uniforms.cloudParams.y > 8.0);
+                            let wetUV = litBoardPos / (cardW * 7.36);
+                            let wetSample = textureSampleLevel(wetMapTexture, cloudSampler, wetUV, 0.0);
+                            let wetGrad = (wetSample.rg * 2.0 - vec2<f32>(1.0, 1.0)) * 1.4;
+                            let dampSpot = wetSample.b;
+                            let splashGlint = wetSample.a * 1.4;
+
+                            // Apply soaking dark blotches on absorbent surfaces
+                            if (dampSpot > 0.002 && absorbentW > 0.02) {
+                                col = vec4<f32>(col.rgb * (1.0 - dampSpot * 0.24 * absorbentW), col.a);
+                            }
+
+                            // Apply beaded water droplets on satin/painted wood
+                            let gradMag = length(wetGrad);
+                            if (beadW > 0.02 && (dampSpot > 0.002 || gradMag > 0.005)) {
+                                let beadMask = clamp(dampSpot * 1.15, 0.0, 1.0);
+                                let beadNorm = normalize(vec3<f32>(-wetGrad.x * 0.85, -wetGrad.y * 0.85, 1.0));
+                                let nDotHB = max(0.0, dot(beadNorm, halfDirW));
+                                let beadSpec = (pow(nDotHB, 92.0) * 0.78 + pow(nDotHB, 18.0) * 0.14) * beadMask * beadW;
+                                let beadRimDark = clamp(gradMag * 0.55, 0.0, 0.85);
+                                col = vec4<f32>(col.rgb * (1.0 - beadRimDark * 0.16 * beadW), col.a);
+                                let beadTint = mix(vec3<f32>(0.88, 0.93, 1.0), uniforms.lightColor.rgb, 0.55);
+                                specHighlight = specHighlight + beadTint * beadSpec * (0.45 + 0.55 * falloff) * strength;
+                            }
+
+                            // Apply thin-film micro-ripples on glossy/stone surfaces + universal impact splash
+                            if (gradMag > 0.002 || splashGlint > 0.002) {
+                                let wetNorm = normalize(vec3<f32>(-wetGrad.x * 1.15, -wetGrad.y * 1.15, 1.0));
+                                let nDotHW = max(0.0, dot(wetNorm, halfDirW));
+                                let ripSpec = (pow(nDotHW, 72.0) * 0.52 + pow(nDotHW, 18.0) * 0.14) * clamp(gradMag * 1.3, 0.0, 1.0) * glossFilmW;
+                                let ripRim = clamp(gradMag * 0.14, 0.0, 0.18) * glossFilmW;
+                                let impactPop = splashGlint * mix(0.16, 0.26, 1.0 - absorbentW * 0.5);
+                                let wetTint = mix(vec3<f32>(0.84, 0.91, 1.0), uniforms.lightColor.rgb, 0.55);
+                                specHighlight = specHighlight + wetTint * (ripSpec + ripRim + impactPop) * (0.45 + 0.55 * falloff) * strength;
+                            }
+                        }
                     }
                     let ambTint = mix(vec3<f32>(1.0), uniforms.ambientLight.rgb * 2.1, clamp(darkness * 0.65 * (1.0 - effFalloff), 0.0, 0.65));
                     let cloudCoolTint = mix(vec3<f32>(1.0), vec3<f32>(0.90, 0.95, 1.04), cloudShade * 0.65);
@@ -4557,6 +5022,46 @@ private:
                     return vec4<f32>(pow(col.rgb, vec3<f32>(uniforms.gamma)), col.a);
                 }
                 return col;
+            }
+
+            @fragment
+            fn fs_shadow(in: VertexOutput) -> @location(0) vec4<f32> {
+                let isSceneLit = (in.mode & 16u) != 0u;
+                let outset = in.uv.y;
+                let hasShadowVec = abs(in.localUV.x) < 9000.0;
+                var finalAlpha = 0.0;
+                var contactFactor = 0.0;
+                if (outset > 0.5) {
+                    let baseHalf = max(vec2<f32>(0.0, 0.0), in.halfSize - vec2<f32>(outset, outset));
+                    let baseRad = min(in.radius, min(baseHalf.x, baseHalf.y));
+                    let sdf = evalShadowSdf(in.localPos, baseHalf, baseRad, in.radius);
+                    var effOutset = outset;
+                    if (hasShadowVec) {
+                        let casterSdf = evalShadowSdf(in.localPos + in.localUV, baseHalf, baseRad, in.radius);
+                        contactFactor = 1.0 - smoothstep(0.0, max(5.0, outset * 1.6), max(0.0, casterSdf));
+                        effOutset = mix(outset, min(outset, 2.2), contactFactor * 0.72);
+                    }
+                    let innerSoft = effOutset * 0.35;
+                    let invSpan = 1.0 / (effOutset + innerSoft);
+                    let t = clamp((effOutset - sdf) * invSpan, 0.0, 1.0);
+                    let alpha = t * t * (3.0 - 2.0 * t);
+                    finalAlpha = in.color.a * alpha * (1.0 + contactFactor * 0.16);
+                } else {
+                    let q = abs(in.localPos) - in.halfSize + vec2<f32>(in.radius, in.radius);
+                    let dist = length(max(q, vec2<f32>(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - in.radius;
+                    finalAlpha = in.color.a * clamp(0.5 - dist, 0.0, 1.0);
+                }
+                if (isSceneLit && outset > 0.5) {
+                    let goboBoardPos = toBoardSpace(in.worldPos);
+                    let gobo = evalGoboMaskBoard(goboBoardPos, 0.0, true);
+                    let contactKeep = select(0.25, 0.48, hasShadowVec) * contactFactor;
+                    let dirScale = mix(0.28, 1.0, gobo);
+                    finalAlpha = clamp(finalAlpha * mix(dirScale, 1.0, contactKeep), 0.0, 0.92);
+                }
+                if (finalAlpha <= 0.001) {
+                    discard;
+                }
+                return vec4<f32>(finalAlpha, 0.0, 0.0, 1.0);
             }
         )";
 
@@ -4639,7 +5144,7 @@ private:
         plDesc.multisample.count = 4;
         pipeline4x_ = wgpuDeviceCreateRenderPipeline(device_, &plDesc);
 
-        // Max-blend pipeline for unified shadow layer (1x offscreen shadow mask)
+        // Max-blend pipeline for unified shadow layer (half-res 1x R8Unorm offscreen shadow mask)
         WGPUBlendState maxBlend{};
         maxBlend.color.operation = WGPUBlendOperation_Max;
         maxBlend.color.srcFactor = WGPUBlendFactor_One;
@@ -4647,10 +5152,16 @@ private:
         maxBlend.alpha.operation = WGPUBlendOperation_Max;
         maxBlend.alpha.srcFactor = WGPUBlendFactor_One;
         maxBlend.alpha.dstFactor = WGPUBlendFactor_One;
+        colorTarget.format = WGPUTextureFormat_R8Unorm;
         colorTarget.blend = &maxBlend;
+        colorTarget.writeMask = WGPUColorWriteMask_Red;
+        fragment.entryPoint = makeWgpuStringView("fs_shadow");
         plDesc.multisample.count = 1;
         shadowPipeline1x_ = wgpuDeviceCreateRenderPipeline(device_, &plDesc);
+        colorTarget.format = surfaceFormat_;
         colorTarget.blend = &blend;
+        colorTarget.writeMask = WGPUColorWriteMask_All;
+        fragment.entryPoint = makeWgpuStringView("fs_main");
 
         // 1. Create font atlas texture (1024x1024 R8Unorm)
         WGPUTextureDescriptor texDesc{};
@@ -4661,6 +5172,7 @@ private:
         texDesc.mipLevelCount = 1;
         texDesc.sampleCount = 1;
         fontTexture_ = wgpuDeviceCreateTexture(device_, &texDesc);
+        if (!fontTexture_) return;
 
         WGPUTextureViewDescriptor tvDesc{};
         tvDesc.format = WGPUTextureFormat_R8Unorm;
@@ -4681,6 +5193,7 @@ private:
         rgbaTexDesc.mipLevelCount = 1;
         rgbaTexDesc.sampleCount = 1;
         rgbaTexture_ = wgpuDeviceCreateTexture(device_, &rgbaTexDesc);
+        if (!rgbaTexture_) return;
 
         WGPUTextureViewDescriptor rtvDesc{};
         rtvDesc.format = WGPUTextureFormat_RGBA8Unorm;
@@ -4696,6 +5209,7 @@ private:
         WGPUTextureDescriptor bgTexDesc = rgbaTexDesc;
         bgTexDesc.size = WGPUExtent3D{ 2048, 2048, 1 };
         bgTexture_ = wgpuDeviceCreateTexture(device_, &bgTexDesc);
+        if (!bgTexture_) return;
         bgTextureView_ = wgpuTextureCreateView(bgTexture_, &rtvDesc);
 
         WGPUSamplerDescriptor sampDesc{};
@@ -4723,6 +5237,7 @@ private:
             cDesc.mipLevelCount = kAtmoMips;
             cDesc.sampleCount = 1;
             cloudTexture_ = wgpuDeviceCreateTexture(device_, &cDesc);
+            if (!cloudTexture_) return;
 
             WGPUTextureViewDescriptor cViewDesc{};
             cViewDesc.format = WGPUTextureFormat_RGBA8Unorm;
@@ -4965,19 +5480,239 @@ private:
             }
         }
 
-        wgpuShaderModuleRelease(shaderModule);
+        // 5. Create 512x512 seamless tileable wet-map texture + offscreen pipeline for tabletop rain
+        {
+            WGPUTextureDescriptor wDesc{};
+            wDesc.dimension = WGPUTextureDimension_2D;
+            wDesc.size = WGPUExtent3D{ 512, 512, 1 };
+            wDesc.format = WGPUTextureFormat_RGBA8Unorm;
+            wDesc.usage = WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_TextureBinding;
+            wDesc.mipLevelCount = 1;
+            wDesc.sampleCount = 1;
+            wetMapTexture_ = wgpuDeviceCreateTexture(device_, &wDesc);
+            if (!wetMapTexture_) return;
+            WGPUTextureViewDescriptor wvDesc{};
+            wvDesc.format = WGPUTextureFormat_RGBA8Unorm;
+            wvDesc.dimension = WGPUTextureViewDimension_2D;
+            wvDesc.baseMipLevel = 0;
+            wvDesc.mipLevelCount = 1;
+            wvDesc.baseArrayLayer = 0;
+            wvDesc.arrayLayerCount = 1;
+            wvDesc.aspect = WGPUTextureAspect_All;
+            wetMapView_ = wgpuTextureCreateView(wetMapTexture_, &wvDesc);
+
+            WGPUBufferDescriptor wUboDesc{};
+            wUboDesc.size = 16; // vec4<f32>(time, rainLevel, lacquer, pad)
+            wUboDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            wetMapUniformBuffer_ = wgpuDeviceCreateBuffer(device_, &wUboDesc);
+
+            static const char* kWetMapWgsl = R"(
+struct WetUniforms {
+    time: f32,
+    rainLevel: f32,
+    lacquer: f32,
+    pad: f32,
+};
+@group(0) @binding(0) var<uniform> u: WetUniforms;
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = f32((vid << 1u) & 2u);
+    let y = f32(vid & 2u);
+    out.pos = vec4<f32>(x * 2.0 - 1.0, 1.0 - y * 2.0, 0.0, 1.0);
+    out.uv = vec2<f32>(x, y);
+    return out;
+}
+
+fn rainHash3(p: vec3<f32>) -> vec3<f32> {
+    var q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973));
+    q = q + dot(q, q.yxz + vec3<f32>(33.33));
+    return fract((q.xxy + q.yxx) * q.zyx);
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let rainLevel = clamp(u.rainLevel, 0.0, 1.0);
+    if (rainLevel <= 0.004) {
+        return vec4<f32>(0.5, 0.5, 0.0, 0.0);
+    }
+    let wetDensity = rainLevel * (0.16 + 0.84 * rainLevel);
+    let absorbentW = 1.0 - smoothstep(0.15, 0.45, u.lacquer);
+    let glossFilmW = smoothstep(0.55, 0.85, u.lacquer);
+    let beadW = clamp(1.0 - absorbentW * 0.85 - glossFilmW * 0.45, 0.0, 1.0);
+
+    var dampSpot = 0.0;
+    var totalGrad = vec2<f32>(0.0, 0.0);
+    var splashGlint = 0.0;
+
+    // 2 scales on periodic grids (8x8 and 16x16) with 2x2 nearest-corner search + squared-dist reject + trig-free warp
+    for (var sc = 0; sc < 2; sc = sc + 1) {
+        let gridN = select(8.0, 16.0, sc == 1);
+        let speedR = select(0.21, 0.32, sc == 1);
+        let scOff = f32(sc) * 31.7;
+        let gp = in.uv * gridN;
+        let baseCell = floor(gp);
+        let fracCell = fract(gp);
+        let sx = select(1.0, -1.0, fracCell.x < 0.5);
+        let sy = select(1.0, -1.0, fracCell.y < 0.5);
+
+        for (var jy = 0; jy < 2; jy = jy + 1) {
+            let oy = select(0.0, sy, jy == 1);
+            for (var jx = 0; jx < 2; jx = jx + 1) {
+                let ox = select(0.0, sx, jx == 1);
+                let cellCoord = baseCell + vec2<f32>(ox, oy);
+                // Wrap cell ID modulo gridN so the 512x512 texture tiles seamlessly
+                let cid = cellCoord - floor(cellCoord / gridN) * gridN;
+                let h0 = rainHash3(vec3<f32>(cid, scOff + 1.0));
+                let cellSpeed = speedR * (0.55 + 1.20 * h0.x);
+                let cyc = u.time * cellSpeed + h0.z * 13.71;
+                let cycIdx = floor(cyc);
+                let age = fract(cyc);
+                let h1 = rainHash3(vec3<f32>(cid + vec2<f32>(cycIdx * 1.37, cycIdx * 2.19), scOff + 5.0));
+                if (h1.z < wetDensity) {
+                    let dropLocal = cellCoord + vec2<f32>(0.16, 0.16) + h1.xy * 0.68;
+                    let diff = gp - dropLocal;
+                    let dist2 = dot(diff, diff);
+                    // Fast squared-distance early reject before hash #3 or sqrt
+                    if (dist2 < 0.2304) { // 0.48^2
+                        let h2 = rainHash3(vec3<f32>(cid * 1.73 + vec2<f32>(cycIdx * 2.41, cycIdx * 0.89), scOff + 19.0));
+                        let sizeBias = h2.x * h2.x;
+                        let dist = sqrt(dist2);
+
+                        // 1. Pinpoint impact micro-splash
+                        let splashDur = 0.032 + 0.028 * sizeBias;
+                        if (age < splashDur) {
+                            let sT = age / splashDur;
+                            let corePop = exp(-dist2 * (140.0 / (0.55 + 0.90 * sizeBias))) * (1.0 - sT);
+                            let crownR = sT * (0.045 + 0.065 * sizeBias);
+                            let dC = dist - crownR;
+                            let crownRing = exp(-dC * dC * 420.0) * (1.0 - sT) * (0.30 + 0.35 * sizeBias);
+                            splashGlint = splashGlint + (corePop + crownRing) * (0.55 + 0.65 * sizeBias);
+                        }
+
+                        // 2. Absorbent surfaces: trig-free polynomial 3-lobe organic blotch
+                        if (absorbentW > 0.02 && dist2 < 0.04) {
+                            let invD = 1.0 / max(dist, 0.001);
+                            let dx = diff.x * invD;
+                            let dy = diff.y * invD;
+                            // Rotate direction by hash angle without atan2/sin/cos
+                            let angR = h2.y * 6.283185;
+                            let cr = cos(angR);
+                            let sr = sin(angR);
+                            let rx = dx * cr - dy * sr;
+                            let ry = dx * sr + dy * cr;
+                            let lobe3 = rx * (3.0 * ry * ry - rx * rx);
+                            let organicWarp = 1.0 + 0.16 * lobe3 + 0.07 * (rx * rx - ry * ry);
+                            let maxSpotR = (0.032 + 0.115 * sizeBias) * organicWarp;
+                            let spotR = maxSpotR * mix(0.42, 1.0, smoothstep(0.0, 0.09 + 0.06 * sizeBias, age));
+                            let dryStart = 0.22 + 0.32 * sizeBias;
+                            let dryFade = smoothstep(0.0, 0.02, age) * (1.0 - smoothstep(dryStart, 1.0, age));
+                            let spot = (1.0 - smoothstep(spotR * 0.30, spotR, dist)) * dryFade * (0.58 + 0.52 * sizeBias);
+                            dampSpot = max(dampSpot, spot);
+                        }
+
+                        // 3. Satin / painted wood: convex glossy water beads
+                        if (beadW > 0.02) {
+                            let beadR = (0.020 + 0.055 * sizeBias) * mix(1.0, 0.62, age);
+                            if (dist < beadR) {
+                                let beadDry = 0.30 + 0.35 * sizeBias;
+                                let beadFade = smoothstep(0.0, 0.03, age) * (1.0 - smoothstep(beadDry, 1.0, age));
+                                if (beadFade > 0.005) {
+                                    let uB = dist / max(beadR, 0.004);
+                                    let dome = sqrt(max(0.0, 1.0 - uB * uB));
+                                    let dirB = diff / max(dist, 0.002);
+                                    totalGrad = totalGrad + dirB * (uB / max(dome, 0.24)) * beadFade * beadW;
+                                    dampSpot = max(dampSpot, smoothstep(1.0, 0.70, uB) * beadFade);
+                                }
+                            }
+                        }
+
+                        // 4. Polished / wet surfaces: thin-film micro-ripples
+                        let ripDur = 0.18 + 0.16 * h2.z;
+                        if (glossFilmW > 0.02 && age < ripDur) {
+                            let rAge = age / ripDur;
+                            let rad = rAge * (0.20 + 0.22 * sizeBias);
+                            let dRing = dist - rad;
+                            if (abs(dRing) < 0.08) {
+                                let ringEnv = exp(-dRing * dRing * 680.0);
+                                let fade = smoothstep(0.0, 0.08, rAge) * (1.0 - rAge) * (1.0 - rAge);
+                                let wave = sin(dRing * 78.0) * ringEnv * fade;
+                                totalGrad = totalGrad + (diff / max(dist, 0.005)) * wave * (0.65 + 0.55 * sizeBias) * glossFilmW;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let encG = clamp(totalGrad * 0.5 + vec2<f32>(0.5, 0.5), vec2<f32>(0.0), vec2<f32>(1.0));
+    return vec4<f32>(encG.x, encG.y, clamp(dampSpot, 0.0, 1.0), clamp(splashGlint * 0.72, 0.0, 1.0));
+}
+)";
+            WGPUShaderSourceWGSL wWgsl{};
+            wWgsl.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wWgsl.code = makeWgpuStringView(kWetMapWgsl);
+            WGPUShaderModuleDescriptor wSmDesc{};
+            wSmDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wWgsl);
+            WGPUShaderModule wMod = wgpuDeviceCreateShaderModule(device_, &wSmDesc);
+            if (wMod && wetMapUniformBuffer_) {
+                WGPUColorTargetState wTarget{};
+                wTarget.format = WGPUTextureFormat_RGBA8Unorm;
+                wTarget.writeMask = WGPUColorWriteMask_All;
+                WGPUFragmentState wFrag{};
+                wFrag.module = wMod;
+                wFrag.entryPoint = makeWgpuStringView("fs_main");
+                wFrag.targetCount = 1;
+                wFrag.targets = &wTarget;
+                WGPURenderPipelineDescriptor wPl{};
+                wPl.vertex.module = wMod;
+                wPl.vertex.entryPoint = makeWgpuStringView("vs_main");
+                wPl.primitive.topology = WGPUPrimitiveTopology_TriangleList;
+                wPl.multisample.count = 1;
+                wPl.multisample.mask = 0xFFFFFFFF;
+                wPl.fragment = &wFrag;
+                wetMapPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &wPl);
+                wgpuShaderModuleRelease(wMod);
+                if (wetMapPipeline_) {
+                    WGPUBindGroupLayout wBgl = wgpuRenderPipelineGetBindGroupLayout(wetMapPipeline_, 0);
+                    WGPUBindGroupEntry wEntry{};
+                    wEntry.binding = 0;
+                    wEntry.buffer = wetMapUniformBuffer_;
+                    wEntry.offset = 0;
+                    wEntry.size = 16;
+                    WGPUBindGroupDescriptor wBgDesc{};
+                    wBgDesc.layout = wBgl;
+                    wBgDesc.entryCount = 1;
+                    wBgDesc.entries = &wEntry;
+                    wetMapBindGroup_ = wgpuDeviceCreateBindGroup(device_, &wBgDesc);
+                    wgpuBindGroupLayoutRelease(wBgl);
+                }
+            }
+        }
+
+        if (shaderModule) {
+            wgpuShaderModuleRelease(shaderModule);
+        }
 
         // Uniform buffer for viewport, lighting, and time upload
         WGPUBufferDescriptor uboDesc{};
         uboDesc.size = sizeof(GpuUniforms);
         uboDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
         uniformBuffer_ = wgpuDeviceCreateBuffer(device_, &uboDesc);
+        if (!uniformBuffer_) return;
         GpuUniforms initUbo{};
         fillGpuUniforms(initUbo, static_cast<float>(width_), static_cast<float>(height_));
         wgpuQueueWriteBuffer(queue_, uniformBuffer_, 0, &initUbo, sizeof(initUbo));
 
-        // Bind group matching layout (font texture, sampler, uniforms, rgba card atlas, bg texture, cloud texture/sampler)
-        WGPUBindGroupEntry entries[7]{};
+        // Bind group matching layout (font texture, sampler, uniforms, rgba card atlas, bg texture, cloud texture/sampler, wetMapTexture)
+        WGPUBindGroupEntry entries[8]{};
         entries[0].binding = 0;
         entries[0].textureView = fontTextureView_;
         entries[1].binding = 1;
@@ -4994,12 +5729,14 @@ private:
         entries[5].textureView = cloudTextureView_;
         entries[6].binding = 6;
         entries[6].sampler = cloudSampler_;
+        entries[7].binding = 7;
+        entries[7].textureView = wetMapView_;
 
         WGPUBindGroupDescriptor bgDesc{};
         if (pipeline1x_) {
             WGPUBindGroupLayout bgLayout1x = wgpuRenderPipelineGetBindGroupLayout(pipeline1x_, 0);
             bgDesc.layout = bgLayout1x;
-            bgDesc.entryCount = 7;
+            bgDesc.entryCount = 8;
             bgDesc.entries = entries;
             bindGroup1x_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
             wgpuBindGroupLayoutRelease(bgLayout1x);
@@ -5008,7 +5745,7 @@ private:
         if (pipeline4x_) {
             WGPUBindGroupLayout bgLayout4x = wgpuRenderPipelineGetBindGroupLayout(pipeline4x_, 0);
             bgDesc.layout = bgLayout4x;
-            bgDesc.entryCount = 7;
+            bgDesc.entryCount = 8;
             bgDesc.entries = entries;
             bindGroup4x_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
             wgpuBindGroupLayoutRelease(bgLayout4x);
@@ -5016,9 +5753,10 @@ private:
 
         if (shadowPipeline1x_) {
             WGPUBindGroupLayout bgLayoutShadow = wgpuRenderPipelineGetBindGroupLayout(shadowPipeline1x_, 0);
+            WGPUBindGroupEntry shadowEntries[3] = { entries[2], entries[5], entries[6] };
             bgDesc.layout = bgLayoutShadow;
-            bgDesc.entryCount = 7;
-            bgDesc.entries = entries;
+            bgDesc.entryCount = 3;
+            bgDesc.entries = shadowEntries;
             shadowBindGroup1x_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
             wgpuBindGroupLayoutRelease(bgLayoutShadow);
         }
@@ -5092,8 +5830,8 @@ private:
     bool isFirstBatchOfFrame_{true};
     uint32_t width_{1280};
     uint32_t height_{800};
-    int antiAliasingMode_{2};
-    uint32_t sampleCount_{4};
+    int antiAliasingMode_{1};
+    uint32_t sampleCount_{1};
     bool hasScissor_{false};
     uint32_t scissorX_{0};
     uint32_t scissorY_{0};
@@ -5132,7 +5870,51 @@ private:
     }
 
     bool isOffscreenSceneActive() const {
-        return (postFxActive_ && postFxPipeline_ != nullptr) || isScaledScene() || pixelArtMode_;
+        return (postFxActive_ && postFxPipeline_ != nullptr) ||
+               (rainRefractionEnabled_ && sceneAtmosphere_[2] > 0.004f) ||
+               isScaledScene() || pixelArtMode_;
+    }
+
+    bool handlesRainRefraction() const noexcept override {
+        return rainRefractionEnabled_ && (sceneAtmosphere_[2] > 0.004f) && !(postFxActive_ && postFxPipeline_ != nullptr);
+    }
+
+    void setRainRefractionEnabled(bool enabled) override {
+        rainRefractionEnabled_ = enabled;
+    }
+
+    void updateWetMapPass(WGPUCommandEncoder encoder) {
+        if (!encoder || !device_ || !queue_ || !wetMapPipeline_ || !wetMapBindGroup_ || !wetMapView_ || !wetMapUniformBuffer_) return;
+        // Throttle 512x512 wet-map synthesis to ~30 Hz unless rain intensity or lacquer changed
+        if (std::abs(shaderTime_ - lastWetMapTime_) < (1.0f / 30.0f) &&
+            std::abs(sceneAtmosphere_[2] - lastWetMapRain_) < 0.005f &&
+            std::abs(tableLacquer_ - lastWetMapLacquer_) < 0.02f) {
+            return;
+        }
+        lastWetMapTime_ = shaderTime_;
+        lastWetMapRain_ = sceneAtmosphere_[2];
+        lastWetMapLacquer_ = tableLacquer_;
+
+        const float uData[4] = { shaderTime_, sceneAtmosphere_[2], tableLacquer_, 0.0f };
+        wgpuQueueWriteBuffer(queue_, wetMapUniformBuffer_, 0, uData, sizeof(uData));
+
+        WGPURenderPassColorAttachment att{};
+        att.view = wetMapView_;
+        att.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+        att.loadOp = WGPULoadOp_Clear;
+        att.storeOp = WGPUStoreOp_Store;
+        att.clearValue = WGPUColor{ 0.5, 0.5, 0.0, 0.0 };
+        WGPURenderPassDescriptor rpDesc{};
+        rpDesc.colorAttachmentCount = 1;
+        rpDesc.colorAttachments = &att;
+        WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(encoder, &rpDesc);
+        if (pass) {
+            wgpuRenderPassEncoderSetPipeline(pass, wetMapPipeline_);
+            wgpuRenderPassEncoderSetBindGroup(pass, 0, wetMapBindGroup_, 0, nullptr);
+            wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);
+            wgpuRenderPassEncoderEnd(pass);
+            wgpuRenderPassEncoderRelease(pass);
+        }
     }
 
     void releasePostFxSceneTexture() {
@@ -5145,7 +5927,9 @@ private:
             postFxMsaaTextureView_ = nullptr;
         }
         if (postFxMsaaTexture_) {
-            wgpuTextureDestroy(postFxMsaaTexture_);
+            if (!frameEncoder_) {
+                wgpuTextureDestroy(postFxMsaaTexture_);
+            }
             wgpuTextureRelease(postFxMsaaTexture_);
             postFxMsaaTexture_ = nullptr;
         }
@@ -5154,7 +5938,9 @@ private:
             postFxSceneView_ = nullptr;
         }
         if (postFxSceneTexture_) {
-            wgpuTextureDestroy(postFxSceneTexture_);
+            if (!frameEncoder_) {
+                wgpuTextureDestroy(postFxSceneTexture_);
+            }
             wgpuTextureRelease(postFxSceneTexture_);
             postFxSceneTexture_ = nullptr;
         }
@@ -5390,8 +6176,192 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
                 wgpuShaderModuleRelease(sm);
             }
         }
+        if ((!rainRefractPostFxPipeline_ || !rainRefractPostFxPipeline4x_) && postFxPipelineLayout_) {
+            static const char* kRainRefractWgsl = R"(
+struct PostFxUniforms {
+    u0: f32, u1: f32, u2: f32, u3: f32,
+    intensity: f32, param1: f32, param2: f32, time: f32,
+    width: f32, height: f32, texelX: f32, texelY: f32,
+};
+@group(0) @binding(0) var<uniform> fx: PostFxUniforms;
+@group(0) @binding(1) var sceneTex: texture_2d<f32>;
+@group(0) @binding(2) var sceneSampler: sampler;
+struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
+@vertex fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = f32((vid << 1u) & 2u) * 2.0 - 1.0;
+    let y = f32(vid & 2u) * 2.0 - 1.0;
+    out.pos = vec4<f32>(x, -y, 0.0, 1.0);
+    out.uv = vec2<f32>(x * 0.5 + 0.5, y * 0.5 + 0.5);
+    return out;
+}
+fn rainHash3(p: vec3<f32>) -> vec3<f32> {
+    var q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973));
+    q = q + dot(q, q.yxz + vec3<f32>(33.33));
+    return fract((q.xxy + q.yxx) * q.zyx);
+}
+@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let flags = fx.u3 - floor(fx.u3 * 0.25) * 4.0;
+    let cardW = max(24.0, floor(fx.u3 * 0.25));
+    let cardScale = clamp(cardW / 96.0, 0.35, 3.0);
+    let isPixelArt = (flags >= 1.5);
+    let safeTexel = max(vec2<f32>(fx.texelX, fx.texelY), vec2<f32>(1.0 / 4096.0));
+    let texSize = vec2<f32>(1.0 / safeTexel.x, 1.0 / safeTexel.y);
+    let pixel = in.uv * texSize;
+    let dudv = max(fwidth(pixel), vec2<f32>(0.0001));
+    var baseUV = in.uv;
+    if (isPixelArt && fx.texelX > 0.0 && fx.texelY > 0.0) {
+        let seam = floor(pixel + vec2<f32>(0.5));
+        baseUV = (seam + clamp((pixel - seam) / dudv, vec2<f32>(-0.5), vec2<f32>(0.5))) / texSize;
+    }
+
+    let rainLevel = clamp(fx.intensity, 0.0, 1.0);
+    if (rainLevel <= 0.004) {
+        return textureSampleLevel(sceneTex, sceneSampler, baseUV, 0.0);
+    }
+
+    // Sparse airborne cap: 100% slider stays around the natural ~20% density sweet spot
+    let airDensity = rainLevel * (0.04 + 0.18 * rainLevel);
+    let vpSafe = max(vec2<f32>(fx.width, fx.height), vec2<f32>(1.0));
+    let screenPos = in.uv * vpSafe;
+    let camActive = (flags >= 0.5 && flags < 1.5) || (flags >= 2.5);
+    let invZoom = select(1.0, fx.u0, camActive);
+    let boardPos = select(screenPos, vec2<f32>(fx.u1, fx.u2) + (screenPos - vpSafe * 0.5) * invZoom, camActive);
+
+    let vanish = vpSafe * vec2<f32>(0.52, 0.44);
+    let rel = boardPos - vanish;
+    let r = length(rel);
+    let fadeOuter = max(240.0, min(vpSafe.x, vpSafe.y) * 0.48);
+    let cFadeLin = smoothstep(52.0, fadeOuter, r);
+    let centerFade = cFadeLin * cFadeLin;
+
+    var refractOff = vec2<f32>(0.0, 0.0);
+    var dropMask = 0.0;
+    var glintSum = 0.0;
+
+    if (centerFade > 0.002) {
+        let radDir = rel / max(r, 1.0);
+        let tanDir = vec2<f32>(-radDir.y, radDir.x);
+        let ang = atan2(rel.y, rel.x);
+        let angNorm = ang * 0.15915494 + 0.5;
+        let logR = log(max(r, 24.0));
+        let tRain = fx.time;
+
+        for (var li = 0; li < 3; li = li + 1) {
+            let lf = f32(li);
+            let angCells = select(select(38.0, 62.0, li == 1), 90.0, li == 2);
+            let radFreq = select(select(3.4, 5.0, li == 1), 7.0, li == 2);
+            // Brisk card-scale fall speed (~2.3x faster so drops zip past the camera like real rain)
+            let fallSpeed = select(select(14.5, 11.2, li == 1), 8.2, li == 2);
+            let baseHalfW = select(select(2.6, 1.65, li == 1), 1.05, li == 2) * cardScale;
+            let baseRefract = select(select(5.0, 3.2, li == 1), 1.85, li == 2) * cardScale;
+            let layerDensity = select(select(0.42, 0.62, li == 1), 0.82, li == 2);
+
+            let u = angNorm * angCells + lf * 17.31;
+            let v = logR * radFreq + tRain * fallSpeed + lf * 9.73;
+            let iu = floor(u);
+            let iv = floor(v);
+            let fu = fract(u);
+            let fv = fract(v);
+
+            let h = rainHash3(vec3<f32>(iu, iv, lf * 13.7 + 1.0));
+            if (h.z < airDensity * layerDensity) {
+                let hx = 0.18 + 0.64 * h.x;
+                let sizeVar = 0.65 + 0.70 * h.y;
+                let halfWidthPx = max(0.85, baseHalfW * sizeVar * max(1.0, invZoom * 0.85));
+                let refractPx = baseRefract * sizeVar;
+                let cellWidthPx = (6.2831853 * max(r, 24.0)) / angCells;
+                let signedPx = (fu - hx) * cellWidthPx;
+                let absPx = abs(signedPx);
+
+                if (absPx < halfWidthPx) {
+                    let streakLen = 0.15 + 0.24 * h.y;
+                    let headPos = 0.08 + 0.18 * h.x;
+                    if (fv >= headPos - 0.04 && fv <= headPos + streakLen) {
+                        let headMask = smoothstep(headPos - 0.04, headPos + 0.02, fv);
+                        let tailProg = clamp((fv - headPos) / max(streakLen, 0.04), 0.0, 1.0);
+                        let tailMask = (1.0 - tailProg) * (1.0 - tailProg);
+                        let nx = clamp(signedPx / max(halfWidthPx, 0.25), -1.0, 1.0);
+                        let lensProfile = sqrt(max(0.0, 1.0 - nx * nx));
+                        let env = headMask * tailMask * lensProfile * centerFade;
+
+                        // Cylindrical/teardrop lens normal bends underlying scene UV
+                        let bend = tanDir * (nx * 1.15) - radDir * ((1.0 - tailProg) * 0.55);
+                        refractOff = refractOff + bend * (refractPx * env);
+                        dropMask = max(dropMask, env);
+                        // Whisper-thin specular edge catch (not an opaque white line)
+                        let rimCatch = smoothstep(0.35, 0.92, abs(nx)) * (1.0 - tailProg * 0.75);
+                        glintSum = glintSum + (0.35 + 0.65 * rimCatch) * env;
+                    }
+                }
+            }
+        }
+    }
+
+    if (dropMask <= 0.002) {
+        return textureSampleLevel(sceneTex, sceneSampler, baseUV, 0.0);
+    }
+
+    let uvOff = refractOff * vec2<f32>(fx.texelX, fx.texelY);
+    // Subtle optical chromatic dispersion through the falling water lens
+    let uvR = clamp(baseUV + uvOff * 1.16, vec2<f32>(0.0), vec2<f32>(1.0));
+    let uvG = clamp(baseUV + uvOff,        vec2<f32>(0.0), vec2<f32>(1.0));
+    let uvB = clamp(baseUV + uvOff * 0.84, vec2<f32>(0.0), vec2<f32>(1.0));
+    var refracted = vec3<f32>(
+        textureSampleLevel(sceneTex, sceneSampler, uvR, 0.0).r,
+        textureSampleLevel(sceneTex, sceneSampler, uvG, 0.0).g,
+        textureSampleLevel(sceneTex, sceneSampler, uvB, 0.0).b
+    );
+
+    // Gentle overhead light-pool specular whisper so drops remain subtly visible over dark felt
+    let dxyL = boardPos - vec2<f32>(fx.param1, fx.param2);
+    let refRL = max(300.0, max(vpSafe.x, vpSafe.y) * 0.62);
+    let lFall = 1.0 / (1.0 + 1.15 * dot(dxyL, dxyL) / (refRL * refRL));
+    let glint = clamp(glintSum * mix(0.05, 0.14, lFall), 0.0, 0.18);
+    refracted = clamp(refracted + vec3<f32>(0.88, 0.93, 1.0) * glint, vec3<f32>(0.0), vec3<f32>(1.0));
+    return vec4<f32>(refracted, 1.0);
+}
+)";
+            WGPUShaderSourceWGSL wgslDesc{};
+            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wgslDesc.code = makeWgpuStringView(kRainRefractWgsl);
+            WGPUShaderModuleDescriptor smDesc{};
+            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+            if (WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc)) {
+                WGPUColorTargetState colorTarget{};
+                colorTarget.format = surfaceFormat_;
+                colorTarget.blend = nullptr;
+                colorTarget.writeMask = WGPUColorWriteMask_All;
+                WGPUFragmentState fragState{};
+                fragState.module = sm;
+                fragState.entryPoint = makeWgpuStringView("fs_main");
+                fragState.targetCount = 1;
+                fragState.targets = &colorTarget;
+                WGPURenderPipelineDescriptor pipeDesc{};
+                pipeDesc.layout = postFxPipelineLayout_;
+                pipeDesc.vertex.module = sm;
+                pipeDesc.vertex.entryPoint = makeWgpuStringView("vs_main");
+                pipeDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;
+                pipeDesc.primitive.frontFace = WGPUFrontFace_CCW;
+                pipeDesc.primitive.cullMode = WGPUCullMode_None;
+                pipeDesc.multisample.count = 1;
+                pipeDesc.multisample.mask = 0xFFFFFFFF;
+                pipeDesc.fragment = &fragState;
+                if (!rainRefractPostFxPipeline_) {
+                    rainRefractPostFxPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+                }
+                if (!rainRefractPostFxPipeline4x_) {
+                    pipeDesc.multisample.count = 4;
+                    rainRefractPostFxPipeline4x_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+                }
+                wgpuShaderModuleRelease(sm);
+            }
+        }
+        const bool usingRainRefract = !(postFxActive_ && postFxPipeline_) &&
+                                      (sceneAtmosphere_[2] > 0.004f) &&
+                                      (rainRefractPostFxPipeline_ != nullptr);
         const bool usingSharpBilinear = (pixelArtMode_ && !(postFxActive_ && postFxPipeline_) && sharpBilinearPostFxPipeline_ != nullptr);
-        const bool wantNearest = usingSharpBilinear
+        const bool wantNearest = (usingSharpBilinear || usingRainRefract)
             ? false
             : (pixelArtMode_ || (postFxSceneW_ > 0 && postFxSceneH_ > 0 &&
                                  (postFxSceneW_ != width_ || postFxSceneH_ != height_)));
@@ -5446,6 +6416,20 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
     WGPURenderPipeline passthroughPostFxPipeline4x_{nullptr};
     WGPURenderPipeline sharpBilinearPostFxPipeline_{nullptr};
     WGPURenderPipeline sharpBilinearPostFxPipeline4x_{nullptr};
+    WGPURenderPipeline rainRefractPostFxPipeline_{nullptr};
+    WGPURenderPipeline rainRefractPostFxPipeline4x_{nullptr};
+    bool rainRefractionEnabled_{false};
+
+    // 512x512 seamless tileable wet-map resources for tabletop rain
+    WGPUTexture wetMapTexture_{nullptr};
+    WGPUTextureView wetMapView_{nullptr};
+    WGPUBuffer wetMapUniformBuffer_{nullptr};
+    WGPURenderPipeline wetMapPipeline_{nullptr};
+    WGPUBindGroup wetMapBindGroup_{nullptr};
+    bool wetMapUpdatedThisFrame_{false};
+    float lastWetMapTime_{-10.0f};
+    float lastWetMapRain_{-1.0f};
+    float lastWetMapLacquer_{-1.0f};
     std::string cachedPostFxWgsl_;
     const char* cachedPostFxPtr_{nullptr};
     size_t cachedPostFxLen_{0};
@@ -5496,9 +6480,11 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
         WGPURenderPassColorAttachment colorAttachment{};
         if (useMsaa) {
             colorAttachment.view = activeMsaaView;
-            // Only resolve to postFxSceneView_ (offscreen); defer swapchain resolve to endPass()
-            colorAttachment.resolveTarget = renderToPostFxScene ? targetView : nullptr;
-            if (!renderToPostFxScene) {
+            // Defer MSAA resolve until applyPostFxPassInternal() / endPass()
+            colorAttachment.resolveTarget = nullptr;
+            if (renderToPostFxScene) {
+                msaaNeedsPostFxResolve_ = true;
+            } else {
                 msaaNeedsSurfaceResolve_ = true;
             }
         } else {
@@ -5564,14 +6550,14 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
         WGPUTextureDescriptor desc{};
         desc.dimension = WGPUTextureDimension_2D;
         desc.size = WGPUExtent3D{ targetW, targetH, 1 };
-        desc.format = surfaceFormat_;
+        desc.format = WGPUTextureFormat_R8Unorm;
         desc.usage = WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_TextureBinding;
         desc.mipLevelCount = 1;
         desc.sampleCount = 1;
         slot.texture = wgpuDeviceCreateTexture(device_, &desc);
         if (slot.texture) {
             WGPUTextureViewDescriptor vdesc{};
-            vdesc.format = surfaceFormat_;
+            vdesc.format = WGPUTextureFormat_R8Unorm;
             vdesc.dimension = WGPUTextureViewDimension_2D;
             vdesc.baseMipLevel = 0;
             vdesc.mipLevelCount = 1;
@@ -5591,14 +6577,14 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
             sDesc.addressModeU = WGPUAddressMode_ClampToEdge;
             sDesc.addressModeV = WGPUAddressMode_ClampToEdge;
             sDesc.addressModeW = WGPUAddressMode_ClampToEdge;
-            sDesc.magFilter = WGPUFilterMode_Nearest;
-            sDesc.minFilter = WGPUFilterMode_Nearest;
+            sDesc.magFilter = WGPUFilterMode_Linear;
+            sDesc.minFilter = WGPUFilterMode_Linear;
             sDesc.mipmapFilter = WGPUMipmapFilterMode_Nearest;
             sDesc.maxAnisotropy = 1;
             shadowCompositeSampler_ = wgpuDeviceCreateSampler(device_, &sDesc);
         }
         if (!shadowCompositeBindGroupLayout_) {
-            WGPUBindGroupLayoutEntry entries[2]{};
+            WGPUBindGroupLayoutEntry entries[3]{};
             entries[0].binding = 0;
             entries[0].visibility = WGPUShaderStage_Fragment;
             entries[0].texture.sampleType = WGPUTextureSampleType_Float;
@@ -5608,8 +6594,13 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
             entries[1].visibility = WGPUShaderStage_Fragment;
             entries[1].sampler.type = WGPUSamplerBindingType_Filtering;
 
+            entries[2].binding = 2;
+            entries[2].visibility = WGPUShaderStage_Fragment;
+            entries[2].buffer.type = WGPUBufferBindingType_Uniform;
+            entries[2].buffer.minBindingSize = sizeof(GpuUniforms);
+
             WGPUBindGroupLayoutDescriptor bglDesc{};
-            bglDesc.entryCount = 2;
+            bglDesc.entryCount = 3;
             bglDesc.entries = entries;
             shadowCompositeBindGroupLayout_ = wgpuDeviceCreateBindGroupLayout(device_, &bglDesc);
         }
@@ -5621,8 +6612,18 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
         }
         if ((!shadowCompositePipeline1x_ || !shadowCompositePipeline4x_) && shadowCompositePipelineLayout_) {
             static const char* kShadowCompWgsl = R"(
+struct ShadowCompUniforms {
+    viewport: vec2<f32>,
+    gamma: f32,
+    time: f32,
+    lightPos: vec3<f32>,
+    lightIntensity: f32,
+    lightColor: vec4<f32>,
+    ambientLight: vec4<f32>,
+};
 @group(0) @binding(0) var shadowTex: texture_2d<f32>;
 @group(0) @binding(1) var shadowSampler: sampler;
+@group(0) @binding(2) var<uniform> uniforms: ShadowCompUniforms;
 struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
 @vertex fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
     var out: VsOut;
@@ -5633,9 +6634,13 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
     return out;
 }
 @fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
-    let s = textureSample(shadowTex, shadowSampler, in.uv);
-    if (s.a <= 0.001) { discard; }
-    return vec4<f32>(s.rgb, s.a);
+    let a = textureSample(shadowTex, shadowSampler, in.uv).r;
+    if (a <= 0.001) { discard; }
+    var shadowRgb = clamp(uniforms.ambientLight.rgb * 0.18, vec3<f32>(0.0), vec3<f32>(0.16));
+    if (uniforms.gamma > 1.05) {
+        shadowRgb = pow(shadowRgb, vec3<f32>(uniforms.gamma));
+    }
+    return vec4<f32>(shadowRgb, a);
 }
 )";
             WGPUShaderSourceWGSL wgslDesc{};
@@ -5684,16 +6689,20 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
                 wgpuShaderModuleRelease(sm);
             }
         }
-        if (!slot.bindGroup && shadowCompositeBindGroupLayout_ && slot.view && shadowCompositeSampler_) {
-            WGPUBindGroupEntry bgEntries[2]{};
+        if (!slot.bindGroup && shadowCompositeBindGroupLayout_ && slot.view && shadowCompositeSampler_ && uniformBuffer_) {
+            WGPUBindGroupEntry bgEntries[3]{};
             bgEntries[0].binding = 0;
             bgEntries[0].textureView = slot.view;
             bgEntries[1].binding = 1;
             bgEntries[1].sampler = shadowCompositeSampler_;
+            bgEntries[2].binding = 2;
+            bgEntries[2].buffer = uniformBuffer_;
+            bgEntries[2].offset = 0;
+            bgEntries[2].size = sizeof(GpuUniforms);
 
             WGPUBindGroupDescriptor bgDesc{};
             bgDesc.layout = shadowCompositeBindGroupLayout_;
-            bgDesc.entryCount = 2;
+            bgDesc.entryCount = 3;
             bgDesc.entries = bgEntries;
             slot.bindGroup = wgpuDeviceCreateBindGroup(device_, &bgDesc);
         }
@@ -5704,6 +6713,7 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
     WGPUCommandEncoder frameEncoder_{nullptr};
     uint64_t vertexBufferUsed_{0};
     bool msaaNeedsSurfaceResolve_{false};
+    bool msaaNeedsPostFxResolve_{false};
     ShadowTarget shadowTargetScene_{};
     ShadowTarget shadowTargetNative_{};
     bool inShadowLayer_{false};
@@ -5954,13 +6964,16 @@ void BatchRenderer2D::setSceneAtmosphere(uint8_t goboType, float goboSoftness,
                                          float dustMotesIntensity,
                                          float steadyX, float steadyY,
                                          float steadyZ, uint8_t lightAngle,
-                                         float cloudOpacity) {
+                                         float cloudOpacity,
+                                         float rainIntensity,
+                                         float cardWidthPx) {
     dustMotesIntensity_ = dustMotesIntensity;
+    rainIntensity_ = std::clamp(rainIntensity, 0.0f, 1.0f);
     steadyLightX_ = steadyX;
     steadyLightY_ = steadyY;
     if (backend_) {
         backend_->setSceneAtmosphere(goboType, goboSoftness, dustMotesIntensity,
-                                     steadyX, steadyY, steadyZ, lightAngle, cloudOpacity);
+                                     steadyX, steadyY, steadyZ, lightAngle, cloudOpacity, rainIntensity_, cardWidthPx);
     }
 }
 
@@ -5992,11 +7005,15 @@ void BatchRenderer2D::drawSceneAtmospherePass(float width, float height) {
         dustWakeCount_ = 0;
         return;
     }
-    if (dustMotesIntensity_ <= 0.005f) {
+    const bool hasDust = (dustMotesIntensity_ > 0.005f);
+    const bool hasRain = (rainIntensity_ > 0.005f);
+    if (!hasDust && !hasRain) {
         dustWakeCount_ = 0;
         lastDustTime_ = shaderTime_;
         return;
     }
+
+    if (hasDust) {
 
     auto nextRand = [this]() noexcept -> float {
         uint32_t x = dustRngState_;
@@ -6216,8 +7233,109 @@ void BatchRenderer2D::drawSceneAtmospherePass(float width, float height) {
         vertices_.push_back(m2);
         vertices_.push_back(m3);
     }
+    } else {
+        lastDustTime_ = shaderTime_;
+    }
+
+    if (hasRain && (!backend_ || !backend_->handlesRainRefraction())) {
+        // Fast Quad Airborne Rain Tier: draws lightweight perspective-aligned translucent/glinting
+        // raindrop streaks directly in the main pass (zero offscreen PostFX pass, <1% screen overdraw).
+        const float rainLvl = std::clamp(rainIntensity_, 0.0f, 1.0f);
+        const float cardScale = std::clamp(std::min(width, height) / 720.0f, 0.5f, 2.5f);
+        const float vx = width * 0.52f;
+        const float vy = height * 0.44f;
+        const float maxR = std::hypot(width, height) * 0.72f;
+        const float minR = 54.0f;
+        const float logSpan = std::log(std::max(maxR / minR, 2.0f));
+        const float lightRefR2 = std::max(300.0f, std::max(width, height) * 0.62f);
+        const float invLightRefR2 = 1.0f / (lightRefR2 * lightRefR2);
+
+        const int dropCount = static_cast<int>(std::round(24.0f + rainLvl * rainLvl * 88.0f));
+        auto hashU = [](uint32_t x) noexcept -> float {
+            x ^= x >> 16;
+            x *= 0x7feb352du;
+            x ^= x >> 15;
+            x *= 0x846ca68bu;
+            x ^= x >> 16;
+            return static_cast<float>(x & 0x00FFFFFFu) * (1.0f / 16777216.0f);
+        };
+
+        vertices_.reserve(vertices_.size() + static_cast<size_t>(dropCount) * 6u);
+        for (int i = 0; i < dropCount; ++i) {
+            const uint32_t ui = static_cast<uint32_t>(i);
+            const int layer = i % 3; // 0 = near/fast, 1 = mid, 2 = far/fine
+            const float speed = (layer == 0) ? 2.15f : ((layer == 1) ? 1.65f : 1.20f);
+            const float phase = hashU(ui * 7919u + 17u);
+            const float cyc = shaderTime_ * speed + phase * 11.3f;
+            const uint32_t cycIdx = static_cast<uint32_t>(std::floor(cyc));
+            const float prog = cyc - std::floor(cyc); // 0..1 outward radial progress
+
+            const float hAng = hashU(ui * 3571u ^ (cycIdx * 2654435761u));
+            const float hVar = hashU(ui * 9973u ^ (cycIdx * 2246822519u));
+            const float ang = hAng * 6.2831853f;
+            const float dx = std::cos(ang);
+            const float dy = std::sin(ang);
+            const float tx = -dy;
+            const float ty = dx;
+
+            const float rHead = minR * std::exp(prog * logSpan);
+            const float streakLen = rHead * ((layer == 0) ? 0.14f : ((layer == 1) ? 0.11f : 0.08f)) * (0.75f + 0.50f * hVar);
+            const float rTail = std::max(minR * 0.65f, rHead - streakLen);
+
+            const float xHead = vx + dx * rHead;
+            const float yHead = vy + dy * rHead;
+            const float xTail = vx + dx * rTail;
+            const float yTail = vy + dy * rTail;
+
+            // Quick offscreen cull
+            if ((xHead < -32.0f && xTail < -32.0f) || (xHead > width + 32.0f && xTail > width + 32.0f) ||
+                (yHead < -32.0f && yTail < -32.0f) || (yHead > height + 32.0f && yTail > height + 32.0f)) {
+                continue;
+            }
+
+            const float halfW = ((layer == 0) ? 1.35f : ((layer == 1) ? 0.95f : 0.65f)) * cardScale * (0.75f + 0.45f * hVar);
+            const float centerFade = std::clamp((rHead - minR) / (maxR * 0.35f), 0.0f, 1.0f);
+            const float edgeFade = 1.0f - std::clamp((prog - 0.85f) / 0.15f, 0.0f, 1.0f);
+
+            const float ldx = xHead - globalLight_.x;
+            const float ldy = yHead - globalLight_.y;
+            const float lFall = 1.0f / (1.0f + 1.15f * (ldx * ldx + ldy * ldy) * invLightRefR2);
+            const float alphaHead = std::clamp(centerFade * centerFade * edgeFade * (0.10f + 0.16f * lFall) * (0.55f + 0.45f * rainLvl), 0.0f, 0.28f);
+            if (alphaHead <= 0.004f) continue;
+
+            const float tintR = 0.84f + 0.16f * globalLightColR_;
+            const float tintG = 0.90f + 0.10f * globalLightColG_;
+            const float tintB = 0.96f + 0.04f * globalLightColB_;
+            const uint32_t colHead = packColor(tintR, tintG, tintB, alphaHead);
+            const uint32_t colTail = packColor(tintR, tintG, tintB, alphaHead * 0.08f);
+
+            const float tailW = halfW * 0.35f;
+            Vertex2D q0{ xHead - tx * halfW, yHead - ty * halfW, 0.0f, 0.0f, colHead, 0u, {0.0f, 0.0f} };
+            Vertex2D q1{ xHead + tx * halfW, yHead + ty * halfW, 0.0f, 0.0f, colHead, 0u, {0.0f, 0.0f} };
+            Vertex2D q2{ xTail + tx * tailW, yTail + ty * tailW, 0.0f, 0.0f, colTail, 0u, {0.0f, 0.0f} };
+            Vertex2D q3{ xTail - tx * tailW, yTail - ty * tailW, 0.0f, 0.0f, colTail, 0u, {0.0f, 0.0f} };
+            vertices_.push_back(q0);
+            vertices_.push_back(q1);
+            vertices_.push_back(q2);
+            vertices_.push_back(q0);
+            vertices_.push_back(q2);
+            vertices_.push_back(q3);
+        }
+    }
 
     dustWakeCount_ = 0;
+}
+
+namespace {
+std::atomic<bool> s_preferLowPowerGpu{false};
+}
+
+void BatchRenderer2D::setPreferLowPowerGpu(bool prefer) noexcept {
+    s_preferLowPowerGpu.store(prefer, std::memory_order_relaxed);
+}
+
+bool BatchRenderer2D::preferLowPowerGpu() noexcept {
+    return s_preferLowPowerGpu.load(std::memory_order_relaxed);
 }
 
 void BatchRenderer2D::setShaderTime(float timeSeconds) {

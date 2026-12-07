@@ -23,7 +23,7 @@ bool GameSceneProfile::empty() const noexcept {
            !deckTheme && !deckSlug && !lowPolySeed && !cardBackId &&
            !cardWear && !cardStock && !cardColorMode && !cardCorners && !cardDeviation &&
            !lightingPreset && !lightAngle && !shadowGobo && !lightWaver && !lightWaverSpeed &&
-           !lightFlicker && !goboSoftness && !cloudOpacity && !dustMotesIntensity &&
+           !lightFlicker && !goboSoftness && !cloudOpacity && !dustMotesIntensity && !rainIntensity &&
            !sceneDarkness && !lightStrength && !soundPackId && !ambienceId &&
            !ambienceVolume && !musicId && !musicVolume && !stockPosition && !autoFinish && !victoryAnimOverride;
 }
@@ -196,16 +196,19 @@ bool SettingsManager::load() {
             settings_.cardDeviation = std::clamp(a["cardDeviation"].asFloat(0.25f), 0.0f, 1.0f);
             settings_.layoutMode = static_cast<ResponsiveLayoutMode>(std::clamp(a["layoutMode"].asInt(0), 0, 2));
             settings_.stockPosition = static_cast<StockPosition>(std::clamp(a["stockPosition"].asInt(0), 0, 3));
-            settings_.aaMode = 4; // Enforce 4x MSAA permanently
+            settings_.aaMode = (a.contains("aaMode") && a["aaMode"].isNumber() && a["aaMode"].asInt(1) >= 4) ? 4 : 1;
+            settings_.rainRefractionPostFx = a["rainRefractionPostFx"].asBool(false);
+            settings_.preferLowPowerGpu = a["preferLowPowerGpu"].asBool(false);
             settings_.lightingPreset = static_cast<LightingPreset>(std::clamp(a["lightingPreset"].asInt(static_cast<int>(LightingPreset::StudioSteady)), 0, 8));
             settings_.lightAngle = static_cast<LightAngle>(std::clamp(a["lightAngle"].asInt(0), 0, 3));
-            settings_.shadowGobo = static_cast<ShadowGobo>(std::clamp(a["shadowGobo"].asInt(0), 0, 3));
+            settings_.shadowGobo = static_cast<ShadowGobo>(std::clamp(a["shadowGobo"].asInt(0), 0, static_cast<int>(ShadowGobo::Count) - 1));
             settings_.lightWaver = std::clamp(a["lightWaver"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.lightWaverSpeed = std::clamp(a["lightWaverSpeed"].asFloat(0.35f), 0.0f, 1.0f);
             settings_.lightFlicker = std::clamp(a["lightFlicker"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.goboSoftness = std::clamp(a["goboSoftness"].asFloat(0.45f), 0.05f, 1.0f);
             settings_.cloudOpacity = std::clamp(a["cloudOpacity"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.dustMotesIntensity = std::clamp(a["dustMotesIntensity"].asFloat(0.0f), 0.0f, 1.0f);
+            settings_.rainIntensity = std::clamp(a["rainIntensity"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.sceneDarkness = std::clamp(a["sceneDarkness"].asFloat(0.22f), 0.0f, 0.85f);
             settings_.lightStrength = std::clamp(a["lightStrength"].asFloat(1.20f), 0.0f, 2.0f);
             settings_.menuAnchor = static_cast<MenuAnchor>(std::clamp(a["menuAnchor"].asInt(0), 0, 3));
@@ -367,7 +370,7 @@ bool SettingsManager::load() {
                     prof.lightAngle = static_cast<LightAngle>(std::clamp(pVal["lightAngle"].asInt(0), 0, 3));
                 }
                 if (pVal.contains("shadowGobo") && pVal["shadowGobo"].isNumber()) {
-                    prof.shadowGobo = static_cast<ShadowGobo>(std::clamp(pVal["shadowGobo"].asInt(0), 0, 3));
+                    prof.shadowGobo = static_cast<ShadowGobo>(std::clamp(pVal["shadowGobo"].asInt(0), 0, static_cast<int>(ShadowGobo::Count) - 1));
                 }
                 if (pVal.contains("lightWaver") && pVal["lightWaver"].isNumber()) prof.lightWaver = std::clamp(pVal["lightWaver"].asFloat(0.5f), 0.0f, 1.0f);
                 if (pVal.contains("lightWaverSpeed") && pVal["lightWaverSpeed"].isNumber()) prof.lightWaverSpeed = std::clamp(pVal["lightWaverSpeed"].asFloat(0.35f), 0.0f, 1.0f);
@@ -375,6 +378,7 @@ bool SettingsManager::load() {
                 if (pVal.contains("goboSoftness") && pVal["goboSoftness"].isNumber()) prof.goboSoftness = std::clamp(pVal["goboSoftness"].asFloat(0.45f), 0.05f, 1.0f);
                 if (pVal.contains("cloudOpacity") && pVal["cloudOpacity"].isNumber()) prof.cloudOpacity = std::clamp(pVal["cloudOpacity"].asFloat(0.0f), 0.0f, 1.0f);
                 if (pVal.contains("dustMotesIntensity") && pVal["dustMotesIntensity"].isNumber()) prof.dustMotesIntensity = std::clamp(pVal["dustMotesIntensity"].asFloat(0.0f), 0.0f, 1.0f);
+                if (pVal.contains("rainIntensity") && pVal["rainIntensity"].isNumber()) prof.rainIntensity = std::clamp(pVal["rainIntensity"].asFloat(0.0f), 0.0f, 1.0f);
                 if (pVal.contains("sceneDarkness") && pVal["sceneDarkness"].isNumber()) prof.sceneDarkness = std::clamp(pVal["sceneDarkness"].asFloat(0.22f), 0.0f, 0.85f);
                 if (pVal.contains("lightStrength") && pVal["lightStrength"].isNumber()) prof.lightStrength = std::clamp(pVal["lightStrength"].asFloat(1.20f), 0.0f, 2.0f);
                 if (pVal.contains("soundPackId") && pVal["soundPackId"].isString()) prof.soundPackId = pVal["soundPackId"].asString();
@@ -487,6 +491,8 @@ bool SettingsManager::save() {
     a["layoutMode"] = static_cast<int>(settings_.layoutMode);
     a["stockPosition"] = static_cast<int>(settings_.stockPosition);
     a["aaMode"] = settings_.aaMode;
+    a["rainRefractionPostFx"] = settings_.rainRefractionPostFx;
+    a["preferLowPowerGpu"] = settings_.preferLowPowerGpu;
     a["lightingPreset"] = static_cast<int>(settings_.lightingPreset);
     a["lightAngle"] = static_cast<int>(settings_.lightAngle);
     a["shadowGobo"] = static_cast<int>(settings_.shadowGobo);
@@ -496,6 +502,7 @@ bool SettingsManager::save() {
     a["goboSoftness"] = settings_.goboSoftness;
     a["cloudOpacity"] = settings_.cloudOpacity;
     a["dustMotesIntensity"] = settings_.dustMotesIntensity;
+    a["rainIntensity"] = settings_.rainIntensity;
     a["sceneDarkness"] = settings_.sceneDarkness;
     a["lightStrength"] = settings_.lightStrength;
     a["menuAnchor"] = static_cast<int>(settings_.menuAnchor);
@@ -628,6 +635,7 @@ bool SettingsManager::save() {
             if (prof.goboSoftness) p["goboSoftness"] = *prof.goboSoftness;
             if (prof.cloudOpacity) p["cloudOpacity"] = *prof.cloudOpacity;
             if (prof.dustMotesIntensity) p["dustMotesIntensity"] = *prof.dustMotesIntensity;
+            if (prof.rainIntensity) p["rainIntensity"] = *prof.rainIntensity;
             if (prof.sceneDarkness) p["sceneDarkness"] = *prof.sceneDarkness;
             if (prof.lightStrength) p["lightStrength"] = *prof.lightStrength;
             if (prof.soundPackId) p["soundPackId"] = *prof.soundPackId;
@@ -851,6 +859,7 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
     if (p.goboSoftness) resolved.goboSoftness = *p.goboSoftness;
     if (p.cloudOpacity) resolved.cloudOpacity = *p.cloudOpacity;
     if (p.dustMotesIntensity) resolved.dustMotesIntensity = *p.dustMotesIntensity;
+    if (p.rainIntensity) resolved.rainIntensity = *p.rainIntensity;
     if (p.sceneDarkness) resolved.sceneDarkness = *p.sceneDarkness;
     if (p.lightStrength) resolved.lightStrength = *p.lightStrength;
 
@@ -892,6 +901,7 @@ GameSceneProfile SettingsManager::extractSceneProfile(const AppSettings& s) {
     p.goboSoftness = s.goboSoftness;
     p.cloudOpacity = s.cloudOpacity;
     p.dustMotesIntensity = s.dustMotesIntensity;
+    p.rainIntensity = s.rainIntensity;
     p.sceneDarkness = s.sceneDarkness;
     p.lightStrength = s.lightStrength;
     p.soundPackId = s.soundPackId;
@@ -972,6 +982,7 @@ GameSceneProfile SettingsManager::diffFromGlobal(const AppSettings& global, cons
     if (diffF(effective.goboSoftness, global.goboSoftness)) p.goboSoftness = effective.goboSoftness;
     if (diffF(effective.cloudOpacity, global.cloudOpacity)) p.cloudOpacity = effective.cloudOpacity;
     if (diffF(effective.dustMotesIntensity, global.dustMotesIntensity)) p.dustMotesIntensity = effective.dustMotesIntensity;
+    if (diffF(effective.rainIntensity, global.rainIntensity)) p.rainIntensity = effective.rainIntensity;
     if (diffF(effective.sceneDarkness, global.sceneDarkness)) p.sceneDarkness = effective.sceneDarkness;
     if (diffF(effective.lightStrength, global.lightStrength)) p.lightStrength = effective.lightStrength;
 
@@ -1044,13 +1055,14 @@ bool parsePresetEatsFile(const std::string& filePath, bool isBuiltin, ScenePrese
             else if (key == "show_table_markings") out.profile.showTableMarkings = parseBoolStr(val);
             else if (key == "lighting_preset") out.profile.lightingPreset = static_cast<LightingPreset>(std::clamp(std::stoi(val), 0, 8));
             else if (key == "light_angle") out.profile.lightAngle = static_cast<LightAngle>(std::clamp(std::stoi(val), 0, 3));
-            else if (key == "shadow_gobo") out.profile.shadowGobo = static_cast<ShadowGobo>(std::clamp(std::stoi(val), 0, 3));
+            else if (key == "shadow_gobo") out.profile.shadowGobo = static_cast<ShadowGobo>(std::clamp(std::stoi(val), 0, static_cast<int>(ShadowGobo::Count) - 1));
             else if (key == "light_waver") out.profile.lightWaver = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "light_waver_speed") out.profile.lightWaverSpeed = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "light_flicker") out.profile.lightFlicker = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "gobo_softness") out.profile.goboSoftness = std::clamp(std::stof(val), 0.05f, 1.0f);
             else if (key == "cloud_opacity") out.profile.cloudOpacity = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "dust_motes") out.profile.dustMotesIntensity = std::clamp(std::stof(val), 0.0f, 1.0f);
+            else if (key == "rain_intensity") out.profile.rainIntensity = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "scene_darkness") out.profile.sceneDarkness = std::clamp(std::stof(val), 0.0f, 0.85f);
             else if (key == "light_strength") out.profile.lightStrength = std::clamp(std::stof(val), 0.0f, 2.0f);
             else if (key == "sound_pack") out.profile.soundPackId = val;
@@ -1209,6 +1221,7 @@ void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp)
     if (profile.goboSoftness) ofs << ",\n        gobo_softness: " << *profile.goboSoftness;
     if (profile.cloudOpacity) ofs << ",\n        cloud_opacity: " << *profile.cloudOpacity;
     if (profile.dustMotesIntensity) ofs << ",\n        dust_motes: " << *profile.dustMotesIntensity;
+    if (profile.rainIntensity) ofs << ",\n        rain_intensity: " << *profile.rainIntensity;
     if (profile.sceneDarkness) ofs << ",\n        scene_darkness: " << *profile.sceneDarkness;
     if (profile.lightStrength) ofs << ",\n        light_strength: " << *profile.lightStrength;
     ofs << "\n    }\n})\n";

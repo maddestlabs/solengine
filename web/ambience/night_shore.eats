@@ -1,7 +1,8 @@
 # ==============================================================================
 # SolEngine Procedural Ambience: Night Shore (.eats)
-# Hushed, meditative moonlit tide with slow low-passed surf, warm dune breeze,
-# quiet water-edge laps, and gentle swaying beach grass.
+# Hushed, meditative moonlit tide with slow realistically spaced waves, subtle
+# seafoam whisper, warm dune breeze, soft liquid shore laps, and gentle swaying
+# beach grass (zero harsh metallic transients or indoor reverb).
 # ==============================================================================
 
 sol.define_ambience({
@@ -19,34 +20,46 @@ sol.define_ambience({
     },
     layers: [
         {
-            name: "Midnight Swell",
-            type: "noise_bed",
-            color: "brown",
-            filter: "lowpass",
-            cutoff: 160.0,
-            q: 0.707,
-            gain: 0.38,
-            lfo_rate: 0.068,
-            lfo_depth: 38.0,
-            amp_mod: 0.38
+            name: "Moonlit Tide",
+            type: "ocean_wave",
+            gain: 0.66,
+            period_min: 12.5,
+            period_max: 21.0,
+            attack: 3.6,
+            crest: 0.80,
+            decay: 7.2,
+            amp_min: 0.38,
+            amp_max: 0.92,
+            floor: 0.08,
+            stereo_delay_ms: 350.0,
+            rumble_gain: 0.82,
+            rumble_cutoff_min: 70.0,
+            rumble_cutoff_max: 245.0,
+            rumble_density: 85.0,
+            surf_gain: 0.42,
+            surf_cutoff_min: 190.0,
+            surf_cutoff_max: 1080.0,
+            fizz_gain: 0.24,
+            fizz_cutoff: 3400.0,
+            fizz_density: 1650.0
         },
         {
-            name: "Shore Wash",
+            name: "Night Foam Whisper",
             type: "noise_bed",
-            color: "pink",
-            filter: "lowpass",
-            cutoff: 680.0,
-            q: 0.707,
-            gain: 0.24,
-            lfo_rate: 0.082,
-            lfo_depth: 260.0,
-            amp_mod: 0.42,
+            color: "white",
+            filter: "bandpass",
+            cutoff: 3800.0,
+            q: 0.55,
+            gain: 0.032,
+            lfo_rate: 0.058,
+            lfo_depth: 900.0,
+            amp_mod: 0.55,
             azimuth: 0.0,
-            elevation: -10.0,
-            distance: 4.5,
-            stereo_spread: 0.80,
-            drift_rate: 0.025,
-            drift_arc: 38.0
+            elevation: -12.0,
+            distance: 4.2,
+            stereo_spread: 0.82,
+            drift_rate: 0.024,
+            drift_arc: 44.0
         },
         {
             name: "Dune Breeze",
@@ -55,7 +68,7 @@ sol.define_ambience({
             filter: "bandpass",
             cutoff: 310.0,
             q: 1.2,
-            gain: 0.11,
+            gain: 0.10,
             lfo_rate: 0.052,
             lfo_depth: 90.0,
             amp_mod: 0.25,
@@ -67,38 +80,44 @@ sol.define_ambience({
             drift_arc: 65.0
         },
         {
-            name: "Water Laps",
+            name: "Gentle Shore Laps",
             type: "stochastic_grains",
-            rate: 2.2,
-            freq_min: 420.0,
-            freq_max: 1050.0,
-            decay: 0.055,
-            q: 1.1,
+            rate: 0.65,
+            freq_min: 320.0,
+            freq_max: 880.0,
+            freq_sweep: 0.68,
+            attack: 0.085,
+            decay: 0.16,
+            q: 0.55,
             gain: 0.14,
             stereo_spread: 0.85,
             azimuth: 0.0,
             azimuth_spread: 80.0,
             elevation: -16.0,
             elevation_spread: 6.0,
-            distance: 3.4,
-            distance_spread: 1.8
+            distance: 3.6,
+            distance_spread: 1.8,
+            reverb_send: 0.0
         },
         {
-            name: "Sea Grass",
+            name: "Swaying Beach Grass",
             type: "stochastic_grains",
-            rate: 0.35,
-            freq_min: 1600.0,
-            freq_max: 3400.0,
-            decay: 0.095,
-            q: 0.85,
-            gain: 0.11,
+            rate: 0.24,
+            freq_min: 1900.0,
+            freq_max: 4200.0,
+            freq_sweep: 0.88,
+            attack: 0.22,
+            decay: 0.26,
+            q: 0.55,
+            gain: 0.08,
             stereo_spread: 0.85,
             azimuth: 145.0,
             azimuth_spread: 90.0,
             elevation: 0.0,
             elevation_spread: 10.0,
-            distance: 4.0,
-            distance_spread: 2.2
+            distance: 4.2,
+            distance_spread: 2.2,
+            reverb_send: 0.0
         }
     ]
 })

@@ -131,6 +131,7 @@ public:
     // Core interactions
     bool drawFromStock();
     bool executeDemoStep();
+    bool peekDemoStepTransaction(TurnTransaction& outTx, std::string& outRuleNote) const;
     bool canMoveCards(uint8_t fromPileIdx, size_t startCardIdx, uint8_t toPileIdx) const;
     bool executeMove(uint8_t fromPileIdx, size_t startCardIdx, uint8_t toPileIdx, bool recordUndo = true);
     bool executeCardTarget(uint8_t fromPileIdx, size_t fromCardIdx, uint8_t toPileIdx, size_t toCardIdx, bool recordUndo = true);

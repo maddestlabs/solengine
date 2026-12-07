@@ -198,7 +198,7 @@ std::vector<std::string> ReplEngine::complete(std::string_view prefix) const {
         if (evaluator_.hasVariable(objName)) {
             Value val = evaluator_.getVariable(objName);
             if (val.isDict()) {
-                for (const auto& [k, v] : val.dictVal) {
+                for (const auto& [k, v] : val.asDict()) {
                     if (k.rfind(memberPrefix, 0) == 0) {
                         matches.push_back(objName + "." + k);
                     }
@@ -251,11 +251,11 @@ std::string ReplEngine::prettyPrint(const Value& val, int indent, bool color) {
     }
 
     if (val.isBoolean()) {
-        return style(val.boolVal ? "true" : "false", "\x1b[35m\x1b[1m");
+        return style(val.asBoolean() ? "true" : "false", "\x1b[35m\x1b[1m");
     }
 
     if (val.isNumber()) {
-        double d = val.numberVal;
+        double d = val.asNumber();
         if (std::floor(d) == d && !std::isinf(d) && !std::isnan(d) && std::abs(d) < 1e15) {
             return style(std::to_string(static_cast<int64_t>(d)), "\x1b[33m");
         }
@@ -265,9 +265,10 @@ std::string ReplEngine::prettyPrint(const Value& val, int indent, bool color) {
     }
 
     if (val.isString()) {
+        const auto& s = val.asString();
         std::string escaped;
-        escaped.reserve(val.stringVal.size() + 2);
-        for (char ch : val.stringVal) {
+        escaped.reserve(s.size() + 2);
+        for (char ch : s) {
             if (ch == '\n') escaped += "\\n";
             else if (ch == '\r') escaped += "\\r";
             else if (ch == '\t') escaped += "\\t";
@@ -278,15 +279,16 @@ std::string ReplEngine::prettyPrint(const Value& val, int indent, bool color) {
     }
 
     if (val.isList()) {
-        if (val.listVal.empty()) {
+        const auto& lst = val.asList();
+        if (lst.empty()) {
             return style("[]", "\x1b[90m");
         }
         // Small primitive lists inline
-        if (val.listVal.size() <= 4 && indent == 0) {
+        if (lst.size() <= 4 && indent == 0) {
             std::string out = "[";
-            for (size_t i = 0; i < val.listVal.size(); ++i) {
+            for (size_t i = 0; i < lst.size(); ++i) {
                 if (i > 0) out += ", ";
-                out += prettyPrint(val.listVal[i], indent + 1, color);
+                out += prettyPrint(lst[i], indent + 1, color);
             }
             out += "]";
             return out;
@@ -295,9 +297,9 @@ std::string ReplEngine::prettyPrint(const Value& val, int indent, bool color) {
         std::string pad(static_cast<size_t>((indent + 1) * 2), ' ');
         std::string endPad(static_cast<size_t>(indent * 2), ' ');
         std::string out = "[\n";
-        for (size_t i = 0; i < val.listVal.size(); ++i) {
-            out += pad + prettyPrint(val.listVal[i], indent + 1, color);
-            if (i + 1 < val.listVal.size()) out += ",";
+        for (size_t i = 0; i < lst.size(); ++i) {
+            out += pad + prettyPrint(lst[i], indent + 1, color);
+            if (i + 1 < lst.size()) out += ",";
             out += "\n";
         }
         out += endPad + "]";
@@ -305,7 +307,8 @@ std::string ReplEngine::prettyPrint(const Value& val, int indent, bool color) {
     }
 
     if (val.isDict()) {
-        if (val.dictVal.empty()) {
+        const auto& dict = val.asDict();
+        if (dict.empty()) {
             return style("{}", "\x1b[90m");
         }
 
@@ -313,9 +316,9 @@ std::string ReplEngine::prettyPrint(const Value& val, int indent, bool color) {
         std::string endPad(static_cast<size_t>(indent * 2), ' ');
         std::string out = "{\n";
         size_t count = 0;
-        for (const auto& [k, v] : val.dictVal) {
+        for (const auto& [k, v] : dict) {
             out += pad + style("\"" + k + "\"", "\x1b[36m") + ": " + prettyPrint(v, indent + 1, color);
-            if (++count < val.dictVal.size()) out += ",";
+            if (++count < dict.size()) out += ",";
             out += "\n";
         }
         out += endPad + "}";
@@ -323,8 +326,8 @@ std::string ReplEngine::prettyPrint(const Value& val, int indent, bool color) {
     }
 
     if (val.isFunction()) {
-        if (val.funcDef) {
-            return style("<function '" + val.funcDef->name + "'>", "\x1b[36m\x1b[3m");
+        if (const auto& fdef = val.asFuncDef()) {
+            return style("<function '" + fdef->name + "'>", "\x1b[36m\x1b[3m");
         }
         return style("<native host_fn>", "\x1b[36m\x1b[3m");
     }

@@ -692,66 +692,121 @@
             }
         }
 
-        async function loadFromGist(gistParam) {
-            let gistId = gistParam.trim();
-            if (gistId.includes('githubusercontent.com') && gistId.includes('/raw/')) {
-                return await loadEatsFromUrl(gistId);
-            }
-            const match = gistId.match(/([a-f0-9]{20,32})/i) || gistId.match(/\/([a-f0-9]+)$/i);
-            if (match) {
-                gistId = match[1];
+        window.solengineFetchGist = async function(rawInput) {
+            const reportResult = (ok, errMsg, label, paths) => {
+                if (typeof Module !== 'undefined' && Module.ccall) {
+                    Module.ccall(
+                        'solengine_on_web_gist_result',
+                        null,
+                        ['boolean', 'string', 'string', 'string'],
+                        [!!ok, errMsg || '', label || '', (paths || []).join('\n')]
+                    );
+                }
+            };
+
+            const input = (rawInput || '').trim();
+            if (!input) {
+                reportResult(false, 'Please enter a GitHub Gist ID or URL.', '', []);
+                return false;
             }
 
-            showToast('Querying GitHub Gist ' + gistId + '...', 6000);
             try {
-                const resp = await fetch(`https://api.github.com/gists/${gistId}`);
-                if (!resp.ok) throw new Error(`GitHub Gist API error: ${resp.status}`);
+                const lower = input.toLowerCase();
+                let isDirectUrl = false;
+                let directUrl = '';
+                let gistId = '';
+
+                if (lower.includes('gist.githubusercontent.com')) {
+                    isDirectUrl = true;
+                    directUrl = input;
+                } else if (lower.includes('github.com/') && !lower.includes('gist.github.com') && lower.includes('/blob/')) {
+                    isDirectUrl = true;
+                    directUrl = input.replace(/github\.com\//i, 'raw.githubusercontent.com/').replace(/\/blob\//i, '/');
+                } else if (lower.includes('gist.github.com/')) {
+                    const clean = input.split(/[?#]/)[0].replace(/\/+$/, '');
+                    const tail = clean.substring(clean.lastIndexOf('/') + 1);
+                    gistId = tail;
+                } else if (/^[a-f0-9]{16,40}$/i.test(input)) {
+                    gistId = input;
+                } else if (/^https?:\/\//i.test(input)) {
+                    isDirectUrl = true;
+                    directUrl = input;
+                } else if (input.includes('.') && input.includes('/')) {
+                    isDirectUrl = true;
+                    directUrl = 'https://' + input;
+                } else {
+                    gistId = input;
+                }
+
+                if (typeof FS === 'undefined') {
+                    throw new Error('Emscripten filesystem not ready.');
+                }
+                try { FS.mkdir('/user'); } catch (e) {}
+                try { FS.mkdir('/user/gists'); } catch (e) {}
+
+                const enc = new TextEncoder();
+                if (isDirectUrl) {
+                    const resp = await fetch(directUrl);
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const buf = await resp.arrayBuffer();
+                    const cleanUrl = directUrl.split(/[?#]/)[0].replace(/\/+$/, '');
+                    let fname = cleanUrl.substring(cleanUrl.lastIndexOf('/') + 1) || 'remote.eats';
+                    if (!fname.toLowerCase().endsWith('.eats')) fname += '.eats';
+                    const safeName = fname.replace(/[^a-zA-Z0-9._-]/g, '_');
+                    const vPath = `/user/gists/${safeName}`;
+                    FS.writeFile(vPath, new Uint8Array(buf));
+                    reportResult(true, '', fname, [vPath]);
+                    return true;
+                }
+
+                const resp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+                    headers: { 'Accept': 'application/vnd.github+json' }
+                });
+                if (!resp.ok) throw new Error(`GitHub Gist API error: HTTP ${resp.status}`);
                 const gistData = await resp.json();
                 const files = gistData.files || {};
-                let targetFiles = Object.values(files).filter(f => f && f.filename && f.filename.endsWith('.eats'));
+                let targetFiles = Object.values(files).filter(f => f && f.filename && f.filename.toLowerCase().endsWith('.eats'));
                 if (targetFiles.length === 0) {
                     const firstKey = Object.keys(files)[0];
                     if (firstKey && files[firstKey]) targetFiles = [files[firstKey]];
                 }
                 if (targetFiles.length === 0) {
-                    throw new Error('No valid file found in Gist.');
+                    throw new Error('No files found in Gist.');
                 }
 
-                if (targetFiles.length === 1 && targetFiles[0].raw_url) {
-                    return await loadEatsFromUrl(targetFiles[0].raw_url, targetFiles[0].filename);
-                }
+                const dirPath = `/user/gists/${gistId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+                try { FS.mkdir(dirPath); } catch (e) {}
 
-                let loadedCount = 0;
-                if (typeof FS !== 'undefined') {
-                    try { FS.mkdir('/user'); } catch (e) {}
-                    try { FS.mkdir('/user/gists'); } catch (e) {}
-                    try { FS.mkdir(`/user/gists/${gistId}`); } catch (e) {}
-                }
+                const writtenPaths = [];
                 for (const tf of targetFiles) {
-                    if (!tf.raw_url) continue;
-                    const fResp = await fetch(tf.raw_url);
-                    if (!fResp.ok) continue;
-                    const buf = await fResp.arrayBuffer();
-                    const data = new Uint8Array(buf);
-                    if (typeof FS !== 'undefined') {
-                        const vPath = `/user/gists/${gistId}/${tf.filename}`;
-                        FS.writeFile(vPath, data);
-                        if (typeof Module !== 'undefined' && Module.ccall) {
-                            const ok = Module.ccall('solengine_load_file_from_web', 'boolean', ['string'], [vPath]);
-                            if (ok) loadedCount++;
-                        }
+                    const safeName = (tf.filename || 'gist_item.eats').replace(/[^a-zA-Z0-9._-]/g, '_');
+                    const vPath = `${dirPath}/${safeName}`;
+                    if (!tf.truncated && typeof tf.content === 'string' && tf.content.length > 0) {
+                        FS.writeFile(vPath, enc.encode(tf.content));
+                        writtenPaths.push(vPath);
+                    } else if (tf.raw_url) {
+                        const fResp = await fetch(tf.raw_url);
+                        if (!fResp.ok) continue;
+                        const buf = await fResp.arrayBuffer();
+                        FS.writeFile(vPath, new Uint8Array(buf));
+                        writtenPaths.push(vPath);
                     }
                 }
-                if (loadedCount > 0) {
-                    showToast(`Loaded ${loadedCount} .eats file(s) from Gist.`, 4000);
-                    return true;
+                if (writtenPaths.length === 0) {
+                    throw new Error('Failed to download file contents from Gist.');
                 }
-                throw new Error('Failed to load any files from Gist.');
+                const label = 'Gist ' + gistId.slice(0, 8);
+                reportResult(true, '', label, writtenPaths);
+                return true;
             } catch (err) {
                 console.error('[Gist Error]', err);
-                showToast('Error loading Gist: ' + err.message, 5000);
+                reportResult(false, err && err.message ? err.message : 'Failed to fetch Gist.', '', []);
                 return false;
             }
+        };
+
+        async function loadFromGist(gistParam) {
+            return await window.solengineFetchGist(gistParam);
         }
 
         window.loadDeckByName = async function(name) {

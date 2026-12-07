@@ -35,7 +35,8 @@ std::vector<uint8_t> resizeImageRGBA(const std::vector<uint8_t>& srcRgba,
         return srcRgba;
     }
     std::vector<uint8_t> dst(static_cast<size_t>(dstW) * dstH * 4u, 255u);
-    if (srcW == 0 || srcH == 0 || dstW == 0 || dstH == 0) {
+    if (srcW == 0 || srcH == 0 || dstW == 0 || dstH == 0 ||
+        srcRgba.size() < static_cast<size_t>(srcW) * static_cast<size_t>(srcH) * 4u) {
         return dst;
     }
 
@@ -309,6 +310,12 @@ void buildComparisonContactSheet(const uint8_t* targetRgba,
                                  std::vector<uint8_t>& outSheetRgba,
                                  uint32_t& outSheetW,
                                  uint32_t& outSheetH) {
+    if (!targetRgba || !renderedRgba || width == 0 || height == 0) {
+        outSheetRgba.clear();
+        outSheetW = 0;
+        outSheetH = 0;
+        return;
+    }
     const uint32_t gap = 6u;
     outSheetW = width * 3u + gap * 2u;
     outSheetH = height;

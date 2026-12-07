@@ -99,6 +99,15 @@ solengine::ShadowGobo parseGobo(const std::string& raw) {
     if (s == "none" || s == "off") return solengine::ShadowGobo::None;
     if (s == "window" || s == "windowframe" || s == "mullions") return solengine::ShadowGobo::WindowFrame;
     if (s == "canopy" || s == "tree" || s == "treecanopy" || s == "foliage" || s == "woodland") return solengine::ShadowGobo::TreeCanopy;
+    if (s == "dungeon" || s == "grate" || s == "dungeongrate" || s == "arch" || s == "portcullis") return solengine::ShadowGobo::DungeonGrate;
+    if (s == "palm" || s == "palms" || s == "palmfronds" || s == "tropical") return solengine::ShadowGobo::PalmFronds;
+    if (s == "rain" || s == "rainonglass" || s == "droplets" || s == "storm") return solengine::ShadowGobo::RainOnGlass;
+    if (s == "fan" || s == "ceilingfan" || s == "blades") return solengine::ShadowGobo::CeilingFan;
+    if (s == "caustics" || s == "water" || s == "watercaustics" || s == "ripples") return solengine::ShadowGobo::WaterCaustics;
+    if (s == "trellis" || s == "lattice" || s == "pergola" || s == "trellislattice") return solengine::ShadowGobo::TrellisLattice;
+    if (s == "curtain" || s == "sheer" || s == "lace" || s == "sheercurtain") return solengine::ShadowGobo::SheerCurtain;
+    if (s == "lamp" || s == "pendant" || s == "hanginglamp" || s == "billiard") return solengine::ShadowGobo::HangingLamp;
+    if (s == "rose" || s == "cathedral" || s == "cathedralrose" || s == "stainedglass") return solengine::ShadowGobo::CathedralRose;
     return solengine::ShadowGobo::VenetianBlinds;
 }
 
@@ -165,7 +174,8 @@ void printUsage() {
         << "\nOptional lighting overrides (by default, uses your current in-game settings):\n"
         << "  --preset <preset>             steady | chandelier | candlelight | golden | morning | ...\n"
         << "  --light-angle <angle>         overhead | topleft | topright | lowleft\n"
-        << "  --gobo <venetian|window|canopy|none> Override shadow gobo\n"
+        << "  --gobo <name>                 none | window | venetian | canopy | dungeon | palm |\n"
+        << "                                rain | fan | caustics | trellis | curtain | lamp | rose\n"
         << "  --gobo-softness <0..1>        Override shadow gobo softness\n"
         << "  -h, --help                    Show this help message\n";
 }

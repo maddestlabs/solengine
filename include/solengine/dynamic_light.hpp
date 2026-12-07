@@ -76,7 +76,17 @@ enum class ShadowGobo : uint8_t {
     None = 0,       // Unobstructed light
     WindowFrame,    // Angled window panes & mullions
     VenetianBlinds, // Parallel slatted window blinds
-    TreeCanopy      // Animated dappled woodland foliage & swaying branches
+    TreeCanopy,     // Animated dappled woodland foliage & swaying branches
+    DungeonGrate,   // Pointed gothic arch & iron portcullis grate
+    PalmFronds,     // Animated swaying tropical palm fronds & feathered leaflets
+    RainOnGlass,    // Stormy window with running raindrop rivulets
+    CeilingFan,     // Slowly rotating overhead ceiling fan blades
+    WaterCaustics,  // Animated shimmering water-surface caustic light web
+    TrellisLattice, // Diagonal wooden pergola / garden diamond trellis
+    SheerCurtain,   // Billowing translucent lace curtain along table edge
+    HangingLamp,    // Focused overhead pendant lamp pool with gentle sway
+    CathedralRose,  // Ornate radial stained-glass rose window tracery
+    Count           // Sentinel for total gobo count
 };
 
 /**

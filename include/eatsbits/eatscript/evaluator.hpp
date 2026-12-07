@@ -6,6 +6,7 @@
 #include <map>
 #include <memory>
 #include <functional>
+#include <variant>
 #include "ast.hpp"
 
 namespace eatsbits::eatscript {
@@ -20,7 +21,7 @@ using HostFunction = std::function<Value(const std::vector<Value>& args,
  * Used for presets, GUI definitions, tracker note structures, and DAW macros.
  */
 struct Value {
-    enum class Type {
+    enum class Type : uint8_t {
         Nil,
         Number,
         String,
@@ -30,26 +31,39 @@ struct Value {
         Function
     };
 
-    Type type{Type::Nil};
-    double numberVal{0.0};
-    std::string stringVal;
-    bool boolVal{false};
-    std::vector<Value> listVal;
-    std::map<std::string, Value> dictVal;
-    HostFunction hostFn;
-    std::shared_ptr<FunctionDef> funcDef;
+    using ListPtr   = std::shared_ptr<std::vector<Value>>;
+    using DictPtr   = std::shared_ptr<std::map<std::string, Value>>;
+    using HostFnPtr = std::shared_ptr<HostFunction>;
+    using FuncDefPtr = std::shared_ptr<FunctionDef>;
+    using Storage   = std::variant<
+        std::monostate,
+        double,
+        bool,
+        std::string,
+        ListPtr,
+        DictPtr,
+        HostFnPtr,
+        FuncDefPtr
+    >;
 
-    Value() noexcept : type(Type::Nil), numberVal(0.0), boolVal(false) {}
-    explicit Value(double num) : type(Type::Number), numberVal(num) {}
-    explicit Value(int num) : type(Type::Number), numberVal(static_cast<double>(num)) {}
-    explicit Value(uint32_t num) : type(Type::Number), numberVal(static_cast<double>(num)) {}
-    explicit Value(std::string str) : type(Type::String), stringVal(std::move(str)) {}
-    explicit Value(const char* str) : type(Type::String), stringVal(str) {}
-    explicit Value(bool b) : type(Type::Boolean), boolVal(b) {}
-    explicit Value(std::vector<Value> list) : type(Type::List), listVal(std::move(list)) {}
-    explicit Value(std::map<std::string, Value> dict) : type(Type::Dict), dictVal(std::move(dict)) {}
-    explicit Value(HostFunction fn) : type(Type::Function), hostFn(std::move(fn)) {}
-    explicit Value(std::shared_ptr<FunctionDef> fn) : type(Type::Function), funcDef(std::move(fn)) {}
+    Type type{Type::Nil};
+    Storage data_{std::monostate{}};
+
+    Value() noexcept = default;
+    explicit Value(double num) noexcept : type(Type::Number), data_(num) {}
+    explicit Value(int num) noexcept : type(Type::Number), data_(static_cast<double>(num)) {}
+    explicit Value(uint32_t num) noexcept : type(Type::Number), data_(static_cast<double>(num)) {}
+    explicit Value(std::string str) : type(Type::String), data_(std::move(str)) {}
+    explicit Value(const char* str) : type(Type::String), data_(std::string(str ? str : "")) {}
+    explicit Value(bool b) noexcept : type(Type::Boolean), data_(b) {}
+    explicit Value(std::vector<Value> list)
+        : type(Type::List), data_(std::make_shared<std::vector<Value>>(std::move(list))) {}
+    explicit Value(std::map<std::string, Value> dict)
+        : type(Type::Dict), data_(std::make_shared<std::map<std::string, Value>>(std::move(dict))) {}
+    explicit Value(HostFunction fn)
+        : type(Type::Function), data_(std::make_shared<HostFunction>(std::move(fn))) {}
+    explicit Value(std::shared_ptr<FunctionDef> fn)
+        : type(Type::Function), data_(std::move(fn)) {}
 
     Value(const Value&) = default;
     Value(Value&&) noexcept = default;
@@ -66,8 +80,8 @@ struct Value {
     [[nodiscard]] bool isFunction() const noexcept { return type == Type::Function; }
 
     [[nodiscard]] double asNumber(double fallback = 0.0) const noexcept {
-        if (isNumber()) return numberVal;
-        if (isBoolean()) return boolVal ? 1.0 : 0.0;
+        if (isNumber()) return std::get<double>(data_);
+        if (isBoolean()) return std::get<bool>(data_) ? 1.0 : 0.0;
         return fallback;
     }
 
@@ -81,20 +95,70 @@ struct Value {
 
     [[nodiscard]] const std::string& asString() const noexcept {
         static const std::string empty;
-        return isString() ? stringVal : empty;
+        return isString() ? std::get<std::string>(data_) : empty;
     }
 
     [[nodiscard]] bool asBoolean(bool fallback = false) const noexcept {
-        if (isBoolean()) return boolVal;
-        if (isNumber()) return numberVal != 0.0;
-        if (isString()) return !stringVal.empty();
+        if (isBoolean()) return std::get<bool>(data_);
+        if (isNumber()) return std::get<double>(data_) != 0.0;
+        if (isString()) return !std::get<std::string>(data_).empty();
         return fallback;
+    }
+
+    [[nodiscard]] const std::vector<Value>& asList() const noexcept {
+        static const std::vector<Value> empty;
+        if (auto* p = std::get_if<ListPtr>(&data_); p && *p) return **p;
+        return empty;
+    }
+
+    [[nodiscard]] std::vector<Value>& mutableList() {
+        auto* p = std::get_if<ListPtr>(&data_);
+        if (!p || !*p) {
+            type = Type::List;
+            data_ = std::make_shared<std::vector<Value>>();
+            p = std::get_if<ListPtr>(&data_);
+        } else if (p->use_count() > 1) {
+            *p = std::make_shared<std::vector<Value>>(**p);
+        }
+        return **p;
+    }
+
+    [[nodiscard]] const std::map<std::string, Value>& asDict() const noexcept {
+        static const std::map<std::string, Value> empty;
+        if (auto* p = std::get_if<DictPtr>(&data_); p && *p) return **p;
+        return empty;
+    }
+
+    [[nodiscard]] std::map<std::string, Value>& mutableDict() {
+        auto* p = std::get_if<DictPtr>(&data_);
+        if (!p || !*p) {
+            type = Type::Dict;
+            data_ = std::make_shared<std::map<std::string, Value>>();
+            p = std::get_if<DictPtr>(&data_);
+        } else if (p->use_count() > 1) {
+            *p = std::make_shared<std::map<std::string, Value>>(**p);
+        }
+        return **p;
+    }
+
+    [[nodiscard]] const HostFunction* asHostFn() const noexcept {
+        if (auto* p = std::get_if<HostFnPtr>(&data_); p && *p && **p) return p->get();
+        return nullptr;
+    }
+
+    [[nodiscard]] const std::shared_ptr<FunctionDef>& asFuncDef() const noexcept {
+        static const std::shared_ptr<FunctionDef> empty;
+        if (auto* p = std::get_if<FuncDefPtr>(&data_); p && *p) return *p;
+        return empty;
     }
 
     [[nodiscard]] std::string toString() const;
 
     [[nodiscard]] bool hasKey(const std::string& key) const {
-        return isDict() && dictVal.find(key) != dictVal.end();
+        if (auto* p = std::get_if<DictPtr>(&data_); p && *p) {
+            return (*p)->find(key) != (*p)->end();
+        }
+        return false;
     }
 
     [[nodiscard]] Value get(const std::string& key) const {
@@ -102,9 +166,9 @@ struct Value {
     }
 
     [[nodiscard]] Value get(const std::string& key, const Value& fallback) const {
-        if (isDict()) {
-            auto it = dictVal.find(key);
-            if (it != dictVal.end()) return it->second;
+        if (auto* p = std::get_if<DictPtr>(&data_); p && *p) {
+            auto it = (*p)->find(key);
+            if (it != (*p)->end()) return it->second;
         }
         return fallback;
     }

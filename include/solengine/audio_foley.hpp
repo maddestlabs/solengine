@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <algorithm>
 #include <mutex>
+#include <thread>
 
 namespace eatsbits::eatscript { struct Value; }
 
@@ -202,7 +203,8 @@ struct FoleySoundBank {
 enum class AmbienceLayerType : uint8_t {
     NoiseBed = 0,
     StochasticGrains = 1,
-    ChirpSpawner = 2
+    ChirpSpawner = 2,
+    OceanWave = 3
 };
 
 enum class AmbienceNoiseColor : uint8_t {
@@ -230,6 +232,7 @@ struct AmbienceLayerDef {
     float freqMin{800.0f};
     float freqMax{4000.0f};
     float freqSweep{1.0f};
+    float attackSec{0.0f};
     float decaySec{0.020f};
     float stereoSpread{0.5f};
     bool tonal{false};
@@ -246,6 +249,30 @@ struct AmbienceLayerDef {
     float driftRateHz{0.0f};         // Slow azimuth drift LFO rate for NoiseBed layers (Hz)
     float driftArcDeg{0.0f};         // Azimuth drift excursion (+/- degrees)
     float reverbSend{-1.0f};         // <0 = auto (0 for beds, distance-scaled for grains); 0..1 = explicit send
+
+    // Procedural OceanWave parameters (3-layer coupled asymmetric wave synthesis)
+    float wavePeriodMin{6.0f};       // Minimum interval between waves (sec)
+    float wavePeriodMax{11.0f};      // Maximum interval between waves (sec)
+    float waveAttackSec{2.8f};       // Swell build-up duration (sec)
+    float waveCrestSec{0.65f};       // Breaking crest duration (sec)
+    float waveDecaySec{5.5f};        // Exponential recession duration (sec)
+    float waveAmpMin{0.48f};         // Minimum per-wave peak amplitude
+    float waveAmpMax{1.0f};          // Maximum per-wave peak amplitude
+    float waveFloor{0.09f};          // Subtle continuous distant ocean floor
+    float waveStereoDelaySec{0.26f}; // L/R timing offset for shoreline roll (sec)
+
+    float waveRumbleGain{0.72f};     // Layer 1: Deep body & impact weight
+    float waveRumbleCutMin{80.0f};   // Rumble LP cutoff at trough (Hz)
+    float waveRumbleCutMax{360.0f};  // Rumble LP cutoff at breaking peak (Hz)
+    float waveRumbleDensity{115.0f}; // Granular churning impulse density (impulses/sec at peak)
+
+    float waveSurfGain{0.58f};       // Layer 2: Crash & surf wash weight
+    float waveSurfCutMin{260.0f};    // Surf LP cutoff at trough (Hz)
+    float waveSurfCutMax{2100.0f};   // Surf LP cutoff at crest (Hz)
+
+    float waveFizzGain{0.26f};       // Layer 3: Receding foam fizz weight
+    float waveFizzCutHz{3600.0f};    // Fizz HP cutoff (Hz)
+    float waveFizzDensity{2200.0f};  // Effervescent micro-bubble impulses/sec at peak
 };
 
 enum class SurfaceAcousticMaterial : uint8_t {
@@ -711,6 +738,21 @@ private:
     std::array<TriggerCmd, kQueueCapacity> cmdQueue_{};
     std::atomic<uint32_t> writeIdx_{0};
     std::atomic<uint32_t> readIdx_{0};
+    std::mutex cmdWriteMutex_;
+
+    // Wait-free RT audio epoch (odd while mixSamples() is executing, even otherwise)
+    // paired with writer-side recursive mutex to prevent double-buffer ABA / UAF.
+    std::atomic<uint32_t> audioCallbackEpoch_{0};
+    std::recursive_mutex bankWriteMutex_;
+    uint32_t lastBankSwapEpoch_{0};
+    uint32_t lastVelvetSwapEpoch_{0};
+    uint32_t lastAmbienceSwapEpoch_{0};
+    void waitForAudioEpochSafe(uint32_t lastSwapEpoch) const noexcept {
+        if ((lastSwapEpoch & 1u) == 0u) return;
+        while (audioCallbackEpoch_.load(std::memory_order_acquire) == lastSwapEpoch) {
+            std::this_thread::yield();
+        }
+    }
 
     // Double-buffered SoundBank for wait-free hot reloading
     std::array<FoleySoundBank, 2> soundBanks_{};
@@ -832,11 +874,85 @@ private:
         }
     };
 
+    struct AmbienceWaveSlot {
+        bool active{false};
+        float ageSec{0.0f};
+        float attackSec{2.8f};
+        float crestSec{0.65f};
+        float decaySec{5.5f};
+        float peakAmp{0.8f};
+        float stereoOffsetSec{0.25f}; // >0: L leads R; <0: R leads L
+    };
+
+    struct AmbienceWaveState {
+        static constexpr size_t kNumSlots = 2;
+        std::array<AmbienceWaveSlot, kNumSlots> slots{};
+        float nextWaveTimerSec{0.0f};
+        bool initialized{false};
+        uint8_t subCounter{0};
+
+        // Stereo-decorrelated noise & granular impulse states
+        float pinkL0{0.0f}, pinkL1{0.0f}, pinkL2{0.0f};
+        float pinkR0{0.0f}, pinkR1{0.0f}, pinkR2{0.0f};
+        float brownL{0.0f}, brownR{0.0f};
+        float churnL{0.0f}, churnR{0.0f};
+        float rumbleDcL{0.0f}, rumbleDcR{0.0f};
+        float surfHpL{0.0f}, surfHpR{0.0f};
+        float fizzImpL{0.0f}, fizzImpR{0.0f};
+        float fizzAirL{0.0f}, fizzAirR{0.0f};
+        BiquadFilter fizzShimmL, fizzShimmR;
+
+        // Control-rate interpolated sub-envelopes (L & R)
+        float envRumbleL{0.0f}, envRumbleStepL{0.0f};
+        float envRumbleR{0.0f}, envRumbleStepR{0.0f};
+        float envSurfL{0.0f},   envSurfStepL{0.0f};
+        float envSurfR{0.0f},   envSurfStepR{0.0f};
+        float envFizzL{0.0f},   envFizzStepL{0.0f};
+        float envFizzR{0.0f},   envFizzStepR{0.0f};
+
+        // 3 parallel stereo filter banks (updated at 32-sample control rate)
+        BiquadFilter rumbleLpL, rumbleLpR;
+        BiquadFilter surfLpL, surfLpR;
+        BiquadFilter fizzHpL, fizzHpR;
+
+        void reset() noexcept {
+            for (auto& s : slots) {
+                s = AmbienceWaveSlot{};
+            }
+            nextWaveTimerSec = 0.0f;
+            initialized = false;
+            subCounter = 0;
+            pinkL0 = pinkL1 = pinkL2 = 0.0f;
+            pinkR0 = pinkR1 = pinkR2 = 0.0f;
+            brownL = brownR = 0.0f;
+            churnL = churnR = 0.0f;
+            rumbleDcL = rumbleDcR = 0.0f;
+            surfHpL = surfHpR = 0.0f;
+            fizzImpL = fizzImpR = 0.0f;
+            fizzAirL = fizzAirR = 0.0f;
+            envRumbleL = envRumbleStepL = 0.0f;
+            envRumbleR = envRumbleStepR = 0.0f;
+            envSurfL = envSurfStepL = 0.0f;
+            envSurfR = envSurfStepR = 0.0f;
+            envFizzL = envFizzStepL = 0.0f;
+            envFizzR = envFizzStepR = 0.0f;
+            rumbleLpL.reset();
+            rumbleLpR.reset();
+            surfLpL.reset();
+            surfLpR.reset();
+            fizzHpL.reset();
+            fizzHpR.reset();
+            fizzShimmL.reset();
+            fizzShimmR.reset();
+        }
+    };
+
     struct AmbienceGrain {
         bool active{false};
         bool tonal{false};
         bool isChirp{false};
         float ageSec{0.0f};
+        float attackSec{0.0f};
         float durationSec{0.02f};
         float decayRate{1.0f};
         float env{1.0f};
@@ -844,6 +960,8 @@ private:
         float phase{0.0f};
         float freq{1000.0f};
         float freqMult{1.0f};
+        float filterQ{1.0f};
+        uint8_t subCounter{0};
         float chirpModPhase{0.0f};
         float chirpModRate{18.0f};
         float chirpModDepth{0.15f};
@@ -866,6 +984,7 @@ private:
     uint32_t lastObservedAmbienceGen_{0};
     float ambienceFadeGain_{0.0f};
     std::array<AmbienceBedState, kMaxAmbienceLayers> ambienceBedStates_{};
+    std::array<AmbienceWaveState, kMaxAmbienceLayers> ambienceWaveStates_{};
     std::array<AmbienceGrain, kMaxAmbienceGrains> ambienceGrains_{};
     std::array<std::atomic<float>, kMaxAmbienceLayers> ambienceLayerGains_{};
     std::array<float, kMaxAmbienceLayers> ambienceLayerSmoothedGains_{};
@@ -881,8 +1000,9 @@ private:
     std::atomic<float> musicVolume_{0.45f};
     std::atomic<bool> musicSingleTrackLoop_{true};
     std::atomic<bool> musicTrackEnded_{false};
+    std::atomic<bool> musicResetFade_{false};
     float musicSmoothedGain_{0.0f};
-    uint32_t musicSampleRate_{48000};
+    std::atomic<uint32_t> musicSampleRate_{48000};
     std::string activeMusicId_{"off"};
     std::string activeMusicTitle_;
     std::vector<std::string> musicPlaylist_;

@@ -2,7 +2,7 @@
 #include "solengine/ui/clockwork_theme.hpp"
 #include "solengine/audio_foley.hpp"
 #include "solengine/table_renderer.hpp"
-#include "eatsbits/ui/glyph/font_engine.hpp"
+#include "eatsbits/ui/glyph/vector_font.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -199,11 +199,10 @@ void OptionListDialog::render(
     clockwork_ui::drawClockworkCloseButton(r, closeBtnX, closeBtnY, closeBtnSize, closeHov, timeSec);
 
     // Title (truncated to fit cleanly before close button)
-    auto& fe = eatsbits::ui::glyph::FontEngine::instance();
     const float maxTitleW = (closeBtnX - 10.0f) - (dialogX_ + 14.0f);
     std::string dispTitle = title_;
-    if (maxTitleW > 30.0f && fe.measureText(dispTitle, 12.0f) > maxTitleW) {
-        while (dispTitle.size() > 3 && fe.measureText(dispTitle + "...", 12.0f) > maxTitleW) {
+    if (maxTitleW > 30.0f && eatsbits::ui::glyph::getVectorTextWidth(12.0f, dispTitle) > maxTitleW) {
+        while (dispTitle.size() > 3 && eatsbits::ui::glyph::getVectorTextWidth(12.0f, dispTitle + "...") > maxTitleW) {
             dispTitle.pop_back();
         }
         dispTitle += "...";
@@ -338,7 +337,7 @@ void OptionListDialog::render(
                 float rightEdgeX = itemX + itemW - 10.0f;
                 const auto& item = items_[static_cast<size_t>(i)];
                 if (!item.badge.empty()) {
-                    const float badgeW = fe.measureText(item.badge, 9.0f);
+                    const float badgeW = eatsbits::ui::glyph::getVectorTextWidth(9.0f, item.badge);
                     const float badgeX = rightEdgeX - badgeW;
                     eatsbits::ui::glyph::drawVectorText(
                         r, item.badge.c_str(), badgeX, rowY + (kRowH - 9.0f) * 0.5f, 9.0f,
@@ -353,8 +352,8 @@ void OptionListDialog::render(
                 // Item label (truncated cleanly if needed)
                 std::string dispLabel = item.label;
                 const float maxLblW = std::max(24.0f, rightEdgeX - textX);
-                if (fe.measureText(dispLabel, 11.0f) > maxLblW) {
-                    while (dispLabel.size() > 3 && fe.measureText(dispLabel + "...", 11.0f) > maxLblW) {
+                if (eatsbits::ui::glyph::getVectorTextWidth(11.0f, dispLabel) > maxLblW) {
+                    while (dispLabel.size() > 3 && eatsbits::ui::glyph::getVectorTextWidth(11.0f, dispLabel + "...") > maxLblW) {
                         dispLabel.pop_back();
                     }
                     dispLabel += "...";

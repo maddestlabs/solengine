@@ -1,7 +1,7 @@
 #include "solengine/ui/live_demo_stage.hpp"
 #include "solengine/audio_foley.hpp"
 #include "solengine/table_renderer.hpp"
-#include "eatsbits/ui/glyph/font_engine.hpp"
+#include "eatsbits/ui/glyph/vector_font.hpp"
 #include <algorithm>
 
 namespace solengine {

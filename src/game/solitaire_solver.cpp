@@ -314,6 +314,11 @@ SolveResult solveScriptedBoard(
         if (simBoard.hasScriptCardClick() && !(adef.mechanic == "building" && simBoard.hasScriptCanDrop())) {
             simBoard.restoreSnapshot(curSnap);
             for (size_t p = 0; p < pCount; ++p) {
+                if (cancelSignal && cancelSignal->load(std::memory_order_relaxed)) {
+                    auto end = std::chrono::high_resolution_clock::now();
+                    result.solveTimeMs = std::chrono::duration<float, std::milli>(end - startTime).count();
+                    return result;
+                }
                 if (simBoard.hasScriptStockClick() && curSnap.piles[p].type == PileType::Stock) continue;
                 if (adef.mechanic == "clearing" && curSnap.piles[p].type == PileType::Foundation) continue;
                 const size_t cCount = curSnap.piles[p].cards.size();
@@ -387,6 +392,11 @@ SolveResult solveScriptedBoard(
             }
 
             if (!tookForcedFoundation) for (size_t p = 0; p < pCount; ++p) {
+                if (cancelSignal && cancelSignal->load(std::memory_order_relaxed)) {
+                    auto end = std::chrono::high_resolution_clock::now();
+                    result.solveTimeMs = std::chrono::duration<float, std::milli>(end - startTime).count();
+                    return result;
+                }
                 if (simBoard.hasScriptStockClick() && curSnap.piles[p].type == PileType::Stock) continue;
                 const size_t cCount = curSnap.piles[p].cards.size();
                 if (cCount == 0) continue;
@@ -1450,10 +1460,10 @@ struct RpgCrawlState {
 
 bool isRpgCrawlGame(const SolitaireBoard& board) noexcept {
     const auto& def = board.activeGameDef();
+    if (board.piles().size() < static_cast<size_t>(3 + std::max<uint8_t>(1, def.tableaus))) return false;
     if (def.family == "Scoundrel") return true;
     return def.category == "RPG" &&
            def.tableaus >= 2 &&
-           board.piles().size() >= static_cast<size_t>(3 + def.tableaus) &&
            board.blackboard().intStats.count("HP") > 0;
 }
 
@@ -1462,8 +1472,9 @@ RpgCrawlConfig extractRpgCrawlConfig(const SolitaireBoard& board) noexcept {
     const auto& def = board.activeGameDef();
     const auto& bb = board.blackboard();
     cfg.roomStartZone = 3;
+    const size_t maxPileIdx = board.piles().empty() ? 0u : std::min<size_t>(board.piles().size() - 1, kMaxPiles - 1);
     cfg.roomEndZone = static_cast<uint8_t>(std::min<size_t>(
-        board.piles().size() - 1,
+        maxPileIdx,
         static_cast<size_t>(3 + std::max<uint8_t>(1, def.tableaus) - 1)
     ));
     cfg.maxHp = static_cast<int16_t>(std::max(1, bb.getInt("MAX_HP", bb.getInt("HP", 20))));
@@ -3796,7 +3807,7 @@ void logSolverVerifyFailure(
     }
 }
 
-void verifySolutionOnBoard(const SolitaireBoard& initialBoard, SolveResult& result) {
+void verifySolutionOnBoard(const SolitaireBoard& initialBoard, SolveResult& result, const std::atomic<bool>* cancelSignal = nullptr) {
     if (!result.solved || result.moves.empty()) return;
 
     // Skip verification if the path uses internal ReplayTransaction steps (already captured from real board)
@@ -3819,6 +3830,11 @@ void verifySolutionOnBoard(const SolitaireBoard& initialBoard, SolveResult& resu
     verifyBoard.restoreSnapshot(snap);
 
     for (size_t i = 0; i < result.moves.size(); ++i) {
+        if (cancelSignal && cancelSignal->load(std::memory_order_relaxed)) {
+            result.solved = false;
+            result.moves.clear();
+            return;
+        }
         const auto& step = result.moves[i];
         bool ok = false;
         if (step.action == SolverMove::Action::DrawStock) {
@@ -4316,7 +4332,7 @@ SolveResult SolitaireSolver::solve(
     std::atomic<bool>* cancelSignal
 ) {
     SolveResult res = solveInternal(initialBoard, maxStates, timeoutMs, cancelSignal);
-    verifySolutionOnBoard(initialBoard, res);
+    verifySolutionOnBoard(initialBoard, res, cancelSignal);
     return res;
 }
 

@@ -156,6 +156,34 @@ public:
     void drawTiledDetailFile(const std::string& filePath, float tileSizePx = 320.0f, float strength = 0.65f);
     void applyGradientLut(const std::string& mineralMapPath, const std::string& lutPath, float noiseAmp = 0.02f, bool cover = true, float tileSizePx = 0.0f);
     void drawMineralB64(const std::string& b64Data, float noiseAmp = 0.02f, bool cover = true, float tileSizePx = 512.0f);
+
+    struct MarbleParams {
+        float x = 0.0f;
+        float y = 0.0f;
+        float w = -1.0f;
+        float h = -1.0f;
+        uint32_t baseColor    = 0xFFE6E5E2; // Main stone matrix
+        uint32_t veinColor    = 0xFF7A7B7E; // Primary vein / stylolite / calcite crack color
+        uint32_t haloColor    = 0xFFC8C7C4; // Soft subsurface / buried mineral cloud color
+        uint32_t accentColor  = 0xFFB89B6A; // Secondary mineral tint (ochre/gold/olive/dark rim)
+        float scale           = 4.2f;       // Macro geological scale
+        float warp            = 1.15f;      // Domain-warp turbulence strength
+        float veinSharpness   = 0.72f;      // 0..1 crispness of surface fractures/stylolites
+        float veinStrength    = 0.85f;      // 0..1 primary vein visibility
+        float crossVeins      = 0.45f;      // 0..1 tension hairline fractures cutting across slab
+        float accentStrength  = 0.35f;      // 0..1 multi-hue mineral & secondary seam strength
+        float cloudStrength   = 0.35f;      // 0..1 broad translucent calcite clouding
+        float breccia         = 0.35f;      // 0 = soft translucent veined (Rosa/Carrara), 1 = shattered clast breccia (Rosso/Emperador)
+        float translucency    = 0.45f;      // 0..1 subsurface glow & buried-vein depth
+        float inclusions      = 0.25f;      // 0..1 mineral specks, dark iron flecks & pale calcite pockets
+        float macroGradient   = 0.30f;      // 0..1 subtle 4-corner geological slab color drift
+        float lightResponse   = 0.65f;      // 0..1 light-source absorption, subsurface lift & micro-bevel
+        float angleDeg        = 32.0f;      // Primary geological flow angle in degrees
+        float grain           = 0.026f;     // Fine crystalline mineral grain
+        uint32_t seed         = 1337u;      // Deterministic geological seed
+    };
+    void drawMarble(const MarbleParams& params);
+
     void drawSvgPath(const std::string& pathD, float cx, float cy, float scale, uint32_t color);
 
     // Typography & Rank Glyphs

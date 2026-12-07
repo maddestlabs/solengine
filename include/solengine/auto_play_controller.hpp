@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
 #include <thread>
 #include <mutex>
 #include <atomic>
@@ -86,7 +87,10 @@ public:
     void setSpeed(AutoPlaySpeed s) noexcept { speed_ = s; }
 
     // Per-frame update called by the main render/input loop
-    void update(float dt, SolitaireBoard& board, AudioFoleyEngine* foley = nullptr);
+    void update(float dt, SolitaireBoard& board, AudioFoleyEngine* foley = nullptr, bool allowAutoRuleNotes = false);
+
+    // Canonical rule-explanation text for an auto-play move (shared by controller and renderer)
+    [[nodiscard]] static std::string buildAutoRuleNote(const SolitaireBoard& board, const SolverMove& mv);
 
     [[nodiscard]] TransportMode mode() const noexcept { return mode_; }
     [[nodiscard]] AutoPlayState state() const noexcept { return state_; }
@@ -124,19 +128,38 @@ public:
         return (iv > 0.001f) ? (moveTimer_ / iv) : 0.0f;
     }
     [[nodiscard]] const SolverMove* peekNextMove() const noexcept {
-        if ((state_ == AutoPlayState::Playing || state_ == AutoPlayState::WaitingForMove) &&
-            currentMoveIdx_ < moves_.size()) {
-            return &moves_[currentMoveIdx_];
+        if (state_ == AutoPlayState::Playing || state_ == AutoPlayState::WaitingForMove) {
+            if (isLiveDemoMode_) {
+                return hasLiveDemoPreview_ ? &liveDemoPreviewMove_ : nullptr;
+            }
+            if (currentMoveIdx_ < moves_.size()) {
+                return &moves_[currentMoveIdx_];
+            }
         }
         return nullptr;
     }
     [[nodiscard]] const SolverMove* peekCurrentOrNextMove() const noexcept {
-        if ((state_ == AutoPlayState::Playing || state_ == AutoPlayState::Paused ||
-             state_ == AutoPlayState::WaitingForMove) &&
-            currentMoveIdx_ < moves_.size()) {
-            return &moves_[currentMoveIdx_];
+        if (state_ == AutoPlayState::Playing || state_ == AutoPlayState::Paused ||
+            state_ == AutoPlayState::WaitingForMove) {
+            if (isLiveDemoMode_) {
+                return hasLiveDemoPreview_ ? &liveDemoPreviewMove_ : nullptr;
+            }
+            if (currentMoveIdx_ < moves_.size()) {
+                return &moves_[currentMoveIdx_];
+            }
         }
         return nullptr;
+    }
+    [[nodiscard]] const std::string& liveDemoRuleNote() const noexcept { return liveDemoRuleNote_; }
+    [[nodiscard]] const std::string& activeAutoRuleNote() const noexcept { return activeRuleNoteText_; }
+    [[nodiscard]] float activeAutoRuleNoteAge() const noexcept { return activeRuleNoteAge_; }
+    [[nodiscard]] bool isHintHolding() const noexcept {
+        return !activeRuleNoteText_.empty() && hintHoldDuration_ > 0.001f && hintHoldElapsed_ < hintHoldDuration_;
+    }
+    [[nodiscard]] float hintHoldProgress() const noexcept {
+        if (hintHoldDuration_ <= 0.001f) return 1.0f;
+        float p = hintHoldElapsed_ / hintHoldDuration_;
+        return (p < 0.0f) ? 0.0f : ((p > 1.0f) ? 1.0f : p);
     }
     [[nodiscard]] bool showMoveTrails() const noexcept { return showMoveTrails_; }
     void setShowMoveTrails(bool show) noexcept { showMoveTrails_ = show; }
@@ -174,6 +197,21 @@ private:
     bool demoFallbackToSeed_{false};
     bool isPartialDemo_{false};
     bool isLiveDemoMode_{false};
+    bool hasLiveDemoPreview_{false};
+    SolverMove liveDemoPreviewMove_{};
+    std::string liveDemoRuleNote_;
+
+    void refreshLiveDemoPreview(const SolitaireBoard& board);
+    void resetAutoRuleNoteSession(bool clearSeenHistory);
+    void evaluateAutoRuleNoteForCurrentMove(const SolitaireBoard& board);
+
+    // Deduplicated auto-play rule hints & reading-hold timing
+    std::unordered_set<std::string> seenAutoRuleNotes_;
+    size_t activeRuleNoteMoveIdx_{static_cast<size_t>(-1)};
+    std::string activeRuleNoteText_;
+    float activeRuleNoteAge_{0.0f};
+    float hintHoldDuration_{0.0f};
+    float hintHoldElapsed_{0.0f};
 
     // Annotated Replay & Guided Tutorial state
     bool isReplayMode_{false};

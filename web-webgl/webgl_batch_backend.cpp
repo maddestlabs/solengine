@@ -198,6 +198,12 @@ vec2 projectGoboUVBoard(vec2 boardPos, float zOffset) {
     return (boardPos + rayDir * (zOffset * slope)) / vp;
 }
 
+vec3 rainHash3(vec3 p) {
+    vec3 q = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yxz + vec3(33.33));
+    return fract((q.xxy + q.yxx) * q.zyx);
+}
+
 float evalCloudMaskAtProj(vec2 proj) {
     float cloudOpacity = clamp(uCloudParams.x, 0.0, 1.0);
     if (cloudOpacity <= 0.005) {
@@ -471,6 +477,81 @@ void main() {
             discard;
         }
         col = vec4(vColor.rgb, a);
+    } else if (baseMode == 9u) {
+        float rainLevel = clamp(uSceneAtmosphere.z, 0.0, 1.0);
+        if (rainLevel <= 0.004) {
+            discard;
+        }
+        float rainDensity = rainLevel * (0.04 + 0.18 * rainLevel);
+        vec2 vpSafe = max(uViewport, vec2(1.0));
+        vec2 boardPos = toBoardSpace(vWorldPos);
+        float invZoom = (uCameraTransform.w >= 0.5) ? uCameraTransform.x : 1.0;
+        vec2 vanish = vpSafe * vec2(0.52, 0.44);
+        vec2 rel = boardPos - vanish;
+        float r = length(rel);
+        float fadeOuter = max(240.0, min(vpSafe.x, vpSafe.y) * 0.48);
+        float cFadeLin = smoothstep(52.0, fadeOuter, r);
+        float centerFade = cFadeLin * cFadeLin;
+        if (centerFade <= 0.002) {
+            discard;
+        }
+        float ang = atan(rel.y, rel.x);
+        float angNorm = ang * 0.15915494 + 0.5;
+        float logR = log(max(r, 24.0));
+        float tRain = uTime;
+
+        float cardW = (uCloudParams.y > 8.0) ? uCloudParams.y : 96.0;
+        float cardScale = clamp(cardW / 96.0, 0.35, 3.0);
+        float streakSum = 0.0;
+        for (int li = 0; li < 3; ++li) {
+            float lf = float(li);
+            float angCells = (li == 0) ? 40.0 : ((li == 1) ? 66.0 : 96.0);
+            float radFreq = (li == 0) ? 3.4 : ((li == 1) ? 5.0 : 7.0);
+            float fallSpeed = (li == 0) ? 14.5 : ((li == 1) ? 11.2 : 8.2);
+            float baseHalfW = ((li == 0) ? 1.45 : ((li == 1) ? 1.00 : 0.70)) * cardScale;
+            float layerOpacity = (li == 0) ? 0.46 : ((li == 1) ? 0.74 : 0.92);
+            float layerDensity = (li == 0) ? 0.46 : ((li == 1) ? 0.66 : 0.86);
+
+            float u = angNorm * angCells + lf * 17.31;
+            float v = logR * radFreq + tRain * fallSpeed + lf * 9.73;
+            float iu = floor(u);
+            float iv = floor(v);
+            float fu = fract(u);
+            float fv = fract(v);
+
+            vec3 h = rainHash3(vec3(iu, iv, lf * 13.7 + 1.0));
+            if (h.z < rainDensity * layerDensity) {
+                float hx = 0.18 + 0.64 * h.x;
+                float halfWidthPx = max(0.65, baseHalfW * (0.70 + 0.60 * h.y) * max(1.0, invZoom * 0.85));
+                float cellWidthPx = (6.2831853 * max(r, 24.0)) / angCells;
+                float distPx = abs(fu - hx) * cellWidthPx;
+                float wMask = smoothstep(halfWidthPx, halfWidthPx * 0.12, distPx);
+
+                float streakLen = 0.16 + 0.24 * h.y;
+                float headPos = 0.08 + 0.18 * h.x;
+                float headMask = smoothstep(headPos - 0.04, headPos + 0.02, fv);
+                float tailProg = clamp((fv - headPos) / max(streakLen, 0.04), 0.0, 1.0);
+                float tailMask = (fv > headPos + streakLen) ? 0.0 : ((1.0 - tailProg) * (1.0 - tailProg));
+                float headGlint = 0.75 + 0.65 * (1.0 - tailProg);
+                streakSum += wMask * headMask * tailMask * headGlint * layerOpacity;
+            }
+        }
+
+        if (streakSum <= 0.002) {
+            discard;
+        }
+        vec2 dxyL = boardPos - uLightPos.xy;
+        float refRL = max(300.0, max(vpSafe.x, vpSafe.y) * 0.62);
+        float lFall = 1.0 / (1.0 + 1.15 * dot(dxyL, dxyL) / (refRL * refRL));
+        float goboRain = evalGoboMaskBoard(boardPos, 48.0, true);
+        float lightVis = mix(0.40, 1.0, clamp(lFall * mix(0.35, 1.0, goboRain), 0.0, 1.0));
+        vec3 rainRgb = mix(vec3(0.78, 0.87, 0.97), uLightColor.rgb, 0.42);
+        float visScale = mix(0.11, 0.30, sqrt(rainLevel)) * smoothstep(0.0, 0.04, rainLevel);
+        float alpha = clamp(streakSum * centerFade * lightVis * visScale, 0.0, 0.38);
+        if (alpha <= 0.002) {
+            discard;
+        }
+        col = vec4(rainRgb, alpha);
     }
 
     if (isSceneLit && !(baseMode == 2u && vUV.y > 0.5)) {
@@ -693,6 +774,127 @@ void main() {
                     specHighlight = uLightColor.rgb * lacquerSheen;
 
                     gain *= mix(1.0, mix(0.90, 1.12, nDotL), clamp(lacquerLevel, 0.0, 1.0));
+                }
+            }
+            float rainLevel = clamp(uSceneAtmosphere.z, 0.0, 1.0);
+            if (rainLevel > 0.004) {
+                float wetDensity = rainLevel * (0.16 + 0.84 * rainLevel);
+                vec3 toLightW = vec3(uLightPos.xy - litBoardPos, max(120.0, uLightPos.z));
+                vec3 lightDirW = normalize(toLightW);
+                vec3 halfDirW = normalize(lightDirW + vec3(0.0, 0.0, 1.0));
+
+                float absorbentW = 1.0 - smoothstep(0.15, 0.45, lacquerLevel);
+                float glossFilmW = smoothstep(0.55, 0.85, lacquerLevel);
+                float beadW = clamp(1.0 - absorbentW * 0.85 - glossFilmW * 0.45, 0.0, 1.0);
+                float colLumaW = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+
+                float globalDamp = rainLevel * rainLevel;
+                col.rgb *= (1.0 - globalDamp * mix(0.08, 0.13, absorbentW));
+                float baseWetSheen = pow(max(0.0, halfDirW.z), 30.0) * 0.10 * globalDamp * (0.35 + 0.65 * glossFilmW) * strength * falloff;
+                specHighlight += uLightColor.rgb * baseWetSheen;
+
+                float dampSpot = 0.0;
+                vec2 beadGrad = vec2(0.0);
+                float beadMask = 0.0;
+                float beadRimDark = 0.0;
+                vec2 rippleGrad = vec2(0.0);
+                float splashGlint = 0.0;
+                float tRip = uTime;
+                float cardW = (uCloudParams.y > 8.0) ? uCloudParams.y : 96.0;
+                float cardScale = clamp(cardW / 96.0, 0.35, 3.0);
+
+                for (int sc = 0; sc < 2; ++sc) {
+                    float cellSz = ((sc == 1) ? 0.50 : 0.92) * cardW;
+                    float speedR = (sc == 1) ? 0.32 : 0.21;
+                    vec2 baseCell = floor(litBoardPos / cellSz);
+                    float scOff = float(sc) * 31.7;
+
+                    for (int oy = -1; oy <= 1; ++oy) {
+                        for (int ox = -1; ox <= 1; ++ox) {
+                            vec2 cid = baseCell + vec2(float(ox), float(oy));
+                            vec3 h0 = rainHash3(vec3(cid, scOff + 1.0));
+                            float cellSpeed = speedR * (0.55 + 1.20 * h0.x);
+                            float cyc = tRip * cellSpeed + h0.z * 13.71;
+                            float cycIdx = floor(cyc);
+                            float age = fract(cyc);
+                            vec3 h1 = rainHash3(vec3(cid + vec2(cycIdx * 1.37, cycIdx * 2.19), scOff + 5.0));
+                            if (h1.z < wetDensity) {
+                                vec3 h2 = rainHash3(vec3(cid * 1.73 + vec2(cycIdx * 2.41, cycIdx * 0.89), scOff + 19.0));
+                                float sizeBias = h2.x * h2.x;
+                                vec2 dropPos = (cid + vec2(0.16) + h1.xy * 0.68) * cellSz;
+                                vec2 diff = litBoardPos - dropPos;
+                                float dist = length(diff);
+                                if (dist < cellSz * 0.48) {
+                                    float splashDur = 0.032 + 0.028 * sizeBias;
+                                    if (age < splashDur) {
+                                        float sT = age / splashDur;
+                                        float invCore = 0.36 / max(cardScale * cardScale * (0.55 + 0.90 * sizeBias), 0.15);
+                                        float corePop = exp(-dist * dist * invCore) * (1.0 - sT);
+                                        float crownR = sT * (3.8 + 5.2 * sizeBias) * cardScale;
+                                        float crownRing = exp(-(dist - crownR) * (dist - crownR) * (0.60 / max(cardScale * cardScale, 0.2))) * (1.0 - sT) * (0.30 + 0.35 * sizeBias);
+                                        splashGlint += (corePop + crownRing) * (0.55 + 0.65 * sizeBias);
+                                    }
+                                    if (absorbentW > 0.02) {
+                                        float angD = atan(diff.y, diff.x);
+                                        float organicWarp = 1.0 + 0.15 * sin(angD * 3.0 + h2.y * 6.283) + 0.08 * cos(angD * 5.0 - h2.z * 6.283);
+                                        float maxSpotR = (0.026 + 0.095 * sizeBias) * cardW * (0.76 + 0.34 * colLumaW) * organicWarp;
+                                        float spotR = maxSpotR * mix(0.42, 1.0, smoothstep(0.0, 0.09 + 0.06 * sizeBias, age));
+                                        float dryStart = 0.22 + 0.32 * sizeBias;
+                                        float dryFade = smoothstep(0.0, 0.02, age) * (1.0 - smoothstep(dryStart, 1.0, age));
+                                        float spotDepth = 0.58 + 0.52 * sizeBias;
+                                        float spot = (1.0 - smoothstep(spotR * 0.30, spotR, dist)) * dryFade * spotDepth;
+                                        dampSpot = max(dampSpot, spot);
+                                    }
+                                    if (beadW > 0.02) {
+                                        float beadDry = 0.30 + 0.35 * sizeBias;
+                                        float beadFade = smoothstep(0.0, 0.03, age) * (1.0 - smoothstep(beadDry, 1.0, age));
+                                        float beadR = (0.016 + 0.044 * sizeBias) * cardW * mix(1.0, 0.62, age);
+                                        if (dist < beadR && beadFade > 0.005) {
+                                            float uB = dist / max(beadR, 0.4);
+                                            float dome = sqrt(max(0.0, 1.0 - uB * uB));
+                                            vec2 dirB = diff / max(dist, 0.25);
+                                            beadGrad += dirB * (uB / max(dome, 0.22)) * beadFade;
+                                            beadMask = max(beadMask, smoothstep(1.0, 0.70, uB) * beadFade);
+                                            beadRimDark = max(beadRimDark, smoothstep(0.55, 0.96, uB) * (1.0 - smoothstep(0.96, 1.02, uB)) * beadFade);
+                                        }
+                                    }
+                                    float ripDur = 0.18 + 0.16 * h2.z;
+                                    if (glossFilmW > 0.02 && age < ripDur) {
+                                        float rAge = age / ripDur;
+                                        float maxR = cellSz * (0.20 + 0.22 * sizeBias);
+                                        float rad = rAge * maxR;
+                                        float dRing = dist - rad;
+                                        float ringEnv = exp(-dRing * dRing * (0.16 / max(cardScale * cardScale, 0.25)));
+                                        float fade = smoothstep(0.0, 0.08, rAge) * (1.0 - rAge) * (1.0 - rAge);
+                                        float wave = sin(dRing * (0.90 / max(cardScale, 0.45))) * ringEnv * fade;
+                                        rippleGrad += (diff / max(dist, 0.5)) * wave * (0.65 + 0.55 * sizeBias);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (dampSpot > 0.001) {
+                    col.rgb *= (1.0 - dampSpot * 0.24 * absorbentW);
+                }
+                if (beadMask > 0.001) {
+                    vec3 beadNorm = normalize(vec3(-beadGrad.x * 0.85, -beadGrad.y * 0.85, 1.0));
+                    float nDotHB = max(0.0, dot(beadNorm, halfDirW));
+                    float beadSpec = (pow(nDotHB, 92.0) * 0.78 + pow(nDotHB, 18.0) * 0.14) * beadMask * beadW;
+                    col.rgb *= (1.0 - beadRimDark * 0.18 * beadW);
+                    vec3 beadTint = mix(vec3(0.88, 0.93, 1.0), uLightColor.rgb, 0.55);
+                    specHighlight += beadTint * beadSpec * (0.45 + 0.55 * falloff) * strength;
+                }
+                float ripMag = length(rippleGrad);
+                if (ripMag > 0.001 || splashGlint > 0.001) {
+                    vec3 wetNorm = normalize(vec3(-rippleGrad.x * 1.15, -rippleGrad.y * 1.15, 1.0));
+                    float nDotHW = max(0.0, dot(wetNorm, halfDirW));
+                    float ripSpec = (pow(nDotHW, 72.0) * 0.52 + pow(nDotHW, 18.0) * 0.14) * clamp(ripMag * 1.3, 0.0, 1.0) * glossFilmW;
+                    float ripRim = clamp(ripMag * 0.14, 0.0, 0.18) * glossFilmW;
+                    float impactPop = splashGlint * mix(0.16, 0.26, 1.0 - absorbentW * 0.5);
+                    vec3 wetTint = mix(vec3(0.84, 0.91, 1.0), uLightColor.rgb, 0.55);
+                    specHighlight += wetTint * (ripSpec + ripRim + impactPop) * (0.45 + 0.55 * falloff) * strength;
                 }
             }
         }
@@ -1711,16 +1913,19 @@ public:
                             float dustMotesIntensity,
                             float steadyX, float steadyY,
                             float steadyZ, uint8_t lightAngle,
-                            float cloudOpacity) override {
+                            float cloudOpacity,
+                            float rainIntensity = 0.0f,
+                            float cardWidthPx = 96.0f) override {
         sceneAtmosphere_[0] = static_cast<float>(goboType);
         sceneAtmosphere_[1] = goboSoftness;
-        sceneAtmosphere_[2] = 0.0f;
+        sceneAtmosphere_[2] = std::clamp(rainIntensity, 0.0f, 1.0f);
         sceneAtmosphere_[3] = dustMotesIntensity;
         steadyLight_[0] = steadyX;
         steadyLight_[1] = steadyY;
         steadyLight_[2] = steadyZ;
         steadyLight_[3] = static_cast<float>(lightAngle);
         cloudParams_[0] = cloudOpacity;
+        cloudParams_[1] = std::clamp(cardWidthPx > 8.0f ? cardWidthPx : 96.0f, 24.0f, 512.0f);
         uniformsDirty_ = true;
     }
 

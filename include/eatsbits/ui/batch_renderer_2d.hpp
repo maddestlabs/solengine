@@ -108,7 +108,9 @@ public:
                                       float /*dustMotesIntensity*/,
                                       float /*steadyX*/ = 640.0f, float /*steadyY*/ = 200.0f,
                                       float /*steadyZ*/ = 550.0f, uint8_t /*lightAngle*/ = 0,
-                                      float /*cloudOpacity*/ = 0.0f) {}
+                                      float /*cloudOpacity*/ = 0.0f,
+                                      float /*rainIntensity*/ = 0.0f,
+                                      float /*cardWidthPx*/ = 96.0f) {}
     virtual void setTableSurfaceLighting(float /*lacquerStrength*/, float /*bumpStrength*/ = 2.4f) {}
     virtual void invalidateBgTexture() {}
     virtual void setShaderTime(float /*timeSeconds*/) {}
@@ -158,6 +160,8 @@ public:
     virtual void setPostFxActive(bool /*active*/) {}
     virtual void applyPostFxPass() {}
     virtual void beginPostFxFrame() {}
+    virtual bool handlesRainRefraction() const noexcept { return false; }
+    virtual void setRainRefractionEnabled(bool /*enabled*/) {}
     virtual void setInternalMaxResolution(uint32_t /*maxW*/, uint32_t /*maxH*/) {}
     virtual void setPixelArtMode(bool /*enabled*/) {}
     virtual bool isLowCapabilityHardware() const { return false; }
@@ -279,8 +283,15 @@ public:
                             float dustMotesIntensity,
                             float steadyX = 640.0f, float steadyY = 200.0f,
                             float steadyZ = 550.0f, uint8_t lightAngle = 0,
-                            float cloudOpacity = 0.0f);
+                            float cloudOpacity = 0.0f,
+                            float rainIntensity = 0.0f,
+                            float cardWidthPx = 96.0f);
     void drawSceneAtmospherePass(float width, float height);
+    void setRainRefractionEnabled(bool enabled) {
+        if (backend_) backend_->setRainRefractionEnabled(enabled);
+    }
+    static void setPreferLowPowerGpu(bool prefer) noexcept;
+    static bool preferLowPowerGpu() noexcept;
     void addDustWake(float x, float y, float vx, float vy, float radius = 120.0f, float puff = 0.0f) noexcept;
     void setTableSurfaceLighting(float lacquerStrength, float bumpStrength = 2.4f) noexcept;
     void invalidateBgTexture() noexcept;
@@ -646,6 +657,7 @@ private:
     float tableLacquer_{0.0f};
     float tableBump_{2.4f};
     float dustMotesIntensity_{0.0f};
+    float rainIntensity_{0.0f};
     float steadyLightX_{640.0f};
     float steadyLightY_{200.0f};
     float shaderTime_{0.0f};

@@ -1,6 +1,6 @@
 # SolEngine Standalone Seeded Eatscript Card Back — Gilded Atelier
-# Seed-randomized hot-stamped foil baroque card backs combining 8 matte dark linen
-# grounds, 4 warm precious foil alloys (24k Gold, Champagne Gold, Rose Gold, Antique Brass),
+# Seed-randomized hot-stamped foil baroque card backs combining 10 curated matte linen
+# grounds (including dark gray and light gray), 4 warm precious foil alloys (24k Gold, Champagne Gold, Rose Gold, Antique Brass),
 # 4 border/weave treatments, 4 central medallion archetypes, and 3 baroque framing layouts.
 # Driven deterministically by the Low-Poly Seed and tailored for CardStock::GildedFoil.
 
@@ -33,6 +33,9 @@ def gilded_atelier_substrate(u, v, nx, ny, in_r, in_g, in_b, px, py):
     ivory_g = 0.916 + grain + linen_hi
     ivory_b = 0.862 + grain + linen_hi * 0.9
 
+    luma = u0 * 0.299 + u1 * 0.587 + u2 * 0.114
+    is_light = smoothstep(0.35, 0.55, luma)
+
     if (u3 >= 0.5 and u3 < 1.5):
         # Antique Parchment
         ivory_r = 0.912 + grain + linen_hi
@@ -46,10 +49,11 @@ def gilded_atelier_substrate(u, v, nx, ny, in_r, in_g, in_b, px, py):
             ivory_b = 0.914 + grain + linen_hi * 0.7
         else:
             if (u3 >= 2.5):
-                # Full-bleed dark collector stock (matching ground tone)
-                ivory_r = u0 * 0.72 + grain * 0.5 + linen_hi * 0.4
-                ivory_g = u1 * 0.72 + grain * 0.5 + linen_hi * 0.4
-                ivory_b = u2 * 0.72 + grain * 0.5 + linen_hi * 0.4
+                # Full-bleed collector stock (matching ground tone)
+                bleed_scale = mix(0.72, 0.88, is_light)
+                ivory_r = u0 * bleed_scale + grain * 0.5 + linen_hi * 0.4
+                ivory_g = u1 * bleed_scale + grain * 0.5 + linen_hi * 0.4
+                ivory_b = u2 * bleed_scale + grain * 0.5 + linen_hi * 0.4
 
     qx_o = ax - 0.94
     qy_o = ay - 1.34
@@ -65,9 +69,9 @@ def gilded_atelier_substrate(u, v, nx, ny, in_r, in_g, in_b, px, py):
     d_panel = hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - 0.048
     in_panel = 1.0 - smoothstep(-aa, aa, d_panel)
 
-    # 3. Deep matte woven substrate with preset-specific tactile texture
+    # 3. Matte woven substrate with preset-specific tactile texture
     r_c = hypot(nx * 0.88, ny * 0.70)
-    vig = 1.0 - smoothstep(0.22, 1.38, r_c) * 0.42
+    vig = 1.0 - smoothstep(0.22, 1.38, r_c) * mix(0.42, 0.16, is_light)
     fiber = (fbm(px * 0.18, py * 0.18) - 0.5) * 0.022
 
     tex_grain = (sin(px * 1.85) * sin(py * 1.85)) * 0.013 + (0.5 + 0.5 * sin(px * 1.85 + py * 1.85)) * 0.006
@@ -84,11 +88,13 @@ def gilded_atelier_substrate(u, v, nx, ny, in_r, in_g, in_b, px, py):
 
     # Recessed shadow halo framing the central medallion
     med_r = hypot(nx, ny)
-    med_halo = (1.0 - smoothstep(0.46, 0.72, med_r)) * smoothstep(0.22, 0.46, med_r) * 0.18
+    med_halo = (1.0 - smoothstep(0.46, 0.72, med_r)) * smoothstep(0.22, 0.46, med_r) * mix(0.18, 0.10, is_light)
 
+    g_wt = mix(0.88, 1.0, is_light)
+    b_wt = mix(0.78, 1.0, is_light)
     pan_r = (u0 * vig + fiber + tex_grain) * (1.0 - med_halo)
-    pan_g = (u1 * vig + fiber * 0.90 + tex_grain * 0.88) * (1.0 - med_halo)
-    pan_b = (u2 * vig + fiber * 0.82 + tex_grain * 0.78) * (1.0 - med_halo)
+    pan_g = (u1 * vig + fiber * mix(0.90, 1.0, is_light) + tex_grain * g_wt) * (1.0 - med_halo)
+    pan_b = (u2 * vig + fiber * mix(0.82, 1.0, is_light) + tex_grain * b_wt) * (1.0 - med_halo)
 
     inner_bevel = (1.0 - smoothstep(0.0, 0.022, abs(d_panel))) * 0.035
     pan_r = max(0.0, pan_r - inner_bevel)
@@ -109,14 +115,14 @@ def on_draw_card_back(ctx, w, h):
     s5 = math.floor(abs(sin(seed * 51.4130 + 5.0) * 15823.7391))
     s6 = math.floor(abs(sin(seed * 19.1930 + 6.0) * 28411.9137))
 
-    pal_idx    = s1 % 8
+    pal_idx    = s1 % 10
     foil_idx   = s2 % 4
     border_idx = s3 % 4
     med_idx    = s4 % 4
     frame_idx  = s5 % 3
     suit_idx   = s6 % 4
 
-    # 8 Curated Deep Matte Linen Ground Palettes (high contrast for hot-stamped foil)
+    # 10 Curated Matte Linen Ground Palettes (high contrast for hot-stamped foil)
     gr = 0.148
     gg = 0.118
     gb = 0.084
@@ -172,6 +178,20 @@ def on_draw_card_back(ctx, w, h):
         gb = 0.066
         basin_hex  = "#1E100B"
         patina_hex = "#150B07"
+    elif (pal_idx == 8):
+        # Graphite Dark Gray
+        gr = 0.220
+        gg = 0.224
+        gb = 0.232
+        basin_hex  = "#242528"
+        patina_hex = "#141518"
+    elif (pal_idx == 9):
+        # Dove Light Gray
+        gr = 0.695
+        gg = 0.702
+        gb = 0.715
+        basin_hex  = "#8D9197"
+        patina_hex = "#4F535A"
 
     # 4 Curated Warm Precious Foil Alloys (all trigger selective goldMask glint in GildedFoil)
     gold_base = "#D6AD4B"

@@ -353,7 +353,7 @@ bool ScriptRuleEngine::loadScriptForGame(const std::string& source, const std::s
     if (foundDefinedGame && matchedGameDef.isDict() && matchedGameDef.hasKey("layout_families")) {
         const Value fams = matchedGameDef.get("layout_families");
         if (fams.isList()) {
-            for (const auto& f : fams.listVal) {
+            for (const auto& f : fams.asList()) {
                 if (f.isString() && !f.asString().empty()) {
                     layoutFamilies_.push_back(f.asString());
                 }
@@ -364,100 +364,136 @@ bool ScriptRuleEngine::loadScriptForGame(const std::string& source, const std::s
     if (foundDefinedGame && matchedGameDef.isDict() && matchedGameDef.hasKey("doc")) {
         const Value doc = matchedGameDef.get("doc");
         if (doc.isDict()) {
-            if (doc.hasKey("meta") && doc.get("meta").isList()) {
-                const auto& m = doc.get("meta").listVal;
-                if (m.size() >= 2) {
-                    docManifest_.timeRating = static_cast<uint8_t>(std::clamp(m[0].asInt(3), 1, 5));
-                    docManifest_.timeLabel = m[1].asString();
+            if (doc.hasKey("meta")) {
+                const Value mv = doc.get("meta");
+                if (mv.isList()) {
+                    const auto& m = mv.asList();
+                    if (m.size() >= 2) {
+                        docManifest_.timeRating = static_cast<uint8_t>(std::clamp(m[0].asInt(3), 1, 5));
+                        docManifest_.timeLabel = m[1].asString();
+                    }
+                    if (m.size() >= 4) {
+                        docManifest_.chanceRating = static_cast<uint8_t>(std::clamp(m[2].asInt(3), 1, 5));
+                        docManifest_.chanceLabel = m[3].asString();
+                    }
+                    if (m.size() >= 6) {
+                        docManifest_.skillRating = static_cast<uint8_t>(std::clamp(m[4].asInt(3), 1, 5));
+                        docManifest_.skillLabel = m[5].asString();
+                    }
+                    docManifest_.hasExplicitRatings = true;
                 }
-                if (m.size() >= 4) {
-                    docManifest_.chanceRating = static_cast<uint8_t>(std::clamp(m[2].asInt(3), 1, 5));
-                    docManifest_.chanceLabel = m[3].asString();
-                }
-                if (m.size() >= 6) {
-                    docManifest_.skillRating = static_cast<uint8_t>(std::clamp(m[4].asInt(3), 1, 5));
-                    docManifest_.skillLabel = m[5].asString();
-                }
-                docManifest_.hasExplicitRatings = true;
             }
             if (doc.hasKey("video") && doc.get("video").isString()) {
                 docManifest_.videoId = doc.get("video").asString();
             }
-            if (doc.hasKey("aliases") && doc.get("aliases").isList()) {
-                for (const auto& a : doc.get("aliases").listVal) {
-                    if (a.isString() && !a.asString().empty()) docManifest_.alternateNames.push_back(a.asString());
-                }
-            }
-            if (doc.hasKey("goal") && doc.get("goal").isList()) {
-                const auto& g = doc.get("goal").listVal;
-                if (g.size() >= 1) docManifest_.winGoal = g[0].asString();
-                if (g.size() >= 2) docManifest_.loseGoal = g[1].asString();
-            }
-            if (doc.hasKey("victory") && doc.get("victory").isList()) {
-                const auto& v = doc.get("victory").listVal;
-                if (v.size() >= 1) docManifest_.victoryTitle = v[0].asString();
-                if (v.size() >= 2) docManifest_.victorySubtitle = v[1].asString();
-            }
-            if (doc.hasKey("zones") && doc.get("zones").isList()) {
-                for (const auto& z : doc.get("zones").listVal) {
-                    if (!z.isDict()) continue;
-                    ZoneDoc zd{};
-                    zd.zoneIndex = static_cast<uint8_t>(std::clamp(z.get("index").asInt(0), 0, 255));
-                    zd.title = z.get("name").asString();
-                    zd.description = z.get("desc").asString();
-                    if (z.hasKey("examples") && z.get("examples").isList()) {
-                        for (const auto& ex : z.get("examples").listVal) {
-                            if (ex.isString()) zd.previewCards.push_back(ex.asString());
-                        }
-                    }
-                    if (z.hasKey("bullets") && z.get("bullets").isList()) {
-                        for (const auto& b : z.get("bullets").listVal) {
-                            if (b.isString() && !b.asString().empty()) zd.bullets.push_back(b.asString());
-                        }
-                    } else if (z.hasKey("notes") && z.get("notes").isList()) {
-                        for (const auto& b : z.get("notes").listVal) {
-                            if (b.isString() && !b.asString().empty()) zd.bullets.push_back(b.asString());
-                        }
-                    }
-                    docManifest_.zones.push_back(std::move(zd));
-                }
-            }
-            if (doc.hasKey("rules") && doc.get("rules").isList()) {
-                for (const auto& r : doc.get("rules").listVal) {
-                    if (!r.isDict()) continue;
-                    RuleDoc rd{};
-                    rd.title = r.hasKey("title") ? r.get("title").asString() : r.get("name").asString();
-                    if (r.hasKey("bullets") && r.get("bullets").isList()) {
-                        for (const auto& b : r.get("bullets").listVal) {
-                            if (b.isString() && !b.asString().empty()) rd.bullets.push_back(b.asString());
-                        }
-                    }
-                    if (!rd.title.empty() && !rd.bullets.empty()) {
-                        docManifest_.rules.push_back(std::move(rd));
+            if (doc.hasKey("aliases")) {
+                const Value av = doc.get("aliases");
+                if (av.isList()) {
+                    for (const auto& a : av.asList()) {
+                        if (a.isString() && !a.asString().empty()) docManifest_.alternateNames.push_back(a.asString());
                     }
                 }
             }
-            if (doc.hasKey("stats") && doc.get("stats").isList()) {
-                for (const auto& s : doc.get("stats").listVal) {
-                    if (!s.isDict()) continue;
-                    StatDoc sd{};
-                    sd.key = s.get("key").asString();
-                    sd.title = s.hasKey("title") ? s.get("title").asString() : s.get("name").asString();
-                    sd.description = s.hasKey("description") ? s.get("description").asString() : s.get("desc").asString();
-                    if (!sd.key.empty()) {
-                        docManifest_.stats.push_back(std::move(sd));
+            if (doc.hasKey("goal")) {
+                const Value gv = doc.get("goal");
+                if (gv.isList()) {
+                    const auto& g = gv.asList();
+                    if (g.size() >= 1) docManifest_.winGoal = g[0].asString();
+                    if (g.size() >= 2) docManifest_.loseGoal = g[1].asString();
+                }
+            }
+            if (doc.hasKey("victory")) {
+                const Value vv = doc.get("victory");
+                if (vv.isList()) {
+                    const auto& v = vv.asList();
+                    if (v.size() >= 1) docManifest_.victoryTitle = v[0].asString();
+                    if (v.size() >= 2) docManifest_.victorySubtitle = v[1].asString();
+                }
+            }
+            if (doc.hasKey("zones")) {
+                const Value zv = doc.get("zones");
+                if (zv.isList()) {
+                    for (const auto& z : zv.asList()) {
+                        if (!z.isDict()) continue;
+                        ZoneDoc zd{};
+                        zd.zoneIndex = static_cast<uint8_t>(std::clamp(z.get("index").asInt(0), 0, 255));
+                        zd.title = z.get("name").asString();
+                        zd.description = z.get("desc").asString();
+                        if (z.hasKey("examples")) {
+                            const Value exv = z.get("examples");
+                            if (exv.isList()) {
+                                for (const auto& ex : exv.asList()) {
+                                    if (ex.isString()) zd.previewCards.push_back(ex.asString());
+                                }
+                            }
+                        }
+                        if (z.hasKey("bullets")) {
+                            const Value bv = z.get("bullets");
+                            if (bv.isList()) {
+                                for (const auto& b : bv.asList()) {
+                                    if (b.isString() && !b.asString().empty()) zd.bullets.push_back(b.asString());
+                                }
+                            }
+                        } else if (z.hasKey("notes")) {
+                            const Value nv = z.get("notes");
+                            if (nv.isList()) {
+                                for (const auto& b : nv.asList()) {
+                                    if (b.isString() && !b.asString().empty()) zd.bullets.push_back(b.asString());
+                                }
+                            }
+                        }
+                        docManifest_.zones.push_back(std::move(zd));
                     }
                 }
             }
-            if (doc.hasKey("tags") && doc.get("tags").isList()) {
-                for (const auto& t : doc.get("tags").listVal) {
-                    if (!t.isDict()) continue;
-                    TagDoc td{};
-                    td.tag = t.hasKey("tag") ? t.get("tag").asString() : t.get("key").asString();
-                    td.title = t.hasKey("title") ? t.get("title").asString() : t.get("name").asString();
-                    td.description = t.hasKey("description") ? t.get("description").asString() : t.get("desc").asString();
-                    if (!td.tag.empty()) {
-                        docManifest_.tags.push_back(std::move(td));
+            if (doc.hasKey("rules")) {
+                const Value rv = doc.get("rules");
+                if (rv.isList()) {
+                    for (const auto& r : rv.asList()) {
+                        if (!r.isDict()) continue;
+                        RuleDoc rd{};
+                        rd.title = r.hasKey("title") ? r.get("title").asString() : r.get("name").asString();
+                        if (r.hasKey("bullets")) {
+                            const Value bv = r.get("bullets");
+                            if (bv.isList()) {
+                                for (const auto& b : bv.asList()) {
+                                    if (b.isString() && !b.asString().empty()) rd.bullets.push_back(b.asString());
+                                }
+                            }
+                        }
+                        if (!rd.title.empty() && !rd.bullets.empty()) {
+                            docManifest_.rules.push_back(std::move(rd));
+                        }
+                    }
+                }
+            }
+            if (doc.hasKey("stats")) {
+                const Value sv = doc.get("stats");
+                if (sv.isList()) {
+                    for (const auto& s : sv.asList()) {
+                        if (!s.isDict()) continue;
+                        StatDoc sd{};
+                        sd.key = s.get("key").asString();
+                        sd.title = s.hasKey("title") ? s.get("title").asString() : s.get("name").asString();
+                        sd.description = s.hasKey("description") ? s.get("description").asString() : s.get("desc").asString();
+                        if (!sd.key.empty()) {
+                            docManifest_.stats.push_back(std::move(sd));
+                        }
+                    }
+                }
+            }
+            if (doc.hasKey("tags")) {
+                const Value tv = doc.get("tags");
+                if (tv.isList()) {
+                    for (const auto& t : tv.asList()) {
+                        if (!t.isDict()) continue;
+                        TagDoc td{};
+                        td.tag = t.hasKey("tag") ? t.get("tag").asString() : t.get("key").asString();
+                        td.title = t.hasKey("title") ? t.get("title").asString() : t.get("name").asString();
+                        td.description = t.hasKey("description") ? t.get("description").asString() : t.get("desc").asString();
+                        if (!td.tag.empty()) {
+                            docManifest_.tags.push_back(std::move(td));
+                        }
                     }
                 }
             }
@@ -883,12 +919,12 @@ void ScriptRuleEngine::registerHostApi() {
 
     evaluator_.registerFunction("rand_int", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
         if (args.size() < 2 || !boundCtx_ || !boundCtx_->rngState) return Value(0);
-        int lo = args[0].asInt(0);
-        int hi = args[1].asInt(0);
-        if (hi <= lo) return Value(lo);
-        uint32_t span = static_cast<uint32_t>(hi - lo + 1);
-        uint32_t r = mulberry32Next(*boundCtx_->rngState) % span;
-        return Value(lo + static_cast<int>(r));
+        int64_t lo = args[0].asInt(0);
+        int64_t hi = args[1].asInt(0);
+        if (hi <= lo) return Value(static_cast<int>(lo));
+        uint64_t span = static_cast<uint64_t>(hi - lo) + 1ULL;
+        uint64_t r = static_cast<uint64_t>(mulberry32Next(*boundCtx_->rngState)) % span;
+        return Value(static_cast<int>(lo + static_cast<int64_t>(r)));
     });
 
     evaluator_.registerMemberFunction("math", "random", [this, fallbackState = kDefaultSeed](const std::vector<Value>&, const std::map<std::string, Value>&) mutable -> Value {
@@ -971,12 +1007,12 @@ void ScriptRuleEngine::registerHostApi() {
         zd.title = args[1].asString();
         zd.description = args[2].asString();
         if (args.size() >= 4 && args[3].isList()) {
-            for (const auto& c : args[3].listVal) {
+            for (const auto& c : args[3].asList()) {
                 if (c.isString() && !c.asString().empty()) zd.previewCards.push_back(c.asString());
             }
         }
         if (args.size() >= 5 && args[4].isList()) {
-            for (const auto& b : args[4].listVal) {
+            for (const auto& b : args[4].asList()) {
                 if (b.isString() && !b.asString().empty()) zd.bullets.push_back(b.asString());
             }
         }
@@ -1003,7 +1039,7 @@ void ScriptRuleEngine::registerHostApi() {
 
     evaluator_.registerFunction("doc_aliases", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
         if (args.empty() || !args[0].isList()) return Value(false);
-        for (const auto& v : args[0].listVal) {
+        for (const auto& v : args[0].asList()) {
             if (v.isString() && !v.asString().empty()) {
                 docManifest_.alternateNames.push_back(v.asString());
             }
@@ -1045,7 +1081,7 @@ void ScriptRuleEngine::registerHostApi() {
         RuleDoc rd{};
         rd.title = args[0].asString();
         if (args[1].isList()) {
-            for (const auto& b : args[1].listVal) {
+            for (const auto& b : args[1].asList()) {
                 if (b.isString() && !b.asString().empty()) rd.bullets.push_back(b.asString());
             }
         } else if (args[1].isString() && !args[1].asString().empty()) {
@@ -1589,11 +1625,11 @@ void ScriptRuleEngine::registerHostApi() {
         if (args.size() < 4) return Value(0);
         uint32_t s = static_cast<uint32_t>(std::max(0.0, args[0].asNumber(2026.0)));
         uint32_t idx = static_cast<uint32_t>(args[1].asInt(0));
-        int lo = args[2].asInt(0);
-        int hi = args[3].asInt(0);
+        int64_t lo = args[2].asInt(0);
+        int64_t hi = args[3].asInt(0);
         if (hi < lo) std::swap(lo, hi);
-        uint32_t span = static_cast<uint32_t>(hi - lo) + 1u;
-        return Value(lo + static_cast<int>(statelessMix(s, idx) % span));
+        uint64_t span = static_cast<uint64_t>(hi - lo) + 1ULL;
+        return Value(static_cast<int>(lo + static_cast<int64_t>(static_cast<uint64_t>(statelessMix(s, idx)) % span)));
     });
 
     evaluator_.registerFunction("check_obb_overlap", [](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
@@ -1628,7 +1664,7 @@ void ScriptRuleEngine::registerHostApi() {
     evaluator_.registerFunction("config_deal_counts", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
         if (args.empty() || !args[0].isList() || !boundCtx_ || !boundCtx_->gameDef) return Value(false);
         boundCtx_->gameDef->tableauDealCounts.clear();
-        for (const auto& v : args[0].listVal) {
+        for (const auto& v : args[0].asList()) {
             boundCtx_->gameDef->tableauDealCounts.push_back(static_cast<uint8_t>(std::clamp(v.asInt(1), 0, 52)));
         }
         boundCtx_->gameDef->tableaus = static_cast<uint8_t>(std::min<size_t>(104, boundCtx_->gameDef->tableauDealCounts.size()));
@@ -1641,7 +1677,7 @@ void ScriptRuleEngine::registerHostApi() {
         boundCtx_->gameDef->suitCount = static_cast<uint8_t>(std::clamp(args[1].asInt(4), 1, 4));
         boundCtx_->gameDef->excludeRanks.clear();
         if (args.size() >= 3 && args[2].isList()) {
-            for (const auto& v : args[2].listVal) {
+            for (const auto& v : args[2].asList()) {
                 int r = v.asInt(0);
                 if (r >= 1 && r <= 13) {
                     boundCtx_->gameDef->excludeRanks.push_back(static_cast<uint8_t>(r));
@@ -1903,6 +1939,337 @@ void ScriptRuleEngine::registerHostApi() {
         return Value(true);
     });
 
+    evaluator_.registerFunction("deal_solvable_chain", [this, statelessMix](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 5 || !boundCtx_ || !boundCtx_->piles) return Value(false);
+        const int firstZ = std::max(0, args[0].asInt(1));
+        const int lastZ = std::min(static_cast<int>(boundCtx_->piles->size()) - 1, args[1].asInt(0));
+        const int stockZ = args[2].asInt(-1);
+        const int foundZ = args[3].asInt(-1);
+        const std::string ruleMode = args[4].asString();
+        const int maxRun = std::max(2, args.size() >= 6 ? args[5].asInt(5) : 5);
+        if (lastZ < firstZ) return Value(false);
+
+        auto& piles = *boundCtx_->piles;
+        std::vector<size_t> activeZones;
+        std::vector<bool> origFaceUp;
+        std::vector<Card> pool;
+        pool.reserve(56);
+
+        if (foundZ >= 0 && static_cast<size_t>(foundZ) < piles.size()) {
+            for (const auto& c : piles[static_cast<size_t>(foundZ)].cards) {
+                pool.push_back(c);
+            }
+        }
+        for (int z = firstZ; z <= lastZ; ++z) {
+            if (!piles[static_cast<size_t>(z)].cards.empty()) {
+                activeZones.push_back(static_cast<size_t>(z));
+                origFaceUp.push_back(piles[static_cast<size_t>(z)].cards[0].faceUp);
+                pool.push_back(piles[static_cast<size_t>(z)].cards[0]);
+            }
+        }
+        if (stockZ >= 0 && static_cast<size_t>(stockZ) < piles.size()) {
+            for (const auto& c : piles[static_cast<size_t>(stockZ)].cards) {
+                pool.push_back(c);
+            }
+        }
+
+        const size_t n = activeZones.size();
+        if (n == 0 || pool.size() < n) return Value(false);
+
+        // Deterministic shuffle of the real card pool
+        uint32_t localRng = boundCtx_->seed ^ 0x5F3759DFu;
+        if (localRng == 0u) localRng = 0x9E3779B9u;
+        for (size_t i = pool.size() - 1; i > 0; --i) {
+            uint32_t r = statelessMix(localRng, static_cast<uint32_t>(i));
+            std::swap(pool[i], pool[r % (i + 1)]);
+        }
+
+        // Precompute exact 2D SAT OBB blocking adjacency between active tableau zones
+        std::vector<std::vector<size_t>> blockers(n);
+        for (size_t i = 0; i < n; ++i) {
+            for (size_t j = 0; j < n; ++j) {
+                if (i == j) continue;
+                if (ScriptRuleEngine::isCardBlockedByPile(piles, activeZones[i], 0, activeZones[j],
+                                                          boundCtx_->cardW, boundCtx_->cardH)) {
+                    blockers[i].push_back(j);
+                }
+            }
+        }
+
+        uint32_t stepMix = 211u;
+
+        // --- Sum-to-13 constructive peeling (Kings clear solo, pairs sum to 13) ---
+        if (ruleMode == "sum13") {
+            std::vector<bool> peeled(n, false);
+            std::vector<Card> assigned(n);
+            std::vector<Card> stockPriority;
+            size_t peeledCount = 0;
+
+            auto takeKing = [&](Card& out) -> bool {
+                for (size_t i = 0; i < pool.size(); ++i) {
+                    if (static_cast<int>(pool[i].rank) == 13) {
+                        out = pool[i];
+                        pool.erase(pool.begin() + static_cast<ptrdiff_t>(i));
+                        return true;
+                    }
+                }
+                return false;
+            };
+            auto takeSum13Pair = [&](Card& a, Card& b) -> bool {
+                for (size_t i = 0; i < pool.size(); ++i) {
+                    int r1 = static_cast<int>(pool[i].rank);
+                    if (r1 >= 13) continue;
+                    int need = 13 - r1;
+                    for (size_t j = i + 1; j < pool.size(); ++j) {
+                        if (static_cast<int>(pool[j].rank) == need) {
+                            a = pool[i];
+                            b = pool[j];
+                            pool.erase(pool.begin() + static_cast<ptrdiff_t>(j));
+                            pool.erase(pool.begin() + static_cast<ptrdiff_t>(i));
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            };
+
+            while (peeledCount < n) {
+                std::vector<size_t> freeSlots;
+                for (size_t i = 0; i < n; ++i) {
+                    if (peeled[i]) continue;
+                    bool blocked = false;
+                    for (size_t b : blockers[i]) {
+                        if (!peeled[b]) { blocked = true; break; }
+                    }
+                    if (!blocked) freeSlots.push_back(i);
+                }
+                if (freeSlots.empty()) {
+                    for (size_t i = 0; i < n; ++i) if (!peeled[i]) freeSlots.push_back(i);
+                }
+                std::sort(freeSlots.begin(), freeSlots.end(), [&](size_t a, size_t b) {
+                    if (piles[activeZones[a]].zIndex != piles[activeZones[b]].zIndex)
+                        return piles[activeZones[a]].zIndex > piles[activeZones[b]].zIndex;
+                    return a < b;
+                });
+
+                const bool tryKing = (freeSlots.size() == 1) || ((statelessMix(localRng, stepMix++) % 5u) == 0u);
+                Card kCard{};
+                if (tryKing && takeKing(kCard)) {
+                    const size_t topPool = std::min<size_t>(freeSlots.size(), std::max<size_t>(4u, freeSlots.size() / 2u));
+                    const size_t s1 = freeSlots[statelessMix(localRng, stepMix++) % topPool];
+                    peeled[s1] = true;
+                    assigned[s1] = kCard;
+                    ++peeledCount;
+                    continue;
+                }
+
+                Card pA{}, pB{};
+                if (freeSlots.size() >= 2 && takeSum13Pair(pA, pB)) {
+                    const size_t topPool1 = std::min<size_t>(freeSlots.size(), std::max<size_t>(4u, freeSlots.size() / 2u));
+                    const size_t idx1 = statelessMix(localRng, stepMix++) % topPool1;
+                    const size_t s1 = freeSlots[idx1];
+                    freeSlots.erase(freeSlots.begin() + static_cast<ptrdiff_t>(idx1));
+                    const size_t topPool2 = std::min<size_t>(freeSlots.size(), std::max<size_t>(4u, freeSlots.size() / 2u));
+                    const size_t s2 = freeSlots[statelessMix(localRng, stepMix++) % topPool2];
+                    peeled[s1] = true;
+                    peeled[s2] = true;
+                    assigned[s1] = pA;
+                    assigned[s2] = pB;
+                    peeledCount += 2;
+                    continue;
+                }
+
+                // Single-slot fallback: assign a card and place its complement near the top of Stock
+                if (pool.empty()) {
+                    if (!stockPriority.empty()) {
+                        pool.push_back(stockPriority.back());
+                        stockPriority.pop_back();
+                    } else {
+                        break;
+                    }
+                }
+                const size_t s1 = freeSlots[0];
+                Card single = pool.back();
+                pool.pop_back();
+                peeled[s1] = true;
+                assigned[s1] = single;
+                ++peeledCount;
+                int need = 13 - static_cast<int>(single.rank);
+                if (need >= 1 && need <= 12) {
+                    for (size_t i = 0; i < pool.size(); ++i) {
+                        if (static_cast<int>(pool[i].rank) == need) {
+                            stockPriority.push_back(pool[i]);
+                            pool.erase(pool.begin() + static_cast<ptrdiff_t>(i));
+                            break;
+                        }
+                    }
+                }
+            }
+
+            for (size_t i = 0; i < n; ++i) {
+                auto& c = piles[activeZones[i]].cards[0];
+                c.id = assigned[i].id;
+                c.suit = assigned[i].suit;
+                c.rank = assigned[i].rank;
+                c.faceUp = origFaceUp[i];
+            }
+            if (foundZ >= 0 && static_cast<size_t>(foundZ) < piles.size()) {
+                piles[static_cast<size_t>(foundZ)].cards.clear();
+            }
+            if (stockZ >= 0 && static_cast<size_t>(stockZ) < piles.size()) {
+                auto& sc = piles[static_cast<size_t>(stockZ)].cards;
+                sc.clear();
+                for (auto c : pool) { c.faceUp = false; sc.push_back(c); }
+                for (auto it = stockPriority.rbegin(); it != stockPriority.rend(); ++it) {
+                    Card c = *it;
+                    c.faceUp = false;
+                    sc.push_back(c);
+                }
+            }
+            return Value(true);
+        }
+
+        // --- Chain constructive peeling (pm1_wrap, pm1_nowrap, pm1_alt_color, rank_or_suit, pm2_wrap) ---
+        auto canFollow = [&](const Card& prev, const Card& next) -> bool {
+            const int r1 = static_cast<int>(prev.rank);
+            const int r2 = static_cast<int>(next.rank);
+            const int diff = std::abs(r1 - r2);
+            if (ruleMode == "pm1_nowrap") {
+                return diff == 1;
+            }
+            if (ruleMode == "pm1_alt_color") {
+                return (diff == 1 || diff == 12) && (isRedSuit(prev.suit) != isRedSuit(next.suit));
+            }
+            if (ruleMode == "rank_or_suit") {
+                return (r1 == r2) || (prev.suit == next.suit);
+            }
+            if (ruleMode == "pm2_wrap") {
+                return diff == 2 || diff == 11;
+            }
+            // Default: pm1_wrap
+            return diff == 1 || diff == 12;
+        };
+
+        // Build valid top-down peel order over the OBB blocking DAG
+        std::vector<size_t> peelOrder;
+        peelOrder.reserve(n);
+        std::vector<bool> peeled(n, false);
+        for (size_t step = 0; step < n; ++step) {
+            std::vector<size_t> freeSlots;
+            for (size_t i = 0; i < n; ++i) {
+                if (peeled[i]) continue;
+                bool blocked = false;
+                for (size_t b : blockers[i]) {
+                    if (!peeled[b]) { blocked = true; break; }
+                }
+                if (!blocked) freeSlots.push_back(i);
+            }
+            if (freeSlots.empty()) {
+                for (size_t i = 0; i < n; ++i) if (!peeled[i]) freeSlots.push_back(i);
+            }
+            std::sort(freeSlots.begin(), freeSlots.end(), [&](size_t a, size_t b) {
+                if (piles[activeZones[a]].zIndex != piles[activeZones[b]].zIndex)
+                    return piles[activeZones[a]].zIndex > piles[activeZones[b]].zIndex;
+                return a < b;
+            });
+            const size_t topPool = std::min<size_t>(freeSlots.size(), std::max<size_t>(4u, freeSlots.size() / 2u));
+            const size_t pick = freeSlots[statelessMix(localRng, stepMix++) % topPool];
+            peeled[pick] = true;
+            peelOrder.push_back(pick);
+        }
+
+        auto takeFollow = [&](const Card& cur, Card& out) -> bool {
+            for (size_t i = 0; i < pool.size(); ++i) {
+                if (canFollow(cur, pool[i])) {
+                    out = pool[i];
+                    pool.erase(pool.begin() + static_cast<ptrdiff_t>(i));
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        auto takeSeedWithFollow = [&](Card& out) -> bool {
+            for (size_t i = 0; i < pool.size(); ++i) {
+                for (size_t j = 0; j < pool.size(); ++j) {
+                    if (i != j && canFollow(pool[i], pool[j])) {
+                        out = pool[i];
+                        pool.erase(pool.begin() + static_cast<ptrdiff_t>(i));
+                        return true;
+                    }
+                }
+            }
+            if (!pool.empty()) {
+                out = pool.back();
+                pool.pop_back();
+                return true;
+            }
+            return false;
+        };
+
+        Card starterCard{};
+        if (!takeSeedWithFollow(starterCard)) return Value(false);
+        Card curCard = starterCard;
+        int runLen = 0;
+        std::vector<Card> assigned(n);
+        std::vector<Card> stockDraws;
+
+        for (size_t k = 0; k < n; ++k) {
+            const size_t remTab = n - k;
+            const bool hasStockBudget = (stockZ >= 0) && (pool.size() > remTab);
+            const bool wantBreak = (runLen >= maxRun) && hasStockBudget;
+
+            Card chosen{};
+            bool got = false;
+            if (!wantBreak) {
+                got = takeFollow(curCard, chosen);
+            }
+            if (!got && hasStockBudget) {
+                Card fresh{};
+                if (takeSeedWithFollow(fresh)) {
+                    stockDraws.push_back(fresh);
+                    curCard = fresh;
+                    runLen = 0;
+                    got = takeFollow(curCard, chosen);
+                }
+            }
+            if (!got) {
+                if (pool.empty()) return Value(false);
+                chosen = pool.back();
+                pool.pop_back();
+            }
+            assigned[peelOrder[k]] = chosen;
+            curCard = chosen;
+            ++runLen;
+        }
+
+        // Write starter card to Foundation, assigned cards to Tableau, and draw sequence to top of Stock
+        if (foundZ >= 0 && static_cast<size_t>(foundZ) < piles.size()) {
+            auto& fc = piles[static_cast<size_t>(foundZ)].cards;
+            fc.clear();
+            starterCard.faceUp = true;
+            fc.push_back(starterCard);
+        }
+        for (size_t i = 0; i < n; ++i) {
+            auto& c = piles[activeZones[i]].cards[0];
+            c.id = assigned[i].id;
+            c.suit = assigned[i].suit;
+            c.rank = assigned[i].rank;
+            c.faceUp = origFaceUp[i];
+        }
+        if (stockZ >= 0 && static_cast<size_t>(stockZ) < piles.size()) {
+            auto& sc = piles[static_cast<size_t>(stockZ)].cards;
+            sc.clear();
+            for (auto c : pool) { c.faceUp = false; sc.push_back(c); }
+            for (auto it = stockDraws.rbegin(); it != stockDraws.rend(); ++it) {
+                Card c = *it;
+                c.faceUp = false;
+                sc.push_back(c);
+            }
+        }
+        return Value(true);
+    });
+
     evaluator_.registerFunction("find_solvable_pair", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
         if (args.size() < 2 || !boundCtx_ || !boundCtx_->piles) return Value(std::vector<Value>{});
         const int firstZ = std::max(0, args[0].asInt(1));
@@ -2003,7 +2370,7 @@ void ScriptRuleEngine::registerHostApi() {
         if (args.empty()) return Value(0);
         std::vector<std::string> lines;
         if (args[0].isList()) {
-            for (const auto& v : args[0].listVal) {
+            for (const auto& v : args[0].asList()) {
                 lines.push_back(v.asString());
             }
         } else {
@@ -2468,7 +2835,7 @@ void ScriptRuleEngine::registerHostApi() {
         const uint32_t lseed = static_cast<uint32_t>(std::max(0.0, args[0].asNumber(boundCtx_->layoutSeed)));
         std::vector<int> counts;
         if (args[1].isList()) {
-            for (const auto& v : args[1].listVal) counts.push_back(std::clamp(v.asInt(3), 1, 8));
+            for (const auto& v : args[1].asList()) counts.push_back(std::clamp(v.asInt(3), 1, 8));
         }
         const int firstZone = args[2].asInt(0);
         const int foundZone = args[3].asInt(static_cast<int>(counts.size()));
@@ -3440,7 +3807,7 @@ std::vector<std::string> ScriptRuleEngine::invokeSolverActions(ScriptBoardContex
     Value res = invokeHook("solver_actions");
     bindContext(nullptr);
     if (res.isList()) {
-        for (const auto& item : res.listVal) {
+        for (const auto& item : res.asList()) {
             if (item.isString() && !item.asString().empty()) {
                 out.push_back(item.asString());
             }
@@ -3459,8 +3826,10 @@ bool ScriptRuleEngine::applyOp(ScriptBoardContext& ctx, const BoardOp& op) {
             auto& dstPile = (*ctx.piles)[op.toPile];
             auto& dst = dstPile.cards;
             if (op.cardIdx > src.size() || op.cardIdx + op.count > src.size()) return false;
+            std::vector<Card> movedSlice(src.begin() + op.cardIdx, src.begin() + op.cardIdx + op.count);
+            src.erase(src.begin() + op.cardIdx, src.begin() + op.cardIdx + op.count);
             const size_t insertIdx = op.nextBool ? 0 : dst.size();
-            dst.insert(dst.begin() + insertIdx, src.begin() + op.cardIdx, src.begin() + op.cardIdx + op.count);
+            dst.insert(dst.begin() + insertIdx, movedSlice.begin(), movedSlice.end());
             const bool isFoundationRunSweep = (op.count >= 4 && dstPile.type == PileType::Foundation);
             for (size_t k = 0; k < op.count; ++k) {
                 auto& movedCard = dst[insertIdx + k];
@@ -3475,7 +3844,6 @@ bool ScriptRuleEngine::applyOp(ScriptBoardContext& ctx, const BoardOp& op) {
                     movedCard.elevation = std::max(movedCard.elevation, 9.0f);
                 }
             }
-            src.erase(src.begin() + op.cardIdx, src.begin() + op.cardIdx + op.count);
             return true;
         }
         case BoardOpType::FlipCard: {
@@ -3552,9 +3920,10 @@ bool ScriptRuleEngine::revertOp(ScriptBoardContext& ctx, const BoardOp& op) {
             auto& dst = (*ctx.piles)[op.toPile].cards;
             if (dst.size() < op.count) return false;
             size_t dstStart = op.nextBool ? 0 : (dst.size() - op.count);
-            size_t insertPos = std::min(static_cast<size_t>(op.cardIdx), src.size());
-            src.insert(src.begin() + insertPos, dst.begin() + dstStart, dst.begin() + dstStart + op.count);
+            std::vector<Card> movedSlice(dst.begin() + dstStart, dst.begin() + dstStart + op.count);
             dst.erase(dst.begin() + dstStart, dst.begin() + dstStart + op.count);
+            size_t insertPos = std::min(static_cast<size_t>(op.cardIdx), src.size());
+            src.insert(src.begin() + insertPos, movedSlice.begin(), movedSlice.end());
             return true;
         }
         case BoardOpType::FlipCard: {

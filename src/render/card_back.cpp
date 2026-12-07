@@ -969,15 +969,20 @@ void CardBackRegistry::scanScriptBacks(const std::string& backsDir, int cardW, i
                     scriptSupportsSeed = d.get("supports_seed").asBoolean();
                 }
                 if (d.hasKey("options") && d.get("options").isList()) {
-                    for (const auto& item : d.get("options").listVal) {
+                    const auto optsVal = d.get("options");
+                    for (const auto& item : optsVal.asList()) {
                         if (!item.isDict()) continue;
                         ScriptBackOption opt;
                         if (item.hasKey("id")) opt.id = item.get("id").asString();
                         if (item.hasKey("name")) opt.name = item.get("name").asString();
                         if (opt.name.empty() && !opt.id.empty()) opt.name = cleanNameFromId(opt.id);
-                        if (item.hasKey("u") && item.get("u").isList()) {
-                            for (size_t i = 0; i < 4 && i < item.get("u").listVal.size(); ++i) {
-                                opt.u[i] = item.get("u").listVal[i].asFloat(0.0f);
+                        if (item.hasKey("u")) {
+                            const auto uVal = item.get("u");
+                            if (uVal.isList()) {
+                                const auto& ul = uVal.asList();
+                                for (size_t i = 0; i < 4 && i < ul.size(); ++i) {
+                                    opt.u[i] = ul[i].asFloat(0.0f);
+                                }
                             }
                         }
                         if (!opt.id.empty()) options.push_back(std::move(opt));
@@ -1052,8 +1057,8 @@ void CardBackRegistry::scanScriptBacks(const std::string& backsDir, int cardW, i
                         }
                     } else if (ev.hasFunction("card_back_shader")) {
                         auto fnVal = ev.getVariable("card_back_shader");
-                        if (fnVal.isFunction() && fnVal.funcDef) {
-                            canvas.applyShader(fnVal.funcDef.get(), "", 1, Suit::Spades, 1.0f,
+                        if (fnVal.isFunction() && fnVal.asFuncDef()) {
+                            canvas.applyShader(fnVal.asFuncDef().get(), "", 1, Suit::Spades, 1.0f,
                                                uniforms[0], uniforms[1], uniforms[2], uniforms[3]);
                         }
                     }

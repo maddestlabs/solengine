@@ -170,6 +170,8 @@ AudioFoleyEngine::~AudioFoleyEngine() {
 }
 
 void AudioFoleyEngine::regenerateVelvetBuffer(float density, float sampleRate) {
+    std::lock_guard<std::recursive_mutex> lk(bankWriteMutex_);
+    waitForAudioEpochSafe(lastVelvetSwapEpoch_);
     const uint32_t inactiveIdx = 1u - activeVelvetIdx_.load(std::memory_order_relaxed);
     auto& buf = velvetNoiseBuffers_[inactiveIdx];
     if (buf.size() < kNoiseBufferSize) {
@@ -197,6 +199,7 @@ void AudioFoleyEngine::regenerateVelvetBuffer(float density, float sampleRate) {
         }
     }
     activeVelvetIdx_.store(inactiveIdx, std::memory_order_release);
+    lastVelvetSwapEpoch_ = audioCallbackEpoch_.load(std::memory_order_acquire);
 }
 
 void AudioFoleyEngine::generateContinuousNoise(float /*sampleRate*/) {
@@ -393,20 +396,26 @@ void AudioFoleyEngine::populateDefaultBank(FoleySoundBank& bank) {
 }
 
 void AudioFoleyEngine::resetToDefaults() {
+    std::lock_guard<std::recursive_mutex> lk(bankWriteMutex_);
+    waitForAudioEpochSafe(lastBankSwapEpoch_);
     uint32_t inactiveIdx = 1 - activeBankIndex_.load(std::memory_order_relaxed);
     populateDefaultBank(soundBanks_[inactiveIdx]);
     regenerateVelvetBuffer(soundBanks_[inactiveIdx].physicalParams.velvetDensity);
     masterVariance_.store(1.0f, std::memory_order_relaxed);
     activeBankIndex_.store(inactiveIdx, std::memory_order_release);
+    lastBankSwapEpoch_ = audioCallbackEpoch_.load(std::memory_order_acquire);
 }
 
 void AudioFoleyEngine::setPhysicalParams(const PhysicalAcousticParams& params) {
+    std::lock_guard<std::recursive_mutex> lk(bankWriteMutex_);
+    waitForAudioEpochSafe(lastBankSwapEpoch_);
     uint32_t inactiveIdx = 1 - activeBankIndex_.load(std::memory_order_relaxed);
     FoleySoundBank& targetBank = soundBanks_[inactiveIdx];
     targetBank = soundBanks_[activeBankIndex_.load(std::memory_order_relaxed)];
     targetBank.physicalParams = params;
     regenerateVelvetBuffer(params.velvetDensity);
     activeBankIndex_.store(inactiveIdx, std::memory_order_release);
+    lastBankSwapEpoch_ = audioCallbackEpoch_.load(std::memory_order_acquire);
 }
 
 PhysicalAcousticParams AudioFoleyEngine::getPhysicalParams() const noexcept {
@@ -456,11 +465,14 @@ bool AudioFoleyEngine::init(bool enableHardwareDevice) {
 
     if (ma_device_init(nullptr, &config, device) != MA_SUCCESS) {
         delete device;
-        initialized_ = true;
         return false;
     }
 
-    ma_device_start(device);
+    if (ma_device_start(device) != MA_SUCCESS) {
+        ma_device_uninit(device);
+        delete device;
+        return false;
+    }
     maDevicePtr_ = device;
     initialized_ = true;
     return true;
@@ -478,6 +490,7 @@ void AudioFoleyEngine::shutdown() {
 }
 
 void AudioFoleyEngine::triggerSound(uint16_t soundId, float intensity, float pan, float pitchScale, float posY, float posZ) {
+    std::lock_guard<std::mutex> lk(cmdWriteMutex_);
     uint32_t w = writeIdx_.load(std::memory_order_relaxed);
     uint32_t r = readIdx_.load(std::memory_order_acquire);
     if (w - r < kQueueCapacity) {
@@ -1361,6 +1374,16 @@ void AudioFoleyEngine::handleTrigger(uint16_t soundId, float intensity, float pa
 }
 
 void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCount, uint32_t sampleRate) noexcept {
+    struct AudioEpochGuard {
+        std::atomic<uint32_t>& epoch;
+        explicit AudioEpochGuard(std::atomic<uint32_t>& e) noexcept : epoch(e) {
+            epoch.fetch_add(1u, std::memory_order_acq_rel);
+        }
+        ~AudioEpochGuard() noexcept {
+            epoch.fetch_add(1u, std::memory_order_release);
+        }
+    } epochGuard{audioCallbackEpoch_};
+
     const float sr = (sampleRate > 8000.0f) ? static_cast<float>(sampleRate) : 48000.0f;
     const float dt = 1.0f / sr;
 
@@ -2087,6 +2110,8 @@ void AudioFoleyEngine::mixVoiceWav(float* outInterleavedStereo, uint32_t frameCo
 bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
     if (script.empty()) return false;
 
+    std::lock_guard<std::recursive_mutex> lk(bankWriteMutex_);
+    waitForAudioEpochSafe(lastBankSwapEpoch_);
     uint32_t inactiveIdx = 1 - activeBankIndex_.load(std::memory_order_relaxed);
     FoleySoundBank& targetBank = soundBanks_[inactiveIdx];
     // Start from a clean default baseline so custom DSP overrides or embedded samples
@@ -2163,7 +2188,8 @@ bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
 
         // Parse modal resonators (modes, peel_friction, landing)
         if (opts->hasKey("modes") && opts->get("modes").isList()) {
-            const auto& modeList = opts->get("modes").listVal;
+            const auto modesVal = opts->get("modes");
+            const auto& modeList = modesVal.asList();
             soundDef.hasModalResonators = true;
             soundDef.numModes = std::min<size_t>(modeList.size(), 4);
             for (size_t i = 0; i < soundDef.numModes; ++i) {
@@ -2239,7 +2265,8 @@ bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
         }
 
         if (opts->hasKey("layers") && opts->get("layers").isList()) {
-            const auto& layerList = opts->get("layers").listVal;
+            const auto layersVal = opts->get("layers");
+            const auto& layerList = layersVal.asList();
             soundDef.numLayers = std::min(layerList.size(), kMaxLayersPerSound);
             for (size_t i = 0; i < soundDef.numLayers; ++i) {
                 const auto& lVal = layerList[i];
@@ -2554,6 +2581,7 @@ bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
     // Atomically flip active bank
     masterVariance_.store(targetBank.masterVariance, std::memory_order_relaxed);
     activeBankIndex_.store(inactiveIdx, std::memory_order_release);
+    lastBankSwapEpoch_ = audioCallbackEpoch_.load(std::memory_order_acquire);
     return true;
 }
 
@@ -2638,9 +2666,12 @@ bool AudioFoleyEngine::setAmbience(const std::string& envId) {
     for (const auto& amb : availableAmbiences()) {
         if (amb.id == lower || amb.id == envId) {
             if (!amb.layers.empty()) {
+                std::lock_guard<std::recursive_mutex> lk(bankWriteMutex_);
+                waitForAudioEpochSafe(lastAmbienceSwapEpoch_);
                 uint32_t inactiveIdx = 1 - activeAmbienceBankIdx_.load(std::memory_order_relaxed);
                 ambienceBanks_[inactiveIdx] = amb;
                 activeAmbienceBankIdx_.store(inactiveIdx, std::memory_order_release);
+                lastAmbienceSwapEpoch_ = audioCallbackEpoch_.load(std::memory_order_acquire);
                 ambienceGeneration_.fetch_add(1, std::memory_order_release);
                 ambienceEnabled_.store(true, std::memory_order_release);
                 activeAmbienceId_ = amb.id;
@@ -2663,11 +2694,14 @@ bool AudioFoleyEngine::setAmbience(const std::string& envId) {
     }
 
     // Fallback to built-in procedural definition if .eats file wasn't found
-    uint32_t inactiveIdx = 1 - activeAmbienceBankIdx_.load(std::memory_order_relaxed);
     AmbienceEnvDef def{};
     if (populateBuiltinAmbience(lower, def)) {
+        std::lock_guard<std::recursive_mutex> lk(bankWriteMutex_);
+        waitForAudioEpochSafe(lastAmbienceSwapEpoch_);
+        uint32_t inactiveIdx = 1 - activeAmbienceBankIdx_.load(std::memory_order_relaxed);
         ambienceBanks_[inactiveIdx] = std::move(def);
         activeAmbienceBankIdx_.store(inactiveIdx, std::memory_order_release);
+        lastAmbienceSwapEpoch_ = audioCallbackEpoch_.load(std::memory_order_acquire);
         ambienceGeneration_.fetch_add(1, std::memory_order_release);
         ambienceEnabled_.store(true, std::memory_order_release);
         activeAmbienceId_ = lower;
@@ -2705,10 +2739,12 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
 
     parsedEnv.layers.clear();
     if (d.hasKey("layers") && d.get("layers").isList()) {
-        const auto& list = d.get("layers").listVal;
+        const auto layersVal = d.get("layers");
+        const auto& list = layersVal.asList();
         size_t noiseCount = 0;
         size_t grainCount = 0;
         size_t chirpCount = 0;
+        size_t waveCount = 0;
         auto slugifyLayerId = [](const std::string& raw) -> std::string {
             std::string slug;
             slug.reserve(raw.size());
@@ -2739,6 +2775,9 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
             } else if (typeStr == "chirp_spawner" || typeStr == "chirps") {
                 layer.type = AmbienceLayerType::ChirpSpawner;
                 ++chirpCount;
+            } else if (typeStr == "ocean_wave" || typeStr == "ocean_waves" || typeStr == "wave" || typeStr == "waves") {
+                layer.type = AmbienceLayerType::OceanWave;
+                ++waveCount;
             } else {
                 layer.type = AmbienceLayerType::NoiseBed;
                 ++noiseCount;
@@ -2752,6 +2791,8 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
                     layer.name = "Grains " + std::to_string(grainCount);
                 } else if (layer.type == AmbienceLayerType::ChirpSpawner) {
                     layer.name = "Chirps " + std::to_string(chirpCount);
+                } else if (layer.type == AmbienceLayerType::OceanWave) {
+                    layer.name = "Ocean Waves " + std::to_string(waveCount);
                 } else {
                     layer.name = "Noise Bed " + std::to_string(noiseCount);
                 }
@@ -2798,22 +2839,61 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
             if (item.hasKey("freq_min")) layer.freqMin = std::clamp(item.get("freq_min").asFloat(800.0f), 40.0f, 18000.0f);
             if (item.hasKey("freq_max")) layer.freqMax = std::clamp(item.get("freq_max").asFloat(4000.0f), layer.freqMin, 19000.0f);
             if (item.hasKey("freq_sweep")) layer.freqSweep = std::clamp(item.get("freq_sweep").asFloat(1.0f), 0.1f, 4.0f);
-            if (item.hasKey("decay")) layer.decaySec = std::clamp(item.get("decay").asFloat(0.02f), 0.002f, 1.5f);
+            if (item.hasKey("attack") && layer.type != AmbienceLayerType::OceanWave) {
+                layer.attackSec = std::clamp(item.get("attack").asFloat(0.0f), 0.0f, 1.0f);
+            }
+            if (item.hasKey("decay")) {
+                if (layer.type == AmbienceLayerType::OceanWave) {
+                    layer.waveDecaySec = std::clamp(item.get("decay").asFloat(5.5f), 1.0f, 18.0f);
+                } else {
+                    layer.decaySec = std::clamp(item.get("decay").asFloat(0.02f), 0.002f, 1.5f);
+                }
+            }
             if (item.hasKey("stereo_spread")) layer.stereoSpread = std::clamp(item.get("stereo_spread").asFloat(0.5f), 0.0f, 1.0f);
             if (item.hasKey("tonal")) layer.tonal = item.get("tonal").asBoolean(false);
 
+            // Procedural OceanWave parameters
+            if (layer.type == AmbienceLayerType::OceanWave) {
+                if (item.hasKey("period_min")) layer.wavePeriodMin = std::clamp(item.get("period_min").asFloat(6.0f), 1.5f, 30.0f);
+                if (item.hasKey("period_max")) layer.wavePeriodMax = std::clamp(item.get("period_max").asFloat(11.0f), layer.wavePeriodMin, 45.0f);
+                if (item.hasKey("attack")) layer.waveAttackSec = std::clamp(item.get("attack").asFloat(2.8f), 0.3f, 12.0f);
+                if (item.hasKey("crest")) layer.waveCrestSec = std::clamp(item.get("crest").asFloat(0.65f), 0.1f, 4.0f);
+                if (item.hasKey("wave_decay")) layer.waveDecaySec = std::clamp(item.get("wave_decay").asFloat(5.5f), 1.0f, 18.0f);
+                if (item.hasKey("amp_min")) layer.waveAmpMin = std::clamp(item.get("amp_min").asFloat(0.48f), 0.1f, 1.2f);
+                if (item.hasKey("amp_max")) layer.waveAmpMax = std::clamp(item.get("amp_max").asFloat(1.0f), layer.waveAmpMin, 1.5f);
+                if (item.hasKey("floor")) layer.waveFloor = std::clamp(item.get("floor").asFloat(0.09f), 0.0f, 0.4f);
+                if (item.hasKey("stereo_delay_ms")) {
+                    layer.waveStereoDelaySec = std::clamp(item.get("stereo_delay_ms").asFloat(260.0f), 0.0f, 800.0f) * 0.001f;
+                } else if (item.hasKey("stereo_delay")) {
+                    layer.waveStereoDelaySec = std::clamp(item.get("stereo_delay").asFloat(0.26f), 0.0f, 0.8f);
+                }
+                if (item.hasKey("rumble_gain")) layer.waveRumbleGain = std::clamp(item.get("rumble_gain").asFloat(0.72f), 0.0f, 2.0f);
+                if (item.hasKey("rumble_cutoff_min")) layer.waveRumbleCutMin = std::clamp(item.get("rumble_cutoff_min").asFloat(80.0f), 30.0f, 400.0f);
+                if (item.hasKey("rumble_cutoff_max")) layer.waveRumbleCutMax = std::clamp(item.get("rumble_cutoff_max").asFloat(360.0f), layer.waveRumbleCutMin, 900.0f);
+                if (item.hasKey("rumble_density")) layer.waveRumbleDensity = std::clamp(item.get("rumble_density").asFloat(115.0f), 10.0f, 400.0f);
+                if (item.hasKey("surf_gain")) layer.waveSurfGain = std::clamp(item.get("surf_gain").asFloat(0.58f), 0.0f, 2.0f);
+                if (item.hasKey("surf_cutoff_min")) layer.waveSurfCutMin = std::clamp(item.get("surf_cutoff_min").asFloat(260.0f), 100.0f, 1200.0f);
+                if (item.hasKey("surf_cutoff_max")) layer.waveSurfCutMax = std::clamp(item.get("surf_cutoff_max").asFloat(2100.0f), layer.waveSurfCutMin, 6000.0f);
+                if (item.hasKey("fizz_gain")) layer.waveFizzGain = std::clamp(item.get("fizz_gain").asFloat(0.26f), 0.0f, 1.5f);
+                if (item.hasKey("fizz_cutoff")) layer.waveFizzCutHz = std::clamp(item.get("fizz_cutoff").asFloat(3600.0f), 1500.0f, 8000.0f);
+                if (item.hasKey("fizz_density")) layer.waveFizzDensity = std::clamp(item.get("fizz_density").asFloat(2200.0f), 200.0f, 8000.0f);
+            }
+
             // Optional 3D Binaural Spatialization parameters
-            if (item.hasKey("pos") && item.get("pos").isList() && item.get("pos").listVal.size() >= 3) {
-                const auto& posList = item.get("pos").listVal;
-                const float px = posList[0].asFloat(0.0f);
-                const float py = posList[1].asFloat(2.5f);
-                const float pz = posList[2].asFloat(0.0f);
-                const float horiz = std::sqrt(px * px + py * py);
-                const float dist = std::sqrt(px * px + py * py + pz * pz);
-                layer.azimuthDeg = std::atan2(px, py) * (180.0f / kPi);
-                layer.elevationDeg = std::atan2(pz, std::max(0.001f, horiz)) * (180.0f / kPi);
-                layer.distanceM = std::clamp(dist, 0.5f, 50.0f);
-                layer.spatialEnabled = true;
+            if (item.hasKey("pos")) {
+                const auto posVal = item.get("pos");
+                if (posVal.isList() && posVal.asList().size() >= 3) {
+                    const auto& posList = posVal.asList();
+                    const float px = posList[0].asFloat(0.0f);
+                    const float py = posList[1].asFloat(2.5f);
+                    const float pz = posList[2].asFloat(0.0f);
+                    const float horiz = std::sqrt(px * px + py * py);
+                    const float dist = std::sqrt(px * px + py * py + pz * pz);
+                    layer.azimuthDeg = std::atan2(px, py) * (180.0f / kPi);
+                    layer.elevationDeg = std::atan2(pz, std::max(0.001f, horiz)) * (180.0f / kPi);
+                    layer.distanceM = std::clamp(dist, 0.5f, 50.0f);
+                    layer.spatialEnabled = true;
+                }
             }
             if (item.hasKey("azimuth")) {
                 layer.azimuthDeg = std::clamp(item.get("azimuth").asFloat(0.0f), -180.0f, 180.0f);
@@ -3391,7 +3471,6 @@ void AudioFoleyEngine::applyAmbienceLayerOverrides(const std::unordered_map<std:
 bool AudioFoleyEngine::loadAmbienceFromEatsScript(const std::string& script) {
     if (script.empty()) return false;
 
-    uint32_t inactiveIdx = 1 - activeAmbienceBankIdx_.load(std::memory_order_relaxed);
     AmbienceEnvDef parsedEnv{};
     bool hasEnv = false;
 
@@ -3419,8 +3498,14 @@ bool AudioFoleyEngine::loadAmbienceFromEatsScript(const std::string& script) {
         return false;
     }
 
-    ambienceBanks_[inactiveIdx] = std::move(parsedEnv);
-    activeAmbienceBankIdx_.store(inactiveIdx, std::memory_order_release);
+    {
+        std::lock_guard<std::recursive_mutex> lk(bankWriteMutex_);
+        waitForAudioEpochSafe(lastAmbienceSwapEpoch_);
+        uint32_t inactiveIdx = 1 - activeAmbienceBankIdx_.load(std::memory_order_relaxed);
+        ambienceBanks_[inactiveIdx] = std::move(parsedEnv);
+        activeAmbienceBankIdx_.store(inactiveIdx, std::memory_order_release);
+        lastAmbienceSwapEpoch_ = audioCallbackEpoch_.load(std::memory_order_acquire);
+    }
     ambienceGeneration_.fetch_add(1, std::memory_order_release);
     ambienceEnabled_.store(true, std::memory_order_release);
     return true;
@@ -3497,6 +3582,7 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
     if (gen != lastObservedAmbienceGen_) {
         lastObservedAmbienceGen_ = gen;
         for (auto& bed : ambienceBedStates_) bed.reset();
+        for (auto& w : ambienceWaveStates_) w.reset();
         for (auto& g : ambienceGrains_) {
             g.active = false;
             g.spatial.reset();
@@ -3644,6 +3730,65 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
         return x * (27.0f + x2) / (27.0f + 9.0f * x2);
     };
 
+    const float waveChurnDecay = std::exp(-dt / 0.00095f);
+    const float waveRumbleDcAlpha = std::clamp(kTwoPi * 26.0f * dt, 0.0005f, 0.05f);
+    const float waveSurfHpAlpha = std::clamp(kTwoPi * 180.0f * dt, 0.005f, 0.25f);
+    const float waveFizzDecay = std::exp(-dt / 0.000024f);
+    const float waveFizzAirOmega = kTwoPi * 11000.0f * dt;
+    const float waveFizzAirAlpha = std::clamp(waveFizzAirOmega / (1.0f + waveFizzAirOmega), 0.20f, 0.95f);
+
+    auto evalWaveEar = [](const AmbienceWaveSlot& s, float t,
+                          float& outRumble, float& outSurf, float& outFizz) noexcept {
+        if (t <= 0.0f) {
+            outRumble = outSurf = outFizz = 0.0f;
+            return;
+        }
+        // Layer 1: Deep Body & Impact — builds first, peaks just before the surf crest
+        const float rAtk = std::max(0.25f, s.attackSec * 0.85f);
+        const float rHold = s.crestSec * 0.35f;
+        float eRumble = 0.0f;
+        if (t < rAtk) {
+            const float u = t / rAtk;
+            eRumble = u * u * (3.0f - 2.0f * u);
+        } else if (t < rAtk + rHold) {
+            eRumble = 1.0f;
+        } else {
+            eRumble = std::exp(-(t - (rAtk + rHold)) / std::max(0.4f, s.decaySec * 0.38f));
+        }
+        outRumble = eRumble * s.peakAmp * (0.80f + 0.26f * s.peakAmp);
+
+        // Layer 2: Crash & Surf — slight delay after rumble, surges sharply at crest, long exponential recession
+        const float tSurf = t - s.attackSec * 0.16f;
+        const float sAtk = std::max(0.25f, s.attackSec * 0.84f);
+        const float sHold = s.crestSec * 0.55f;
+        float eSurf = 0.0f;
+        if (tSurf > 0.0f) {
+            if (tSurf < sAtk) {
+                const float u = tSurf / sAtk;
+                eSurf = 0.26f * u + 0.74f * (u * u * u);
+            } else if (tSurf < sAtk + sHold) {
+                eSurf = 1.0f;
+            } else {
+                eSurf = std::exp(-(tSurf - (sAtk + sHold)) / std::max(0.8f, s.decaySec * 0.52f));
+            }
+        }
+        outSurf = eSurf * s.peakAmp;
+
+        // Layer 3: Receding Foam Fizz — lags behind crash, blooms as water spreads and soaks into sand
+        const float tFizz = t - s.attackSec * 0.72f;
+        const float fAtk = s.crestSec + 0.85f;
+        float eFizz = 0.0f;
+        if (tFizz > 0.0f) {
+            if (tFizz < fAtk) {
+                const float u = tFizz / fAtk;
+                eFizz = u * u * (3.0f - 2.0f * u);
+            } else {
+                eFizz = std::exp(-(tFizz - fAtk) / std::max(1.2f, s.decaySec * 0.92f));
+            }
+        }
+        outFizz = eFizz * s.peakAmp;
+    };
+
     for (uint32_t f = 0; f < frameCount; ++f) {
         if (ambienceFadeGain_ < targetFade) {
             ambienceFadeGain_ = std::min(targetFade, ambienceFadeGain_ + fadeStep);
@@ -3766,6 +3911,202 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                     ambL += sL * bedGain;
                     ambR += sR * bedGain;
                 }
+            } else if (layer.type == AmbienceLayerType::OceanWave) {
+                auto& wave = ambienceWaveStates_[li];
+                const bool isControlTick = ((wave.subCounter++ & 31) == 0);
+
+                if (!wave.initialized) {
+                    const BiquadCoeffs fizzC = makeHighpass(layer.waveFizzCutHz, 0.707f, sampleRate);
+                    wave.fizzHpL.c = fizzC;
+                    wave.fizzHpR.c = fizzC;
+                    const float shimmHz = std::clamp(layer.waveFizzCutHz * 1.25f, 3200.0f, std::min(7200.0f, sampleRate * 0.35f));
+                    const BiquadCoeffs shimmC = makeBandpass(shimmHz, 0.55f, sampleRate);
+                    wave.fizzShimmL.c = shimmC;
+                    wave.fizzShimmR.c = shimmC;
+
+                    // Pre-seed slot 0 mid-swell so ambience enters naturally without a silent wait
+                    auto& s0 = wave.slots[0];
+                    s0.active = true;
+                    s0.attackSec = layer.waveAttackSec;
+                    s0.crestSec = layer.waveCrestSec;
+                    s0.decaySec = layer.waveDecaySec;
+                    s0.peakAmp = layer.waveAmpMin + (layer.waveAmpMax - layer.waveAmpMin) * (0.45f + 0.35f * rand01());
+                    s0.stereoOffsetSec = (rand01() < 0.5f ? 1.0f : -1.0f) * layer.waveStereoDelaySec;
+                    s0.ageSec = s0.attackSec * 0.50f;
+                    wave.nextWaveTimerSec = layer.wavePeriodMin * (0.65f + 0.35f * rand01());
+                    wave.initialized = true;
+                }
+
+                if (isControlTick) {
+                    const float ctrlDt = 32.0f * dt;
+                    wave.nextWaveTimerSec -= ctrlDt;
+                    if (wave.nextWaveTimerSec <= 0.0f) {
+                        // Pick inactive slot, or recycle the oldest slot
+                        size_t slotIdx = 0;
+                        if (!wave.slots[0].active) {
+                            slotIdx = 0;
+                        } else if (!wave.slots[1].active) {
+                            slotIdx = 1;
+                        } else {
+                            slotIdx = (wave.slots[0].ageSec >= wave.slots[1].ageSec) ? 0 : 1;
+                        }
+                        auto& s = wave.slots[slotIdx];
+                        s.active = true;
+                        s.ageSec = 0.0f;
+                        s.attackSec = layer.waveAttackSec * (0.78f + 0.44f * rand01());
+                        s.crestSec = layer.waveCrestSec * (0.75f + 0.50f * rand01());
+                        s.decaySec = layer.waveDecaySec * (0.80f + 0.42f * rand01());
+                        const float r = rand01();
+                        const float shaped = r * r * 0.35f + r * 0.65f;
+                        s.peakAmp = layer.waveAmpMin + (layer.waveAmpMax - layer.waveAmpMin) * shaped;
+                        const float dir = (rand01() < 0.5f) ? 1.0f : -1.0f;
+                        s.stereoOffsetSec = dir * layer.waveStereoDelaySec * (0.65f + 0.60f * rand01());
+
+                        wave.nextWaveTimerSec = layer.wavePeriodMin +
+                            (layer.wavePeriodMax - layer.wavePeriodMin) * rand01();
+                    }
+
+                    auto softSum = [](float a, float b) noexcept -> float {
+                        return std::min(1.22f, a + b - 0.35f * a * b);
+                    };
+
+                    float sumRumbleL = 0.0f, sumRumbleR = 0.0f;
+                    float sumSurfL = 0.0f,   sumSurfR = 0.0f;
+                    float sumFizzL = 0.0f,   sumFizzR = 0.0f;
+
+                    for (auto& s : wave.slots) {
+                        if (!s.active) continue;
+                        s.ageSec += ctrlDt;
+                        const float maxAge = s.attackSec + s.crestSec + s.decaySec * 5.2f + std::abs(s.stereoOffsetSec);
+                        if (s.ageSec > maxAge) {
+                            s.active = false;
+                            continue;
+                        }
+                        const float tL = (s.stereoOffsetSec >= 0.0f) ? s.ageSec : (s.ageSec + s.stereoOffsetSec);
+                        const float tR = (s.stereoOffsetSec >= 0.0f) ? (s.ageSec - s.stereoOffsetSec) : s.ageSec;
+                        float rL, sfL, fzL, rR, sfR, fzR;
+                        evalWaveEar(s, tL, rL, sfL, fzL);
+                        evalWaveEar(s, tR, rR, sfR, fzR);
+                        sumRumbleL = softSum(sumRumbleL, rL);
+                        sumRumbleR = softSum(sumRumbleR, rR);
+                        sumSurfL   = softSum(sumSurfL, sfL);
+                        sumSurfR   = softSum(sumSurfR, sfR);
+                        sumFizzL   = softSum(sumFizzL, fzL);
+                        sumFizzR   = softSum(sumFizzR, fzR);
+                    }
+
+                    const float fl = layer.waveFloor;
+                    const float targetRumbleL = std::clamp(fl + sumRumbleL * (1.0f - fl * 0.45f), 0.0f, 1.25f);
+                    const float targetRumbleR = std::clamp(fl + sumRumbleR * (1.0f - fl * 0.45f), 0.0f, 1.25f);
+                    const float targetSurfL   = std::clamp(fl * 0.85f + sumSurfL * (1.0f - fl * 0.40f), 0.0f, 1.25f);
+                    const float targetSurfR   = std::clamp(fl * 0.85f + sumSurfR * (1.0f - fl * 0.40f), 0.0f, 1.25f);
+                    const float targetFizzL   = std::clamp(fl * 0.15f + sumFizzL, 0.0f, 1.25f);
+                    const float targetFizzR   = std::clamp(fl * 0.15f + sumFizzR, 0.0f, 1.25f);
+
+                    constexpr float kInvCtrl = 1.0f / 32.0f;
+                    wave.envRumbleStepL = (targetRumbleL - wave.envRumbleL) * kInvCtrl;
+                    wave.envRumbleStepR = (targetRumbleR - wave.envRumbleR) * kInvCtrl;
+                    wave.envSurfStepL   = (targetSurfL   - wave.envSurfL)   * kInvCtrl;
+                    wave.envSurfStepR   = (targetSurfR   - wave.envSurfR)   * kInvCtrl;
+                    wave.envFizzStepL   = (targetFizzL   - wave.envFizzL)   * kInvCtrl;
+                    wave.envFizzStepR   = (targetFizzR   - wave.envFizzR)   * kInvCtrl;
+
+                    // Tie filter cutoffs directly to each ear's envelope (opens on crest, closes on recession)
+                    const float rCutL = std::clamp(
+                        layer.waveRumbleCutMin + (layer.waveRumbleCutMax - layer.waveRumbleCutMin) * std::min(1.0f, targetRumbleL),
+                        35.0f, 1200.0f);
+                    const float rCutR = std::clamp(
+                        layer.waveRumbleCutMin + (layer.waveRumbleCutMax - layer.waveRumbleCutMin) * std::min(1.0f, targetRumbleR),
+                        35.0f, 1200.0f);
+                    wave.rumbleLpL.c = makeLowpass(rCutL, 0.85f, sampleRate);
+                    wave.rumbleLpR.c = makeLowpass(rCutR, 0.85f, sampleRate);
+
+                    const float sNormL = std::min(1.0f, targetSurfL);
+                    const float sNormR = std::min(1.0f, targetSurfR);
+                    const float sCurveL = sNormL * (0.32f + 0.68f * sNormL);
+                    const float sCurveR = sNormR * (0.32f + 0.68f * sNormR);
+                    const float sCutL = std::clamp(
+                        layer.waveSurfCutMin + (layer.waveSurfCutMax - layer.waveSurfCutMin) * sCurveL,
+                        120.0f, sampleRate * 0.40f);
+                    const float sCutR = std::clamp(
+                        layer.waveSurfCutMin + (layer.waveSurfCutMax - layer.waveSurfCutMin) * sCurveR,
+                        120.0f, sampleRate * 0.40f);
+                    wave.surfLpL.c = makeLowpass(sCutL, 0.707f, sampleRate);
+                    wave.surfLpR.c = makeLowpass(sCutR, 0.707f, sampleRate);
+                }
+
+                wave.envRumbleL += wave.envRumbleStepL;
+                wave.envRumbleR += wave.envRumbleStepR;
+                wave.envSurfL   += wave.envSurfStepL;
+                wave.envSurfR   += wave.envSurfStepR;
+                wave.envFizzL   += wave.envFizzStepL;
+                wave.envFizzR   += wave.envFizzStepR;
+
+                if (layerGain <= 0.001f) {
+                    continue;
+                }
+
+                const float wL = nextNoise();
+                const float wR = nextNoise();
+
+                // Voice 1: Deep Body & Impact (granular impulse churn + modulated brown noise)
+                wave.brownL = std::clamp((wave.brownL + wL * 0.042f) * 0.9962f, -1.0f, 1.0f);
+                wave.brownR = std::clamp((wave.brownR + wR * 0.042f) * 0.9962f, -1.0f, 1.0f);
+                const float churnProbL = layer.waveRumbleDensity * (0.18f + 0.82f * wave.envRumbleL) * dt;
+                const float churnProbR = layer.waveRumbleDensity * (0.18f + 0.82f * wave.envRumbleR) * dt;
+                const float cImpL = (rand01() < churnProbL) ? (nextNoise() * 1.90f) : 0.0f;
+                const float cImpR = (rand01() < churnProbR) ? (nextNoise() * 1.90f) : 0.0f;
+                wave.churnL = wave.churnL * waveChurnDecay + cImpL;
+                wave.churnR = wave.churnR * waveChurnDecay + cImpR;
+
+                const float rawRumbleL = wave.rumbleLpL.process(wave.churnL * 0.62f + wave.brownL * 1.15f);
+                const float rawRumbleR = wave.rumbleLpR.process(wave.churnR * 0.62f + wave.brownR * 1.15f);
+                wave.rumbleDcL += waveRumbleDcAlpha * (rawRumbleL - wave.rumbleDcL);
+                wave.rumbleDcR += waveRumbleDcAlpha * (rawRumbleR - wave.rumbleDcR);
+                const float vRumbleL = (rawRumbleL - wave.rumbleDcL) * wave.envRumbleL * layer.waveRumbleGain;
+                const float vRumbleR = (rawRumbleR - wave.rumbleDcR) * wave.envRumbleR * layer.waveRumbleGain;
+
+                // Voice 2: Crash & Surf (swept-filter pink noise with gentle sub-cleanup)
+                wave.pinkL0 = 0.99765f * wave.pinkL0 + wL * 0.0990460f;
+                wave.pinkL1 = 0.96300f * wave.pinkL1 + wL * 0.2965164f;
+                wave.pinkL2 = 0.57000f * wave.pinkL2 + wL * 1.0526913f;
+                const float pL = (wave.pinkL0 + wave.pinkL1 + wave.pinkL2 + wL * 0.1848f) * 0.20f;
+
+                wave.pinkR0 = 0.99765f * wave.pinkR0 + wR * 0.0990460f;
+                wave.pinkR1 = 0.96300f * wave.pinkR1 + wR * 0.2965164f;
+                wave.pinkR2 = 0.57000f * wave.pinkR2 + wR * 1.0526913f;
+                const float pR = (wave.pinkR0 + wave.pinkR1 + wave.pinkR2 + wR * 0.1848f) * 0.20f;
+
+                wave.surfHpL += waveSurfHpAlpha * (pL - wave.surfHpL);
+                wave.surfHpR += waveSurfHpAlpha * (pR - wave.surfHpR);
+                const float vSurfL = wave.surfLpL.process(pL - wave.surfHpL) * wave.envSurfL * layer.waveSurfGain;
+                const float vSurfR = wave.surfLpR.process(pR - wave.surfHpR) * wave.envSurfR * layer.waveSurfGain;
+
+                // Voice 3: Receding Foam Fizz (high-passed sparse effervescent micro-impulses)
+                const float fizzProbL = layer.waveFizzDensity * (0.06f + 0.94f * wave.envFizzL) * dt;
+                const float fizzProbR = layer.waveFizzDensity * (0.06f + 0.94f * wave.envFizzR) * dt;
+                const float fImpL = (rand01() < fizzProbL) ? (nextNoise() * (0.45f + 0.55f * rand01())) : 0.0f;
+                const float fImpR = (rand01() < fizzProbR) ? (nextNoise() * (0.45f + 0.55f * rand01())) : 0.0f;
+                wave.fizzImpL = wave.fizzImpL * waveFizzDecay + fImpL;
+                wave.fizzImpR = wave.fizzImpR * waveFizzDecay + fImpR;
+
+                const float fHpL = wave.fizzHpL.process(wave.fizzImpL);
+                const float fHpR = wave.fizzHpR.process(wave.fizzImpR);
+                wave.fizzAirL += waveFizzAirAlpha * (fHpL - wave.fizzAirL);
+                wave.fizzAirR += waveFizzAirAlpha * (fHpR - wave.fizzAirR);
+
+                // Blend effervescent micro-bubble pops with airy broad seafoam shimmer
+                const float shimmEnvL = 0.35f * wave.envSurfL + 0.65f * wave.envFizzL;
+                const float shimmEnvR = 0.35f * wave.envSurfR + 0.65f * wave.envFizzR;
+                const float fShimmL = wave.fizzShimmL.process(wL * 0.26f) * shimmEnvL;
+                const float fShimmR = wave.fizzShimmR.process(wR * 0.26f) * shimmEnvR;
+
+                const float vFizzL = (wave.fizzAirL * wave.envFizzL * 0.72f + fShimmL * 0.55f) * layer.waveFizzGain;
+                const float vFizzR = (wave.fizzAirR * wave.envFizzR * 0.72f + fShimmR * 0.55f) * layer.waveFizzGain;
+
+                const float wGain = layer.gain * layerGain;
+                ambL += (vRumbleL + vSurfL + vFizzL) * wGain;
+                ambR += (vRumbleR + vSurfR + vFizzR) * wGain;
             } else {
                 // StochasticGrains / ChirpSpawner: skip spawning when layer is muted
                 if (layerGain <= 0.001f) {
@@ -3781,9 +4122,12 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                                 g.isChirp = (layer.type == AmbienceLayerType::ChirpSpawner);
                                 g.tonal = layer.tonal || g.isChirp;
                                 g.ageSec = 0.0f;
+                                g.attackSec = (!g.isChirp && layer.attackSec > 0.0005f)
+                                    ? layer.attackSec * (0.75f + 0.50f * rand01())
+                                    : 0.0f;
                                 g.durationSec = g.isChirp
                                     ? layer.decaySec * (0.75f + 0.55f * rand01())
-                                    : std::max(0.004f, layer.decaySec * (0.65f + 0.75f * rand01()) * 4.5f);
+                                    : (g.attackSec + std::max(0.004f, layer.decaySec * (0.65f + 0.75f * rand01()) * 4.5f));
                                 g.decayRate = 1.0f / std::max(0.002f, layer.decaySec * (0.75f + 0.5f * rand01()));
                                 g.env = 1.0f;
                                 g.envDecayMult = std::exp(-g.decayRate * dt);
@@ -3792,6 +4136,8 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                                 float endFreq = std::clamp(g.freq * layer.freqSweep, 40.0f, sampleRate * 0.42f);
                                 float totalSamples = std::max(1.0f, g.durationSec * sampleRate);
                                 g.freqMult = std::pow(endFreq / std::max(40.0f, g.freq), 1.0f / totalSamples);
+                                g.filterQ = layer.q;
+                                g.subCounter = 0;
                                 g.chirpModPhase = 0.0f;
                                 const bool isLowNocturnalCall = g.isChirp && (g.freq < 700.0f);
                                 g.chirpModRate = isLowNocturnalCall ? (3.5f + 2.5f * rand01()) : (14.0f + 16.0f * rand01());
@@ -3833,7 +4179,9 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                     --activeGrainCount;
                     continue;
                 }
-                g.env *= g.envDecayMult;
+                if (g.attackSec <= 0.0005f || g.ageSec >= g.attackSec) {
+                    g.env *= g.envDecayMult;
+                }
 
                 float sample = 0.0f;
                 if (g.tonal) {
@@ -3864,7 +4212,18 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                     }
                     sample = std::sin(g.phase) * grainEnv * 0.35f;
                 } else {
-                    sample = g.filter.process(nextNoise()) * g.env;
+                    if (std::abs(g.freqMult - 1.0f) > 1e-6f) {
+                        g.freq *= g.freqMult;
+                        if ((g.subCounter++ & 31) == 0) {
+                            g.filter.c = makeBandpass(std::clamp(g.freq, 40.0f, sampleRate * 0.42f), g.filterQ, sampleRate);
+                        }
+                    }
+                    float grainEnv = g.env;
+                    if (g.attackSec > 0.0005f && g.ageSec < g.attackSec) {
+                        const float u = g.ageSec / g.attackSec;
+                        grainEnv *= u * u * (3.0f - 2.0f * u);
+                    }
+                    sample = g.filter.process(nextNoise()) * grainEnv;
                 }
 
                 float gL = 0.0f;
@@ -4155,8 +4514,9 @@ bool AudioFoleyEngine::loadMusicFromMemory(const void* data, size_t size, const 
         return false;
     }
 
-    const int sr = (musicSampleRate_ >= 8000 && musicSampleRate_ <= 96000)
-        ? static_cast<int>(musicSampleRate_) : 48000;
+    const uint32_t cachedSr = musicSampleRate_.load(std::memory_order_relaxed);
+    const int sr = (cachedSr >= 8000 && cachedSr <= 96000)
+        ? static_cast<int>(cachedSr) : 48000;
     if (xmp_start_player(newCtx, sr, 0) != 0) {
         xmp_release_module(newCtx);
         xmp_free_context(newCtx);
@@ -4176,7 +4536,7 @@ bool AudioFoleyEngine::loadMusicFromMemory(const void* data, size_t size, const 
         std::lock_guard<std::mutex> lk(musicMutex_);
         oldCtx = static_cast<xmp_context>(xmpCtx_);
         xmpCtx_ = newCtx;
-        musicSmoothedGain_ = 0.0f; // Gentle fade-in on track switch
+        musicResetFade_.store(true, std::memory_order_release); // Gentle fade-in on track switch
         musicPlaying_.store(true, std::memory_order_release);
     }
 
@@ -4221,7 +4581,7 @@ void AudioFoleyEngine::stopMusic() {
         musicPlaying_.store(false, std::memory_order_release);
         oldCtx = static_cast<xmp_context>(xmpCtx_);
         xmpCtx_ = nullptr;
-        musicSmoothedGain_ = 0.0f;
+        musicResetFade_.store(true, std::memory_order_release);
     }
     if (oldCtx) {
         xmp_end_player(oldCtx);
@@ -4419,6 +4779,9 @@ void AudioFoleyEngine::updateMusicPlayback() {
 }
 
 void AudioFoleyEngine::mixMusic(float* outInterleavedStereo, uint32_t frameCount, float sampleRate, float musicVol) noexcept {
+    if (musicResetFade_.exchange(false, std::memory_order_acquire)) {
+        musicSmoothedGain_ = 0.0f;
+    }
     if (!musicPlaying_.load(std::memory_order_acquire) || musicVol <= 0.0001f) {
         musicSmoothedGain_ *= 0.90f;
         if (musicSmoothedGain_ < 0.0001f) musicSmoothedGain_ = 0.0f;
@@ -4430,10 +4793,12 @@ void AudioFoleyEngine::mixMusic(float* outInterleavedStereo, uint32_t frameCount
 
     auto* ctx = static_cast<xmp_context>(xmpCtx_);
     const uint32_t srInt = (sampleRate > 8000.0f) ? static_cast<uint32_t>(sampleRate) : 48000u;
-    if (srInt != musicSampleRate_) {
-        musicSampleRate_ = srInt;
-        xmp_restart_module(ctx);
-        xmp_start_player(ctx, static_cast<int>(srInt), 0);
+    if (srInt != musicSampleRate_.load(std::memory_order_relaxed)) {
+        musicSampleRate_.store(srInt, std::memory_order_relaxed);
+        xmp_end_player(ctx);
+        if (xmp_start_player(ctx, static_cast<int>(srInt), 0) != 0) {
+            return;
+        }
         xmp_set_player(ctx, XMP_PLAYER_INTERP, XMP_INTERP_SPLINE);
         xmp_set_player(ctx, XMP_PLAYER_MIX, 70);
     }

@@ -1166,6 +1166,9 @@ ColorImage applyGradientMap(const FloatField& field, const std::vector<ColorStop
     }
 
     std::vector<ColorStop> sorted = stops;
+    for (auto& st : sorted) {
+        if (!std::isfinite(st.pos)) st.pos = 0.0f;
+    }
     std::sort(sorted.begin(), sorted.end(), [](const ColorStop& a, const ColorStop& b) {
         return a.pos < b.pos;
     });
@@ -1366,19 +1369,31 @@ ColorImage shadePBR(const ColorImage& albedo,
     const float clampedRoughScalar = std::clamp(roughnessScalar, 0.04f, 1.0f);
     const float scalarShininess = std::pow(2.0f, (1.0f - clampedRoughScalar) * 9.5f);
 
+    const bool sameSize = (normalMap.pixels.size() == albedo.pixels.size() &&
+                           aoMap.data.size() == albedo.pixels.size() &&
+                           curvMap.data.size() == albedo.pixels.size());
+
     #pragma omp parallel for schedule(static)
     for (int i = 0; i < static_cast<int>(albedo.pixels.size()); ++i) {
         const size_t idx = static_cast<size_t>(i);
         const RGBAf& baseCol = albedo.pixels[idx];
-        const RGBAf& nCol = normalMap.pixels[idx];
+        size_t hIdx = idx;
+        if (!sameSize && albedo.width > 0 && albedo.height > 0 && heightField.width > 0 && heightField.height > 0) {
+            const uint32_t ax = static_cast<uint32_t>(idx % albedo.width);
+            const uint32_t ay = static_cast<uint32_t>(idx / albedo.width);
+            const uint32_t hfx = std::min<uint32_t>(heightField.width - 1, static_cast<uint32_t>((static_cast<uint64_t>(ax) * heightField.width) / albedo.width));
+            const uint32_t hfy = std::min<uint32_t>(heightField.height - 1, static_cast<uint32_t>((static_cast<uint64_t>(ay) * heightField.height) / albedo.height));
+            hIdx = static_cast<size_t>(hfy) * heightField.width + hfx;
+        }
+        const RGBAf nCol = (hIdx < normalMap.pixels.size()) ? normalMap.pixels[hIdx] : RGBAf{0.5f, 0.5f, 1.0f, 1.0f};
         const float nx = nCol.r * 2.0f - 1.0f;
         const float ny = nCol.g * 2.0f - 1.0f;
         const float nz = nCol.b * 2.0f - 1.0f;
 
-        const bool hasRoughField = (roughnessField && idx < roughnessField->data.size());
-        const float rough = hasRoughField ? std::clamp(roughnessField->data[idx], 0.04f, 1.0f) : clampedRoughScalar;
-        const float ao = aoMap.data[idx];
-        const float curv = curvMap.data[idx]; // 0.5 = neutral, >0.5 ridge, <0.5 crevice
+        const bool hasRoughField = (roughnessField && hIdx < roughnessField->data.size());
+        const float rough = hasRoughField ? std::clamp(roughnessField->data[hIdx], 0.04f, 1.0f) : clampedRoughScalar;
+        const float ao = (hIdx < aoMap.data.size()) ? aoMap.data[hIdx] : 1.0f;
+        const float curv = (hIdx < curvMap.data.size()) ? curvMap.data[hIdx] : 0.5f; // 0.5 = neutral, >0.5 ridge, <0.5 crevice
 
         const float nDotL = std::max(0.0f, nx * lx + ny * ly + nz * lz);
         const float nDotH = std::max(0.0f, nx * hx + ny * hy + nz * hz);

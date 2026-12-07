@@ -20,11 +20,12 @@ using eatsbits::eatscript::resolveArg;
 std::vector<ColorStop> parseStopsFromValue(const Value& val) {
     std::vector<ColorStop> stops;
     if (!val.isList()) return stops;
-    for (const auto& item : val.listVal) {
-        if (item.isList() && item.listVal.size() >= 2) {
+    for (const auto& item : val.asList()) {
+        if (item.isList() && item.asList().size() >= 2) {
+            const auto& il = item.asList();
             ColorStop cs;
-            cs.pos = item.listVal[0].asFloat(0.0f);
-            cs.color = parseHexColor(item.listVal[1].asString());
+            cs.pos = il[0].asFloat(0.0f);
+            cs.color = parseHexColor(il[1].asString());
             stops.push_back(cs);
         } else if (item.isDict()) {
             ColorStop cs;
@@ -398,7 +399,9 @@ void ProcTexRuntime::registerBindings() {
         return Value(allocImage(applyGradientMap(*f, parseStopsFromValue(stopsVal))));
     });
     // Alias color_ramp for convenience
-    bindMethod("color_ramp", texMethods["gradient_map"].hostFn);
+    if (const auto* gradFn = texMethods["gradient_map"].asHostFn()) {
+        bindMethod("color_ramp", *gradFn);
+    }
 
     // 22. solid_color(hex_color="#ffffff")
     bindMethod("solid_color", [this](const auto& args, const auto& kwargs) -> Value {
@@ -549,7 +552,7 @@ void ProcTexRuntime::registerBindings() {
         if (palVal.isString()) {
             pal = getBuiltinPalette(palVal.asString());
         } else if (palVal.isList()) {
-            for (const auto& c : palVal.listVal) {
+            for (const auto& c : palVal.asList()) {
                 pal.push_back(parseHexColor(c.asString()));
             }
         }

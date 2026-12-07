@@ -205,7 +205,7 @@ bool PostFxSystem::loadEatsFile(const std::string& filePath, PostFxDef& outDef, 
     auto handleMeta = [&](const std::vector<eatsbits::eatscript::Value>& args,
                           const std::map<std::string, eatsbits::eatscript::Value>&) -> eatsbits::eatscript::Value {
         if (args.empty() || !args[0].isDict()) return eatsbits::eatscript::Value(false);
-        const auto& dict = args[0].dictVal;
+        const auto& dict = args[0].asDict();
         auto getStr = [&](const char* key, const std::string& def = "") -> std::string {
             auto it = dict.find(key);
             return (it != dict.end() && it->second.isString()) ? it->second.asString() : def;
@@ -230,16 +230,16 @@ bool PostFxSystem::loadEatsFile(const std::string& filePath, PostFxDef& outDef, 
 
         auto optIt = dict.find("options");
         if (optIt != dict.end() && optIt->second.isList()) {
-            for (const auto& item : optIt->second.listVal) {
+            for (const auto& item : optIt->second.asList()) {
                 if (!item.isDict()) continue;
-                const auto& od = item.dictVal;
+                const auto& od = item.asDict();
                 PostFxOptionChoice ch;
                 if (auto it = od.find("id"); it != od.end() && it->second.isString()) ch.id = it->second.asString();
                 if (auto it = od.find("name"); it != od.end() && it->second.isString()) ch.name = it->second.asString();
                 if (auto it = od.find("param1"); it != od.end() && it->second.isNumber()) ch.param1 = it->second.asFloat(0.0f);
                 if (auto it = od.find("param2"); it != od.end() && it->second.isNumber()) ch.param2 = it->second.asFloat(0.0f);
                 if (auto it = od.find("u"); it != od.end() && it->second.isList()) {
-                    const auto& ul = it->second.listVal;
+                    const auto& ul = it->second.asList();
                     for (size_t i = 0; i < 4 && i < ul.size(); ++i) {
                         ch.u[i] = ul[i].asFloat(0.0f);
                     }
