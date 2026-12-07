@@ -1,0 +1,429 @@
+{
+  "version": "2.0",
+  "modules": [
+    {
+      "id": "packages",
+      "title": "Package & Asset Declarations",
+      "badge": "sol.*",
+      "accent": "#f0cc5c",
+      "guide": "/engine/packages",
+      "summary": "Self-describing top-level asset registrations in unified .eats v2 scripts and GitHub Gists.",
+      "groups": [
+        {
+          "name": "Unified Asset Constructors",
+          "items": [
+            { "sig": "sol.define_game(config)", "desc": "Register a solitaire game with rules, zones, layout, callbacks, and help docs" },
+            { "sig": "sol.define_series(config)", "desc": "Register a multi-game series or campaign progression" },
+            { "sig": "sol.define_theme(config)", "desc": "Register a procedural or shader-driven tabletop background theme" },
+            { "sig": "sol.define_deck(config)", "desc": "Register a custom card face deck (procedural canvas, vector, shader, or bitmap)" },
+            { "sig": "sol.define_card_back(config)", "desc": "Register a standalone custom card back design" },
+            { "sig": "sol.define_postfx(config)", "desc": "Register a screen-space post-processing shader or filter pass" },
+            { "sig": "sol.define_sound_pack(config)", "desc": "Register a procedural DSP foley or embedded-sample sound pack" },
+            { "sig": "sol.define_ambience(config)", "desc": "Register a procedural environmental ambience soundscape" },
+            { "sig": "sol.define_preset(config)", "desc": "Register a curated bundle pairing theme, deck, card back, audio, and postfx" },
+            { "sig": "sol.define_music(config)", "desc": "Register a tracker music module (.mod/.xm/.it/.s3m) via file, URL, or base64" },
+            { "sig": "sol.define_playlist(config)", "desc": "Register a named tracker music playlist" }
+          ]
+        },
+        {
+          "name": "Legacy & Convenience Aliases",
+          "items": [
+            { "sig": "sol.set_theme(config) / sol.create_theme(config)", "desc": "Aliases for sol.define_theme" },
+            { "sig": "sol.set_deck(config)", "desc": "Alias for sol.define_deck" },
+            { "sig": "sol.add_card_back(config)", "desc": "Register an additional card back inside a deck script" },
+            { "sig": "sol.set_background(config)", "desc": "Set tabletop background shader/texture (legacy)" },
+            { "sig": "sol.set_corner_radius(radius)", "desc": "Set card corner radius in card canvas pixels" },
+            { "sig": "sol.set_postfx(config)", "desc": "Alias for sol.define_postfx" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game_board",
+      "title": "Game Rules, Zones & Board State",
+      "badge": "board",
+      "accent": "#6ec287",
+      "guide": "/engine/games",
+      "summary": "Core queries, undo-recorded mutations, stats, tags, and feedback available inside game rule callbacks.",
+      "groups": [
+        {
+          "name": "Zone & Card Queries",
+          "items": [
+            { "sig": "zone_count()", "desc": "Return total number of zones on the board" },
+            { "sig": "zone_size(z)", "desc": "Return number of cards currently in zone z" },
+            { "sig": "zone_role(z)", "desc": "Return zone role string (stock, waste, foundation, tableau, freecell, reserve)" },
+            { "sig": "card_rank(z, i)", "desc": "Return card rank (1=Ace .. 13=King) at index i in zone z" },
+            { "sig": "card_suit(z, i)", "desc": "Return card suit index (0=Spades, 1=Hearts, 2=Clubs, 3=Diamonds)" },
+            { "sig": "card_is_red(z, i)", "desc": "Return true if card at (z, i) is Hearts or Diamonds" },
+            { "sig": "card_face_up(z, i)", "desc": "Return true if card at (z, i) is face-up" },
+            { "sig": "card_stat(z, i, key, default=0)", "desc": "Read custom numeric per-card metadata stat" },
+            { "sig": "card_has_tag(z, i, tag)", "desc": "Return true if card at (z, i) carries string tag" },
+            { "sig": "get_stat(key, default=0)", "desc": "Read global numeric game state stat" },
+            { "sig": "get_str(key, default=\"\")", "desc": "Read global string game state value" }
+          ]
+        },
+        {
+          "name": "Atomic Undo-Recorded Mutations",
+          "items": [
+            { "sig": "move_cards(from_z, index, to_z)", "desc": "Move card at index and all cards above it from from_z onto top of to_z" },
+            { "sig": "move_cards_bottom(from_z, index, to_z)", "desc": "Move substack from from_z to the bottom of to_z" },
+            { "sig": "extract_card(from_z, index, to_z)", "desc": "Extract a single card from anywhere in from_z onto top of to_z" },
+            { "sig": "flip_card(z, index, face_up)", "desc": "Flip card at (z, index) to face_up (bool)" },
+            { "sig": "remove_card(z, index)", "desc": "Remove card at (z, index) from the board" },
+            { "sig": "spawn_card(z, rank, suit, face_up=true)", "desc": "Spawn a new card onto zone z" },
+            { "sig": "shuffle_zone(z)", "desc": "Deterministically shuffle all cards inside zone z" },
+            { "sig": "set_card_stat(z, index, key, val)", "desc": "Set custom numeric stat on card at (z, index)" },
+            { "sig": "add_card_tag(z, index, tag)", "desc": "Attach a string tag to card at (z, index)" },
+            { "sig": "remove_card_tag(z, index, tag)", "desc": "Remove a string tag from card at (z, index)" },
+            { "sig": "set_stat(key, val)", "desc": "Set global numeric game state stat" },
+            { "sig": "set_str(key, val)", "desc": "Set global string game state value" },
+            { "sig": "add_score(delta)", "desc": "Add delta points to the current game score" },
+            { "sig": "schedule_action(delay_ms, fn_name, ...)", "desc": "Schedule a deferred callback after delay_ms" }
+          ]
+        },
+        {
+          "name": "RNG, Atmosphere & Feedback",
+          "items": [
+            { "sig": "rand_int(min_val, max_val)", "desc": "Return deterministic integer in [min_val, max_val]" },
+            { "sig": "play_sound(sound_id)", "desc": "Trigger a foley or custom sound event by ID" },
+            { "sig": "show_toast(message, duration=2.5)", "desc": "Display a transient in-game notification toast" },
+            { "sig": "apply_preset(preset_id)", "desc": "Switch theme/deck/audio/postfx to a named preset dynamically" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game_layout",
+      "title": "Procedural Layouts, Spatial Graph & Dealing",
+      "badge": "layout",
+      "accent": "#5cb8e4",
+      "guide": "/engine/games",
+      "summary": "2D board geometry, OBB overlap & planar blocking, card-unit procedural layout builders, and solvable deal generators.",
+      "groups": [
+        {
+          "name": "Board Geometry & Zone Poses",
+          "items": [
+            { "sig": "set_zone_pose(z, x, y, angle_deg=0, layer=0)", "desc": "Position and rotate zone z in board space" },
+            { "sig": "set_zone_fan(z, dir)", "desc": "Set fan direction (none, down, up, left, right)" },
+            { "sig": "set_zone_fan_step(z, face_down_px, face_up_px)", "desc": "Set per-card fan spacing in pixels" },
+            { "sig": "set_card_size(w, h)", "desc": "Override card dimensions in board space" },
+            { "sig": "get_board_width() / get_board_height()", "desc": "Return current playable board width and height" },
+            { "sig": "get_card_width() / get_card_height()", "desc": "Return current card width and height" },
+            { "sig": "get_safe_top() / get_safe_bottom()", "desc": "Return vertical UI safe-area insets" },
+            { "sig": "get_safe_left() / get_safe_right()", "desc": "Return horizontal UI safe-area insets" }
+          ]
+        },
+        {
+          "name": "Spatial Blocking & Adjacency",
+          "items": [
+            { "sig": "is_card_blocked(z, i)", "desc": "Return true if an overlapping higher-layer card blocks (z, i)" },
+            { "sig": "is_zone_blocked(z)", "desc": "Return true if zone z is covered by a higher-layer zone" },
+            { "sig": "get_card_pos(z, i)", "desc": "Return [x, y, angle_deg, layer] for card at (z, i)" },
+            { "sig": "cards_adjacent(z1, i1, z2, i2, max_dist)", "desc": "Test whether two cards are spatially adjacent within max_dist" },
+            { "sig": "check_obb_overlap(x1, y1, a1, x2, y2, a2, shrink=0.9)", "desc": "Oriented bounding-box overlap test in card units" }
+          ]
+        },
+        {
+          "name": "Procedural Layout Builder & Solvable Dealing",
+          "items": [
+            { "sig": "config_tableaus(n) / config_deal_counts(list)", "desc": "Dynamically configure tableau count and per-pile deal counts" },
+            { "sig": "config_deck(decks, suits) / config_all_face_up(bool)", "desc": "Configure deck composition and initial visibility" },
+            { "sig": "layout_begin()", "desc": "Start a new card-unit procedural layout buffer" },
+            { "sig": "layout_add(x, y, layer=0, angle_deg=0, group=0)", "desc": "Append a card slot in card-width/height units" },
+            { "sig": "layout_mirror_x() / layout_mirror_y() / layout_mirror_xy()", "desc": "Mirror current layout slots across X, Y, or both axes" },
+            { "sig": "layout_rotate_n(n)", "desc": "Replicate layout slots with N-fold rotational symmetry" },
+            { "sig": "layout_prune_overlaps(min_sep) / layout_trim_to(count)", "desc": "Deduplicate overlapping slots or trim to exact card count" },
+            { "sig": "layout_count()", "desc": "Return number of slots currently in the layout buffer" },
+            { "sig": "layout_from_ascii(grid_str, layer=0)", "desc": "Build layout slots from an ASCII art map" },
+            { "sig": "layout_preset(name, seed)", "desc": "Load a built-in geometric/mahjong/pyramid layout preset" },
+            { "sig": "layout_gen_partition(seed, ...)", "desc": "Procedurally generate a partitioned multi-region layout" },
+            { "sig": "layout_gen_cosmos(seed, ...)", "desc": "Procedurally generate orbital/constellation layouts" },
+            { "sig": "layout_gen_layered(seed, ...)", "desc": "Procedurally generate multi-layer Mahjong-style stacks" },
+            { "sig": "layout_apply(start_zone=0)", "desc": "Auto-fit and commit layout buffer onto board zones" },
+            { "sig": "deal_solvable_pairs(seed, mode)", "desc": "Constructively deal a guaranteed-solvable pairing board" },
+            { "sig": "deal_solvable_chain(seed, mode)", "desc": "Constructively deal a guaranteed-solvable Golf/TriPeaks chain" },
+            { "sig": "find_solvable_pair(mode)", "desc": "Find a valid playable pair on the current board" }
+          ]
+        },
+        {
+          "name": "Seeds & Layout Filters",
+          "items": [
+            { "sig": "get_seed() / get_layout_seed()", "desc": "Return current deal seed and procedural layout seed" },
+            { "sig": "seed_hash(seed, salt) / seed_float(seed, salt) / seed_int(seed, salt, lo, hi)", "desc": "Pure deterministic hash helpers for procedural layouts" },
+            { "sig": "is_layout_locked() / set_layout_locked(b) / toggle_layout_lock()", "desc": "Inspect or toggle layout seed lock across redeals" },
+            { "sig": "is_family_locked() / get_locked_family() / set_family_locked(f) / toggle_family_lock()", "desc": "Inspect or toggle procedural layout family lock" },
+            { "sig": "request_new_layout() / open_layout_filter()", "desc": "Reroll procedural layout or open the layout filter UI" },
+            { "sig": "is_layout_filter_active() / get_layout_filter_counts()", "desc": "Query active layout filter status and matching counts" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game_hud_series",
+      "title": "HUD Widgets, Help Docs & Series / Runs",
+      "badge": "hud · doc",
+      "accent": "#e08a57",
+      "guide": "/engine/games",
+      "summary": "Custom board HUD cards, interactive help-sidebar introspection, victory animations, and persistent multi-room runs.",
+      "groups": [
+        {
+          "name": "Board HUD Cards & Zone Badges",
+          "items": [
+            { "sig": "clear_board_widgets()", "desc": "Remove all scripted HUD cards and zone badges" },
+            { "sig": "set_board_card(id, x, y, w, h, title, subtitle=\"\", accent=\"\")", "desc": "Create or update a floating HUD info panel on the felt" },
+            { "sig": "clear_card_rows(id)", "desc": "Clear all rows/bars/pills/buttons inside HUD card id" },
+            { "sig": "add_card_row(id, label, value, color=\"\")", "desc": "Add a key/value stat row to HUD card id" },
+            { "sig": "add_card_bar(id, label, value, max_val, color=\"\")", "desc": "Add a progress/health bar to HUD card id" },
+            { "sig": "add_card_pill(id, text, color=\"\")", "desc": "Add a compact badge pill to HUD card id" },
+            { "sig": "add_card_button(id, label, callback_name, enabled=true)", "desc": "Add an interactive clickable button to HUD card id" },
+            { "sig": "set_zone_badge(z, text, color=\"\")", "desc": "Attach a floating label badge to zone z" }
+          ]
+        },
+        {
+          "name": "Interactive Help Sidebar & Victory Stages",
+          "items": [
+            { "sig": "doc_goal(win_text, lose_text)", "desc": "Register win/loss goal text for the Help sidebar" },
+            { "sig": "doc_zone(z, name, desc, examples=[])", "desc": "Describe a zone with live highlight & visual card examples" },
+            { "sig": "doc_meta(speed_n, speed_lbl, diff_n, diff_lbl, skill_n, skill_lbl)", "desc": "Set speed, difficulty, and skill ratings in Help & Game Browser" },
+            { "sig": "doc_aliases(list)", "desc": "Register historical/regional aliases for search" },
+            { "sig": "doc_video(youtube_id)", "desc": "Attach a YouTube walkthrough video ID" },
+            { "sig": "doc_stat(key, label, desc) / doc_tag(tag, label, desc)", "desc": "Document custom RPG/roguelike stats and card tags" },
+            { "sig": "doc_rule(title, body)", "desc": "Add a custom rule callout section to the Help sidebar" },
+            { "sig": "doc_victory(title, subtitle) / doc_victory_anim(style)", "desc": "Customize victory banner text and celebration animation" },
+            { "sig": "victory_clear_stages() / victory_add_stage(type, params)", "desc": "Build custom multi-stage victory celebration sequences" }
+          ]
+        },
+        {
+          "name": "Series, Persistent Runs & Room Transitions",
+          "items": [
+            { "sig": "get_series_id() / get_game_id() / is_solver_sim()", "desc": "Inspect active series/game ID or whether solver is simulating" },
+            { "sig": "get_series_stat(k, d) / set_series_stat(k, v) / clear_series_stats()", "desc": "Persist numeric stats across an entire series" },
+            { "sig": "get_series_str(k, d) / set_series_str(k, v)", "desc": "Persist string values across an entire series" },
+            { "sig": "get_run_stat(k, d) / set_run_stat(k, v) / clear_run_stats()", "desc": "Persist numeric stats across a multi-room roguelike run" },
+            { "sig": "get_run_str(k, d) / set_run_str(k, v)", "desc": "Persist string values across a multi-room roguelike run" },
+            { "sig": "request_next_room() / request_game(game_id) / request_new_run()", "desc": "Transition to the next series room, another game, or restart run" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "card_canvas",
+      "title": "Card Canvas (Decks & Card Backs)",
+      "badge": "ctx.*",
+      "accent": "#c98be8",
+      "guide": "/engine/decks",
+      "summary": "Vector, SVG, bitmap, Baroque relief, material/elevation, and fragment-shader drawing API for card faces and backs.",
+      "groups": [
+        {
+          "name": "Canvas State & Transforms",
+          "items": [
+            { "sig": "ctx.clear(color)", "desc": "Fill entire card canvas with solid color" },
+            { "sig": "ctx.width() / ctx.height()", "desc": "Return card canvas dimensions in pixels (default 360×504)" },
+            { "sig": "ctx.set_corner_radius(r)", "desc": "Set rounded corner clipping radius" },
+            { "sig": "ctx.push() / ctx.pop()", "desc": "Save and restore transform, opacity, and tint state" },
+            { "sig": "ctx.translate(x, y) / ctx.scale(sx, sy)", "desc": "Translate or scale subsequent drawing calls" },
+            { "sig": "ctx.rotate(rad) / ctx.rotate_degrees(deg) / ctx.rotate_180()", "desc": "Rotate canvas around current origin or 180° around card center" },
+            { "sig": "ctx.flip_x() / ctx.flip_y()", "desc": "Mirror subsequent drawing horizontally or vertically" },
+            { "sig": "ctx.set_opacity(alpha) / ctx.set_tint(color)", "desc": "Set global draw opacity (0..1) and color tint multiplier" },
+            { "sig": "ctx.begin_symmetry(mx=true, my=true) / ctx.end_symmetry()", "desc": "Mirror all enclosed draw calls across X/Y card axes" },
+            { "sig": "ctx.begin_radial_symmetry(n=8, cx, cy, mirror=false) / ctx.end_radial_symmetry()", "desc": "Replicate enclosed draw calls with N-fold radial symmetry" }
+          ]
+        },
+        {
+          "name": "2D Vector Primitives & Assets",
+          "items": [
+            { "sig": "ctx.fill_rect(x, y, w, h, color) / ctx.stroke_rect(x, y, w, h, color, width)", "desc": "Draw filled or stroked rectangle" },
+            { "sig": "ctx.fill_rounded_rect(x, y, w, h, r, color) / ctx.stroke_rounded_rect(...)", "desc": "Draw filled or stroked rounded rectangle" },
+            { "sig": "ctx.fill_circle(cx, cy, r, color) / ctx.stroke_circle(cx, cy, r, color, width)", "desc": "Draw filled or stroked circle" },
+            { "sig": "ctx.fill_oval(cx, cy, rx, ry, color) / ctx.stroke_oval(cx, cy, rx, ry, color, width)", "desc": "Draw filled or stroked ellipse" },
+            { "sig": "ctx.fill_triangle(x0, y0, x1, y1, x2, y2, color)", "desc": "Draw filled triangle" },
+            { "sig": "ctx.draw_line(x0, y0, x1, y1, color, width)", "desc": "Draw anti-aliased line segment" },
+            { "sig": "ctx.draw_svg(xml, x, y, w, h) / ctx.draw_svg_file(path, x, y, w, h)", "desc": "Render inline SVG XML or an external .svg asset" },
+            { "sig": "ctx.draw_svg_path(d, cx, cy, scale, color)", "desc": "Render a raw SVG path d-string" },
+            { "sig": "ctx.draw_vector(data, x, y, w, h) / ctx.draw_vector_file(path, x, y, w, h)", "desc": "Render SolEngine binary/compact vector art" },
+            { "sig": "ctx.draw_image_file(path, x, y, w, h)", "desc": "Composite a PNG/JPG/WebP bitmap onto the card" },
+            { "sig": "ctx.draw_tiled_detail(path, tile_size, strength)", "desc": "Overlay a seamlessly tiled micro-detail texture" },
+            { "sig": "ctx.draw_mineral_b64(b64, noise_amp, cover, tile_size) / ctx.draw_marble(...)", "desc": "Render procedural marble or base64 mineral grain" }
+          ]
+        },
+        {
+          "name": "Classic Playing Card Helpers (ctx.* & classic_deck.*)",
+          "items": [
+            { "sig": "ctx.draw_card_face(rank, suit, style_dict)", "desc": "Render a complete standard card face using configurable style options" },
+            { "sig": "ctx.draw_corner_indices(rank, suit, ...)", "desc": "Draw standard top-left and inverted bottom-right rank/suit indices" },
+            { "sig": "ctx.draw_pip_layout(rank, suit, ...)", "desc": "Draw traditional playing card pip arrangements (Ace–10)" },
+            { "sig": "ctx.draw_court(rank, suit, ...)", "desc": "Draw Jack/Queen/King court artwork" },
+            { "sig": "ctx.draw_suit(suit, cx, cy, size, color)", "desc": "Draw a single suit glyph (spades, hearts, clubs, diamonds)" },
+            { "sig": "ctx.draw_rank(rank, cx, cy, size, color)", "desc": "Draw a card rank glyph (A, 2–10, J, Q, K)" },
+            { "sig": "ctx.draw_text(text, cx, cy, size, color, align)", "desc": "Draw vector text onto the card canvas" },
+            { "sig": "ctx.draw_pixel_sprite(rows, cx, cy, pixel_size, palette)", "desc": "Draw a crisp pixel-art sprite from string rows + color map" }
+          ]
+        },
+        {
+          "name": "Baroque Relief, Materials & Shaders",
+          "items": [
+            { "sig": "ctx.set_elevation(height, bulge) / ctx.reset_elevation()", "desc": "Write sculpted height-map relief for subsequent draws" },
+            { "sig": "ctx.set_material(kind) / ctx.reset_material()", "desc": "Set metallic/foil/lacquer PBR material channel for subsequent draws" },
+            { "sig": "ctx.set_light_source(x, y, z, intensity)", "desc": "Position directional/point light for relief baking" },
+            { "sig": "ctx.draw_volute(...) / ctx.draw_acanthus(...) / ctx.repeat_beads(...)", "desc": "Draw procedural Baroque scrolls, acanthus foliage, and bead chains" },
+            { "sig": "ctx.stroke_cartouche(...) / ctx.draw_baroque_cartouche(...) / ctx.draw_baroque_arch(...)", "desc": "Draw ornate Baroque frames, arches, and cartouches" },
+            { "sig": "ctx.draw_baroque_corner(...) / ctx.draw_baroque_crest(...) / ctx.draw_baroque_under_foliage(...)", "desc": "Draw corner filigree, royal crests, and background foliage" },
+            { "sig": "ctx.draw_ornate_suit(...) / ctx.draw_baroque_spade(...) / ctx.draw_gem_pip(...)", "desc": "Draw jeweled pips and ornate Ace of Spades medallions" },
+            { "sig": "ctx.draw_pip_trellis(rank, suit, ...) / ctx.draw_baroque_court_bust(rank, suit, ...)", "desc": "Draw ornate pip trellises and sculpted court busts" },
+            { "sig": "ctx.draw_sculpted_svg(xml, x, y, w, h) / ctx.draw_sculpted_vector(data, x, y, w, h)", "desc": "Render SVG/vector artwork with automatic beveled height relief" },
+            { "sig": "ctx.apply_finish(style, azimuth, elevation, ao, relief_depth)", "desc": "Bake relief normal map, ambient occlusion, and foil lighting" },
+            { "sig": "ctx.apply_shader(fn_or_wgsl, ...) / ctx.draw_shader(...)", "desc": "Run a per-pixel Eatscript or WGSL/GLSL shader across the card" },
+            { "sig": "ctx.apply_filter(name, ...) / ctx.apply_post_process(...) / ctx.apply_gradient_lut(...)", "desc": "Apply post-process filters or gradient color LUTs to the card" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "proctex",
+      "title": "Procedural Texture Synthesis",
+      "badge": "tex.*",
+      "accent": "#4fd1c5",
+      "guide": "/engine/themes",
+      "summary": "Node-graph procedural material engine (accessible as tex.*, proctex.*, or tex_*) for seamless tabletops, wood, cloth, stone, and PBR maps.",
+      "groups": [
+        {
+          "name": "Pattern & Noise Generators",
+          "items": [
+            { "sig": "tex.constant(value=0.5)", "desc": "Create a uniform grayscale float field" },
+            { "sig": "tex.fbm(scale_x=8, scale_y=8, octaves=5, persistence=0.5, lacunarity=2.0, mode=\"perlin\", seed_offset=0)", "desc": "Generate fractal Brownian motion noise (perlin, ridged, billow)" },
+            { "sig": "tex.worley(scale_x=8, scale_y=8, jitter=0.85, mode=\"f1\", metric=\"euclidean\", seed_offset=0)", "desc": "Generate Worley/Voronoi cellular noise (f1, f2, f2-f1, cell_id)" },
+            { "sig": "tex.gabor(scale_x=12, scale_y=12, angle_deg=45, bandwidth=1.5, seed_offset=0)", "desc": "Generate directional anisotropic Gabor noise (brushed metal, fibers)" },
+            { "sig": "tex.wood_grain(rings=16, turbulence=0.35, ring_sharpness=0.5, pore_density=0.25, ...)", "desc": "Synthesize organic wood grain with rings, pores, and fibers" },
+            { "sig": "tex.brick_grid(cols=4, rows=8, mortar_width=0.06, bevel_width=0.08, row_offset=0.5, ...)", "desc": "Generate staggered brick/tile/plank height, mask, or cell-ID maps" },
+            { "sig": "tex.weave(scale_x=16, scale_y=16, pattern=\"plain\", thread_width=0.78, slub=0.18, ...)", "desc": "Synthesize woven cloth/felt/linen fiber patterns" },
+            { "sig": "tex.scratches(count=120, length=0.25, width=0.004, angle_deg=0, angle_spread=180, ...)", "desc": "Scatter directional micro-scratches across a height field" }
+          ]
+        },
+        {
+          "name": "Field Warps, Filters & Blending",
+          "items": [
+            { "sig": "tex.warp(field, warp_x, warp_y, strength=0.08)", "desc": "Domain-warp a field using X/Y displacement fields" },
+            { "sig": "tex.directional_warp(field, intensity, angle_deg=45, strength=0.08)", "desc": "Warp a field along a fixed directional angle" },
+            { "sig": "tex.slope_blur(field, slope_field, strength=0.03, samples=8, mode=\"min\")", "desc": "Erode/weather shapes along the gradient of a slope field" },
+            { "sig": "tex.blur(field, radius=2.0) / tex.bevel(field, width=0.04)", "desc": "Gaussian blur or chamfered bevel on a height field" },
+            { "sig": "tex.remap(field, in_min, in_max, out_min, out_max) / tex.smoothstep(field, e0, e1)", "desc": "Linearly remap or smoothstep-threshold field values" },
+            { "sig": "tex.histogram_scan(field, pos, contrast) / tex.highpass(field, radius)", "desc": "Isolate contrast bands or remove low-frequency illumination" },
+            { "sig": "tex.make_seamless(field) / tex.pow(field, exp) / tex.invert(field) / tex.normalize(field)", "desc": "Tile-seam blending and math adjustments on float fields" },
+            { "sig": "tex.blend(a, b, mode=\"mix\", weight=0.5) / tex.height_blend(a, b, offset, contrast)", "desc": "Combine two float fields by blend mode or height comparison" },
+            { "sig": "tex.curvature(height, strength=2.0, radius=1) / tex.ambient_occlusion(height, radius=8, intensity=1.5)", "desc": "Derive cavity/edge curvature and ambient occlusion from height" }
+          ]
+        },
+        {
+          "name": "Color, PBR Shading & Output",
+          "items": [
+            { "sig": "tex.solid_color(hex) / tex.gradient_map(field, stops) / tex.color_ramp(field, stops)", "desc": "Colorize a float field with solid color or multi-stop gradient" },
+            { "sig": "tex.color_blend(img_a, img_b, mode=\"mix\", mask=nil, weight=0.5)", "desc": "Composite two RGBA images with optional mask field" },
+            { "sig": "tex.adjust_color(img, brightness, contrast, saturation, gamma)", "desc": "Color-grade an RGBA texture" },
+            { "sig": "tex.splatter_specks(img, count=80, color, radius=1.5, opacity=0.5)", "desc": "Scatter mineral/paint speckles onto an RGBA texture" },
+            { "sig": "tex.resynthesize(img, ...)", "desc": "Patch-based seamless texture resynthesis" },
+            { "sig": "tex.shade_pbr(albedo, height, roughness, metallic, normal_strength, ao, ...)", "desc": "Bake directional PBR lighting from albedo + height map" },
+            { "sig": "tex.pixel_art(img, target_w=32, target_h=32, palette=\"endesga32\", dither=\"bayer4x4\", ...)", "desc": "Downsample and dither texture into retro pixel art" },
+            { "sig": "tex.output(img_or_field) / tex.output_pbr(albedo, height, roughness, normal_strength)", "desc": "Commit final albedo (and optional PBR height/roughness) to engine" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "themes_postfx",
+      "title": "Tabletop Themes & Post-FX",
+      "badge": "theme · fx",
+      "accent": "#f27514",
+      "guide": "/engine/themes",
+      "summary": "GPU fragment shaders, lacquer/relief controls, theme variant options, and screen-space PostFX passes.",
+      "groups": [
+        {
+          "name": "Tabletop Theme Helpers",
+          "items": [
+            { "sig": "sol.define_theme({ id, name, shader, options, lacquer, relief_bump, ... })", "desc": "Register a tabletop theme with Eatscript, WGSL/GLSL, or ProcTex shader" },
+            { "sig": "sol.set_surface_lacquer(amount) / ctx.set_lacquer(amount)", "desc": "Set glossy specular clearcoat intensity on the tabletop (0..1)" },
+            { "sig": "ctx.apply_shader(fn_or_source) / ctx.draw_shader(fn_or_source)", "desc": "Evaluate a fragment shader into the background surface" },
+            { "sig": "background.create(w, h) / proctex.canvas(w, h)", "desc": "Initialize a procedural texture synthesis canvas" }
+          ]
+        },
+        {
+          "name": "Screen-Space PostFX",
+          "items": [
+            { "sig": "sol.define_postfx({ id, name, wgsl, glsl, uniforms, ... })", "desc": "Register a fullscreen post-processing pass (CRT, vignette, grain, bloom)" },
+            { "sig": "ctx.apply_filter(filter_name, params)", "desc": "Apply a built-in post-process filter inside on_post_process" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "audio_ambience",
+      "title": "Audio, Foley Synthesis, Ambience & Music",
+      "badge": "audio",
+      "accent": "#f06e65",
+      "guide": "/engine/audio",
+      "summary": "Procedural DSP card foley, modal resonators, embedded WAV/OGG samples, environmental soundscapes, and tracker music.",
+      "groups": [
+        {
+          "name": "Sound Packs & Procedural Foley (audio.*)",
+          "items": [
+            { "sig": "sol.define_sound_pack({ id, name, author, description, ... })", "desc": "Declare metadata for a foley sound pack" },
+            { "sig": "audio.define_sound(event_id, layers_or_params)", "desc": "Synthesize a card/UI sound event using modal resonators, noise bursts, and envelopes" },
+            { "sig": "audio.define_sequence(event_id, steps)", "desc": "Compose a multi-step timed sequence of sound triggers (e.g. riffle shuffle, victory fanfare)" },
+            { "sig": "audio.embed_sound(event_id, base64_or_path) / audio.embed_sample(...)", "desc": "Bind an embedded WAV/OGG sample to a foley event" },
+            { "sig": "audio.clear_embedded_sounds() / audio.clear_embeds()", "desc": "Clear previously registered embedded samples" },
+            { "sig": "audio.set_master_volume(vol) / audio.set_master_variance(var)", "desc": "Set pack-wide gain and pitch/timing organic humanization" },
+            { "sig": "audio.set_physical_params(params)", "desc": "Tune physical card stock stiffness, friction, and table damping" },
+            { "sig": "audio.apply_preset(preset_name)", "desc": "Initialize physical foley parameters from a built-in acoustic preset" }
+          ]
+        },
+        {
+          "name": "Ambience & Tracker Music",
+          "items": [
+            { "sig": "sol.define_ambience(config) / ambience.define_environment(config)", "desc": "Define a procedural environmental soundscape (rain, fireplace, tavern, night crickets)" },
+            { "sig": "sol.define_music({ id, name, url_or_base64, ... })", "desc": "Register a tracker module (.mod/.xm/.it/.s3m) for background playback" },
+            { "sig": "sol.define_playlist({ id, name, tracks })", "desc": "Group tracker music IDs into a selectable playlist" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stdlib",
+      "title": "Eatscript Core & Standard Library",
+      "badge": "stdlib",
+      "accent": "#a8b2c1",
+      "guide": "/engine/eatscript",
+      "summary": "Built-in math, string, logging, parameter, and sandboxed system utilities available in all .eats scripts.",
+      "groups": [
+        {
+          "name": "Core & Math",
+          "items": [
+            { "sig": "print(...) / println(...) / console.log|info|warn|error(...)", "desc": "Log diagnostic output to the engine/browser console" },
+            { "sig": "str(x) / int(x) / len(x)", "desc": "Type conversion and collection/string length" },
+            { "sig": "abs(x) / min(a, b) / max(a, b) / clamp(x, lo, hi)", "desc": "Numeric clamping and comparison (also under math.*)" },
+            { "sig": "mix(a, b, t) / lerp(a, b, t)", "desc": "Linear interpolation between a and b (also math.mix / math.lerp)" },
+            { "sig": "math.sin|cos|tan|asin|acos|atan|atan2|tanh(x)", "desc": "Trigonometric and hyperbolic functions (radians)" },
+            { "sig": "math.floor|ceil|round|sqrt|pow|exp|log|log10(x)", "desc": "Rounding, roots, powers, and logarithms" },
+            { "sig": "math.random()", "desc": "Return deterministic pseudo-random float in [0, 1)" },
+            { "sig": "eat.param(name, default, min, max) / param(...)", "desc": "Declare a tweakable script parameter exposed to host tooling" }
+          ]
+        },
+        {
+          "name": "Strings",
+          "items": [
+            { "sig": "string.len(s) / string.upper(s) / string.lower(s) / string.trim(s)", "desc": "Length, case conversion, and whitespace trimming" },
+            { "sig": "string.starts_with(s, pre) / string.ends_with(s, suf) / string.contains(s, sub)", "desc": "Substring predicates" },
+            { "sig": "string.find(s, sub) / string.substr(s, start, len)", "desc": "Locate substring index or slice substring" },
+            { "sig": "string.replace(s, from, to) / string.split(s, sep) / string.join(list, sep)", "desc": "Replace, split, and join strings" }
+          ]
+        },
+        {
+          "name": "System, Filesystem & Host ABI (CLI / Desktop)",
+          "items": [
+            { "sig": "sys.time() / sys.clock() / sys.sleep(ms) / sys.getenv(k) / sys.cwd()", "desc": "Wall/monotonic clock, environment, and working directory" },
+            { "sig": "fs.exists(p) / fs.file_size(p) / fs.read_file(p) / fs.write_file(p, data) / fs.list_dir(p)", "desc": "Sandboxed filesystem helpers for local tools & desktop scripts" },
+            { "sig": "host.invoke(fn, ...) / host.functions() / host.structs() / host.log(msg)", "desc": "Dynamic host ABI introspection and invocation" }
+          ]
+        }
+      ]
+    }
+  ]
+}

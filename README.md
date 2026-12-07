@@ -20,8 +20,11 @@ To minimize runtime, SolEngine leans heavily into procedural generation and desp
 Play instantly in your browser:  
 👉 **[Launch SolEngine](https://solitaireengine.org/)**
 
+Play a specific game:  
+👉 **[Play Freecell](https://solitaireengine.org?game=freecell)**
+
 Create your own deck, game, background and more. Post it on GitHub Gist and see it instantly:
-https://solitaireengine.org?gist=gist_id
+`https://solitaireengine.org?gist=gist_id`
 
 👉 **[Launch with RevK decks](https://solitaireengine.org?gist=fb45d94be327ddcfe4111c77c05b2b84)**
 
@@ -127,7 +130,7 @@ Build and serve the standalone single-threaded WebGL2 (OpenGL ES 3.0) target dir
 | **Guaranteed Solvable Deal** | **`Shift + N`** |
 | **Restart Current Deal** | **`R`** |
 | **Undo / Redo** | **`Z`** / **`Y`** (also **`Ctrl + Z`** / **`Ctrl + Y`**) |
-| **Nether Sight (Hint)** | **`H`** (illuminates optimal move) |
+| **Hint** | **`H`** (highlights recommended next move) |
 | **Toggle Auto-Play** | **`A`**, **`Space`**, or **`P`** (starts or pauses/resumes Auto-Play) |
 | **Auto-Play Step Back / Forward** | **`[`** / **`]`** |
 | **Cycle Auto-Play Speed** | **`F`** |

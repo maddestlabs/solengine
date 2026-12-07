@@ -139,6 +139,9 @@ self.addEventListener('fetch', (event) => {
     // so we never mutate their headers or fail them when offline.
     if (url.origin !== self.location.origin) return;
 
+    // Let the static docs site under /docs bypass the game's COOP/COEP headers and SPA fallback.
+    if (url.pathname === '/docs' || url.pathname.startsWith('/docs/')) return;
+
     // For top-level navigations, bypass the HTTP cache so we never get a 304 Not Modified
     // without COOP/COEP headers; fall back to Cache Storage when offline.
     const fetchRequest = event.request.mode === 'navigate'

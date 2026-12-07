@@ -1,0 +1,674 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { withBase } from 'vitepress'
+import catalog from '../../../games/catalog.json'
+
+interface CatalogGame {
+  id: string
+  name: string
+  family: string
+  decks: number
+  mechanic: string
+  visibility: string
+  aliases: string[]
+  solengine: {
+    status: string
+    eatscript: string | null
+    doc: string | null
+    play_url: string
+    video: string | null
+  }
+}
+
+const REPO_BLOB = 'https://github.com/maddestlabs/solengine/blob/main/'
+
+const games = (catalog.games as CatalogGame[])
+  .slice()
+  .sort((a, b) => {
+    // Show documented games first, then alphabetically by name
+    const aDoc = a.solengine.doc ? 0 : 1
+    const bDoc = b.solengine.doc ? 0 : 1
+    if (aDoc !== bDoc) return aDoc - bDoc
+    return a.name.localeCompare(b.name)
+  })
+
+const searchQuery = ref('')
+const selectedFamily = ref('ALL')
+const selectedMechanic = ref('ALL')
+const selectedVisibility = ref('ALL')
+const selectedDecks = ref<number | 'ALL'>('ALL')
+const onlyDocumented = ref(false)
+
+const families = computed(() => {
+  const counts = new Map<string, number>()
+  for (const g of games) {
+    counts.set(g.family, (counts.get(g.family) ?? 0) + 1)
+  }
+  return Array.from(counts.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([name, count]) => ({ name, count }))
+})
+
+const mechanicLabels: Record<string, string> = {
+  building: 'Building',
+  sequence: 'Sequence',
+  pairing: 'Pairing',
+  clearing: 'Clearing',
+  matching: 'Matching',
+  grid_scoring: 'Grid Scoring',
+  rpg: 'Roguelike RPG'
+}
+
+const visibilityLabels: Record<string, string> = {
+  open: 'Open',
+  half_open: 'Half-Open',
+  closed: 'Closed'
+}
+
+const mechanics = ['building', 'sequence', 'pairing', 'clearing', 'matching', 'grid_scoring', 'rpg']
+const visibilities = ['open', 'half_open', 'closed']
+
+const totalDocumented = computed(() => games.filter((g) => Boolean(g.solengine.doc)).length)
+
+const hasActiveFilters = computed(
+  () =>
+    searchQuery.value.trim() !== '' ||
+    selectedFamily.value !== 'ALL' ||
+    selectedMechanic.value !== 'ALL' ||
+    selectedVisibility.value !== 'ALL' ||
+    selectedDecks.value !== 'ALL' ||
+    onlyDocumented.value
+)
+
+const filteredGames = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return games.filter((g) => {
+    if (selectedFamily.value !== 'ALL' && g.family !== selectedFamily.value) return false
+    if (selectedMechanic.value !== 'ALL' && g.mechanic !== selectedMechanic.value) return false
+    if (selectedVisibility.value !== 'ALL' && g.visibility !== selectedVisibility.value) return false
+    if (selectedDecks.value !== 'ALL' && g.decks !== selectedDecks.value) return false
+    if (onlyDocumented.value && !g.solengine.doc) return false
+
+    if (q) {
+      const haystack = [g.name, g.id, g.family, ...(g.aliases || [])].join(' ').toLowerCase()
+      if (!haystack.includes(q)) return false
+    }
+    return true
+  })
+})
+
+function resetFilters() {
+  searchQuery.value = ''
+  selectedFamily.value = 'ALL'
+  selectedMechanic.value = 'ALL'
+  selectedVisibility.value = 'ALL'
+  selectedDecks.value = 'ALL'
+  onlyDocumented.value = false
+}
+
+function docUrl(docPath: string | null): string | null {
+  if (!docPath) return null
+  return withBase('/games/' + docPath.replace(/\.md$/, ''))
+}
+
+function eatscriptUrl(relPath: string | null): string | null {
+  if (!relPath) return null
+  return REPO_BLOB + relPath
+}
+</script>
+
+<template>
+  <div class="sol-library">
+    <!-- Top Stats & Search Chassis -->
+    <div class="sol-chassis">
+      <div class="sol-chassis-header">
+        <div class="sol-stats">
+          <span class="sol-stat-pill"><strong>{{ games.length }}</strong> Playable Games</span>
+          <span class="sol-stat-pill"><strong>{{ families.length }}</strong> Families</span>
+          <span class="sol-stat-pill sol-stat-brass"><strong>{{ totalDocumented }}</strong> Deep Specs</span>
+        </div>
+        <div class="sol-results-count">
+          Showing <strong>{{ filteredGames.length }}</strong> of {{ games.length }}
+        </div>
+      </div>
+
+      <div class="sol-controls-row">
+        <input
+          v-model="searchQuery"
+          type="search"
+          class="sol-search-input"
+          placeholder="Search games, historical aliases (e.g. Royal Marriage), or IDs..."
+          aria-label="Search SolEngine games"
+        />
+
+        <select v-model="selectedFamily" class="sol-select" aria-label="Filter by family">
+          <option value="ALL">All Families ({{ families.length }})</option>
+          <option v-for="fam in families" :key="fam.name" :value="fam.name">
+            {{ fam.name }} ({{ fam.count }})
+          </option>
+        </select>
+
+        <button
+          v-if="hasActiveFilters"
+          type="button"
+          class="sol-reset-btn"
+          @click="resetFilters"
+        >
+          Reset
+        </button>
+      </div>
+
+      <div class="sol-filter-groups">
+        <div class="sol-filter-group">
+          <span class="sol-filter-label">Mechanic</span>
+          <div class="sol-chip-row">
+            <button
+              type="button"
+              class="sol-chip"
+              :class="{ active: selectedMechanic === 'ALL' }"
+              @click="selectedMechanic = 'ALL'"
+            >
+              All
+            </button>
+            <button
+              v-for="m in mechanics"
+              :key="m"
+              type="button"
+              class="sol-chip"
+              :class="{ active: selectedMechanic === m }"
+              @click="selectedMechanic = selectedMechanic === m ? 'ALL' : m"
+            >
+              {{ mechanicLabels[m] || m }}
+            </button>
+          </div>
+        </div>
+
+        <div class="sol-filter-inline">
+          <div class="sol-filter-group">
+            <span class="sol-filter-label">Visibility</span>
+            <div class="sol-chip-row">
+              <button
+                type="button"
+                class="sol-chip"
+                :class="{ active: selectedVisibility === 'ALL' }"
+                @click="selectedVisibility = 'ALL'"
+              >
+                All
+              </button>
+              <button
+                v-for="v in visibilities"
+                :key="v"
+                type="button"
+                class="sol-chip"
+                :class="{ active: selectedVisibility === v }"
+                @click="selectedVisibility = selectedVisibility === v ? 'ALL' : v"
+              >
+                {{ visibilityLabels[v] || v }}
+              </button>
+            </div>
+          </div>
+
+          <div class="sol-filter-group">
+            <span class="sol-filter-label">Decks</span>
+            <div class="sol-chip-row">
+              <button
+                type="button"
+                class="sol-chip"
+                :class="{ active: selectedDecks === 'ALL' }"
+                @click="selectedDecks = 'ALL'"
+              >
+                All
+              </button>
+              <button
+                type="button"
+                class="sol-chip"
+                :class="{ active: selectedDecks === 1 }"
+                @click="selectedDecks = selectedDecks === 1 ? 'ALL' : 1"
+              >
+                1 Deck
+              </button>
+              <button
+                type="button"
+                class="sol-chip"
+                :class="{ active: selectedDecks === 2 }"
+                @click="selectedDecks = selectedDecks === 2 ? 'ALL' : 2"
+              >
+                2 Decks
+              </button>
+            </div>
+          </div>
+
+          <div class="sol-filter-group">
+            <span class="sol-filter-label">Docs</span>
+            <div class="sol-chip-row">
+              <button
+                type="button"
+                class="sol-chip"
+                :class="{ active: onlyDocumented }"
+                @click="onlyDocumented = !onlyDocumented"
+              >
+                Full Spec Only
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div v-if="filteredGames.length === 0" class="sol-empty">
+      <p>No solitaire games match the current filters.</p>
+      <button type="button" class="sol-reset-btn" @click="resetFilters">Clear all filters</button>
+    </div>
+
+    <!-- Game Cards Grid -->
+    <div v-else class="sol-grid">
+      <article
+        v-for="game in filteredGames"
+        :key="game.id"
+        class="sol-card"
+        :class="{ 'is-documented': Boolean(game.solengine.doc) }"
+      >
+        <div class="sol-card-top">
+          <div>
+            <div class="sol-card-family">{{ game.family }}</div>
+            <h3 class="sol-card-title">
+              <a v-if="game.solengine.doc" :href="docUrl(game.solengine.doc)!" class="sol-title-link">
+                {{ game.name }}
+              </a>
+              <span v-else>{{ game.name }}</span>
+            </h3>
+          </div>
+          <span
+            class="sol-status-badge"
+            :class="game.solengine.doc ? 'status-doc' : 'status-impl'"
+          >
+            {{ game.solengine.doc ? 'Full Spec' : 'Playable' }}
+          </span>
+        </div>
+
+        <div v-if="game.aliases && game.aliases.length" class="sol-aliases">
+          <span class="sol-aliases-label">aka:</span>
+          {{ game.aliases.slice(0, 3).join(' · ') }}
+        </div>
+
+        <div class="sol-meta-tags">
+          <span class="sol-meta-tag">{{ game.decks }} {{ game.decks === 1 ? 'Deck' : 'Decks' }}</span>
+          <span class="sol-meta-tag">{{ visibilityLabels[game.visibility] || game.visibility }}</span>
+          <span class="sol-meta-tag">{{ mechanicLabels[game.mechanic] || game.mechanic }}</span>
+        </div>
+
+        <div class="sol-card-actions">
+          <a
+            :href="game.solengine.play_url"
+            target="_blank"
+            rel="noreferrer"
+            class="sol-btn sol-btn-play"
+          >
+            Play ↗
+          </a>
+          <a
+            v-if="game.solengine.doc"
+            :href="docUrl(game.solengine.doc)!"
+            class="sol-btn sol-btn-spec"
+          >
+            Read Spec
+          </a>
+          <a
+            v-if="game.solengine.eatscript"
+            :href="eatscriptUrl(game.solengine.eatscript)!"
+            target="_blank"
+            rel="noreferrer"
+            class="sol-btn sol-btn-code"
+            :title="`View ${game.solengine.eatscript} on GitHub`"
+          >
+            .eats
+          </a>
+        </div>
+      </article>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.sol-library {
+  margin-top: 1.25rem;
+}
+
+.sol-chassis {
+  background: var(--sol-card-bg);
+  border: 1px solid var(--sol-card-border);
+  border-radius: 12px;
+  padding: 1.15rem 1.25rem;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(240, 204, 92, 0.12);
+  margin-bottom: 1.5rem;
+}
+
+.sol-chassis-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.sol-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sol-stat-pill {
+  font-size: 0.8rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  color: var(--vp-c-text-2);
+}
+
+.sol-stat-pill strong {
+  color: var(--vp-c-text-1);
+}
+
+.sol-stat-brass {
+  border-color: var(--sol-brass-mid);
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+
+.sol-stat-brass strong {
+  color: var(--vp-c-brand-1);
+}
+
+.sol-results-count {
+  font-size: 0.84rem;
+  color: var(--vp-c-text-2);
+}
+
+.sol-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.95rem;
+}
+
+.sol-search-input {
+  flex: 1 1 280px;
+  padding: 0.58rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--vp-c-border);
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.sol-search-input:focus {
+  border-color: var(--sol-brass-bright);
+}
+
+.sol-select {
+  flex: 0 1 220px;
+  padding: 0.58rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--vp-c-border);
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.sol-reset-btn {
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--sol-copper);
+  background: transparent;
+  color: var(--sol-copper);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.sol-reset-btn:hover {
+  background: rgba(224, 138, 87, 0.12);
+}
+
+.sol-filter-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sol-filter-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+.sol-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.sol-filter-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--vp-c-text-3);
+  margin-right: 0.2rem;
+}
+
+.sol-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.sol-chip {
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 0.24rem 0.62rem;
+  border-radius: 6px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-2);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sol-chip:hover {
+  border-color: var(--sol-brass-mid);
+  color: var(--vp-c-text-1);
+}
+
+.sol-chip.active {
+  background: var(--vp-c-brand-soft);
+  border-color: var(--sol-brass-bright);
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
+.sol-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+  gap: 1rem;
+}
+
+.sol-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--sol-card-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  padding: 1rem 1.05rem;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.sol-card.is-documented {
+  border-color: var(--sol-card-border);
+  box-shadow: inset 0 1px 0 rgba(240, 204, 92, 0.1);
+}
+
+.sol-card:hover {
+  border-color: var(--sol-brass-mid);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.sol-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.sol-card-family {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--sol-brass-mid);
+  margin-bottom: 0.18rem;
+}
+
+.sol-card-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  font-family: var(--sol-font-display);
+  font-size: 1.05rem !important;
+  line-height: 1.3 !important;
+  color: var(--vp-c-text-1);
+}
+
+.sol-title-link {
+  color: inherit !important;
+  text-decoration: none !important;
+}
+
+.sol-title-link:hover {
+  color: var(--vp-c-brand-1) !important;
+}
+
+.sol-status-badge {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+}
+
+.status-doc {
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  border: 1px solid rgba(240, 204, 92, 0.35);
+}
+
+.status-impl {
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-3);
+  border: 1px solid var(--vp-c-divider);
+}
+
+.sol-aliases {
+  margin-top: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--vp-c-text-2);
+  line-height: 1.4;
+}
+
+.sol-aliases-label {
+  color: var(--vp-c-text-3);
+  font-style: italic;
+}
+
+.sol-meta-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  margin-bottom: 0.95rem;
+}
+
+.sol-meta-tag {
+  font-size: 0.72rem;
+  padding: 0.15rem 0.48rem;
+  border-radius: 4px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-2);
+}
+
+.sol-card-actions {
+  margin-top: auto;
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.sol-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.79rem;
+  font-weight: 600;
+  padding: 0.38rem 0.72rem;
+  border-radius: 6px;
+  text-decoration: none !important;
+  transition: all 0.15s ease;
+}
+
+.sol-btn-play {
+  background: linear-gradient(180deg, var(--sol-brass-bright) 0%, var(--sol-brass-mid) 100%);
+  color: #16110b !important;
+  border: 1px solid var(--sol-brass-mid);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 224, 0.4);
+}
+
+.sol-btn-play:hover {
+  filter: brightness(1.08);
+}
+
+.sol-btn-spec {
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1) !important;
+  border: 1px solid var(--vp-c-border);
+}
+
+.sol-btn-spec:hover {
+  border-color: var(--sol-brass-bright);
+  color: var(--vp-c-brand-1) !important;
+}
+
+.sol-btn-code {
+  margin-left: auto;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.72rem;
+  color: var(--vp-c-text-3) !important;
+  border: 1px solid transparent;
+  padding: 0.34rem 0.48rem;
+}
+
+.sol-btn-code:hover {
+  color: var(--vp-c-brand-1) !important;
+  border-color: var(--vp-c-divider);
+}
+
+.sol-empty {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  border: 1px dashed var(--vp-c-border);
+  border-radius: 10px;
+  color: var(--vp-c-text-2);
+}
+</style>

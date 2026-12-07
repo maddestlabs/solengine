@@ -50,6 +50,19 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
           cmake --build build-webgl --target solengine_webgl
 
+      - name: Setup Node.js for Docs
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Build SolEngine Docs (VitePress)
+        working-directory: docs
+        run: |
+          npm ci
+          npm run docs:build
+
       - name: Assemble GitHub Pages Distribution
         run: |
           mkdir -p dist
@@ -127,6 +140,10 @@ jobs:
               json.dump(entries, f, indent=2)
           PY
           fi
+
+          # Stage compiled VitePress docs site under dist/docs/ (served at solitaireengine.org/docs/)
+          mkdir -p dist/docs
+          cp -rf docs/.vitepress/dist/* dist/docs/
 
           # Disable Jekyll processing on GitHub Pages
           touch dist/.nojekyll

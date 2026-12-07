@@ -7,6 +7,9 @@ build-web/
 bin/
 out/
 _site/
+docs/node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
 decks/*.bin
 decks/*.png
 

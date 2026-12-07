@@ -143,7 +143,7 @@ public:
     bool stepAutoFoundation();
     bool collectCompletedSpiderRuns();
 
-    // Nether Sight (Hint): finds highest-priority legal move and marks spectral glow
+    // Hint: finds highest-priority legal move and highlights it on the board
     HintMove findBestHint();
 
     // Unlimited Undo / Redo

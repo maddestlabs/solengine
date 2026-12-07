@@ -1,0 +1,80 @@
+---
+title: Controls & Gestures
+---
+
+# Controls & Gestures
+
+SolEngine is designed to feel equally natural with a **mouse**, **touchscreen**, or **keyboard**.
+
+---
+
+## Mouse & Touch Interactions
+
+| Action | Mouse | Touch (Phone / Tablet) |
+| :--- | :--- | :--- |
+| **Pick & Drag** | Left Click + Drag a card or face-up stack | Touch + Drag a card or face-up stack |
+| **Smart Move** | Single Click (≤ 6 px drag) or Right Click on a card | Single Tap on a card to auto-route it |
+| **Deal Stock / Recycle** | Left Click on the stock pile | Tap the stock pile |
+| **Open Settings** | Right Click on empty felt | Tap the Settings orb (`S`) |
+| **Play Options Menu** | Right Click or Hold the New Game (`▶`) button | Press & Hold the New Game (`▶`) button |
+| **Move Clockwork Toolbar** | Drag the Settings orb (`S`) to any corner | Drag the Settings orb (`S`) to snap horizontally or vertically |
+| **Resize / Customize Toolbar** | Click Resize (`⤢`) to cycle `Compact` / `Regular` / `Large`; Right Click to toggle buttons | Tap Resize (`⤢`) to cycle size; Press & Hold to toggle buttons |
+| **Scroll Lists & Help** | Mouse Wheel or Click-Drag | Touch Drag inside Game Browser, Settings, and Help |
+| **Load a Custom `.eats` File** | Drag & drop any `.eats` file onto the window | Open a `?gist=` link directly in your browser |
+
+---
+
+## Felt Swipe Gestures (Touch & Mouse)
+
+Swipe on any empty area of the tabletop felt for instant one-handed control — especially handy on phones and tablets:
+
+| Swipe Direction | Action |
+| :---: | :--- |
+| **← Swipe Left** | **Undo** last move |
+| **→ Swipe Right** | **Redo** move |
+| **↑ Swipe Up** | **Toggle Auto-Play** (start or pause) |
+| **↓ Swipe Down** | **Hint** — highlights the recommended next move |
+
+---
+
+## Keyboard Shortcuts
+
+### Gameplay & Auto-Play
+
+| Action | Shortcut |
+| :--- | :--- |
+| **New Deal** | `N` |
+| **Guaranteed Solvable Deal** | `Shift + N` |
+| **Restart Current Deal** | `R` |
+| **Undo / Redo** | `Z` / `Y` *(also `Ctrl + Z` / `Ctrl + Y`)* |
+| **Hint** | `H` |
+| **Toggle Auto-Play** | `A`, `Space`, or `P` |
+| **Auto-Play Step Back / Forward** | `[` / `]` |
+| **Cycle Auto-Play Speed** | `F` |
+| **Help & Rules Sidebar** | `F1` |
+| **Close Overlay / Stop Auto-Play** | `Esc` |
+
+### Menus & Quick-Switch
+
+| Action | Shortcut |
+| :--- | :--- |
+| **Command Palette** | `Ctrl + K` or `Ctrl + P` *(fuzzy-search everything; `Tab` filters category, `Shift + Enter` keeps open)* |
+| **Game Browser** | `G` *(`Up`/`Down` select, `Enter` launch, `Esc` close)* |
+| **Settings Dialog** | `O` or `M` *(`Tab` switches tabs, `Enter` applies, `Esc` cancels)* |
+| **Deal Seed Dialog** | `Shift + 3` (`#`) *(`Ctrl+C` / `Ctrl+V` copy or paste a deal seed)* |
+| **Quick-Switch Classics** | `1` Klondike (Draw 1) · `2` Klondike (Draw 3) · `3` FreeCell · `4`–`6` Spider (1/2/4 Suits) · `7` Golf |
+| **Toggle Fullscreen** | `F11` or `Alt + Enter` |
+
+### Instant Table & Card Atmosphere Hotkeys
+
+Experiment with the look of your table in real time without even opening Settings:
+
+| Action | Shortcut |
+| :--- | :--- |
+| **Cycle Table Theme** | `T` |
+| **Cycle Card Deck** | `D` |
+| **Cycle Lighting Preset** | `L` |
+| **Cycle Card Wear** | `W` |
+| **Cycle Card Stock** | `S` |
+| **Cycle Card Corners** | `C` |
+| **Cycle Organic Placement Jitter** | `J` |
