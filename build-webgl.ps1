@@ -93,6 +93,7 @@ Write-Host "`n[*] STEP 1: Verifying Emscripten SDK environment..." -ForegroundCo
 if (-not (Get-Command "emcc" -ErrorAction SilentlyContinue)) {
     $candidateEmsdk = @(
         (Join-Path $rootDir "emsdk"),
+        "c:\git\eatsbeats\emsdk",
         "c:\git\eatsbits\emsdk",
         "$env:USERPROFILE\emsdk",
         "C:\emsdk"

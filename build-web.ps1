@@ -93,6 +93,7 @@ if (-not (Get-Command "emcc" -ErrorAction SilentlyContinue)) {
     # Check parent or sibling emsdk installations (e.g. in eatsbits)
     $candidateEmsdk = @(
         (Join-Path $rootDir "emsdk"),
+        "c:\git\eatsbeats\emsdk",
         "c:\git\eatsbits\emsdk",
         "$env:USERPROFILE\emsdk",
         "C:\emsdk"
@@ -208,7 +209,11 @@ if (-not $SkipWebGL) {
     $webglScript = Join-Path $rootDir "build-webgl.ps1"
     if (Test-Path $webglScript) {
         Write-Host "`n[*] STEP 3b: Building & staging WebGL2 fallback (build-web/webgl/)..." -ForegroundColor Yellow
-        & $webglScript -NoServe
+        if ($Clean) {
+            & $webglScript -Clean -NoServe
+        } else {
+            & $webglScript -NoServe
+        }
         if ($LASTEXITCODE -ne 0) {
             Write-Warning "WebGL2 fallback build failed; continuing with WebGPU-only build."
         } else {

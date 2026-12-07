@@ -43,6 +43,7 @@
 --preload-file "C:/git/solengine/games/cribbage_squares.eats@/games/cribbage_squares.eats"
 --preload-file "C:/git/solengine/games/fan.eats@/games/fan.eats"
 --preload-file "C:/git/solengine/games/flower_garden.eats@/games/flower_garden.eats"
+--preload-file "C:/git/solengine/games/forge.eats@/games/forge.eats"
 --preload-file "C:/git/solengine/games/forty_thieves.eats@/games/forty_thieves.eats"
 --preload-file "C:/git/solengine/games/freecell.eats@/games/freecell.eats"
 --preload-file "C:/git/solengine/games/gaps.eats@/games/gaps.eats"

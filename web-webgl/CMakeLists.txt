@@ -54,7 +54,6 @@ add_library(solengine_core STATIC
     ${SOLENGINE_ROOT}/src/ui/base64.cpp
     ${SOLENGINE_ROOT}/src/ui/monospace_font_8x16.cpp
     ${SOLENGINE_ROOT}/src/ui/theme.cpp
-    ${SOLENGINE_ROOT}/src/ui/glyph/ebf_font.cpp
     ${SOLENGINE_ROOT}/src/ui/glyph/vector_font.cpp
     ${SOLENGINE_ROOT}/src/ui/glyph/glyph_packs.cpp
     ${SOLENGINE_ROOT}/third_party/stb/stb_image.c
@@ -97,11 +96,13 @@ add_library(solengine_render STATIC
     ${SOLENGINE_ROOT}/src/game/game_definition.cpp
     ${SOLENGINE_ROOT}/src/game/command_registry.cpp
     ${SOLENGINE_ROOT}/src/game/eats_package_loader.cpp
+    ${SOLENGINE_ROOT}/src/game/gist_loader.cpp
     ${SOLENGINE_ROOT}/src/ui/svg_icon_renderer.cpp
     ${SOLENGINE_ROOT}/src/ui/settings_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/option_list_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/preset_manager_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/seed_dialog.cpp
+    ${SOLENGINE_ROOT}/src/ui/gist_import_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/loading_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/live_demo_stage.cpp
     ${SOLENGINE_ROOT}/src/ui/game_browser_dialog.cpp
@@ -155,7 +156,7 @@ file(WRITE "${SOLENGINE_PRELOAD_RSP_FILE}" "${SOLENGINE_PRELOAD_FLAGS_RSP}\n")
 set_target_properties(solengine_webgl PROPERTIES
     OUTPUT_NAME "solengine"
     SUFFIX ".html"
-    LINK_FLAGS "-O3 -flto -fwasm-exceptions -sUSE_WEBGL2=1 -sFULL_ES3=1 -sUSE_GLFW=3 -sNO_EXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=67108864 -sEXPORTED_FUNCTIONS=['_main','_solengine_load_file_from_web','_solengine_load_game_from_web','_solengine_set_search_query','_solengine_on_web_resize','_solengine_register_remote_music','_solengine_load_music_from_web'] -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] @\"${SOLENGINE_PRELOAD_RSP_FILE}\" --shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/index.html\""
+    LINK_FLAGS "-O3 -flto -fwasm-exceptions -sUSE_WEBGL2=1 -sFULL_ES3=1 -sUSE_GLFW=3 -sNO_EXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=67108864 -sEXPORTED_FUNCTIONS=['_main','_solengine_load_file_from_web','_solengine_load_game_from_web','_solengine_set_search_query','_solengine_set_gist_input','_solengine_on_web_gist_result','_solengine_on_web_resize','_solengine_register_remote_music','_solengine_load_music_from_web'] -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] @\"${SOLENGINE_PRELOAD_RSP_FILE}\" --shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/index.html\""
     LINK_DEPENDS "${SOLENGINE_PRELOAD_DEPS};${SOLENGINE_PRELOAD_RSP_FILE};${CMAKE_CURRENT_SOURCE_DIR}/index.html"
 )
 
