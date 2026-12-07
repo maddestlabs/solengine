@@ -27,12 +27,6 @@ video: "Y7oD9qvcFKw"
 | **Play Online** | [Play Draw 1](https://solitaireengine.org/?game=klondike_draw_1) · [Play Draw 3](https://solitaireengine.org/?game=klondike_draw_3) |
 | **Video Walkthrough** | [YouTube (`Y7oD9qvcFKw`)](https://www.youtube.com/watch?v=Y7oD9qvcFKw) |
 
-### Video Walkthrough
-
-[![Watch Klondike Walkthrough](https://img.youtube.com/vi/Y7oD9qvcFKw/hqdefault.jpg)](https://www.youtube.com/watch?v=Y7oD9qvcFKw)
-
-*[Watch the SolEngine Klondike Walkthrough on YouTube](https://www.youtube.com/watch?v=Y7oD9qvcFKw)*
-
 ---
 
 ## 1. History & Lineage
