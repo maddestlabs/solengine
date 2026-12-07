@@ -183,7 +183,117 @@ export default withMermaid(
               { text: 'FreeCell', link: '/games/freecell/freecell' },
               { text: "Baker's Game", link: '/games/freecell/bakers-game' },
               { text: 'Eight Off', link: '/games/freecell/eight-off' },
-              { text: 'Seahaven Towers', link: '/games/freecell/seahaven-towers' }
+              { text: 'Seahaven Towers', link: '/games/freecell/seahaven-towers' },
+              { text: 'Penguin', link: '/games/freecell/penguin' }
+            ]
+          },
+          {
+            text: 'Spider Family',
+            collapsed: false,
+            items: [
+              { text: 'Family Overview', link: '/games/spider/README' },
+              { text: 'Spider (1, 2 & 4 Suits)', link: '/games/spider/spider' },
+              { text: 'Spiderette', link: '/games/spider/spiderette' }
+            ]
+          },
+          {
+            text: 'Canfield Family',
+            collapsed: false,
+            items: [
+              { text: 'Family Overview', link: '/games/canfield/README' },
+              { text: 'Canfield', link: '/games/canfield/canfield' },
+              { text: 'Rainbow', link: '/games/canfield/rainbow' }
+            ]
+          },
+          {
+            text: 'Forty Thieves Family',
+            collapsed: false,
+            items: [
+              { text: 'Family Overview', link: '/games/forty-thieves/README' },
+              { text: 'Forty Thieves', link: '/games/forty-thieves/forty-thieves' }
+            ]
+          },
+          {
+            text: 'Fan & Classic Builders',
+            collapsed: false,
+            items: [
+              { text: 'Fan Family Overview', link: '/games/fan/README' },
+              { text: 'La Belle Lucie', link: '/games/fan/la-belle-lucie' },
+              { text: 'The Fan', link: '/games/fan/the-fan' },
+              { text: 'Cruel', link: '/games/fan/cruel' },
+              { text: "Baker's Dozen", link: '/games/bakers-dozen/bakers-dozen' },
+              { text: 'Calculation', link: '/games/calculation/calculation' },
+              { text: 'Flower Garden', link: '/games/flower-garden/flower-garden' },
+              { text: 'Auld Lang Syne', link: '/games/auld-lang-syne/auld-lang-syne' }
+            ]
+          },
+          {
+            text: 'Scorpion Family',
+            collapsed: false,
+            items: [
+              { text: 'Family Overview', link: '/games/scorpion/README' },
+              { text: 'Scorpion', link: '/games/scorpion/scorpion' },
+              { text: 'Wasp', link: '/games/scorpion/wasp' }
+            ]
+          },
+          {
+            text: 'Pyramid Family',
+            collapsed: false,
+            items: [
+              { text: 'Family Overview', link: '/games/pyramid/README' },
+              { text: 'Pyramid', link: '/games/pyramid/pyramid' },
+              { text: 'Giza', link: '/games/pyramid/giza' }
+            ]
+          },
+          {
+            text: 'Golf Family',
+            collapsed: false,
+            items: [
+              { text: 'Family Overview', link: '/games/golf/README' },
+              { text: 'Golf', link: '/games/golf/golf' },
+              { text: 'TriPeaks', link: '/games/golf/tri-peaks' },
+              { text: 'Black Hole', link: '/games/golf/black-hole' },
+              { text: 'Clockwork Dial', link: '/games/golf/clockwork-dial' }
+            ]
+          },
+          {
+            text: 'Pairing & Addition',
+            collapsed: true,
+            items: [
+              { text: 'Simple Addition Overview', link: '/games/simple-addition/README' },
+              { text: 'Block Ten', link: '/games/simple-addition/block-ten' },
+              { text: 'Elevens', link: '/games/simple-addition/elevens' },
+              { text: 'Thirteens', link: '/games/simple-addition/thirteens' },
+              { text: 'Fourteens', link: '/games/simple-addition/fourteens' },
+              { text: 'Simple Pairs Overview', link: '/games/simple-pairs/README' },
+              { text: 'Simple Pairs', link: '/games/simple-pairs/simple-pairs' },
+              { text: 'Monte Carlo', link: '/games/simple-pairs/monte-carlo' },
+              { text: 'Nestor', link: '/games/simple-pairs/nestor' },
+              { text: 'Doublets', link: '/games/simple-pairs/doublets' },
+              { text: 'Aces Up', link: '/games/aces-up/aces-up' }
+            ]
+          },
+          {
+            text: 'Compression & Grid',
+            collapsed: true,
+            items: [
+              { text: 'Accordion Overview', link: '/games/accordion/README' },
+              { text: 'Accordion', link: '/games/accordion/accordion' },
+              { text: 'Accordion (32-Card)', link: '/games/accordion/accordion-32' },
+              { text: 'Betrothal', link: '/games/accordion/betrothal' },
+              { text: 'Gaps (Montana)', link: '/games/gaps/gaps' }
+            ]
+          },
+          {
+            text: 'Memory & Modern',
+            collapsed: true,
+            items: [
+              { text: 'Memory Overview', link: '/games/memory/README' },
+              { text: 'Memory (Concentration)', link: '/games/memory/memory' },
+              { text: 'Scoundrel Overview', link: '/games/scoundrel/README' },
+              { text: 'Scoundrel', link: '/games/scoundrel/scoundrel' },
+              { text: 'Scoundrel in Training', link: '/games/scoundrel/scoundrel-in-training' },
+              { text: 'Poker Squares', link: '/games/poker-squares/poker-squares' }
             ]
           },
           {

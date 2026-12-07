@@ -25,7 +25,7 @@
   },
   "stats": {
     "implemented": 53,
-    "documented": 9,
+    "documented": 53,
     "planned_archetypes": 0
   },
   "games": [
@@ -42,9 +42,9 @@
         "Matrimony"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/accordion.eats",
-        "doc": null,
+        "doc": "accordion/betrothal.md",
         "play_url": "https://solitaireengine.org/?game=betrothal",
         "video": null
       },
@@ -63,9 +63,9 @@
         "Mini Accordion"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/accordion.eats",
-        "doc": null,
+        "doc": "accordion/accordion-32.md",
         "play_url": "https://solitaireengine.org/?game=accordion_32",
         "video": null
       },
@@ -85,9 +85,9 @@
         "Methuselah"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/accordion.eats",
-        "doc": null,
+        "doc": "accordion/accordion.md",
         "play_url": "https://solitaireengine.org/?game=accordion",
         "video": null
       },
@@ -105,9 +105,9 @@
         "Spanish Patience"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/bakers_dozen.eats",
-        "doc": null,
+        "doc": "bakers-dozen/bakers-dozen.md",
         "play_url": "https://solitaireengine.org/?game=bakers_dozen",
         "video": null
       },
@@ -126,9 +126,9 @@
         "Fascination"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/canfield.eats",
-        "doc": null,
+        "doc": "canfield/canfield.md",
         "play_url": "https://solitaireengine.org/?game=canfield",
         "video": null
       },
@@ -146,9 +146,9 @@
         "Rainbow Canfield"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/canfield.eats",
-        "doc": null,
+        "doc": "canfield/rainbow.md",
         "play_url": "https://solitaireengine.org/?game=rainbow",
         "video": null
       },
@@ -167,9 +167,9 @@
         "Clover Leaf"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/fan.eats",
-        "doc": null,
+        "doc": "fan/la-belle-lucie.md",
         "play_url": "https://solitaireengine.org/?game=la_belle_lucie",
         "video": null
       },
@@ -187,9 +187,9 @@
         "Fan Solitaire"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/fan.eats",
-        "doc": null,
+        "doc": "fan/the-fan.md",
         "play_url": "https://solitaireengine.org/?game=the_fan",
         "video": null
       },
@@ -208,9 +208,9 @@
         "Big Forty"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/forty_thieves.eats",
-        "doc": null,
+        "doc": "forty-thieves/forty-thieves.md",
         "play_url": "https://solitaireengine.org/?game=forty_thieves",
         "video": null
       },
@@ -366,9 +366,9 @@
         "Golf Patience"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/golf.eats",
-        "doc": null,
+        "doc": "golf/golf.md",
         "play_url": "https://solitaireengine.org/?game=golf",
         "video": null
       },
@@ -387,9 +387,9 @@
         "Tri Towers"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/golf.eats",
-        "doc": null,
+        "doc": "golf/tri-peaks.md",
         "play_url": "https://solitaireengine.org/?game=tri_peaks",
         "video": null
       },
@@ -409,9 +409,9 @@
         "Watch"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/golf.eats",
-        "doc": null,
+        "doc": "golf/clockwork-dial.md",
         "play_url": "https://solitaireengine.org/?game=clockwork_dial",
         "video": null
       },
@@ -430,9 +430,9 @@
         "Event Horizon"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/golf.eats",
-        "doc": null,
+        "doc": "golf/black-hole.md",
         "play_url": "https://solitaireengine.org/?game=black_hole",
         "video": null
       },
@@ -557,9 +557,9 @@
         "Pairs"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/memory.eats",
-        "doc": null,
+        "doc": "memory/memory.md",
         "play_url": "https://solitaireengine.org/?game=memory",
         "video": null
       },
@@ -578,9 +578,9 @@
         "Mini Memory"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/memory.eats",
-        "doc": null,
+        "doc": "memory/memory.md",
         "play_url": "https://solitaireengine.org/?game=memory_4x4",
         "video": null
       },
@@ -600,9 +600,9 @@
         "Memory 4x13"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/memory.eats",
-        "doc": null,
+        "doc": "memory/memory.md",
         "play_url": "https://solitaireengine.org/?game=memory_13x4",
         "video": null
       },
@@ -622,9 +622,9 @@
         "Concentration Figure-8"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/memory.eats",
-        "doc": null,
+        "doc": "memory/memory.md",
         "play_url": "https://solitaireengine.org/?game=memory_figure8",
         "video": null
       },
@@ -643,9 +643,9 @@
         "Clock Memory"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/memory.eats",
-        "doc": null,
+        "doc": "memory/memory.md",
         "play_url": "https://solitaireengine.org/?game=clockwork_memory",
         "video": null
       },
@@ -664,9 +664,9 @@
         "Solitaire 13"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/pyramid.eats",
-        "doc": null,
+        "doc": "pyramid/pyramid.md",
         "play_url": "https://solitaireengine.org/?game=pyramid",
         "video": null
       },
@@ -684,9 +684,9 @@
         "Open Pyramid"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/pyramid.eats",
-        "doc": null,
+        "doc": "pyramid/giza.md",
         "play_url": "https://solitaireengine.org/?game=giza",
         "video": null
       },
@@ -704,9 +704,9 @@
         "Scorpion Patience"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/scorpion.eats",
-        "doc": null,
+        "doc": "scorpion/scorpion.md",
         "play_url": "https://solitaireengine.org/?game=scorpion",
         "video": null
       },
@@ -724,9 +724,9 @@
         "Open Scorpion"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/scorpion.eats",
-        "doc": null,
+        "doc": "scorpion/wasp.md",
         "play_url": "https://solitaireengine.org/?game=wasp",
         "video": null
       },
@@ -745,9 +745,9 @@
         "Scoundrel Card Game"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/scoundrel.eats",
-        "doc": null,
+        "doc": "scoundrel/scoundrel.md",
         "play_url": "https://solitaireengine.org/?game=scoundrel",
         "video": null
       },
@@ -768,9 +768,9 @@
         "Dungeon Solitaire Easy"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/scoundrel.eats",
-        "doc": null,
+        "doc": "scoundrel/scoundrel-in-training.md",
         "play_url": "https://solitaireengine.org/?game=scoundrel_in_training",
         "video": null
       },
@@ -789,9 +789,9 @@
         "Block 10"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/simple_addition.eats",
-        "doc": null,
+        "doc": "simple-addition/block-ten.md",
         "play_url": "https://solitaireengine.org/?game=block_ten",
         "video": null
       },
@@ -810,9 +810,9 @@
         "Simple Elevens"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/simple_addition.eats",
-        "doc": null,
+        "doc": "simple-addition/elevens.md",
         "play_url": "https://solitaireengine.org/?game=elevens",
         "video": null
       },
@@ -832,9 +832,9 @@
         "Ten-Card Thirteens"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/simple_addition.eats",
-        "doc": null,
+        "doc": "simple-addition/thirteens.md",
         "play_url": "https://solitaireengine.org/?game=thirteens",
         "video": null
       },
@@ -854,9 +854,9 @@
         "Block Fourteen"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/simple_addition.eats",
-        "doc": null,
+        "doc": "simple-addition/fourteens.md",
         "play_url": "https://solitaireengine.org/?game=fourteens",
         "video": null
       },
@@ -876,9 +876,9 @@
         "Nine-Card Pairs"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/simple_pairs.eats",
-        "doc": null,
+        "doc": "simple-pairs/simple-pairs.md",
         "play_url": "https://solitaireengine.org/?game=simple_pairs",
         "video": null
       },
@@ -897,9 +897,9 @@
         "Weddings"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/simple_pairs.eats",
-        "doc": null,
+        "doc": "simple-pairs/monte-carlo.md",
         "play_url": "https://solitaireengine.org/?game=monte_carlo",
         "video": null
       },
@@ -917,9 +917,9 @@
         "Vertical Pairs"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/simple_pairs.eats",
-        "doc": null,
+        "doc": "simple-pairs/nestor.md",
         "play_url": "https://solitaireengine.org/?game=nestor",
         "video": null
       },
@@ -938,9 +938,9 @@
         "Pairs of Four"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/simple_pairs.eats",
-        "doc": null,
+        "doc": "simple-pairs/doublets.md",
         "play_url": "https://solitaireengine.org/?game=doublets",
         "video": null
       },
@@ -958,9 +958,9 @@
         "One-Suit Spider"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/spider.eats",
-        "doc": null,
+        "doc": "spider/spider.md",
         "play_url": "https://solitaireengine.org/?game=spider_1_suit",
         "video": null
       },
@@ -978,9 +978,9 @@
         "Two-Suit Spider"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/spider.eats",
-        "doc": null,
+        "doc": "spider/spider.md",
         "play_url": "https://solitaireengine.org/?game=spider_2_suits",
         "video": null
       },
@@ -999,9 +999,9 @@
         "Four-Suit Spider"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/spider.eats",
-        "doc": null,
+        "doc": "spider/spider.md",
         "play_url": "https://solitaireengine.org/?game=spider_4_suits",
         "video": null
       },
@@ -1019,9 +1019,9 @@
         "Mini Spider"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/spider.eats",
-        "doc": null,
+        "doc": "spider/spiderette.md",
         "play_url": "https://solitaireengine.org/?game=spiderette",
         "video": null
       },
@@ -1107,9 +1107,9 @@
         "Perseverance (related)"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/fan.eats",
-        "doc": null,
+        "doc": "fan/cruel.md",
         "play_url": "https://solitaireengine.org/?game=cruel",
         "video": null
       },
@@ -1145,9 +1145,9 @@
         "Addiction"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/gaps.eats",
-        "doc": null,
+        "doc": "gaps/gaps.md",
         "play_url": "https://solitaireengine.org/?game=gaps",
         "video": null
       },
@@ -1181,9 +1181,9 @@
         "Broken Intervals"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/calculation.eats",
-        "doc": null,
+        "doc": "calculation/calculation.md",
         "play_url": "https://solitaireengine.org/?game=calculation",
         "video": null
       },
@@ -1218,9 +1218,9 @@
         "Le Parterre"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/flower_garden.eats",
-        "doc": null,
+        "doc": "flower-garden/flower-garden.md",
         "play_url": "https://solitaireengine.org/?game=flower_garden",
         "video": null
       },
@@ -1257,9 +1257,9 @@
         "Drivel"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/aces_up.eats",
-        "doc": null,
+        "doc": "aces-up/aces-up.md",
         "play_url": "https://solitaireengine.org/?game=aces_up",
         "video": null
       },
@@ -1294,9 +1294,9 @@
         "Poker Solitaire"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/poker_squares.eats",
-        "doc": null,
+        "doc": "poker-squares/poker-squares.md",
         "play_url": "https://solitaireengine.org/?game=poker_squares",
         "video": null
       },
@@ -1326,9 +1326,9 @@
         "Parlett's Penguin"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/freecell.eats",
-        "doc": null,
+        "doc": "freecell/penguin.md",
         "play_url": "https://solitaireengine.org/?game=penguin",
         "video": null
       },
@@ -1363,9 +1363,9 @@
         "Scots Wha Hae"
       ],
       "solengine": {
-        "status": "implemented",
-        "eatscript": "games/auld_lang_syne.eats",
-        "doc": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "auld-lang-syne/auld-lang-syne.md",
         "play_url": "https://solitaireengine.org/?game=auld_lang_syne",
         "video": null
       },

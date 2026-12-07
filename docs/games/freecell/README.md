@@ -16,7 +16,7 @@ flowchart LR
     Bakers --> EightOff["Eight Off (8 Cells, 4 Pre-Filled)"]
     Bakers --> Seahaven["Seahaven Towers (Cabral 1988, 10 Cols)"]
     Bakers -. "Planned" .-> ForeCell["ForeCell"]
-    Bakers -. "Planned" .-> Penguin["Penguin (Parlett 1979)"]
+    Bakers --> Penguin["Penguin (Parlett 1979)"]
 ```
 
 ---
@@ -29,6 +29,7 @@ flowchart LR
 | **FreeCell** | `freecell` | 4 (0) | 8 (`7×4, 6×4`) | Alternating color | Any card | ~99.999% | `documented` · `implemented` | [freecell.md](freecell.md) | [Play](https://solitaireengine.org/?game=freecell) |
 | **Eight Off** | `eight_off` | 8 (4) | 8 (`6×8`) | Same suit | Kings only | ~99.88% | `documented` · `implemented` | [eight-off.md](eight-off.md) | [Play](https://solitaireengine.org/?game=eight_off) |
 | **Seahaven Towers** | `seahaven_towers` | 4 (2) | 10 (`5×10`) | Same suit | Kings only | ~89.33% | `documented` · `implemented` | [seahaven-towers.md](seahaven-towers.md) | [Play](https://solitaireengine.org/?game=seahaven_towers) |
+| **Penguin** | `penguin` | 7 (0) | 7 (`7×7`) | Same suit (wrap) | Rank below Beak | ~95%+ | `documented` · `implemented` | [penguin.md](penguin.md) | [Play](https://solitaireengine.org/?game=penguin) |
 
 ---
 

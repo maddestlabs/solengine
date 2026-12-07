@@ -25,6 +25,7 @@
 #include "solengine/command_registry.hpp"
 #include "solengine/eats_package_loader.hpp"
 #include "solengine/gist_loader.hpp"
+#include "solengine/json_parser.hpp"
 #include "eatsbits/ui/glyph/vector_font.hpp"
 #include "eatsbits/ui/blit_fonts.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
@@ -45,6 +46,7 @@
 #include <random>
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #include <io.h>
 #include <fcntl.h>
 #endif
@@ -71,6 +73,24 @@
 namespace solengine {
 
 namespace {
+
+void openExternalUrl(const char* url) {
+    if (!url || !*url) return;
+#if defined(__EMSCRIPTEN__)
+    EM_ASM({
+        const u = UTF8ToString($0);
+        if (u) window.open(u, '_blank', 'noopener,noreferrer');
+    }, url);
+#elif defined(_WIN32)
+    ShellExecuteA(nullptr, "open", url, nullptr, nullptr, SW_SHOWNORMAL);
+#elif defined(__APPLE__)
+    std::string cmd = std::string("open \"") + url + "\"";
+    (void)std::system(cmd.c_str());
+#else
+    std::string cmd = std::string("xdg-open \"") + url + "\" >/dev/null 2>&1 &";
+    (void)std::system(cmd.c_str());
+#endif
+}
 
 constexpr float kPi = 3.14159265358979323846f;
 constexpr float kHalfPi = 1.5707963267948966f;
@@ -2407,6 +2427,7 @@ struct HelpSidebarLayout {
     float hintX{0.0f}, hintY{0.0f}, hintW{0.0f}, hintH{26.0f};
     float solvableX{0.0f}, solvableY{0.0f}, solvableW{0.0f}, solvableH{26.0f};
     float gamesX{0.0f}, gamesY{0.0f}, gamesW{0.0f}, gamesH{26.0f};
+    float docsX{0.0f}, docsY{0.0f}, docsW{0.0f}, docsH{26.0f};
     std::vector<HelpZoneHit> zoneHits;
 };
 
@@ -2555,6 +2576,12 @@ HelpSidebarLayout buildHelpSidebarLayout(
     out.gamesY = cy;
     out.gamesW = maxTextW;
     out.gamesH = 26.0f;
+    cy += 32.0f;
+
+    out.docsX = lx;
+    out.docsY = cy;
+    out.docsW = maxTextW;
+    out.docsH = 26.0f;
     cy += 34.0f;
 
     out.contentH = cy - startCy;
@@ -2863,6 +2890,9 @@ void drawHelpSidebar(
         cy += 32.0f;
         drawSidebarBtn(hl.gamesX, cy, hl.gamesW, hl.gamesH, "GAMES LIBRARY",
                        0.20f, 0.22f, 0.28f, pal.accentR, pal.accentG, pal.accentB, 2);
+        cy += 32.0f;
+        drawSidebarBtn(hl.docsX, cy, hl.docsW, hl.docsH, "ONLINE DOCS",
+                       0.22f, 0.18f, 0.12f, pal.accentR, pal.accentG, pal.accentB, 0);
     }
 
     // Subtle vertical scrollbar indicator when content overflows (compresses on iOS overscroll)
@@ -7413,6 +7443,28 @@ struct InteractiveContext {
     bool pendingGatherSeedReady = false;
     bool pendingGatherSilent = false;
     double lastTime = 0.0;
+    struct LaunchOverrides {
+        std::string preset;
+        std::string deck;
+        std::string cardBack;
+        std::string theme;
+        std::string ambience;
+        std::string sound;
+        std::string postfx;
+        std::string music;
+        std::string game;
+        uint32_t seed{0};
+        std::string gistId;
+        std::string sourceLabel;
+        std::vector<std::string> stagedFilePaths;
+        std::vector<std::string> musicPlaylistIds;
+        std::vector<std::string> musicTrackIds;
+    };
+
+    LaunchOverrides sessionUrlOverrides_;
+    bool hasSessionUrlOverrides_{false};
+    std::string lastLoadedGistId_;
+
     SettingsDialog settingsDialog;
     SeedDialog seedDialog;
     GistImportDialog gistImportDialog;
@@ -8797,6 +8849,12 @@ struct InteractiveContext {
 
     void startAsyncGistImport(const std::string& rawInput) {
         if (rawInput.empty()) return;
+        {
+            std::string gid, directUrl;
+            if (GistLoader::classifyInput(rawInput, gid, directUrl) && !gid.empty()) {
+                lastLoadedGistId_ = gid;
+            }
+        }
 #if defined(__EMSCRIPTEN__)
         asyncManager.gistSubmittedInput = rawInput;
         if (!GistLoader::dispatchWebFetch(rawInput)) {
@@ -9495,6 +9553,7 @@ struct InteractiveContext {
         };
 
         settingsDialog.onSettingsChanged = [this]() {
+            hasSessionUrlOverrides_ = false;
             const auto& g = SettingsManager::instance().settings();
             bool variantChanged = (g.variant != board.variant());
             if (variantChanged) {
@@ -9609,7 +9668,7 @@ struct InteractiveContext {
             [this](const std::string&) { triggerAction(BtnRedo); }
         });
         commandRegistry.registerCommand({
-            "play.hint", "Hint (Nether Sight)", "Illuminate the recommended next move",
+            "play.hint", "Hint", "Highlight the recommended next move",
             "H", "help move clue suggest", CommandCategory::Play, false, nullptr,
             [this](const std::string&) { triggerAction(BtnHint); }
         });
@@ -9673,6 +9732,11 @@ struct InteractiveContext {
             "content.import_gist", "Import .eats from GitHub Gist / URL", "Load custom decks, themes, games, or audio from a GitHub Gist or raw URL",
             "", "gist github url import custom eats mod deck theme", CommandCategory::Settings, false, nullptr,
             [this](const std::string&) { gistImportDialog.open(); }
+        });
+        commandRegistry.registerCommand({
+            "content.copy_share_link", "Copy Share Link for Current Table", "Copy a URL with current game, seed, deck, theme, and loaded Gist",
+            "", "share url link copy gist seed deck theme preset", CommandCategory::Settings, false, nullptr,
+            [this](const std::string&) { copyCurrentShareLink(); }
         });
 
         GameRegistry::instance().initialize();
@@ -9989,6 +10053,210 @@ struct InteractiveContext {
 
     AppSettings effectiveSettings_{};
 
+    static std::string toLowerCopyAscii(std::string s) {
+        for (char& c : s) {
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        }
+        return s;
+    }
+
+    static std::string urlEncodeParam(const std::string& s) {
+        static const char* kHex = "0123456789ABCDEF";
+        std::string out;
+        out.reserve(s.size());
+        for (unsigned char c : s) {
+            if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') {
+                out.push_back(static_cast<char>(c));
+            } else {
+                out.push_back('%');
+                out.push_back(kHex[(c >> 4) & 0xF]);
+                out.push_back(kHex[c & 0xF]);
+            }
+        }
+        return out;
+    }
+
+    void copyCurrentShareLink() {
+        std::ostringstream q;
+        bool first = true;
+        auto addParam = [&](const char* key, const std::string& val) {
+            if (val.empty()) return;
+            q << (first ? "?" : "&") << key << "=" << urlEncodeParam(val);
+            first = false;
+        };
+
+        if (!lastLoadedGistId_.empty()) {
+            addParam("gist", lastLoadedGistId_);
+        }
+        const std::string gid = activeGameId();
+        if (!gid.empty()) {
+            addParam("game", gid);
+        }
+        if (board.seed() > 0) {
+            addParam("seed", std::to_string(board.seed()));
+        }
+        const std::string curDeck = CardTextureCache::instance().currentDeckId();
+        if (!curDeck.empty() && curDeck != "custom") {
+            addParam("deck", curDeck);
+        }
+        const std::string curTheme = board.tableThemeSlug();
+        if (!curTheme.empty()) {
+            addParam("theme", curTheme);
+        }
+        if (!effectiveSettings_.cardBackId.empty() && effectiveSettings_.cardBackId != "auto") {
+            addParam("back", effectiveSettings_.cardBackId);
+        }
+        if (!effectiveSettings_.ambienceId.empty() && effectiveSettings_.ambienceId != "off") {
+            addParam("ambience", effectiveSettings_.ambienceId);
+        }
+        if (!effectiveSettings_.soundPackId.empty() && effectiveSettings_.soundPackId != "default") {
+            addParam("sound", effectiveSettings_.soundPackId);
+        }
+        if (!effectiveSettings_.postFxId.empty() && effectiveSettings_.postFxId != "none") {
+            addParam("postfx", effectiveSettings_.postFxId);
+        }
+
+        const std::string queryStr = q.str();
+#if defined(__EMSCRIPTEN__)
+        EM_ASM({
+            const query = UTF8ToString($0);
+            const fullUrl = window.location.origin + window.location.pathname + query;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(fullUrl).catch(function() {});
+            }
+        }, queryStr.c_str());
+        scriptToastText = "Share link copied to clipboard!";
+#else
+        const std::string fullUrl = "https://solengine.app/" + queryStr;
+        if (window) {
+            glfwSetClipboardString(window, fullUrl.c_str());
+        }
+        scriptToastText = "Share link copied: " + queryStr;
+#endif
+        scriptToastDuration = 4.0f;
+        scriptToastRemaining = 4.0f;
+        foley.triggerSound(FoleySound::Flip, 0.70f);
+    }
+
+    bool applyLaunchOverrides(const LaunchOverrides& ov) {
+        // Stage 1: Register all staged .eats files (from ?gist= or ?url=) into runtime registries
+        EatsLoadResult merged;
+        for (const auto& path : ov.stagedFilePaths) {
+            std::ifstream ifs(path, std::ios::binary);
+            if (!ifs.is_open()) continue;
+            std::ostringstream ss;
+            ss << ifs.rdbuf();
+            EatsLoadResult pkgRes;
+            if (EatsPackageLoader::loadSource(ss.str(), path, pkgRes, &foley) && pkgRes.hasAnyAsset()) {
+                mergeEatsResult(merged, pkgRes);
+            }
+        }
+
+        if (!ov.gistId.empty()) {
+            lastLoadedGistId_ = ov.gistId;
+        }
+
+        // Stage 2 & 3: Build layered session overrides (Explicit URL Params > Gist Defaults > Preset)
+        LaunchOverrides resolved{};
+        resolved.gistId = ov.gistId;
+        resolved.sourceLabel = ov.sourceLabel;
+
+        // Base preset: explicit ?preset= wins over Gist's first preset
+        resolved.preset = !ov.preset.empty()
+            ? ov.preset
+            : (!merged.presetIds.empty() ? merged.presetIds.front() : "");
+
+        // Explicit individual overrides win over Gist defaults
+        resolved.deck = !ov.deck.empty()
+            ? ov.deck
+            : (!merged.deckIds.empty() ? merged.deckIds.front() : "");
+        resolved.cardBack = ov.cardBack;
+        resolved.theme = !ov.theme.empty()
+            ? ov.theme
+            : (!merged.themeIds.empty() ? merged.themeIds.front() : "");
+        resolved.ambience = !ov.ambience.empty()
+            ? ov.ambience
+            : (!merged.ambienceIds.empty() ? merged.ambienceIds.front() : "");
+        resolved.sound = !ov.sound.empty()
+            ? ov.sound
+            : (!merged.soundPackIds.empty() ? merged.soundPackIds.front() : "");
+        resolved.postfx = !ov.postfx.empty()
+            ? ov.postfx
+            : (!merged.postFxIds.empty() ? merged.postFxIds.front() : "");
+        resolved.music = ov.music;
+        resolved.musicPlaylistIds = merged.musicPlaylistIds;
+        resolved.musicTrackIds = merged.musicTrackIds;
+
+        const std::string targetGame = !ov.game.empty()
+            ? ov.game
+            : (!merged.gameIds.empty() ? merged.gameIds.front() : "");
+        resolved.game = targetGame;
+        resolved.seed = ov.seed;
+
+        const bool hasVisualOrAudioOverrides =
+            !resolved.preset.empty() || !resolved.deck.empty() || !resolved.cardBack.empty() ||
+            !resolved.theme.empty() || !resolved.ambience.empty() || !resolved.sound.empty() ||
+            !resolved.postfx.empty() || !resolved.music.empty() ||
+            !resolved.musicPlaylistIds.empty() || !resolved.musicTrackIds.empty();
+
+        if (hasVisualOrAudioOverrides) {
+            sessionUrlOverrides_ = resolved;
+            hasSessionUrlOverrides_ = true;
+        }
+
+        // Stage 4a: Game & Seed (now able to resolve custom games registered in Stage 1!)
+        if (!targetGame.empty()) {
+            auto& reg = GameRegistry::instance();
+#if defined(__EMSCRIPTEN__)
+            reg.scanDirectory("/games");
+#endif
+            const SolitaireGameDef* gdef = reg.findById(targetGame);
+            if (!gdef) gdef = reg.findByName(targetGame);
+            SolitaireGameDef loadedDef;
+            if (!gdef) {
+                const std::string path = std::string("/games/") + toLowerCopyAscii(targetGame) + ".eats";
+                if (reg.loadGameFile(path, loadedDef)) {
+                    gdef = &loadedDef;
+                }
+            }
+            if (gdef) {
+                autoPlayController.stop();
+                uint32_t effSeed = (ov.seed > 0) ? ov.seed : (gdef->demoSeed > 0 ? gdef->demoSeed : board.seed());
+                board.newDeal(effSeed, *gdef);
+                board.computeLayout(static_cast<float>(width), static_cast<float>(height));
+                recordCurrentDealToSeedHistory();
+            }
+        } else if (ov.seed > 0) {
+            autoPlayController.stop();
+            board.newDeal(ov.seed, board.activeGameDef());
+            board.computeLayout(static_cast<float>(width), static_cast<float>(height));
+            recordCurrentDealToSeedHistory();
+        }
+
+        // Stage 4b: Single-pass non-destructive visual + audio apply
+        if (hasVisualOrAudioOverrides) {
+            applyEffectiveSettings(true);
+            if (!resolved.music.empty()) {
+                if (!foley.applyMusicPlaylistPreset(resolved.music, true)) {
+                    foley.setMusic(resolved.music);
+                }
+            } else if (!resolved.musicPlaylistIds.empty()) {
+                foley.applyMusicPlaylistPreset(resolved.musicPlaylistIds.front(), true);
+            } else if (!resolved.musicTrackIds.empty()) {
+                foley.setMusicPlaylist(resolved.musicTrackIds);
+                foley.setMusic(resolved.musicTrackIds.front());
+            }
+        }
+
+        if (merged.hasAnyAsset() || !ov.sourceLabel.empty()) {
+            const std::string summary = formatEatsSummary(merged, false, false, false, ov.sourceLabel);
+            scriptToastText = summary;
+            scriptToastDuration = 5.0f;
+            scriptToastRemaining = 5.0f;
+        }
+        return true;
+    }
+
     void applyEffectiveSettings(bool applyTexturesAndThemes) {
         const std::string curGameId = activeGameId();
         effectiveSettings_ = SettingsManager::instance().resolveForGame(curGameId);
@@ -10001,6 +10269,73 @@ struct InteractiveContext {
                 // Switched away from the campaign game: clear transient stage preset override
                 activeStagePresetId.clear();
                 activeStagePresetGameId.clear();
+            }
+        }
+        if (hasSessionUrlOverrides_) {
+            const auto& ov = sessionUrlOverrides_;
+            if (!ov.preset.empty()) {
+                const auto* p = SettingsManager::instance().findPreset(ov.preset);
+                if (!p) {
+                    const std::string low = toLowerCopyAscii(ov.preset);
+                    for (const auto& cand : SettingsManager::instance().presets()) {
+                        if (toLowerCopyAscii(cand.id) == low || toLowerCopyAscii(cand.name) == low) {
+                            p = &cand;
+                            break;
+                        }
+                    }
+                }
+                if (p) {
+                    SettingsManager::applyProfileToSettings(p->profile, effectiveSettings_);
+                }
+            }
+            if (!ov.deck.empty()) {
+                auto& cache = CardTextureCache::instance();
+                const auto& decks = cache.availableDecks();
+                const std::string low = toLowerCopyAscii(ov.deck);
+                bool matched = false;
+                for (const auto& d : decks) {
+                    if (toLowerCopyAscii(d.id) == low || toLowerCopyAscii(d.name) == low) {
+                        effectiveSettings_.deckSlug = d.id;
+                        effectiveSettings_.deckTheme = d.legacyId;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched) {
+                    effectiveSettings_.deckSlug = low;
+                }
+            }
+            if (!ov.cardBack.empty()) {
+                effectiveSettings_.cardBackId = toLowerCopyAscii(ov.cardBack);
+            }
+            if (!ov.theme.empty()) {
+                auto& bg = ProceduralBackgroundSystem::instance();
+                const auto& themes = bg.availableThemes();
+                const std::string low = toLowerCopyAscii(ov.theme);
+                bool matched = false;
+                for (const auto& t : themes) {
+                    if (toLowerCopyAscii(t.id) == low || toLowerCopyAscii(t.name) == low) {
+                        effectiveSettings_.tableThemeSlug = t.id;
+                        effectiveSettings_.tableTheme = t.legacyId;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched) {
+                    effectiveSettings_.tableThemeSlug = low;
+                }
+            }
+            if (!ov.ambience.empty()) {
+                effectiveSettings_.ambienceId = toLowerCopyAscii(ov.ambience);
+            }
+            if (!ov.sound.empty()) {
+                effectiveSettings_.soundPackId = toLowerCopyAscii(ov.sound);
+            }
+            if (!ov.postfx.empty()) {
+                effectiveSettings_.postFxId = toLowerCopyAscii(ov.postfx);
+            }
+            if (!ov.music.empty()) {
+                effectiveSettings_.musicId = toLowerCopyAscii(ov.music);
             }
         }
         const AppSettings& s = effectiveSettings_;
@@ -12182,6 +12517,9 @@ struct InteractiveContext {
                             triggerAction(BtnSolvableDeal);
                         } else if (uiFmx >= hl.gamesX && uiFmx <= hl.gamesX + hl.gamesW && uiFmy >= hl.gamesY && uiFmy <= hl.gamesY + hl.gamesH) {
                             triggerAction(BtnVariant);
+                        } else if (uiFmx >= hl.docsX && uiFmx <= hl.docsX + hl.docsW && uiFmy >= hl.docsY && uiFmy <= hl.docsY + hl.docsH) {
+                            openExternalUrl("https://solitaireengine.org/docs/");
+                            foley.triggerSound(FoleySound::WoodClick, 0.85f);
                         } else {
                             for (const auto& zh : hl.zoneHits) {
                                 if (uiFmx >= zh.x && uiFmx <= zh.x + zh.w && uiFmy >= zh.y && uiFmy <= zh.y + zh.h) {
@@ -12330,7 +12668,7 @@ struct InteractiveContext {
                         // Swipe Up on Felt -> AUTO-PLAY
                         triggerAction(BtnAutoPlay);
                     } else if (gdy > 30.0f && std::abs(gdy) > std::abs(gdx) * 1.25f) {
-                        // Swipe Down on Felt -> NETHER SIGHT
+                        // Swipe Down on Felt -> HINT
                         triggerAction(BtnHint);
                     }
                 }
@@ -14350,6 +14688,36 @@ void solengine_on_web_gist_result(bool ok, const char* errorMsg, const char* sou
     }
     std::string label = (sourceLabel && *sourceLabel) ? sourceLabel : "Gist";
     ctx.startAsyncFileBatch(paths, label, ctx.asyncManager.gistSubmittedInput);
+}
+
+EMSCRIPTEN_KEEPALIVE
+bool solengine_apply_web_launch_params(const char* jsonStr) {
+    if (!jsonStr || !*jsonStr || !solengine::s_activeContext) return false;
+    auto& ctx = *solengine::s_activeContext;
+    solengine::json::Value root = solengine::json::parse(jsonStr);
+    if (!root.isObject()) return false;
+
+    solengine::InteractiveContext::LaunchOverrides ov{};
+    if (root["preset"].isString())      ov.preset = root["preset"].asString();
+    if (root["deck"].isString())        ov.deck = root["deck"].asString();
+    if (root["back"].isString())        ov.cardBack = root["back"].asString();
+    if (root["theme"].isString())       ov.theme = root["theme"].asString();
+    if (root["ambience"].isString())    ov.ambience = root["ambience"].asString();
+    if (root["sound"].isString())       ov.sound = root["sound"].asString();
+    if (root["postfx"].isString())      ov.postfx = root["postfx"].asString();
+    if (root["music"].isString())       ov.music = root["music"].asString();
+    if (root["game"].isString())        ov.game = root["game"].asString();
+    if (root["seed"].isNumber())        ov.seed = root["seed"].asUInt(0u);
+    if (root["gist"].isString())        ov.gistId = root["gist"].asString();
+    if (root["sourceLabel"].isString()) ov.sourceLabel = root["sourceLabel"].asString();
+    if (root["files"].isArray()) {
+        for (const auto& item : root["files"].asArray()) {
+            if (item.isString() && !item.asString().empty()) {
+                ov.stagedFilePaths.push_back(item.asString());
+            }
+        }
+    }
+    return ctx.applyLaunchOverrides(ov);
 }
 
 EMSCRIPTEN_KEEPALIVE

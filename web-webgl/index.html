@@ -692,9 +692,10 @@
             }
         }
 
-        window.solengineFetchGist = async function(rawInput) {
-            const reportResult = (ok, errMsg, label, paths) => {
-                if (typeof Module !== 'undefined' && Module.ccall) {
+        window.solengineFetchGist = async function(rawInput, opts) {
+            const stageOnly = !!(opts && opts.stageOnly);
+            const reportResult = (ok, errMsg, label, paths, gistId) => {
+                if (!stageOnly && typeof Module !== 'undefined' && Module.ccall) {
                     Module.ccall(
                         'solengine_on_web_gist_result',
                         null,
@@ -702,12 +703,12 @@
                         [!!ok, errMsg || '', label || '', (paths || []).join('\n')]
                     );
                 }
+                return { ok: !!ok, error: errMsg || '', label: label || '', paths: paths || [], gistId: gistId || '' };
             };
 
             const input = (rawInput || '').trim();
             if (!input) {
-                reportResult(false, 'Please enter a GitHub Gist ID or URL.', '', []);
-                return false;
+                return reportResult(false, 'Please enter a GitHub Gist ID or URL.', '', [], '');
             }
 
             try {
@@ -755,8 +756,7 @@
                     const safeName = fname.replace(/[^a-zA-Z0-9._-]/g, '_');
                     const vPath = `/user/gists/${safeName}`;
                     FS.writeFile(vPath, new Uint8Array(buf));
-                    reportResult(true, '', fname, [vPath]);
-                    return true;
+                    return reportResult(true, '', fname, [vPath], '');
                 }
 
                 const resp = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
@@ -796,12 +796,10 @@
                     throw new Error('Failed to download file contents from Gist.');
                 }
                 const label = 'Gist ' + gistId.slice(0, 8);
-                reportResult(true, '', label, writtenPaths);
-                return true;
+                return reportResult(true, '', label, writtenPaths, gistId);
             } catch (err) {
                 console.error('[Gist Error]', err);
-                reportResult(false, err && err.message ? err.message : 'Failed to fetch Gist.', '', []);
-                return false;
+                return reportResult(false, err && err.message ? err.message : 'Failed to fetch Gist.', '', [], '');
             }
         };
 
@@ -887,22 +885,53 @@
 
         async function processUrlParameters() {
             const params = new URLSearchParams(window.location.search);
-            if (params.has('game')) {
-                const gameSlug = params.get('game').trim();
-                const seedParam = params.has('seed') ? (parseInt(params.get('seed'), 10) || 0) : 0;
-                if (gameSlug && typeof Module !== 'undefined' && typeof Module.ccall === 'function') {
-                    Module.ccall('solengine_load_game_from_web', 'boolean', ['string', 'number'], [gameSlug, seedParam]);
+            const getTrim = (k) => (params.get(k) || '').trim();
+
+            const payload = {
+                preset: getTrim('preset'),
+                deck: getTrim('deck'),
+                back: getTrim('back') || getTrim('card_back'),
+                theme: getTrim('theme') || getTrim('bg') || getTrim('background'),
+                ambience: getTrim('ambience'),
+                sound: getTrim('sound') || getTrim('sounds'),
+                postfx: getTrim('postfx'),
+                music: getTrim('music'),
+                game: getTrim('game'),
+                seed: params.has('seed') ? (parseInt(params.get('seed'), 10) || 0) : 0,
+                gist: '',
+                sourceLabel: '',
+                files: []
+            };
+
+            const gistParam = getTrim('gist');
+            const urlParam = getTrim('url');
+            if (gistParam) {
+                const res = await window.solengineFetchGist(gistParam, { stageOnly: true });
+                if (res && res.ok) {
+                    payload.files.push(...res.paths);
+                    payload.sourceLabel = res.label;
+                    payload.gist = res.gistId || gistParam;
+                } else if (res && res.error) {
+                    showToast('Gist error: ' + res.error, 5000);
                 }
             }
-            if (params.has('gist')) {
-                await loadFromGist(params.get('gist'));
-            } else if (params.has('url')) {
-                await loadEatsFromUrl(params.get('url'));
-            } else if (params.has('deck')) {
-                const deck = params.get('deck').trim().toLowerCase();
-                if (deck) {
-                    await window.loadDeckByName(deck);
+            if (urlParam) {
+                const res = await window.solengineFetchGist(urlParam, { stageOnly: true });
+                if (res && res.ok) {
+                    payload.files.push(...res.paths);
+                    if (!payload.sourceLabel) payload.sourceLabel = res.label;
+                } else if (res && res.error) {
+                    showToast('URL load error: ' + res.error, 5000);
                 }
+            }
+
+            const hasAny =
+                payload.files.length > 0 || payload.preset || payload.deck || payload.back ||
+                payload.theme || payload.ambience || payload.sound || payload.postfx ||
+                payload.music || payload.game || payload.seed > 0;
+
+            if (hasAny && typeof Module !== 'undefined' && typeof Module.ccall === 'function') {
+                Module.ccall('solengine_apply_web_launch_params', 'boolean', ['string'], [JSON.stringify(payload)]);
             }
         }
 

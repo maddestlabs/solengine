@@ -1,0 +1,1090 @@
+# =============================================================================
+# SolEngine Procedural Game Generator: Solitaire Forge (.eats)
+# Synthesizes a fresh, guaranteed-solvable solitaire variant on every seed by
+# combining:
+#   - 3 Procedural Layout Topologies (Cascade DAG, 3D Pagoda, Planar Motif)
+#   - 7 Core Clearing & Pairing Mechanics (+-1 Wrap, +-1 Strict, +-1 Alt Color,
+#     Rank or Suit, +-2 Leap, Sum to 13, Equal Pairs)
+#   - 2 Visibility Models (Open Information, Layered Excavation)
+#   - 6 Layout-Coupled Mutators (Hold Slot, Wild Shrine, Key & Vault,
+#     Adjacency Surge, Mirror Boon, Forge Spark)
+#
+# Zone 0       = Foundation / Cleared Discard
+# Zones 1..N   = Procedural Tableau (1 card per zone)
+# Zone N + 1   = Aux Slot (Waste in Sum-to-13, Hold Slot if mutator active)
+# Zone N + 2   = Stock Pile
+# =============================================================================
+
+# --- Procedural Variant Grammar (deterministic from layout_seed) ---
+
+def fg_rule_id(lseed):
+    # 0=pm1_wrap, 1=pm1_nowrap, 2=pm1_alt_color, 3=rank_or_suit,
+    # 4=pm2_wrap, 5=sum13, 6=equal_pairs
+    return seed_int(lseed, 401, 0, 6)
+
+def fg_is_pair_mode(rid):
+    return rid == 5 or rid == 6
+
+def fg_rule_key(rid):
+    if rid == 0:
+        return "pm1_wrap"
+    if rid == 1:
+        return "pm1_nowrap"
+    if rid == 2:
+        return "pm1_alt_color"
+    if rid == 3:
+        return "rank_or_suit"
+    if rid == 4:
+        return "pm2_wrap"
+    if rid == 5:
+        return "sum13"
+    return "equal_pairs"
+
+def fg_rule_name(rid):
+    if rid == 0:
+        return "+-1 WRAP"
+    if rid == 1:
+        return "+-1 STRICT"
+    if rid == 2:
+        return "+-1 ALT COLOR"
+    if rid == 3:
+        return "RANK OR SUIT"
+    if rid == 4:
+        return "+-2 LEAP"
+    if rid == 5:
+        return "SUM TO 13"
+    return "EQUAL PAIRS"
+
+def fg_rule_hint(rid):
+    if rid == 0:
+        return "Play +-1 rank (K<->A)"
+    if rid == 1:
+        return "Play +-1 rank (no wrap)"
+    if rid == 2:
+        return "Play +-1 alternating color"
+    if rid == 3:
+        return "Match Rank OR Suit"
+    if rid == 4:
+        return "Play +-2 rank (wrapping)"
+    if rid == 5:
+        return "Pair sum=13 (K solo)"
+    return "Pair equal ranks"
+
+def fg_topo_id(lseed):
+    # 0=Cascade, 1=Pagoda, 2=Planar Motif
+    return seed_int(lseed, 402, 0, 2)
+
+def fg_topo_name(tid):
+    if tid == 0:
+        return "CASCADE"
+    if tid == 1:
+        return "PAGODA"
+    return "PLANAR"
+
+def fg_mutator_id(lseed):
+    rid = fg_rule_id(lseed)
+    mid = seed_int(lseed, 403, 0, 5)
+    # Sum-to-13 already uses Aux zone as Waste; remap Hold Slot -> Forge Spark
+    if rid == 5 and mid == 0:
+        return 5
+    # Equal Pairs preserves exact rank parity; remap Wild Shrine/Spark -> Surge/Mirror
+    if rid == 6 and mid == 1:
+        return 3
+    if rid == 6 and mid == 5:
+        return 4
+    return mid
+
+def fg_mutator_name(mid):
+    if mid == 0:
+        return "HOLD SLOT"
+    if mid == 1:
+        return "WILD SHRINE"
+    if mid == 2:
+        return "KEY & VAULT"
+    if mid == 3:
+        return "ADJACENCY SURGE"
+    if mid == 4:
+        return "MIRROR BOON"
+    return "FORGE SPARK"
+
+def fg_mutator_hint(mid):
+    if mid == 0:
+        return "1-card Reserve slot"
+    if mid == 1:
+        return "Center card is Wild"
+    if mid == 2:
+        return "Key unlocks Vault locks"
+    if mid == 3:
+        return "Clears empower neighbors"
+    if mid == 4:
+        return "Clears empower mirror twin"
+    return "2 Wild Spark charges"
+
+def fg_is_excavate(lseed):
+    # Multi-layer Cascade + Chain modes can roll Excavation (hidden buried cards)
+    tid = fg_topo_id(lseed)
+    rid = fg_rule_id(lseed)
+    if tid == 0 and rid <= 4:
+        return seed_int(lseed, 404, 0, 1) == 1
+    return False
+
+def fg_exclude_list(k):
+    if k <= 0:
+        return []
+    if k == 1:
+        return [2]
+    if k == 2:
+        return [2, 3]
+    if k == 3:
+        return [2, 3, 4]
+    if k == 4:
+        return [2, 3, 4, 5]
+    if k == 5:
+        return [2, 3, 4, 5, 6]
+    if k == 6:
+        return [2, 3, 4, 5, 6, 7]
+    return [2, 3, 4, 5, 6, 7, 8]
+
+# --- Procedural Layout Builder ---
+
+def fg_build_layout(lseed):
+    tid = fg_topo_id(lseed)
+    rid = fg_rule_id(lseed)
+    if tid == 0:
+        target = seed_int(lseed, 410, 24, 30)
+        layers = seed_int(lseed, 411, 3, 4)
+        layout_gen_layered(lseed, target, layers, "cascade")
+    elif tid == 1:
+        target = seed_int(lseed, 412, 28, 36)
+        layers = seed_int(lseed, 413, 3, 4)
+        layout_gen_layered(lseed, target, layers, "pagoda")
+    else:
+        layout_preset("random", lseed)
+        layout_prune_overlaps(0.06, True)
+        if layout_count() > 28:
+            layout_trim_to(28)
+
+    n = layout_count()
+    if rid == 6:
+        # Equal Pairs requires an exact multiple of 4 (24..36) for 4-suit rank pairs
+        if n > 36:
+            n = 36
+        n = n - (n % 4)
+        if n < 16:
+            layout_gen_layered(lseed, 28, 3, "pagoda")
+            n = layout_count()
+            n = n - (n % 4)
+            if n > 36:
+                n = 36
+        layout_trim_to(n)
+    else:
+        if n > 34:
+            n = 34
+            layout_trim_to(n)
+        if n < 16:
+            layout_gen_layered(lseed, 26, 3, "cascade")
+            n = layout_count()
+    return n
+
+def fg_configure(lseed):
+    rid = fg_rule_id(lseed)
+    n = fg_build_layout(lseed)
+    # Zones: 0=Foundation/Discard, 1..n=Tableau, n+1=Aux (Waste/Hold), n+2=Stock
+    config_tableaus(n, 1, 1)
+    if rid == 6:
+        ranks_needed = math.floor(n / 4)
+        if ranks_needed > 13:
+            ranks_needed = 13
+        config_deck(1, 4, fg_exclude_list(13 - ranks_needed))
+    else:
+        config_deck(1, 4, [])
+    config_all_face_up(not fg_is_excavate(lseed))
+    return True
+
+def fg_layout(bw, bh):
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    mid = fg_mutator_id(lseed)
+    zc = zone_count()
+    stock_z = zc - 1
+    aux_z = zc - 2
+    tab_end = zc - 3
+
+    set_stat("BOARD_W", math.floor(bw))
+    set_stat("BOARD_H", math.floor(bh))
+
+    pad_top = max(24.0, get_safe_top() + 18.0)
+    pad_bot = max(48.0, get_safe_bottom() + 42.0)
+    pad_x = max(20.0, max(get_safe_left(), get_safe_right()) + 16.0)
+
+    has_dock = (rid != 6) or (mid == 0)
+    est_dock = 0.0
+    if has_dock:
+        est_dock = clamp(bh * 0.24, 110.0, 215.0)
+
+    fg_build_layout(lseed)
+    layout_apply(1, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+    ch = get_card_height()
+    if has_dock and ch + 20.0 > est_dock:
+        layout_apply(1, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
+
+    cw = get_card_width()
+    ch = get_card_height()
+
+    z = 1
+    while z <= tab_end:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+
+    dock_y = bh - pad_bot - ch
+    gap = max(12.0, cw * 0.24)
+
+    if rid == 6:
+        # Equal Pairs: discard flies offscreen top-left; optional Hold Slot centered at bottom
+        set_zone_pose(0, -cw * 1.35, -ch * 0.45, -12.0, -10)
+        set_zone_fan(0, 0.0, 0.0)
+        set_zone_pose(stock_z, -cw * 2.0, -ch * 2.0, 0.0, -10)
+        set_zone_fan(stock_z, 0.0, 0.0)
+        if mid == 0:
+            set_zone_pose(aux_z, bw * 0.5 - cw * 0.5, dock_y, 0.0, 61)
+            set_zone_fan(aux_z, 0.0, 0.0)
+        else:
+            set_zone_pose(aux_z, -cw * 2.0, -ch * 2.0, 0.0, -10)
+            set_zone_fan(aux_z, 0.0, 0.0)
+    elif rid == 5:
+        # Sum to 13: Stock + Waste at bottom center; cleared discard offscreen top-left
+        set_zone_pose(0, -cw * 1.35, -ch * 0.45, -12.0, -10)
+        set_zone_fan(0, 0.0, 0.0)
+        set_zone_pose(stock_z, bw * 0.5 - cw - gap * 0.5, dock_y, 0.0, 60)
+        set_zone_fan(stock_z, 0.0, 0.0)
+        set_zone_pose(aux_z, bw * 0.5 + gap * 0.5, dock_y, 0.0, 61)
+        set_zone_fan(aux_z, 0.0, 0.0)
+    else:
+        # Chain Modes: Stock + Foundation (+ optional Hold Slot) at bottom center
+        if mid == 0:
+            total_w = cw * 3.0 + gap * 2.0
+            sx = bw * 0.5 - total_w * 0.5
+            set_zone_pose(stock_z, sx, dock_y, 0.0, 60)
+            set_zone_pose(0, sx + cw + gap, dock_y, 0.0, 61)
+            set_zone_pose(aux_z, sx + (cw + gap) * 2.0, dock_y, 0.0, 62)
+        else:
+            set_zone_pose(stock_z, bw * 0.5 - cw - gap * 0.5, dock_y, 0.0, 60)
+            set_zone_pose(0, bw * 0.5 + gap * 0.5, dock_y, 0.0, 61)
+            set_zone_pose(aux_z, -cw * 2.0, -ch * 2.0, 0.0, -10)
+        set_zone_fan(stock_z, 0.0, 0.0)
+        set_zone_fan(0, 0.0, 0.0)
+        set_zone_fan(aux_z, 0.0, 0.0)
+    return True
+
+# --- Board Queries & Helpers ---
+
+def fg_remaining():
+    zc = zone_count()
+    tab_end = zc - 3
+    rem = 0
+    z = 1
+    while z <= tab_end:
+        rem = rem + zone_size(z)
+        z = z + 1
+    lseed = get_layout_seed()
+    if fg_mutator_id(lseed) == 0 and fg_rule_id(lseed) != 5:
+        rem = rem + zone_size(zc - 2)
+    return rem
+
+def fg_clear_sel():
+    sel_z = get_stat("SEL_Z", -1)
+    if sel_z >= 1:
+        set_zone_badge(sel_z, "top", "", False)
+    set_stat("SEL_Z", -1)
+    return True
+
+def fg_clear_surges():
+    zc = zone_count()
+    tab_end = zc - 3
+    z = 1
+    while z <= tab_end:
+        if zone_size(z) > 0 and card_has_tag(z, 0, "surge"):
+            remove_card_tag(z, 0, "surge")
+            if get_stat("SEL_Z", -1) != z:
+                set_zone_badge(z, "top", "", False)
+        z = z + 1
+    return True
+
+def fg_set_streak(s):
+    set_stat("STREAK", s)
+    rid = fg_rule_id(get_layout_seed())
+    if not fg_is_pair_mode(rid):
+        if s > 0:
+            set_zone_badge(0, "top", "STREAK x" + str(s), s >= 3)
+        else:
+            set_zone_badge(0, "top", "", False)
+    return True
+
+def fg_update_aux_badge():
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    mid = fg_mutator_id(lseed)
+    aux_z = zone_count() - 2
+    if rid == 5:
+        set_zone_badge(aux_z, "bottom", "WASTE", False)
+    elif mid == 0:
+        if zone_size(aux_z) == 0:
+            set_zone_badge(aux_z, "bottom", "HOLD SLOT", False)
+        else:
+            set_zone_badge(aux_z, "bottom", "HELD", True)
+    else:
+        set_zone_badge(aux_z, "bottom", "", False)
+    return True
+
+# --- Mutator Effects ---
+
+def fg_init_mutator_tags():
+    lseed = get_layout_seed()
+    mid = fg_mutator_id(lseed)
+    zc = zone_count()
+    tab_end = zc - 3
+    bw = get_stat("BOARD_W", 1280)
+    bh = get_stat("BOARD_H", 720)
+
+    if mid == 1:
+        # WILD SHRINE: tag the card closest to the geometric center of the layout
+        cx = bw * 0.5
+        cy = bh * 0.42
+        best_z = -1
+        best_d2 = 999999999.0
+        z = 1
+        while z <= tab_end:
+            if zone_size(z) > 0:
+                pos = get_card_pos(z, 0)
+                dx = pos[0] - cx
+                dy = pos[1] - cy
+                d2 = dx * dx + dy * dy
+                if d2 < best_d2:
+                    best_d2 = d2
+                    best_z = z
+            z = z + 1
+        if best_z >= 1:
+            add_card_tag(best_z, 0, "wild")
+            set_zone_badge(best_z, "top", "WILD", True)
+    elif mid == 2:
+        # KEY & VAULT: place 1 KEY on an exposed front card and 2 LOCKS on deeper/other cards
+        s = get_seed() + 701
+        key_z = -1
+        z = 1
+        while z <= tab_end:
+            if zone_size(z) > 0 and not is_card_blocked(z, 0) and key_z < 0:
+                key_z = z
+            z = z + 1
+        if key_z >= 1:
+            add_card_tag(key_z, 0, "key")
+            locks_placed = 0
+            attempt = 0
+            while locks_placed < 2 and attempt < 40:
+                cand = 1 + seed_int(s, 30 + attempt, 0, tab_end - 1)
+                if cand != key_z and zone_size(cand) > 0 and not card_has_tag(cand, 0, "locked") and card_rank(cand, 0) != card_rank(key_z, 0):
+                    # Prefer placing locks on blocked cards first, fallback to any non-key card
+                    if attempt > 20 or is_card_blocked(cand, 0):
+                        add_card_tag(cand, 0, "locked")
+                        locks_placed = locks_placed + 1
+                attempt = attempt + 1
+    elif mid == 5:
+        set_stat("SPARKS", 2)
+    fg_update_aux_badge()
+    return True
+
+def fg_trigger_clear_mutators(cleared_z, cleared_x, cleared_y):
+    lseed = get_layout_seed()
+    mid = fg_mutator_id(lseed)
+    zc = zone_count()
+    tab_end = zc - 3
+
+    if mid == 3:
+        # ADJACENCY SURGE: physically adjacent neighbors become empowered for the next move!
+        rid = fg_rule_id(lseed)
+        surged = 0
+        z = 1
+        while z <= tab_end:
+            if z != cleared_z and zone_size(z) > 0 and not card_has_tag(z, 0, "locked"):
+                if rid == 6 or not is_card_blocked(z, 0):
+                    pos = get_card_pos(z, 0)
+                    cw = max(1.0, get_card_width())
+                    dx = (pos[0] - cleared_x) / cw
+                    dy = (pos[1] - cleared_y) / cw
+                    if dx * dx + dy * dy <= 1.75 * 1.75:
+                        add_card_tag(z, 0, "surge")
+                        set_zone_badge(z, "top", "SURGE", True)
+                        surged = surged + 1
+            z = z + 1
+        if surged > 0 and not is_solver_sim():
+            play_sound("magic")
+    elif mid == 4:
+        # MIRROR BOON: find the mirror-opposite card across board center X and empower/flip it!
+        bw = get_stat("BOARD_W", 1280)
+        mx = bw - cleared_x
+        best_z = -1
+        best_d2 = 999999999.0
+        cw = max(1.0, get_card_width())
+        z = 1
+        while z <= tab_end:
+            if z != cleared_z and zone_size(z) > 0:
+                pos = get_card_pos(z, 0)
+                dx = (pos[0] - mx) / cw
+                dy = (pos[1] - cleared_y) / cw
+                d2 = dx * dx + dy * dy
+                if d2 < best_d2 and d2 <= 2.2 * 2.2:
+                    best_d2 = d2
+                    best_z = z
+            z = z + 1
+        if best_z >= 1:
+            if not card_face_up(best_z, 0):
+                flip_card(best_z, 0, True)
+            if not card_has_tag(best_z, 0, "locked"):
+                add_card_tag(best_z, 0, "surge")
+                set_zone_badge(best_z, "top", "MIRROR", True)
+            if not is_solver_sim():
+                play_sound("whisper")
+    return True
+
+def fg_unlock_all():
+    zc = zone_count()
+    tab_end = zc - 3
+    unlocked = 0
+    z = 1
+    while z <= tab_end:
+        if zone_size(z) > 0 and card_has_tag(z, 0, "locked"):
+            remove_card_tag(z, 0, "locked")
+            unlocked = unlocked + 1
+        z = z + 1
+    if not is_solver_sim():
+        if unlocked > 0:
+            play_sound("unlock")
+            show_toast("Key used! " + str(unlocked) + " Vault lock(s) opened!", 2.5)
+        else:
+            play_sound("magic")
+            show_toast("Key collected! +50 Bonus", 2.0)
+    add_score(50)
+    return True
+
+# --- HUD Board Card ---
+
+def fg_refresh_hud():
+    if is_solver_sim():
+        return True
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    tid = fg_topo_id(lseed)
+    mid = fg_mutator_id(lseed)
+    zc = zone_count()
+    stock_z = zc - 1
+    rem = fg_remaining()
+
+    set_board_card("fg_stats", "SOLITAIRE FORGE", "top_right")
+    clear_card_rows("fg_stats")
+    add_card_row("fg_stats", "VARIANT", fg_topo_name(tid) + " " + fg_rule_name(rid))
+    add_card_row("fg_stats", "RULE", fg_rule_hint(rid))
+    add_card_row("fg_stats", "MUTATOR", fg_mutator_name(mid))
+    add_card_row("fg_stats", "TWIST", fg_mutator_hint(mid))
+    if rid == 6:
+        add_card_row("fg_stats", "LEFT", str(rem) + " CARDS")
+    elif rid == 5:
+        add_card_row("fg_stats", "LEFT", str(rem) + " | STK " + str(zone_size(stock_z)) + " | RD " + str(2 - get_stat("REDEALS", 0)))
+    else:
+        add_card_row("fg_stats", "LEFT", str(rem) + " | STOCK " + str(zone_size(stock_z)))
+
+    if mid == 5:
+        sparks = get_stat("SPARKS", 0)
+        armed = get_stat("SPARK_ARMED", 0)
+        if armed != 0:
+            add_card_pill("fg_stats", "SPARK", "ACTIVE (WILD)", True)
+        elif sparks > 0:
+            add_card_button("fg_stats", "FORGE SPARK (" + str(sparks) + ")", "use_spark", False)
+        else:
+            add_card_pill("fg_stats", "SPARK", "EMPTY", False)
+
+    if is_layout_locked():
+        add_card_button("fg_stats", "LOCKED #" + str(math.floor(lseed)), "toggle_lock", True)
+    else:
+        add_card_button("fg_stats", "LOCK VARIANT", "toggle_lock", False)
+    add_card_button("fg_stats", "FORGE NEW", "new_layout", False)
+    return True
+
+def fg_card_action(action_id):
+    if action_id == "use_spark":
+        sparks = get_stat("SPARKS", 0)
+        if sparks > 0 and get_stat("SPARK_ARMED", 0) == 0:
+            set_stat("SPARKS", sparks - 1)
+            set_stat("SPARK_ARMED", 1)
+            play_sound("magic")
+            show_toast("Forge Spark lit! Next play is Wild.", 2.2)
+            fg_refresh_hud()
+        return True
+    if action_id == "toggle_lock":
+        set_layout_locked(not is_layout_locked())
+        fg_refresh_hud()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "__refresh":
+        fg_refresh_hud()
+        return True
+    return False
+
+# --- Lifecycle Hooks ---
+
+def fg_deal():
+    set_stat("FORGE_INIT", 0)
+    set_stat("SEL_Z", -1)
+    set_stat("REDEALS", 0)
+    set_stat("SPARKS", 0)
+    set_stat("SPARK_ARMED", 0)
+    fg_set_streak(0)
+    fg_refresh_hud()
+    return True
+
+def fg_turn_end():
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    zc = zone_count()
+    stock_z = zc - 1
+    tab_end = zc - 3
+
+    # First-frame constructive solvable deal (runs once exact OBB layout poses exist)
+    if get_stat("FORGE_INIT", 0) == 0:
+        if rid == 6:
+            deal_solvable_pairs(1, tab_end)
+        else:
+            max_run = 5
+            if rid == 1 or rid == 2 or rid == 4:
+                max_run = 4
+            deal_solvable_chain(1, tab_end, stock_z, 0, fg_rule_key(rid), max_run)
+
+        if fg_is_excavate(lseed):
+            z = 1
+            while z <= tab_end:
+                if zone_size(z) > 0:
+                    flip_card(z, 0, not is_card_blocked(z, 0))
+                z = z + 1
+        else:
+            z = 1
+            while z <= tab_end:
+                if zone_size(z) > 0:
+                    flip_card(z, 0, True)
+                z = z + 1
+
+        fg_init_mutator_tags()
+        set_stat("FORGE_INIT", 1)
+        if not is_solver_sim():
+            show_toast(fg_topo_name(fg_topo_id(lseed)) + " " + fg_rule_name(rid) + " - " + fg_mutator_name(fg_mutator_id(lseed)), 2.8)
+
+    # Auto-flip any newly uncovered tableau cards
+    z = 1
+    while z <= tab_end:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1) and not is_card_blocked(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+
+    fg_update_aux_badge()
+    fg_refresh_hud()
+    return True
+
+# --- Core Rule Predicates ---
+
+def fg_chain_match(rid, r1, s1, red1, r2, s2, red2):
+    diff = abs(r1 - r2)
+    if rid == 0:
+        return diff == 1 or diff == 12
+    if rid == 1:
+        return diff == 1
+    if rid == 2:
+        return (diff == 1 or diff == 12) and (red1 != red2)
+    if rid == 3:
+        return r1 == r2 or s1 == s2
+    if rid == 4:
+        return diff == 2 or diff == 11
+    return False
+
+def fg_can_pick(z, i):
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    mid = fg_mutator_id(lseed)
+    zc = zone_count()
+    aux_z = zc - 2
+    tab_end = zc - 3
+
+    if z == aux_z:
+        if rid == 5 or mid == 0:
+            sz = zone_size(z)
+            return sz > 0 and i == sz - 1
+        return False
+
+    if z < 1 or z > tab_end:
+        return False
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    if not card_face_up(z, i):
+        return False
+    if is_card_blocked(z, i) and not (rid == 6 and card_has_tag(z, i, "surge")):
+        return False
+    if card_has_tag(z, i, "locked") and get_stat("SPARK_ARMED", 0) == 0:
+        return False
+    return True
+
+def fg_card_is_wild(z, i):
+    if get_stat("SPARK_ARMED", 0) != 0:
+        return True
+    if card_has_tag(z, i, "wild") or card_has_tag(z, i, "surge"):
+        return True
+    return False
+
+def fg_can_play_to_foundation(fz, fi):
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    if fg_is_pair_mode(rid):
+        return False
+    if not fg_can_pick(fz, fi):
+        return False
+    if fg_card_is_wild(fz, fi):
+        return True
+    fsz = zone_size(0)
+    if fsz == 0:
+        return True
+    if card_has_tag(0, fsz - 1, "wild"):
+        return True
+    return fg_chain_match(
+        rid,
+        card_rank(0, fsz - 1), card_suit(0, fsz - 1), card_is_red(0, fsz - 1),
+        card_rank(fz, fi), card_suit(fz, fi), card_is_red(fz, fi)
+    )
+
+def fg_can_pair(z1, i1, z2, i2):
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    if not fg_is_pair_mode(rid):
+        return False
+    if z1 == z2:
+        return False
+    if not fg_can_pick(z1, i1) or not fg_can_pick(z2, i2):
+        return False
+    if rid == 6:
+        return card_rank(z1, i1) == card_rank(z2, i2)
+    if fg_card_is_wild(z1, i1) or fg_card_is_wild(z2, i2):
+        return True
+    return card_rank(z1, i1) + card_rank(z2, i2) == 13
+
+def fg_can_drop(fz, fi, tz):
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    mid = fg_mutator_id(lseed)
+    zc = zone_count()
+    aux_z = zc - 2
+    tab_end = zc - 3
+
+    # Hold Slot drop (when Hold Slot mutator is active and empty)
+    if tz == aux_z and mid == 0 and rid != 5:
+        return fz >= 1 and fz <= tab_end and fg_can_pick(fz, fi) and zone_size(aux_z) == 0
+
+    if not fg_is_pair_mode(rid):
+        if tz == 0:
+            return fg_can_play_to_foundation(fz, fi)
+        return False
+
+    # Pair modes: King / Wild solo drop to Foundation (Sum-to-13) or target another card
+    if rid == 5 and tz == 0 and fg_can_pick(fz, fi):
+        if card_rank(fz, fi) == 13 or fg_card_is_wild(fz, fi):
+            return True
+    if tz >= 1 and tz <= aux_z and zone_size(tz) > 0:
+        return fg_can_pair(fz, fi, tz, zone_size(tz) - 1)
+    return False
+
+def fg_execute_chain_play(fz, fi):
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    mid = fg_mutator_id(lseed)
+    zc = zone_count()
+    aux_z = zc - 2
+    tab_end = zc - 3
+    was_key = card_has_tag(fz, fi, "key")
+    was_wild = card_has_tag(fz, fi, "wild")
+    was_surge = card_has_tag(fz, fi, "surge")
+    was_spark = (get_stat("SPARK_ARMED", 0) != 0)
+    was_tab = (fz >= 1 and fz <= tab_end)
+    pos = get_card_pos(fz, fi)
+
+    if was_key:
+        set_str("AUTO_RULE_NOTE", "Key Card: clearing this Key unlocks all Vault locks on the board!")
+    elif was_spark:
+        set_str("AUTO_RULE_NOTE", "Forge Spark (Wild): plays onto any card and bypasses locks.")
+    elif was_wild:
+        set_str("AUTO_RULE_NOTE", "Wild Shrine: the center card is Wild and matches any rank or suit!")
+    elif was_surge:
+        if mid == 4:
+            set_str("AUTO_RULE_NOTE", "Mirror Boon (Wild): mirror-twin empowered for 1 turn — plays on any card!")
+        else:
+            set_str("AUTO_RULE_NOTE", "Adjacency Surge (Wild): adjacent neighbor empowered — plays on any card!")
+    elif fz == aux_z:
+        set_str("AUTO_RULE_NOTE", "Hold Slot: play your reserved card onto the Foundation (" + fg_rule_hint(rid) + ").")
+    else:
+        set_str("AUTO_RULE_NOTE", fg_rule_name(rid) + ": " + fg_rule_hint(rid) + ".")
+
+    if get_stat("SPARK_ARMED", 0) != 0:
+        set_stat("SPARK_ARMED", 0)
+    fg_clear_surges()
+
+    if was_tab:
+        set_zone_badge(fz, "top", "", False)
+    move_cards(fz, fi, 0)
+    if was_key:
+        fg_unlock_all()
+    if was_tab:
+        fg_trigger_clear_mutators(fz, pos[0], pos[1])
+
+    s = get_stat("STREAK", 0) + 1
+    fg_set_streak(s)
+    add_score(10 * s)
+    fg_update_aux_badge()
+    fg_refresh_hud()
+    return True
+
+def fg_execute_pair_clear(z1, i1, z2, i2):
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    mid = fg_mutator_id(lseed)
+    zc = zone_count()
+    tab_end = zc - 3
+    key1 = card_has_tag(z1, i1, "key")
+    key2 = card_has_tag(z2, i2, "key")
+    surge1 = card_has_tag(z1, i1, "surge")
+    surge2 = card_has_tag(z2, i2, "surge")
+    wild1 = card_has_tag(z1, i1, "wild")
+    wild2 = card_has_tag(z2, i2, "wild")
+    pos1 = get_card_pos(z1, i1)
+    pos2 = get_card_pos(z2, i2)
+    tab1 = (z1 >= 1 and z1 <= tab_end)
+    tab2 = (z2 >= 1 and z2 <= tab_end)
+
+    if key1 or key2:
+        set_str("AUTO_RULE_NOTE", "Key Pair: clearing this Key unlocks all Vault locks on the board!")
+    elif wild1 or wild2:
+        set_str("AUTO_RULE_NOTE", "Wild Shrine: pairs with any exposed card!")
+    elif surge1 or surge2:
+        if rid == 6:
+            set_str("AUTO_RULE_NOTE", fg_mutator_name(mid) + ": reach an empowered buried card to pair equal ranks!")
+        else:
+            set_str("AUTO_RULE_NOTE", fg_mutator_name(mid) + ": empowered card pairs as a Wild!")
+    elif rid == 5:
+        set_str("AUTO_RULE_NOTE", "Sum to 13: two exposed cards totaling 13 clear together.")
+    else:
+        set_str("AUTO_RULE_NOTE", "Equal Pairs: two exposed cards of matching rank clear together.")
+
+    fg_clear_sel()
+    if get_stat("SPARK_ARMED", 0) != 0:
+        set_stat("SPARK_ARMED", 0)
+    fg_clear_surges()
+
+    if tab1:
+        set_zone_badge(z1, "top", "", False)
+    if tab2:
+        set_zone_badge(z2, "top", "", False)
+    move_cards(z1, i1, 0)
+    move_cards(z2, i2, 0)
+    if key1 or key2:
+        fg_unlock_all()
+    if tab1:
+        fg_trigger_clear_mutators(z1, pos1[0], pos1[1])
+    elif tab2:
+        fg_trigger_clear_mutators(z2, pos2[0], pos2[1])
+
+    add_score(25)
+    fg_update_aux_badge()
+    fg_refresh_hud()
+    return True
+
+def fg_execute_solo_clear(fz, fi):
+    zc = zone_count()
+    tab_end = zc - 3
+    was_key = card_has_tag(fz, fi, "key")
+    was_tab = (fz >= 1 and fz <= tab_end)
+    pos = get_card_pos(fz, fi)
+
+    if was_key:
+        set_str("AUTO_RULE_NOTE", "Key King: clears solo (= 13) and unlocks all Vault locks!")
+    elif card_rank(fz, fi) == 13:
+        set_str("AUTO_RULE_NOTE", "Sum to 13: an exposed King equals 13 and clears on its own.")
+    else:
+        set_str("AUTO_RULE_NOTE", "Wild Clear: empowered Wild card clears solo!")
+
+    fg_clear_sel()
+    if get_stat("SPARK_ARMED", 0) != 0:
+        set_stat("SPARK_ARMED", 0)
+    fg_clear_surges()
+
+    if was_tab:
+        set_zone_badge(fz, "top", "", False)
+    move_cards(fz, fi, 0)
+    if was_key:
+        fg_unlock_all()
+    if was_tab:
+        fg_trigger_clear_mutators(fz, pos[0], pos[1])
+
+    add_score(20)
+    fg_update_aux_badge()
+    fg_refresh_hud()
+    return True
+
+def fg_on_drop(fz, fi, tz):
+    if not fg_can_drop(fz, fi, tz):
+        return False
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    mid = fg_mutator_id(lseed)
+    aux_z = zone_count() - 2
+
+    if tz == aux_z and mid == 0 and rid != 5:
+        fg_clear_sel()
+        set_zone_badge(fz, "top", "", False)
+        move_cards(fz, fi, aux_z)
+        fg_update_aux_badge()
+        fg_refresh_hud()
+        return True
+
+    if not fg_is_pair_mode(rid):
+        return fg_execute_chain_play(fz, fi)
+
+    if rid == 5 and tz == 0:
+        return fg_execute_solo_clear(fz, fi)
+    return fg_execute_pair_clear(fz, fi, tz, zone_size(tz) - 1)
+
+def fg_can_target(fz, fi, tz, ti):
+    return fg_can_pair(fz, fi, tz, ti)
+
+def fg_on_target(fz, fi, tz, ti):
+    if not fg_can_pair(fz, fi, tz, ti):
+        return False
+    return fg_execute_pair_clear(fz, fi, tz, ti)
+
+def fg_on_click(z, i):
+    if not fg_can_pick(z, i):
+        return False
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+
+    # Chain modes: single click plays to Foundation
+    if not fg_is_pair_mode(rid):
+        if fg_can_play_to_foundation(z, i):
+            return fg_execute_chain_play(z, i)
+        return False
+
+    # Sum-to-13: Kings (or Wild/Spark) clear solo on single click
+    if rid == 5 and (card_rank(z, i) == 13 or fg_card_is_wild(z, i)):
+        return fg_execute_solo_clear(z, i)
+
+    # Pair selection / pairing
+    sel_z = get_stat("SEL_Z", -1)
+    if sel_z == z:
+        fg_clear_sel()
+        return True
+    if sel_z >= 1 and zone_size(sel_z) > 0:
+        sel_i = zone_size(sel_z) - 1
+        if fg_can_pair(sel_z, sel_i, z, i):
+            return fg_execute_pair_clear(sel_z, sel_i, z, i)
+    fg_clear_sel()
+    set_stat("SEL_Z", z)
+    set_zone_badge(z, "top", "SELECTED", True)
+    return True
+
+def fg_on_stock():
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    zc = zone_count()
+    stock_z = zc - 1
+    aux_z = zc - 2
+
+    if rid == 6:
+        return False
+
+    fg_clear_sel()
+    fg_clear_surges()
+
+    if rid == 5:
+        # Sum-to-13: draw Stock -> Waste, with 2 redeals
+        if zone_size(stock_z) > 0:
+            set_str("AUTO_RULE_NOTE", "Stock: turn a fresh card onto the Waste pile to pair for 13.")
+            top = zone_size(stock_z) - 1
+            move_cards(stock_z, top, aux_z)
+            flip_card(aux_z, zone_size(aux_z) - 1, True)
+            fg_update_aux_badge()
+            fg_refresh_hud()
+            return True
+        redeals = get_stat("REDEALS", 0)
+        if redeals < 2 and zone_size(aux_z) > 0:
+            set_str("AUTO_RULE_NOTE", "Recycle: turn the Waste pile back into the Stock.")
+            while zone_size(aux_z) > 0:
+                top = zone_size(aux_z) - 1
+                move_cards(aux_z, top, stock_z)
+                flip_card(stock_z, zone_size(stock_z) - 1, False)
+            set_stat("REDEALS", redeals + 1)
+            fg_update_aux_badge()
+            fg_refresh_hud()
+            return True
+        return False
+
+    # Chain modes: draw Stock -> Foundation
+    if zone_size(stock_z) == 0:
+        return False
+    set_str("AUTO_RULE_NOTE", "Stock: flip a fresh base card to continue your " + fg_rule_name(rid) + " chain.")
+    top = zone_size(stock_z) - 1
+    move_cards(stock_z, top, 0)
+    flip_card(0, zone_size(0) - 1, True)
+    fg_set_streak(0)
+    fg_refresh_hud()
+    return True
+
+# --- Victory, Evaluation & Live Auto-Play / Preview ---
+
+def fg_status():
+    if fg_remaining() == 0:
+        return "victory"
+    return "playing"
+
+def fg_eval():
+    zc = zone_count()
+    stock_z = zc - 1
+    return (36 - fg_remaining()) * 120 + zone_size(stock_z) * 10
+
+def fg_on_demo_step():
+    lseed = get_layout_seed()
+    rid = fg_rule_id(lseed)
+    zc = zone_count()
+    aux_z = zc - 2
+    tab_end = zc - 3
+
+    # Pair modes
+    if rid == 6:
+        pair = find_solvable_pair(1, tab_end)
+        if len(pair) == 2 and fg_can_pair(pair[0], 0, pair[1], 0):
+            return fg_execute_pair_clear(pair[0], 0, pair[1], 0)
+        z1 = tab_end
+        while z1 >= 1:
+            if fg_can_pick(z1, 0):
+                z2 = z1 - 1
+                while z2 >= 1:
+                    if fg_can_pair(z1, 0, z2, 0):
+                        return fg_execute_pair_clear(z1, 0, z2, 0)
+                    z2 = z2 - 1
+            z1 = z1 - 1
+        return False
+
+    if rid == 5:
+        # Clear any exposed King first
+        z = tab_end
+        while z >= 1:
+            if fg_can_pick(z, 0) and card_rank(z, 0) == 13:
+                return fg_execute_solo_clear(z, 0)
+            z = z - 1
+        if zone_size(aux_z) > 0 and card_rank(aux_z, zone_size(aux_z) - 1) == 13:
+            return fg_execute_solo_clear(aux_z, zone_size(aux_z) - 1)
+        # Pair two tableau cards
+        z1 = tab_end
+        while z1 >= 1:
+            if fg_can_pick(z1, 0):
+                z2 = z1 - 1
+                while z2 >= 1:
+                    if fg_can_pair(z1, 0, z2, 0):
+                        return fg_execute_pair_clear(z1, 0, z2, 0)
+                    z2 = z2 - 1
+            z1 = z1 - 1
+        # Pair Waste with a tableau card
+        if zone_size(aux_z) > 0:
+            wi = zone_size(aux_z) - 1
+            z = tab_end
+            while z >= 1:
+                if fg_can_pair(z, 0, aux_z, wi):
+                    return fg_execute_pair_clear(z, 0, aux_z, wi)
+                z = z - 1
+        return fg_on_stock()
+
+    # Chain modes: prefer Key cards first, then any legal tableau card (top layers first), then Hold slot, then Stock
+    z = tab_end
+    while z >= 1:
+        if fg_can_play_to_foundation(z, 0) and card_has_tag(z, 0, "key"):
+            return fg_execute_chain_play(z, 0)
+        z = z - 1
+    z = tab_end
+    while z >= 1:
+        if fg_can_play_to_foundation(z, 0):
+            return fg_execute_chain_play(z, 0)
+        z = z - 1
+    if zone_size(aux_z) > 0 and fg_can_play_to_foundation(aux_z, 0):
+        return fg_execute_chain_play(aux_z, 0)
+    return fg_on_stock()
+
+# =============================================================================
+# Game Registration
+# =============================================================================
+
+sol.define_game({
+    id: "solitaire_forge",
+    name: "Solitaire Forge",
+    family: "Forge",
+    category: "POPULAR",
+    mechanic: "clearing",
+    visibility: "open",
+    tags: ["procedural", "infinite", "forge", "experimental", "clearing", "pairing", "single_deck"],
+    layout: "grid",
+    wrap_ranks: True,
+    description: "Procedural solitaire generator that synthesizes both the board geometry AND the game rules on every seed! Combines 3 layout topologies (Cascade, 3D Pagoda, Planar Motif), 7 clearing & pairing mechanics (+-1 Wrap, +-1 Strict, +-1 Alt Color, Rank or Suit, +-2 Leap, Sum to 13, Equal Pairs), and 6 layout-coupled mutators (Hold Slot, Wild Shrine, Key & Vault, Adjacency Surge, Mirror Boon, Forge Spark) — constructively reverse-dealt for 100% solvability.",
+    decks: 1,
+    tableaus: 29,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: True,
+    stock_deal_mode: "deal_to_foundation",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 25,
+    demo_seeds: [25, 42, 7, 13, 108, 3, 19],
+    supports_solver: False,
+    allow_undo: True,
+    on_configure: fg_configure,
+    on_layout: fg_layout,
+    on_deal: fg_deal,
+    can_pick: fg_can_pick,
+    can_drop: fg_can_drop,
+    on_drop: fg_on_drop,
+    can_target: fg_can_target,
+    on_target: fg_on_target,
+    on_card_click: fg_on_click,
+    on_stock_click: fg_on_stock,
+    on_turn_end: fg_turn_end,
+    on_card_action: fg_card_action,
+    on_demo_step: fg_on_demo_step,
+    get_status: fg_status,
+    eval_heuristic: fg_eval,
+    doc: {
+        meta: [2, "Dynamic", 3, "Procedural", 2, "Solitaire Forge"],
+        aliases: ["Forge", "Procedural Mechanics", "Solitaire Lab"],
+        goal: [
+            "Every seed forges a brand-new solitaire variant by combining a procedural layout (Cascade, 3D Pagoda, or Planar Motif), a core clearing or pairing rule, and a layout-coupled mutator.",
+            "Clear every tableau card using the forged rule shown on the right-hand Forge card. Lock a favorite variant to replay its exact layout and rules with new deals, or click FORGE NEW to roll a fresh game!"
+        ],
+        stats: [
+            { name: "VARIANT", desc: "The synthesized Layout Topology and Core Rule for the current seed." },
+            { name: "MUTATOR", desc: "The active layout-coupled twist (Hold Slot, Wild Shrine, Key & Vault, Adjacency Surge, Mirror Boon, or Forge Spark)." }
+        ],
+        tags: [
+            { name: "WILD", desc: "Wild Shrine card — matches any rank/suit, and any card may follow it." },
+            { name: "SURGE", desc: "Temporarily empowered for 1 turn by Adjacency Surge or Mirror Boon — playable as a Wild!" },
+            { name: "KEY", desc: "Clearing a Key unlocks all Sealed Vault cards on the board." },
+            { name: "LOCK", desc: "Vault-sealed card — unlock by clearing the Key or lighting a Forge Spark." }
+        ],
+        zones: [
+            { index: 0, name: "Foundation / Discard", desc: "Active chain pile (in Chain modes) or cleared discard pile (in Pair modes)." },
+            { index: 1, name: "Forged Tableau", desc: "Seeded procedural board whose geometry interacts with the active mutator." }
+        ]
+    }
+})
