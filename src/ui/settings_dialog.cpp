@@ -1664,7 +1664,11 @@ void SettingsDialog::render(
         curY += 72.0f;
 
         drawSectionHeader("ANTIALIASING (FULLSCREEN MSAA)");
+#if defined(__EMSCRIPTEN__)
         const char* aaLabels[2] = { "1X (DEFAULT / FAST)", "4X MSAA (HIGH)" };
+#else
+        const char* aaLabels[2] = { "1X (FAST)", "4X MSAA (DEFAULT)" };
+#endif
         const int aaVals[2] = { 1, 4 };
         const float aaBtnW = (contentW - 40.0f) * 0.5f;
         for (int m = 0; m < 2; ++m) {
@@ -1681,7 +1685,7 @@ void SettingsDialog::render(
             }
         }
         curY += 34.0f;
-        eatsbits::ui::glyph::drawVectorText(r, "Text uses dedicated 4x4 supersampled glyph AA. Enable 4x MSAA only if you want smoother polygon edges.", contentX + 16.0f, curY, 9.5f, 0.70f, 0.68f, 0.62f, 0.85f);
+        eatsbits::ui::glyph::drawVectorText(r, "4x MSAA smooths vector text, hint notes, and card edges. Use 1x only on lower-end GPUs.", contentX + 16.0f, curY, 9.5f, 0.70f, 0.68f, 0.62f, 0.85f);
         curY += 20.0f;
 
         drawSectionHeader("AIRBORNE RAIN RENDERING");

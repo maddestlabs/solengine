@@ -17,6 +17,8 @@
 
 - card throwing game
 
+- to make the engine more useful, allow export of seeded layout + move list from auto-play/solver.
+
 ## Language and Accessibility
 
 ## Fastest, simplest base configuration

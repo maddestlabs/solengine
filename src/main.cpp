@@ -7,12 +7,21 @@
 #include "solengine/settings_manager.hpp"
 #include "solengine/game_definition.hpp"
 #include "solengine/solitaire_solver.hpp"
+#include "solengine/auto_play_controller.hpp"
 #include "eatstextures/png_io.hpp"
 #include <algorithm>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <memory>
+#include <unordered_set>
+#ifdef _WIN32
+#include <windows.h>
+#include <cstdio>
+#endif
 
 int main(int argc, char** argv) {
     solengine::SettingsManager::instance().load();
@@ -25,12 +34,14 @@ int main(int argc, char** argv) {
     solengine::GameVariant variant = loadedSettings.variant;
     solengine::TableThemeId theme = loadedSettings.tableTheme;
     int effectiveAa = loadedSettings.aaMode;
+    bool aaExplicitlySet = false;
     float cardDeviation = loadedSettings.cardDeviation;
     std::string bakeScript;
     std::string exportPbrPrefix;
     std::string gameSlug;
     bool startScreensaver = false;
     bool dumpMoves = false;
+    std::string dumpMovesPath;
     solengine::DirectorOptions directorOpts;
 
     for (int i = 1; i < argc; ++i) {
@@ -54,12 +65,17 @@ int main(int argc, char** argv) {
             directorOpts.exportFps = std::clamp<uint32_t>(static_cast<uint32_t>(std::stoul(argv[++i])), 15u, 120u);
         } else if (arg == "--ffmpeg-bin" && i + 1 < argc) {
             directorOpts.ffmpegBin = argv[++i];
+        } else if ((arg == "--video-encoder" || arg == "--encoder") && i + 1 < argc) {
+            directorOpts.videoEncoder = argv[++i];
         } else if (arg == "--record-moves" && i + 1 < argc) {
             directorOpts.recordMovesPath = argv[++i];
             directorOpts.skipSessionRestore = true;
         } else if (arg == "--dump-moves") {
             dumpMoves = true;
             directorOpts.skipSessionRestore = true;
+            if (i + 1 < argc && argv[i + 1][0] != '-') {
+                dumpMovesPath = argv[++i];
+            }
         } else if (arg == "--seed" && i + 1 < argc) {
             seed = static_cast<uint32_t>(std::stoul(argv[++i]));
             directorOpts.skipSessionRestore = true;
@@ -67,6 +83,10 @@ int main(int argc, char** argv) {
             width = static_cast<uint32_t>(std::stoul(argv[++i]));
         } else if (arg == "--height" && i + 1 < argc) {
             height = static_cast<uint32_t>(std::stoul(argv[++i]));
+        } else if ((arg == "--aa" || arg == "--msaa") && i + 1 < argc) {
+            effectiveAa = (std::stoi(argv[++i]) >= 4) ? 4 : 1;
+            aaExplicitlySet = true;
+            solengine::SettingsManager::instance().settings().aaMode = effectiveAa;
         } else if (arg == "--freecell") {
             variant = solengine::GameVariant::FreeCell;
         } else if (arg == "--spider" || arg == "--spider-4") {
@@ -210,14 +230,64 @@ int main(int argc, char** argv) {
     if (dumpMoves) {
         solengine::SolitaireSolver solver;
         auto res = solver.solve(*board, 120000, 3000.0f);
-        std::cout << "[SolEngine] Solver " << (res.solved ? "SOLVED" : "PARTIAL")
-                  << " (" << res.moves.size() << " moves in " << res.solveTimeMs << " ms):\n";
+        std::ostringstream oss;
+        oss << "[SolEngine] Initialized Deal #" << board->seed()
+            << " | Variant: " << solengine::SolitaireBoard::variantName(board->variant())
+            << " | Game: " << board->activeGameDef().id << "\n";
+        oss << "[SolEngine] Solver " << (res.solved ? "SOLVED" : "PARTIAL")
+            << " (" << res.moves.size() << " moves in " << res.solveTimeMs << " ms):\n";
+        std::unordered_set<std::string> seenHints;
         for (size_t i = 0; i < res.moves.size(); ++i) {
             const auto& m = res.moves[i];
-            std::cout << "  " << i << ": " << m.notation
-                      << " (pile " << static_cast<int>(m.fromPile)
-                      << " -> " << static_cast<int>(m.toPile) << ")\n";
+            std::string ruleHint = solengine::AutoPlayController::buildAutoRuleNote(*board, m);
+            bool isNewHint = !ruleHint.empty() && seenHints.insert(ruleHint).second;
+            oss << "  " << i << ": " << m.notation
+                << " (pile " << static_cast<int>(m.fromPile)
+                << "[" << static_cast<int>(m.cardIndex) << "]"
+                << " -> " << static_cast<int>(m.toPile) << ")";
+            if (isNewHint) {
+                oss << "  [HINT: " << ruleHint << "]";
+            }
+            oss << "\n";
+
+            if (m.action == solengine::SolverMove::Action::DrawStock) {
+                board->drawFromStock();
+            } else if (m.action == solengine::SolverMove::Action::PairPyramid) {
+                board->executePyramidPair(m.fromPile, m.secondFromPile, m.toPile);
+            } else if (m.action == solengine::SolverMove::Action::ClickCard) {
+                board->smartMove(m.fromPile, m.cardIndex);
+            } else if (m.action == solengine::SolverMove::Action::CardAction) {
+                board->invokeCardAction(m.actionId);
+            } else {
+                board->executeMove(m.fromPile, m.cardIndex, m.toPile, true);
+            }
         }
+        const std::string dumpText = oss.str();
+        std::string targetPath = !dumpMovesPath.empty() ? dumpMovesPath : outputPngPath;
+        if (targetPath.empty()) {
+            const std::string slug = !board->activeGameDef().id.empty()
+                ? board->activeGameDef().id
+                : (!gameSlug.empty() ? gameSlug : "game");
+            targetPath = "tools/video_director/out/" + slug + "_seed" + std::to_string(board->seed()) + "_moves.txt";
+        }
+        std::error_code ec;
+        std::filesystem::path outFsPath(targetPath);
+        if (outFsPath.has_parent_path()) {
+            std::filesystem::create_directories(outFsPath.parent_path(), ec);
+        }
+        std::ofstream outFile(targetPath, std::ios::binary);
+        if (outFile) {
+            outFile.write(dumpText.data(), static_cast<std::streamsize>(dumpText.size()));
+            outFile.flush();
+        }
+#ifdef _WIN32
+        if (GetFileType(GetStdHandle(STD_OUTPUT_HANDLE)) == FILE_TYPE_UNKNOWN) {
+            if (AttachConsole(ATTACH_PARENT_PROCESS)) {
+                std::freopen("CONOUT$", "w", stdout);
+            }
+        }
+#endif
+        std::cout << "[SolEngine] Wrote move dump -> " << targetPath << "\n" << std::flush;
         return 0;
     }
 
@@ -242,6 +312,12 @@ int main(int argc, char** argv) {
         }
         std::cerr << "[SolEngine] Failed to write PNG snapshot.\n";
         return 1;
+    }
+
+    if (!aaExplicitlySet && (!directorOpts.timelinePath.empty() || !directorOpts.exportVideoDir.empty())) {
+        // Always use 4x MSAA for director playback & 4K video export so vector hints and card edges are crisp
+        effectiveAa = 4;
+        solengine::SettingsManager::instance().settings().aaMode = 4;
     }
 
     auto foley = std::make_unique<solengine::AudioFoleyEngine>();

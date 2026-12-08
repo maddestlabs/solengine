@@ -4,7 +4,7 @@ layout: home
 hero:
   name: SolEngine
   text: Procedural Solitaire Sandbox
-  tagline: Handcrafted solitaire across desktop, web, and mobile — with 53 playable games, tactile lighting & audio, and a full Eatscript creative engine underneath.
+  tagline: Gorgeous solitaire across desktop, web, and mobile — with 53 playable games, tactile lighting & audio, and a full creative scripting engine underneath.
   image:
     src: /solengine_logo.svg
     alt: SolEngine
@@ -37,7 +37,7 @@ features:
     linkText: Features & Customization
   - icon: ⚙️
     title: Create & Mod with Eatscript
-    details: Ready to build your own games, decks, Baroque card backs, tabletop shaders, or sound packs? Dive into the Raylib-style One-Page API Cheatsheet and subsystem guides.
+    details: Ready to build your own games, decks, Baroque card backs, tabletop shaders, or sound packs? Dive into the One-Page API Cheatsheet and subsystem guides.
     link: /engine/cheatsheet
     linkText: Open API Cheatsheet
 ---

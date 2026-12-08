@@ -9,7 +9,7 @@ info_type: "open"
 mechanic: "building"
 status: "documented"
 eatscript: "../../../games/freecell.eats"
-video: null
+video: pZmB77l6FA0
 ---
 
 # FreeCell

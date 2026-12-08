@@ -1,0 +1,137 @@
+{
+  "game_slug": "freecell",
+  "game_name": "FreeCell",
+  "seed": 2,
+  "voice_id": "aSt3B90XH7ZfdtFvSTFg",
+  "model_id": "eleven_multilingual_v2",
+  "beats": [
+    {
+      "chapter": "Intro",
+      "action": "reset_camera",
+      "text": "",
+      "duration_sec": 2.0,
+      "pad_sec": 0.0
+    },
+    {
+      "action": "reset_camera",
+      "text": "Welcome back to the table! Today we're dealing out FreeCell—the landmark open-information solitaire of pure skill, where all fifty-two cards start face-up and nearly every single deal is winnable.",
+      "pad_sec": 0.45
+    },
+    {
+      "chapter": "Board Layout",
+      "action": "highlight_zone",
+      "target_zone": 4,
+      "ghost_cards": "AS,AH,AD,AC,2S,2H,2D,2C",
+      "ghost_delay": 1.4,
+      "text": "Your goal is straightforward: build all four Foundations up by suit, from Ace to King.",
+      "pad_sec": 0.4
+    },
+    {
+      "action": "highlight_zone",
+      "target_zone": 8,
+      "ghost_cards": "8S,7D,6C",
+      "ghost_pile": 8,
+      "ghost_delay": 1.8,
+      "text": "Below sit eight face-up Tableau columns. You build downward in alternating colors—red onto black, black onto red—and unlike Klondike, any card or legal sequence can fill an empty column.",
+      "pad_sec": 0.4
+    },
+    {
+      "action": "highlight_zone",
+      "target_zone": 0,
+      "text": "And in the top left are the four FreeCells. Each one is a temporary single-card parking spot—invaluable for unearthing buried Aces, as long as you don't clog them all up.",
+      "pad_sec": 0.45
+    },
+    {
+      "chapter": "Tableau Building & Supermoves",
+      "action": "hint_move",
+      "text": "Let's dive into Deal number two. Right away we can start building in alternating colors by placing the Nine of Hearts onto the Ten of Spades.",
+      "pad_sec": 0.85
+    },
+    {
+      "action": "play_moves",
+      "move_count": 1,
+      "text": "Next, we tuck the Seven of Diamonds onto the Eight of Spades to form a clean two-card run.",
+      "pad_sec": 0.45
+    },
+    {
+      "action": "hint_move",
+      "text": "Now watch FreeCell's signature mechanic: the Supermove. With open FreeCells and empty columns acting as stepping stones, we can pick up that Eight of Spades and Seven of Diamonds together onto the Nine of Hearts—every empty FreeCell adds one card to your limit, and every empty column doubles it!",
+      "pad_sec": 0.9
+    },
+    {
+      "action": "play_moves",
+      "move_count": 2,
+      "text": "That lets us swing the entire four-card run from the Ten of Spades onto the Jack of Diamonds, then slide the Five of Spades over to the Six of Diamonds—uncovering a treasure trove in Column One.",
+      "pad_sec": 0.5
+    },
+    {
+      "chapter": "Foundations & Empty Columns",
+      "action": "hint_move",
+      "text": "There's our first Ace! Let's send the Ace of Diamonds straight up to its Foundation to get the Diamonds suit underway.",
+      "pad_sec": 0.85
+    },
+    {
+      "action": "play_moves",
+      "move_count": 7,
+      "text": "Right behind it sits the Ace of Clubs, which heads straight to Foundation too. From there we sweep the Queen, Jack, and Ten out of Column One—clearing our very first empty column! With that extra leverage, we can even lift a five-card run led by the Jack of Diamonds all at once.",
+      "pad_sec": 0.5
+    },
+    {
+      "action": "hint_move",
+      "text": "With the Ace of Diamonds already placed, the Two of Diamonds can climb right onto it, building up in the same suit.",
+      "pad_sec": 0.85
+    },
+    {
+      "action": "play_moves",
+      "move_count": 2,
+      "text": "The Three of Diamonds follows immediately, and we tuck the Three of Hearts onto the Four of Clubs.",
+      "pad_sec": 0.45
+    },
+    {
+      "chapter": "Using FreeCells Wisely",
+      "action": "hint_move",
+      "text": "Now we use a FreeCell for the first time—parking the Two of Hearts temporarily so we can dig deeper into the column beneath it.",
+      "pad_sec": 0.85
+    },
+    {
+      "action": "play_moves",
+      "move_count": 3,
+      "text": "Notice the golden rule of FreeCell: treat FreeCells as short-term pit stops. After moving the Nine of Clubs and briefly parking the Six of Hearts, we pull the Two of Hearts right back out onto the Three of Spades to keep our cells breathing.",
+      "pad_sec": 0.5
+    },
+    {
+      "action": "hint_move",
+      "text": "And here's why that empty Column One is pure gold: we can park an entire four-card sequence led by the Queen of Diamonds right into the open space, exposing the Four of Diamonds underneath.",
+      "pad_sec": 0.9
+    },
+    {
+      "action": "play_moves",
+      "move_count": 7,
+      "text": "The Four of Diamonds flies up to Foundation, and a quick sequence of tactical swaps clears out Column Three as well.",
+      "pad_sec": 0.5
+    },
+    {
+      "action": "hint_move",
+      "text": "Now any single card—like this King of Hearts—can anchor that newly opened column, giving us a long runway to build a deep descending run.",
+      "pad_sec": 0.85
+    },
+    {
+      "chapter": "History & Deal #11982",
+      "action": "play_moves",
+      "move_count": 30,
+      "text": "As the board opens up and our Foundations start climbing, it's worth remembering FreeCell's remarkable history. Back in nineteen seventy-eight, medical student Paul Alfille was inspired by Martin Gardner's column on Baker's Game and coded the very first FreeCell on the University of Illinois PLATO system—changing same-suit building to alternating colors. Later, Microsoft's Jim Horne brought it to Windows ninety-five with thirty-two thousand numbered deals. Players around the world eventually proved that thirty-one thousand nine hundred ninety-nine of them are winnable—leaving only one legendary holdout: Deal eleven thousand nine hundred eighty-two.",
+      "pad_sec": 0.55
+    },
+    {
+      "chapter": "Victory Cascade",
+      "action": "finish_game",
+      "text": "Now that the hard work is done, let's kick SolEngine's Auto-Play into four-times speed and watch the rest of Deal number two sweep cleanly to victory!",
+      "pad_sec": 0.6
+    },
+    {
+      "action": "reset_camera",
+      "text": "And that's FreeCell—pure strategy, zero hidden cards. Deal yourself a fresh hand, and if you're craving an even tougher challenge, try its same-suit ancestor, Baker's Game. Thanks for watching!",
+      "pad_sec": 3.0
+    }
+  ]
+}

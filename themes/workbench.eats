@@ -1,11 +1,11 @@
 # SolEngine Custom Background Theme — Workbench
-# Hand-crafted workshop timber tabletops: White Oak, Golden Birch, Artisan Birch, and Honey Oak
+# Fine-grained workshop timber tabletops: White Oak, Golden Birch, Artisan Birch, and Honey Oak
 
 sol.define_theme({
     id: "workbench",
     name: "Workbench",
     author: "SolEngine / Eatscript",
-    description: "Hand-crafted workshop timber tabletops: White Oak, Golden Birch, Artisan Birch, and Honey Oak",
+    description: "Fine-grained workshop timber tabletops: White Oak, Golden Birch, Artisan Birch, and Honey Oak",
     version: 1,
     procedural: true,
     lacquer: 0.65,

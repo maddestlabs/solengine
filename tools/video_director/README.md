@@ -18,13 +18,14 @@ Automated ElevenLabs narration, YouTube `.srt` captions, deterministic `--direct
 ## 2. Creating a Walkthrough Storyboard
 
 ### Option A: Inspect `demo_seeds` with `--dump-moves`
-Find a seed with a clean, organic human opening:
+Find a seed with a clean, organic human opening (writes `tools/video_director/out/<game>_seed<N>_moves.txt` directly, with first-occurrence Auto-Play rule hints tagged `[HINT: ...]`):
 ```powershell
-build\Release\solengine.exe --game klondike_draw_1 --seed 26 --dump-moves
+build\Release\solengine.exe --game freecell --seed 2 --dump-moves
 ```
-Or scaffold a starter storyboard from any `.eats` file:
+*(Or pass a custom path: `--dump-moves path\to\moves.txt`.)*
+Or scaffold a starter storyboard from any `.eats` file (pass `--variant` for consolidated family files):
 ```powershell
-python tools/video_director/generate_walkthrough.py --scaffold games/clockwork_dial.eats
+python tools/video_director/generate_walkthrough.py --scaffold games/freecell.eats --variant freecell
 ```
 
 ### Option B: Record Your Own Teaching Moves (`--record-moves`)
@@ -41,8 +42,13 @@ Press `[Z]` to Undo if any move warns `UNSOLVABLE`.
   Split the reveal and the commentary into two beats:
   1. Beat N (`"move_count": 3`): *"Let's turn a few more cards from the Stock until we spot another play."* (reveals the card before Beat N ends).
   2. Beat N+1 (`"move_count": 1`): *"Ah, the Four of Spades! That drops nicely onto the Five of Hearts."* (the card is already visible when the line starts).
-* **Use `highlight_zone` for board tours:** Targets full zone groups (e.g., `2` = all Foundations, `6` = all Tableau columns, `0` = Stock/Waste) with spotlighting and magic bursts.
-* **End with `finish_game` + `reset_camera`:** `finish_game` solves from the current board state at 4× (`Hyper`) speed until victory, and `reset_camera` (`pad_sec: 3.0`) plays the outro over the 3D victory card cascade.
+* **Synced Auto-Play Hint Stalls (`hint_move` / `hint_text`):**
+  * Use `"action": "hint_move"` (with optional explicit `"from"`/`"card_index"`/`"to"`, or omit them to use the next solver move) — or add `"hint_text": "..."` to any recorded `"move"` beat.
+  * The floating midpoint hint card renders cleanly even under `--hide-hud` / `--export-video`, locks its reading progress bar to the exact ElevenLabs narration duration (`speech_sec`), and fires the move right as the voiceover finishes (playing out during `pad_sec`, default `0.85s`).
+  * Omit `"hint_text"` to automatically display SolEngine's built-in `buildAutoRuleNote()` text for that move, or supply a concise custom string for the on-screen card while ElevenLabs speaks the full explanation.
+* **YouTube Chapters (`chapter`):** Add `"chapter": "Board Layout"` to any beat to auto-generate `out/<slug>/chapters.txt` with formatted timestamps.
+* **Use `highlight_zone` for board tours:** Targets full zone groups (e.g., FreeCell: `0` = FreeCells, `4` = Foundations, `8` = Tableau) with spotlighting and magic bursts.
+* **End with `finish_game` + `reset_camera`:** `finish_game` solves from the current board state at 4× (`Hyper`) speed with auto-rule stalls suppressed for a smooth cascade, and `reset_camera` (`pad_sec: 3.0`) plays the outro over the 3D victory card cascade.
 
 ---
 
@@ -64,8 +70,12 @@ python tools/video_director/generate_walkthrough.py tools/video_director/storybo
   ```powershell
   build\Release\solengine.exe --game klondike_draw_1 --seed 26 --director "C:\git\solengine\tools\video_director\out\klondike_draw_1\timeline.dir" --hide-hud --width 1920 --height 1080
   ```
-* **Non-realtime MP4 export** (locked 60 fps, offscreen WebGPU piped directly to `ffmpeg`, sample-accurate offline audio):
+* **Non-realtime MP4 export** (locked 60 fps, 4× MSAA, hardware GPU encoding `nvenc`/`amf`/`qsv` auto-detected, async frame writer, sample-accurate offline audio):
   ```powershell
-  python tools/video_director/export_mp4.py klondike_draw_1 --seed 26 --width 3840 --height 2160 --fps 60
+  python tools/video_director/export_mp4.py freecell --seed 2 --width 3840 --height 2160 --fps 60
   ```
-  *(Use `--width 1920 --height 1080` for a faster 1080p60 render.)*
+  * Outputs SEO-friendly YouTube upload files in `tools/video_director/out/<slug>/`:
+    * `how-to-play-<slug>-solitaire-4k60fps.mp4`
+    * `how-to-play-<slug>-solitaire-thumbnail.jpg` *(captured at `--thumb-sec 5.0` by default to clear the 2s intro splash)*
+    * `captions.srt` & `chapters.txt`
+  *(Use `--width 1920 --height 1080` for a faster 1080p60 render, or `--encoder x264` to force CPU encoding.)*

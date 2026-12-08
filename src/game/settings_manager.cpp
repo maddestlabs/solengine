@@ -196,7 +196,9 @@ bool SettingsManager::load() {
             settings_.cardDeviation = std::clamp(a["cardDeviation"].asFloat(0.25f), 0.0f, 1.0f);
             settings_.layoutMode = static_cast<ResponsiveLayoutMode>(std::clamp(a["layoutMode"].asInt(0), 0, 2));
             settings_.stockPosition = static_cast<StockPosition>(std::clamp(a["stockPosition"].asInt(0), 0, 3));
-            settings_.aaMode = (a.contains("aaMode") && a["aaMode"].isNumber() && a["aaMode"].asInt(1) >= 4) ? 4 : 1;
+            if (a.contains("aaMode") && a["aaMode"].isNumber()) {
+                settings_.aaMode = (a["aaMode"].asInt(4) >= 4) ? 4 : 1;
+            }
             settings_.rainRefractionPostFx = a["rainRefractionPostFx"].asBool(false);
             settings_.preferLowPowerGpu = a["preferLowPowerGpu"].asBool(false);
             settings_.lightingPreset = static_cast<LightingPreset>(std::clamp(a["lightingPreset"].asInt(static_cast<int>(LightingPreset::StudioSteady)), 0, 8));

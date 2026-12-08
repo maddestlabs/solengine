@@ -92,6 +92,17 @@ public:
     // Canonical rule-explanation text for an auto-play move (shared by controller and renderer)
     [[nodiscard]] static std::string buildAutoRuleNote(const SolitaireBoard& board, const SolverMove& mv);
 
+    // Director-driven rule hint overlay synchronized to external TTS beat duration
+    void setDirectorRuleHint(const std::string& text, float holdDurationSec, const SolverMove* moveOverride = nullptr);
+    void clearDirectorRuleHint() noexcept;
+    [[nodiscard]] bool hasDirectorRuleHint() const noexcept {
+        return directorHintActive_ && !activeRuleNoteText_.empty();
+    }
+    [[nodiscard]] const SolverMove* peekDirectorHintMove() const noexcept {
+        if (directorHintHasMove_) return &directorHintMove_;
+        return peekCurrentOrNextMove();
+    }
+
     [[nodiscard]] TransportMode mode() const noexcept { return mode_; }
     [[nodiscard]] AutoPlayState state() const noexcept { return state_; }
     [[nodiscard]] bool isActive() const noexcept { return state_ != AutoPlayState::Inactive; }
@@ -212,6 +223,9 @@ private:
     float activeRuleNoteAge_{0.0f};
     float hintHoldDuration_{0.0f};
     float hintHoldElapsed_{0.0f};
+    bool directorHintActive_{false};
+    bool directorHintHasMove_{false};
+    SolverMove directorHintMove_{};
 
     // Annotated Replay & Guided Tutorial state
     bool isReplayMode_{false};

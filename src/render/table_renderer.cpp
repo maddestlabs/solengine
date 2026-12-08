@@ -34,8 +34,10 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <condition_variable>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <fstream>
 #include <filesystem>
 #include <iostream>
@@ -1977,14 +1979,16 @@ void drawReplayCommentaryCaption(
     const ThemePalette& pal,
     const eatsbits::ui::LightSource2D& light
 ) {
-    if (!controller.isActive()) return;
+    if (!controller.isActive() && !controller.hasDirectorRuleHint()) return;
 
     const bool hasNudge = !controller.nudgeText().empty();
     const ReplayNote* note = controller.activeNote();
     const bool hasAuthoredNote = (note != nullptr && !note->text.empty());
 
     std::string autoRuleText;
-    if (!hasNudge && !hasAuthoredNote && !controller.isHistoryMode() &&
+    if (controller.hasDirectorRuleHint()) {
+        autoRuleText = controller.activeAutoRuleNote();
+    } else if (!hasNudge && !hasAuthoredNote && !controller.isHistoryMode() &&
         controller.state() != AutoPlayState::Completed &&
         controller.state() != AutoPlayState::Solving &&
         controller.state() != AutoPlayState::Failed) {
@@ -2025,18 +2029,28 @@ void drawReplayCommentaryCaption(
         if (age < 0.85f) {
             pulseWave = std::sin(std::clamp(age / 0.85f, 0.0f, 1.0f) * 3.14159265f);
         }
-        if (controller.isPlaying() && controller.isHintHolding()) {
+        if ((controller.isPlaying() || controller.hasDirectorRuleHint()) && controller.isHintHolding()) {
             showReadBar = true;
             readBarFrac = controller.hintHoldProgress();
         }
     }
 
-    const float fontSize = (width < 600.0f) ? 11.0f : 12.0f;
-    const float padX = 12.0f;
-    const float padY = 9.0f;
-    const float lineH = fontSize + 5.0f;
-    const float maxBoxW = std::min(320.0f, std::max(180.0f, width - 32.0f));
-    const float maxTextW = maxBoxW - padX * 2.0f;
+    // Scale proportionally with viewport & card size so notes are identical visual size at 1080p and 4K
+    const float vpScale = std::min(width / 1920.0f, height / 1080.0f);
+    const float cardScale = (board.cardWidth() > 1.0f) ? (board.cardWidth() / 110.0f) : vpScale;
+    const float s = std::clamp(vpScale * 0.72f + cardScale * 0.28f, 0.72f, 2.8f);
+
+    const float fontSize = 15.5f * s;
+    const float padX = 18.0f * s;
+    const float padTop = 14.0f * s;
+    const float padBot = 16.0f * s;
+    const float stripH = 14.0f * s; // Top Post-it adhesive strip
+    const float foldSz = 16.0f * s; // Bottom-right folded corner
+    const float lineH = fontSize * 1.48f;
+    // Squarer sticky-note width so notes flow across 3-5 airy lines instead of cramming into 2 wide lines
+    const float maxBoxW = std::min(300.0f * s, std::max(180.0f * s, width - 36.0f * s));
+    const float minBoxW = std::min(220.0f * s, maxBoxW);
+    const float maxTextW = std::max(80.0f * s, maxBoxW - padX * 2.0f);
 
     // Simple word-wrap into lines using vector text metrics
     std::vector<std::string> lines;
@@ -2065,13 +2079,14 @@ void drawReplayCommentaryCaption(
     for (const auto& l : lines) {
         widestLine = std::max(widestLine, eatsbits::ui::glyph::getVectorTextWidth(fontSize, l.c_str()));
     }
-    const float boxW = std::clamp(widestLine + padX * 2.0f, 120.0f, maxBoxW);
-    const float extraBarH = showReadBar ? 5.0f : 0.0f;
-    const float boxH = static_cast<float>(lines.size()) * lineH + padY * 2.0f - 3.0f + extraBarH;
+    const float boxW = std::clamp(widestLine + padX * 2.0f, minBoxW, maxBoxW);
+    const float extraBarH = showReadBar ? (8.0f * s) : 0.0f;
+    const float contentH = static_cast<float>(lines.size()) * lineH - (lineH - fontSize) * 0.45f;
+    const float boxH = std::max(108.0f * s, stripH + padTop + contentH + padBot + extraBarH);
 
     // Default anchor: centered above the transport banner
     float boxX = (width - boxW) * 0.5f;
-    float boxY = height - 122.0f - board.safeBottom() - boxH;
+    float boxY = height - 122.0f * s - board.safeBottom() - boxH;
 
     // Contextual Positioning:
     // 1) If the note has explicit ReplayHighlight regions, anchor to their union bounding box.
@@ -2091,9 +2106,9 @@ void drawReplayCommentaryCaption(
         }
         if (anchoredToHighlights) {
             const float uCx = (uMinX + uMaxX) * 0.5f;
-            const float gap = 16.0f;
+            const float gap = 18.0f * s;
             boxX = uCx - boxW * 0.5f;
-            if (uMinY - gap - boxH >= 52.0f) {
+            if (uMinY - gap - boxH >= 52.0f * s) {
                 boxY = uMinY - gap - boxH;
             } else {
                 boxY = uMaxY + gap;
@@ -2101,7 +2116,9 @@ void drawReplayCommentaryCaption(
         }
     }
 
-    const SolverMove* mv = anchoredToHighlights ? nullptr : controller.peekCurrentOrNextMove();
+    const SolverMove* mv = anchoredToHighlights
+        ? nullptr
+        : (controller.hasDirectorRuleHint() ? controller.peekDirectorHintMove() : controller.peekCurrentOrNextMove());
     const auto& piles = board.piles();
     if (mv && mv->fromPile < piles.size()) {
         const float cw = board.cardWidth();
@@ -2136,7 +2153,7 @@ void drawReplayCommentaryCaption(
         // Offset perpendicularly away from the move vector (preferring above the flight arc)
         float nx = 0.0f;
         float ny = -1.0f;
-        if (vlen > 12.0f) {
+        if (vlen > 12.0f * s) {
             nx = -vy / vlen;
             ny = vx / vlen;
             if (ny > 0.15f) {
@@ -2145,63 +2162,112 @@ void drawReplayCommentaryCaption(
             }
         }
 
-        const float offsetDist = std::max(54.0f, ch * 0.55f) + boxH * 0.45f;
+        const float offsetDist = std::max(54.0f * s, ch * 0.55f) + boxH * 0.45f;
         boxX = mx + nx * offsetDist - boxW * 0.5f;
         boxY = my + ny * offsetDist - boxH * 0.5f;
 
         // If pushed too close to the top edge, flip to the opposite side of the arc
-        if (boxY < 52.0f) {
+        if (boxY < 52.0f * s) {
             boxX = mx - nx * offsetDist - boxW * 0.5f;
             boxY = my - ny * offsetDist - boxH * 0.5f;
         }
     }
 
-    const float minY = 52.0f;
-    const float maxY = std::max(minY, height - 118.0f - board.safeBottom() - boxH);
-    boxX = std::clamp(boxX, 14.0f, std::max(14.0f, width - boxW - 14.0f));
-    boxY = std::clamp(boxY, minY, maxY) + animSlideY;
+    const float marginX = 18.0f * s;
+    const float minY = 52.0f * s;
+    const float maxY = std::max(minY, height - 118.0f * s - board.safeBottom() - boxH);
+    boxX = std::clamp(boxX, marginX, std::max(marginX, width - boxW - marginX));
+    boxY = std::clamp(boxY, minY, maxY) + animSlideY * s;
 
-    const float outR = hasNudge ? 0.96f : pal.accentR;
-    const float outG = hasNudge ? 0.58f : pal.accentG;
-    const float outB = hasNudge ? 0.22f : pal.accentB;
+    // Theme-harmonized warm pastel Post-it paper palette
+    float topR = hasNudge ? 0.99f : (0.985f * 0.90f + pal.trimR * 0.10f);
+    float topG = hasNudge ? 0.85f : (0.945f * 0.90f + pal.trimG * 0.10f);
+    float topB = hasNudge ? 0.78f : (0.755f * 0.90f + pal.trimB * 0.10f);
+    float botR = hasNudge ? 0.95f : (0.940f * 0.90f + pal.trimR * 0.10f);
+    float botG = hasNudge ? 0.76f : (0.880f * 0.90f + pal.trimG * 0.10f);
+    float botB = hasNudge ? 0.67f : (0.630f * 0.90f + pal.trimB * 0.10f);
+
+    const float stripR = topR * 0.92f;
+    const float stripG = topG * 0.90f;
+    const float stripB = topB * 0.86f;
+
+    const float borderR = topR * 0.62f;
+    const float borderG = topG * 0.56f;
+    const float borderB = topB * 0.44f;
+
+    const float inkR = 0.15f;
+    const float inkG = 0.12f;
+    const float inkB = 0.09f;
 
     // Soft arrival glow halo for newly displayed auto-play hints
     if (pulseWave > 0.01f) {
         r.drawRoundedRectOutline(
-            boxX - 2.5f, boxY - 2.5f, boxW + 5.0f, boxH + 5.0f, 9.5f,
-            outR, outG, outB, 0.36f * pulseWave * animAlpha, 3.5f, 4
+            boxX - 3.0f * s, boxY - 3.0f * s, boxW + 6.0f * s, boxH + 6.0f * s, 5.0f * s,
+            pal.accentR, pal.accentG, pal.accentB, 0.34f * pulseWave * animAlpha, 3.5f * s, 4
         );
     }
 
-    // Caption card with drop shadow & brass/amber outline
-    r.drawRectDropShadow(boxX, boxY, boxW, boxH, 8.0f, 10.0f, light, 0.55f * animAlpha);
-    r.drawRoundedRectGradient(
-        boxX, boxY, boxW, boxH, 7.0f,
-        0.09f, 0.08f, 0.07f,
-        0.05f, 0.045f, 0.04f,
-        0.95f * animAlpha, 4
-    );
-    r.drawRoundedRectOutline(boxX, boxY, boxW, boxH, 7.0f, outR, outG, outB, 0.92f * animAlpha, 1.5f, 4);
+    // Soft tactile paper drop shadow
+    r.drawRectDropShadow(boxX, boxY + 2.0f * s, boxW, boxH, 10.0f * s, 14.0f * s, light, 0.46f * animAlpha);
 
-    float ty = boxY + padY;
+    // Sticky note paper body (subtle paper gradient)
+    const float paperRadius = 3.0f * s;
+    r.drawRoundedRectGradient(
+        boxX, boxY, boxW, boxH, paperRadius,
+        topR, topG, topB,
+        botR, botG, botB,
+        0.98f * animAlpha, 3
+    );
+
+    // Subtle top adhesive band
+    r.drawRect(boxX + 1.0f * s, boxY + 1.0f * s, boxW - 2.0f * s, stripH,
+               stripR, stripG, stripB, 0.72f * animAlpha);
+    r.drawLine(boxX + 1.0f * s, boxY + stripH + 1.0f * s,
+               boxX + boxW - 1.0f * s, boxY + stripH + 1.0f * s,
+               borderR, borderG, borderB, 0.22f * animAlpha, std::max(1.0f, 1.0f * s));
+
+    // Crisp paper edge outline
+    r.drawRoundedRectOutline(boxX, boxY, boxW, boxH, paperRadius,
+                             borderR, borderG, borderB, 0.55f * animAlpha, std::max(1.0f, 1.25f * s), 3);
+
+    // Tactile folded bottom-right corner crease
+    const float fx1 = boxX + boxW;
+    const float fy1 = boxY + boxH;
+    const float fx0 = fx1 - foldSz;
+    const float fy0 = fy1 - foldSz;
+    // Recessed corner shadow behind the curl
+    r.drawTriangle(fx0, fy1, fx1, fy0, fx1, fy1,
+                   borderR * 0.55f, borderG * 0.52f, borderB * 0.48f, 0.45f * animAlpha);
+    // Turned-up inner paper triangle
+    r.drawTriangle(fx0, fy1, fx1, fy0, fx0, fy0,
+                   std::min(1.0f, topR * 1.02f), std::min(1.0f, topG * 1.01f), std::min(1.0f, topB * 1.03f),
+                   0.92f * animAlpha);
+    r.drawLine(fx0, fy1, fx1, fy0, borderR, borderG, borderB, 0.42f * animAlpha, std::max(1.0f, 1.0f * s));
+
+    // Vertically centered espresso-ink text inside the note body
+    const float bodyTop = boxY + stripH + padTop;
+    const float bodyAvailH = std::max(contentH, boxH - stripH - padTop - padBot - extraBarH);
+    float ty = bodyTop + (bodyAvailH - contentH) * 0.5f;
     for (const auto& line : lines) {
         eatsbits::ui::glyph::drawVectorText(
             r, line.c_str(), boxX + padX, ty, fontSize,
-            0.96f, 0.93f, 0.86f, 0.98f * animAlpha
+            inkR, inkG, inkB, 0.96f * animAlpha
         );
         ty += lineH;
     }
 
-    // Subtle reading-hold progress bar along bottom edge while waiting for user to read the hint
+    // Reading-hold progress bar tucked cleanly along the bottom edge (left of the folded corner)
     if (showReadBar) {
-        const float barPad = 9.0f;
-        const float barW = std::max(0.0f, boxW - barPad * 2.0f);
-        const float barH = 2.5f;
+        const float barPad = padX;
+        const float barW = std::max(0.0f, boxW - barPad - foldSz - 8.0f * s);
+        const float barH = std::max(2.5f, 3.0f * s);
         const float barX = boxX + barPad;
-        const float barY = boxY + boxH - 5.5f;
-        r.drawRoundedRect(barX, barY, barW, barH, 1.25f, outR, outG, outB, 0.18f * animAlpha, 2);
+        const float barY = boxY + boxH - 10.0f * s;
+        r.drawRoundedRect(barX, barY, barW, barH, barH * 0.5f,
+                          borderR, borderG, borderB, 0.24f * animAlpha, 2);
         if (readBarFrac > 0.005f) {
-            r.drawRoundedRect(barX, barY, barW * readBarFrac, barH, 1.25f, outR, outG, outB, 0.78f * animAlpha, 2);
+            r.drawRoundedRect(barX, barY, barW * readBarFrac, barH, barH * 0.5f,
+                              pal.accentR * 0.85f, pal.accentG * 0.72f, pal.accentB * 0.55f, 0.88f * animAlpha, 2);
         }
     }
 }
@@ -3817,6 +3883,9 @@ struct DirectorRuntimeState {
     int moveFocusCard{-1};
     int moveFocusTo{-1};
     float moveFocusTimer{0.0f};
+    bool hintMovePrepared{false};
+    bool hintMoveExecuted{false};
+    float hintMoveExecAt{0.0f};
 };
 
 bool loadDirectorTimeline(const std::string& path, std::vector<DirectorBeat>& outBeats) {
@@ -3869,6 +3938,7 @@ bool loadDirectorTimeline(const std::string& path, std::vector<DirectorBeat>& ou
         else if (fields[1] == "move") b.action = DirectorAction::ExplicitMove;
         else if (fields[1] == "draw_stock") b.action = DirectorAction::DrawStock;
         else if (fields[1] == "hint") b.action = DirectorAction::Hint;
+        else if (fields[1] == "hint_move") b.action = DirectorAction::HintMove;
         else b.action = DirectorAction::Idle;
 
         b.durationSec = std::max(0.2f, std::stof(fields[2]));
@@ -3882,6 +3952,8 @@ bool loadDirectorTimeline(const std::string& path, std::vector<DirectorBeat>& ou
         if (fields.size() > 10) b.ghostCards = fields[10];
         if (fields.size() > 11 && !fields[11].empty()) b.ghostDelaySec = std::max(0.0f, std::stof(fields[11]));
         if (fields.size() > 12 && !fields[12].empty()) b.ghostPile = std::stoi(fields[12]);
+        if (fields.size() > 13) b.hintText = fields[13];
+        if (fields.size() > 14 && !fields[14].empty()) b.hintHoldSec = std::stof(fields[14]);
         outBeats.push_back(std::move(b));
     }
     return !outBeats.empty();
@@ -5825,12 +5897,11 @@ void TableRenderer::renderBoard(
         }
     }
 
-    // 9. Floating Auto-Play Transport Bar & Contextual Replay/Tutorial Captions
+    // 9. Floating Auto-Play Transport Bar (hidden when hideHud is active)
     if (autoPlay && autoPlay->isActive()) {
         auto tBtns = buildTransportButtons(width, height, *autoPlay, board.safeBottom());
         drawTransportBar(r, width, height, *autoPlay, tBtns, hoveredButtonId, pal, light,
                          s_transportUi.copyFeedbackActive, s_transportUi.scrubberHovered);
-        drawReplayCommentaryCaption(r, board, *autoPlay, width, height, pal, light);
     }
     } else if (screensaverMode) {
         // Subtle animated SolEngine Clockwork Logo at bottom center (matched to Settings icon size)
@@ -5852,6 +5923,11 @@ void TableRenderer::renderBoard(
         logoCfg.useSceneLight = true;
         logoCfg.alpha = 0.78f;
         clockwork_ui::drawClockworkLogo(r, logoCx, logoCy, logoR, sAnimTime, logoCfg);
+    }
+
+    // 9b. Contextual Replay / Auto-Play / Director Rule-Hint Caption (renders even with --hide-hud)
+    if (!screensaverMode && autoPlay && (autoPlay->isActive() || autoPlay->hasDirectorRuleHint())) {
+        drawReplayCommentaryCaption(r, board, *autoPlay, width, height, pal, light);
     }
 
     // 10. Responsive Help Sidebar
@@ -12998,7 +13074,8 @@ struct InteractiveContext {
         }
 
         const auto& apRuleCfg = SettingsManager::instance().settings();
-        const bool allowAutoRuleNotes = apRuleCfg.autoPlayFxEnabled && apRuleCfg.autoPlayFxRuleNotes;
+        const bool allowAutoRuleNotes = !directorState.active &&
+            apRuleCfg.autoPlayFxEnabled && apRuleCfg.autoPlayFxRuleNotes;
         autoPlayController.update(dt, board, &foley, allowAutoRuleNotes);
         updateVictoryGather(dt);
         if (screensaverActive) {
@@ -13139,7 +13216,10 @@ struct InteractiveContext {
             }
             renderer.setPixelArtMode(pixelArtMode);
             renderer.setInternalMaxResolution(maxRenderW, maxRenderH);
-            renderer.setAntiAliasingMode(activeCfg.aaMode >= 4 ? 4 : 1);
+            const int targetAa = directorState.active
+                ? 4
+                : (activeCfg.aaMode >= 4 ? 4 : 1);
+            renderer.setAntiAliasingMode(targetAa);
             renderer.setRainRefractionEnabled(activeCfg.rainRefractionPostFx);
 
             renderer.beginFrame(static_cast<float>(width), static_cast<float>(height));
@@ -13491,6 +13571,10 @@ struct InteractiveContext {
                     directorState.beatIdx = idx;
                     directorState.beatTimer = 0.0f;
                     directorState.movesDoneInBeat = 0;
+                    directorState.hintMovePrepared = false;
+                    directorState.hintMoveExecuted = false;
+                    directorState.hintMoveExecAt = 0.0f;
+                    autoPlayController.clearDirectorRuleHint();
                     const DirectorBeat& b = directorState.beats[idx];
                     if (!b.wavPath.empty()) {
                         foley.playVoiceWav(b.wavPath, 1.0f);
@@ -13592,6 +13676,46 @@ struct InteractiveContext {
                         autoPlayController.start(board);
                         autoPlayController.setSpeed(AutoPlaySpeed::Hyper);
                         autoPlayController.play();
+                    } else if (b.action == DirectorAction::HintMove ||
+                               (b.action == DirectorAction::ExplicitMove && !b.hintText.empty())) {
+                        directorState.highlightZone = -1;
+                        if (autoPlayController.isPlaying()) autoPlayController.pause();
+                        const float defaultHold = std::max(0.35f, b.durationSec - 0.45f);
+                        const float holdSec = (b.hintHoldSec > 0.0f)
+                            ? std::clamp(b.hintHoldSec, 0.25f, std::max(0.25f, b.durationSec - 0.12f))
+                            : defaultHold;
+                        directorState.hintMoveExecAt = holdSec;
+
+                        if (b.fromPile >= 0 && b.toPile >= 0) {
+                            const auto& piles = board.piles();
+                            const size_t fp = static_cast<size_t>(b.fromPile);
+                            const size_t tp = static_cast<size_t>(b.toPile);
+                            if (fp < piles.size() && tp < piles.size() && !piles[fp].cards.empty()) {
+                                const size_t ci = (b.cardIndex >= 0 && static_cast<size_t>(b.cardIndex) < piles[fp].cards.size())
+                                    ? static_cast<size_t>(b.cardIndex)
+                                    : (piles[fp].cards.size() - 1);
+                                SolverMove mv{};
+                                mv.action = SolverMove::Action::MoveCards;
+                                mv.fromPile = static_cast<uint8_t>(fp);
+                                mv.cardIndex = static_cast<uint8_t>(ci);
+                                mv.toPile = static_cast<uint8_t>(tp);
+                                std::string noteText = !b.hintText.empty()
+                                    ? b.hintText
+                                    : AutoPlayController::buildAutoRuleNote(board, mv);
+                                if (noteText.empty()) noteText = b.caption;
+                                autoPlayController.setDirectorRuleHint(noteText, holdSec, &mv);
+                                directorState.moveFocusFrom = b.fromPile;
+                                directorState.moveFocusCard = static_cast<int>(ci);
+                                directorState.moveFocusTo = b.toPile;
+                                directorState.moveFocusTimer = holdSec + 0.65f;
+                                directorState.hintMovePrepared = true;
+                            }
+                        } else {
+                            if (!autoPlayController.isActive()) {
+                                autoPlayController.startDemo(board);
+                                autoPlayController.pause();
+                            }
+                        }
                     } else if (b.action == DirectorAction::ExplicitMove) {
                         directorState.highlightZone = -1;
                         if (autoPlayController.isPlaying()) autoPlayController.pause();
@@ -13666,6 +13790,74 @@ struct InteractiveContext {
                     startBeat(directorState.beatIdx);
                 } else {
                     directorState.beatTimer += dt;
+                    if ((cur.action == DirectorAction::HintMove ||
+                         (cur.action == DirectorAction::ExplicitMove && !cur.hintText.empty())) &&
+                        !directorState.hintMoveExecuted) {
+                        const bool isExplicit = (cur.fromPile >= 0 && cur.toPile >= 0);
+                        if (!isExplicit && !directorState.hintMovePrepared && !autoPlayController.isSolving()) {
+                            if (!autoPlayController.isActive()) {
+                                autoPlayController.startDemo(board);
+                                autoPlayController.pause();
+                            } else if (const SolverMove* mv = autoPlayController.peekCurrentOrNextMove()) {
+                                std::string noteText = !cur.hintText.empty()
+                                    ? cur.hintText
+                                    : AutoPlayController::buildAutoRuleNote(board, *mv);
+                                if (noteText.empty()) noteText = cur.caption;
+                                const float remHold = std::max(0.25f, directorState.hintMoveExecAt - directorState.beatTimer);
+                                autoPlayController.setDirectorRuleHint(noteText, remHold, mv);
+                                directorState.moveFocusFrom = static_cast<int>(mv->fromPile);
+                                directorState.moveFocusCard = static_cast<int>(mv->cardIndex);
+                                directorState.moveFocusTo = static_cast<int>(mv->toPile);
+                                directorState.moveFocusTimer = remHold + 0.65f;
+                                directorState.hintMovePrepared = true;
+                            }
+                        }
+                        if (directorState.hintMovePrepared && directorState.beatTimer >= directorState.hintMoveExecAt) {
+                            const auto& piles = board.piles();
+                            if (isExplicit) {
+                                const size_t fp = static_cast<size_t>(cur.fromPile);
+                                const size_t tp = static_cast<size_t>(cur.toPile);
+                                if (fp < piles.size() && tp < piles.size() && !piles[fp].cards.empty()) {
+                                    const size_t ci = (cur.cardIndex >= 0 && static_cast<size_t>(cur.cardIndex) < piles[fp].cards.size())
+                                        ? static_cast<size_t>(cur.cardIndex)
+                                        : (piles[fp].cards.size() - 1);
+                                    const float sx = piles[fp].cards[ci].x + board.cardWidth() * 0.5f;
+                                    const float sy = piles[fp].cards[ci].y + board.cardHeight() * 0.5f;
+                                    const float dx = (piles[tp].cards.empty() ? piles[tp].x : piles[tp].cards.back().x) + board.cardWidth() * 0.5f;
+                                    const float dy = (piles[tp].cards.empty() ? piles[tp].y : piles[tp].cards.back().y) + board.cardHeight() * 0.5f;
+                                    ThemePalette apal = getPalette(board.tableTheme());
+                                    magicParticles.spawnArcTrail(sx, sy, dx, dy, apal.accentR, apal.accentG, apal.accentB, board.cardWidth(), 0.0f, true);
+                                    if (board.executeMove(static_cast<uint8_t>(fp), ci, static_cast<uint8_t>(tp))) {
+                                        foley.triggerSound(FoleySound::Place, 0.85f);
+                                    }
+                                }
+                            } else {
+                                if (const SolverMove* mv = autoPlayController.peekCurrentOrNextMove()) {
+                                    if (mv->fromPile < piles.size() && mv->toPile < piles.size()) {
+                                        const auto& sp = piles[mv->fromPile];
+                                        const auto& dp = piles[mv->toPile];
+                                        float sx = sp.x + board.cardWidth() * 0.5f;
+                                        float sy = sp.y + board.cardHeight() * 0.5f;
+                                        if (mv->cardIndex < sp.cards.size()) {
+                                            sx = sp.cards[mv->cardIndex].x + board.cardWidth() * 0.5f;
+                                            sy = sp.cards[mv->cardIndex].y + board.cardHeight() * 0.5f;
+                                        }
+                                        float dx = dp.x + board.cardWidth() * 0.5f;
+                                        float dy = dp.y + board.cardHeight() * 0.5f;
+                                        if (!dp.cards.empty()) {
+                                            dx = dp.cards.back().x + board.cardWidth() * 0.5f;
+                                            dy = dp.cards.back().y + board.cardHeight() * 0.5f;
+                                        }
+                                        ThemePalette apal = getPalette(board.tableTheme());
+                                        magicParticles.spawnArcTrail(sx, sy, dx, dy, apal.accentR, apal.accentG, apal.accentB, board.cardWidth(), 0.0f, true);
+                                    }
+                                }
+                                autoPlayController.stepForward(board, &foley);
+                            }
+                            autoPlayController.clearDirectorRuleHint();
+                            directorState.hintMoveExecuted = true;
+                        }
+                    }
                     if (cur.action == DirectorAction::PlayMoves && cur.moveCount > 0 && !autoPlayController.isSolving()) {
                         if (!autoPlayController.isActive()) {
                             autoPlayController.startDemo(board);
@@ -14032,6 +14224,10 @@ int TableRenderer::runInteractiveWindow(
             std::cout << "[SolEngine Director] Loaded " << ctx.directorState.beats.size()
                       << " beat(s) from " << directorOptions.timelinePath << "\n";
         } else {
+            ctx.directorHideHud = false;
+            ctx.scriptToastText = "Director timeline not found: " + directorOptions.timelinePath;
+            ctx.scriptToastDuration = 8.0f;
+            ctx.scriptToastRemaining = 8.0f;
             std::cerr << "[SolEngine Director] Failed to load timeline: " << directorOptions.timelinePath << "\n";
         }
     }
@@ -14353,6 +14549,31 @@ int TableRenderer::runInteractiveWindow(
             FILE* fPipe = nullptr;
             FILE* fRaw = nullptr;
             bool usingPipe = false;
+#if defined(_WIN32)
+            HANDLE hFfmpegProc = nullptr;
+#endif
+
+            auto buildEncoderArgs = [](const std::string& encRaw) -> std::string {
+                std::string enc;
+                enc.reserve(encRaw.size());
+                for (char c : encRaw) {
+                    enc.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+                }
+                if (enc == "nvenc" || enc == "h264_nvenc") {
+                    return "-c:v h264_nvenc -preset p5 -tune hq -rc vbr -cq 16 -b:v 0 -pix_fmt yuv420p";
+                }
+                if (enc == "amf" || enc == "h264_amf") {
+                    return "-c:v h264_amf -quality balanced -rc cqp -qp_i 16 -qp_p 16 -pix_fmt yuv420p";
+                }
+                if (enc == "qsv" || enc == "h264_qsv") {
+                    return "-c:v h264_qsv -preset medium -global_quality 16 -pix_fmt yuv420p";
+                }
+                if (enc == "videotoolbox" || enc == "h264_videotoolbox") {
+                    return "-c:v h264_videotoolbox -q:v 68 -pix_fmt yuv420p";
+                }
+                return "-c:v libx264 -preset veryfast -crf 15 -x264-params rc-lookahead=10 -pix_fmt yuv420p";
+            };
+            const std::string encArgs = buildEncoderArgs(directorOptions.videoEncoder);
 
             if (!directorOptions.ffmpegBin.empty()) {
                 ctx.updateAndRender(fixedDt);
@@ -14363,11 +14584,12 @@ int TableRenderer::runInteractiveWindow(
                                     "-f rawvideo -pix_fmt " + pixFmt + " -s " +
                                     std::to_string(width) + "x" + std::to_string(height) +
                                     " -r " + std::to_string(exportFps) +
-                                    " -i - -c:v libx264 -preset veryfast -crf 15 -x264-params rc-lookahead=10 -pix_fmt yuv420p \"" +
+                                    " -i - " + encArgs + " \"" +
                                     videoOnlyPath + "\"";
                 HANDLE hRead = nullptr, hWrite = nullptr;
                 SECURITY_ATTRIBUTES sa{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
-                if (CreatePipe(&hRead, &hWrite, &sa, 0)) {
+                // Use an 8 MB pipe buffer (vs Windows' 4 KB default) to avoid thousands of kernel stalls per 4K frame
+                if (CreatePipe(&hRead, &hWrite, &sa, 8u * 1024u * 1024u)) {
                     SetHandleInformation(hWrite, HANDLE_FLAG_INHERIT, 0);
                     STARTUPINFOA si{};
                     si.cb = sizeof(si);
@@ -14381,7 +14603,7 @@ int TableRenderer::runInteractiveWindow(
                     if (CreateProcessA(nullptr, cmdBuf.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
                         CloseHandle(hRead);
                         CloseHandle(pi.hThread);
-                        CloseHandle(pi.hProcess);
+                        hFfmpegProc = pi.hProcess;
                         int fd = _open_osfhandle(reinterpret_cast<intptr_t>(hWrite), _O_WRONLY | _O_BINARY);
                         if (fd != -1) {
                             fPipe = _fdopen(fd, "wb");
@@ -14398,12 +14620,18 @@ int TableRenderer::runInteractiveWindow(
                                     "-f rawvideo -pix_fmt " + pixFmt + " -s " +
                                     std::to_string(width) + "x" + std::to_string(height) +
                                     " -r " + std::to_string(exportFps) +
-                                    " -i - -c:v libx264 -preset fast -crf 14 -pix_fmt yuv420p \"" +
+                                    " -i - " + encArgs + " \"" +
                                     videoOnlyPath + "\"";
                 fPipe = popen(ffCmd.c_str(), "w");
 #endif
                 usingPipe = (fPipe != nullptr);
-                logMsg(usingPipe ? "[SolEngine Export] ffmpeg pipe connected." : "[SolEngine Export] ffmpeg pipe failed, falling back to frames.raw.");
+                if (usingPipe) {
+                    const std::string encLabel = directorOptions.videoEncoder.empty() ? "libx264" : directorOptions.videoEncoder;
+                    std::string msg = "[SolEngine Export] ffmpeg pipe connected (encoder: " + encLabel + ", async writer enabled).";
+                    logMsg(msg.c_str());
+                } else {
+                    logMsg("[SolEngine Export] ffmpeg pipe failed, falling back to frames.raw.");
+                }
             }
             if (!usingPipe) {
                 fRaw = std::fopen(rawPath.c_str(), "wb");
@@ -14420,6 +14648,52 @@ int TableRenderer::runInteractiveWindow(
                 };
                 std::fwrite(wavHdr, 1, 44, fWav);
 
+                // Dedicated 3-buffer async frame writer overlaps GPU rendering/readback with ffmpeg pipe encoding
+                FILE* videoOutFile = usingPipe ? fPipe : fRaw;
+                constexpr size_t kMaxQueuedFrames = 3;
+                std::mutex pipeMutex;
+                std::condition_variable pipeCv;
+                std::deque<std::vector<uint8_t>> readyFrames;
+                std::deque<std::vector<uint8_t>> freeFrames;
+                bool writerDone = false;
+                std::thread writerThread([&]() {
+                    while (true) {
+                        std::vector<uint8_t> buf;
+                        {
+                            std::unique_lock<std::mutex> lk(pipeMutex);
+                            pipeCv.wait(lk, [&]() { return !readyFrames.empty() || writerDone; });
+                            if (readyFrames.empty()) {
+                                if (writerDone) break;
+                                continue;
+                            }
+                            buf = std::move(readyFrames.front());
+                            readyFrames.pop_front();
+                        }
+                        if (!buf.empty() && videoOutFile) {
+                            std::fwrite(buf.data(), 1, buf.size(), videoOutFile);
+                        }
+                        {
+                            std::lock_guard<std::mutex> lk(pipeMutex);
+                            freeFrames.push_back(std::move(buf));
+                        }
+                        pipeCv.notify_one();
+                    }
+                });
+
+                auto enqueueFrame = [&](std::vector<uint8_t>& frameBuf) {
+                    std::unique_lock<std::mutex> lk(pipeMutex);
+                    pipeCv.wait(lk, [&]() { return readyFrames.size() < kMaxQueuedFrames; });
+                    readyFrames.push_back(std::move(frameBuf));
+                    if (!freeFrames.empty()) {
+                        frameBuf = std::move(freeFrames.front());
+                        freeFrames.pop_front();
+                    } else {
+                        frameBuf.clear();
+                    }
+                    lk.unlock();
+                    pipeCv.notify_one();
+                };
+
                 std::vector<float> audioFloat(samplesPerFrame * 2u);
                 std::vector<int16_t> audioPcm(samplesPerFrame * 2u);
                 uint64_t totalAudioBytes = 0;
@@ -14429,9 +14703,9 @@ int TableRenderer::runInteractiveWindow(
                              width, height, exportFps, usingPipe ? "direct ffmpeg pipe" : "frames.raw");
                 std::fflush(stderr);
 
-                // Write the warmup frame 0 if we already rendered it for pixel-format detection
+                // Enqueue the warmup frame 0 if we already rendered it for pixel-format detection
                 if (usingPipe && !rawFrame.empty()) {
-                    std::fwrite(rawFrame.data(), 1, rawFrame.size(), fPipe);
+                    enqueueFrame(rawFrame);
                     ctx.foley.mixSamples(audioFloat.data(), samplesPerFrame, 48000u);
                     for (size_t s = 0; s < audioFloat.size(); ++s) {
                         float v = std::clamp(audioFloat[s], -1.0f, 1.0f);
@@ -14445,7 +14719,7 @@ int TableRenderer::runInteractiveWindow(
                 while (!glfwWindowShouldClose(window) && !ctx.directorState.finished) {
                     ctx.updateAndRender(fixedDt);
                     if (ctx.renderer.readbackCapturedNative(rawFrame, isBgra)) {
-                        std::fwrite(rawFrame.data(), 1, rawFrame.size(), usingPipe ? fPipe : fRaw);
+                        enqueueFrame(rawFrame);
                     }
                     ctx.foley.mixSamples(audioFloat.data(), samplesPerFrame, 48000u);
                     for (size_t s = 0; s < audioFloat.size(); ++s) {
@@ -14462,6 +14736,16 @@ int TableRenderer::runInteractiveWindow(
                                       static_cast<unsigned long long>(frameCount));
                         logMsg(buf);
                     }
+                }
+
+                // Drain and join async frame writer before closing ffmpeg pipe
+                {
+                    std::lock_guard<std::mutex> lk(pipeMutex);
+                    writerDone = true;
+                }
+                pipeCv.notify_all();
+                if (writerThread.joinable()) {
+                    writerThread.join();
                 }
 
                 // Finalize WAV header sizes
@@ -14485,6 +14769,11 @@ int TableRenderer::runInteractiveWindow(
             if (fPipe) {
 #if defined(_WIN32)
                 std::fclose(fPipe);
+                if (hFfmpegProc) {
+                    WaitForSingleObject(hFfmpegProc, INFINITE);
+                    CloseHandle(hFfmpegProc);
+                    hFfmpegProc = nullptr;
+                }
 #else
                 pclose(fPipe);
 #endif

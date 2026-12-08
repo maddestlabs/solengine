@@ -114,7 +114,8 @@ enum class DirectorAction : uint8_t {
     FinishGame = 4,
     ExplicitMove = 5,
     DrawStock = 6,
-    Hint = 7
+    Hint = 7,
+    HintMove = 8
 };
 
 struct GhostCardCue {
@@ -140,6 +141,8 @@ struct DirectorBeat {
     std::string ghostCards;
     float ghostDelaySec{0.25f};
     int ghostPile{-1};
+    std::string hintText;
+    float hintHoldSec{-1.0f};
 };
 
 struct DirectorOptions {
@@ -150,6 +153,7 @@ struct DirectorOptions {
     std::string exportVideoDir;
     uint32_t exportFps{60};
     std::string ffmpegBin;
+    std::string videoEncoder;
     std::string recordMovesPath;
     std::vector<uint8_t>* exportSingleFrameRgba{nullptr}; // Native-only: capture 1 offscreen WebGPU RGBA frame and exit
 };

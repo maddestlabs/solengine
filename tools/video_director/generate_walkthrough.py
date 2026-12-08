@@ -134,33 +134,115 @@ def stitch_master_wav(segments: list[tuple[str, float]], out_wav: str) -> None:
                 out_wf.writeframes(b"\x00\x00" * pad_frames)
 
 
-def scaffold_from_eats(eats_path: str) -> str:
+def format_chapter_time(seconds: float) -> str:
+    total = max(0, int(seconds))
+    hrs = total // 3600
+    mins = (total % 3600) // 60
+    secs = total % 60
+    if hrs > 0:
+        return f"{hrs}:{mins:02d}:{secs:02d}"
+    return f"{mins}:{secs:02d}"
+
+
+def _extract_define_game_blocks(src: str) -> list[str]:
+    blocks = []
+    idx = 0
+    marker = "sol.define_game("
+    while True:
+        pos = src.find(marker, idx)
+        if pos == -1:
+            break
+        brace_start = src.find("{", pos)
+        if brace_start == -1:
+            break
+        depth = 0
+        in_str = False
+        esc = False
+        end = brace_start
+        for i in range(brace_start, len(src)):
+            ch = src[i]
+            if in_str:
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == '"':
+                    in_str = False
+            else:
+                if ch == '"':
+                    in_str = True
+                elif ch == "{":
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+                    if depth == 0:
+                        end = i + 1
+                        break
+        blocks.append(src[brace_start:end])
+        idx = end
+    return blocks
+
+
+def scaffold_from_eats(eats_path: str, variant_slug: str | None = None) -> str:
     if not os.path.exists(eats_path):
         raise FileNotFoundError(f"Cannot find .eats file: {eats_path}")
     with open(eats_path, "r", encoding="utf-8") as f:
         src = f.read()
 
     slug = os.path.splitext(os.path.basename(eats_path))[0]
-    m_name = re.search(r'^name\s*=\s*"([^"]+)"', src, re.MULTILINE)
-    game_name = m_name.group(1) if m_name else slug.replace("_", " ").title()
+    game_name = slug.replace("_", " ").title()
+    demo_seed = 1
+    goal_text = f"Win {game_name}."
+    zones: list[tuple[str, str, str]] = []
 
-    m_seed = re.search(r'^demo_seed\s*=\s*(\d+)', src, re.MULTILINE)
-    demo_seed = int(m_seed.group(1)) if m_seed else 1
-
-    m_goal = re.search(r'doc_goal\(\s*"([^"]+)"', src)
-    goal_text = m_goal.group(1) if m_goal else f"Win {game_name}."
-
-    zones = re.findall(r'doc_zone\(\s*(\d+)\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"', src)
+    blocks = _extract_define_game_blocks(src)
+    if blocks:
+        chosen = blocks[0]
+        if variant_slug:
+            for blk in blocks:
+                m_id = re.search(r'\bid\s*:\s*"([^"]+)"', blk)
+                if m_id and m_id.group(1) == variant_slug:
+                    chosen = blk
+                    break
+        m_id = re.search(r'\bid\s*:\s*"([^"]+)"', chosen)
+        if m_id:
+            slug = m_id.group(1)
+        m_name = re.search(r'\bname\s*:\s*"([^"]+)"', chosen)
+        if m_name:
+            game_name = m_name.group(1)
+        m_seed = re.search(r'\bdemo_seed\s*:\s*(\d+)', chosen)
+        if m_seed:
+            demo_seed = int(m_seed.group(1))
+        m_goal = re.search(r'\bgoal\s*:\s*\[\s*"([^"]+)"', chosen)
+        if m_goal:
+            goal_text = m_goal.group(1)
+        zones = re.findall(
+            r'\{\s*index\s*:\s*(\d+)\s*,\s*name\s*:\s*"([^"]+)"\s*,\s*desc\s*:\s*"([^"]+)"',
+            chosen,
+        )
+    else:
+        m_name = re.search(r'^name\s*=\s*"([^"]+)"', src, re.MULTILINE)
+        if m_name:
+            game_name = m_name.group(1)
+        m_seed = re.search(r'^demo_seed\s*=\s*(\d+)', src, re.MULTILINE)
+        if m_seed:
+            demo_seed = int(m_seed.group(1))
+        m_goal = re.search(r'doc_goal\(\s*"([^"]+)"', src)
+        if m_goal:
+            goal_text = m_goal.group(1)
+        zones = re.findall(r'doc_zone\(\s*(\d+)\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"', src)
 
     beats = [
         {
+            "chapter": "Intro",
             "action": "reset_camera",
             "text": f"Welcome back to the table! Today we're exploring {game_name}.",
             "pad_sec": 0.5
         },
         {
+            "chapter": "Board Layout",
             "action": "highlight_zone",
-            "target_zone": int(zones[2][0]) if len(zones) > 2 else (int(zones[0][0]) if zones else 0),
+            "target_zone": int(zones[1][0]) if len(zones) > 1 else (int(zones[0][0]) if zones else 0),
             "text": f"Your primary objective is simple: {goal_text}",
             "pad_sec": 0.45
         },
@@ -173,15 +255,27 @@ def scaffold_from_eats(eats_path: str) -> str:
             "pad_sec": 0.45
         })
     beats.append({
+        "chapter": "Opening Moves",
+        "action": "hint_move",
+        "text": "Let's walk through our first opening move—notice the on-screen hint card highlighting the rule in action.",
+        "pad_sec": 0.85
+    })
+    beats.append({
         "action": "play_moves",
         "move_count": 4,
-        "text": "Let's watch a few opening moves in motion using SolEngine's built-in solver.",
+        "text": "Now let's watch a few more moves unfold using SolEngine's built-in solver.",
+        "pad_sec": 0.6
+    })
+    beats.append({
+        "chapter": "Victory Cascade",
+        "action": "finish_game",
+        "text": "From here, let's kick the clockwork into four-times speed and watch the rest of the deal cascade to victory!",
         "pad_sec": 0.6
     })
     beats.append({
         "action": "reset_camera",
         "text": f"Deal yourself a fresh seed of {game_name}, and best of luck!",
-        "pad_sec": 0.8
+        "pad_sec": 3.0
     })
 
     os.makedirs(STORYBOARD_DIR, exist_ok=True)
@@ -259,15 +353,17 @@ def build_walkthrough(storyboard_path: str, voice_override: str | None, dry_run:
 
     timeline_lines = [
         f"# SolEngine Director Timeline for {sb.get('game_name', slug)}",
-        "# Format: BEAT|action|durationSec|targetZone|moveCount|wavPath|caption|fromPile|cardIndex|toPile",
+        "# Format: BEAT|action|durationSec|targetZone|moveCount|wavPath|caption|fromPile|cardIndex|toPile|ghostCards|ghostDelay|ghostPile|hintText|hintHoldSec",
     ]
     srt_entries = []
+    chapter_entries = []
     master_segments = []
     cursor_sec = 0.0
 
     for idx, beat in enumerate(beats):
         action = beat.get("action", "idle")
         text = beat.get("text", "").strip()
+        chapter = beat.get("chapter", "").strip()
         target_zone = int(beat.get("target_zone", -1))
         move_count = int(beat.get("move_count", 1))
         from_pile = int(beat.get("from", -1))
@@ -276,7 +372,9 @@ def build_walkthrough(storyboard_path: str, voice_override: str | None, dry_run:
         ghost_cards = beat.get("ghost_cards", "").strip()
         ghost_delay = float(beat.get("ghost_delay", 0.25))
         ghost_pile = int(beat.get("ghost_pile", -1))
-        pad_sec = float(beat.get("pad_sec", 0.45))
+        hint_text = beat.get("hint_text", "").strip()
+        default_pad = 0.85 if (action == "hint_move" or hint_text) else 0.45
+        pad_sec = float(beat.get("pad_sec", default_pad))
 
         local_wav = resolve_local_wav(idx, beat)
         if local_wav:
@@ -302,11 +400,23 @@ def build_walkthrough(storyboard_path: str, voice_override: str | None, dry_run:
 
         total_sec = speech_sec + pad_sec
         clean_caption = text.replace("|", "-").replace("\n", " ")
+        clean_hint = hint_text.replace("|", "-").replace("\n", " ")
+        if "hint_hold_sec" in beat and beat["hint_hold_sec"] is not None:
+            hint_hold_str = f"{float(beat['hint_hold_sec']):.3f}"
+        elif action == "hint_move" or clean_hint:
+            # Lock the floating hint-card reading bar to the exact TTS speech duration;
+            # the move fires right as narration finishes, playing out during pad_sec.
+            hint_hold_str = f"{max(0.35, speech_sec):.3f}"
+        else:
+            hint_hold_str = ""
+
         abs_wav = os.path.abspath(wav_path).replace("\\", "/") if wav_path else ""
         timeline_lines.append(
-            f"BEAT|{action}|{total_sec:.3f}|{target_zone}|{move_count}|{abs_wav}|{clean_caption}|{from_pile}|{card_idx}|{to_pile}|{ghost_cards}|{ghost_delay:.2f}|{ghost_pile}"
+            f"BEAT|{action}|{total_sec:.3f}|{target_zone}|{move_count}|{abs_wav}|{clean_caption}|{from_pile}|{card_idx}|{to_pile}|{ghost_cards}|{ghost_delay:.2f}|{ghost_pile}|{clean_hint}|{hint_hold_str}"
         )
 
+        if chapter:
+            chapter_entries.append((cursor_sec, chapter))
         if text:
             srt_entries.append((len(srt_entries) + 1, cursor_sec, cursor_sec + speech_sec, text))
             if wav_path.lower().endswith(".wav"):
@@ -322,12 +432,21 @@ def build_walkthrough(storyboard_path: str, voice_override: str | None, dry_run:
         for num, t0, t1, txt in srt_entries:
             f.write(f"{num}\n{format_srt_time(t0)} --> {format_srt_time(t1)}\n{txt}\n\n")
 
+    chapters_path = ""
+    if chapter_entries:
+        chapters_path = os.path.join(out_dir, "chapters.txt")
+        with open(chapters_path, "w", encoding="utf-8") as f:
+            for t0, title in chapter_entries:
+                f.write(f"{format_chapter_time(t0)} {title}\n")
+
     if master_segments:
         stitch_master_wav(master_segments, os.path.join(out_dir, "narration_full.wav"))
 
     print(f"\n[Done] Total duration: {cursor_sec:.2f}s")
     print(f"  Timeline : {timeline_path}")
     print(f"  Subtitles: {srt_path}")
+    if chapters_path:
+        print(f"  Chapters : {chapters_path}")
     print("\nRun SolEngine to record:")
     print(f'  build\\Release\\solengine.exe --game {slug} --seed {seed} --director "{timeline_path}" --hide-hud --width 1920 --height 1080')
 
@@ -336,13 +455,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="SolEngine Walkthrough Video Director")
     parser.add_argument("storyboard", nargs="?", help="Path to storyboard JSON")
     parser.add_argument("--scaffold", help="Generate a starter storyboard JSON from a games/*.eats file")
+    parser.add_argument("--variant", help="Optional variant id when scaffolding a consolidated family .eats file (e.g. freecell)")
     parser.add_argument("--voice", help="Override ElevenLabs voice_id")
     parser.add_argument("--audio-dir", help="Optional folder of pre-made/edited WAVs (00.wav, 01.wav, ...) to skip API calls")
     parser.add_argument("--dry-run", action="store_true", help="Use silent placeholder WAVs (no API call)")
     args = parser.parse_args()
 
     if args.scaffold:
-        out_json = scaffold_from_eats(args.scaffold)
+        out_json = scaffold_from_eats(args.scaffold, args.variant)
         print(f"Scaffolded storyboard: {out_json}")
         return 0
 

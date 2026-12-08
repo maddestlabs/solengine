@@ -496,6 +496,38 @@ void AutoPlayController::resetAutoRuleNoteSession(bool clearSeenHistory) {
     activeRuleNoteAge_ = 0.0f;
     hintHoldDuration_ = 0.0f;
     hintHoldElapsed_ = 0.0f;
+    directorHintActive_ = false;
+    directorHintHasMove_ = false;
+}
+
+void AutoPlayController::setDirectorRuleHint(
+    const std::string& text,
+    float holdDurationSec,
+    const SolverMove* moveOverride) {
+    if (text.empty()) {
+        clearDirectorRuleHint();
+        return;
+    }
+    directorHintActive_ = true;
+    activeRuleNoteText_ = text;
+    activeRuleNoteAge_ = 0.0f;
+    hintHoldDuration_ = std::max(0.0f, holdDurationSec);
+    hintHoldElapsed_ = 0.0f;
+    if (moveOverride != nullptr) {
+        directorHintHasMove_ = true;
+        directorHintMove_ = *moveOverride;
+    } else {
+        directorHintHasMove_ = false;
+    }
+}
+
+void AutoPlayController::clearDirectorRuleHint() noexcept {
+    directorHintActive_ = false;
+    directorHintHasMove_ = false;
+    activeRuleNoteText_.clear();
+    activeRuleNoteAge_ = 0.0f;
+    hintHoldDuration_ = 0.0f;
+    hintHoldElapsed_ = 0.0f;
 }
 
 std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, const SolverMove& mv) {
@@ -1232,7 +1264,14 @@ void AutoPlayController::update(float dt, SolitaireBoard& board, AudioFoleyEngin
         }
     }
 
-    if (!allowAutoRuleNotes) {
+    if (directorHintActive_) {
+        if (!activeRuleNoteText_.empty()) {
+            activeRuleNoteAge_ += dt;
+            if (hintHoldElapsed_ < hintHoldDuration_) {
+                hintHoldElapsed_ = std::min(hintHoldDuration_, hintHoldElapsed_ + dt);
+            }
+        }
+    } else if (!allowAutoRuleNotes) {
         activeRuleNoteText_.clear();
         activeRuleNoteAge_ = 0.0f;
         hintHoldDuration_ = 0.0f;
