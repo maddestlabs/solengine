@@ -2,9 +2,9 @@
 title: Desktop, Web & Mobile
 ---
 
-# Playing on Desktop, Web & Mobile
+# Playing on Desktop, Web, Mobile & Terminal
 
-SolEngine runs from the same C++20 core across **Windows Native**, **Desktop Browsers**, and **Mobile / Tablet PWAs** — with full visual parity across lighting, shadows, card stocks, and audio.
+SolEngine runs from the same pure-CPU C++20 game core across **Windows Native**, **Desktop Browsers**, **Mobile / Tablet PWAs**, and **Terminal (`soltui`)** — with full rule parity across all 72 games.
 
 ---
 
@@ -39,6 +39,22 @@ SolEngine is built as a full **Progressive Web App (PWA)** that caches the engin
 The native Windows client runs directly on hardware WebGPU (`wgpu-native`) and `miniaudio` with zero browser overhead and instant drag-and-drop support for local `.eats` files.
 
 If you are building from source on Windows, see the build instructions in the [project README](../../README.md#building).
+
+---
+
+## 4. Terminal Edition (`soltui` — Zero GPU / Zero Audio, SSH-Ready)
+
+For ultra-low battery draw, remote SSH sessions, or pure keyboard/terminal play, **`soltui`** runs the full Eatscript rule engine directly in your terminal with **zero GPU and zero audio dependencies**:
+
+- **Full GUI-style mouse & keyboard play:** Hover, click-and-drag stacks with live legal-drop highlighting, double-click / right-click Smart Move, scroll wheel, and responsive live-resize centering.
+- **Two card styles (`V`):** Crisp box-drawing cards (`♠ ♥ ♦ ♣`) or Unicode Playing Cards (`🂡`).
+- **Move Command Palette (`M` / `Ctrl+K` / `:`):** Identical shorthand (`mjc`, `m10d`) and natural-language move parser as the desktop GUI.
+
+```powershell
+.\build-tui.ps1
+.\build-tui.ps1 -Game freecell -Seed 2
+.\build-tui.ps1 -Game pyramid -Deck unicode
+```
 
 ---
 

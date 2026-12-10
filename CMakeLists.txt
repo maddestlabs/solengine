@@ -6,14 +6,24 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
+option(SOLENGINE_MIN_SIZE "Optimize pure-CPU/TUI targets for minimal binary size (/O1 /Os /GL /LTCG or -Os)" OFF)
+
 if(MSVC)
-    add_compile_options(/W4 /O2 /permissive- /wd4244 /wd4267 /wd4324 /openmp)
+    if(SOLENGINE_MIN_SIZE)
+        add_compile_options(/W4 /O1 /Os /Gy /GL /permissive- /wd4244 /wd4267 /wd4324 /openmp)
+    else()
+        add_compile_options(/W4 /O2 /permissive- /wd4244 /wd4267 /wd4324 /openmp)
+    endif()
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
 elseif(EMSCRIPTEN)
     add_compile_options(-Wall -Wextra -O3 -msimd128 -fwasm-exceptions -flto -pthread)
     add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
 else()
-    add_compile_options(-Wall -Wextra -O3)
+    if(SOLENGINE_MIN_SIZE)
+        add_compile_options(-Wall -Wextra -Os -ffunction-sections -fdata-sections)
+    else()
+        add_compile_options(-Wall -Wextra -O3)
+    endif()
     add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 
@@ -46,18 +56,48 @@ target_include_directories(eats_script PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-# 3. SolEngine Core Library (Headless Solitaire Rules, Procedural 2D Batch Renderer, SVG Path & Foley)
-add_library(solengine_core STATIC
+# 2b. SolEngine Pure-CPU Headless Game Library (Zero GPU / Audio / Windowing)
+add_library(solengine_game STATIC
     src/game/solitaire_board.cpp
     src/game/solitaire_solver.cpp
+    src/game/script_rule_engine.cpp
+    src/game/game_definition.cpp
+    src/game/eats_package_loader.cpp
+    src/game/campaign_store.cpp
+    src/game/session_manager.cpp
     src/game/replay_track.cpp
     src/game/auto_play_controller.cpp
-    src/game/script_rule_engine.cpp
-    src/game/campaign_store.cpp
+    src/game/command_registry.cpp
+    src/game/move_command_parser.cpp
+    src/ui/base64.cpp
+)
+target_include_directories(solengine_game PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+target_link_libraries(solengine_game PUBLIC eats_script)
+
+# 2c. SolEngine Pure-CPU Procedural Audio Library (miniaudio + Foley + Ambience + libxmp-lite)
+# Zero GPU, zero GLFW, zero windowing dependencies.
+add_library(solengine_audio STATIC
     src/audio/audio_foley.cpp
+)
+target_include_directories(solengine_audio PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/miniaudio
+)
+target_link_libraries(solengine_audio PUBLIC solengine_game xmp_lite_static)
+if(WIN32 AND NOT EMSCRIPTEN)
+    target_link_libraries(solengine_audio PUBLIC ole32 winmm)
+elseif(APPLE AND NOT EMSCRIPTEN)
+    target_link_libraries(solengine_audio PUBLIC "-framework CoreAudio" "-framework AudioToolbox" "-framework CoreFoundation" pthread m)
+elseif(UNIX AND NOT EMSCRIPTEN)
+    target_link_libraries(solengine_audio PUBLIC pthread dl m)
+endif()
+
+# 3. SolEngine Core Runtime Library (Procedural 2D Batch Renderer, SVG Path & Fonts)
+add_library(solengine_core STATIC
     src/ui/batch_renderer_2d.cpp
     src/ui/svg_path.cpp
-    src/ui/base64.cpp
     src/ui/monospace_font_8x16.cpp
     src/ui/theme.cpp
     src/ui/glyph/vector_font.cpp
@@ -66,7 +106,6 @@ add_library(solengine_core STATIC
 )
 target_include_directories(solengine_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/miniaudio
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glfw/include
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
 )
@@ -76,11 +115,11 @@ if(NOT EMSCRIPTEN)
     )
 endif()
 target_compile_definitions(solengine_core PUBLIC EATS_ENABLE_WEBGPU)
-target_link_libraries(solengine_core PUBLIC eats_script xmp_lite_static)
+target_link_libraries(solengine_core PUBLIC solengine_audio)
 
 if(WIN32 AND NOT EMSCRIPTEN)
     set(WGPU_NATIVE_LIB "${CMAKE_CURRENT_SOURCE_DIR}/third_party/wgpu/lib/wgpu_native.dll.lib")
-    target_link_libraries(solengine_core PUBLIC glfw ole32 winmm user32 gdi32 "${WGPU_NATIVE_LIB}")
+    target_link_libraries(solengine_core PUBLIC glfw user32 gdi32 "${WGPU_NATIVE_LIB}")
 elseif(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
     target_link_libraries(solengine_core PUBLIC pthread dl m)
 endif()
@@ -117,11 +156,8 @@ add_library(solengine_render STATIC
     src/render/procedural_background.cpp
     src/render/postfx_system.cpp
     src/render/proctex_api.cpp
+    src/render/eats_asset_hooks.cpp
     src/game/settings_manager.cpp
-    src/game/session_manager.cpp
-    src/game/game_definition.cpp
-    src/game/command_registry.cpp
-    src/game/eats_package_loader.cpp
     src/game/gist_loader.cpp
     src/ui/svg_icon_renderer.cpp
     src/ui/settings_dialog.cpp
@@ -270,21 +306,29 @@ else()
     # 6. Pure-CPU Headless Solver & Seed Audit CLI (Zero GPU / Audio / Windowing)
     add_executable(solcli
         src/tools/solcli.cpp
-        src/game/eats_package_loader.cpp
-        src/game/game_definition.cpp
-        src/game/solitaire_board.cpp
-        src/game/solitaire_solver.cpp
-        src/game/script_rule_engine.cpp
-        src/game/campaign_store.cpp
     )
-    target_compile_definitions(solcli PRIVATE SOLENGINE_HEADLESS_CLI)
-    target_include_directories(solcli PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/include
-    )
-    target_link_libraries(solcli PRIVATE eats_script)
+    target_link_libraries(solcli PRIVATE solengine_game)
     if(NOT MSVC)
         target_compile_options(solcli PRIVATE -fopenmp)
         target_link_libraries(solcli PRIVATE -fopenmp)
+    endif()
+
+    # 6b. Pure-CPU Terminal Solitaire Frontend (Zero GPU / Audio / Windowing — SSH & headless safe)
+    add_executable(soltui
+        src/tui/soltui_main.cpp
+    )
+    target_link_libraries(soltui PRIVATE solengine_game)
+    if(MSVC)
+        target_compile_options(soltui PRIVATE /utf-8)
+        if(SOLENGINE_MIN_SIZE)
+            target_link_options(soltui PRIVATE /LTCG /OPT:REF /OPT:ICF)
+        else()
+            target_link_options(soltui PRIVATE /OPT:REF /OPT:ICF)
+        endif()
+    elseif(SOLENGINE_MIN_SIZE AND NOT APPLE)
+        target_link_options(soltui PRIVATE -Wl,--gc-sections -s)
+    elseif(SOLENGINE_MIN_SIZE AND APPLE)
+        target_link_options(soltui PRIVATE -Wl,-dead_strip)
     endif()
 
     # 7. Pure-CPU Brand Asset Generator (YouTube Banner 2560x1440 & Icon 800x800)

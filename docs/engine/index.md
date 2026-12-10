@@ -23,6 +23,20 @@ SolEngine is a **C++20 / WebGPU / WebGL2** procedural solitaire sandbox driven b
 
 ---
 
+## Modular Library Architecture
+
+SolEngine is cleanly layered into decoupled C++20 static libraries so headless tools, terminal frontends, and GPU clients share the exact same Eatscript rule & audio runtime:
+
+| Target | Responsibility | Dependencies |
+| :--- | :--- | :--- |
+| **`eats_script`** | Eatscript lexer, parser, VM, evaluator, stdlib & WGSL transpiler | C++20 stdlib only |
+| **`solengine_game`** | Headless `SolitaireBoard`, `ScriptRuleEngine`, `SolitaireSolver`, `GameRegistry`, `EatsPackageLoader`, `CommandRegistry`, `MoveCommandParser`, sessions & replays | `eats_script` (zero GPU / audio / windowing) |
+| **`solengine_audio`** | Pure-CPU `AudioFoleyEngine` (procedural foley, `.eats` sound packs, environmental ambience, `libxmp-lite` tracker music) | `solengine_game`, `miniaudio`, `libxmp-lite` |
+| **`solengine_core` / `solengine_render`** | 2D batch renderer, WebGPU/WebGL2 table renderer, lighting, ProcTex, PostFX, and dialogs | `solengine_audio`, GLFW / WebGPU |
+| **`solcli` / `soltui`** | Pure-CPU solver/audit CLI (`solcli`) and SSH-safe cross-platform Terminal Edition (`soltui`, powered by single-header `include/eatsbits/tui/eats_tui.hpp`) | `solengine_game` only (zero GPU / audio) |
+
+---
+
 ## Core Engine Pipeline Specs
 
 These deep-dive architecture specs live in the repository root and are being progressively integrated into this reference section:

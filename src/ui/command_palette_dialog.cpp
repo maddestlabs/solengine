@@ -160,8 +160,8 @@ void CommandPaletteDialog::render(
 
     cursorBlinkTimer_ += 0.016f;
 
-    // 1. Backdrop scrim
-    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.0f, 0.0f, 0.0f, 0.58f);
+    // 1. Soft translucent backdrop scrim so the board remains readable while typing move commands
+    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.0f, 0.0f, 0.0f, 0.22f);
 
     // 2. Responsive Spotlight / M-x chassis (slightly above vertical center on desktop)
     const bool isMobile = (screenW < 640.0f) || (screenW < screenH);
@@ -169,24 +169,24 @@ void CommandPaletteDialog::render(
         dialogX_ = 8.0f;
         dialogY_ = 12.0f;
         dialogW_ = std::max(280.0f, screenW - 16.0f);
-        dialogH_ = std::min(screenH - 24.0f, 560.0f);
+        dialogH_ = std::min(screenH - 24.0f, 520.0f);
     } else {
-        dialogW_ = std::clamp(screenW * 0.54f, 500.0f, 680.0f);
-        dialogH_ = std::clamp(screenH * 0.68f, 380.0f, 540.0f);
+        dialogW_ = std::clamp(screenW * 0.50f, 480.0f, 650.0f);
+        dialogH_ = std::clamp(screenH * 0.58f, 340.0f, 480.0f);
         dialogX_ = (screenW - dialogW_) * 0.5f;
-        dialogY_ = std::max(24.0f, (screenH - dialogH_) * 0.34f);
+        dialogY_ = std::max(20.0f, (screenH - dialogH_) * 0.24f);
     }
 
     eatsbits::ui::LightSource2D light{screenW * 0.5f, -200.0f, 1.0f};
-    r.drawRectDropShadow(dialogX_, dialogY_, dialogW_, dialogH_, 10.0f, 24.0f, light, 0.72f);
+    r.drawRectDropShadow(dialogX_, dialogY_, dialogW_, dialogH_, 10.0f, 20.0f, light, 0.55f);
     r.drawRoundedRectGradient(
         dialogX_, dialogY_, dialogW_, dialogH_, 10.0f,
         pal.woodR0 + 0.06f, pal.woodG0 + 0.05f, pal.woodB0 + 0.04f,
         pal.woodR1 + 0.02f, pal.woodG1 + 0.02f, pal.woodB1 + 0.02f,
-        0.98f, 6
+        0.86f, 6
     );
     r.drawRoundedRectOutline(dialogX_, dialogY_, dialogW_, dialogH_, 10.0f,
-                             pal.trimR, pal.trimG, pal.trimB, 0.95f, 1.8f, 6);
+                             pal.trimR, pal.trimG, pal.trimB, 0.90f, 1.8f, 6);
 
     // 3. Header bar
     float curY = dialogY_ + 13.0f;
@@ -220,9 +220,9 @@ void CommandPaletteDialog::render(
     searchBoxH_ = 34.0f;
 
     r.drawRoundedRect(searchBoxX_, searchBoxY_, searchBoxW_, searchBoxH_, 5.0f,
-                      0.07f, 0.065f, 0.055f, 0.96f, 4);
+                      0.07f, 0.065f, 0.055f, 0.86f, 4);
     r.drawRoundedRectOutline(searchBoxX_, searchBoxY_, searchBoxW_, searchBoxH_, 5.0f,
-                             pal.accentR, pal.accentG, pal.accentB, 0.95f, 1.5f, 4);
+                             pal.accentR, pal.accentG, pal.accentB, 0.92f, 1.5f, 4);
 
     // Prompt glyph '>'
     eatsbits::ui::glyph::drawVectorText(
@@ -234,9 +234,9 @@ void CommandPaletteDialog::render(
     const bool showCursor = (static_cast<int>(cursorBlinkTimer_ * 2.0f) % 2 == 0);
     if (searchQuery_.empty()) {
         eatsbits::ui::glyph::drawVectorText(
-            r, "Type a command, game, theme, deck, or setting (e.g. seed 2026)...",
+            r, "Type a move (mjc, m10d, move jack of clubs), command, or game...",
             textStartX + 4.0f, searchBoxY_ + 11.0f, 10.5f,
-            0.55f, 0.52f, 0.48f, 0.85f
+            0.55f, 0.52f, 0.48f, 0.88f
         );
         if (showCursor) {
             r.drawRect(textStartX, searchBoxY_ + 8.5f, 1.6f, 17.0f,

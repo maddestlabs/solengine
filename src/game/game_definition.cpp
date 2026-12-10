@@ -1,6 +1,5 @@
 #include "solengine/game_definition.hpp"
 #include "solengine/eats_package_loader.hpp"
-#include "solengine/settings_manager.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 #include <filesystem>
 #include <fstream>
@@ -1144,11 +1143,7 @@ std::vector<SolitaireGameDef> GameRegistry::search(
 
     for (const auto& g : games_) {
         if (cat == "favorites") {
-#if !defined(SOLENGINE_HEADLESS_CLI)
-            if (!SettingsManager::instance().isFavorite(g.id)) continue;
-#else
-            continue;
-#endif
+            if (!favoritePredicate_ || !favoritePredicate_(g.id)) continue;
         } else if (cat == "infinite") {
             bool isInf = false;
             for (const auto& tag : g.tags) {

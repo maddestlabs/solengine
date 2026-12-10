@@ -4,7 +4,7 @@ layout: home
 hero:
   name: SolEngine
   text: Procedural Solitaire Sandbox
-  tagline: Gorgeous solitaire across desktop, web, and mobile — with 53 playable games, tactile lighting & audio, and a full creative scripting engine underneath.
+  tagline: Gorgeous solitaire across desktop, web, mobile, and terminal — with 72 playable games, tactile lighting & audio, and a full creative scripting engine underneath.
   image:
     src: /solengine_logo.svg
     alt: SolEngine
@@ -26,7 +26,7 @@ features:
     link: /guide/
     linkText: Open Player's Guide
   - icon: 🃏
-    title: 53 Solitaires & Verified Histories
+    title: 72 Solitaires & Verified Histories
     details: Filter all 22 solitaire families by mechanic, deck count, or visibility — read historical backstories, rules, and solver odds, then launch any game in one click.
     link: /games/
     linkText: Browse Game Library

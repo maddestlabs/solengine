@@ -1,5 +1,4 @@
 #include "solengine/auto_play_controller.hpp"
-#include "solengine/audio_foley.hpp"
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -8,6 +7,15 @@
 namespace solengine {
 
 namespace {
+
+std::atomic<AutoPlayController::FoleyTriggerFn> g_foleyTrigger{nullptr};
+
+inline void triggerFoley(AudioFoleyEngine* foley, AutoPlaySound sound, float volume, float pan = 0.0f) noexcept {
+    if (!foley) return;
+    if (auto fn = g_foleyTrigger.load(std::memory_order_acquire)) {
+        fn(foley, sound, volume, pan);
+    }
+}
 
 std::string normalizeRuleNoteKey(const std::string& text) {
     std::string key;
@@ -127,6 +135,10 @@ void extractBoardHistory(
 }
 
 } // namespace
+
+void AutoPlayController::setFoleyTrigger(FoleyTriggerFn fn) noexcept {
+    g_foleyTrigger.store(fn, std::memory_order_release);
+}
 
 AutoPlayController::AutoPlayController() = default;
 
@@ -783,7 +795,7 @@ bool AutoPlayController::onPlayerMove(
         if (currentMoveIdx_ >= moves_.size() || board.isVictory()) {
             state_ = AutoPlayState::Completed;
             if (foley && board.isVictory()) {
-                foley->triggerSound(FoleySound::FoundationChime, 0.9f);
+                triggerFoley(foley, AutoPlaySound::FoundationChime, 0.9f);
             }
             return true;
         }
@@ -813,7 +825,7 @@ bool AutoPlayController::onPlayerMove(
         nudgeText_ = "Try " + desc + " (or click Stop for Free Play)";
         nudgeTimer_ = 3.5f;
         if (foley) {
-            foley->triggerSound(FoleySound::WoodClick, 0.75f);
+            triggerFoley(foley, AutoPlaySound::WoodClick, 0.75f);
         }
         return false;
     }
@@ -839,7 +851,7 @@ bool AutoPlayController::rewindToBranch(SolitaireBoard& board, AudioFoleyEngine*
     nudgeTimer_ = 0.0f;
     moveTimer_ = 0.0f;
     if (foley) {
-        foley->triggerSound(FoleySound::Flip, 0.8f);
+        triggerFoley(foley, AutoPlaySound::Flip, 0.8f);
     }
     return true;
 }
@@ -950,14 +962,14 @@ bool AutoPlayController::stepForward(SolitaireBoard& board, AudioFoleyEngine* fo
             ++currentMoveIdx_;
             resetAutoRuleNoteSession(false);
             if (foley) {
-                foley->triggerSound(FoleySound::Deal, 0.78f, 0.0f);
+                triggerFoley(foley, AutoPlaySound::Deal, 0.78f, 0.0f);
             }
             if (board.isVictory() || board.gameStatus() == GameStatus::Defeat) {
                 state_ = AutoPlayState::Completed;
                 hasLiveDemoPreview_ = false;
                 liveDemoRuleNote_.clear();
                 if (foley && board.isVictory()) {
-                    foley->triggerSound(FoleySound::FoundationChime, 0.9f);
+                    triggerFoley(foley, AutoPlaySound::FoundationChime, 0.9f);
                 }
             } else {
                 refreshLiveDemoPreview(board);
@@ -981,7 +993,7 @@ bool AutoPlayController::stepForward(SolitaireBoard& board, AudioFoleyEngine* fo
             nudgeText_.clear();
             nudgeTimer_ = 0.0f;
             if (foley) {
-                foley->triggerSound(FoleySound::Deal, 0.74f);
+                triggerFoley(foley, AutoPlaySound::Deal, 0.74f);
             }
             if (currentMoveIdx_ >= moves_.size()) {
                 state_ = (state_ == AutoPlayState::Playing) ? AutoPlayState::Completed : AutoPlayState::Paused;
@@ -1023,12 +1035,12 @@ bool AutoPlayController::stepForward(SolitaireBoard& board, AudioFoleyEngine* fo
                 float boardW = std::max(600.0f, board.cardWidth() * 10.0f);
                 pan = std::clamp((dstPile.x + board.cardWidth() * 0.5f) / boardW * 2.0f - 1.0f, -0.75f, 0.75f);
             }
-            foley->triggerSound(FoleySound::Deal, 0.78f, pan);
+            triggerFoley(foley, AutoPlaySound::Deal, 0.78f, pan);
         }
         if (currentMoveIdx_ >= moves_.size() || board.isVictory()) {
             state_ = AutoPlayState::Completed;
             if (foley && board.isVictory()) {
-                foley->triggerSound(FoleySound::FoundationChime, 0.9f);
+                triggerFoley(foley, AutoPlaySound::FoundationChime, 0.9f);
             }
         } else if (isReplayMode_) {
             if (moves_[currentMoveIdx_].notation.empty()) {
@@ -1069,7 +1081,7 @@ bool AutoPlayController::stepBackward(SolitaireBoard& board, AudioFoleyEngine* f
             refreshLiveDemoPreview(board);
         }
         if (foley) {
-            foley->triggerSound(FoleySound::Flip, 0.72f);
+            triggerFoley(foley, AutoPlaySound::Flip, 0.72f);
         }
         return true;
     }
@@ -1109,7 +1121,7 @@ bool AutoPlayController::seekToMove(size_t targetIdx, SolitaireBoard& board, Aud
         state_ = (isReplayMode_ && guidedMode_) ? AutoPlayState::WaitingForMove : AutoPlayState::Paused;
     }
     if (moved && foley) {
-        foley->triggerSound(FoleySound::Flip, 0.65f);
+        triggerFoley(foley, AutoPlaySound::Flip, 0.65f);
     }
     return moved;
 }
@@ -1127,7 +1139,7 @@ void AutoPlayController::restart(SolitaireBoard& board, AudioFoleyEngine* foley)
         nudgeTimer_ = 0.0f;
         state_ = AutoPlayState::Paused;
         if (foley) {
-            foley->triggerSound(FoleySound::Flip, 0.78f);
+            triggerFoley(foley, AutoPlaySound::Flip, 0.78f);
         }
         return;
     }
@@ -1145,7 +1157,7 @@ void AutoPlayController::restart(SolitaireBoard& board, AudioFoleyEngine* foley)
         refreshLiveDemoPreview(board);
     }
     if (foley) {
-        foley->triggerSound(FoleySound::Shuffle, 0.85f);
+        triggerFoley(foley, AutoPlaySound::Shuffle, 0.85f);
     }
 }
 
@@ -1233,7 +1245,7 @@ void AutoPlayController::update(float dt, SolitaireBoard& board, AudioFoleyEngin
             if (res.solved && !res.moves.empty()) {
                 loadCombinedMoves(false, AutoPlayState::Playing);
                 if (foley) {
-                    foley->triggerSound(FoleySound::Deal, 0.75f);
+                    triggerFoley(foley, AutoPlaySound::Deal, 0.75f);
                 }
             } else if (res.solved && res.moves.empty() && !histMoves.empty() && board.isVictory()) {
                 loadCombinedMoves(false, AutoPlayState::Completed);
@@ -1246,7 +1258,7 @@ void AutoPlayController::update(float dt, SolitaireBoard& board, AudioFoleyEngin
             } else if (allowPartialDemo_ && res.isPartialDemo && !res.moves.empty()) {
                 loadCombinedMoves(true, AutoPlayState::Playing);
                 if (foley) {
-                    foley->triggerSound(FoleySound::Deal, 0.75f);
+                    triggerFoley(foley, AutoPlaySound::Deal, 0.75f);
                 }
             } else {
                 demoFallbackToSeed_ = false;

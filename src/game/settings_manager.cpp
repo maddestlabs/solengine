@@ -1,4 +1,5 @@
 #include "solengine/settings_manager.hpp"
+#include "solengine/eats_asset_hooks.hpp"
 #include "solengine/eats_package_loader.hpp"
 #include "solengine/json_parser.hpp"
 #include "solengine/solitaire_board.hpp"
@@ -30,6 +31,14 @@ bool GameSceneProfile::empty() const noexcept {
 
 SettingsManager& SettingsManager::instance() {
     static SettingsManager sInstance;
+    static const bool sHooksRegistered = []() {
+        registerRenderEatsAssetHooks();
+        GameRegistry::instance().setFavoritePredicate([](const std::string& id) {
+            return SettingsManager::instance().isFavorite(id);
+        });
+        return true;
+    }();
+    (void)sHooksRegistered;
     return sInstance;
 }
 

@@ -1,6 +1,7 @@
 #define MINIAUDIO_IMPLEMENTATION
 #include "miniaudio.h"
 #include "solengine/audio_foley.hpp"
+#include "solengine/auto_play_controller.hpp"
 #include "solengine/eats_package_loader.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 #include <algorithm>
@@ -146,6 +147,18 @@ void miniaudioCallback(ma_device* pDevice, void* pOutput, const void* /*pInput*/
 } // namespace
 
 AudioFoleyEngine::AudioFoleyEngine() {
+    AutoPlayController::setFoleyTrigger([](AudioFoleyEngine* engine, AutoPlaySound sound, float volume, float pan) {
+        if (!engine) return;
+        uint16_t foleySound = FoleySound::Deal;
+        switch (sound) {
+            case AutoPlaySound::Deal:            foleySound = FoleySound::Deal; break;
+            case AutoPlaySound::Flip:            foleySound = FoleySound::Flip; break;
+            case AutoPlaySound::Shuffle:         foleySound = FoleySound::Shuffle; break;
+            case AutoPlaySound::WoodClick:       foleySound = FoleySound::WoodClick; break;
+            case AutoPlaySound::FoundationChime: foleySound = FoleySound::FoundationChime; break;
+        }
+        engine->triggerSound(foleySound, volume, pan);
+    });
     velvetNoiseBuffers_[0].resize(kNoiseBufferSize, 0.0f);
     velvetNoiseBuffers_[1].resize(kNoiseBufferSize, 0.0f);
     activeVelvetIdx_.store(0, std::memory_order_relaxed);
@@ -360,6 +373,20 @@ void AudioFoleyEngine::populateDefaultBank(FoleySoundBank& bank) {
         dr.gainDev = 0.06f;
         dr.panBase = 0.0f;
         dr.panDev = 0.04f;
+    }
+
+    // Streak baseline (SNES-like rising powerup arpeggio chime)
+    {
+        auto& st = bank.coreSounds[FoleySound::Streak];
+        st.name = "streak";
+        st.soundId = FoleySound::Streak;
+        st.isCustom = false;
+        st.durationBase = 0.22f;
+        st.durationDev = 0.02f;
+        st.gainBase = 0.85f;
+        st.gainDev = 0.02f;
+        st.panBase = 0.0f;
+        st.panDev = 0.04f;
     }
 
     // Classic sequence structures preserved for custom script backward compatibility
@@ -1370,6 +1397,37 @@ void AudioFoleyEngine::handleTrigger(uint16_t soundId, float intensity, float pa
             allocateVoice(v);
             break;
         }
+        case FoleySound::Streak: {
+            // SNES-like 16-bit SPC700 powerup arpeggio (Root -> Major 3rd -> Perfect 5th)
+            // pitchScale carries the exact musical scale ratio (e.g., 1.0 = C5 up to 4.0 = C7)
+            const float streakPitch = std::clamp(pitchScale, 0.50f, 4.20f);
+            const float baseFreq = 523.251f * streakPitch; // C5 * pitchScale
+            constexpr float kArpRatios[3] = { 1.0f, 1.259921f, 1.498307f }; // Root, Maj3, Perf5
+            constexpr float kArpDelays[3] = { 0.000f, 0.040f, 0.080f };
+            constexpr float kArpDurs[3]   = { 0.115f, 0.130f, 0.215f };
+            constexpr float kArpGains[3]  = { 0.78f,  0.86f,  0.96f  };
+            constexpr float kArpPans[3]   = { -0.09f, 0.00f,  0.09f  };
+
+            for (int n = 0; n < 3; ++n) {
+                const float noteFreq = std::clamp(baseFreq * kArpRatios[n], 130.0f, 4200.0f);
+                Voice v{};
+                v.reset();
+                v.active = true;
+                v.type = VoiceType::Streak;
+                v.soundId = FoleySound::Streak;
+                v.delaySec = kArpDelays[n];
+                v.durationSec = kArpDurs[n];
+                v.intensity = intensity * kArpGains[n];
+                v.pitchMod = streakPitch;
+                v.triFreq = noteFreq;
+                v.pan = std::clamp(pan + kArpPans[n], -1.0f, 1.0f);
+                // Warm SNES Gaussian-style lowpass cutoff tracks the note without getting shrill
+                const float lpCutoff = std::clamp(noteFreq * 3.6f, 1400.0f, 7600.0f);
+                v.biquad1.c = makeLowpass(lpCutoff, 1.05f, sr);
+                allocateVoice(v);
+            }
+            break;
+        }
     }
 }
 
@@ -1973,6 +2031,37 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
                         sample = (body * 0.65f + edge * 0.35f) * env * 0.24f * v.intensity;
                         break;
                     }
+                    case VoiceType::Streak: {
+                        const float freq = v.triFreq;
+                        // Subtle upward pitch scoop on the first 8ms for authentic retro powerup snap
+                        const float scoop = 1.0f - 0.025f * std::exp(-v.ageSec / 0.006f);
+                        const float fEff = freq * scoop;
+
+                        v.phaseBody += fEff * dt;
+                        if (v.phaseBody >= 1.0f) v.phaseBody -= 1.0f;
+
+                        // Slight stereo chorus detune oscillator for lush 16-bit SNES warmth
+                        v.phaseTri += (fEff * 1.0035f) * dt;
+                        if (v.phaseTri >= 1.0f) v.phaseTri -= 1.0f;
+
+                        // Octave bell shimmer
+                        v.phaseSine += (fEff * 2.0f) * dt;
+                        if (v.phaseSine >= 1.0f) v.phaseSine -= 1.0f;
+
+                        const float sineFund = std::sin(v.phaseBody * kTwoPi);
+                        const float triChor = 4.0f * std::abs(v.phaseTri - 0.5f) - 1.0f;
+                        const float pulse25 = (v.phaseBody < 0.25f) ? 1.0f : -1.0f;
+                        const float octBell = std::sin(v.phaseSine * kTwoPi) * std::exp(-5.5f * normAge);
+
+                        const float rawTone = 0.48f * sineFund + 0.24f * triChor + 0.22f * pulse25 + 0.18f * octBell;
+                        const float filtered = v.biquad1.process(rawTone);
+
+                        const float attack = std::min(1.0f, v.ageSec / 0.0035f);
+                        const float decay = std::exp(-3.8f * normAge);
+                        const float tailFade = (normAge > 0.88f) ? std::max(0.0f, (1.0f - normAge) / 0.12f) : 1.0f;
+                        sample = filtered * attack * decay * tailFade * v.intensity * 0.30f;
+                        break;
+                    }
                 }
             }
 
@@ -2142,6 +2231,7 @@ bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
         if (lower == "slide" || lower == "sweep") return FoleySound::Slide;
         if (lower == "drag" || lower == "carddrag" || lower == "card_drag") return FoleySound::Drag;
         if (lower == "spectre" || lower == "spectrewhisper" || lower == "spectre_whisper") return FoleySound::SpectreWhisper;
+        if (lower == "streak" || lower == "streakchime" || lower == "streak_chime" || lower == "powerup") return FoleySound::Streak;
         return 0xFFFF;
     };
 

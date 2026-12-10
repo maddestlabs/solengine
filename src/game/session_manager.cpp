@@ -437,6 +437,14 @@ bool SessionManager::loadSession(SolitaireBoard& board) {
                     b.y = bv["y"].asFloat(0.0f);
                     b.text = bv["text"].asString();
                     b.highlight = bv["highlight"].asBool(false);
+                    if (b.text.size() >= 6) {
+                        std::string prefix = b.text.substr(0, 6);
+                        for (char& ch : prefix) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                        if (prefix == "STREAK") {
+                            b.floatDurationSec = 2.0f;
+                            b.ageSec = 2.1f; // Already faded out on session restore
+                        }
+                    }
                     restoredBb.badges.push_back(std::move(b));
                 }
             }

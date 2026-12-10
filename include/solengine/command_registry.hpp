@@ -45,11 +45,14 @@ struct CommandMatch {
  */
 class CommandRegistry {
 public:
+    using DynamicCommandProvider = std::function<std::vector<CommandEntry>(const std::string& query)>;
+
     CommandRegistry() = default;
     ~CommandRegistry() = default;
 
     void clear();
     void registerCommand(CommandEntry entry);
+    void setDynamicProvider(DynamicCommandProvider provider);
 
     [[nodiscard]] const CommandEntry* findById(const std::string& id) const;
     bool executeById(const std::string& id, const std::string& arg = "");
@@ -64,6 +67,8 @@ public:
 
 private:
     std::vector<CommandEntry> commands_;
+    mutable std::vector<CommandEntry> dynamicCommands_;
+    DynamicCommandProvider dynamicProvider_;
     std::vector<std::string> recentIds_;
 };
 

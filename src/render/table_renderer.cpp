@@ -1,4 +1,5 @@
 #include "solengine/table_renderer.hpp"
+#include "solengine/move_command_parser.hpp"
 #include "solengine/deterministic_rng.hpp"
 #include "solengine/auto_play_controller.hpp"
 #include "solengine/dynamic_light.hpp"
@@ -4556,7 +4557,14 @@ void TableRenderer::renderBoard(
             outOverlap = bestOverlap;
         };
 
-        const bool hasAnyStatHud = !bb.widgetCards.empty() || !bb.badges.empty();
+        bool hasVisibleBadge = false;
+        for (const auto& badge : bb.badges) {
+            if (badge.text.empty()) continue;
+            if (badge.floatDurationSec > 0.0f && badge.ageSec >= badge.floatDurationSec) continue;
+            hasVisibleBadge = true;
+            break;
+        }
+        const bool hasAnyStatHud = !bb.widgetCards.empty() || hasVisibleBadge;
 
         if (statMode == 1 && hasAnyStatHud) {
             // Unified Collapsed Pill: hides all stat cards & badges into a single sleek corner tab
@@ -4597,6 +4605,22 @@ void TableRenderer::renderBoard(
         for (const auto& badge : bb.badges) {
             if (badge.text.empty()) continue;
             if (badge.zoneIdx < 0 || static_cast<size_t>(badge.zoneIdx) >= piles.size()) continue;
+            float badgeAlpha = 1.0f;
+            float floatOffsetY = 0.0f;
+            if (badge.floatDurationSec > 0.0f) {
+                const float t = badge.ageSec / badge.floatDurationSec;
+                if (t >= 1.0f) continue;
+                constexpr float kFadeInSec = 0.15f;
+                const float inT = std::clamp(badge.ageSec / kFadeInSec, 0.0f, 1.0f);
+                const float fadeIn = inT * (2.0f - inT);
+                const float outSpan = std::max(0.01f, badge.floatDurationSec - kFadeInSec);
+                const float outT = std::clamp((badge.ageSec - kFadeInSec) / outSpan, 0.0f, 1.0f);
+                const float fadeOut = std::pow(1.0f - outT, 1.35f);
+                badgeAlpha = fadeIn * fadeOut;
+                if (badgeAlpha <= 0.005f) continue;
+                const float easeRise = 1.0f - (1.0f - t) * (1.0f - t);
+                floatOffsetY = std::clamp(ch * 0.42f, 24.0f, 52.0f) * easeRise;
+            }
             const auto& zp = piles[static_cast<size_t>(badge.zoneIdx)];
             const float textW = static_cast<float>(badge.text.size()) * badgeFontSz * 0.60f;
             const float pillW = std::max(cw * 0.28f, textW + badgePadX * 2.0f);
@@ -4613,6 +4637,7 @@ void TableRenderer::renderBoard(
             }
             bx = std::clamp(bx, 3.0f, std::max(3.0f, width - pillW - 3.0f));
             by = std::clamp(by, 3.0f, std::max(3.0f, height - badgePillH - 3.0f));
+            by = std::max(3.0f, by - floatOffsetY);
 
             const float bgR = badge.highlight ? 0.28f : pal.woodR0 * 0.68f;
             const float bgG = badge.highlight ? 0.22f : pal.woodG0 * 0.68f;
@@ -4621,12 +4646,12 @@ void TableRenderer::renderBoard(
             const float brG = badge.highlight ? 0.80f : pal.trimG;
             const float brB = badge.highlight ? 0.34f : pal.trimB;
             const float pillRad = std::clamp(cw * 0.05f, 3.0f, 5.0f);
-            r.drawRoundedRect(bx, by, pillW, badgePillH, pillRad, bgR, bgG, bgB, badge.highlight ? 0.94f : 0.84f, 3);
-            r.drawRoundedRectOutline(bx, by, pillW, badgePillH, pillRad, brR, brG, brB, badge.highlight ? 0.92f : 0.58f, 1.0f, 3);
+            r.drawRoundedRect(bx, by, pillW, badgePillH, pillRad, bgR, bgG, bgB, (badge.highlight ? 0.94f : 0.84f) * badgeAlpha, 3);
+            r.drawRoundedRectOutline(bx, by, pillW, badgePillH, pillRad, brR, brG, brB, (badge.highlight ? 0.92f : 0.58f) * badgeAlpha, 1.0f, 3);
             eatsbits::ui::glyph::drawVectorText(r, badge.text, bx + (pillW - textW) * 0.5f, by + badgePadY, badgeFontSz,
                                                 badge.highlight ? 1.0f : 0.94f,
                                                 badge.highlight ? 0.92f : 0.90f,
-                                                badge.highlight ? 0.62f : 0.80f, 0.96f);
+                                                badge.highlight ? 0.62f : 0.80f, 0.96f * badgeAlpha);
         }
 
         const float effRu = CardTextureCache::instance().effectiveRu();
@@ -9301,7 +9326,13 @@ struct InteractiveContext {
             } else if (req.action == "play_sound") {
                 std::string s = req.targetId;
                 for (char& ch : s) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-                if (s == "magic" || s == "tine" || s == "unlock" || s == "treasure" || s == "chime") {
+                if (s == "streak" || s == "powerup" || s == "combo") {
+                    static constexpr int kMajorSemitones[] = { 0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24 };
+                    const int idx = std::clamp(static_cast<int>(std::round(req.param)) - 1, 0, 14);
+                    const float pitchScale = std::pow(2.0f, static_cast<float>(kMajorSemitones[idx]) / 12.0f);
+                    const float intensity = std::clamp(0.68f + static_cast<float>(idx) * 0.02f, 0.68f, 0.90f);
+                    foley.triggerSound(FoleySound::Streak, intensity, 0.0f, pitchScale);
+                } else if (s == "magic" || s == "tine" || s == "unlock" || s == "treasure" || s == "chime") {
                     foley.triggerSound(FoleySound::MagicTine, 0.78f);
                 } else if (s == "whisper" || s == "spectre" || s == "curse" || s == "hazard") {
                     foley.triggerSound(FoleySound::SpectreWhisper, 0.78f);
@@ -9651,6 +9682,21 @@ struct InteractiveContext {
         };
 
         commandPaletteDialog.setRegistry(&commandRegistry);
+        commandRegistry.setDynamicProvider(MoveCommandParser::makeProvider(
+            &board,
+            [this](bool ok, const std::string& narration) {
+                if (ok) {
+                    foley.triggerSound(board.isVictory() ? FoleySound::FoundationChime : FoleySound::Deal, 0.82f);
+                    board.clearHint();
+                } else {
+                    foley.triggerSound(FoleySound::WoodClick, 0.55f);
+                }
+                if (!narration.empty()) {
+                    scriptToastText = narration;
+                    scriptToastRemaining = 2.6f;
+                }
+            }
+        ));
         commandPaletteDialog.onBeforeOpen = [this]() {
             populateCommandRegistry();
         };
@@ -12927,7 +12973,11 @@ struct InteractiveContext {
             if (edgeKey(GLFW_KEY_W, prevKeyW)) triggerAction(BtnCardWear);
             if (edgeKey(GLFW_KEY_S, prevKeyS)) triggerAction(BtnCardStock);
             if (edgeKey(GLFW_KEY_C, prevKeyC)) triggerAction(BtnCardCorners);
-            if (edgeKey(GLFW_KEY_M, prevKeyM)) triggerAction(BtnMenuToggle);
+            if (edgeKey(GLFW_KEY_M, prevKeyM)) {
+                commandPaletteDialog.open();
+                commandPaletteDialog.setSearchQuery("m");
+                foley.triggerSound(FoleySound::WoodClick, 0.72f);
+            }
             if (edgeKey(GLFW_KEY_J, prevKeyJ)) triggerAction(BtnDeviation);
             if (edgeKey(GLFW_KEY_O, prevKeyO)) triggerAction(BtnSettings);
             if (edgeKey(GLFW_KEY_G, prevKeyG)) triggerAction(BtnVariant);
@@ -12963,9 +13013,12 @@ struct InteractiveContext {
                     copyMovesMenuOpen = false;
                 } else if (layoutFilterOpen) {
                     layoutFilterOpen = false;
+                } else if (menuOpen) {
+                    menuOpen = false;
+                } else if (autoPlayController.isActive()) {
+                    autoPlayController.stop();
                 } else {
-                    if (menuOpen) menuOpen = false;
-                    if (autoPlayController.isActive()) autoPlayController.stop();
+                    triggerAction(BtnSettings);
                 }
             }
             if (edgeKey(GLFW_KEY_SPACE, prevKeySpace)) {

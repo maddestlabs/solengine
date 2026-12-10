@@ -129,6 +129,11 @@ const char* commandCategoryName(CommandCategory cat) noexcept {
 
 void CommandRegistry::clear() {
     commands_.clear();
+    dynamicCommands_.clear();
+}
+
+void CommandRegistry::setDynamicProvider(DynamicCommandProvider provider) {
+    dynamicProvider_ = std::move(provider);
 }
 
 void CommandRegistry::registerCommand(CommandEntry entry) {
@@ -143,6 +148,9 @@ void CommandRegistry::registerCommand(CommandEntry entry) {
 }
 
 const CommandEntry* CommandRegistry::findById(const std::string& id) const {
+    for (const auto& cmd : dynamicCommands_) {
+        if (cmd.id == id) return &cmd;
+    }
     for (const auto& cmd : commands_) {
         if (cmd.id == id) return &cmd;
     }
@@ -178,7 +186,25 @@ std::vector<CommandMatch> CommandRegistry::search(
     const std::string queryLower = toLowerCopy(trimmed);
 
     std::vector<CommandMatch> results;
-    results.reserve(commands_.size());
+    results.reserve(commands_.size() + 16);
+
+    // Query dynamic board/context commands (e.g. live move commands: "mjc", "move 10 of diamonds")
+    dynamicCommands_.clear();
+    if (dynamicProvider_ && !queryLower.empty() &&
+        (category == CommandCategory::All || category == CommandCategory::Play)) {
+        dynamicCommands_ = dynamicProvider_(trimmed);
+        for (size_t i = 0; i < dynamicCommands_.size(); ++i) {
+            const auto& dcmd = dynamicCommands_[i];
+            if (category != CommandCategory::All && dcmd.category != category) {
+                continue;
+            }
+            CommandMatch m;
+            m.command = &dcmd;
+            // Rank dynamic board moves above static fuzzy matches while preserving provider order
+            m.score = 1200 - static_cast<int>(i) * 8;
+            results.push_back(std::move(m));
+        }
+    }
 
     auto recencyBonus = [this](const std::string& id) -> int {
         for (size_t i = 0; i < recentIds_.size(); ++i) {

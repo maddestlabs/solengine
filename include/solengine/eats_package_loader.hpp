@@ -1,8 +1,13 @@
 #ifndef SOLENGINE_EATS_PACKAGE_LOADER_HPP
 #define SOLENGINE_EATS_PACKAGE_LOADER_HPP
 
+#include <functional>
 #include <string>
 #include <vector>
+
+namespace eatsbits::eatscript {
+class Evaluator;
+}
 
 namespace solengine {
 
@@ -44,6 +49,18 @@ public:
 
     /// Return a sorted list of all `.eats` file paths inside the resolved asset directory.
     static std::vector<std::string> listEatsFiles(const std::string& dirName);
+
+    using AssetHookRegistrar = std::function<void(
+        eatsbits::eatscript::Evaluator& ev,
+        const std::string& source,
+        const std::string& virtualPath,
+        EatsLoadResult& outResult,
+        AudioFoleyEngine* foley
+    )>;
+
+    /// Register optional visual/audio asset handlers (themes, decks, ambience, sound packs,
+    /// post-FX, presets, music). Headless targets omit this and automatically stub them as no-ops.
+    static void setAssetHookRegistrar(AssetHookRegistrar registrar);
 
     static bool loadFile(const std::string& filePath,
                          EatsLoadResult& outResult,

@@ -27,9 +27,12 @@ namespace FoleySound {
     constexpr uint16_t SpectreWhisper = 7;  // Ethereal ZAngband Spectre Nether-Sight shimmer
     constexpr uint16_t MagicTine      = 8;  // High-frequency crystalline magic particle tine
     constexpr uint16_t Drag           = 9;  // Soft low-pass filtered wind-like card drag across felt
-    constexpr uint16_t MaxCoreSounds  = 10;
+    constexpr uint16_t Streak         = 10; // SNES-like rising powerup arpeggio chime for streaks
+    constexpr uint16_t MaxCoreSounds  = 11;
 
     // Semantic aliases for compatibility across call sites:
+    constexpr uint16_t StreakChime     = Streak;
+    constexpr uint16_t Powerup         = Streak;
     constexpr uint16_t Tap             = Snap;
     constexpr uint16_t CardSnap        = Snap;
     constexpr uint16_t CardTap         = Snap;
@@ -499,7 +502,8 @@ public:
         ShuffleRiffle,
         MagicTine,
         Tap,
-        Drag
+        Drag,
+        Streak
     };
 
 private:

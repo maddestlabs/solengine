@@ -13,9 +13,12 @@
 - Fix shadows across various scenes.
 - Game library: sort-by and a filter drop-down. It's impossible for a user to type on mobile and still use the filtered list like on desktop. We need a better solution for mobile, maybe providing our own built-in keyboard.
 
-- stat cards and badges look terrible in 360p mode and visuals are disparate across higher res and this low res mode.
+- stat cards and badges look terrible in 360p mode and visuals are disparate across higher res and this low res mode. can we based sizes of elements on our monospace font's metrics when in lower res modes?
 
 - card throwing game
+
+- freecell click to foundation is broken, can't click to move Ace to foundation, it gets moved to free cells instead. Klodike
+- stacked card graphics need to account for deck modifiers like 'invert'.
 
 - to make the engine more useful, allow export of seeded layout + move list from auto-play/solver.
 

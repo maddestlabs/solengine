@@ -44,6 +44,14 @@ enum class AutoPlaySpeed : uint8_t {
     Hyper  = 2  // ~0.35s per move
 };
 
+enum class AutoPlaySound : uint8_t {
+    Deal = 0,
+    Flip,
+    Shuffle,
+    WoodClick,
+    FoundationChime
+};
+
 /**
  * Hardwood Solitaire 3-Style Auto-Play Showcase & Bot Playback Engine.
  * Features asynchronous background solving, smooth card flight animations,
@@ -51,6 +59,9 @@ enum class AutoPlaySpeed : uint8_t {
  */
 class AutoPlayController {
 public:
+    using FoleyTriggerFn = void(*)(AudioFoleyEngine*, AutoPlaySound, float volume, float pan);
+    static void setFoleyTrigger(FoleyTriggerFn fn) noexcept;
+
     AutoPlayController();
     ~AutoPlayController();
 

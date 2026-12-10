@@ -1,0 +1,10 @@
+C:\git\solengine\src\eatscript\lexer.cpp;C:\git\solengine\build-tui\eats_script.dir\Release\lexer.obj
+C:\git\solengine\src\eatscript\parser.cpp;C:\git\solengine\build-tui\eats_script.dir\Release\parser.obj
+C:\git\solengine\src\eatscript\vm.cpp;C:\git\solengine\build-tui\eats_script.dir\Release\vm.obj
+C:\git\solengine\src\eatscript\wgsl_transpiler.cpp;C:\git\solengine\build-tui\eats_script.dir\Release\wgsl_transpiler.obj
+C:\git\solengine\src\eatscript\transpiler.cpp;C:\git\solengine\build-tui\eats_script.dir\Release\transpiler.obj
+C:\git\solengine\src\eatscript\evaluator.cpp;C:\git\solengine\build-tui\eats_script.dir\Release\evaluator.obj
+C:\git\solengine\src\eatscript\host_abi.cpp;C:\git\solengine\build-tui\eats_script.dir\Release\host_abi.obj
+C:\git\solengine\src\eatscript\stdlib.cpp;C:\git\solengine\build-tui\eats_script.dir\Release\stdlib.obj
+C:\git\solengine\src\eatscript\repl.cpp;C:\git\solengine\build-tui\eats_script.dir\Release\repl.obj
+C:\git\solengine\src\eatscript\dispatch_scanner.cpp;C:\git\solengine\build-tui\eats_script.dir\Release\dispatch_scanner.obj

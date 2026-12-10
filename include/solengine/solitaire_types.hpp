@@ -323,6 +323,8 @@ struct BoardBadge {
     float y{0.0f};
     std::string text;
     bool highlight{false};
+    float floatDurationSec{0.0f}; // 0 = persistent static badge; >0 = quick fade-in, float up & fade out
+    float ageSec{0.0f};           // Elapsed lifetime for floating badges
 };
 
 struct BoardBlackboard {

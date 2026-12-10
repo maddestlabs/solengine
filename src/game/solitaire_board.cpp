@@ -1087,7 +1087,7 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight) {
         : std::clamp(viewportH_ * 0.014f, 8.0f, 18.0f);
     bool hasTopBadge = false;
     for (const auto& b : blackboard_.badges) {
-        if (!b.text.empty() && b.anchor == "top") {
+        if (!b.text.empty() && b.anchor == "top" && b.floatDurationSec <= 0.0f) {
             hasTopBadge = true;
             break;
         }
@@ -2061,6 +2061,12 @@ void SolitaireBoard::updateAnimations(float dt) {
             updateCardTargets();
         }
     }
+    for (auto& b : blackboard_.badges) {
+        if (b.floatDurationSec > 0.0f && !b.text.empty()) {
+            b.ageSec = std::min(b.floatDurationSec + 0.1f, b.ageSec + clampedDt);
+        }
+    }
+
     if (!isVictory()) {
         elapsedSeconds_ += clampedDt;
         victorySeconds_ = 0.0f;

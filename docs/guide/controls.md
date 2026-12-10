@@ -52,18 +52,30 @@ Swipe on any empty area of the tabletop felt for instant one-handed control — 
 | **Auto-Play Step Back / Forward** | `[` / `]` |
 | **Cycle Auto-Play Speed** | `F` |
 | **Help & Rules Sidebar** | `F1` |
-| **Close Overlay / Stop Auto-Play** | `Esc` |
+| **Close Overlay / Stop Auto-Play / Open Settings** | `Esc` *(closes active overlay or stops Auto-Play; opens Settings on a clean board)* |
 
-### Menus & Quick-Switch
+### Menus, Move Palette & Quick-Switch
 
 | Action | Shortcut |
 | :--- | :--- |
-| **Command Palette** | `Ctrl + K` or `Ctrl + P` *(fuzzy-search everything; `Tab` filters category, `Shift + Enter` keeps open)* |
+| **Command & Move Palette** | `Ctrl + K` or `Ctrl + P` *(fuzzy-search actions, games, themes, settings, and live board moves; `Tab` filters category, `Shift + Enter` keeps open)* |
+| **Quick Move Palette** | `M` *(opens the translucent Command Palette pre-filled with `m` for immediate keyboard or voice-style moves)* |
 | **Game Browser** | `G` *(`Up`/`Down` select, `Enter` launch, `Esc` close)* |
-| **Settings Dialog** | `O` or `M` *(`Tab` switches tabs, `Enter` applies, `Esc` cancels)* |
+| **Settings Dialog** | `O` or `Esc` *(`Tab` switches tabs, `Enter` applies, `Esc` cancels)* |
 | **Deal Seed Dialog** | `Shift + 3` (`#`) *(`Ctrl+C` / `Ctrl+V` copy or paste a deal seed)* |
 | **Quick-Switch Classics** | `1` Klondike (Draw 1) · `2` Klondike (Draw 3) · `3` FreeCell · `4`–`6` Spider (1/2/4 Suits) · `7` Golf |
 | **Toggle Fullscreen** | `F11` or `Alt + Enter` |
+
+### Command Palette Move Syntax (GUI & Terminal)
+
+Press **`M`** (or `Ctrl + K` / `Ctrl + P`) to play cards by keyboard or speech-to-text without touching the mouse. The palette stays slightly translucent so you can read the board while live legal moves appear at the top:
+
+| Style | Examples | Behavior |
+| :--- | :--- | :--- |
+| **Card Shorthand** | `mjc`, `m10d`, `mtd` | Lists and executes legal moves for Jack of Clubs / 10 of Diamonds |
+| **Card → Target** | `mjc qh`, `mjc f`, `mjc c`, `mjc t4`, `mjc e` | Routes to Queen of Hearts, Foundation, FreeCell, Column 4, or Empty slot |
+| **Pile → Pile** | `m3 7`, `mw 4`, `ms` | Moves from Column 3 → 7, Waste → Column 4, or draws from Stock |
+| **Natural Language** | `move jack of clubs to queen of hearts`, `draw stock`, `where is 7 of hearts` | Spoken-friendly move execution and card location lookup |
 
 ### Instant Table & Card Atmosphere Hotkeys
 

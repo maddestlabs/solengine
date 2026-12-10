@@ -13,7 +13,7 @@
 
 ---
 
-**SolEngine** is an ode to solitaire classics like *Hardwood Solitaire III* and the boundless monolith of *PySolFC*, remixed through modern **WebGPU** compute and fragment sorcery and a focus on procedural content while still supporting static vector and bitmap assets.
+**SolEngine** is an ode to solitaire classics like *Hardwood Solitaire III* and the boundless monolith of *PySol*, remixed through modern **WebGPU** compute and fragment sorcery and a focus on procedural content while still supporting static vector and bitmap assets.
 
 To minimize runtime, SolEngine leans heavily into procedural generation and desperately wants to draw everything in code, never relying on external assets. Alas, it doth protest.
 
@@ -105,6 +105,23 @@ Build and serve the standalone single-threaded WebGL2 (OpenGL ES 3.0) target dir
 .\build-webgl.ps1 -Clean -Port 8081
 ```
 
+### 4. Terminal Edition (`soltui` — Pure-CPU, Zero GPU / Zero Audio)
+
+Play all 72 SolEngine games directly in your terminal (or over SSH) with full GUI-style mouse drag-and-drop, responsive live-resize centering, Move Command Palette (`mjc`, `m10d`, `"move jack of clubs"`), and Box-Drawing (`♠ ♥ ♦ ♣`) or Unicode Playing Card (`🂡`) decks — zero GPU and zero audio device dependencies for ultra-low footprint and battery draw:
+
+```powershell
+# Build and launch the interactive terminal client
+.\build-tui.ps1
+
+# Launch a specific game, seed, or deck style
+.\build-tui.ps1 -Game freecell -Seed 2
+.\build-tui.ps1 -Game pyramid -Deck unicode
+
+# Compile only without launching, or list all discovered games
+.\build-tui.ps1 -NoRun -NoLaunch
+.\build-tui.ps1 -List
+```
+
 ---
 
 ## Table Controls & Keybindings
@@ -135,14 +152,15 @@ Build and serve the standalone single-threaded WebGL2 (OpenGL ES 3.0) target dir
 | **Auto-Play Step Back / Forward** | **`[`** / **`]`** |
 | **Cycle Auto-Play Speed** | **`F`** |
 | **Help & Rules Sidebar** | **`F1`** |
-| **Close Overlay / Stop Auto-Play** | **`Esc`** |
+| **Close Overlay / Stop Auto-Play / Open Settings** | **`Esc`** (closes open dialog/popover or stops Auto-Play; opens Settings on a clean board) |
 
-### Menus, Quick Variants & Scene Hotkeys
+### Menus, Move Palette & Scene Hotkeys
 | Action | Key |
 | :--- | :--- |
-| **Command Palette** | **`Ctrl + K`** or **`Ctrl + P`** (fuzzy-search all actions, games, themes, decks & settings; `Tab` filters category, `Shift + Enter` keeps open) |
+| **Command & Move Palette** | **`Ctrl + K`** or **`Ctrl + P`** (fuzzy-search actions, games, themes, decks, settings, AND live board moves; `Tab` filters category, `Shift + Enter` keeps open) |
+| **Quick Move Palette** | **`M`** (opens the translucent Command Palette pre-filled with `m` — type shorthand like `mjc`, `m10d`, `mjc qh`, `mjc f`, `m3 7`, or natural language like `move jack of clubs`, `where is as`, `draw`) |
 | **Game Browser** | **`G`** (`Up`/`Down` to select, `Enter` to launch, `Backspace` to edit search, `Esc` to close) |
-| **Settings Dialog** | **`O`** or **`M`** (`Tab` to switch tabs, `Enter` to apply, `Esc` to cancel) |
+| **Settings Dialog** | **`O`** or **`Esc`** (`Tab` to switch tabs, `Enter` to apply, `Esc` to cancel) |
 | **Deal Seed Dialog** | **`Shift + 3`** (`#`) (`Ctrl+C` / `Ctrl+V` to copy/paste seed, `Enter` to deal) |
 | **Quick-Switch Variants** | **`1`** Klondike (Draw 1), **`2`** Klondike (Draw 3), **`3`** FreeCell, **`4`**–**`6`** Spider (1/2/4 Suits), **`7`** Golf |
 | **Cycle Table Theme / Deck** | **`T`** (Table Theme) / **`D`** (Card Deck) |

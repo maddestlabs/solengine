@@ -899,6 +899,17 @@ void ScriptRuleEngine::registerHostApi() {
         const std::string anchor = args[1].asString();
         const std::string text = args[2].isString() ? args[2].asString() : args[2].toString();
         const bool highlight = (args.size() >= 4) ? args[3].asBoolean(false) : false;
+        float floatDur = 0.0f;
+        if (args.size() >= 5) {
+            floatDur = std::max(0.0f, static_cast<float>(args[4].asNumber(0.0)));
+        } else if (text.size() >= 6) {
+            // Automatically animate "STREAK ..." badges as quick fade-in, rise & fade-out over 2.0s
+            std::string prefix = text.substr(0, 6);
+            for (char& ch : prefix) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            if (prefix == "STREAK") {
+                floatDur = 2.0f;
+            }
+        }
         const std::string id = "z_" + std::to_string(z) + "_" + anchor;
         auto& badges = boundCtx_->blackboard->badges;
         BoardBadge* target = nullptr;
@@ -914,6 +925,8 @@ void ScriptRuleEngine::registerHostApi() {
         target->anchor = anchor;
         target->text = text;
         target->highlight = highlight;
+        target->floatDurationSec = text.empty() ? 0.0f : floatDur;
+        target->ageSec = 0.0f;
         return Value(true);
     });
 
@@ -1563,6 +1576,9 @@ void ScriptRuleEngine::registerHostApi() {
         PendingEngineRequest req{};
         req.action = "play_sound";
         req.targetId = args[0].asString();
+        if (args.size() >= 2) {
+            req.param = static_cast<float>(args[1].asNumber(1.0));
+        }
         boundCtx_->pendingEngineRequests->push_back(std::move(req));
         return Value(true);
     });

@@ -24,6 +24,7 @@ struct PendingEngineRequest {
     std::string label;    // Optional display label (e.g., stage name for apply_preset)
     uint32_t seed{0u};
     float durationSec{2.5f};
+    float param{1.0f};    // Optional numeric parameter (e.g., streak multiplier for play_sound("streak", n))
 };
 
 /**

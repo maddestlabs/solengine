@@ -1,0 +1,12 @@
+C:\git\solengine\src\game\solitaire_board.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\solitaire_board.obj
+C:\git\solengine\src\game\solitaire_solver.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\solitaire_solver.obj
+C:\git\solengine\src\game\script_rule_engine.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\script_rule_engine.obj
+C:\git\solengine\src\game\game_definition.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\game_definition.obj
+C:\git\solengine\src\game\eats_package_loader.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\eats_package_loader.obj
+C:\git\solengine\src\game\campaign_store.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\campaign_store.obj
+C:\git\solengine\src\game\session_manager.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\session_manager.obj
+C:\git\solengine\src\game\replay_track.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\replay_track.obj
+C:\git\solengine\src\game\auto_play_controller.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\auto_play_controller.obj
+C:\git\solengine\src\game\command_registry.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\command_registry.obj
+C:\git\solengine\src\game\move_command_parser.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\move_command_parser.obj
+C:\git\solengine\src\ui\base64.cpp;C:\git\solengine\build-tui\solengine_game.dir\Release\base64.obj

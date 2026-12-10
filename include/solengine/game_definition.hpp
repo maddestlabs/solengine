@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <functional>
 
 namespace solengine {
 
@@ -106,6 +107,9 @@ public:
         const std::string& mechanic = "ALL",
         const std::string& visibility = "ALL"
     ) const;
+    using FavoritePredicate = std::function<bool(const std::string&)>;
+    void setFavoritePredicate(FavoritePredicate pred) { favoritePredicate_ = std::move(pred); }
+
     [[nodiscard]] std::vector<std::string> categories() const;
 
 private:
@@ -114,6 +118,7 @@ private:
 
     std::vector<SolitaireGameDef> games_;
     std::vector<GameSeriesDef> series_;
+    FavoritePredicate favoritePredicate_;
     bool initialized_{false};
 };
 
