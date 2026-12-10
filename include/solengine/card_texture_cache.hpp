@@ -15,6 +15,8 @@ namespace eatsbits::ui {
 
 namespace solengine {
 
+struct VectorMesh;
+
 struct CardAtlasSlot {
     float u0{0.0f};
     float v0{0.0f};
@@ -199,7 +201,7 @@ public:
         std::array<CardTexture, kTotalTextures> baseTextures;
         std::array<CardTexture, kTotalTextures> textures;
         std::vector<CardTexture> embeddedBacks;
-        DeckThemeId theme{DeckThemeId::SolPolyClassic};
+        DeckThemeId theme{DeckThemeId::ClassicSvg};
         std::string deckId;
         std::string customFilePath;
         CardWearLevel wearLevel{CardWearLevel::Pristine};
@@ -289,11 +291,15 @@ public:
     void setPreviewDeckTheme(DeckThemeId theme);
     [[nodiscard]] DeckThemeId previewDeckTheme() const noexcept { return previewDeckTheme_; }
     [[nodiscard]] bool hasGpuAtlas() const noexcept { return hasGpuAtlas_; }
-    [[nodiscard]] bool isAtlasDirty() const noexcept { return atlasDirty_ || atlasCardBackDirty_ || atlasPreviewDirty_; }
+    [[nodiscard]] bool isGpuCardPipelineActive() const noexcept { return gpuCardPipelineActive_; }
+    void setActiveGpuVectorMesh(std::shared_ptr<VectorMesh> mesh) noexcept { activeGpuVectorMesh_ = std::move(mesh); }
+    [[nodiscard]] std::shared_ptr<VectorMesh> activeGpuVectorMesh() const noexcept { return activeGpuVectorMesh_; }
+    [[nodiscard]] bool isAtlasDirty() const noexcept { return atlasDirty_ || atlasCardBackDirty_ || atlasPreviewDirty_ || atlasConditioningDirty_; }
     void markAtlasClean() noexcept {
         atlasDirty_ = false;
         atlasCardBackDirty_ = false;
         atlasPreviewDirty_ = false;
+        atlasConditioningDirty_ = false;
     }
 
     [[nodiscard]] bool isLoaded() const noexcept { return isLoaded_; }
@@ -346,20 +352,22 @@ private:
     int cardH_{280};
     bool isLoaded_{false};
     bool hasGpuAtlas_{false};
+    bool gpuCardPipelineActive_{false};
     bool atlasDirty_{false};
     bool atlasCardBackDirty_{false};
     bool atlasPreviewDirty_{false};
-    DeckThemeId currentTheme_{DeckThemeId::SolPolyClassic};
-    std::string currentDeckId_{"solpoly_classic"};
+    bool atlasConditioningDirty_{false};
+    DeckThemeId currentTheme_{DeckThemeId::ClassicSvg};
+    std::string currentDeckId_{"sol_classic"};
     std::string customDeckPath_;
-    uint32_t lowPolySeed_{42};
+    uint32_t lowPolySeed_{15};
     uint32_t loadedLowPolySeed_{0};
     CardWearLevel wearLevel_{CardWearLevel::Natural};
     CardStock cardStock_{CardStock::SmoothParchment};
     CardColorMode colorMode_{CardColorMode::None};
     float deckCornerRadius_{24.0f};
     CardCornerStyle cornerStyle_{CardCornerStyle::Round};
-    std::string activeCardBackId_{"classic_sapphire"};
+    std::string activeCardBackId_{"classic_atelier"};
     DeckThemeId previewDeckTheme_{DeckThemeId::Count};
     std::string previewDeckId_;
     CardWearLevel previewWear_{CardWearLevel::Count};
@@ -368,6 +376,7 @@ private:
     uint32_t previewLowPolySeed_{0};
     CardTexture previewFaceTexture_{};
     CardAtlasSlot previewFaceAtlasSlot_{};
+    std::shared_ptr<VectorMesh> activeGpuVectorMesh_{};
     std::unordered_map<DeckThemeId, CardTexture> sampleCardCache_{};
     std::unordered_map<std::string, CardTexture> sampleDeckCardCache_{};
     std::vector<DeckDef> scannedDecks_{};

@@ -158,11 +158,45 @@ struct DirectorOptions {
     std::vector<uint8_t>* exportSingleFrameRgba{nullptr}; // Native-only: capture 1 offscreen WebGPU RGBA frame and exit
 };
 
+struct SlashFx {
+    float x{0.0f}, y{0.0f}, w{80.0f}, h{112.0f};
+    float r{1.0f}, g{0.25f}, b{0.22f};
+    float age{0.0f};
+    float life{0.42f};
+};
+
+struct RisingElementFx {
+    std::string element;
+    float startX{0.0f}, startY{0.0f};
+    float swayAmp{8.0f}, swayFreq{5.0f}, swayPhase{0.0f};
+    float riseDist{56.0f};
+    float baseSize{20.0f};
+    float age{0.0f};
+    float delay{0.0f};
+    float life{0.95f};
+    uint32_t seed{42};
+};
+
+struct FlyingElementFx {
+    std::string element;
+    float x0{0.0f}, y0{0.0f};
+    float cx{0.0f}, cy{0.0f};
+    float x1{0.0f}, y1{0.0f};
+    float startSize{44.0f};
+    float endSize{14.0f};
+    float age{0.0f};
+    float life{0.52f};
+    uint32_t seed{42};
+};
+
 class MagicParticleSystem {
 public:
     void clear() noexcept {
         particles_.clear();
         ribbons_.clear();
+        slashes_.clear();
+        risingElements_.clear();
+        flyingElements_.clear();
     }
     int update(float dt) noexcept;
     void render(eatsbits::ui::BatchRenderer2D& r) const;
@@ -170,10 +204,18 @@ public:
     void spawnZoneBurst(float x, float y, float w, float h, float r, float g, float b);
     void spawnArcTrail(float x0, float y0, float x1, float y1, float r, float g, float b,
                        float cardWidth = 80.0f, float startDelay = 0.0f, bool withRibbon = true);
+    void spawnSlash(float x, float y, float w, float h, float r, float g, float b, float duration = 0.42f);
+    void spawnRisingElements(const std::string& element, float x, float y, float w, float h,
+                             int count = 6, uint32_t seed = 42, float duration = 0.95f);
+    void spawnFlyingElement(const std::string& element, float x0, float y0, float x1, float y1,
+                            float startSize, float endSize, uint32_t seed = 42, float duration = 0.52f);
 
 private:
     std::vector<MagicParticle> particles_;
     std::vector<MagicArcRibbon> ribbons_;
+    std::vector<SlashFx> slashes_;
+    std::vector<RisingElementFx> risingElements_;
+    std::vector<FlyingElementFx> flyingElements_;
     uint32_t rng_{0x9E3779B9u};
 };
 

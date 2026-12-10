@@ -1398,37 +1398,77 @@ void AudioFoleyEngine::handleTrigger(uint16_t soundId, float intensity, float pa
             break;
         }
         case FoleySound::Streak: {
-            // SNES-like 16-bit SPC700 powerup arpeggio (Root -> Major 3rd -> Perfect 5th)
-            // pitchScale carries the exact musical scale ratio (e.g., 1.0 = C5 up to 4.0 = C7)
-            const float streakPitch = std::clamp(pitchScale, 0.50f, 4.20f);
-            const float baseFreq = 523.251f * streakPitch; // C5 * pitchScale
-            constexpr float kArpRatios[3] = { 1.0f, 1.259921f, 1.498307f }; // Root, Maj3, Perf5
-            constexpr float kArpDelays[3] = { 0.000f, 0.040f, 0.080f };
-            constexpr float kArpDurs[3]   = { 0.115f, 0.130f, 0.215f };
-            constexpr float kArpGains[3]  = { 0.78f,  0.86f,  0.96f  };
-            constexpr float kArpPans[3]   = { -0.09f, 0.00f,  0.09f  };
+            // Powered by EatSfxr engine (routed through the same Foley stereo pan + room acoustics bus)
+            const float streakPitch = std::clamp(pitchScale, 0.50f, 4.00f);
+            eatsfxr::Params sp = eatsfxr::presetStreak();
+            const uint8_t slot = static_cast<uint8_t>(nextSfxrSlot_ % kMaxSfxrVoices);
+            nextSfxrSlot_ = static_cast<uint8_t>((slot + 1) % kMaxSfxrVoices);
+            sfxrVoices_[slot].start(sp, sr, streakPitch, intensity, nextRng());
 
-            for (int n = 0; n < 3; ++n) {
-                const float noteFreq = std::clamp(baseFreq * kArpRatios[n], 130.0f, 4200.0f);
-                Voice v{};
-                v.reset();
-                v.active = true;
-                v.type = VoiceType::Streak;
-                v.soundId = FoleySound::Streak;
-                v.delaySec = kArpDelays[n];
-                v.durationSec = kArpDurs[n];
-                v.intensity = intensity * kArpGains[n];
-                v.pitchMod = streakPitch;
-                v.triFreq = noteFreq;
-                v.pan = std::clamp(pan + kArpPans[n], -1.0f, 1.0f);
-                // Warm SNES Gaussian-style lowpass cutoff tracks the note without getting shrill
-                const float lpCutoff = std::clamp(noteFreq * 3.6f, 1400.0f, 7600.0f);
-                v.biquad1.c = makeLowpass(lpCutoff, 1.05f, sr);
-                allocateVoice(v);
-            }
+            Voice v{};
+            v.reset();
+            v.active = true;
+            v.type = VoiceType::EatSfxr;
+            v.soundId = FoleySound::Streak;
+            v.sfxrSlot = slot;
+            v.durationSec = 2.0f;
+            v.intensity = intensity;
+            v.pitchMod = streakPitch;
+            v.pan = std::clamp(pan, -1.0f, 1.0f);
+            allocateVoice(v);
             break;
         }
     }
+}
+
+void AudioFoleyEngine::registerSfxrPreset(const std::string& name, const eatsfxr::Params& params) {
+    if (name.empty()) return;
+    std::string key = name;
+    for (char& c : key) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    std::lock_guard<std::mutex> lock(sfxrPresetMutex_);
+    sfxrPresets_[std::move(key)] = params;
+}
+
+void AudioFoleyEngine::clearSfxrPresets() {
+    std::lock_guard<std::mutex> lock(sfxrPresetMutex_);
+    sfxrPresets_.clear();
+}
+
+void AudioFoleyEngine::triggerSfxrParams(const eatsfxr::Params& params, float intensity, float pan, float pitchScale) {
+    if (!initialized_) return;
+    const uint32_t w = sfxrWriteIdx_.load(std::memory_order_relaxed);
+    const uint32_t r = sfxrReadIdx_.load(std::memory_order_acquire);
+    if (w - r >= kSfxrQueueCap) return;
+    sfxrCmdQueue_[w % kSfxrQueueCap] = SfxrCmd{
+        params,
+        std::clamp(intensity, 0.0f, 2.0f),
+        std::clamp(pan, -1.0f, 1.0f),
+        std::clamp(pitchScale, 0.25f, 4.0f)
+    };
+    sfxrWriteIdx_.store(w + 1u, std::memory_order_release);
+}
+
+bool AudioFoleyEngine::triggerSfxr(const std::string& name, float intensity, float pan, float pitchScale) {
+    if (name.empty()) return false;
+    std::string key = name;
+    for (char& c : key) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    {
+        std::lock_guard<std::mutex> lock(sfxrPresetMutex_);
+        auto it = sfxrPresets_.find(key);
+        if (it != sfxrPresets_.end()) {
+            triggerSfxrParams(it->second, intensity, pan, pitchScale);
+            return true;
+        }
+    }
+    // Built-in EatSfxr presets available to all games out-of-the-box
+    if (key == "streak" || key == "powerup") { triggerSfxrParams(eatsfxr::presetStreak(), intensity, pan, pitchScale); return true; }
+    if (key == "slash")                      { triggerSfxrParams(eatsfxr::presetSlash(),  intensity, pan, pitchScale); return true; }
+    if (key == "hurt" || key == "hit" || key == "damage") { triggerSfxrParams(eatsfxr::presetHurt(), intensity, pan, pitchScale); return true; }
+    if (key == "heal" || key == "potion")    { triggerSfxrParams(eatsfxr::presetHeal(),   intensity, pan, pitchScale); return true; }
+    if (key == "equip" || key == "weapon")   { triggerSfxrParams(eatsfxr::presetEquip(),  intensity, pan, pitchScale); return true; }
+    if (key == "flee" || key == "whoosh")    { triggerSfxrParams(eatsfxr::presetFlee(),   intensity, pan, pitchScale); return true; }
+    if (key == "defeat" || key == "gameover") { triggerSfxrParams(eatsfxr::presetDefeat(), intensity, pan, pitchScale); return true; }
+    return false;
 }
 
 void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCount, uint32_t sampleRate) noexcept {
@@ -1454,6 +1494,30 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
         ++r;
     }
     readIdx_.store(r, std::memory_order_release);
+
+    // Drain lock-free EatSfxr trigger queue onto the shared Foley spatial/reverb bus
+    uint32_t srR = sfxrReadIdx_.load(std::memory_order_relaxed);
+    const uint32_t srW = sfxrWriteIdx_.load(std::memory_order_acquire);
+    while (srR != srW) {
+        const auto& scmd = sfxrCmdQueue_[srR % kSfxrQueueCap];
+        const uint8_t slot = static_cast<uint8_t>(nextSfxrSlot_ % kMaxSfxrVoices);
+        nextSfxrSlot_ = static_cast<uint8_t>((slot + 1) % kMaxSfxrVoices);
+        sfxrVoices_[slot].start(scmd.params, sr, scmd.pitchScale, scmd.intensity, nextRng());
+
+        Voice v{};
+        v.reset();
+        v.active = true;
+        v.type = VoiceType::EatSfxr;
+        v.soundId = FoleySound::Streak;
+        v.sfxrSlot = slot;
+        v.durationSec = 2.5f;
+        v.intensity = scmd.intensity;
+        v.pitchMod = scmd.pitchScale;
+        v.pan = scmd.pan;
+        allocateVoice(v);
+        ++srR;
+    }
+    sfxrReadIdx_.store(srR, std::memory_order_release);
 
     if (muted_.load(std::memory_order_relaxed)) {
         std::fill(outInterleavedStereo, outInterleavedStereo + frameCount * 2, 0.0f);
@@ -2060,6 +2124,15 @@ void AudioFoleyEngine::mixSamples(float* outInterleavedStereo, uint32_t frameCou
                         const float decay = std::exp(-3.8f * normAge);
                         const float tailFade = (normAge > 0.88f) ? std::max(0.0f, (1.0f - normAge) / 0.12f) : 1.0f;
                         sample = filtered * attack * decay * tailFade * v.intensity * 0.30f;
+                        break;
+                    }
+                    case VoiceType::EatSfxr: {
+                        if (v.sfxrSlot < kMaxSfxrVoices && sfxrVoices_[v.sfxrSlot].isActive()) {
+                            sample = sfxrVoices_[v.sfxrSlot].nextSample() * 0.65f;
+                        } else {
+                            v.active = false;
+                            sample = 0.0f;
+                        }
                         break;
                     }
                 }

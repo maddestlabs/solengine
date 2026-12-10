@@ -2183,6 +2183,7 @@ bool SolitaireBoard::peekDemoStepTransaction(TurnTransaction& outTx, std::string
 
 bool SolitaireBoard::drawFromStock() {
     if (isInputLocked()) return false;
+    if (!solverSim_ && gameStatus() == GameStatus::Defeat) return false;
     if (scriptEngine_.hasOnStockClick()) {
         clearHint();
         TurnTransaction tx;
@@ -2564,6 +2565,7 @@ bool SolitaireBoard::canMoveCards(uint8_t fromPileIdx, size_t startCardIdx, uint
 
 bool SolitaireBoard::executeMove(uint8_t fromPileIdx, size_t startCardIdx, uint8_t toPileIdx, bool recordUndo) {
     if (isInputLocked()) return false;
+    if (!solverSim_ && gameStatus() == GameStatus::Defeat) return false;
     if (hasScriptHooks() && (scriptEngine_.hasCanTarget() || scriptEngine_.hasCanDrop() || scriptEngine_.hasCanPick())) {
         if (fromPileIdx < piles_.size() && toPileIdx < piles_.size() && fromPileIdx != toPileIdx && !piles_[toPileIdx].cards.empty()) {
             const size_t dstTop = piles_[toPileIdx].cards.size() - 1;
@@ -2747,6 +2749,7 @@ bool SolitaireBoard::hasPendingFoundationSweep() const noexcept {
 
 bool SolitaireBoard::executeCardTarget(uint8_t fromPileIdx, size_t fromCardIdx, uint8_t toPileIdx, size_t toCardIdx, bool recordUndo) {
     if (isInputLocked()) return false;
+    if (!solverSim_ && gameStatus() == GameStatus::Defeat) return false;
     if (!scriptEngine_.hasOnTarget()) return false;
     auto constCtx = makeConstScriptContext();
     if (scriptEngine_.hasCanTarget() && !scriptEngine_.invokeCanTarget(constCtx, fromPileIdx, fromCardIdx, toPileIdx, toCardIdx)) {
@@ -2764,6 +2767,7 @@ bool SolitaireBoard::executeCardTarget(uint8_t fromPileIdx, size_t fromCardIdx, 
 
 bool SolitaireBoard::smartMove(uint8_t fromPileIdx, size_t startCardIdx) {
     if (isInputLocked()) return false;
+    if (!solverSim_ && gameStatus() == GameStatus::Defeat) return false;
     if (fromPileIdx >= piles_.size()) return false;
     const Pile& src = piles_[fromPileIdx];
     if (startCardIdx >= src.cards.size()) return false;
@@ -3538,6 +3542,15 @@ int32_t SolitaireBoard::evaluateScriptHeuristic() const {
         }
     }
     return h;
+}
+
+std::string SolitaireBoard::describeScriptMove(const std::string& action,
+                                               uint8_t fromPile,
+                                               uint8_t toPile,
+                                               size_t cardIdx) const {
+    if (!scriptEngine_.hasDescribeMove()) return {};
+    auto ctx = makeConstScriptContext();
+    return scriptEngine_.invokeDescribeMove(ctx, action, fromPile, toPile, cardIdx);
 }
 
 bool SolitaireBoard::canPickScriptCard(uint8_t pileIdx, size_t cardIdx) const {

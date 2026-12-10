@@ -11,6 +11,8 @@
 #include <mutex>
 #include <thread>
 
+#include "eatsfxr/eatsfxr.hpp"
+
 namespace eatsbits::eatscript { struct Value; }
 
 namespace solengine {
@@ -366,6 +368,10 @@ public:
 
     void triggerSound(uint16_t soundId, float intensity = 1.0f, float pan = 0.0f, float pitchScale = 1.0f,
                       float posY = 0.55f, float posZ = 0.0f);
+    void registerSfxrPreset(const std::string& name, const eatsfxr::Params& params);
+    void clearSfxrPresets();
+    bool triggerSfxr(const std::string& name, float intensity = 1.0f, float pan = 0.0f, float pitchScale = 1.0f);
+    void triggerSfxrParams(const eatsfxr::Params& params, float intensity = 1.0f, float pan = 0.0f, float pitchScale = 1.0f);
     void mixSamples(float* outInterleavedStereo, uint32_t frameCount, uint32_t sampleRate = 48000) noexcept;
 
     // External narration / voice-over WAV playback (mixed cleanly on the audio thread)
@@ -503,7 +509,8 @@ public:
         MagicTine,
         Tap,
         Drag,
-        Streak
+        Streak,
+        EatSfxr
     };
 
 private:
@@ -566,6 +573,7 @@ private:
 
         // Custom DSP layers
         uint8_t numLayers{0};
+        uint8_t sfxrSlot{0};
         std::array<VoiceLayer, kMaxLayersPerSound> layers{};
 
         // Physical Velvet/Dirac modeling state
@@ -1021,6 +1029,23 @@ private:
     size_t voiceWavCursor_{0};
     float voiceWavGain_{1.0f};
     bool voiceWavPlaying_{false};
+
+    // EatSfxr synth voice pool + lock-free command queue + named game preset bank (shares Foley pan/reverb/ambience bus)
+    static constexpr size_t kMaxSfxrVoices = 12;
+    static constexpr size_t kSfxrQueueCap = 16;
+    struct SfxrCmd {
+        eatsfxr::Params params{};
+        float intensity{1.0f};
+        float pan{0.0f};
+        float pitchScale{1.0f};
+    };
+    std::array<SfxrCmd, kSfxrQueueCap> sfxrCmdQueue_{};
+    std::atomic<uint32_t> sfxrReadIdx_{0};
+    std::atomic<uint32_t> sfxrWriteIdx_{0};
+    std::array<eatsfxr::Voice, kMaxSfxrVoices> sfxrVoices_{};
+    uint8_t nextSfxrSlot_{0};
+    std::mutex sfxrPresetMutex_;
+    std::unordered_map<std::string, eatsfxr::Params> sfxrPresets_;
 
     uint32_t rngState_{0x9E3779B9u};
     uint32_t dealAlternator_{0};

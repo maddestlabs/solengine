@@ -33,6 +33,9 @@ public:
                                           const std::string& funcName = "",
                                           std::string* errorOut = nullptr);
 
+    /// Returns true if the most recently transpiled shader referenced the `time` uniform.
+    [[nodiscard]] bool lastUsedTime() const noexcept { return usesTime_; }
+
     /// Returns the shared WGSL preamble (Uniforms, Texture/Sampler bindings, vs_main, math/noise/sample helpers).
     static std::string buildPostFxPreamble();
 
@@ -48,6 +51,7 @@ private:
     int indentLevel_{1};
     std::unordered_set<std::string> declaredLocals_;
     std::string error_;
+    bool usesTime_{false};
 };
 
 } // namespace eatsbits::eatscript

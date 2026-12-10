@@ -79,12 +79,17 @@ public:
     [[nodiscard]] bool hasScriptCanPick() const noexcept { return scriptEngine_.hasCanPick(); }
     [[nodiscard]] bool hasScriptCanDrop() const noexcept { return scriptEngine_.hasCanDrop(); }
     [[nodiscard]] bool hasScriptDemoStep() const noexcept { return scriptEngine_.hasOnDemoStep(); }
+    [[nodiscard]] bool hasScriptDescribeMove() const noexcept { return scriptEngine_.hasDescribeMove(); }
     void setSolverSimulation(bool sim) noexcept { solverSim_ = sim; }
     [[nodiscard]] bool hasScriptCanTarget() const noexcept { return scriptEngine_.hasCanTarget(); }
     [[nodiscard]] bool canPickScriptCard(uint8_t pileIdx, size_t cardIdx) const;
     [[nodiscard]] const GameDocManifest& docManifest() const noexcept { return scriptEngine_.docManifest(); }
     [[nodiscard]] const VictoryChoreography& victoryChoreography() const noexcept { return scriptEngine_.victoryChoreography(); }
     [[nodiscard]] int32_t evaluateScriptHeuristic() const;
+    [[nodiscard]] std::string describeScriptMove(const std::string& action,
+                                                 uint8_t fromPile,
+                                                 uint8_t toPile,
+                                                 size_t cardIdx) const;
 
     struct ScriptedSnapshot {
         std::vector<Pile> piles;

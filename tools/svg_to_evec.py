@@ -633,31 +633,300 @@ def svg_to_evec_bytes(svg_text: str) -> bytes:
     return bytes(buf)
 
 
+def _argb_to_abgr(col: int) -> int:
+    a = (col >> 24) & 0xFF
+    r = (col >> 16) & 0xFF
+    g = (col >> 8) & 0xFF
+    b = col & 0xFF
+    return (a << 24) | (b << 16) | (g << 8) | r
+
+
+def _flatten_cubic(x0: float, y0: float, x1: float, y1: float,
+                   x2: float, y2: float, x3: float, y3: float,
+                   tol_sq: float, depth: int, out_pts: List[Tuple[float, float]]) -> None:
+    if depth < 8:
+        dx = x3 - x0
+        dy = y3 - y0
+        d2 = abs((x1 - x3) * dy - (y1 - y3) * dx)
+        d3 = abs((x2 - x3) * dy - (y2 - y3) * dx)
+        len_sq = dx * dx + dy * dy
+        max_d = d2 + d3
+        if max_d * max_d > tol_sq * (len_sq + 1e-4):
+            x01, y01 = (x0 + x1) * 0.5, (y0 + y1) * 0.5
+            x12, y12 = (x1 + x2) * 0.5, (y1 + y2) * 0.5
+            x23, y23 = (x2 + x3) * 0.5, (y2 + y3) * 0.5
+            x012, y012 = (x01 + x12) * 0.5, (y01 + y12) * 0.5
+            x123, y123 = (x12 + x23) * 0.5, (y12 + y23) * 0.5
+            x0123, y0123 = (x012 + x123) * 0.5, (y012 + y123) * 0.5
+            _flatten_cubic(x0, y0, x01, y01, x012, y012, x0123, y0123, tol_sq, depth + 1, out_pts)
+            _flatten_cubic(x0123, y0123, x123, y123, x23, y23, x3, y3, tol_sq, depth + 1, out_pts)
+            return
+    out_pts.append((x3, y3))
+
+
+def _poly_signed_area(pts: List[Tuple[float, float]]) -> float:
+    n = len(pts)
+    if n < 3:
+        return 0.0
+    area = 0.0
+    x0, y0 = pts[-1]
+    for x1, y1 in pts:
+        area += x0 * y1 - x1 * y0
+        x0, y0 = x1, y1
+    return area * 0.5
+
+
+def _point_in_poly(px: float, py: float, pts: List[Tuple[float, float]]) -> bool:
+    inside = False
+    x0, y0 = pts[-1]
+    for x1, y1 in pts:
+        if ((y1 > py) != (y0 > py)) and (px < (x0 - x1) * (py - y1) / ((y0 - y1) + 1e-12) + x1):
+            inside = not inside
+        x0, y0 = x1, y1
+    return inside
+
+
+def _extract_subpaths(t_paths) -> List[Tuple[bool, List[Tuple[float, float]]]]:
+    subpaths: List[Tuple[bool, List[Tuple[float, float]]]] = []
+    tol_sq = 0.25 * 0.25
+    for closed, verbs in t_paths:
+        pts: List[Tuple[float, float]] = []
+        cx = cy = 0.0
+        for v in verbs:
+            if v[0] == 0:
+                if len(pts) >= 2:
+                    subpaths.append((closed, pts))
+                pts = [(v[1], v[2])]
+                cx, cy = v[1], v[2]
+            elif v[0] == 1:
+                if not pts or abs(v[1] - cx) > 1e-4 or abs(v[2] - cy) > 1e-4:
+                    pts.append((v[1], v[2]))
+                cx, cy = v[1], v[2]
+            elif v[0] == 2:
+                _flatten_cubic(cx, cy, v[1], v[2], v[3], v[4], v[5], v[6], tol_sq, 0, pts)
+                cx, cy = v[5], v[6]
+        if len(pts) >= 2:
+            subpaths.append((closed, pts))
+    return subpaths
+
+
+def _parse_evec_shapes(raw_evec: bytes):
+    magic, ver, _flags, vw, vh, shape_count = struct.unpack_from("<4sHHffI", raw_evec, 0)
+    assert magic == b"EVEC" and ver == 1
+    pos = 20
+    shapes = []
+    for _ in range(shape_count):
+        fill_col, stroke_col, sw, sflags, _pad, min_x, min_y, max_x, max_y, path_count = struct.unpack_from(
+            "<IIfB3sffffH", raw_evec, pos
+        )
+        pos += 34
+        t_paths = []
+        for _p in range(path_count):
+            closed_b, verb_count = struct.unpack_from("<BI", raw_evec, pos)
+            pos += 5
+            verbs = []
+            for _v in range(verb_count):
+                vt = raw_evec[pos]
+                pos += 1
+                if vt in (0, 1):
+                    x, y = struct.unpack_from("<ff", raw_evec, pos)
+                    pos += 8
+                    verbs.append((vt, x, y))
+                else:
+                    x1, y1, x2, y2, x3, y3 = struct.unpack_from("<ffffff", raw_evec, pos)
+                    pos += 24
+                    verbs.append((2, x1, y1, x2, y2, x3, y3))
+            t_paths.append((closed_b != 0, verbs))
+        shapes.append((fill_col, stroke_col, sw, sflags, min_x, min_y, max_x, max_y, t_paths))
+    return vw, vh, shapes
+
+
+def svg_to_emsh_bytes(svg_text: str, cols: int = 9, rows: int = 6) -> bytes:
+    import numpy as np
+    import mapbox_earcut as earcut
+
+    raw_evec = svg_to_evec_bytes(svg_text)
+    vw, vh, shapes = _parse_evec_shapes(raw_evec)
+
+    cell_w = vw / float(cols)
+    cell_h = vh / float(rows)
+    cell_count = cols * rows
+    cell_indices: List[List[int]] = [[] for _ in range(cell_count)]
+    vertices: List[Tuple[float, float, int]] = []
+
+    def add_fill_triangles(subpaths, fill_abgr: int, target_cells: List[int]) -> None:
+        rings = []
+        for _closed, pts in subpaths:
+            clean = pts[:-1] if (len(pts) >= 2 and abs(pts[0][0] - pts[-1][0]) < 1e-4 and abs(pts[0][1] - pts[-1][1]) < 1e-4) else pts
+            if len(clean) >= 3 and abs(_poly_signed_area(clean)) > 1e-4:
+                rings.append((abs(_poly_signed_area(clean)), clean))
+        if not rings:
+            return
+
+        # Sort largest-first so outer rings precede potential holes
+        rings.sort(key=lambda item: item[0], reverse=True)
+        # Nest rings into outer + direct hole groups using parity of containment depth
+        n = len(rings)
+        parents = [-1] * n
+        depths = [0] * n
+        for i in range(n):
+            px, py = rings[i][1][0]
+            for j in range(i - 1, -1, -1):
+                if _point_in_poly(px, py, rings[j][1]):
+                    parents[i] = j
+                    depths[i] = depths[j] + 1
+                    break
+
+        groups: Dict[int, List[List[Tuple[float, float]]]] = {}
+        for i in range(n):
+            if depths[i] % 2 == 0:
+                groups.setdefault(i, [rings[i][1]])
+            else:
+                p = parents[i]
+                if p >= 0 and p in groups:
+                    groups[p].append(rings[i][1])
+                else:
+                    groups.setdefault(i, [rings[i][1]])
+
+        for group_rings in groups.values():
+            flat_pts: List[Tuple[float, float]] = []
+            ring_ends: List[int] = []
+            for r in group_rings:
+                flat_pts.extend(r)
+                ring_ends.append(len(flat_pts))
+            if len(flat_pts) < 3:
+                continue
+            v_arr = np.asarray(flat_pts, dtype=np.float32)
+            r_arr = np.asarray(ring_ends, dtype=np.uint32)
+            tris = earcut.triangulate_float32(v_arr, r_arr)
+            if len(tris) < 3:
+                continue
+            base_v = len(vertices)
+            for x, y in flat_pts:
+                vertices.append((float(x), float(y), fill_abgr))
+            tri_list = [base_v + int(idx) for idx in tris]
+            for cidx in target_cells:
+                cell_indices[cidx].extend(tri_list)
+
+    def add_stroke_triangles(subpaths, sw: float, stroke_abgr: int, target_cells: List[int]) -> None:
+        hw = sw * 0.5
+        if hw <= 1e-4:
+            return
+        for closed, pts in subpaths:
+            if len(pts) < 2:
+                continue
+            work = list(pts)
+            if closed and (abs(work[0][0] - work[-1][0]) > 1e-4 or abs(work[0][1] - work[-1][1]) > 1e-4):
+                work.append(work[0])
+            tri_list: List[int] = []
+            prev_r = None
+            prev_l = None
+            for i in range(len(work) - 1):
+                x0, y0 = work[i]
+                x1, y1 = work[i + 1]
+                dx, dy = x1 - x0, y1 - y0
+                seg_len = math.hypot(dx, dy)
+                if seg_len < 1e-5:
+                    continue
+                nx = -dy / seg_len * hw
+                ny = dx / seg_len * hw
+                b = len(vertices)
+                vertices.append((x0 + nx, y0 + ny, stroke_abgr))
+                vertices.append((x0 - nx, y0 - ny, stroke_abgr))
+                vertices.append((x1 + nx, y1 + ny, stroke_abgr))
+                vertices.append((x1 - nx, y1 - ny, stroke_abgr))
+                tri_list.extend([b, b + 1, b + 2, b + 1, b + 3, b + 2])
+                if prev_r is not None:
+                    # Simple bevel fill at join
+                    tri_list.extend([prev_l, prev_r, b, prev_r, b + 1, b])
+                prev_l = b + 2
+                prev_r = b + 3
+            if tri_list:
+                for cidx in target_cells:
+                    cell_indices[cidx].extend(tri_list)
+
+    for fill_col, stroke_col, sw, sflags, min_x, min_y, max_x, max_y, t_paths in shapes:
+        has_fill = (sflags & 1) != 0 and ((fill_col >> 24) & 0xFF) > 0
+        has_stroke = (sflags & 2) != 0 and sw > 0.0 and ((stroke_col >> 24) & 0xFF) > 0
+        if not has_fill and not has_stroke:
+            continue
+
+        pad = (sw * 0.5) if has_stroke else 0.0
+        c0 = max(0, min(cols - 1, int(math.floor((min_x - pad) / cell_w))))
+        c1 = max(0, min(cols - 1, int(math.floor((max_x + pad) / cell_w))))
+        r0 = max(0, min(rows - 1, int(math.floor((min_y - pad) / cell_h))))
+        r1 = max(0, min(rows - 1, int(math.floor((max_y + pad) / cell_h))))
+        target_cells = [r * cols + c for r in range(r0, r1 + 1) for c in range(c0, c1 + 1)]
+        if not target_cells:
+            continue
+
+        subpaths = _extract_subpaths(t_paths)
+        if not subpaths:
+            continue
+        if has_fill:
+            add_fill_triangles(subpaths, _argb_to_abgr(fill_col), target_cells)
+        if has_stroke:
+            add_stroke_triangles(subpaths, sw, _argb_to_abgr(stroke_col), target_cells)
+
+    # Flatten per-cell index buffers into one global index array
+    global_indices: List[int] = []
+    cell_headers: List[Tuple[float, float, float, float, int, int]] = []
+    for r in range(rows):
+        for c in range(cols):
+            cidx = r * cols + c
+            first = len(global_indices)
+            idxs = cell_indices[cidx]
+            global_indices.extend(idxs)
+            cell_headers.append((c * cell_w, r * cell_h, (c + 1) * cell_w, (r + 1) * cell_h, first, len(idxs)))
+
+    out = bytearray()
+    out.extend(struct.pack("<4sHHffI", b"EMSH", 1, 0, vw, vh, len(cell_headers)))
+    for min_x, min_y, max_x, max_y, first, count in cell_headers:
+        out.extend(struct.pack("<ffffII", min_x, min_y, max_x, max_y, first, count))
+    out.extend(struct.pack("<I", len(vertices)))
+    for x, y, rgba in vertices:
+        out.extend(struct.pack("<ffI", x, y, rgba & 0xFFFFFFFF))
+    out.extend(struct.pack("<I", len(global_indices)))
+    if global_indices:
+        out.extend(np.asarray(global_indices, dtype="<u4").tobytes())
+    return bytes(out)
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Convert SVG to EVEC/EVECZ binary vector format.")
+    ap = argparse.ArgumentParser(description="Convert SVG to EVEC/EVECZ or pre-tessellated EMSH/EMSHZ binary format.")
     ap.add_argument("input", help="Input .svg file")
-    ap.add_argument("-o", "--output", help="Output .evec or .evecz file")
-    ap.add_argument("--compress", action="store_true", help="Zlib-compress output (EVECZ)")
+    ap.add_argument("-o", "--output", help="Output .evec/.evecz/.emsh/.emshz file")
+    ap.add_argument("--mesh", action="store_true", help="Pre-tessellate SVG into GPU-ready EMSH triangle mesh")
+    ap.add_argument("--cols", type=int, default=9, help="Grid columns for --mesh (default: 9)")
+    ap.add_argument("--rows", type=int, default=6, help="Grid rows for --mesh (default: 6)")
+    ap.add_argument("--compress", action="store_true", help="Zlib-compress output (EVECZ / EMSHZ)")
     ap.add_argument("--update-eats", help="Update deck_blob & format in an .eats file")
     args = ap.parse_args()
 
     svg_path = Path(args.input)
     svg_text = svg_path.read_text(encoding="utf-8")
-    raw_evec = svg_to_evec_bytes(svg_text)
-    payload = zlib.compress(raw_evec, level=9) if (args.compress or args.update_eats) else raw_evec
+    if args.mesh:
+        raw_bin = svg_to_emsh_bytes(svg_text, cols=args.cols, rows=args.rows)
+        fmt_tag = "emshz"
+        kind_label = "EMSH"
+    else:
+        raw_bin = svg_to_evec_bytes(svg_text)
+        fmt_tag = "evecz"
+        kind_label = "EVEC"
+    payload = zlib.compress(raw_bin, level=9) if (args.compress or args.update_eats) else raw_bin
 
     if args.output:
         Path(args.output).write_bytes(payload)
-        print(f"Wrote {args.output}: SVG={len(svg_text)} B -> EVEC={len(raw_evec)} B -> out={len(payload)} B")
+        print(f"Wrote {args.output}: SVG={len(svg_text)} B -> {kind_label}={len(raw_bin)} B -> out={len(payload)} B")
 
     if args.update_eats:
         eats_path = Path(args.update_eats)
         eats_text = eats_path.read_text(encoding="utf-8")
         b64 = base64.b64encode(payload).decode("ascii")
         eats_text = re.sub(r'deck_blob\s*=\s*"""[\s\S]*?"""', f'deck_blob = """{b64}"""', eats_text, count=1)
-        eats_text = re.sub(r'format\s*:\s*"[^"]+"', 'format: "evecz"', eats_text, count=1)
+        eats_text = re.sub(r'format\s*:\s*"[^"]+"', f'format: "{fmt_tag}"', eats_text, count=1)
         eats_path.write_text(eats_text, encoding="utf-8")
-        print(f"Updated {eats_path}: EVEC={len(raw_evec)} B, EVECZ={len(payload)} B, B64={len(b64)} B")
+        print(f"Updated {eats_path}: {kind_label}={len(raw_bin)} B, {fmt_tag.upper()}={len(payload)} B, B64={len(b64)} B")
 
 
 if __name__ == "__main__":

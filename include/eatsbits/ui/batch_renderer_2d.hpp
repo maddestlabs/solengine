@@ -110,15 +110,50 @@ public:
                                       float /*steadyZ*/ = 550.0f, uint8_t /*lightAngle*/ = 0,
                                       float /*cloudOpacity*/ = 0.0f,
                                       float /*rainIntensity*/ = 0.0f,
-                                      float /*cardWidthPx*/ = 96.0f) {}
+                                      float /*cardWidthPx*/ = 96.0f,
+                                      float /*snowIntensity*/ = 0.0f) {}
     virtual void setTableSurfaceLighting(float /*lacquerStrength*/, float /*bumpStrength*/ = 2.4f) {}
     virtual void invalidateBgTexture() {}
+    struct CardAtlasBakeSlot {
+        int x{0};
+        int y{0};
+        int w{0};
+        int h{0};
+        int cardIndex{0};
+    };
+
+    struct VectorMeshBakeCell {
+        float minX{0.0f};
+        float minY{0.0f};
+        float maxX{1.0f};
+        float maxY{1.0f};
+        uint32_t firstIndex{0};
+        uint32_t indexCount{0};
+        int dstX{0};
+        int dstY{0};
+        int dstW{0};
+        int dstH{0};
+    };
+
     virtual bool supportsGpuBgBake() const noexcept { return false; }
     virtual bool bakeBgShader(const std::string& /*wgslSource*/, uint32_t /*bakeW*/, uint32_t /*bakeH*/,
                               float /*u0*/, float /*u1*/, float /*u2*/, float /*u3*/,
                               float /*baseR*/, float /*baseG*/, float /*baseB*/, float /*seed*/) { return false; }
     virtual void drawBakedBg(float /*x*/, float /*y*/, float /*w*/, float /*h*/,
                              uint32_t /*bakedW*/, uint32_t /*bakedH*/, float /*opacity*/ = 1.0f) {}
+    virtual bool supportsGpuCardBake() const noexcept { return false; }
+    virtual void updateCardBaseAtlas(int /*x*/, int /*y*/, int /*w*/, int /*h*/,
+                                     const uint8_t* /*data*/, int /*atlasW*/, int /*atlasH*/) {}
+    virtual bool bakeRgbaAtlasShader(const std::string& /*wgslSource*/,
+                                     int /*dstX*/, int /*dstY*/, int /*dstW*/, int /*dstH*/,
+                                     float /*u0*/, float /*u1*/, float /*u2*/, float /*u3*/,
+                                     float /*baseR*/, float /*baseG*/, float /*baseB*/,
+                                     float /*seed*/, bool /*intoBaseAtlas*/ = true) { return false; }
+    virtual bool applyGpuCardConditioningBatch(const std::vector<CardAtlasBakeSlot>& /*slots*/,
+                                               int /*wearLevel*/, int /*cardStock*/, int /*colorMode*/) { return false; }
+    virtual bool bakeVectorMeshToCardBaseAtlas(const void* /*vertices12B*/, size_t /*vertexCount*/,
+                                               const uint32_t* /*indices*/, size_t /*indexCount*/,
+                                               const std::vector<VectorMeshBakeCell>& /*cells*/) { return false; }
     virtual void setShaderTime(float /*timeSeconds*/) {}
     virtual void setCameraTransform(float /*invZoom*/, float /*focusX*/, float /*focusY*/, float /*active*/) {}
     virtual void setScissorRect(float /*x*/, float /*y*/, float /*w*/, float /*h*/) {}
@@ -169,6 +204,10 @@ public:
     virtual void setInternalMaxResolution(uint32_t /*maxW*/, uint32_t /*maxH*/) {}
     virtual void setPixelArtMode(bool /*enabled*/) {}
     virtual bool isLowCapabilityHardware() const { return false; }
+    virtual void getActiveTargetScale(float& outScaleX, float& outScaleY) const {
+        outScaleX = 1.0f;
+        outScaleY = 1.0f;
+    }
 };
 
 class BatchRenderer2D;
@@ -289,7 +328,8 @@ public:
                             float steadyZ = 550.0f, uint8_t lightAngle = 0,
                             float cloudOpacity = 0.0f,
                             float rainIntensity = 0.0f,
-                            float cardWidthPx = 96.0f);
+                            float cardWidthPx = 96.0f,
+                            float snowIntensity = 0.0f);
     void drawSceneAtmospherePass(float width, float height);
     static void setPreferLowPowerGpu(bool prefer) noexcept;
     static bool preferLowPowerGpu() noexcept;
@@ -301,6 +341,26 @@ public:
                       float u0, float u1, float u2, float u3,
                       float baseR, float baseG, float baseB, float seed = 0.0f) {
         return backend_ ? backend_->bakeBgShader(wgslSource, bakeW, bakeH, u0, u1, u2, u3, baseR, baseG, baseB, seed) : false;
+    }
+    [[nodiscard]] bool supportsGpuCardBake() const noexcept { return backend_ && backend_->supportsGpuCardBake(); }
+    void updateCardBaseAtlas(int x, int y, int w, int h, const uint8_t* data, int atlasW, int atlasH) {
+        if (backend_) backend_->updateCardBaseAtlas(x, y, w, h, data, atlasW, atlasH);
+    }
+    bool bakeRgbaAtlasShader(const std::string& wgslSource,
+                             int dstX, int dstY, int dstW, int dstH,
+                             float u0, float u1, float u2, float u3,
+                             float baseR, float baseG, float baseB,
+                             float seed = 0.0f, bool intoBaseAtlas = true) {
+        return backend_ ? backend_->bakeRgbaAtlasShader(wgslSource, dstX, dstY, dstW, dstH, u0, u1, u2, u3, baseR, baseG, baseB, seed, intoBaseAtlas) : false;
+    }
+    bool applyGpuCardConditioningBatch(const std::vector<IBatchRenderBackend::CardAtlasBakeSlot>& slots,
+                                       int wearLevel, int cardStock, int colorMode) {
+        return backend_ ? backend_->applyGpuCardConditioningBatch(slots, wearLevel, cardStock, colorMode) : false;
+    }
+    bool bakeVectorMeshToCardBaseAtlas(const void* vertices12B, size_t vertexCount,
+                                       const uint32_t* indices, size_t indexCount,
+                                       const std::vector<IBatchRenderBackend::VectorMeshBakeCell>& cells) {
+        return backend_ ? backend_->bakeVectorMeshToCardBaseAtlas(vertices12B, vertexCount, indices, indexCount, cells) : false;
     }
     void drawBakedBg(float x, float y, float w, float h, uint32_t bakedW, uint32_t bakedH, float opacity = 1.0f) {
         if (!backend_) return;
@@ -469,6 +529,7 @@ public:
     }
     [[nodiscard]] float getRenderScaleX() const noexcept { return renderScaleX_; }
     [[nodiscard]] float getRenderScaleY() const noexcept { return renderScaleY_; }
+    void getActivePixelScale(float& outScaleX, float& outScaleY) const noexcept;
     [[nodiscard]] float getCurrentWidth() const noexcept { return currentWidth_; }
     [[nodiscard]] float getCurrentHeight() const noexcept { return currentHeight_; }
 
@@ -680,6 +741,7 @@ private:
     float tableBump_{2.4f};
     float dustMotesIntensity_{0.0f};
     float rainIntensity_{0.0f};
+    float snowIntensity_{0.0f};
     float steadyLightX_{640.0f};
     float steadyLightY_{200.0f};
     float shaderTime_{0.0f};
@@ -715,6 +777,29 @@ private:
     float lastDustWidth_{0.0f};
     float lastDustHeight_{0.0f};
     uint32_t dustRngState_{0x9E3779B9u};
+
+    static constexpr int kSnowFlakeCount = 160;
+    struct SnowFlake {
+        float x{0.0f};
+        float y{0.0f};
+        float z{1.0f};          // 1.0 = high near camera (bokeh), 0.0 = landed on table/cards
+        float vx{0.0f};         // Wake / gust velocity X (px/s)
+        float vy{0.0f};         // Wake / gust velocity Y (px/s)
+        float vz{0.0f};         // Vertical lift from card wake (units/s)
+        float fallSpeed{0.18f}; // Base descent rate (z-units/s)
+        float phase{0.0f};      // Unique flutter & crystal rotation phase
+        float sizeSeed{0.5f};   // Per-flake size variation [0..1]
+        float stickChance{0.0f};// Rolled at spawn to decide whether this flake sticks on landing
+        float stuckTimer{0.0f}; // Remaining seconds stuck on surface
+        float stuckMax{0.0f};   // Total stick duration for smooth melt fade
+        bool stuck{false};      // Resting on tabletop/cards
+    };
+    std::array<SnowFlake, kSnowFlakeCount> snowFlakes_{};
+    bool snowFlakesInitialized_{false};
+    float lastSnowTime_{-1.0f};
+    float lastSnowWidth_{0.0f};
+    float lastSnowHeight_{0.0f};
+    uint32_t snowRngState_{0x6A09E667u};
     bool hasGlobalLight_{false};
     LightSource2D globalLight_{};
     float globalLightColR_{1.04f};

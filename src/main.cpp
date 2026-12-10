@@ -217,6 +217,14 @@ int main(int argc, char** argv) {
             std::cerr << "[SolEngine] Warning: Game '" << gameSlug << "' not found, using default variant.\n";
             board->newDeal(seed, variant);
         }
+    } else if (!loadedSettings.lastGameId.empty()) {
+        auto& reg = solengine::GameRegistry::instance();
+        reg.initialize();
+        if (const solengine::SolitaireGameDef* gdef = reg.findById(loadedSettings.lastGameId)) {
+            board->newDeal(seed, *gdef);
+        } else {
+            board->newDeal(seed, variant);
+        }
     } else {
         board->newDeal(seed, variant);
     }

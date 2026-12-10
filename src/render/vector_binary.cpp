@@ -617,4 +617,340 @@ void VectorRasterizer::rasterizeToRgba(const VectorImage& img,
     }
 }
 
+bool VectorMesh::parse(const uint8_t* data, size_t size, VectorMesh& out) {
+    out = VectorMesh{};
+    if (!data || size < 20) return false;
+    if (std::memcmp(data, "EMSH", 4) != 0) return false;
+
+    const uint16_t version = readU16(data + 4);
+    if (version != 1 && version != 2 && version != 3) return false;
+    // uint16_t flags = readU16(data + 6);
+    out.width = readF32(data + 8);
+    out.height = readF32(data + 12);
+    const uint32_t cellCount = readU32(data + 16);
+
+    size_t pos = 20;
+
+    if (version == 2 || version == 3) {
+        auto readVarU32 = [&](uint32_t& val) -> bool {
+            uint32_t res = 0;
+            uint32_t shift = 0;
+            while (pos < size && shift < 35) {
+                uint8_t b = data[pos++];
+                res |= static_cast<uint32_t>(b & 0x7Fu) << shift;
+                if ((b & 0x80u) == 0) {
+                    val = res;
+                    return true;
+                }
+                shift += 7;
+            }
+            return false;
+        };
+        auto unzigzag = [](uint32_t u) -> int32_t {
+            return static_cast<int32_t>((u >> 1) ^ -static_cast<int32_t>(u & 1u));
+        };
+
+        if (cellCount > 4096 || pos + 2 > size) return false;
+        const uint16_t paletteCount = readU16(data + pos);
+        pos += 2;
+        if (pos + static_cast<size_t>(paletteCount) * 4 > size) return false;
+        std::vector<uint32_t> palette(paletteCount);
+        for (uint16_t i = 0; i < paletteCount; ++i) {
+            palette[i] = readU32(data + pos);
+            pos += 4;
+        }
+
+        if (pos + 2 > size) return false;
+        const uint16_t symbolCount = readU16(data + pos);
+        pos += 2;
+
+        struct SymVert {
+            float x, y;
+            uint8_t colorIdx;
+        };
+        struct SymbolDef {
+            std::vector<SymVert> verts;
+            std::vector<uint16_t> indices;
+        };
+        std::vector<SymbolDef> symbols(symbolCount);
+
+        for (uint16_t s = 0; s < symbolCount; ++s) {
+            if (version == 2) {
+                if (pos + 22 > size) return false;
+                const float sMinX = readF32(data + pos + 0);
+                const float sMinY = readF32(data + pos + 4);
+                const float sMaxX = readF32(data + pos + 8);
+                const float sMaxY = readF32(data + pos + 12);
+                const uint16_t vCount = readU16(data + pos + 16);
+                const uint32_t iCount = readU32(data + pos + 18);
+                pos += 22;
+
+                const size_t vBytes = static_cast<size_t>(vCount) * 5;
+                const size_t iBytes = static_cast<size_t>(iCount) * 2;
+                if (pos + vBytes + iBytes > size) return false;
+
+                auto& sym = symbols[s];
+                sym.verts.resize(vCount);
+                const float spanX = sMaxX - sMinX;
+                const float spanY = sMaxY - sMinY;
+                constexpr float kInv65535 = 1.0f / 65535.0f;
+                for (uint16_t v = 0; v < vCount; ++v) {
+                    const uint16_t qx = readU16(data + pos + 0);
+                    const uint16_t qy = readU16(data + pos + 2);
+                    const uint8_t cIdx = data[pos + 4];
+                    pos += 5;
+                    sym.verts[v] = {
+                        sMinX + static_cast<float>(qx) * kInv65535 * spanX,
+                        sMinY + static_cast<float>(qy) * kInv65535 * spanY,
+                        cIdx
+                    };
+                }
+                sym.indices.resize(iCount);
+                for (uint32_t k = 0; k < iCount; ++k) {
+                    sym.indices[k] = readU16(data + pos);
+                    pos += 2;
+                }
+            } else {
+                // Version 3: SoA + ZigZag Varint Delta Encoding
+                if (pos + 24 > size) return false;
+                const float sMinX = readF32(data + pos + 0);
+                const float sMinY = readF32(data + pos + 4);
+                const float sMaxX = readF32(data + pos + 8);
+                const float sMaxY = readF32(data + pos + 12);
+                const uint16_t vCount = readU16(data + pos + 16);
+                const uint32_t iCount = readU32(data + pos + 18);
+                const uint16_t qMax = readU16(data + pos + 22);
+                pos += 24;
+
+                auto& sym = symbols[s];
+                sym.verts.resize(vCount);
+                const float invQ = 1.0f / static_cast<float>(std::max<uint16_t>(1u, qMax));
+                const float spanX = sMaxX - sMinX;
+                const float spanY = sMaxY - sMinY;
+
+                int32_t accX = 0;
+                for (uint16_t v = 0; v < vCount; ++v) {
+                    uint32_t zz = 0;
+                    if (!readVarU32(zz)) return false;
+                    accX += unzigzag(zz);
+                    sym.verts[v].x = sMinX + static_cast<float>(accX) * invQ * spanX;
+                }
+                int32_t accY = 0;
+                for (uint16_t v = 0; v < vCount; ++v) {
+                    uint32_t zz = 0;
+                    if (!readVarU32(zz)) return false;
+                    accY += unzigzag(zz);
+                    sym.verts[v].y = sMinY + static_cast<float>(accY) * invQ * spanY;
+                }
+                if (pos + vCount > size) return false;
+                for (uint16_t v = 0; v < vCount; ++v) {
+                    sym.verts[v].colorIdx = data[pos++];
+                }
+                sym.indices.resize(iCount);
+                int32_t accI = 0;
+                for (uint32_t k = 0; k < iCount; ++k) {
+                    uint32_t zz = 0;
+                    if (!readVarU32(zz)) return false;
+                    accI += unzigzag(zz);
+                    sym.indices[k] = static_cast<uint16_t>(accI);
+                }
+            }
+        }
+
+        out.cells.resize(cellCount);
+        for (uint32_t c = 0; c < cellCount; ++c) {
+            if (pos + 18 > size) return false;
+            auto& cell = out.cells[c];
+            cell.minX = readF32(data + pos + 0);
+            cell.minY = readF32(data + pos + 4);
+            cell.maxX = readF32(data + pos + 8);
+            cell.maxY = readF32(data + pos + 12);
+            const uint16_t instCount = readU16(data + pos + 16);
+            pos += 18;
+            if (pos + static_cast<size_t>(instCount) * 24 > size) return false;
+
+            cell.firstIndex = static_cast<uint32_t>(out.indices.size());
+            for (uint16_t inst = 0; inst < instCount; ++inst) {
+                const uint16_t symIdx = readU16(data + pos + 0);
+                const uint8_t colOverride = data[pos + 2];
+                const uint8_t instFlags = data[pos + 3];
+                const float tx = readF32(data + pos + 4);
+                const float ty = readF32(data + pos + 8);
+                const float sx = readF32(data + pos + 12);
+                const float sy = readF32(data + pos + 16);
+                const float rot = readF32(data + pos + 20);
+                pos += 24;
+
+                if (symIdx >= symbols.size()) continue;
+                const auto& sym = symbols[symIdx];
+                if (sym.verts.empty() || sym.indices.empty()) continue;
+
+                const float fx = (instFlags & 1u) ? -sx : sx;
+                const float fy = (instFlags & 2u) ? -sy : sy;
+                const float angle = (instFlags & 4u) ? (rot + 3.14159265358979323846f) : rot;
+                const float ca = std::cos(angle);
+                const float sa = std::sin(angle);
+                const uint32_t overrideRgba = (colOverride < palette.size()) ? palette[colOverride] : 0xFF000000u;
+
+                const uint32_t baseVert = static_cast<uint32_t>(out.vertices.size());
+                out.vertices.reserve(out.vertices.size() + sym.verts.size());
+                for (const auto& sv : sym.verts) {
+                    const float lx = sv.x * fx;
+                    const float ly = sv.y * fy;
+                    const float wx = lx * ca - ly * sa + tx;
+                    const float wy = lx * sa + ly * ca + ty;
+                    uint32_t rgba = overrideRgba;
+                    if (sv.colorIdx != 0xFFu && sv.colorIdx < palette.size()) {
+                        rgba = palette[sv.colorIdx];
+                    }
+                    out.vertices.push_back({ wx, wy, rgba });
+                }
+                out.indices.reserve(out.indices.size() + sym.indices.size());
+                for (uint16_t idx : sym.indices) {
+                    if (idx < sym.verts.size()) {
+                        out.indices.push_back(baseVert + static_cast<uint32_t>(idx));
+                    }
+                }
+            }
+            cell.indexCount = static_cast<uint32_t>(out.indices.size()) - cell.firstIndex;
+        }
+        return !out.vertices.empty() && !out.indices.empty();
+    }
+
+    if (cellCount > 4096 || pos + static_cast<size_t>(cellCount) * 24 > size) return false;
+    out.cells.resize(cellCount);
+    for (uint32_t i = 0; i < cellCount; ++i) {
+        auto& c = out.cells[i];
+        c.minX = readF32(data + pos + 0);
+        c.minY = readF32(data + pos + 4);
+        c.maxX = readF32(data + pos + 8);
+        c.maxY = readF32(data + pos + 12);
+        c.firstIndex = readU32(data + pos + 16);
+        c.indexCount = readU32(data + pos + 20);
+        pos += 24;
+    }
+
+    if (pos + 4 > size) return false;
+    const uint32_t vertCount = readU32(data + pos);
+    pos += 4;
+    const size_t vertBytes = static_cast<size_t>(vertCount) * 12;
+    if (pos + vertBytes > size) return false;
+    out.vertices.resize(vertCount);
+    static_assert(sizeof(VectorMeshVertex) == 12, "VectorMeshVertex must be tightly packed 12 bytes");
+    if (vertBytes > 0) {
+        std::memcpy(out.vertices.data(), data + pos, vertBytes);
+    }
+    pos += vertBytes;
+
+    if (pos + 4 > size) return false;
+    const uint32_t idxCount = readU32(data + pos);
+    pos += 4;
+    const size_t idxBytes = static_cast<size_t>(idxCount) * 4;
+    if (pos + idxBytes > size) return false;
+    out.indices.resize(idxCount);
+    if (idxBytes > 0) {
+        std::memcpy(out.indices.data(), data + pos, idxBytes);
+    }
+
+    // Validate cell index ranges
+    for (const auto& c : out.cells) {
+        if (static_cast<uint64_t>(c.firstIndex) + static_cast<uint64_t>(c.indexCount) > idxCount) {
+            out = VectorMesh{};
+            return false;
+        }
+    }
+    return !out.vertices.empty() && !out.indices.empty();
+}
+
+bool VectorMesh::parseAuto(const uint8_t* data, size_t size, VectorMesh& out) {
+    if (!data || size < 4) return false;
+    if (std::memcmp(data, "EMSH", 4) == 0) {
+        return parse(data, size, out);
+    }
+    int outLen = 0;
+    char* inflated = stbi_zlib_decode_malloc(reinterpret_cast<const char*>(data), static_cast<int>(size), &outLen);
+    if (!inflated) {
+        inflated = stbi_zlib_decode_noheader_malloc(reinterpret_cast<const char*>(data), static_cast<int>(size), &outLen);
+    }
+    if (!inflated || outLen <= 0) {
+        if (inflated) std::free(inflated);
+        return false;
+    }
+    bool ok = parse(reinterpret_cast<const uint8_t*>(inflated), static_cast<size_t>(outLen), out);
+    std::free(inflated);
+    return ok;
+}
+
+void VectorMesh::rasterizeCellToRgba(size_t cellIndex, uint8_t* dstRgba, int dstW, int dstH) const {
+    if (!dstRgba || dstW <= 0 || dstH <= 0 || cellIndex >= cells.size()) return;
+    const auto& cell = cells[cellIndex];
+    const float cw = cell.maxX - cell.minX;
+    const float ch = cell.maxY - cell.minY;
+    if (cw <= 1e-4f || ch <= 1e-4f) return;
+
+    const float sx = static_cast<float>(dstW) / cw;
+    const float sy = static_cast<float>(dstH) / ch;
+
+    const size_t endIdx = static_cast<size_t>(cell.firstIndex) + static_cast<size_t>(cell.indexCount);
+    for (size_t i = cell.firstIndex; i + 2 < endIdx; i += 3) {
+        const uint32_t i0 = indices[i + 0];
+        const uint32_t i1 = indices[i + 1];
+        const uint32_t i2 = indices[i + 2];
+        if (i0 >= vertices.size() || i1 >= vertices.size() || i2 >= vertices.size()) continue;
+
+        const auto& v0 = vertices[i0];
+        const auto& v1 = vertices[i1];
+        const auto& v2 = vertices[i2];
+
+        const float x0 = (v0.x - cell.minX) * sx;
+        const float y0 = (v0.y - cell.minY) * sy;
+        const float x1 = (v1.x - cell.minX) * sx;
+        const float y1 = (v1.y - cell.minY) * sy;
+        const float x2 = (v2.x - cell.minX) * sx;
+        const float y2 = (v2.y - cell.minY) * sy;
+
+        const float area = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+        if (std::abs(area) < 1e-5f) continue;
+        const float invArea = 1.0f / area;
+
+        const int minX = std::max(0, static_cast<int>(std::floor(std::min({x0, x1, x2}))));
+        const int maxX = std::min(dstW - 1, static_cast<int>(std::ceil(std::max({x0, x1, x2}))));
+        const int minY = std::max(0, static_cast<int>(std::floor(std::min({y0, y1, y2}))));
+        const int maxY = std::min(dstH - 1, static_cast<int>(std::ceil(std::max({y0, y1, y2}))));
+
+        const uint8_t sr = static_cast<uint8_t>(v0.rgba & 0xFFu);
+        const uint8_t sg = static_cast<uint8_t>((v0.rgba >> 8) & 0xFFu);
+        const uint8_t sb = static_cast<uint8_t>((v0.rgba >> 16) & 0xFFu);
+        const uint8_t sa = static_cast<uint8_t>((v0.rgba >> 24) & 0xFFu);
+        if (sa == 0) continue;
+        const float af = static_cast<float>(sa) / 255.0f;
+
+        for (int py = minY; py <= maxY; ++py) {
+            const float fy = static_cast<float>(py) + 0.5f;
+            for (int px = minX; px <= maxX; ++px) {
+                const float fx = static_cast<float>(px) + 0.5f;
+                const float w0 = ((x1 - fx) * (y2 - fy) - (y1 - fy) * (x2 - fx)) * invArea;
+                const float w1 = ((x2 - fx) * (y0 - fy) - (y2 - fy) * (x0 - fx)) * invArea;
+                const float w2 = 1.0f - w0 - w1;
+                if (w0 >= 0.0f && w1 >= 0.0f && w2 >= 0.0f) {
+                    uint8_t* dst = &dstRgba[(static_cast<size_t>(py * dstW + px)) * 4];
+                    if (sa == 255) {
+                        dst[0] = sr; dst[1] = sg; dst[2] = sb; dst[3] = 255;
+                    } else {
+                        const float da = static_cast<float>(dst[3]) / 255.0f;
+                        const float outA = af + da * (1.0f - af);
+                        if (outA > 1e-4f) {
+                            const float invOutA = 1.0f / outA;
+                            dst[0] = static_cast<uint8_t>(std::clamp((sr * af + dst[0] * da * (1.0f - af)) * invOutA, 0.0f, 255.0f));
+                            dst[1] = static_cast<uint8_t>(std::clamp((sg * af + dst[1] * da * (1.0f - af)) * invOutA, 0.0f, 255.0f));
+                            dst[2] = static_cast<uint8_t>(std::clamp((sb * af + dst[2] * da * (1.0f - af)) * invOutA, 0.0f, 255.0f));
+                            dst[3] = static_cast<uint8_t>(std::clamp(outA * 255.0f, 0.0f, 255.0f));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 } // namespace solengine

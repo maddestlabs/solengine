@@ -48,7 +48,14 @@ void SettingsDialog::open(const std::string& activeGameId, const std::string& ac
     activeGameId_ = activeGameId;
     activeGameName_ = activeGameName;
     if (activeGameId_.empty()) {
-        if (const auto* def = GameRegistry::instance().findByVariant(SettingsManager::instance().settings().variant)) {
+        const auto& saved = SettingsManager::instance().settings();
+        const SolitaireGameDef* def = !saved.lastGameId.empty()
+            ? GameRegistry::instance().findById(saved.lastGameId)
+            : nullptr;
+        if (!def) {
+            def = GameRegistry::instance().findByVariant(saved.variant);
+        }
+        if (def) {
             activeGameId_ = def->id;
             if (activeGameName_.empty()) activeGameName_ = def->name;
         }
@@ -126,6 +133,7 @@ void SettingsDialog::close() {
     draggingGoboSoftness_ = false;
     draggingDustMotes_ = false;
     draggingRainIntensity_ = false;
+    draggingSnowIntensity_ = false;
     draggingLightWaver_ = false;
     draggingLightWaverSpeed_ = false;
     draggingLightFlicker_ = false;
@@ -789,8 +797,10 @@ void SettingsDialog::render(
             eatsbits::ui::glyph::drawVectorText(r, "BROWSE ALL GAMES...", libBtnX + (libBtnW - libTxtW) * 0.5f, curY + 9.0f, 11.5f, pal.accentR, pal.accentG, pal.accentB, 1.0f);
         }
 
-        const auto* activeDef = GameRegistry::instance().findByVariant(tempSettings_.variant);
-        std::string activeLabel = std::string("ACTIVE: ") + (activeDef ? activeDef->name : "Klondike (Draw 1)");
+        const auto* activeDef = !activeGameId_.empty()
+            ? GameRegistry::instance().findById(activeGameId_)
+            : GameRegistry::instance().findByVariant(tempSettings_.variant);
+        std::string activeLabel = std::string("ACTIVE: ") + (!activeGameName_.empty() ? activeGameName_ : (activeDef ? activeDef->name : "Klondike (Draw 1)"));
         eatsbits::ui::glyph::drawVectorText(r, activeLabel.c_str(), libBtnX + libBtnW + 14.0f, curY + 9.0f, 10.5f, 0.85f, 0.82f, 0.76f, 0.95f);
 
         curY += libBtnH + 12.0f;
@@ -1390,22 +1400,32 @@ void SettingsDialog::render(
             curY += goboSoftTrackH_ + rowGap;
         }
 
-        // Dust Motes & Rain side by side
+        // Dust Motes (full width)
         dustMotesTrackX_ = rowX;
         dustMotesTrackY_ = curY;
-        dustMotesTrackW_ = halfW;
+        dustMotesTrackW_ = rowW;
         dustMotesTrackH_ = 24.0f;
         char dustStr[48];
         std::snprintf(dustStr, sizeof(dustStr), "DUST MOTES: %d%%", static_cast<int>(std::round(tempSettings_.dustMotesIntensity * 100.0f)));
         drawSceneSlider(dustMotesTrackX_, dustMotesTrackY_, dustMotesTrackW_, dustMotesTrackH_, tempSettings_.dustMotesIntensity, dustStr);
+        curY += 24.0f + rowGap;
 
-        rainTrackX_ = rowX + halfW + sliderGap;
+        // Rain & Snow side by side
+        rainTrackX_ = rowX;
         rainTrackY_ = curY;
         rainTrackW_ = halfW;
         rainTrackH_ = 24.0f;
         char rainStr[48];
         std::snprintf(rainStr, sizeof(rainStr), "RAIN: %d%%", static_cast<int>(std::round(tempSettings_.rainIntensity * 100.0f)));
         drawSceneSlider(rainTrackX_, rainTrackY_, rainTrackW_, rainTrackH_, tempSettings_.rainIntensity, rainStr);
+
+        snowTrackX_ = rowX + halfW + sliderGap;
+        snowTrackY_ = curY;
+        snowTrackW_ = halfW;
+        snowTrackH_ = 24.0f;
+        char snowStr[48];
+        std::snprintf(snowStr, sizeof(snowStr), "SNOW: %d%%", static_cast<int>(std::round(tempSettings_.snowIntensity * 100.0f)));
+        drawSceneSlider(snowTrackX_, snowTrackY_, snowTrackW_, snowTrackH_, tempSettings_.snowIntensity, snowStr);
         curY += 24.0f + rowGap;
 
         // Scene Darkness & Light Strength side by side
@@ -2207,6 +2227,7 @@ bool SettingsDialog::handleMouseButton(
         draggingGoboSoftness_ = false;
         draggingDustMotes_ = false;
         draggingRainIntensity_ = false;
+        draggingSnowIntensity_ = false;
         draggingLightWaver_ = false;
         draggingLightWaverSpeed_ = false;
         draggingLightFlicker_ = false;
@@ -2942,6 +2963,12 @@ bool SettingsDialog::handleMouseButton(
                 mouseY >= rainTrackY_ && mouseY <= rainTrackY_ + rainTrackH_) {
                 draggingRainIntensity_ = true;
                 tempSettings_.rainIntensity = std::clamp((mouseX - rainTrackX_) / rainTrackW_, 0.0f, 1.0f);
+                return true;
+            }
+            if (mouseX >= snowTrackX_ && mouseX <= snowTrackX_ + snowTrackW_ &&
+                mouseY >= snowTrackY_ && mouseY <= snowTrackY_ + snowTrackH_) {
+                draggingSnowIntensity_ = true;
+                tempSettings_.snowIntensity = std::clamp((mouseX - snowTrackX_) / snowTrackW_, 0.0f, 1.0f);
                 return true;
             }
             if (mouseX >= darkTrackX_ && mouseX <= darkTrackX_ + darkTrackW_ &&
@@ -4008,6 +4035,10 @@ bool SettingsDialog::handleMouseMove(
     }
     if (draggingRainIntensity_ && rainTrackW_ > 1.0f) {
         tempSettings_.rainIntensity = std::clamp((mouseX - rainTrackX_) / rainTrackW_, 0.0f, 1.0f);
+        return true;
+    }
+    if (draggingSnowIntensity_ && snowTrackW_ > 1.0f) {
+        tempSettings_.snowIntensity = std::clamp((mouseX - snowTrackX_) / snowTrackW_, 0.0f, 1.0f);
         return true;
     }
     if (draggingThemeScrollbar_ && (currentTab_ == 0 || currentTab_ == 1 || currentTab_ == 2 || currentTab_ == 3 || currentTab_ == 4) && contentScroller_.maxOffset() > 1.0f) {

@@ -259,7 +259,7 @@ def meadow_grass_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     h0 = fbm(nx * 2.3 + 3.2, ny * 2.3 + 6.7, 3)
     h1 = fbm((nx + 0.018) * 2.3 + 3.2, (ny + 0.018) * 2.3 + 6.7, 3)
     slope = clamp((h0 - h1) * 3.6, -0.18, 0.20)
-    patch = fbm(nx * 6.0 + h0 * 0.7, ny * 6.0 - h0 * 0.5, 3)
+    grass_patch = fbm(nx * 6.0 + h0 * 0.7, ny * 6.0 - h0 * 0.5, 3)
 
     # 2. Anisotropic directional grass-blade nap following a gentle growth field
     flow = (fbm(nx * 3.0 + 8.1, ny * 3.0 + 1.4, 2) - 0.5) * 1.8
@@ -278,16 +278,16 @@ def meadow_grass_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     light_soft = smoothstep(0.58, 0.88, fbm(px * 0.28 + 3.1, py * 0.28 + 19.4, 2))
 
     # 3. Restrained, earthy woodland olive-sage grass palette (less saturated green)
-    t_g = clamp(h0 * 0.46 + patch * 0.44 + slope * 0.35 + nap, 0.0, 1.0)
+    t_g = clamp(h0 * 0.46 + grass_patch * 0.44 + slope * 0.35 + nap, 0.0, 1.0)
     r = mix(0.15, 0.25, t_g)
     g = mix(0.20, 0.31, t_g)
     b = mix(0.10, 0.16, t_g)
 
     # 4. Natural ground variety: sun-dried straw/olive patches + peeking loam earth pockets
     dry_patch = smoothstep(0.54, 0.82, fbm(nx * 3.6 + 14.2, ny * 3.6 + 5.8, 3))
-    r = mix(r, mix(0.27, 0.34, patch), dry_patch * 0.42)
-    g = mix(g, mix(0.26, 0.32, patch), dry_patch * 0.38)
-    b = mix(b, mix(0.14, 0.18, patch), dry_patch * 0.38)
+    r = mix(r, mix(0.27, 0.34, grass_patch), dry_patch * 0.42)
+    g = mix(g, mix(0.26, 0.32, grass_patch), dry_patch * 0.38)
+    b = mix(b, mix(0.14, 0.18, grass_patch), dry_patch * 0.38)
 
     soil_patch = smoothstep(0.60, 0.84, fbm(nx * 3.1 + 1.9, ny * 3.1 + 11.4, 3))
     soil_r = mix(0.22, 0.32, grain_med) - dark_blur * 0.045 + light_soft * 0.032

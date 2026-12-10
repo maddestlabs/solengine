@@ -312,6 +312,9 @@ struct BoardWidgetCard {
     float y{0.0f};
     float w{0.0f};
     float h{0.0f};
+    float fontScale{1.0f};
+    std::string bgCard;        // Optional deck card face watermark (e.g. "JS", "KH", "BACK", "JOKER")
+    float bgCardOpacity{0.30f};
     std::vector<BoardCardRow> rows;
 };
 
@@ -333,6 +336,7 @@ struct BoardBlackboard {
     std::vector<std::string> hudStats; // Ordered stat keys to display in HUD
     std::vector<BoardWidgetCard> widgetCards;
     std::vector<BoardBadge> badges;
+    float cardBadgeScale{1.0f};
 
     [[nodiscard]] int32_t getInt(const std::string& key, int32_t fallback = 0) const noexcept {
         auto it = intStats.find(key);
@@ -425,6 +429,8 @@ struct GameDocManifest {
     std::string loseGoal;
     std::string victoryTitle;
     std::string victorySubtitle;
+    std::string defeatTitle;
+    std::string defeatSubtitle;
     std::string videoId;
     std::string videoThumbBase64;
     uint8_t timeRating{3};
@@ -445,6 +451,8 @@ struct GameDocManifest {
         loseGoal.clear();
         victoryTitle.clear();
         victorySubtitle.clear();
+        defeatTitle.clear();
+        defeatSubtitle.clear();
         timeRating = 3;
         timeLabel = "Average";
         chanceRating = 3;

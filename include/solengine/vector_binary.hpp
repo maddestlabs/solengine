@@ -98,6 +98,49 @@ public:
                                 bool cover = false);
 };
 
+// ============================================================================
+// Pre-Tessellated GPU Vector Mesh (EMSH / EMSHZ)
+// ============================================================================
+struct VectorMeshVertex {
+    float x{0.0f};
+    float y{0.0f};
+    uint32_t rgba{0}; // Little-endian 0xAABBGGRR (matches WebGPU Unorm8x4 [R, G, B, A])
+};
+
+struct VectorMeshCell {
+    float minX{0.0f};
+    float minY{0.0f};
+    float maxX{0.0f};
+    float maxY{0.0f};
+    uint32_t firstIndex{0};
+    uint32_t indexCount{0};
+};
+
+struct VectorMesh {
+    float width{0.0f};
+    float height{0.0f};
+    std::vector<VectorMeshCell> cells;
+    std::vector<VectorMeshVertex> vertices;
+    std::vector<uint32_t> indices;
+
+    [[nodiscard]] bool empty() const noexcept { return vertices.empty() || indices.empty(); }
+
+    /**
+     * Parses raw uncompressed EMSH binary data.
+     */
+    static bool parse(const uint8_t* data, size_t size, VectorMesh& out);
+
+    /**
+     * Parses either raw EMSH or zlib/deflate-compressed EMSH (emshz).
+     */
+    static bool parseAuto(const uint8_t* data, size_t size, VectorMesh& out);
+
+    /**
+     * Software fallback: rasterizes a single cell into an RGBA8 buffer of size (dstW * dstH * 4).
+     */
+    void rasterizeCellToRgba(size_t cellIndex, uint8_t* dstRgba, int dstW, int dstH) const;
+};
+
 } // namespace solengine
 
 #endif // SOLENGINE_VECTOR_BINARY_HPP

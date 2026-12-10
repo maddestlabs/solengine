@@ -112,6 +112,7 @@ ScriptRuleEngine::ScriptRuleEngine(const ScriptRuleEngine& other)
     , hasGetStatus_(other.hasGetStatus_)
     , hasEvalHeuristic_(other.hasEvalHeuristic_)
     , hasSolverActions_(other.hasSolverActions_)
+    , hasDescribeMove_(other.hasDescribeMove_)
     , layoutFamilies_(other.layoutFamilies_)
     , docManifest_(other.docManifest_)
     , victoryChoreography_(other.victoryChoreography_) {
@@ -145,6 +146,7 @@ ScriptRuleEngine& ScriptRuleEngine::operator=(const ScriptRuleEngine& other) {
     hasGetStatus_ = other.hasGetStatus_;
     hasEvalHeuristic_ = other.hasEvalHeuristic_;
     hasSolverActions_ = other.hasSolverActions_;
+    hasDescribeMove_ = other.hasDescribeMove_;
     layoutFamilies_ = other.layoutFamilies_;
     docManifest_ = other.docManifest_;
     victoryChoreography_ = other.victoryChoreography_;
@@ -178,6 +180,7 @@ ScriptRuleEngine::ScriptRuleEngine(ScriptRuleEngine&& other) noexcept
     , hasGetStatus_(other.hasGetStatus_)
     , hasEvalHeuristic_(other.hasEvalHeuristic_)
     , hasSolverActions_(other.hasSolverActions_)
+    , hasDescribeMove_(other.hasDescribeMove_)
     , layoutFamilies_(std::move(other.layoutFamilies_))
     , docManifest_(std::move(other.docManifest_))
     , victoryChoreography_(std::move(other.victoryChoreography_)) {
@@ -213,6 +216,7 @@ ScriptRuleEngine& ScriptRuleEngine::operator=(ScriptRuleEngine&& other) noexcept
     hasGetStatus_ = other.hasGetStatus_;
     hasEvalHeuristic_ = other.hasEvalHeuristic_;
     hasSolverActions_ = other.hasSolverActions_;
+    hasDescribeMove_ = other.hasDescribeMove_;
     layoutFamilies_ = std::move(other.layoutFamilies_);
     docManifest_ = std::move(other.docManifest_);
     victoryChoreography_ = std::move(other.victoryChoreography_);
@@ -246,6 +250,7 @@ void ScriptRuleEngine::reset() noexcept {
     hasGetStatus_ = false;
     hasEvalHeuristic_ = false;
     hasSolverActions_ = false;
+    hasDescribeMove_ = false;
     layoutFamilies_.clear();
     docManifest_.clear();
     victoryChoreography_.clear();
@@ -348,6 +353,7 @@ bool ScriptRuleEngine::loadScriptForGame(const std::string& source, const std::s
     bindFn("get_status", hasGetStatus_);
     bindFn("eval_heuristic", hasEvalHeuristic_);
     bindFn("solver_actions", hasSolverActions_);
+    bindFn("describe_move", hasDescribeMove_);
 
     layoutFamilies_.clear();
     if (foundDefinedGame && matchedGameDef.isDict() && matchedGameDef.hasKey("layout_families")) {
@@ -408,6 +414,16 @@ bool ScriptRuleEngine::loadScriptForGame(const std::string& source, const std::s
                     const auto& v = vv.asList();
                     if (v.size() >= 1) docManifest_.victoryTitle = v[0].asString();
                     if (v.size() >= 2) docManifest_.victorySubtitle = v[1].asString();
+                }
+            }
+            if (doc.hasKey("defeat")) {
+                const Value dv = doc.get("defeat");
+                if (dv.isList()) {
+                    const auto& d = dv.asList();
+                    if (d.size() >= 1) docManifest_.defeatTitle = d[0].asString();
+                    if (d.size() >= 2) docManifest_.defeatSubtitle = d[1].asString();
+                } else if (dv.isString()) {
+                    docManifest_.defeatTitle = dv.asString();
                 }
             }
             if (doc.hasKey("zones")) {
@@ -505,6 +521,12 @@ bool ScriptRuleEngine::loadScriptForGame(const std::string& source, const std::s
     }
     if (docManifest_.victorySubtitle.empty() && evaluator_.hasVariable("victory_subtitle")) {
         docManifest_.victorySubtitle = evaluator_.getVariable("victory_subtitle").asString();
+    }
+    if (docManifest_.defeatTitle.empty() && evaluator_.hasVariable("defeat_message")) {
+        docManifest_.defeatTitle = evaluator_.getVariable("defeat_message").asString();
+    }
+    if (docManifest_.defeatSubtitle.empty() && evaluator_.hasVariable("defeat_subtitle")) {
+        docManifest_.defeatSubtitle = evaluator_.getVariable("defeat_subtitle").asString();
     }
 
     loaded_ = true;
@@ -771,7 +793,7 @@ void ScriptRuleEngine::registerHostApi() {
         return Value(true);
     });
 
-    evaluator_.registerFunction("set_board_card", [this, captureWidgetSnapshotBeforeMutate](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+    evaluator_.registerFunction("set_board_card", [this, captureWidgetSnapshotBeforeMutate](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) -> Value {
         if (args.size() < 2 || !boundCtx_ || !boundCtx_->blackboard) return Value(false);
         if (boundCtx_->suppressWidgets) return Value(true);
         captureWidgetSnapshotBeforeMutate();
@@ -799,6 +821,56 @@ void ScriptRuleEngine::registerHostApi() {
             target->w = static_cast<float>(args[5].asNumber(0.0));
             target->h = static_cast<float>(args[6].asNumber(0.0));
         }
+        auto itFs = kwargs.find("font_scale");
+        if (itFs != kwargs.end()) {
+            target->fontScale = std::clamp(static_cast<float>(itFs->second.asNumber(1.0)), 0.5f, 2.5f);
+        }
+        auto itBg = kwargs.find("bg_card");
+        if (itBg != kwargs.end()) {
+            target->bgCard = itBg->second.asString();
+        }
+        auto itBgOp = kwargs.find("bg_opacity");
+        if (itBgOp != kwargs.end()) {
+            target->bgCardOpacity = std::clamp(static_cast<float>(itBgOp->second.asNumber(0.30)), 0.0f, 1.0f);
+        }
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_card_bg", [this, captureWidgetSnapshotBeforeMutate](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_ || !boundCtx_->blackboard) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        captureWidgetSnapshotBeforeMutate();
+        const std::string id = args[0].asString();
+        const std::string cardCode = args[1].asString();
+        const float op = (args.size() >= 3) ? std::clamp(static_cast<float>(args[2].asNumber(0.30)), 0.0f, 1.0f) : 0.30f;
+        for (auto& c : boundCtx_->blackboard->widgetCards) {
+            if (c.id == id) {
+                c.bgCard = cardCode;
+                c.bgCardOpacity = op;
+                return Value(true);
+            }
+        }
+        return Value(false);
+    });
+
+    evaluator_.registerFunction("set_card_font_scale", [this, captureWidgetSnapshotBeforeMutate](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_ || !boundCtx_->blackboard) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        captureWidgetSnapshotBeforeMutate();
+        const std::string id = args[0].asString();
+        const float scale = std::clamp(static_cast<float>(args[1].asNumber(1.0)), 0.5f, 2.5f);
+        for (auto& c : boundCtx_->blackboard->widgetCards) {
+            if (c.id == id) {
+                c.fontScale = scale;
+                return Value(true);
+            }
+        }
+        return Value(false);
+    });
+
+    evaluator_.registerFunction("set_card_badge_scale", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->blackboard) return Value(false);
+        boundCtx_->blackboard->cardBadgeScale = std::clamp(static_cast<float>(args[0].asNumber(1.0)), 0.5f, 2.5f);
         return Value(true);
     });
 
@@ -1578,6 +1650,90 @@ void ScriptRuleEngine::registerHostApi() {
         req.targetId = args[0].asString();
         if (args.size() >= 2) {
             req.param = static_cast<float>(args[1].asNumber(1.0));
+        }
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("spawn_fx", [this](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) -> Value {
+        if (args.size() < 2 || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "spawn_fx";
+        req.targetId = args[0].asString(); // "slash", "rise", "fly_element", "burst"
+        if (args[1].isNumber()) {
+            req.fxZone = args[1].asInt(-1);
+        } else {
+            req.label = args[1].asString(); // e.g. "stat_card"
+        }
+        if (auto it = kwargs.find("element"); it != kwargs.end()) {
+            req.fxElement = it->second.asString();
+        }
+        if (auto it = kwargs.find("color"); it != kwargs.end()) {
+            req.fxColor = it->second.asString();
+        }
+        if (auto it = kwargs.find("to"); it != kwargs.end()) {
+            if (it->second.isNumber()) {
+                req.fxToZone = it->second.asInt(-1);
+            } else {
+                req.fxTo = it->second.asString();
+            }
+        }
+        if (auto it = kwargs.find("count"); it != kwargs.end()) {
+            req.fxCount = std::clamp(it->second.asInt(6), 1, 24);
+        }
+        if (auto it = kwargs.find("duration"); it != kwargs.end()) {
+            req.durationSec = std::clamp(static_cast<float>(it->second.asNumber(0.6)), 0.15f, 3.0f);
+        } else {
+            req.durationSec = 0.0f; // Use per-FX default duration
+        }
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("define_sfx", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "define_sfx";
+        req.targetId = args[0].asString();
+        if (args[1].isString()) {
+            req.sfxJson = args[1].asString();
+        } else if (args[1].isDict()) {
+            std::string kv;
+            for (const auto& [k, v] : args[1].asDict()) {
+                if (!kv.empty()) kv.push_back(';');
+                kv += k;
+                kv.push_back('=');
+                kv += v.isString() ? v.asString() : v.toString();
+            }
+            req.sfxJson = std::move(kv);
+        } else {
+            return Value(false);
+        }
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("play_sfx", [this](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "play_sfx";
+        req.targetId = args[0].asString();
+        req.param = 1.0f;    // pitch
+        req.fxParam2 = 1.0f; // volume
+        if (args.size() >= 2 && args[1].isNumber()) {
+            req.param = static_cast<float>(args[1].asNumber(1.0));
+        }
+        if (auto it = kwargs.find("zone"); it != kwargs.end()) {
+            req.fxZone = it->second.asInt(-1);
+        }
+        if (auto it = kwargs.find("pitch"); it != kwargs.end()) {
+            req.param = static_cast<float>(it->second.asNumber(1.0));
+        }
+        if (auto it = kwargs.find("volume"); it != kwargs.end()) {
+            req.fxParam2 = static_cast<float>(it->second.asNumber(1.0));
         }
         boundCtx_->pendingEngineRequests->push_back(std::move(req));
         return Value(true);
@@ -3830,6 +3986,23 @@ std::vector<std::string> ScriptRuleEngine::invokeSolverActions(ScriptBoardContex
         }
     }
     return out;
+}
+
+std::string ScriptRuleEngine::invokeDescribeMove(ScriptBoardContext& ctx,
+                                                 const std::string& action,
+                                                 uint8_t fromZone,
+                                                 uint8_t toZone,
+                                                 size_t cardIdx) {
+    if (!hasDescribeMove_) return {};
+    bindContext(&ctx);
+    Value res = invokeHook("describe_move", {
+        Value(action),
+        Value(static_cast<int>(fromZone)),
+        Value(static_cast<int>(toZone)),
+        Value(static_cast<int>(cardIdx))
+    });
+    bindContext(nullptr);
+    return res.isString() ? res.asString() : std::string{};
 }
 
 // --- Atomic BoardOp Apply / Revert ---

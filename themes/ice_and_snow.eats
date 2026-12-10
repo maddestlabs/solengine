@@ -1,0 +1,688 @@
+# SolEngine Procedural Background Theme — Ice & Snow (Pure GPU Procedural Shader)
+# Four distinct winter tabletop surfaces:
+#   - Cracked Frozen Lake (deep dark teal black ice with Voronoi fracture plates, subsurface glow & frost flecks)
+#   - Sculpted Glacier Ice (wind-carved diagonal cerulean ice facets with snowy crests & trapped bubbles)
+#   - Crystalline Hoarfrost (scalloped Voronoi ice basins rimmed with feathery white frost filaments)
+#   - Packed Winter Snow (granular tactile snowfield with cool blue-grey raking shadows & crystal sparkles)
+
+sol.define_theme({
+    id: "ice_and_snow",
+    name: "Ice & Snow",
+    author: "Maddest Labs",
+    description: "Winter ice and snow tabletops: cracked frozen lake black ice, sculpted glacier ice, crystalline hoarfrost, and packed sparkling snow",
+    version: 1,
+    procedural: true,
+    lacquer: 0.90,
+    relief_bump: 0.45,
+    option_label: "Surface",
+    options: [
+        { id: "frozen_lake",       name: "Cracked Frozen Lake",   u: [0.16, 0.27, 0.30, 0.0] },
+        { id: "glacier_ice",       name: "Sculpted Glacier Ice",  u: [0.56, 0.78, 0.90, 0.0] },
+        { id: "crystalline_frost", name: "Crystalline Hoarfrost", u: [0.64, 0.80, 0.90, 0.0] },
+        { id: "packed_snow",       name: "Packed Winter Snow",    u: [0.76, 0.80, 0.85, 0.0] }
+    ]
+})
+
+def frozen_lake_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Deep dark arctic teal black-ice lake fractured into large polygonal Voronoi plates,
+    # with glowing frosted fracture halos, thin skate/stress scratches, and scattered snow dust.
+
+    # 1. Normalized directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.30)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    # 2. Gentle organic warp so ice fractures feel geological rather than mechanical
+    wx = (fbm(nx * 2.6 + 3.1, ny * 2.6 + 7.4, 3) - 0.5) * 0.16
+    wy = (fbm(nx * 2.6 + 11.7, ny * 2.6 + 2.3, 3) - 0.5) * 0.16
+    gx = (nx + wx) * 2.35 + 4.2
+    gy = (ny + wy) * 2.35 + 2.8
+    ix = floor(gx)
+    iy = floor(gy)
+    fx = fract(gx)
+    fy = fract(gy)
+
+    # 3. Unrolled 3x3 Voronoi for large fractured lake ice plates
+    f1 = 8.0
+    f2 = 8.0
+    vx1 = 0.0
+    vy1 = 0.0
+    plate_h1 = 0.5
+    plate_h2 = 0.5
+
+    # (-1, -1)
+    cx = ix - 1.0
+    cy = iy - 1.0
+    h1 = hash2(cx * 1.17 + 5.3, cy * 1.43 + 9.1)
+    h2 = hash2(cx * 2.31 + 14.7, cy * 1.89 + 3.7)
+    dx = -1.0 + 0.14 + h1 * 0.72 - fx
+    dy = -1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        plate_h1 = h1
+        plate_h2 = h2
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (0, -1)
+    cx = ix
+    cy = iy - 1.0
+    h1 = hash2(cx * 1.17 + 5.3, cy * 1.43 + 9.1)
+    h2 = hash2(cx * 2.31 + 14.7, cy * 1.89 + 3.7)
+    dx = 0.14 + h1 * 0.72 - fx
+    dy = -1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        plate_h1 = h1
+        plate_h2 = h2
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (1, -1)
+    cx = ix + 1.0
+    cy = iy - 1.0
+    h1 = hash2(cx * 1.17 + 5.3, cy * 1.43 + 9.1)
+    h2 = hash2(cx * 2.31 + 14.7, cy * 1.89 + 3.7)
+    dx = 1.0 + 0.14 + h1 * 0.72 - fx
+    dy = -1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        plate_h1 = h1
+        plate_h2 = h2
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (-1, 0)
+    cx = ix - 1.0
+    cy = iy
+    h1 = hash2(cx * 1.17 + 5.3, cy * 1.43 + 9.1)
+    h2 = hash2(cx * 2.31 + 14.7, cy * 1.89 + 3.7)
+    dx = -1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        plate_h1 = h1
+        plate_h2 = h2
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (0, 0)
+    cx = ix
+    cy = iy
+    h1 = hash2(cx * 1.17 + 5.3, cy * 1.43 + 9.1)
+    h2 = hash2(cx * 2.31 + 14.7, cy * 1.89 + 3.7)
+    dx = 0.14 + h1 * 0.72 - fx
+    dy = 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        plate_h1 = h1
+        plate_h2 = h2
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (1, 0)
+    cx = ix + 1.0
+    cy = iy
+    h1 = hash2(cx * 1.17 + 5.3, cy * 1.43 + 9.1)
+    h2 = hash2(cx * 2.31 + 14.7, cy * 1.89 + 3.7)
+    dx = 1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        plate_h1 = h1
+        plate_h2 = h2
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (-1, 1)
+    cx = ix - 1.0
+    cy = iy + 1.0
+    h1 = hash2(cx * 1.17 + 5.3, cy * 1.43 + 9.1)
+    h2 = hash2(cx * 2.31 + 14.7, cy * 1.89 + 3.7)
+    dx = -1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        plate_h1 = h1
+        plate_h2 = h2
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (0, 1)
+    cx = ix
+    cy = iy + 1.0
+    h1 = hash2(cx * 1.17 + 5.3, cy * 1.43 + 9.1)
+    h2 = hash2(cx * 2.31 + 14.7, cy * 1.89 + 3.7)
+    dx = 0.14 + h1 * 0.72 - fx
+    dy = 1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        plate_h1 = h1
+        plate_h2 = h2
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (1, 1)
+    cx = ix + 1.0
+    cy = iy + 1.0
+    h1 = hash2(cx * 1.17 + 5.3, cy * 1.43 + 9.1)
+    h2 = hash2(cx * 2.31 + 14.7, cy * 1.89 + 3.7)
+    dx = 1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        plate_h1 = h1
+        plate_h2 = h2
+    else:
+        if (d < f2):
+            f2 = d
+
+    # 4. Fracture seams & subsurface internal-reflection frost halos
+    crack_jitter = (fbm(nx * 24.0 + 4.1, ny * 24.0 + 8.3, 3) - 0.5) * 0.014
+    edge = max(f2 - f1 + crack_jitter, 0.0)
+
+    seam_core = 1.0 - smoothstep(0.002, 0.013, edge)
+    # Asymmetric glowing frost bevel along angled internal ice crack walls
+    wall_lit = clamp(0.55 + (vx1 * ldx + vy1 * ldy) * 0.95, 0.15, 1.15)
+    frost_cloud = fbm(nx * 5.2 + plate_h1 * 9.0, ny * 5.2 + plate_h2 * 9.0, 4)
+    seam_halo = (1.0 - smoothstep(0.006, 0.16, edge)) * smoothstep(0.32, 0.78, frost_cloud) * wall_lit * 0.62
+
+    # 5. Deep dark frozen lake ice body with trapped milky subsurface clouding
+    sub_cloud = fbm(nx * 3.4 + 8.1, ny * 3.4 + 2.7, 4)
+    plate_tone = (plate_h1 - 0.5) * 0.075 + (sub_cloud - 0.5) * 0.085
+    r = 0.155 + plate_tone * 0.85
+    g = 0.255 + plate_tone * 0.95
+    b = 0.285 + plate_tone * 1.02
+
+    # Milky white trapped-air frost clouds inside the ice sheet
+    ice_mist = smoothstep(0.56, 0.86, frost_cloud) * 0.24
+    r = mix(r, 0.68, ice_mist)
+    g = mix(g, 0.78, ice_mist)
+    b = mix(b, 0.81, ice_mist)
+
+    # Composite subsurface fracture glow + crisp frosted seam line
+    r = mix(r, 0.74, seam_halo)
+    g = mix(g, 0.84, seam_halo)
+    b = mix(b, 0.87, seam_halo)
+
+    r = mix(r, 0.56, seam_core * 0.75)
+    g = mix(g, 0.64, seam_core * 0.75)
+    b = mix(b, 0.67, seam_core * 0.75)
+
+    # 6. Delicate skate-scratches & thermal hairline stress cracks
+    sc1 = abs(fbm(nx * 2.2 + ny * 0.45 + 6.3, ny * 1.1 - nx * 0.35 + 1.9, 3) - 0.50)
+    scratch1 = (1.0 - smoothstep(0.0, 0.0045, sc1)) * smoothstep(0.52, 0.82, fbm(nx * 4.0 + 1.2, ny * 4.0 + 7.8, 2)) * 0.38
+    sc2 = abs(fbm(nx * 1.4 - ny * 0.65 + 14.1, ny * 2.6 + nx * 0.40 + 5.2, 3) - 0.50)
+    scratch2 = (1.0 - smoothstep(0.0, 0.0038, sc2)) * smoothstep(0.56, 0.84, fbm(nx * 5.0 + 9.4, ny * 5.0 + 2.1, 2)) * 0.30
+    scratches = clamp(scratch1 + scratch2, 0.0, 0.55)
+    r = mix(r, 0.82, scratches)
+    g = mix(g, 0.88, scratches)
+    b = mix(b, 0.90, scratches)
+
+    # 7. Scattered wind-blown snow & frost dust specks on the ice surface
+    dust_zone = smoothstep(0.58, 0.82, fbm(nx * 9.5 + 3.7, ny * 9.5 + 12.1, 3))
+    dust_speck = smoothstep(0.76, 0.95, fbm(px * 0.24 + 5.1, py * 0.24 + 8.3, 2)) * dust_zone
+    fine_frost = smoothstep(0.965, 0.996, hash2(floor(px * 0.8), floor(py * 0.8))) * dust_zone * 0.7
+    snow_dust = clamp(dust_speck * 0.85 + fine_frost, 0.0, 0.90)
+    r = mix(r, 0.89, snow_dust)
+    g = mix(g, 0.92, snow_dust)
+    b = mix(b, 0.94, snow_dust)
+
+    # Fine crystalline surface grain + soft vignette
+    grain = (hash2(px, py) - 0.5) * 0.016
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.45, 1.16, d_vig) * 0.22
+
+    return [
+        clamp((r + grain) * vig, 0.0, 1.0),
+        clamp((g + grain) * vig, 0.0, 1.0),
+        clamp((b + grain) * vig, 0.0, 1.0)
+    ]
+
+def glacier_ice_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Wind-carved sculpted glacier ice: sweeping diagonal cerulean-blue ice hollows,
+    # crisp bright snowy-white sastrugi crests, translucent subsurface depth, and trapped micro-bubbles.
+
+    # 1. Normalized directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.30)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    # 2. Diagonal wind-scoured glacier flow coordinates (~36 deg)
+    ca = 0.8090
+    sa = 0.5878
+    rx = nx * ca - ny * sa
+    ry = nx * sa + ny * ca
+
+    # Two-level anisotropic domain warp for sweeping sculpted glacier ridges
+    wx1 = (fbm(rx * 1.8 + 2.3, ry * 3.2 + 5.7, 4) - 0.5) * 0.65
+    wy1 = (fbm(rx * 1.8 + 9.4, ry * 3.2 + 1.8, 4) - 0.5) * 0.45
+    qx = rx + wx1
+    qy = ry + wy1
+
+    wx2 = (fbm(qx * 3.6 + 6.1, qy * 5.4 + 3.2, 3) - 0.5) * 0.24
+    wy2 = (fbm(qx * 3.6 + 13.2, qy * 5.4 + 8.7, 3) - 0.5) * 0.18
+    fx = qx + wx2
+    fy = qy + wy2
+
+    # 3. Sculpted glacier ice heightfield (scalloped hollows + sharp wind-carved snow crests)
+    n0 = fbm(fx * 2.4, fy * 4.4, 5)
+    ridge0 = 1.0 - abs(n0 * 2.0 - 1.0)
+    crest0 = smoothstep(0.56, 0.94, ridge0)
+    h0 = n0 * 0.45 + crest0 * 0.55
+
+    # Finite-difference raking light along rotated light vector
+    rldx = ldx * ca - ldy * sa
+    rldy = ldx * sa + ldy * ca
+    n1 = fbm((fx + rldx * 0.022) * 2.4, (fy + rldy * 0.022) * 4.4, 4)
+    ridge1 = 1.0 - abs(n1 * 2.0 - 1.0)
+    crest1 = smoothstep(0.56, 0.94, ridge1)
+    h1 = n1 * 0.45 + crest1 * 0.55
+    slope = clamp((h0 - h1) * 3.2, -0.22, 0.26)
+
+    # Fine wispy wind-streaked snow veils
+    streak = smoothstep(0.60, 0.92, 1.0 - abs(fbm(fx * 5.2 + 4.1, fy * 11.5 + 2.7, 3) * 2.0 - 1.0)) * 0.45
+
+    # 4. Translucent glacier palette: deep cerulean-teal basins -> icy sky blue -> bright snow crests
+    t_ice = clamp(h0 * 0.85 + slope * 0.55, 0.0, 1.0)
+
+    # Deep glacier teal-blue hollow
+    deep_r = 0.24
+    deep_g = 0.54
+    deep_b = 0.74
+    # Mid translucent ice blue
+    mid_r = 0.62
+    mid_g = 0.81
+    mid_b = 0.92
+    # Crisp frosted snow ridge
+    hi_r = 0.92
+    hi_g = 0.96
+    hi_b = 0.99
+
+    r = mix(deep_r, mid_r, smoothstep(0.08, 0.58, t_ice))
+    g = mix(deep_g, mid_g, smoothstep(0.08, 0.58, t_ice))
+    b = mix(deep_b, mid_b, smoothstep(0.08, 0.58, t_ice))
+
+    snow_w = clamp(smoothstep(0.52, 0.92, t_ice) + crest0 * 0.35 + streak * 0.35, 0.0, 1.0)
+    r = mix(r, hi_r, snow_w)
+    g = mix(g, hi_g, snow_w)
+    b = mix(b, hi_b, snow_w)
+
+    # 5. Subtle trapped glacier air-bubbles & crystal glints inside deep blue pockets
+    in_pocket = 1.0 - smoothstep(0.25, 0.65, t_ice)
+    bub_x = px * 0.085 + 7.1
+    bub_y = py * 0.085 + 3.4
+    bcx = floor(bub_x)
+    bcy = floor(bub_y)
+    bh1 = hash2(bcx * 1.31 + 3.7, bcy * 1.73 + 8.9)
+    bh2 = hash2(bcx * 2.17 + 11.3, bcy * 1.29 + 5.1)
+    bd = hypot(fract(bub_x) - (0.25 + bh1 * 0.50), fract(bub_y) - (0.25 + bh2 * 0.50))
+    bubble = (1.0 - smoothstep(0.06, 0.14 + bh2 * 0.08, bd)) * step(0.84, bh1) * in_pocket * 0.52
+    r = mix(r, 0.94, bubble)
+    g = mix(g, 0.97, bubble)
+    b = mix(b, 1.00, bubble)
+
+    # Fine icy micro-shimmer + gentle vignette
+    shimmer = (hash2(px, py) - 0.5) * 0.015
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.48, 1.18, d_vig) * 0.12
+
+    return [
+        clamp((r + shimmer) * vig, 0.0, 1.0),
+        clamp((g + shimmer) * vig, 0.0, 1.0),
+        clamp((b + shimmer) * vig, 0.0, 1.0)
+    ]
+
+def crystalline_frost_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Scalloped frozen ice pockets rimmed with feathery white crystalline hoarfrost:
+    # domain-warped Voronoi basins, spiderwebbing frost ridges, and deep translucent blue ice hollows.
+
+    # 1. Normalized directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.30)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    # 2. Flowing organic warp so frost basins swirl naturally
+    wx = (fbm(nx * 2.1 + 3.4, ny * 2.1 + 7.1, 3) - 0.5) * 0.36
+    wy = (fbm(nx * 2.1 + 11.2, ny * 2.1 + 2.8, 3) - 0.5) * 0.36
+    gx = (nx + wx) * 3.15 + 5.1
+    gy = (ny + wy) * 3.15 + 3.7
+    ix = floor(gx)
+    iy = floor(gy)
+    fx = fract(gx)
+    fy = fract(gy)
+
+    # 3. Unrolled 3x3 Voronoi for organic scalloped frost-rimmed basins
+    f1 = 8.0
+    f2 = 8.0
+    vx1 = 0.0
+    vy1 = 0.0
+    basin_h = 0.5
+
+    # (-1, -1)
+    cx = ix - 1.0
+    cy = iy - 1.0
+    h1 = hash2(cx * 1.23 + 4.1, cy * 1.57 + 8.3)
+    h2 = hash2(cx * 2.41 + 13.7, cy * 1.91 + 2.9)
+    dx = -1.0 + 0.14 + h1 * 0.72 - fx
+    dy = -1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        basin_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (0, -1)
+    cx = ix
+    cy = iy - 1.0
+    h1 = hash2(cx * 1.23 + 4.1, cy * 1.57 + 8.3)
+    h2 = hash2(cx * 2.41 + 13.7, cy * 1.91 + 2.9)
+    dx = 0.14 + h1 * 0.72 - fx
+    dy = -1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        basin_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (1, -1)
+    cx = ix + 1.0
+    cy = iy - 1.0
+    h1 = hash2(cx * 1.23 + 4.1, cy * 1.57 + 8.3)
+    h2 = hash2(cx * 2.41 + 13.7, cy * 1.91 + 2.9)
+    dx = 1.0 + 0.14 + h1 * 0.72 - fx
+    dy = -1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        basin_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (-1, 0)
+    cx = ix - 1.0
+    cy = iy
+    h1 = hash2(cx * 1.23 + 4.1, cy * 1.57 + 8.3)
+    h2 = hash2(cx * 2.41 + 13.7, cy * 1.91 + 2.9)
+    dx = -1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        basin_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (0, 0)
+    cx = ix
+    cy = iy
+    h1 = hash2(cx * 1.23 + 4.1, cy * 1.57 + 8.3)
+    h2 = hash2(cx * 2.41 + 13.7, cy * 1.91 + 2.9)
+    dx = 0.14 + h1 * 0.72 - fx
+    dy = 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        basin_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (1, 0)
+    cx = ix + 1.0
+    cy = iy
+    h1 = hash2(cx * 1.23 + 4.1, cy * 1.57 + 8.3)
+    h2 = hash2(cx * 2.41 + 13.7, cy * 1.91 + 2.9)
+    dx = 1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        basin_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (-1, 1)
+    cx = ix - 1.0
+    cy = iy + 1.0
+    h1 = hash2(cx * 1.23 + 4.1, cy * 1.57 + 8.3)
+    h2 = hash2(cx * 2.41 + 13.7, cy * 1.91 + 2.9)
+    dx = -1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        basin_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (0, 1)
+    cx = ix
+    cy = iy + 1.0
+    h1 = hash2(cx * 1.23 + 4.1, cy * 1.57 + 8.3)
+    h2 = hash2(cx * 2.41 + 13.7, cy * 1.91 + 2.9)
+    dx = 0.14 + h1 * 0.72 - fx
+    dy = 1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        basin_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (1, 1)
+    cx = ix + 1.0
+    cy = iy + 1.0
+    h1 = hash2(cx * 1.23 + 4.1, cy * 1.57 + 8.3)
+    h2 = hash2(cx * 2.41 + 13.7, cy * 1.91 + 2.9)
+    dx = 1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        basin_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # 4. Feathery crystalline hoarfrost rims & cupped basin lighting
+    feather = (fbm(nx * 18.0 + wx * 4.0, ny * 18.0 + wy * 4.0, 4) - 0.5) * 0.16
+    filaments = 1.0 - abs(fbm(nx * 28.0 + 7.2, ny * 28.0 + 3.9, 3) * 2.0 - 1.0)
+    frost_lace = smoothstep(0.68, 0.96, filaments)
+
+    edge = max(f2 - f1 + feather, 0.0)
+    rim_core = 1.0 - smoothstep(0.01, 0.14, edge)
+    rim_veil = (1.0 - smoothstep(0.04, 0.34, edge)) * (0.45 + 0.55 * frost_lace)
+
+    # Concave ice basin normal (cupped inward -> opposite of dome)
+    cup_lit = clamp(0.55 - (vx1 * ldx + vy1 * ldy) * 0.55, 0.25, 1.05)
+
+    # Broad glacier depth modulation so some basins are deep arctic blue, others pale misty white
+    macro_mist = fbm(nx * 1.8 + 4.7, ny * 1.8 + 9.3, 3)
+    basin_depth = clamp(smoothstep(0.08, 0.56, edge) * (0.55 + 0.45 * basin_h) * (1.15 - macro_mist * 0.55), 0.0, 1.0)
+
+    # 5. Translucent arctic slate-blue basin -> pale icy mist -> crisp white hoarfrost
+    r = mix(0.76, 0.36, basin_depth) * cup_lit
+    g = mix(0.86, 0.56, basin_depth) * cup_lit
+    b = mix(0.93, 0.74, basin_depth) * cup_lit
+
+    frost_amt = clamp(rim_core * 0.85 + rim_veil * 0.58 + smoothstep(0.62, 0.88, macro_mist) * 0.38, 0.0, 1.0)
+    r = mix(r, 0.93, frost_amt)
+    g = mix(g, 0.96, frost_amt)
+    b = mix(b, 0.99, frost_amt)
+
+    # Subtle frost crystal glint & soft framing vignette
+    glint = smoothstep(0.965, 0.996, hash2(px, py)) * frost_amt * 0.08
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.48, 1.18, d_vig) * 0.12
+
+    return [
+        clamp((r + glint) * vig, 0.0, 1.0),
+        clamp((g + glint) * vig, 0.0, 1.0),
+        clamp((b + glint) * vig, 0.0, 1.0)
+    ]
+
+def packed_snow_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Tactile fresh & packed winter snow:
+    # multi-scale granular snow clods, soft cool blue-lavender raking shadows,
+    # crisp powdery micro-texture, and diamond-dust ice crystal sparkles.
+
+    # 1. Normalized directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.32)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    # 2. Multi-scale snow clod & granular heightfield
+    # Soft wind-packed snow undulations
+    drift0 = fbm(nx * 3.8 + 2.1, ny * 3.8 + 6.4, 3)
+    # Compacted snow clods (~12-20px soft organic lumps)
+    clod_wx = (fbm(px * 0.04 + 4.3, py * 0.04 + 8.7, 2) - 0.5) * 8.0
+    clod_wy = (fbm(px * 0.04 + 12.1, py * 0.04 + 3.2, 2) - 0.5) * 8.0
+    clod0 = fbm((px + clod_wx) * 0.085 + 3.1, (py + clod_wy) * 0.085 + 7.4, 4)
+    # Crisp fine granular snow crystals (~3-5px packed powder grain)
+    gran0 = fbm(px * 0.28 + 11.4, py * 0.28 + 2.9, 3)
+    h0 = drift0 * 0.28 + clod0 * 0.44 + gran0 * 0.28
+
+    # Finite-difference raking light along scene light vector
+    clod1 = fbm((px + clod_wx + ldx * 2.2) * 0.085 + 3.1, (py + clod_wy + ldy * 2.2) * 0.085 + 7.4, 4)
+    gran1 = fbm((px + ldx * 1.4) * 0.28 + 11.4, (py + ldy * 1.4) * 0.28 + 2.9, 3)
+    h1 = drift0 * 0.28 + clod1 * 0.44 + gran1 * 0.28
+    snow_slope = clamp((h0 - h1) * 3.8, -0.22, 0.26)
+
+    # 3. Cool overcast winter snow palette: blue-grey shadowed hollows -> clean crisp snow white
+    t_snow = clamp(0.46 + (h0 - 0.5) * 0.55 + snow_slope * 0.65, 0.0, 1.0)
+    sh_r = 0.64
+    sh_g = 0.68
+    sh_b = 0.74
+    hi_r = 0.87
+    hi_g = 0.89
+    hi_b = 0.92
+
+    r = mix(sh_r, hi_r, t_snow)
+    g = mix(sh_g, hi_g, t_snow)
+    b = mix(sh_b, hi_b, t_snow)
+
+    # Crisp icy snow flakes & tiny bright sunlit diamond-dust crystal glints
+    flake_grain = (hash2(px * 1.03, py * 1.03) - 0.5) * 0.036
+    sparkle_raw = hash2(floor(px * 0.75) + 17.3, floor(py * 0.75) + 29.1)
+    sparkle = smoothstep(0.976, 0.998, sparkle_raw) * smoothstep(0.38, 0.78, t_snow) * 0.16
+
+    r = r + flake_grain + sparkle * 0.96
+    g = g + flake_grain + sparkle * 0.98
+    b = b + flake_grain + sparkle * 1.04
+
+    # 4. Very gentle elliptical tabletop vignette
+    d_vig = hypot((u - 0.5) * 1.26, (v - 0.5) * 1.26)
+    vig = 1.0 - smoothstep(0.48, 1.18, d_vig) * 0.11
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def on_draw_background(ctx, w, h):
+    if (option_id == "glacier_ice"):
+        ctx.set_lacquer(0.78, 1.4)
+        ctx.apply_shader("glacier_ice_shader", intensity=1.0)
+    elif (option_id == "crystalline_frost"):
+        ctx.set_lacquer(0.55, 1.8)
+        ctx.apply_shader("crystalline_frost_shader", intensity=1.0)
+    elif (option_id == "packed_snow"):
+        ctx.set_lacquer(0.12, 1.6)
+        ctx.apply_shader("packed_snow_shader", intensity=1.0)
+    else:
+        ctx.set_lacquer(0.90, 0.45)
+        ctx.apply_shader("frozen_lake_shader", intensity=1.0)

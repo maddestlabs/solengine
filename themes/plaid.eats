@@ -1,0 +1,324 @@
+# SolEngine Procedural Background Theme — Plaid Fabric (Pure GPU Procedural Shader)
+# Cozy woven & plush plaid fabrics:
+#   - Mint Sherpa Fleece & Nordic Berry Sherpa (fluffy curly sherpa fleece with woven plaid bands)
+#   - Black Watch Tartan & Royal Stewart Tartan (heritage Scottish 2/2 diagonal twill wool tartan)
+#   - Crimson Buffalo Flannel & Autumn Wool Plaid (brushed napped cabin flannel checks)
+
+sol.define_theme({
+    id: "plaid",
+    name: "Plaid Fabric",
+    author: "Maddest Labs",
+    description: "Cozy plaid fabrics: curly sherpa fleece plaid, heritage Scottish twill tartans, and brushed wool flannel checks",
+    version: 1,
+    procedural: true,
+    lacquer: 0.02,
+    relief_bump: 1.8,
+    option_label: "Fabric",
+    options: [
+        { id: "mint_sherpa",        name: "Mint Sherpa Fleece",      u: [0.44, 0.67, 0.63, 0.0] },
+        { id: "black_watch",        name: "Black Watch Tartan",      u: [0.09, 0.16, 0.28, 0.0] },
+        { id: "royal_stewart",      name: "Royal Stewart Tartan",    u: [0.58, 0.10, 0.12, 1.0] },
+        { id: "crimson_lumberjack", name: "Crimson Buffalo Flannel", u: [0.56, 0.11, 0.12, 0.0] },
+        { id: "autumn_harvest",     name: "Autumn Wool Plaid",       u: [0.58, 0.42, 0.25, 1.0] },
+        { id: "nordic_sherpa",      name: "Nordic Berry Sherpa",     u: [0.56, 0.27, 0.31, 1.0] }
+    ]
+})
+
+def sherpa_plaid_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Cozy curly sherpa / fleece plaid blanket (mint-cream-charcoal or berry-oatmeal-charcoal):
+    # organic woven band intersections with fluffy bouclé fleece tufts and soft raking shadow.
+
+    # 1. Normalized directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.30)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    # 2. Gentle organic fabric drape + subtle diagonal tilt (~14 deg) + fuzzy pile border jitter
+    ca = 0.9703
+    sa = 0.2419
+    drape_x = (fbm(nx * 1.4 + 2.1, ny * 1.4 + 5.3, 2) - 0.5) * 0.045
+    drape_y = (fbm(nx * 1.4 + 8.7, ny * 1.4 + 1.9, 2) - 0.5) * 0.045
+    fuzz_x = (fbm(px * 0.15 + 3.2, py * 0.15 + 7.4, 2) - 0.5) * 0.026
+    fuzz_y = (fbm(px * 0.15 + 11.6, py * 0.15 + 4.1, 2) - 0.5) * 0.026
+
+    rx = (nx + drape_x) * ca - (ny + drape_y) * sa
+    ry = (nx + drape_x) * sa + (ny + drape_y) * ca
+
+    gx = rx * 2.35 + 1.2 + fuzz_x
+    gy = ry * 2.35 + 0.8 + fuzz_y
+    fx = fract(gx)
+    fy = fract(gy)
+
+    # 3. Sherpa palette from uniforms (u3 < 0.5 = Mint Sherpa, u3 >= 0.5 = Nordic Berry Sherpa)
+    # Primary accent band (mint teal or dusty berry)
+    pr = 0.44
+    pg = 0.67
+    pb = 0.63
+    if (u0 + u1 + u2 > 0.01):
+        pr = u0
+        pg = u1
+        pb = u2
+
+    # Warm cream/ivory band & soft charcoal-slate band
+    cr_r = mix(0.84, 0.83, u3)
+    cr_g = mix(0.83, 0.78, u3)
+    cr_b = mix(0.77, 0.71, u3)
+
+    dk_r = mix(0.29, 0.24, u3)
+    dk_g = mix(0.30, 0.24, u3)
+    dk_b = mix(0.32, 0.27, u3)
+
+    # Soft band masks along warp (X) and weft (Y):
+    # [0.00..0.18] charcoal stripe, [0.18..0.60] primary color, [0.60..1.00] warm cream
+    soft = 0.024
+    xw_dk = (1.0 - smoothstep(0.16 - soft, 0.16 + soft, fx)) + smoothstep(0.98 - soft, 0.98 + soft, fx)
+    xw_dk = clamp(xw_dk, 0.0, 1.0)
+    xw_cr = smoothstep(0.58 - soft, 0.58 + soft, fx) * (1.0 - smoothstep(0.96 - soft, 0.96 + soft, fx))
+
+    yw_dk = (1.0 - smoothstep(0.16 - soft, 0.16 + soft, fy)) + smoothstep(0.98 - soft, 0.98 + soft, fy)
+    yw_dk = clamp(yw_dk, 0.0, 1.0)
+    yw_cr = smoothstep(0.58 - soft, 0.58 + soft, fy) * (1.0 - smoothstep(0.96 - soft, 0.96 + soft, fy))
+
+    # Warp yarn color (X bands)
+    wr = mix(mix(pr, cr_r, xw_cr), dk_r, xw_dk)
+    wg = mix(mix(pg, cr_g, xw_cr), dk_g, xw_dk)
+    wb = mix(mix(pb, cr_b, xw_cr), dk_b, xw_dk)
+
+    # Weft yarn color (Y bands)
+    fr = mix(mix(pr, cr_r, yw_cr), dk_r, yw_dk)
+    fg = mix(mix(pg, cr_g, yw_cr), dk_g, yw_dk)
+    fb = mix(mix(pb, cr_b, yw_cr), dk_b, yw_dk)
+
+    # Authentic woven plaid intersection (average + slight dye deepening where dark stripes cross)
+    both_dk = xw_dk * yw_dk
+    base_r = mix((wr + fr) * 0.5, dk_r * 0.72, both_dk * 0.55)
+    base_g = mix((wg + fg) * 0.5, dk_g * 0.72, both_dk * 0.55)
+    base_b = mix((wb + fb) * 0.5, dk_b * 0.74, both_dk * 0.55)
+
+    # 4. Curly bouclé / sherpa fleece pile heightfield + finite-difference raking shadow
+    curl_x = (fbm(px * 0.14 + 4.3, py * 0.14 + 9.1, 2) - 0.5) * 6.5
+    curl_y = (fbm(px * 0.14 + 13.7, py * 0.14 + 2.8, 2) - 0.5) * 6.5
+
+    h_clump = fbm((px + curl_x) * 0.18 + 2.1, (py + curl_y) * 0.18 + 5.7, 3)
+    h_fine = fbm((px - curl_y * 0.6) * 0.38 + 11.4, (py + curl_x * 0.6) * 0.38 + 3.2, 2)
+    h0 = h_clump * 0.65 + h_fine * 0.35
+
+    h_clump1 = fbm((px + curl_x + ldx * 1.8) * 0.18 + 2.1, (py + curl_y + ldy * 1.8) * 0.18 + 5.7, 3)
+    h_fine1 = fbm((px - curl_y * 0.6 + ldx * 1.5) * 0.38 + 11.4, (py + curl_x * 0.6 + ldy * 1.5) * 0.38 + 3.2, 2)
+    h1 = h_clump1 * 0.65 + h_fine1 * 0.35
+
+    fleece_slope = clamp((h0 - h1) * 3.4, -0.22, 0.24)
+    crevice_ao = mix(0.68, 1.06, smoothstep(0.22, 0.68, h0))
+    fluff_tip = smoothstep(0.64, 0.90, h0) * 0.055
+
+    # Crisp woolly micro-fuzz
+    wool_grain = (hash2(px * 1.03, py * 1.03) - 0.5) * 0.036
+
+    shade = crevice_ao + fleece_slope * 0.55
+    r = base_r * shade + fluff_tip + wool_grain
+    g = base_g * shade + fluff_tip + wool_grain
+    b = base_b * shade + fluff_tip + wool_grain
+
+    # 5. Soft elliptical framing vignette
+    d_vig = hypot((u - 0.5) * 1.26, (v - 0.5) * 1.26)
+    vig = 1.0 - smoothstep(0.45, 1.18, d_vig) * 0.18
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def tartan_twill_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Classic Scottish Highland tartan with authentic 2/2 diagonal twill wool weave:
+    # u3 < 0.5 = Black Watch (midnight navy, deep hunter green, charcoal black)
+    # u3 >= 0.5 = Royal Stewart (crimson red, hunter green, navy, gold & ivory overcheck pinstripes)
+
+    # 1. Gentle natural cloth drape
+    drape_x = (fbm(nx * 1.5 + 3.1, ny * 1.5 + 6.4, 2) - 0.5) * 0.018
+    drape_y = (fbm(nx * 1.5 + 9.2, ny * 1.5 + 2.7, 2) - 0.5) * 0.018
+    gx = (nx + drape_x) * 2.40 + 4.0
+    gy = (ny + drape_y) * 2.40 + 4.0
+    fx = fract(gx)
+    fy = fract(gy)
+
+    # Mirror within cell for symmetric heritage tartan sett [0..0.5]
+    sx = abs(fx - 0.5) * 2.0
+    sy = abs(fy - 0.5) * 2.0
+
+    # 2. Compute warp (X) and weft (Y) stripe colors
+    wr = 0.09
+    wg = 0.16
+    wb = 0.28
+    fr = 0.09
+    fg = 0.16
+    fb = 0.28
+
+    if (u3 < 0.5):
+        # Black Watch Tartan: deep hunter green, midnight navy, black double-bands
+        # Green base [0.0..0.44], black guard [0.44..0.56], navy field [0.56..0.90], black center [0.90..1.0]
+        # Plus thin black inner line inside green at [0.16..0.22]
+        w_is_navy = smoothstep(0.54, 0.57, sx)
+        w_blk1 = smoothstep(0.42, 0.45, sx) * (1.0 - smoothstep(0.55, 0.58, sx))
+        w_blk2 = smoothstep(0.15, 0.175, sx) * (1.0 - smoothstep(0.215, 0.24, sx))
+        w_blk3 = smoothstep(0.89, 0.915, sx)
+        w_blk = clamp(w_blk1 + w_blk2 + w_blk3, 0.0, 1.0)
+        wr = mix(mix(0.08, 0.09, w_is_navy), 0.045, w_blk)
+        wg = mix(mix(0.23, 0.15, w_is_navy), 0.055, w_blk)
+        wb = mix(mix(0.14, 0.29, w_is_navy), 0.070, w_blk)
+
+        f_is_navy = smoothstep(0.54, 0.57, sy)
+        f_blk1 = smoothstep(0.42, 0.45, sy) * (1.0 - smoothstep(0.55, 0.58, sy))
+        f_blk2 = smoothstep(0.15, 0.175, sy) * (1.0 - smoothstep(0.215, 0.24, sy))
+        f_blk3 = smoothstep(0.89, 0.915, sy)
+        f_blk = clamp(f_blk1 + f_blk2 + f_blk3, 0.0, 1.0)
+        fr = mix(mix(0.08, 0.09, f_is_navy), 0.045, f_blk)
+        fg = mix(mix(0.23, 0.15, f_is_navy), 0.055, f_blk)
+        fb = mix(mix(0.14, 0.29, f_is_navy), 0.070, f_blk)
+    else:
+        # Royal Stewart Tartan: rich crimson field, green & navy bands, gold & ivory pinstripes
+        w_grn = smoothstep(0.52, 0.55, sx) * (1.0 - smoothstep(0.76, 0.79, sx))
+        w_nav = smoothstep(0.78, 0.81, sx) * (1.0 - smoothstep(0.92, 0.95, sx))
+        w_gld = smoothstep(0.0, 0.015, sx) * (1.0 - smoothstep(0.025, 0.045, sx))
+        w_wht = smoothstep(0.46, 0.48, sx) * (1.0 - smoothstep(0.50, 0.52, sx))
+        wr = mix(mix(0.58, 0.08, w_grn), 0.08, w_nav)
+        wg = mix(mix(0.10, 0.27, w_grn), 0.12, w_nav)
+        wb = mix(mix(0.12, 0.15, w_grn), 0.28, w_nav)
+        wr = mix(mix(wr, 0.82, w_gld), 0.88, w_wht)
+        wg = mix(mix(wg, 0.67, w_gld), 0.86, w_wht)
+        wb = mix(mix(wb, 0.20, w_gld), 0.80, w_wht)
+
+        f_grn = smoothstep(0.52, 0.55, sy) * (1.0 - smoothstep(0.76, 0.79, sy))
+        f_nav = smoothstep(0.78, 0.81, sy) * (1.0 - smoothstep(0.92, 0.95, sy))
+        f_gld = smoothstep(0.0, 0.015, sy) * (1.0 - smoothstep(0.025, 0.045, sy))
+        f_wht = smoothstep(0.46, 0.48, sy) * (1.0 - smoothstep(0.50, 0.52, sy))
+        fr = mix(mix(0.58, 0.08, f_grn), 0.08, f_nav)
+        fg = mix(mix(0.10, 0.27, f_grn), 0.12, f_nav)
+        fb = mix(mix(0.12, 0.15, f_grn), 0.28, f_nav)
+        fr = mix(mix(fr, 0.82, f_gld), 0.88, f_wht)
+        fg = mix(mix(fg, 0.67, f_gld), 0.86, f_wht)
+        fb = mix(mix(fb, 0.20, f_gld), 0.80, f_wht)
+
+    # 3. Authentic 2/2 diagonal twill thread weave (warp vs weft yarn visibility)
+    tx = px * 0.58
+    ty = py * 0.58
+    ix = floor(tx)
+    iy = floor(ty)
+    twill = fract((ix + iy) * 0.25)
+    is_warp = step(0.5, twill)
+
+    # Cylindrical yarn shading across each thread + subtle wool slub
+    yarn_x = 0.84 + 0.22 * sin(fract(tx) * 3.14159265)
+    yarn_y = 0.84 + 0.22 * sin(fract(ty) * 3.14159265)
+    yarn_shade = mix(yarn_y, yarn_x, is_warp)
+
+    # Slight twill rib blending + brushed wool nap softness
+    nap = (fbm(px * 0.16 + 4.2, py * 0.16 + 8.7, 3) - 0.5) * 0.09
+    wool_fuzz = (hash2(px, py) - 0.5) * 0.026
+
+    # Pick warp or weft color per twill step (blended gently so colors integrate smoothly at distance)
+    r = mix(mix(fr, wr, 0.18), mix(wr, fr, 0.18), is_warp) * yarn_shade + nap * 0.35 + wool_fuzz
+    g = mix(mix(fg, wg, 0.18), mix(wg, fg, 0.18), is_warp) * yarn_shade + nap * 0.35 + wool_fuzz
+    b = mix(mix(fb, wb, 0.18), mix(wb, fb, 0.18), is_warp) * yarn_shade + nap * 0.35 + wool_fuzz
+
+    # 4. Soft elliptical tabletop vignette
+    d_vig = hypot((u - 0.5) * 1.26, (v - 0.5) * 1.26)
+    vig = 1.0 - smoothstep(0.44, 1.18, d_vig) * 0.22
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def flannel_check_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Brushed napped flannel & cabin wool plaid:
+    # u3 < 0.5 = Crimson Buffalo Check (classic red & charcoal-black lumberjack flannel)
+    # u3 >= 0.5 = Autumn Wool Plaid (warm camel, burnt rust, olive-moss, and espresso)
+
+    drape_x = (fbm(nx * 1.5 + 2.4, ny * 1.5 + 7.1, 2) - 0.5) * 0.022
+    drape_y = (fbm(nx * 1.5 + 10.3, ny * 1.5 + 3.8, 2) - 0.5) * 0.022
+    gx = (nx + drape_x) * 2.80 + 3.0
+    gy = (ny + drape_y) * 2.80 + 3.0
+    fx = fract(gx)
+    fy = fract(gy)
+
+    wr = 0.56
+    wg = 0.11
+    wb = 0.12
+    fr = 0.56
+    fg = 0.11
+    fb = 0.12
+
+    if (u3 < 0.5):
+        # Classic Buffalo Check: alternating red & charcoal-black 50/50 bands
+        xw_blk = smoothstep(0.48, 0.52, fx) * (1.0 - smoothstep(0.96, 1.0, fx))
+        yw_blk = smoothstep(0.48, 0.52, fy) * (1.0 - smoothstep(0.96, 1.0, fy))
+        wr = mix(0.58, 0.08, xw_blk)
+        wg = mix(0.10, 0.08, xw_blk)
+        wb = mix(0.11, 0.09, xw_blk)
+        fr = mix(0.58, 0.08, yw_blk)
+        fg = mix(0.10, 0.08, yw_blk)
+        fb = mix(0.11, 0.09, yw_blk)
+    else:
+        # Autumn Cabin Wool: camel-oatmeal base, burnt rust band, espresso & olive accent lines
+        xw_rst = smoothstep(0.16, 0.19, fx) * (1.0 - smoothstep(0.44, 0.47, fx))
+        xw_olv = smoothstep(0.66, 0.69, fx) * (1.0 - smoothstep(0.82, 0.85, fx))
+        xw_esp = smoothstep(0.86, 0.88, fx) * (1.0 - smoothstep(0.93, 0.95, fx))
+        wr = mix(mix(mix(0.62, 0.48, xw_rst), 0.24, xw_olv), 0.16, xw_esp)
+        wg = mix(mix(mix(0.48, 0.21, xw_rst), 0.28, xw_olv), 0.10, xw_esp)
+        wb = mix(mix(mix(0.32, 0.11, xw_rst), 0.16, xw_olv), 0.07, xw_esp)
+
+        yw_rst = smoothstep(0.16, 0.19, fy) * (1.0 - smoothstep(0.44, 0.47, fy))
+        yw_olv = smoothstep(0.66, 0.69, fy) * (1.0 - smoothstep(0.82, 0.85, fy))
+        yw_esp = smoothstep(0.86, 0.88, fy) * (1.0 - smoothstep(0.93, 0.95, fy))
+        fr = mix(mix(mix(0.62, 0.48, yw_rst), 0.24, yw_olv), 0.16, yw_esp)
+        fg = mix(mix(mix(0.48, 0.21, yw_rst), 0.28, yw_olv), 0.10, yw_esp)
+        fb = mix(mix(mix(0.32, 0.11, yw_rst), 0.16, yw_olv), 0.07, yw_esp)
+
+    # 2/2 diagonal twill flannel weave + brushed cotton nap fuzz
+    tx = px * 0.52
+    ty = py * 0.52
+    twill = fract((floor(tx) + floor(ty)) * 0.25)
+    is_warp = step(0.5, twill)
+
+    yarn_x = 0.86 + 0.20 * sin(fract(tx) * 3.14159265)
+    yarn_y = 0.86 + 0.20 * sin(fract(ty) * 3.14159265)
+    yarn_shade = mix(yarn_y, yarn_x, is_warp)
+
+    # Soft brushed flannel halo fuzz softens the crisp twill into warm cozy cotton
+    flannel_nap = (fbm(px * 0.18 + 3.4, py * 0.18 + 9.2, 3) - 0.5) * 0.11
+    fuzz = (hash2(px * 1.11, py * 1.11) - 0.5) * 0.032
+
+    r = mix(mix(fr, wr, 0.28), mix(wr, fr, 0.28), is_warp) * yarn_shade + flannel_nap * 0.36 + fuzz
+    g = mix(mix(fg, wg, 0.28), mix(wg, fg, 0.28), is_warp) * yarn_shade + flannel_nap * 0.36 + fuzz
+    b = mix(mix(fb, wb, 0.28), mix(wb, fb, 0.28), is_warp) * yarn_shade + flannel_nap * 0.36 + fuzz
+
+    d_vig = hypot((u - 0.5) * 1.26, (v - 0.5) * 1.26)
+    vig = 1.0 - smoothstep(0.44, 1.18, d_vig) * 0.22
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def on_draw_background(ctx, w, h):
+    if (option_id == "black_watch"):
+        ctx.set_lacquer(0.02, 1.5)
+        ctx.apply_shader("tartan_twill_shader", intensity=1.0)
+    elif (option_id == "royal_stewart"):
+        ctx.set_lacquer(0.02, 1.5)
+        ctx.apply_shader("tartan_twill_shader", intensity=1.0)
+    elif (option_id == "crimson_lumberjack"):
+        ctx.set_lacquer(0.02, 1.7)
+        ctx.apply_shader("flannel_check_shader", intensity=1.0)
+    elif (option_id == "autumn_harvest"):
+        ctx.set_lacquer(0.02, 1.7)
+        ctx.apply_shader("flannel_check_shader", intensity=1.0)
+    else:
+        ctx.set_lacquer(0.02, 2.0)
+        ctx.apply_shader("sherpa_plaid_shader", intensity=1.0)

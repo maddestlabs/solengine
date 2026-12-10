@@ -9,6 +9,8 @@
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -2842,13 +2844,312 @@ bool LowPolyDeckGenerator::drawRpgIcon(
     } else if (key == "stock" || key == "cards" || key == "deck") {
         tris = buildLowPolyStockTris();
     } else {
-        return false;
+        return drawDeckElement(r, iconName, x, y, size, size, alpha);
     }
 
     const float cx = x + size * 0.5f;
     const float cy = y + size * 0.5f;
     const float scale = size / 66.0f;
     emitTrisToBatch(r, tris, cx, cy, scale, alpha);
+    return true;
+}
+
+namespace {
+
+void emitVectorImageToBatch(
+    eatsbits::ui::BatchRenderer2D& r,
+    const VectorImage& img,
+    float x,
+    float y,
+    float w,
+    float h,
+    float alpha
+) {
+    if (img.shapes.empty() || w <= 1.0f || h <= 1.0f || alpha <= 0.001f) return;
+
+    float minX = 1e30f, minY = 1e30f, maxX = -1e30f, maxY = -1e30f;
+    bool hasBounds = false;
+    for (const auto& s : img.shapes) {
+        if ((s.flags & kVectorHasFill) == 0 || s.paths.empty()) continue;
+        minX = std::min(minX, s.minX);
+        minY = std::min(minY, s.minY);
+        maxX = std::max(maxX, s.maxX);
+        maxY = std::max(maxY, s.maxY);
+        hasBounds = true;
+    }
+    if (!hasBounds) return;
+
+    const float srcW = std::max(1.0f, maxX - minX);
+    const float srcH = std::max(1.0f, maxY - minY);
+    const float scale = std::min(w / srcW, h / srcH);
+    const float dstW = srcW * scale;
+    const float dstH = srcH * scale;
+    const float ox = x + (w - dstW) * 0.5f - minX * scale;
+    const float oy = y + (h - dstH) * 0.5f - minY * scale;
+
+    std::vector<std::pair<float, float>> poly;
+    for (const auto& s : img.shapes) {
+        if ((s.flags & kVectorHasFill) == 0) continue;
+        const float colA = (static_cast<float>((s.fillColor >> 24) & 0xFFu) / 255.0f) * alpha;
+        if (colA <= 0.001f) continue;
+        const float cr = static_cast<float>((s.fillColor >> 16) & 0xFFu) / 255.0f;
+        const float cg = static_cast<float>((s.fillColor >> 8) & 0xFFu) / 255.0f;
+        const float cb = static_cast<float>(s.fillColor & 0xFFu) / 255.0f;
+
+        for (const auto& path : s.paths) {
+            poly.clear();
+            poly.reserve(path.verbs.size());
+            for (const auto& v : path.verbs) {
+                if (v.type == VectorVerbType::MoveTo || v.type == VectorVerbType::LineTo) {
+                    poly.emplace_back(ox + v.x0 * scale, oy + v.y0 * scale);
+                }
+            }
+            if (poly.size() < 3) continue;
+            if (poly.size() == 3) {
+                r.drawTriangle(poly[0].first, poly[0].second,
+                               poly[1].first, poly[1].second,
+                               poly[2].first, poly[2].second,
+                               cr, cg, cb, colA);
+                continue;
+            }
+            // Ear-clipping triangulation handles both convex and concave low-poly facets cleanly
+            float area2 = 0.0f;
+            for (size_t i = 0; i < poly.size(); ++i) {
+                const auto& a = poly[i];
+                const auto& b = poly[(i + 1) % poly.size()];
+                area2 += (a.first * b.second - b.first * a.second);
+            }
+            const float sign = (area2 >= 0.0f) ? 1.0f : -1.0f;
+            std::vector<size_t> idx(poly.size());
+            for (size_t i = 0; i < poly.size(); ++i) idx[i] = i;
+
+            auto cross2 = [](const std::pair<float, float>& a,
+                             const std::pair<float, float>& b,
+                             const std::pair<float, float>& c) -> float {
+                return (b.first - a.first) * (c.second - a.second) -
+                       (b.second - a.second) * (c.first - a.first);
+            };
+            auto ptInTri = [&](const std::pair<float, float>& p,
+                               const std::pair<float, float>& a,
+                               const std::pair<float, float>& b,
+                               const std::pair<float, float>& c) -> bool {
+                const float c1 = cross2(a, b, p) * sign;
+                const float c2 = cross2(b, c, p) * sign;
+                const float c3 = cross2(c, a, p) * sign;
+                return c1 >= -1e-4f && c2 >= -1e-4f && c3 >= -1e-4f;
+            };
+
+            size_t guard = 0;
+            while (idx.size() > 3 && guard < idx.size() * idx.size() + 4) {
+                bool clipped = false;
+                const size_t n = idx.size();
+                for (size_t i = 0; i < n; ++i) {
+                    const size_t iPrev = idx[(i + n - 1) % n];
+                    const size_t iCurr = idx[i];
+                    const size_t iNext = idx[(i + 1) % n];
+                    const auto& a = poly[iPrev];
+                    const auto& b = poly[iCurr];
+                    const auto& c = poly[iNext];
+                    if (cross2(a, b, c) * sign <= 1e-5f) continue;
+                    bool containsOther = false;
+                    for (size_t j = 0; j < n; ++j) {
+                        const size_t k = idx[j];
+                        if (k == iPrev || k == iCurr || k == iNext) continue;
+                        if (ptInTri(poly[k], a, b, c)) {
+                            containsOther = true;
+                            break;
+                        }
+                    }
+                    if (!containsOther) {
+                        r.drawTriangle(a.first, a.second, b.first, b.second, c.first, c.second,
+                                       cr, cg, cb, colA);
+                        idx.erase(idx.begin() + static_cast<ptrdiff_t>(i));
+                        clipped = true;
+                        break;
+                    }
+                }
+                ++guard;
+                if (!clipped) break;
+            }
+            if (idx.size() >= 3) {
+                for (size_t i = 1; i + 1 < idx.size(); ++i) {
+                    const auto& a = poly[idx[0]];
+                    const auto& b = poly[idx[i]];
+                    const auto& c = poly[idx[i + 1]];
+                    r.drawTriangle(a.first, a.second, b.first, b.second, c.first, c.second,
+                                   cr, cg, cb, colA);
+                }
+            }
+        }
+    }
+}
+
+bool buildDeckElementVectorImage(std::string_view spec, uint32_t seed, VectorImage& outImg) {
+    std::string key(spec);
+    for (char& ch : key) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    if (key.empty()) return false;
+
+    // Optional style prefix ("classic:", "jumbo:", "clockwork:", "war:", "mobile:")
+    // or numeric rank suffix ("monster:10", "weapon:9", "potion:8")
+    LowPolyStyle style = LowPolyStyle::Classic;
+    int explicitRank = -1;
+    if (auto colonPos = key.find(':'); colonPos != std::string::npos) {
+        const std::string lhs = key.substr(0, colonPos);
+        const std::string rhs = key.substr(colonPos + 1);
+        if (lhs == "classic") { style = LowPolyStyle::Classic; key = rhs; }
+        else if (lhs == "jumbo") { style = LowPolyStyle::Jumbo; key = rhs; }
+        else if (lhs == "clockwork") { style = LowPolyStyle::Clockwork; key = rhs; }
+        else if (lhs == "war") { style = LowPolyStyle::War; key = rhs; }
+        else if (lhs == "mobile") { style = LowPolyStyle::Mobile; key = rhs; }
+        else if (lhs == "scoundrel") { style = LowPolyStyle::Scoundrel; key = rhs; }
+        else if (lhs == "memory") { style = LowPolyStyle::Memory; key = rhs; }
+        else if (!rhs.empty() && std::isdigit(static_cast<unsigned char>(rhs[0]))) {
+            explicitRank = std::clamp(std::atoi(rhs.c_str()), 2, 14);
+            key = lhs;
+        }
+    }
+
+    // Optional suit suffix ("_spades", "_hearts", "_diamonds", "_clubs", "_s", "_h", "_d", "_c")
+    Suit suit = Suit::Spades;
+    auto stripSuitSuffix = [&](const char* suffix, Suit s) -> bool {
+        const size_t slen = std::strlen(suffix);
+        if (key.size() > slen && key.compare(key.size() - slen, slen, suffix) == 0) {
+            key.resize(key.size() - slen);
+            suit = s;
+            return true;
+        }
+        return false;
+    };
+    if (!stripSuitSuffix("_spades", Suit::Spades) &&
+        !stripSuitSuffix("_spade", Suit::Spades) &&
+        !stripSuitSuffix("_hearts", Suit::Hearts) &&
+        !stripSuitSuffix("_heart", Suit::Hearts) &&
+        !stripSuitSuffix("_diamonds", Suit::Diamonds) &&
+        !stripSuitSuffix("_diamond", Suit::Diamonds) &&
+        !stripSuitSuffix("_clubs", Suit::Clubs) &&
+        !stripSuitSuffix("_club", Suit::Clubs) &&
+        !stripSuitSuffix("_s", Suit::Spades) &&
+        !stripSuitSuffix("_h", Suit::Hearts) &&
+        !stripSuitSuffix("_d", Suit::Diamonds) &&
+        !stripSuitSuffix("_c", Suit::Clubs)) {
+        // Default suit stays Suit::Spades
+    }
+
+    outImg = VectorImage{};
+    outImg.width = 100.0f;
+    outImg.height = 140.0f;
+    LowPolyDeckOptions opts{};
+    opts.style = style;
+    opts.bg = LowPolyBg::White;
+    opts.seed = seed;
+    DeterministicRng rng(seed ^ 0x9E3779B9u);
+
+    auto emitCourt = [&](Rank rank) {
+        if (style == LowPolyStyle::Clockwork) {
+            emitClockworkCourt(outImg, suit, rank, rng, opts);
+        } else if (style == LowPolyStyle::War) {
+            emitWarCourt(outImg, suit, rank, opts, rng);
+        } else if (style == LowPolyStyle::Mobile) {
+            emitMobileCourtBust(outImg, suit, rank, rng);
+        } else if (style == LowPolyStyle::Jumbo) {
+            emitJumboCourt(outImg, suit, rank, rng, opts);
+        } else {
+            emitClassicCourt(outImg, suit, rank, rng, opts);
+        }
+    };
+
+    if (key == "jack" || key == "knave") {
+        emitCourt(Rank::Jack);
+        return !outImg.shapes.empty();
+    }
+    if (key == "queen") {
+        emitCourt(Rank::Queen);
+        return !outImg.shapes.empty();
+    }
+    if (key == "king") {
+        emitCourt(Rank::King);
+        return !outImg.shapes.empty();
+    }
+    if (key == "spade" || key == "spades") {
+        const Ramp4 blackRamp = {0xFF0F172Au, 0xFF1E293Bu, 0xFF334155u, 0xFF64748Bu};
+        emitTris(outImg, buildSuitTris(Suit::Spades, blackRamp), 50.0f, 70.0f, 1.25f);
+        return true;
+    }
+    if (key == "club" || key == "clubs") {
+        const Ramp4 blackRamp = {0xFF0F172Au, 0xFF1E293Bu, 0xFF334155u, 0xFF64748Bu};
+        emitTris(outImg, buildSuitTris(Suit::Clubs, blackRamp), 50.0f, 70.0f, 1.25f);
+        return true;
+    }
+    if (key == "heart" || key == "hearts") {
+        const Ramp4 redRamp = {0xFF7F1D1Du, 0xFF9E1B24u, 0xFFC8202Au, 0xFFEF4444u};
+        emitTris(outImg, buildSuitTris(Suit::Hearts, redRamp), 50.0f, 70.0f, 1.25f);
+        return true;
+    }
+    if (key == "diamond" || key == "diamonds") {
+        const Ramp4 redRamp = {0xFF7F1D1Du, 0xFF9E1B24u, 0xFFC8202Au, 0xFFEF4444u};
+        emitTris(outImg, buildSuitTris(Suit::Diamonds, redRamp), 50.0f, 70.0f, 1.25f);
+        return true;
+    }
+    if (key == "monster") {
+        emitScoundrelMonster(outImg, suit, explicitRank > 0 ? explicitRank : 10, rng);
+        return true;
+    }
+    if (key == "weapon" || key == "sword" || key == "blade") {
+        emitScoundrelWeapon(outImg, explicitRank > 0 ? explicitRank : 9, rng);
+        return true;
+    }
+    if (key == "potion" || key == "flask") {
+        emitScoundrelPotion(outImg, explicitRank > 0 ? explicitRank : 8, rng);
+        return true;
+    }
+    if (key == "helmet" || key == "helm") { emitLowPolyHelmet(outImg, suit, rng); return true; }
+    if (key == "shield") { emitLowPolyShield(outImg, suit, rng); return true; }
+    if (key == "mace") { emitLowPolyMace(outImg, suit, rng); return true; }
+    if (key == "bow") { emitLowPolyBow(outImg, suit, rng); return true; }
+    if (key == "gauntlet") { emitLowPolyGauntlet(outImg, suit, rng); return true; }
+    if (key == "gem" || key == "loot" || key == "treasure" || key == "relic") { emitLowPolyGem(outImg, Suit::Clubs, rng); return true; }
+    if (key == "torch" || key == "wild" || key == "flame") { emitLowPolyTorch(outImg, Suit::Hearts, rng); return true; }
+    if (key == "key") { emitLowPolyKey(outImg, Suit::Diamonds, rng); return true; }
+    if (key == "lock" || key == "sealed" || key == "padlock") { emitLowPolyLock(outImg, Suit::Spades, rng); return true; }
+    if (key == "curse" || key == "hazard" || key == "skull") { emitLowPolyCurse(outImg, Suit::Spades, rng); return true; }
+    if (key == "gold" || key == "coin") { emitTris(outImg, buildLowPolyGoldTris(), 50.0f, 70.0f, 1.25f); return true; }
+    if (key == "stock" || key == "cards" || key == "deck") { emitTris(outImg, buildLowPolyStockTris(), 50.0f, 70.0f, 1.25f); return true; }
+
+    return false;
+}
+
+} // anonymous namespace
+
+bool LowPolyDeckGenerator::drawDeckElement(
+    eatsbits::ui::BatchRenderer2D& r,
+    std::string_view elementSpec,
+    float x,
+    float y,
+    float w,
+    float h,
+    float alpha,
+    uint32_t seed
+) {
+    if (elementSpec.empty() || w <= 1.0f || h <= 1.0f || alpha <= 0.001f) return false;
+
+    static thread_local std::unordered_map<std::string, VectorImage> s_cache;
+    std::string cacheKey(elementSpec);
+    cacheKey.push_back('#');
+    cacheKey += std::to_string(seed);
+
+    auto it = s_cache.find(cacheKey);
+    if (it == s_cache.end()) {
+        VectorImage img;
+        if (!buildDeckElementVectorImage(elementSpec, seed, img)) {
+            return false;
+        }
+        if (s_cache.size() >= 64) {
+            s_cache.clear();
+        }
+        it = s_cache.emplace(std::move(cacheKey), std::move(img)).first;
+    }
+
+    emitVectorImageToBatch(r, it->second, x, y, w, h, alpha);
     return true;
 }
 

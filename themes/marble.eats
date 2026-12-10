@@ -25,9 +25,10 @@ sol.define_theme({
 })
 
 def marble_slab_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
-    # 1. Rotated geological slab coordinates (~26 deg strike angle)
-    rx = nx * 0.898 - ny * 0.438
-    ry = nx * 0.438 + ny * 0.898
+    # 1. Rotated geological slab coordinates (~26 deg strike angle), zoomed out 2x to match card scale
+    slab_scale = 2.0
+    rx = (nx * 0.898 - ny * 0.438) * slab_scale
+    ry = (nx * 0.438 + ny * 0.898) * slab_scale
 
     # 2. Two-level nested domain warp for organic metamorphic flow
     wx1 = fbm(rx * 1.45 + 2.3, ry * 1.45 + 5.7, 4) - 0.5

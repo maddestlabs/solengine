@@ -24,7 +24,7 @@ bool GameSceneProfile::empty() const noexcept {
            !deckTheme && !deckSlug && !lowPolySeed && !cardBackId &&
            !cardWear && !cardStock && !cardColorMode && !cardCorners && !cardDeviation &&
            !lightingPreset && !lightAngle && !shadowGobo && !lightWaver && !lightWaverSpeed &&
-           !lightFlicker && !goboSoftness && !cloudOpacity && !dustMotesIntensity && !rainIntensity &&
+           !lightFlicker && !goboSoftness && !cloudOpacity && !dustMotesIntensity && !rainIntensity && !snowIntensity &&
            !sceneDarkness && !lightStrength && !soundPackId && !ambienceId &&
            !ambienceVolume && !musicId && !musicVolume && !stockPosition && !autoFinish && !victoryAnimOverride;
 }
@@ -111,6 +111,9 @@ bool SettingsManager::load() {
         if (root.contains("game") && root["game"].isObject()) {
             const auto& g = root["game"];
             settings_.variant = static_cast<GameVariant>(std::clamp(g["variant"].asInt(0), 0, static_cast<int>(GameVariant::CustomScript)));
+            if (g.contains("gameId") && g["gameId"].isString()) {
+                settings_.lastGameId = g["gameId"].asString();
+            }
             settings_.randomizeOnNewDeal = g["randomizeOnNewDeal"].asBool(true);
             settings_.guaranteeSolvable = g["guaranteeSolvable"].asBool(true);
             settings_.statCardMode = std::clamp(g["statCardMode"].asInt(0), 0, 2);
@@ -187,8 +190,8 @@ bool SettingsManager::load() {
             settings_.deckTheme = static_cast<DeckThemeId>(std::clamp(a["deckTheme"].asInt(0), 0, static_cast<int>(DeckThemeId::Count) - 1));
             settings_.deckSlug = (a.contains("deckSlug") && a["deckSlug"].isString()) ? a["deckSlug"].asString() : "";
             settings_.customDeckPath = (a.contains("customDeckPath") && a["customDeckPath"].isString()) ? a["customDeckPath"].asString() : "";
-            settings_.lowPolySeed = static_cast<uint32_t>(std::max(1, a["lowPolySeed"].asInt(42)));
-            settings_.cardBackId = (a.contains("cardBackId") && a["cardBackId"].isString()) ? a["cardBackId"].asString() : "solpoly_classic";
+            settings_.lowPolySeed = static_cast<uint32_t>(std::max(1, a["lowPolySeed"].asInt(15)));
+            settings_.cardBackId = (a.contains("cardBackId") && a["cardBackId"].isString()) ? a["cardBackId"].asString() : "classic_atelier";
             settings_.guiTheme = GuiThemeStyle::ClockworkEngine;
             if (a.contains("dragTrailSpeed") && a["dragTrailSpeed"].isNumber()) {
                 settings_.dragTrailSpeed = std::clamp(a["dragTrailSpeed"].asFloat(0.50f), 0.0f, 1.0f);
@@ -219,6 +222,7 @@ bool SettingsManager::load() {
             settings_.cloudOpacity = std::clamp(a["cloudOpacity"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.dustMotesIntensity = std::clamp(a["dustMotesIntensity"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.rainIntensity = std::clamp(a["rainIntensity"].asFloat(0.0f), 0.0f, 1.0f);
+            settings_.snowIntensity = std::clamp(a["snowIntensity"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.sceneDarkness = std::clamp(a["sceneDarkness"].asFloat(0.22f), 0.0f, 0.85f);
             settings_.lightStrength = std::clamp(a["lightStrength"].asFloat(1.20f), 0.0f, 2.0f);
             settings_.menuAnchor = static_cast<MenuAnchor>(std::clamp(a["menuAnchor"].asInt(0), 0, 3));
@@ -389,6 +393,7 @@ bool SettingsManager::load() {
                 if (pVal.contains("cloudOpacity") && pVal["cloudOpacity"].isNumber()) prof.cloudOpacity = std::clamp(pVal["cloudOpacity"].asFloat(0.0f), 0.0f, 1.0f);
                 if (pVal.contains("dustMotesIntensity") && pVal["dustMotesIntensity"].isNumber()) prof.dustMotesIntensity = std::clamp(pVal["dustMotesIntensity"].asFloat(0.0f), 0.0f, 1.0f);
                 if (pVal.contains("rainIntensity") && pVal["rainIntensity"].isNumber()) prof.rainIntensity = std::clamp(pVal["rainIntensity"].asFloat(0.0f), 0.0f, 1.0f);
+                if (pVal.contains("snowIntensity") && pVal["snowIntensity"].isNumber()) prof.snowIntensity = std::clamp(pVal["snowIntensity"].asFloat(0.0f), 0.0f, 1.0f);
                 if (pVal.contains("sceneDarkness") && pVal["sceneDarkness"].isNumber()) prof.sceneDarkness = std::clamp(pVal["sceneDarkness"].asFloat(0.22f), 0.0f, 0.85f);
                 if (pVal.contains("lightStrength") && pVal["lightStrength"].isNumber()) prof.lightStrength = std::clamp(pVal["lightStrength"].asFloat(1.20f), 0.0f, 2.0f);
                 if (pVal.contains("soundPackId") && pVal["soundPackId"].isString()) prof.soundPackId = pVal["soundPackId"].asString();
@@ -420,6 +425,9 @@ bool SettingsManager::save() {
 
     json::Object g;
     g["variant"] = static_cast<int>(settings_.variant);
+    if (!settings_.lastGameId.empty()) {
+        g["gameId"] = settings_.lastGameId;
+    }
     g["randomizeOnNewDeal"] = settings_.randomizeOnNewDeal;
     g["guaranteeSolvable"] = settings_.guaranteeSolvable;
     g["statCardMode"] = settings_.statCardMode;
@@ -512,6 +520,7 @@ bool SettingsManager::save() {
     a["cloudOpacity"] = settings_.cloudOpacity;
     a["dustMotesIntensity"] = settings_.dustMotesIntensity;
     a["rainIntensity"] = settings_.rainIntensity;
+    a["snowIntensity"] = settings_.snowIntensity;
     a["sceneDarkness"] = settings_.sceneDarkness;
     a["lightStrength"] = settings_.lightStrength;
     a["menuAnchor"] = static_cast<int>(settings_.menuAnchor);
@@ -645,6 +654,7 @@ bool SettingsManager::save() {
             if (prof.cloudOpacity) p["cloudOpacity"] = *prof.cloudOpacity;
             if (prof.dustMotesIntensity) p["dustMotesIntensity"] = *prof.dustMotesIntensity;
             if (prof.rainIntensity) p["rainIntensity"] = *prof.rainIntensity;
+            if (prof.snowIntensity) p["snowIntensity"] = *prof.snowIntensity;
             if (prof.sceneDarkness) p["sceneDarkness"] = *prof.sceneDarkness;
             if (prof.lightStrength) p["lightStrength"] = *prof.lightStrength;
             if (prof.soundPackId) p["soundPackId"] = *prof.soundPackId;
@@ -743,6 +753,9 @@ void SettingsManager::applyToGame(SolitaireBoard& board, AudioFoleyEngine& foley
 
 void SettingsManager::syncFromGame(const SolitaireBoard& board, const AudioFoleyEngine& foley) {
     settings_.variant = board.variant();
+    if (!board.activeGameDef().id.empty()) {
+        settings_.lastGameId = board.activeGameDef().id;
+    }
     settings_.lastSeed = board.seed();
     settings_.masterVolume = foley.getMasterVolume();
     settings_.muted = foley.isMuted();
@@ -869,6 +882,7 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
     if (p.cloudOpacity) resolved.cloudOpacity = *p.cloudOpacity;
     if (p.dustMotesIntensity) resolved.dustMotesIntensity = *p.dustMotesIntensity;
     if (p.rainIntensity) resolved.rainIntensity = *p.rainIntensity;
+    if (p.snowIntensity) resolved.snowIntensity = *p.snowIntensity;
     if (p.sceneDarkness) resolved.sceneDarkness = *p.sceneDarkness;
     if (p.lightStrength) resolved.lightStrength = *p.lightStrength;
 
@@ -911,6 +925,7 @@ GameSceneProfile SettingsManager::extractSceneProfile(const AppSettings& s) {
     p.cloudOpacity = s.cloudOpacity;
     p.dustMotesIntensity = s.dustMotesIntensity;
     p.rainIntensity = s.rainIntensity;
+    p.snowIntensity = s.snowIntensity;
     p.sceneDarkness = s.sceneDarkness;
     p.lightStrength = s.lightStrength;
     p.soundPackId = s.soundPackId;
@@ -992,6 +1007,7 @@ GameSceneProfile SettingsManager::diffFromGlobal(const AppSettings& global, cons
     if (diffF(effective.cloudOpacity, global.cloudOpacity)) p.cloudOpacity = effective.cloudOpacity;
     if (diffF(effective.dustMotesIntensity, global.dustMotesIntensity)) p.dustMotesIntensity = effective.dustMotesIntensity;
     if (diffF(effective.rainIntensity, global.rainIntensity)) p.rainIntensity = effective.rainIntensity;
+    if (diffF(effective.snowIntensity, global.snowIntensity)) p.snowIntensity = effective.snowIntensity;
     if (diffF(effective.sceneDarkness, global.sceneDarkness)) p.sceneDarkness = effective.sceneDarkness;
     if (diffF(effective.lightStrength, global.lightStrength)) p.lightStrength = effective.lightStrength;
 
@@ -1072,6 +1088,7 @@ bool parsePresetEatsFile(const std::string& filePath, bool isBuiltin, ScenePrese
             else if (key == "cloud_opacity") out.profile.cloudOpacity = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "dust_motes") out.profile.dustMotesIntensity = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "rain_intensity") out.profile.rainIntensity = std::clamp(std::stof(val), 0.0f, 1.0f);
+            else if (key == "snow_intensity") out.profile.snowIntensity = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "scene_darkness") out.profile.sceneDarkness = std::clamp(std::stof(val), 0.0f, 0.85f);
             else if (key == "light_strength") out.profile.lightStrength = std::clamp(std::stof(val), 0.0f, 2.0f);
             else if (key == "sound_pack") out.profile.soundPackId = val;
@@ -1231,6 +1248,7 @@ void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp)
     if (profile.cloudOpacity) ofs << ",\n        cloud_opacity: " << *profile.cloudOpacity;
     if (profile.dustMotesIntensity) ofs << ",\n        dust_motes: " << *profile.dustMotesIntensity;
     if (profile.rainIntensity) ofs << ",\n        rain_intensity: " << *profile.rainIntensity;
+    if (profile.snowIntensity) ofs << ",\n        snow_intensity: " << *profile.snowIntensity;
     if (profile.sceneDarkness) ofs << ",\n        scene_darkness: " << *profile.sceneDarkness;
     if (profile.lightStrength) ofs << ",\n        light_strength: " << *profile.lightStrength;
     ofs << "\n    }\n})\n";

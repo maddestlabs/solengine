@@ -1,6 +1,7 @@
 #include "solengine/card_back.hpp"
 #include "solengine/card_canvas.hpp"
 #include "solengine/lowpoly_deck_generator.hpp"
+#include "solengine/vector_binary.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 #include "eatsbits/eatscript/stdlib.hpp"
 #include <algorithm>
@@ -12,8 +13,6 @@
 #include <sstream>
 
 #include "stb_image.h"
-#include "nanosvg.h"
-#include "nanosvgrast.h"
 
 namespace solengine {
 
@@ -549,30 +548,17 @@ bool CardBackRegistry::loadMemoryBack(CardTexture& outTex, const uint8_t* data, 
 
 bool CardBackRegistry::loadSvgBack(CardTexture& outTex, const std::string& svgSource, int cardW, int cardH) {
     if (svgSource.empty() || cardW <= 0 || cardH <= 0) return false;
-    std::vector<char> xmlCopy(svgSource.begin(), svgSource.end());
-    xmlCopy.push_back('\0');
-
-    NSVGimage* image = nsvgParse(xmlCopy.data(), "px", 96.0f);
-    if (!image) return false;
-
-    NSVGrasterizer* rast = nsvgCreateRasterizer();
-    if (!rast) {
-        nsvgDelete(image);
+    // Native EVEC/EVECZ binary vector support (raw SVG/nanosvg removed in favor of tools/svg_to_evec.py)
+    const VectorImage* img = VectorImage::parseCached(svgSource);
+    if (!img) {
+        std::cerr << "[SolEngine] Raw SVG card backs are deprecated; convert to EVEC/EMSH with tools/svg_to_evec.py.\n";
         return false;
     }
-
-    float scaleX = (image->width > 0.0f) ? (static_cast<float>(cardW) / image->width) : 1.0f;
-    float scaleY = (image->height > 0.0f) ? (static_cast<float>(cardH) / image->height) : 1.0f;
-    float scale = std::min(scaleX, scaleY);
-
     outTex.width = cardW;
     outTex.height = cardH;
     outTex.rgba.assign(static_cast<size_t>(cardW * cardH * 4), 255);
-
-    nsvgRasterize(rast, image, 0.0f, 0.0f, scale, outTex.rgba.data(), cardW, cardH, cardW * 4);
-
-    nsvgDeleteRasterizer(rast);
-    nsvgDelete(image);
+    VectorRasterizer::rasterizeToRgba(*img, outTex.rgba.data(), cardW, cardH, 0.0f, 0.0f,
+                                      static_cast<float>(cardW), static_cast<float>(cardH), false);
     return true;
 }
 
@@ -596,6 +582,9 @@ void CardBackRegistry::initialize(int cardW, int cardH) {
                 ctx.applyShader(nullptr, kClassicSapphireShader, 1, Suit::Spades, 1.0f);
             });
         };
+        d.gpuShaderSource = kClassicSapphireShader;
+        d.gpuShaderFuncName = "classic_sapphire_back";
+        d.gpuEdgeColor = {0.96f, 0.95f, 0.92f};
         // Lazily generated on first selection in setActiveCardBack() to avoid startup stalls
         universalBacks_.push_back(std::move(d));
     }
@@ -612,6 +601,9 @@ void CardBackRegistry::initialize(int cardW, int cardH) {
                 ctx.applyShader(nullptr, kClassicCrimsonShader, 1, Suit::Diamonds, 1.0f);
             });
         };
+        d.gpuShaderSource = kClassicCrimsonShader;
+        d.gpuShaderFuncName = "classic_crimson_back";
+        d.gpuEdgeColor = {0.96f, 0.95f, 0.92f};
         // Lazily generated on first selection in setActiveCardBack() to avoid startup stalls
         universalBacks_.push_back(std::move(d));
     }
@@ -672,6 +664,9 @@ void CardBackRegistry::initialize(int cardW, int cardH) {
                 ctx.applyShader(nullptr, kEmeraldFiligreeShader, 1, Suit::Clubs, 1.0f);
             });
         };
+        d.gpuShaderSource = kEmeraldFiligreeShader;
+        d.gpuShaderFuncName = "emerald_filigree_back";
+        d.gpuEdgeColor = {0.96f, 0.95f, 0.92f};
         // Lazily generated on first selection in setActiveCardBack() to avoid startup stalls
         universalBacks_.push_back(std::move(d));
     }
@@ -1077,6 +1072,11 @@ void CardBackRegistry::scanScriptBacks(const std::string& backsDir, int cardW, i
                 desc.supportsSeed = scriptSupportsSeed;
                 std::array<float, 4> uArr = {opt.u[0], opt.u[1], opt.u[2], opt.u[3]};
                 desc.generator = makeGenerator(source, entryFn, opt.id, opt.name, uArr);
+                if (entryFn.empty() && hasShaderEntry) {
+                    desc.gpuShaderSource = source;
+                    desc.gpuShaderFuncName = "card_back_shader";
+                    desc.gpuUniforms = uArr;
+                }
                 registerUniversalBack(desc);
                 std::cout << "[SolEngine] Registered Eatscript card back: " << desc.displayName
                           << " (" << desc.id << ")\n";
@@ -1105,6 +1105,8 @@ void CardBackRegistry::scanScriptBacks(const std::string& backsDir, int cardW, i
             desc.type = CardBackType::Eatscript;
             desc.supportsSeed = scriptSupportsSeed;
             desc.generator = makeGenerator(source, "", "", "", {0.0f, 0.0f, 0.0f, 0.0f});
+            desc.gpuShaderSource = source;
+            desc.gpuShaderFuncName = "card_back_shader";
             registerUniversalBack(desc);
             std::cout << "[SolEngine] Registered Eatscript shader card back: " << desc.displayName
                       << " (" << desc.id << ")\n";

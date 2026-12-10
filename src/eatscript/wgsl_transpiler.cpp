@@ -121,6 +121,53 @@ fn bayer4x4(px: f32, py: f32) -> f32 {
     );
     return (m[idx] + 0.5) / 16.0;
 }
+
+fn sdf_suit(x: f32, y: f32, suit_f: f32) -> f32 {
+    let suitInt = i32(round(suit_f));
+    let ax = abs(x);
+    if (suitInt == 2) {
+        return (ax * 1.15 + abs(y) * 0.92 - 0.55) * 0.75;
+    } else if (suitInt == 1) {
+        let sc: f32 = 1.28;
+        let px = ax * sc;
+        let py = (0.44 - y) * sc;
+        var d: f32 = 0.0;
+        if (py + px > 1.0) {
+            d = hypot(px - 0.25, py - 0.75) - 0.35355339;
+        } else {
+            let d1 = hypot(px, py - 1.0);
+            let t = 0.5 * max(px + py, 0.0);
+            let d2 = hypot(px - t, py - t);
+            let s = select(-1.0, 1.0, px - py >= 0.0);
+            d = min(d1, d2) * s;
+        }
+        return d / sc;
+    } else if (suitInt == 3) {
+        let dTop = hypot(x, y + 0.25) - 0.24;
+        let dSides = hypot(ax - 0.24, y - 0.04) - 0.23;
+        let dStem = max(ax - 0.07 - max(0.0, y - 0.05) * 0.22, abs(y - 0.26) - 0.22);
+        return min(dTop, min(dSides, dStem));
+    } else {
+        let sc: f32 = 1.42;
+        let px = ax * sc;
+        let py = (y + 0.48) * sc;
+        var body: f32 = 0.0;
+        if (py + px > 1.0) {
+            body = hypot(px - 0.25, py - 0.75) - 0.35355339;
+        } else {
+            let d1 = hypot(px, py - 1.0);
+            let t = 0.5 * max(px + py, 0.0);
+            let d2 = hypot(px - t, py - t);
+            let s = select(-1.0, 1.0, px - py >= 0.0);
+            body = min(d1, d2) * s;
+        }
+        body = body / sc;
+        let st = clamp((y - 0.16) / 0.32, 0.0, 1.0);
+        let halfW = 0.042 + 0.135 * st * st;
+        let dStem = max(ax - halfW, abs(y - 0.32) - 0.16);
+        return min(body, dStem);
+    }
+}
 )";
 }
 
@@ -139,6 +186,10 @@ struct BgBakeUniforms {
     height: f32,
     texel_x: f32,
     texel_y: f32,
+    time: f32,
+    _pad0: f32,
+    _pad1: f32,
+    _pad2: f32,
 };
 
 @group(0) @binding(0) var<uniform> ubg: BgBakeUniforms;
@@ -215,6 +266,53 @@ fn bayer4x4(px: f32, py: f32) -> f32 {
         15.0,  7.0, 13.0,  5.0
     );
     return (m[idx] + 0.5) / 16.0;
+}
+
+fn sdf_suit(x: f32, y: f32, suit_f: f32) -> f32 {
+    let suitInt = i32(round(suit_f));
+    let ax = abs(x);
+    if (suitInt == 2) {
+        return (ax * 1.15 + abs(y) * 0.92 - 0.55) * 0.75;
+    } else if (suitInt == 1) {
+        let sc: f32 = 1.28;
+        let px = ax * sc;
+        let py = (0.44 - y) * sc;
+        var d: f32 = 0.0;
+        if (py + px > 1.0) {
+            d = hypot(px - 0.25, py - 0.75) - 0.35355339;
+        } else {
+            let d1 = hypot(px, py - 1.0);
+            let t = 0.5 * max(px + py, 0.0);
+            let d2 = hypot(px - t, py - t);
+            let s = select(-1.0, 1.0, px - py >= 0.0);
+            d = min(d1, d2) * s;
+        }
+        return d / sc;
+    } else if (suitInt == 3) {
+        let dTop = hypot(x, y + 0.25) - 0.24;
+        let dSides = hypot(ax - 0.24, y - 0.04) - 0.23;
+        let dStem = max(ax - 0.07 - max(0.0, y - 0.05) * 0.22, abs(y - 0.26) - 0.22);
+        return min(dTop, min(dSides, dStem));
+    } else {
+        let sc: f32 = 1.42;
+        let px = ax * sc;
+        let py = (y + 0.48) * sc;
+        var body: f32 = 0.0;
+        if (py + px > 1.0) {
+            body = hypot(px - 0.25, py - 0.75) - 0.35355339;
+        } else {
+            let d1 = hypot(px, py - 1.0);
+            let t = 0.5 * max(px + py, 0.0);
+            let d2 = hypot(px - t, py - t);
+            let s = select(-1.0, 1.0, px - py >= 0.0);
+            body = min(d1, d2) * s;
+        }
+        body = body / sc;
+        let st = clamp((y - 0.16) / 0.32, 0.0, 1.0);
+        let halfW = 0.042 + 0.135 * st * st;
+        let dStem = max(ax - halfW, abs(y - 0.32) - 0.16);
+        return min(body, dStem);
+    }
 }
 )";
 }
@@ -297,6 +395,7 @@ std::string WgslShaderTranspiler::transpileBackground(const FunctionDef* func, s
 
     body_.clear();
     error_.clear();
+    usesTime_ = false;
     indentLevel_ = 1;
     declaredLocals_ = {
         "u", "v", "nx", "ny", "px", "py",
@@ -359,7 +458,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let texel_x: f32 = ubg.texel_x;
     let texel_y: f32 = ubg.texel_y;
     let seed: f32 = ubg.seed;
-    let time: f32 = 0.0;
+    let time: f32 = ubg.time;
     let intensity: f32 = 1.0;
     let light_u: f32 = 0.32;
     let light_v: f32 = 0.28;
@@ -389,6 +488,7 @@ std::string WgslShaderTranspiler::transpilePostFx(const FunctionDef* func, std::
 
     body_.clear();
     error_.clear();
+    usesTime_ = false;
     indentLevel_ = 1;
     declaredLocals_ = {
         "u", "v", "nx", "ny", "px", "py",
@@ -539,6 +639,7 @@ std::string WgslShaderTranspiler::emitExpr(const Expr* expr) {
                 error_ = "Undeclared identifier in WGSL transpiler: " + id->name;
                 return "0.0";
             }
+            if (id->name == "time") usesTime_ = true;
             return id->name;
         }
         case ExprKind::Member: {
@@ -623,7 +724,7 @@ std::string WgslShaderTranspiler::emitExpr(const Expr* expr) {
             if (fnName == "fbm") {
                 return "fbm(" + arg(0) + ", " + arg(1) + ", " + arg(2, "4.0") + ")";
             }
-            if (fnName == "clamp" || fnName == "mix" || fnName == "smoothstep") {
+            if (fnName == "clamp" || fnName == "mix" || fnName == "smoothstep" || fnName == "sdf_suit") {
                 return fnName + "(" + arg(0) + ", " + arg(1) + ", " + arg(2) + ")";
             }
             if (fnName == "random") {

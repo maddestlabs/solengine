@@ -24,14 +24,14 @@ def shores_shader(u, v, nx, ny, in_r, in_g, in_b):
     dist = hypot(nx * 0.95, ny)
 
     # 1. Macro moss mounds & cushions
-    macro = fbm(nx * 3.5, ny * 3.5)
-    cushion = fbm(nx * 10.0 + macro * 0.5, ny * 10.0 + macro * 0.5)
+    moss_macro = fbm(nx * 3.5, ny * 3.5)
+    cushion = fbm(nx * 10.0 + moss_macro * 0.5, ny * 10.0 + moss_macro * 0.5)
 
     # 2. Fine leaflet & lichen stippling
     leaflet = (fbm(nx * 32.0, ny * 32.0) - 0.5) * 0.08
 
     # 3. Organic earth/moss palette via uniforms
-    t = cushion * 0.7 + macro * 0.3 + leaflet
+    t = cushion * 0.7 + moss_macro * 0.3 + leaflet
 
     ur = mix(0.38, u0, u3)
     ug = mix(0.48, u1, u3)

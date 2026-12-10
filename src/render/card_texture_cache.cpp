@@ -3,11 +3,13 @@
 #include "solengine/card_canvas.hpp"
 #include "solengine/card_back.hpp"
 #include "solengine/vector_binary.hpp"
+#include "solengine/sol_classic_embedded.hpp"
 #include "solengine/ui/clockwork_theme.hpp"
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include "eatsbits/eatscript/lexer.hpp"
 #include "eatsbits/eatscript/parser.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
+#include "eatsbits/eatscript/wgsl_transpiler.hpp"
 #include "eatsbits/ui/base64.hpp"
 #include <cstdio>
 #include <cstring>
@@ -30,14 +32,28 @@
 #pragma warning(pop)
 #endif
 
-#define NANOSVG_IMPLEMENTATION
-#define NANOSVG_ALL_COLOR_KEYWORDS
-#include "nanosvg.h"
-
-#define NANOSVGRAST_IMPLEMENTATION
-#include "nanosvgrast.h"
-
 namespace solengine {
+
+static bool resolveCardBackWgsl(const CardBackDescriptor& desc, std::string& outWgsl) {
+    outWgsl.clear();
+    if (desc.gpuShaderSource.empty()) return false;
+    static std::unordered_map<std::string, std::string> sWgslCache;
+    const std::string key = desc.id + ":" + desc.gpuShaderFuncName;
+    auto it = sWgslCache.find(key);
+    if (it != sWgslCache.end()) {
+        outWgsl = it->second;
+        return !outWgsl.empty();
+    }
+    eatsbits::eatscript::WgslShaderTranspiler transpiler;
+    std::string err;
+    std::string wgsl = transpiler.transpileBackgroundSource(desc.gpuShaderSource, desc.gpuShaderFuncName, &err);
+    if (wgsl.empty() && !err.empty()) {
+        std::cerr << "[SolEngine] GPU card back WGSL transpile fallback for '" << desc.id << "': " << err << "\n";
+    }
+    sWgslCache[key] = wgsl;
+    outWgsl = std::move(wgsl);
+    return !outWgsl.empty();
+}
 
 CardTextureCache& CardTextureCache::instance() {
     static CardTextureCache s_instance;
@@ -1924,7 +1940,7 @@ static void bakeThemeCardBack(CardTexture& back, DeckThemeId theme, int cardW, i
 const char* CardTextureCache::deckThemeName(DeckThemeId theme) noexcept {
     switch (theme) {
         case DeckThemeId::SolEngineClassic: return "SOLENGINE CLASSIC";
-        case DeckThemeId::ClassicSvg:  return "CLASSIC";
+        case DeckThemeId::ClassicSvg:  return "SOL CLASSIC";
         case DeckThemeId::SteampunkAi: return "STEAMPUNK";
         case DeckThemeId::Anime:       return "ANIME";
         case DeckThemeId::Cyberpunk:   return "CYBERPUNK";
@@ -2006,7 +2022,7 @@ const char* CardTextureCache::cornerStyleName(CardCornerStyle style) noexcept {
 std::string CardTextureCache::currentDeckSlug() const {
     switch (currentTheme_) {
         case DeckThemeId::SolEngineClassic:  return "solengine";
-        case DeckThemeId::ClassicSvg:        return "classic";
+        case DeckThemeId::ClassicSvg:        return "sol_classic";
         case DeckThemeId::SteampunkAi:       return "steampunk";
         case DeckThemeId::Anime:             return "anime";
         case DeckThemeId::Cyberpunk:         return "cyberpunk";
@@ -2077,6 +2093,19 @@ void CardTextureCache::setActiveCardBack(const std::string& backId, bool force) 
     const auto* desc = CardBackRegistry::instance().findBack(backId, slug);
     if (!desc) return;
 
+    // Fast GPU path: if GPU card pipeline is active and this back has a transpilable WGSL shader,
+    // skip CPU shader execution, CPU conditioning, and CPU mip packing completely!
+    if (gpuCardPipelineActive_ && hasGpuAtlas_ && !desc->gpuShaderSource.empty()) {
+        std::string wgslTest;
+        if (resolveCardBackWgsl(*desc, wgslTest)) {
+            backEdgeR_ = desc->gpuEdgeColor[0];
+            backEdgeG_ = desc->gpuEdgeColor[1];
+            backEdgeB_ = desc->gpuEdgeColor[2];
+            atlasCardBackDirty_ = true;
+            return;
+        }
+    }
+
     if (desc->baseTexture.rgba.size() == static_cast<size_t>(cardW_ * cardH_ * 4)) {
         baseTextures_[kCardBackIndex] = desc->baseTexture;
     } else if (desc->generator) {
@@ -2088,6 +2117,18 @@ void CardTextureCache::setActiveCardBack(const std::string& backId, bool force) 
 
     for (size_t v = 1; v < kCardBackVariants; ++v) {
         baseTextures_[kCardBackIndex + v] = baseTextures_[kCardBackIndex];
+    }
+
+    if (gpuCardPipelineActive_ && hasGpuAtlas_) {
+        // GPU conditioning will run directly on the GPU atlas slots in buildGpuAtlas()
+        float er = 0.86f, eg = 0.84f, eb = 0.80f;
+        if (sampleTextureEdgeColor(baseTextures_[kCardBackIndex], er, eg, eb)) {
+            backEdgeR_ = er;
+            backEdgeG_ = eg;
+            backEdgeB_ = eb;
+        }
+        atlasCardBackDirty_ = true;
+        return;
     }
 
     WearParams wp = getWearParams(wearLevel_, cardStock_);
@@ -2131,6 +2172,15 @@ void CardTextureCache::applyConditioningAndSync(CardWearLevel wear, CardStock st
     wearLevel_ = wear;
     cardStock_ = stock;
     colorMode_ = colorMode;
+    if (gpuCardPipelineActive_ && hasGpuAtlas_) {
+        // Instant GPU conditioning pass (<1 ms) — no CPU conditioning or atlas re-upload needed!
+        previewDeckTheme_ = currentTheme_;
+        previewWear_ = wearLevel_;
+        previewStock_ = cardStock_;
+        previewColorMode_ = colorMode_;
+        atlasConditioningDirty_ = true;
+        return;
+    }
     ensureCardBackVariantsPopulated(baseTextures_);
     applyCardConditioning(baseTextures_, textures_, wear, stock, nullptr, colorMode);
     syncArgb32AndMips(textures_);
@@ -2596,33 +2646,36 @@ static bool processDecodedSheet(const uint8_t* sheetData, int sheetW, int sheetH
     return true;
 }
 
-static bool rasterizeSvgToTextures(NSVGimage* image, int cardW, int cardH,
-                                   std::array<CardTexture, CardTextureCache::kTotalTextures>& textures,
-                                   DeckThemeId currentTheme,
-                                   const std::string& binPath) {
-    NSVGrasterizer* rast = nsvgCreateRasterizer();
-    if (!rast) {
-        nsvgDelete(image);
-        return false;
+static bool rasterizeVectorMeshToTextures(const VectorMesh& mesh, int cardW, int cardH,
+                                          std::array<CardTexture, CardTextureCache::kTotalTextures>& textures,
+                                          DeckThemeId /*currentTheme*/) {
+    if (mesh.empty() || mesh.cells.size() < 52) return false;
+    #pragma omp parallel for schedule(static)
+    for (int s = 0; s < 4; ++s) {
+        Suit suit = static_cast<Suit>(s);
+        for (int r = 1; r <= 13; ++r) {
+            Rank rank = static_cast<Rank>(r);
+            size_t cellIdx = svgCellIndexForCard(suit, rank);
+            size_t dstIdx = CardTextureCache::cardIndex(suit, rank);
+            if (cellIdx >= mesh.cells.size()) continue;
+            auto& tex = textures[dstIdx];
+            tex.width = cardW;
+            tex.height = cardH;
+            tex.rgba.assign(static_cast<size_t>(cardW) * cardH * 4, 0);
+            mesh.rasterizeCellToRgba(cellIdx, tex.rgba.data(), cardW, cardH);
+        }
     }
-
-    constexpr float kCellW = 750.0f;
-    const float scale = static_cast<float>(cardW) / kCellW;
-
-    const int cols = 9;
-    const int rows = 6;
-    const int totalW = cols * cardW;
-    const int totalH = rows * cardH;
-
-    std::cout << "[SolEngine] Rasterizing full SVG deck sheet (" << totalW << "x" << totalH << ") ...\n";
-
-    std::vector<uint8_t> sheetRgba(static_cast<size_t>(totalW * totalH * 4), 0);
-    nsvgRasterize(rast, image, 0.0f, 0.0f, scale, sheetRgba.data(), totalW, totalH, totalW * 4);
-
-    nsvgDeleteRasterizer(rast);
-    nsvgDelete(image);
-
-    return sliceSheetRgbaToTextures(sheetRgba, cardW, cardH, totalW, textures, currentTheme, binPath);
+    for (int j = 0; j < 2; ++j) {
+        size_t cellIdx = 52 + static_cast<size_t>(j);
+        size_t dstIdx = (j == 0) ? CardTextureCache::kJokerBlackIndex : CardTextureCache::kJokerRedIndex;
+        if (cellIdx >= mesh.cells.size()) continue;
+        auto& tex = textures[dstIdx];
+        tex.width = cardW;
+        tex.height = cardH;
+        tex.rgba.assign(static_cast<size_t>(cardW) * cardH * 4, 0);
+        mesh.rasterizeCellToRgba(cellIdx, tex.rgba.data(), cardW, cardH);
+    }
+    return true;
 }
 
 static bool rasterizeVectorToTextures(const VectorImage& image, int cardW, int cardH,
@@ -2721,6 +2774,40 @@ static bool loadBaseFromMemory(
         }
     }
 
+    if (format == "emsh" || format == "emshz" || format == "emsh_zlib" || format == "emsh_deflate") {
+        if (onProgress && !onProgress(0.25f, "Decoding pre-tessellated GPU vector mesh...")) return false;
+        auto mesh = std::make_shared<VectorMesh>();
+        if (!VectorMesh::parseAuto(reinterpret_cast<const uint8_t*>(data), size, *mesh)) {
+            std::cerr << "[SolEngine] Failed to parse EMSH binary vector mesh deck\n";
+            return false;
+        }
+        CardTextureCache::instance().setActiveGpuVectorMesh(mesh);
+        if (CardTextureCache::instance().isGpuCardPipelineActive()) {
+            // GPU pipeline will bake all 54 cards via 4x MSAA directly into the card atlas;
+            // only mark dimensions and rasterize Q♠ for preview thumbnail if needed.
+            for (size_t i = 0; i < CardTextureCache::kCardBackIndex; ++i) {
+                outBase[i].width = cardW;
+                outBase[i].height = cardH;
+                outBase[i].rgba.clear();
+            }
+            const size_t qIdx = CardTextureCache::cardIndex(Suit::Spades, Rank::Queen);
+            const size_t qCell = svgCellIndexForCard(Suit::Spades, Rank::Queen);
+            if (qCell < mesh->cells.size()) {
+                outBase[qIdx].rgba.assign(static_cast<size_t>(cardW) * cardH * 4, 0);
+                mesh->rasterizeCellToRgba(qCell, outBase[qIdx].rgba.data(), cardW, cardH);
+            }
+            if (onProgress && !onProgress(1.0f, "GPU vector mesh ready for 4x MSAA bake.")) return false;
+            return true;
+        }
+        if (onProgress && !onProgress(0.60f, "Rasterizing pre-tessellated vector mesh (CPU fallback)...")) return false;
+        bool ok = rasterizeVectorMeshToTextures(*mesh, cardW, cardH, outBase, theme);
+        if (ok && onProgress && !onProgress(1.0f, "Vector mesh card sheet ready.")) return false;
+        return ok;
+    }
+
+    // Non-EMSH deck: clear any previous GPU vector mesh
+    CardTextureCache::instance().setActiveGpuVectorMesh(nullptr);
+
     if (format == "evec" || format == "evecz" || format == "evec_zlib" || format == "evec_deflate") {
         if (onProgress && !onProgress(0.20f, "Decoding binary vector deck payload...")) return false;
         VectorImage vecImg;
@@ -2734,56 +2821,11 @@ static bool loadBaseFromMemory(
         return ok;
     }
 
-    if (format == "svgz" || format == "svg_zlib" || format == "svg_deflate") {
-        if (onProgress && !onProgress(0.15f, "Decompressing vector deck payload...")) return false;
-        int outLen = 0;
-        char* decomp = stbi_zlib_decode_malloc(reinterpret_cast<const char*>(data),
-                                               static_cast<int>(size), &outLen);
-        if (!decomp) {
-            decomp = stbi_zlib_decode_noheader_malloc(reinterpret_cast<const char*>(data),
-                                                      static_cast<int>(size), &outLen);
-        }
-        if (!decomp || outLen <= 0) {
-            std::cerr << "[SolEngine] Failed to decompress SVGZ payload\n";
-            return false;
-        }
-
-        std::vector<char> svgXml(decomp, decomp + outLen);
-        svgXml.push_back('\0');
-        free(decomp);
-
-        if (onProgress && !onProgress(0.35f, "Parsing vector SVG geometry...")) return false;
-        NSVGimage* image = nsvgParse(svgXml.data(), "px", 96.0f);
-        if (!image) {
-            std::cerr << "[SolEngine] Failed to parse decompressed SVG deck\n";
-            return false;
-        }
-
-        if (onProgress && !onProgress(0.60f, "Rasterizing high-DPI vector card sheet...")) {
-            nsvgDelete(image);
-            return false;
-        }
-        bool ok = rasterizeSvgToTextures(image, cardW, cardH, outBase, theme, binPath);
-        if (ok && onProgress && !onProgress(1.0f, "Vector card sheet rasterized.")) return false;
-        return ok;
-    } else if (format == "svg") {
-        if (onProgress && !onProgress(0.25f, "Parsing vector SVG geometry...")) return false;
-        std::vector<char> svgXml(data, data + size);
-        svgXml.push_back('\0');
-
-        NSVGimage* image = nsvgParse(svgXml.data(), "px", 96.0f);
-        if (!image) {
-            std::cerr << "[SolEngine] Failed to parse SVG deck\n";
-            return false;
-        }
-
-        if (onProgress && !onProgress(0.60f, "Rasterizing high-DPI vector card sheet...")) {
-            nsvgDelete(image);
-            return false;
-        }
-        bool ok = rasterizeSvgToTextures(image, cardW, cardH, outBase, theme, binPath);
-        if (ok && onProgress && !onProgress(1.0f, "Vector card sheet rasterized.")) return false;
-        return ok;
+    if (format == "svgz" || format == "svg_zlib" || format == "svg_deflate" || format == "svg") {
+        std::cerr << "[SolEngine] Raw SVG/SVGZ deck loading (nanosvg) has been removed. "
+                     "Convert your SVG deck to pre-tessellated EMSHZ with: "
+                     "python tools/svg_to_evec.py <input.svg> --mesh --compress --update-eats <deck.eats>\n";
+        return false;
     } else if (format == "png" || format == "bitmap" || format == "jpg" || format == "jpeg") {
         if (onProgress && !onProgress(0.25f, "Decoding master card sheet bitmap...")) return false;
         int sheetW = 0, sheetH = 0, channels = 0;
@@ -2877,7 +2919,7 @@ static bool loadBaseFromSvg(
     const std::string& svgFilePath,
     int cardW,
     int cardH,
-    DeckThemeId theme,
+    DeckThemeId /*theme*/,
     std::array<CardTexture, CardTextureCache::kTotalTextures>& outBase,
     const CardTextureCache::ProgressCallback& onProgress = nullptr
 ) {
@@ -2898,21 +2940,10 @@ static bool loadBaseFromSvg(
         return false;
     }
 
-    if (onProgress && !onProgress(0.25f, "Parsing vector SVG deck sheet...")) return false;
-    std::cout << "[SolEngine] Parsing SVG deck: " << svgFilePath << " ...\n";
-    NSVGimage* image = nsvgParseFromFile(svgFilePath.c_str(), "px", 96.0f);
-    if (!image) {
-        std::cerr << "[SolEngine] Could not parse SVG deck: " << svgFilePath << "\n";
-        return false;
-    }
-
-    if (onProgress && !onProgress(0.60f, "Rasterizing high-DPI vector card sheet...")) {
-        nsvgDelete(image);
-        return false;
-    }
-    bool ok = rasterizeSvgToTextures(image, cardW, cardH, outBase, theme, binPath);
-    if (ok && onProgress && !onProgress(1.0f, "Vector card sheet rasterized.")) return false;
-    return ok;
+    std::cerr << "[SolEngine] Raw SVG deck loading ('" << svgFilePath
+              << "') has been removed with nanosvg. Convert to pre-tessellated EMSHZ with: "
+                 "python tools/svg_to_evec.py " << svgFilePath << " --mesh --compress -o <out.emshz>\n";
+    return false;
 }
 
 static bool loadBaseFromEats(
@@ -2939,7 +2970,7 @@ static bool loadBaseFromEats(
         outTheme = DeckThemeId::SteampunkAi;
     } else if (eatsFilePath.find("lowpoly") != std::string::npos) {
         outTheme = DeckThemeId::Custom;
-    } else if (eatsFilePath.find("classic.eats") != std::string::npos || eatsFilePath.find("classic_svg") != std::string::npos) {
+    } else if (eatsFilePath.find("sol_classic.eats") != std::string::npos || eatsFilePath.find("classic.eats") != std::string::npos) {
         outTheme = DeckThemeId::ClassicSvg;
     } else if (eatsFilePath.find("baroque_light") != std::string::npos || eatsFilePath.find("baroque_alabaster") != std::string::npos) {
         outTheme = DeckThemeId::BaroqueLight;
@@ -3064,7 +3095,7 @@ static bool loadBaseFromEats(
         std::string tId = getOptString("theme_id", getOptString("theme", ""));
         if (!tId.empty()) {
             if (tId == "solengine" || tId == "solenshade") outTheme = DeckThemeId::SolEngineClassic;
-            else if (tId == "classic") outTheme = DeckThemeId::ClassicSvg;
+            else if (tId == "sol_classic" || tId == "classic") outTheme = DeckThemeId::ClassicSvg;
             else if (tId == "steampunk") outTheme = DeckThemeId::SteampunkAi;
             else if (tId == "anime") outTheme = DeckThemeId::Anime;
             else if (tId == "cyberpunk") outTheme = DeckThemeId::Cyberpunk;
@@ -3121,7 +3152,7 @@ static bool loadBaseFromEats(
         std::string themeId = getOptString("id", getOptString("theme_id", ""));
         if (!themeId.empty()) {
             if (themeId == "solengine" || themeId == "solenshade") outTheme = DeckThemeId::SolEngineClassic;
-            else if (themeId == "classic") outTheme = DeckThemeId::ClassicSvg;
+            else if (themeId == "sol_classic" || themeId == "classic") outTheme = DeckThemeId::ClassicSvg;
             else if (themeId == "steampunk") outTheme = DeckThemeId::SteampunkAi;
             else if (themeId == "anime") outTheme = DeckThemeId::Anime;
             else if (themeId == "cyberpunk") outTheme = DeckThemeId::Cyberpunk;
@@ -3444,6 +3475,8 @@ bool CardTextureCache::loadBaseDeckTheme(
         return true;
     }
 
+    activeGpuVectorMesh_.reset();
+
     if (isLowPoly) {
         LowPolyDeckOptions lpOpts{};
         lpOpts.seed = lowPolySeed_;
@@ -3507,35 +3540,20 @@ bool CardTextureCache::loadBaseDeckTheme(
         return loadBaseFromSvg(path, cardW, cardH, theme, outBase, onProgress);
     };
 
-    if (theme == DeckThemeId::SolEngineClassic) {
+    if (theme == DeckThemeId::ClassicSvg || theme == DeckThemeId::SolEngineClassic) {
+        if (loadBaseFromMemory(kSolClassicEmshzData, kSolClassicEmshzSize, "emshz",
+                               cardW, cardH, DeckThemeId::ClassicSvg, "", outBase, onProgress)) {
+            return true;
+        }
         const std::string candidateEats[] = {
-            "decks/solenshade.eats",
-            "/decks/solenshade.eats",
-            "/user/solenshade.eats",
-            "../decks/solenshade.eats",
-            "../../decks/solenshade.eats"
+            "decks/sol_classic.eats",
+            "/decks/sol_classic.eats",
+            "/user/sol_classic.eats",
+            "../decks/sol_classic.eats",
+            "../../decks/sol_classic.eats"
         };
         for (const auto& path : candidateEats) {
             if (tryEats(path)) return true;
-        }
-    } else if (theme == DeckThemeId::ClassicSvg) {
-        const std::string candidateEats[] = {
-            "decks/classic.eats",
-            "/decks/classic.eats",
-            "/user/classic.eats",
-            "../decks/classic.eats",
-            "../../decks/classic.eats"
-        };
-        for (const auto& path : candidateEats) {
-            if (tryEats(path)) return true;
-        }
-        const std::string candidatePaths[] = {
-            "decks/classic_svg.svg",
-            "../decks/classic_svg.svg",
-            "../../decks/classic_svg.svg"
-        };
-        for (const auto& path : candidatePaths) {
-            if (trySvg(path)) return true;
         }
     } else if (theme == DeckThemeId::SteampunkAi) {
         bool loaded = false;
@@ -3758,9 +3776,9 @@ bool CardTextureCache::loadBaseDeckTheme(
         }
     }
 
-    if (theme != DeckThemeId::SolEngineClassic) {
-        std::cout << "[SolEngine] Themed deck not found, falling back to SolEngine Classic.\n";
-        return loadBaseDeckTheme(DeckThemeId::SolEngineClassic, cardW, cardH, outBase, onProgress);
+    if (theme != DeckThemeId::ClassicSvg && theme != DeckThemeId::SolEngineClassic) {
+        std::cout << "[SolEngine] Themed deck not found, falling back to built-in Sol Classic.\n";
+        return loadBaseDeckTheme(DeckThemeId::ClassicSvg, cardW, cardH, outBase, onProgress);
     }
 
     std::cout << "[SolEngine] Falling back to built-in procedural high-res card textures.\n";
@@ -3805,21 +3823,31 @@ bool CardTextureCache::bakeStagedConditioning(
     staging.cardStock = stock;
     staging.cardColorMode = colorMode;
 
+    const bool hasMeshBase = (activeGpuVectorMesh_ != nullptr && !activeGpuVectorMesh_->empty());
+
     // If staging hasNewBase was set but staging.baseTextures is empty (e.g. moved-from),
-    // clear hasNewBase so we fall back to baseTextures_.
-    if (staging.hasNewBase && (staging.baseTextures[0].width <= 0 || staging.baseTextures[0].rgba.empty())) {
+    // clear hasNewBase so we fall back to baseTextures_ (unless a GPU EMSH vector mesh is staged).
+    if (!hasMeshBase && staging.hasNewBase && (staging.baseTextures[0].width <= 0 || staging.baseTextures[0].rgba.empty())) {
         staging.hasNewBase = false;
     }
     // If baseTextures_ is empty, load it from the current deck theme
-    if (!staging.hasNewBase && (baseTextures_[0].width <= 0 || baseTextures_[0].rgba.empty())) {
+    if (!hasMeshBase && !staging.hasNewBase && (baseTextures_[0].width <= 0 || baseTextures_[0].rgba.empty())) {
         std::cout << "[SolEngine] baseTextures_ empty; reloading base deck artwork for theme " << deckThemeName(currentTheme_) << "...\n";
         loadBaseDeckTheme(currentTheme_, cardW_, cardH_, baseTextures_, nullptr);
     }
 
     const auto& srcBase = staging.hasNewBase ? staging.baseTextures : baseTextures_;
-    if (srcBase[0].width <= 0 || srcBase[0].rgba.empty()) {
+    if (!hasMeshBase && (srcBase[0].width <= 0 || srcBase[0].rgba.empty())) {
         std::cerr << "[SolEngine] Error: Cannot condition deck - base textures are missing/empty!\n";
         return false;
+    }
+
+    // Fast GPU path: skip CPU conditioning and CPU mipmap packing; GPU will condition the atlas in <1 ms.
+    if (gpuCardPipelineActive_) {
+        if (onProgress) {
+            onProgress(1.0f, "GPU conditioning ready.");
+        }
+        return true;
     }
 
     bool ok = applyCardConditioning(
@@ -4000,7 +4028,13 @@ bool CardTextureCache::loadStagedMemoryDeck(
 }
 
 void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
-    if (staging.textures[0].width <= 0 || staging.textures[0].height <= 0 || staging.textures[0].rgba.empty()) {
+    const bool hasCpuTextures = (staging.textures[0].width > 0 && staging.textures[0].height > 0 && !staging.textures[0].rgba.empty());
+    const bool hasGpuMesh = gpuCardPipelineActive_ && activeGpuVectorMesh_ != nullptr && !activeGpuVectorMesh_->empty();
+    const bool hasGpuBaseOnly = gpuCardPipelineActive_ &&
+        (hasGpuMesh ||
+         (staging.hasNewBase && staging.baseTextures[0].width > 0 && !staging.baseTextures[0].rgba.empty()) ||
+         (!staging.hasNewBase && baseTextures_[0].width > 0 && !baseTextures_[0].rgba.empty()));
+    if (!hasCpuTextures && !hasGpuBaseOnly) {
         std::cerr << "[SolEngine] Error: Refusing to commit empty/invalid staged deck!\n";
         return;
     }
@@ -4008,7 +4042,9 @@ void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
         baseTextures_ = std::move(staging.baseTextures);
         loadedLowPolySeed_ = lowPolySeed_;
     }
-    textures_ = std::move(staging.textures);
+    if (hasCpuTextures) {
+        textures_ = std::move(staging.textures);
+    }
     currentTheme_ = staging.theme;
     if (!staging.deckId.empty()) {
         currentDeckId_ = staging.deckId;
@@ -4032,7 +4068,11 @@ void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
     if (staging.cornerRadius >= 0.0f) {
         setDeckCornerRadius(staging.cornerRadius);
     }
-    previewFaceTexture_ = textures_[cardIndex(Suit::Spades, Rank::Queen)];
+    if (hasCpuTextures) {
+        previewFaceTexture_ = textures_[cardIndex(Suit::Spades, Rank::Queen)];
+    } else {
+        previewFaceTexture_ = baseTextures_[cardIndex(Suit::Spades, Rank::Queen)];
+    }
     previewDeckTheme_ = currentTheme_;
     previewDeckId_ = currentDeckId_;
     previewWear_ = wearLevel_;
@@ -4044,8 +4084,21 @@ void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
     }
     isLoaded_ = true;
     setActiveCardBack(activeCardBackId_, true);
-    updateSampledEdgeColors();
-    atlasDirty_ = true;
+    if (hasCpuTextures) {
+        updateSampledEdgeColors();
+    } else {
+        float er = 0.86f, eg = 0.84f, eb = 0.80f;
+        if (sampleTextureEdgeColor(baseTextures_[cardIndex(Suit::Spades, Rank::Ace)], er, eg, eb)) {
+            faceEdgeR_ = er;
+            faceEdgeG_ = eg;
+            faceEdgeB_ = eb;
+        }
+    }
+    if (!staging.hasNewBase && hasGpuBaseOnly && hasGpuAtlas_) {
+        atlasConditioningDirty_ = true;
+    } else {
+        atlasDirty_ = true;
+    }
 }
 
 bool CardTextureCache::loadDeckFromMemory(
@@ -4161,7 +4214,256 @@ bool CardTextureCache::buildGpuAtlas(eatsbits::ui::BatchRenderer2D& renderer) {
     // 4096 x 4096 texture atlas for the GPU, holding uncompressed native full-resolution cards.
     // Stream each card slot directly to the GPU texture to avoid allocating a 64 MB CPU staging buffer.
     constexpr int kAtlasDim = 4096;
+    const bool useGpuPipeline = renderer.supportsGpuCardBake();
+    if (useGpuPipeline) {
+        gpuCardPipelineActive_ = true;
+    }
     std::vector<uint8_t> swizzleScratch;
+
+    auto computeSlotRect = [&](int slotIdx, int srcW, int srcH, int& outX, int& outY) -> bool {
+        const int slotPitchX = srcW + 4;
+        const int slotPitchY = srcH + 4;
+        const int cols = std::max(1, (kAtlasDim - 4) / slotPitchX);
+        const int col = slotIdx % cols;
+        const int row = slotIdx / cols;
+        outX = 2 + col * slotPitchX;
+        outY = 2 + row * slotPitchY;
+        if (outX + srcW > kAtlasDim || outY + srcH > kAtlasDim) {
+            std::cerr << "[SolEngine] Card texture atlas overflow at slot " << slotIdx << "!\n";
+            return false;
+        }
+        return true;
+    };
+
+    auto setSlotUvs = [&](int slotX, int slotY, int srcW, int srcH, CardAtlasSlot& outSlot) {
+        outSlot.u0 = (static_cast<float>(slotX) + 0.5f) / static_cast<float>(kAtlasDim);
+        outSlot.v0 = (static_cast<float>(slotY) + 0.5f) / static_cast<float>(kAtlasDim);
+        outSlot.u1 = (static_cast<float>(slotX + srcW) - 0.5f) / static_cast<float>(kAtlasDim);
+        outSlot.v1 = (static_cast<float>(slotY + srcH) - 0.5f) / static_cast<float>(kAtlasDim);
+        outSlot.width = srcW;
+        outSlot.height = srcH;
+    };
+
+    // Determine native card slot dimensions from baseTextures_ or textures_
+    int refW = (baseTextures_[0].width > 0) ? baseTextures_[0].width : textures_[0].width;
+    int refH = (baseTextures_[0].height > 0) ? baseTextures_[0].height : textures_[0].height;
+    if (refW <= 0) refW = cardW_;
+    if (refH <= 0) refH = cardH_;
+
+    // Check if full-resolution fits in the 4096 atlas; otherwise fall back to mip1
+    bool preferNative = true;
+    if (refW > 0 && refH > 0) {
+        int testPitchX = refW + 4;
+        int testPitchY = refH + 4;
+        int testCols = std::max(1, (kAtlasDim - 4) / testPitchX);
+        int maxRow = static_cast<int>(kTotalTextures - 1) / testCols;
+        if (2 + maxRow * testPitchY + refH > kAtlasDim) {
+            preferNative = false;
+        }
+    }
+
+    // GPU-accelerated Card Pipeline (GPU card back baking + GPU conditioning pass)
+    if (useGpuPipeline && preferNative && refW > 0 && refH > 0) {
+        using BakeSlot = eatsbits::ui::IBatchRenderBackend::CardAtlasBakeSlot;
+
+        auto bakeCardBacksToBaseAtlas = [&](std::vector<BakeSlot>& outCondSlots) {
+            const std::string slug = currentDeckSlug();
+            const auto* backDesc = CardBackRegistry::instance().findBack(activeCardBackId_, slug);
+            std::string backWgsl;
+            const bool canGpuBakeBack = (backDesc != nullptr) && resolveCardBackWgsl(*backDesc, backWgsl);
+
+            for (size_t v = 0; v < kCardBackVariants; ++v) {
+                const size_t idx = kCardBackIndex + v;
+                int slotX = 0, slotY = 0;
+                if (!computeSlotRect(static_cast<int>(idx), refW, refH, slotX, slotY)) continue;
+
+                bool baked = false;
+                if (canGpuBakeBack) {
+                    baked = renderer.bakeRgbaAtlasShader(
+                        backWgsl, slotX, slotY, refW, refH,
+                        backDesc->gpuUniforms[0], backDesc->gpuUniforms[1],
+                        backDesc->gpuUniforms[2], backDesc->gpuUniforms[3],
+                        0.98f, 0.968f, 0.942f,
+                        static_cast<float>(lowPolySeed_), true
+                    );
+                }
+                if (!baked) {
+                    const CardTexture& src = !baseTextures_[idx].rgba.empty() ? baseTextures_[idx] : baseTextures_[kCardBackIndex];
+                    if (src.width > 0 && src.height > 0 && src.rgba.size() >= static_cast<size_t>(src.width) * src.height * 4) {
+                        renderer.updateCardBaseAtlas(slotX, slotY, src.width, src.height, src.rgba.data(), src.width, src.height);
+                        baked = true;
+                    }
+                }
+                if (baked) {
+                    setSlotUvs(slotX, slotY, refW, refH, atlasSlots_[idx]);
+                    outCondSlots.push_back({ slotX, slotY, refW, refH, static_cast<int>(idx) });
+                }
+            }
+        };
+
+        // Fast path: atlas already exists and only card back, conditioning, or preview changed
+        if (hasGpuAtlas_ && !atlasDirty_) {
+            std::vector<BakeSlot> condSlots;
+            if (atlasConditioningDirty_) {
+                if (atlasCardBackDirty_) {
+                    std::vector<BakeSlot> tmp;
+                    bakeCardBacksToBaseAtlas(tmp);
+                    atlasCardBackDirty_ = false;
+                }
+                condSlots.reserve(kTotalTextures);
+                for (size_t i = 0; i < kTotalTextures; ++i) {
+                    int sx = 0, sy = 0;
+                    if (computeSlotRect(static_cast<int>(i), refW, refH, sx, sy)) {
+                        condSlots.push_back({ sx, sy, refW, refH, static_cast<int>(i) });
+                    }
+                }
+                renderer.applyGpuCardConditioningBatch(
+                    condSlots,
+                    static_cast<int>(wearLevel_),
+                    static_cast<int>(cardStock_),
+                    static_cast<int>(colorMode_)
+                );
+                atlasConditioningDirty_ = false;
+            } else if (atlasCardBackDirty_) {
+                bakeCardBacksToBaseAtlas(condSlots);
+                if (!condSlots.empty()) {
+                    renderer.applyGpuCardConditioningBatch(
+                        condSlots,
+                        static_cast<int>(wearLevel_),
+                        static_cast<int>(cardStock_),
+                        static_cast<int>(colorMode_)
+                    );
+                }
+                atlasCardBackDirty_ = false;
+            }
+            if (atlasPreviewDirty_) {
+                const CardTexture* previewSrc = (previewFaceTexture_.width > 0 && !previewFaceTexture_.rgba.empty())
+                    ? &previewFaceTexture_
+                    : &baseTextures_[cardIndex(Suit::Spades, Rank::Queen)];
+                int sx = 0, sy = 0;
+                if (previewSrc && previewSrc->width > 0 && !previewSrc->rgba.empty() &&
+                    computeSlotRect(static_cast<int>(kTotalTextures), previewSrc->width, previewSrc->height, sx, sy)) {
+                    renderer.updateCardBaseAtlas(sx, sy, previewSrc->width, previewSrc->height,
+                                                 previewSrc->rgba.data(), previewSrc->width, previewSrc->height);
+                    setSlotUvs(sx, sy, previewSrc->width, previewSrc->height, previewFaceAtlasSlot_);
+                    std::vector<BakeSlot> pSlots = {{ sx, sy, previewSrc->width, previewSrc->height,
+                                                      static_cast<int>(cardIndex(Suit::Spades, Rank::Queen)) }};
+                    renderer.applyGpuCardConditioningBatch(
+                        pSlots,
+                        static_cast<int>(previewWear_ < CardWearLevel::Count ? previewWear_ : wearLevel_),
+                        static_cast<int>(previewStock_ < CardStock::Count ? previewStock_ : cardStock_),
+                        static_cast<int>(previewColorMode_ < CardColorMode::Count ? previewColorMode_ : colorMode_)
+                    );
+                }
+                atlasPreviewDirty_ = false;
+            }
+            return true;
+        }
+
+        // Full GPU atlas build: bake GPU vector mesh (if EMSH) or upload unconditioned base faces,
+        // GPU-bake card backs, then run 1-pass GPU conditioning
+        std::vector<BakeSlot> allSlots;
+        allSlots.reserve(kTotalTextures + 1);
+
+        bool bakedFacesFromMesh = false;
+        if (activeGpuVectorMesh_ && !activeGpuVectorMesh_->empty() && activeGpuVectorMesh_->cells.size() >= 52) {
+            using MeshCell = eatsbits::ui::IBatchRenderBackend::VectorMeshBakeCell;
+            std::vector<MeshCell> meshCells;
+            meshCells.reserve(kCardBackIndex);
+            for (int s = 0; s < 4; ++s) {
+                Suit suit = static_cast<Suit>(s);
+                for (int r = 1; r <= 13; ++r) {
+                    Rank rank = static_cast<Rank>(r);
+                    const size_t cellIdx = svgCellIndexForCard(suit, rank);
+                    const size_t slotIdx = cardIndex(suit, rank);
+                    if (cellIdx >= activeGpuVectorMesh_->cells.size()) continue;
+                    int sx = 0, sy = 0;
+                    if (!computeSlotRect(static_cast<int>(slotIdx), refW, refH, sx, sy)) continue;
+                    const auto& mc = activeGpuVectorMesh_->cells[cellIdx];
+                    meshCells.push_back({ mc.minX, mc.minY, mc.maxX, mc.maxY,
+                                          mc.firstIndex, mc.indexCount, sx, sy, refW, refH });
+                    setSlotUvs(sx, sy, refW, refH, atlasSlots_[slotIdx]);
+                    allSlots.push_back({ sx, sy, refW, refH, static_cast<int>(slotIdx) });
+                }
+            }
+            for (int j = 0; j < 2; ++j) {
+                const size_t cellIdx = 52 + static_cast<size_t>(j);
+                const size_t slotIdx = (j == 0) ? kJokerBlackIndex : kJokerRedIndex;
+                if (cellIdx >= activeGpuVectorMesh_->cells.size()) continue;
+                int sx = 0, sy = 0;
+                if (!computeSlotRect(static_cast<int>(slotIdx), refW, refH, sx, sy)) continue;
+                const auto& mc = activeGpuVectorMesh_->cells[cellIdx];
+                meshCells.push_back({ mc.minX, mc.minY, mc.maxX, mc.maxY,
+                                      mc.firstIndex, mc.indexCount, sx, sy, refW, refH });
+                setSlotUvs(sx, sy, refW, refH, atlasSlots_[slotIdx]);
+                allSlots.push_back({ sx, sy, refW, refH, static_cast<int>(slotIdx) });
+            }
+            if (!meshCells.empty()) {
+                bakedFacesFromMesh = renderer.bakeVectorMeshToCardBaseAtlas(
+                    activeGpuVectorMesh_->vertices.data(),
+                    activeGpuVectorMesh_->vertices.size(),
+                    activeGpuVectorMesh_->indices.data(),
+                    activeGpuVectorMesh_->indices.size(),
+                    meshCells
+                );
+                if (!bakedFacesFromMesh) {
+                    allSlots.clear();
+                } else {
+                    std::cout << "[SolEngine] Baked " << meshCells.size()
+                              << " pre-tessellated EMSH vector cards on GPU (4x MSAA).\n";
+                }
+            }
+        }
+
+        if (!bakedFacesFromMesh) {
+            for (size_t i = 0; i < kCardBackIndex; ++i) {
+                const CardTexture& src = !baseTextures_[i].rgba.empty() ? baseTextures_[i] : textures_[i];
+                if (src.width <= 0 || src.height <= 0 || src.rgba.size() < static_cast<size_t>(src.width) * src.height * 4) continue;
+                int sx = 0, sy = 0;
+                if (!computeSlotRect(static_cast<int>(i), src.width, src.height, sx, sy)) continue;
+                renderer.updateCardBaseAtlas(sx, sy, src.width, src.height, src.rgba.data(), src.width, src.height);
+                setSlotUvs(sx, sy, src.width, src.height, atlasSlots_[i]);
+                allSlots.push_back({ sx, sy, src.width, src.height, static_cast<int>(i) });
+            }
+        }
+
+        bakeCardBacksToBaseAtlas(allSlots);
+
+        const CardTexture* previewSrc = (previewFaceTexture_.width > 0 && !previewFaceTexture_.rgba.empty())
+            ? &previewFaceTexture_
+            : &baseTextures_[cardIndex(Suit::Spades, Rank::Queen)];
+        if (previewSrc && previewSrc->width > 0 && !previewSrc->rgba.empty()) {
+            int sx = 0, sy = 0;
+            if (computeSlotRect(static_cast<int>(kTotalTextures), previewSrc->width, previewSrc->height, sx, sy)) {
+                renderer.updateCardBaseAtlas(sx, sy, previewSrc->width, previewSrc->height,
+                                             previewSrc->rgba.data(), previewSrc->width, previewSrc->height);
+                setSlotUvs(sx, sy, previewSrc->width, previewSrc->height, previewFaceAtlasSlot_);
+                allSlots.push_back({ sx, sy, previewSrc->width, previewSrc->height,
+                                     static_cast<int>(cardIndex(Suit::Spades, Rank::Queen)) });
+            }
+        }
+
+        if (!allSlots.empty()) {
+            renderer.applyGpuCardConditioningBatch(
+                allSlots,
+                static_cast<int>(wearLevel_),
+                static_cast<int>(cardStock_),
+                static_cast<int>(colorMode_)
+            );
+        }
+
+        hasGpuAtlas_ = true;
+        atlasDirty_ = false;
+        atlasCardBackDirty_ = false;
+        atlasPreviewDirty_ = false;
+        atlasConditioningDirty_ = false;
+        for (auto& tex : textures_) {
+            std::vector<uint8_t>().swap(tex.rgba);
+        }
+        std::cout << "[SolEngine] GPU Card Pipeline atlas built (4096x4096 RGBA8, GPU-baked backs + 1-pass GPU conditioning, slot "
+                  << refW << "x" << refH << ").\n";
+        return true;
+    }
 
     auto uploadSlot = [&](const CardTexture& tex, int slotIdx, CardAtlasSlot& outSlot, bool useMip1Fallback) -> bool {
         int srcW = 0;
@@ -4231,8 +4533,7 @@ bool CardTextureCache::buildGpuAtlas(eatsbits::ui::BatchRenderer2D& renderer) {
         return true;
     };
 
-    // Check if full-resolution fits in the 4096 atlas; otherwise fall back to mip1
-    bool preferNative = true;
+    // Re-check if full-resolution fits in the 4096 atlas for legacy CPU-upload fallback
     if (textures_[0].width > 0 && textures_[0].height > 0) {
         int testPitchX = textures_[0].width + 4;
         int testPitchY = textures_[0].height + 4;
@@ -4433,7 +4734,7 @@ static std::string extractEatsMetaField(const std::string& header, const char* k
 static DeckThemeId mapDeckSlugToLegacyId(const std::string& id) {
     std::string low = toLowerCopy(id);
     if (low == "solengine" || low == "solenshade" || low == "solengine_classic") return DeckThemeId::SolEngineClassic;
-    if (low == "classic") return DeckThemeId::ClassicSvg;
+    if (low == "sol_classic" || low == "classic") return DeckThemeId::ClassicSvg;
     if (low == "steampunk") return DeckThemeId::SteampunkAi;
     if (low == "anime") return DeckThemeId::Anime;
     if (low == "cyberpunk") return DeckThemeId::Cyberpunk;
@@ -4457,8 +4758,8 @@ static DeckThemeId mapDeckSlugToLegacyId(const std::string& id) {
 
 void CardTextureCache::scanDecksFolder(const std::string& decksDir) {
     scannedDecks_.clear();
+    scannedDecks_.push_back(DeckDef{ "sol_classic", "SOL CLASSIC", "", DeckThemeId::ClassicSvg });
     scannedDecks_.push_back(DeckDef{ "solpoly_classic", "SOLPOLY CLASSIC", "", DeckThemeId::SolPolyClassic });
-    scannedDecks_.push_back(DeckDef{ "solengine", "SOLENGINE CLASSIC", "", DeckThemeId::SolEngineClassic });
     scannedDecks_.push_back(DeckDef{ "solpoly", "SOLPOLY", "", DeckThemeId::SolPolyWhite });
     scannedDecks_.push_back(DeckDef{ "solpoly_dark", "SOLPOLY DARK", "", DeckThemeId::SolPolyDark });
     scannedDecks_.push_back(DeckDef{ "scoundrel_lowpoly", "SCOUNDREL LOW-POLY", "", DeckThemeId::ScoundrelLowPoly });
@@ -4488,12 +4789,14 @@ void CardTextureCache::scanDecksFolder(const std::string& decksDir) {
     }
 
     std::unordered_map<std::string, size_t> idToIndex;
-    idToIndex["solpoly_classic"] = 0;
-    idToIndex["solengine"] = 1;
-    idToIndex["solenshade"] = 1;
+    idToIndex["sol_classic"] = 0;
+    idToIndex["solengine"] = 0;
+    idToIndex["solenshade"] = 0;
+    idToIndex["solpoly_classic"] = 1;
     idToIndex["solpoly"] = 2;
     idToIndex["solpoly_dark"] = 3;
     idToIndex["scoundrel_lowpoly"] = 4;
+    idToIndex["memory_lowpoly"] = 5;
     idToIndex["solpoly_mobile"] = 6;
     idToIndex["low_poly_war"] = 7;
     idToIndex["solpoly_jumbo"] = 8;

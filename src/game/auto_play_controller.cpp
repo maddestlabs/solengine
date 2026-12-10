@@ -546,7 +546,78 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
     const auto& def = board.activeGameDef();
     const auto& piles = board.piles();
 
+    // 1. Game-authored tactical explanation hook (describe_move) takes top priority
+    if (board.hasScriptDescribeMove()) {
+        const char* actionStr = "action";
+        switch (mv.action) {
+            case SolverMove::Action::DrawStock:   actionStr = "stock"; break;
+            case SolverMove::Action::ClickCard:   actionStr = "click"; break;
+            case SolverMove::Action::MoveCards:   actionStr = "move";  break;
+            case SolverMove::Action::PairPyramid: actionStr = "pair";  break;
+            default: break;
+        }
+        std::string custom = board.describeScriptMove(actionStr, mv.fromPile, mv.toPile, mv.cardIndex);
+        if (!custom.empty()) {
+            return custom;
+        }
+    }
+
+    auto stripDocLinks = [](std::string_view text) -> std::string {
+        std::string out;
+        out.reserve(text.size());
+        for (size_t i = 0; i < text.size(); ++i) {
+            if (i + 1 < text.size() && ((text[i] == '[' && text[i + 1] == '[') || (text[i] == ']' && text[i + 1] == ']'))) {
+                ++i;
+                continue;
+            }
+            out.push_back(text[i]);
+        }
+        return out;
+    };
+
+    auto describeCardByApi = [&](const Card& card) -> std::string {
+        const auto& doc = board.docManifest();
+        if (!card.tags.empty() && !doc.tags.empty()) {
+            for (const auto& tdoc : doc.tags) {
+                if (!tdoc.tag.empty() && card.hasTag(tdoc.tag) && !tdoc.description.empty()) {
+                    const std::string title = tdoc.title.empty() ? tdoc.tag : tdoc.title;
+                    return title + ": " + stripDocLinks(tdoc.description);
+                }
+            }
+        }
+        if (card.hasTag("weapon") || card.stats.count("durability") > 0) {
+            return "Weapon: equip to block incoming damage.";
+        }
+        if (card.hasTag("potion") || card.stats.count("hp") > 0) {
+            return "Potion: restores hit points when used.";
+        }
+        if (card.hasTag("monster") || card.stats.count("attack") > 0) {
+            return "Monster: resolve combat using your weapon or barehanded.";
+        }
+        if (card.hasTag("key")) {
+            return "Key card: clears matching locked cards on the board.";
+        }
+        if (card.hasTag("wild") || card.hasTag("torch")) {
+            return "Wild card: matches any card or illuminates the board.";
+        }
+        if (card.hasTag("treasure") || card.hasTag("relic")) {
+            return "Treasure: claim bonus points or rewards when cleared.";
+        }
+        if (card.hasTag("hazard") || card.hasTag("curse")) {
+            return "Hazard: clear carefully to avoid penalties.";
+        }
+        return {};
+    };
+
     if (mv.action == SolverMove::Action::DrawStock) {
+        if (def.stockDealMode == "none" && board.hasScriptStockClick()) {
+            for (const auto& zdoc : board.docManifest().zones) {
+                if (zdoc.zoneIndex == 0 && !zdoc.description.empty()) {
+                    const std::string title = zdoc.title.empty() ? "Stock" : zdoc.title;
+                    return title + ": " + stripDocLinks(zdoc.description);
+                }
+            }
+        }
         if (!piles.empty() && piles[0].type == PileType::Stock && piles[0].cards.empty()) {
             return "Recycle: turn the waste pile back into the stock.";
         }
@@ -588,6 +659,9 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
                 return "Clear: play 1 rank higher or lower; Kings end a chain.";
             }
             return "Clear: play any exposed card 1 rank higher or lower.";
+        }
+        if (std::string apiHint = describeCardByApi(lead); !apiHint.empty()) {
+            return apiHint;
         }
         return {};
     }

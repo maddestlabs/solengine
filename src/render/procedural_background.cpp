@@ -890,6 +890,7 @@ struct BgBakeUniforms {
     u0: f32, u1: f32, u2: f32, u3: f32,
     base_r: f32, base_g: f32, base_b: f32, seed: f32,
     width: f32, height: f32, texel_x: f32, texel_y: f32,
+    time: f32, _pad0: f32, _pad1: f32, _pad2: f32,
 };
 @group(0) @binding(0) var<uniform> ubg: BgBakeUniforms;
 struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
@@ -924,6 +925,7 @@ struct BgBakeUniforms {
     u0: f32, u1: f32, u2: f32, u3: f32,
     base_r: f32, base_g: f32, base_b: f32, seed: f32,
     width: f32, height: f32, texel_x: f32, texel_y: f32,
+    time: f32, _pad0: f32, _pad1: f32, _pad2: f32,
 };
 @group(0) @binding(0) var<uniform> ubg: BgBakeUniforms;
 struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
@@ -955,6 +957,7 @@ struct BgBakeUniforms {
     u0: f32, u1: f32, u2: f32, u3: f32,
     base_r: f32, base_g: f32, base_b: f32, seed: f32,
     width: f32, height: f32, texel_x: f32, texel_y: f32,
+    time: f32, _pad0: f32, _pad1: f32, _pad2: f32,
 };
 @group(0) @binding(0) var<uniform> ubg: BgBakeUniforms;
 struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
@@ -997,9 +1000,11 @@ bool resolveEatsGpuShader(
     float& outBaseR,
     float& outBaseG,
     float& outBaseB,
+    bool* outAnimated = nullptr,
     std::string* errorOut = nullptr
 ) {
     outWgsl.clear();
+    if (outAnimated) *outAnimated = false;
     outBaseR = 0.10f;
     outBaseG = 0.14f;
     outBaseB = 0.12f;
@@ -1100,6 +1105,7 @@ bool resolveEatsGpuShader(
 
     eatsbits::eatscript::WgslShaderTranspiler transpiler;
     outWgsl = transpiler.transpileBackgroundSource(scriptSource, chosenShaderName, errorOut);
+    if (outAnimated) *outAnimated = transpiler.lastUsedTime();
     return !outWgsl.empty();
 }
 
@@ -1133,8 +1139,18 @@ struct ProceduralBackgroundSystem::Impl {
     int cachedW{0};
     int cachedH{0};
     bool cachedGpuBaked{false};
+    bool cachedAnimated{false};
     std::vector<uint8_t> cachedBakedRgba;
-    std::unordered_map<std::string, std::string> cachedWgslByKey;
+    struct CachedBgWgslEntry {
+        std::string wgsl;
+        bool animated{false};
+        float lacquer{0.0f};
+        float reliefBump{2.4f};
+        float baseR{0.10f};
+        float baseG{0.14f};
+        float baseB{0.12f};
+    };
+    std::unordered_map<std::string, CachedBgWgslEntry> cachedWgslByKey;
     float activeLacquer{0.0f};
     float activeReliefBump{2.4f};
 
@@ -1148,6 +1164,7 @@ struct ProceduralBackgroundSystem::Impl {
         cachedW = 0;
         cachedH = 0;
         cachedGpuBaked = false;
+        cachedAnimated = false;
         cachedBakedRgba.clear();
         activeLacquer = 0.0f;
         activeReliefBump = 2.4f;
@@ -1509,7 +1526,7 @@ struct ProceduralBackgroundSystem::Impl {
                 float dummyR = 0.0f, dummyG = 0.0f, dummyB = 0.0f;
                 const ThemeOptionChoice* firstOpt = parsedOptions.empty() ? nullptr : &parsedOptions[0];
                 if (!resolveEatsGpuShader(fileContent, firstOpt, TableTintPreset::Auto,
-                                          testWgsl, dummyLac, dummyBmp, dummyR, dummyG, dummyB, &testErr)) {
+                                          testWgsl, dummyLac, dummyBmp, dummyR, dummyG, dummyB, nullptr, &testErr)) {
                     std::cout << "[SolEngine] Skipping non-GPU theme '" << parsedId
                               << "' (CPU bake disabled): " << testErr << "\n";
                     continue;
@@ -2044,10 +2061,11 @@ void ProceduralBackgroundSystem::renderBackground(
         const int bakeW = std::clamp(static_cast<int>(std::ceil(w)), 1, 2048);
         const int bakeH = std::clamp(static_cast<int>(std::ceil(h)), 1, 2048);
 
-        // Fast-path steady-state GPU cache hit: 0 CPU work, 1 accumulated quad
+        // Fast-path steady-state GPU cache hit: 0 CPU work, 1 accumulated quad (static themes only)
         if (!impl_->customThemeLoaded &&
             !impl_->cachedCustom &&
             impl_->cachedGpuBaked &&
+            !impl_->cachedAnimated &&
             !themeSlug.empty() &&
             impl_->cachedSlug == themeSlug &&
             impl_->cachedTint == impl_->currentTint &&
@@ -2129,27 +2147,37 @@ void ProceduralBackgroundSystem::renderBackground(
 
         if (srcPtr) {
             const bool isCustom = impl_->customThemeLoaded;
-            const bool cacheHit = (impl_->cachedGpuBaked &&
-                                   impl_->cachedCustom == isCustom &&
-                                   impl_->cachedSlug == themeDef->id &&
-                                   impl_->cachedTint == impl_->currentTint &&
-                                   impl_->cachedOption == impl_->currentOption &&
-                                   impl_->cachedW == bakeW &&
-                                   impl_->cachedH == bakeH);
-            if (!cacheHit) {
+            const bool staticCacheHit = (impl_->cachedGpuBaked &&
+                                         !impl_->cachedAnimated &&
+                                         impl_->cachedCustom == isCustom &&
+                                         impl_->cachedSlug == themeDef->id &&
+                                         impl_->cachedTint == impl_->currentTint &&
+                                         impl_->cachedOption == impl_->currentOption &&
+                                         impl_->cachedW == bakeW &&
+                                         impl_->cachedH == bakeH);
+            if (!staticCacheHit) {
                 float lac = themeDef->lacquer;
                 float bmp = themeDef->reliefBump;
                 float baseR = 0.10f, baseG = 0.14f, baseB = 0.12f;
+                bool isAnimated = false;
                 const std::string wgslKey = themeDef->id + "|" + impl_->currentOption;
                 std::string wgsl;
                 auto itWgsl = impl_->cachedWgslByKey.find(wgslKey);
                 if (itWgsl != impl_->cachedWgslByKey.end()) {
-                    wgsl = itWgsl->second;
+                    wgsl = itWgsl->second.wgsl;
+                    isAnimated = itWgsl->second.animated;
+                    lac = itWgsl->second.lacquer;
+                    bmp = itWgsl->second.reliefBump;
+                    baseR = itWgsl->second.baseR;
+                    baseG = itWgsl->second.baseG;
+                    baseB = itWgsl->second.baseB;
                 } else {
                     std::string err;
                     if (resolveEatsGpuShader(*srcPtr, optChoice, impl_->currentTint,
-                                             wgsl, lac, bmp, baseR, baseG, baseB, &err)) {
-                        impl_->cachedWgslByKey[wgslKey] = wgsl;
+                                             wgsl, lac, bmp, baseR, baseG, baseB, &isAnimated, &err)) {
+                        impl_->cachedWgslByKey[wgslKey] = Impl::CachedBgWgslEntry{
+                            wgsl, isAnimated, lac, bmp, baseR, baseG, baseB
+                        };
                     } else {
                         std::cerr << "[SolEngine] GPU background transpile failed for '" << themeDef->id << "': " << err << "\n";
                     }
@@ -2161,6 +2189,7 @@ void ProceduralBackgroundSystem::renderBackground(
                     impl_->activeReliefBump = bmp;
                     impl_->cachedCustom = isCustom;
                     impl_->cachedGpuBaked = true;
+                    impl_->cachedAnimated = isAnimated;
                     impl_->cachedSlug = themeDef->id;
                     impl_->cachedTint = impl_->currentTint;
                     impl_->cachedOption = impl_->currentOption;

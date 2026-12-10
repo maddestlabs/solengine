@@ -132,8 +132,11 @@ bool SessionManager::saveSession(const SolitaireBoard& board) {
     // Serialize blackboard (RPG stats, widget stat cards, zone badges)
     const auto& bb = board.blackboard();
     if (!bb.intStats.empty() || !bb.strStats.empty() || !bb.hudStats.empty() ||
-        !bb.widgetCards.empty() || !bb.badges.empty()) {
+        !bb.widgetCards.empty() || !bb.badges.empty() || std::abs(bb.cardBadgeScale - 1.0f) > 0.001f) {
         json::Object bbObj;
+        if (std::abs(bb.cardBadgeScale - 1.0f) > 0.001f) {
+            bbObj["cardBadgeScale"] = bb.cardBadgeScale;
+        }
         if (!bb.intStats.empty()) {
             json::Object intObj;
             for (const auto& [k, v] : bb.intStats) intObj[k] = static_cast<int>(v);
@@ -160,6 +163,13 @@ bool SessionManager::saveSession(const SolitaireBoard& board) {
                 wObj["y"] = wc.y;
                 wObj["w"] = wc.w;
                 wObj["h"] = wc.h;
+                if (std::abs(wc.fontScale - 1.0f) > 0.001f) {
+                    wObj["fontScale"] = wc.fontScale;
+                }
+                if (!wc.bgCard.empty()) {
+                    wObj["bgCard"] = wc.bgCard;
+                    wObj["bgCardOpacity"] = wc.bgCardOpacity;
+                }
                 json::Array rowsArr;
                 for (const auto& row : wc.rows) {
                     json::Object rObj;
@@ -404,6 +414,15 @@ bool SessionManager::loadSession(SolitaireBoard& board) {
                     wc.y = wv["y"].asFloat(0.0f);
                     wc.w = wv["w"].asFloat(0.0f);
                     wc.h = wv["h"].asFloat(0.0f);
+                    wc.fontScale = wv.contains("fontScale")
+                        ? std::clamp(wv["fontScale"].asFloat(1.0f), 0.5f, 2.5f)
+                        : 1.0f;
+                    if (wv.contains("bgCard") && wv["bgCard"].isString()) {
+                        wc.bgCard = wv["bgCard"].asString();
+                    }
+                    if (wv.contains("bgCardOpacity")) {
+                        wc.bgCardOpacity = std::clamp(wv["bgCardOpacity"].asFloat(0.30f), 0.0f, 1.0f);
+                    }
                     if (wv.contains("rows") && wv["rows"].isArray()) {
                         for (const auto& rv : wv["rows"].asArray()) {
                             if (!rv.isObject()) continue;
@@ -425,6 +444,9 @@ bool SessionManager::loadSession(SolitaireBoard& board) {
                     }
                     restoredBb.widgetCards.push_back(std::move(wc));
                 }
+            }
+            if (bbVal.contains("cardBadgeScale")) {
+                restoredBb.cardBadgeScale = std::clamp(bbVal["cardBadgeScale"].asFloat(1.0f), 0.5f, 2.5f);
             }
             if (bbVal.contains("badges") && bbVal["badges"].isArray()) {
                 for (const auto& bv : bbVal["badges"].asArray()) {

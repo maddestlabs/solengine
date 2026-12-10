@@ -165,6 +165,7 @@ struct StatHudHitState {
     bool hasLastCard{false};
 };
 static StatHudHitState s_statHudHit;
+static float s_cardBadgeScale = 1.0f;
 
 struct TransportUiTransient {
     bool copyFeedbackActive{false};
@@ -1402,12 +1403,20 @@ void drawProceduralCard(
     auto drawCardOverlays = [&]() {
         if (showBack) return;
 
+        const float badgeScale = std::clamp(s_cardBadgeScale, 0.5f, 2.5f);
+        const float badgeFont = std::clamp(9.5f * badgeScale, 6.0f, 18.0f);
+        const float badgePadX = std::max(4.0f, badgeFont * 0.42f);
+        const float badgePadY = std::max(2.5f, badgeFont * 0.28f);
+        const float badgeH = badgeFont + badgePadY * 2.0f;
+        const float badgeMargin = std::max(3.5f, std::min(6.0f, w * 0.04f));
+
         auto drawBadge = [&](float bx, float by, float bw, float bh,
                              float bgR, float bgG, float bgB, const char* txt) {
             r.drawRoundedRect(bx, by, bw, bh, 3.0f, bgR, bgG, bgB, 0.92f * opacity, 2);
             r.drawRoundedRectOutline(bx, by, bw, bh, 3.0f, 0.95f, 0.90f, 0.78f, 0.55f * opacity, 1.0f, 2);
-            eatsbits::ui::glyph::drawVectorText(r, txt, bx + 4.0f, by + 3.0f, 9.5f,
-                                                0.98f, 0.96f, 0.90f, opacity);
+            const float tw = eatsbits::ui::glyph::getVectorTextWidth(badgeFont, txt);
+            eatsbits::ui::glyph::drawVectorText(r, txt, bx + (bw - tw) * 0.5f, by + (bh - badgeFont) * 0.5f,
+                                                badgeFont, 0.98f, 0.96f, 0.90f, opacity);
         };
 
         if (!c.tags.empty()) {
@@ -1433,7 +1442,7 @@ void drawProceduralCard(
             // Stack tag pills neatly near bottom-center / lower band (with faceted LowPoly RPG icons)
             const float tagW = std::min(w - 6.0f, 56.0f);
             const float tagH = 15.0f;
-            float tagY = c.stats.empty() ? (y + h - 19.0f) : (y + h - 35.0f);
+            float tagY = c.stats.empty() ? (y + h - 19.0f) : (y + h - badgeH - badgeMargin - tagH - 3.0f);
             const float tagX = x + (w - tagW) * 0.5f;
             auto emitTagPill = [&](float rCol, float gCol, float bCol, const char* label, const char* iconName) {
                 if (tagY < y + 18.0f) return;
@@ -1462,19 +1471,27 @@ void drawProceduralCard(
         }
 
         if (!c.stats.empty()) {
+            const float maxBadgeW = std::max(28.0f, w - badgeMargin * 2.0f);
+            const float by = y + h - badgeH - badgeMargin;
             if (auto it = c.stats.find("hp"); it != c.stats.end()) {
                 char buf[24];
                 std::snprintf(buf, sizeof(buf), "HP %d", it->second);
-                drawBadge(x + 4.0f, y + h - 18.0f, 38.0f, 14.0f, 0.62f, 0.14f, 0.16f, buf);
+                const float bw = std::clamp(eatsbits::ui::glyph::getVectorTextWidth(badgeFont, buf) + badgePadX * 2.0f,
+                                            36.0f * badgeScale, maxBadgeW);
+                drawBadge(x + badgeMargin, by, bw, badgeH, 0.62f, 0.14f, 0.16f, buf);
             }
             if (auto it = c.stats.find("attack"); it != c.stats.end()) {
                 char buf[24];
                 std::snprintf(buf, sizeof(buf), "ATK %d", it->second);
-                drawBadge(x + w - 44.0f, y + h - 18.0f, 40.0f, 14.0f, 0.58f, 0.36f, 0.10f, buf);
+                const float bw = std::clamp(eatsbits::ui::glyph::getVectorTextWidth(badgeFont, buf) + badgePadX * 2.0f,
+                                            38.0f * badgeScale, maxBadgeW);
+                drawBadge(x + w - bw - badgeMargin, by, bw, badgeH, 0.58f, 0.36f, 0.10f, buf);
             } else if (auto itD = c.stats.find("durability"); itD != c.stats.end()) {
                 char buf[24];
                 std::snprintf(buf, sizeof(buf), "DUR %d", itD->second);
-                drawBadge(x + w - 44.0f, y + h - 18.0f, 40.0f, 14.0f, 0.16f, 0.38f, 0.56f, buf);
+                const float bw = std::clamp(eatsbits::ui::glyph::getVectorTextWidth(badgeFont, buf) + badgePadX * 2.0f,
+                                            38.0f * badgeScale, maxBadgeW);
+                drawBadge(x + w - bw - badgeMargin, by, bw, badgeH, 0.16f, 0.38f, 0.56f, buf);
             }
         }
     };
@@ -3208,6 +3225,41 @@ int MagicParticleSystem::update(float dt) noexcept {
         p.vy *= 0.96f;
         ++i;
     }
+    for (size_t i = 0; i < slashes_.size();) {
+        slashes_[i].age += dt;
+        if (slashes_[i].age >= slashes_[i].life) {
+            slashes_[i] = slashes_.back();
+            slashes_.pop_back();
+            continue;
+        }
+        ++i;
+    }
+    for (size_t i = 0; i < risingElements_.size();) {
+        RisingElementFx& re = risingElements_[i];
+        if (re.delay > 0.0f) {
+            re.delay -= dt;
+            if (re.delay < 0.0f) re.delay = 0.0f;
+            ++i;
+            continue;
+        }
+        re.age += dt;
+        if (re.age >= re.life) {
+            risingElements_[i] = std::move(risingElements_.back());
+            risingElements_.pop_back();
+            continue;
+        }
+        ++i;
+    }
+    for (size_t i = 0; i < flyingElements_.size();) {
+        FlyingElementFx& fe = flyingElements_[i];
+        fe.age += dt;
+        if (fe.age >= fe.life) {
+            flyingElements_[i] = std::move(flyingElements_.back());
+            flyingElements_.pop_back();
+            continue;
+        }
+        ++i;
+    }
     return newlyActivated;
 }
 
@@ -3274,6 +3326,144 @@ void MagicParticleSystem::render(eatsbits::ui::BatchRenderer2D& r) const {
         float rad = p.size * (1.15f - 0.50f * t);
         drawShadowedEmber(r, p.x, p.y, rad, p.r, p.g, p.b, alpha);
     }
+
+    // 3. Tapered diagonal blade slashes + impact flash
+    for (const auto& sl : slashes_) {
+        if (sl.life <= 0.0f) continue;
+        const float u = std::clamp(sl.age / sl.life, 0.0f, 1.0f);
+        // Brief crimson/colored impact flash across target rect
+        const float flashAlpha = (u < 0.35f) ? ((1.0f - u / 0.35f) * 0.42f) : 0.0f;
+        if (flashAlpha > 0.005f) {
+            r.drawRoundedRect(sl.x, sl.y, sl.w, sl.h, 5.0f, sl.r, sl.g, sl.b, flashAlpha, 3);
+        }
+        // Fast curved diagonal slash sweep (top-right -> bottom-left)
+        const float headT = std::clamp(u / 0.36f, 0.0f, 1.0f);
+        const float tailT = std::clamp((u - 0.14f) / 0.72f, 0.0f, 1.0f);
+        const float alpha = (u < 0.25f) ? 1.0f : std::clamp(1.0f - (u - 0.25f) / 0.75f, 0.0f, 1.0f);
+        if (headT - tailT > 0.01f && alpha > 0.01f) {
+            const float x0 = sl.x + sl.w * 0.96f;
+            const float y0 = sl.y + sl.h * 0.06f;
+            const float cx = sl.x + sl.w * 0.42f;
+            const float cy = sl.y + sl.h * 0.42f;
+            const float x1 = sl.x + sl.w * 0.04f;
+            const float y1 = sl.y + sl.h * 0.94f;
+            constexpr int kSlashPts = 18;
+            std::array<Point2D, kSlashPts> pts{};
+            for (int i = 0; i < kSlashPts; ++i) {
+                const float s = static_cast<float>(i) / static_cast<float>(kSlashPts - 1);
+                const float t = tailT + (headT - tailT) * s;
+                const float it = 1.0f - t;
+                pts[static_cast<size_t>(i)] = Point2D{
+                    it * it * x0 + 2.0f * it * t * cx + t * t * x1,
+                    it * it * y0 + 2.0f * it * t * cy + t * t * y1
+                };
+            }
+            const float slashW = std::clamp(std::min(sl.w, sl.h) * 0.11f, 5.0f, 14.0f);
+            r.drawPathGradient(pts.data(), pts.size(), slashW * 1.85f,
+                               sl.r, sl.g, sl.b, 0.0f,
+                               sl.r, sl.g, sl.b, alpha * 0.75f, false, true);
+            r.drawPathGradient(pts.data(), pts.size(), slashW * 0.72f,
+                               1.0f, 0.95f, 0.90f, 0.0f,
+                               1.0f, 0.98f, 0.96f, alpha * 0.98f, false, true);
+        }
+    }
+
+    // 4. Rising deck elements (e.g. healing Hearts flowing upward and fading)
+    for (const auto& re : risingElements_) {
+        if (re.delay > 0.0f || re.life <= 0.0f) continue;
+        const float t = std::clamp(re.age / re.life, 0.0f, 1.0f);
+        const float easeOut = 1.0f - (1.0f - t) * (1.0f - t);
+        const float alpha = (t < 0.16f) ? (t / 0.16f) : std::clamp(1.0f - (t - 0.16f) / 0.84f, 0.0f, 1.0f);
+        const float sz = re.baseSize * (0.72f + 0.38f * std::sin(t * 2.4f));
+        const float px = re.startX + std::sin(re.swayPhase + t * re.swayFreq) * re.swayAmp;
+        const float py = re.startY - re.riseDist * easeOut;
+        LowPolyDeckGenerator::drawDeckElement(r, re.element, px - sz * 0.5f, py - sz * 0.5f, sz, sz, alpha * 0.95f, re.seed);
+    }
+
+    // 5. Flying deck elements (e.g. weapon arcing to player stat card, shrinking & fading)
+    for (const auto& fe : flyingElements_) {
+        if (fe.life <= 0.0f) continue;
+        const float t = std::clamp(fe.age / fe.life, 0.0f, 1.0f);
+        const float ease = t * t * (3.0f - 2.0f * t);
+        const float it = 1.0f - ease;
+        const float px = it * it * fe.x0 + 2.0f * it * ease * fe.cx + ease * ease * fe.x1;
+        const float py = it * it * fe.y0 + 2.0f * it * ease * fe.cy + ease * ease * fe.y1;
+        const float sz = fe.startSize + (fe.endSize - fe.startSize) * ease;
+        const float alpha = (t < 0.12f) ? (t / 0.12f) : ((t > 0.62f) ? std::clamp(1.0f - (t - 0.62f) / 0.38f, 0.0f, 1.0f) : 1.0f);
+        LowPolyDeckGenerator::drawDeckElement(r, fe.element, px - sz * 0.5f, py - sz * 0.5f, sz, sz, alpha * 0.96f, fe.seed);
+    }
+}
+
+void MagicParticleSystem::spawnSlash(float x, float y, float w, float h, float r, float g, float b, float duration) {
+    if (slashes_.size() >= 12) slashes_.erase(slashes_.begin());
+    slashes_.push_back(SlashFx{x, y, w, h, r, g, b, 0.0f, std::clamp(duration, 0.18f, 1.2f)});
+    // Emit sharp directional impact sparks along the slash diagonal
+    auto nextF = [&]() noexcept -> float {
+        rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5;
+        return static_cast<float>(rng_ & 0xFFFFu) / 65535.0f;
+    };
+    for (int i = 0; i < 16; ++i) {
+        if (particles_.size() >= 220) break;
+        const float u = nextF();
+        const float px = x + w * (0.90f - 0.80f * u) + (nextF() - 0.5f) * 8.0f;
+        const float py = y + h * (0.10f + 0.80f * u) + (nextF() - 0.5f) * 8.0f;
+        const float ang = 2.35f + (nextF() - 0.5f) * 1.4f;
+        const float spd = 55.0f + nextF() * 110.0f;
+        MagicParticle p{};
+        p.x = px; p.y = py;
+        p.vx = std::cos(ang) * spd;
+        p.vy = std::sin(ang) * spd;
+        p.life = 0.0f;
+        p.maxLife = 0.25f + nextF() * 0.24f;
+        p.size = 2.2f + nextF() * 2.4f;
+        p.r = r; p.g = g; p.b = b;
+        particles_.push_back(p);
+    }
+}
+
+void MagicParticleSystem::spawnRisingElements(const std::string& element, float x, float y, float w, float h,
+                                              int count, uint32_t seed, float duration) {
+    auto nextF = [&]() noexcept -> float {
+        rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5;
+        return static_cast<float>(rng_ & 0xFFFFu) / 65535.0f;
+    };
+    const int n = std::clamp(count, 1, 16);
+    const float baseSz = std::clamp(std::min(w, h) * 0.24f, 14.0f, 34.0f);
+    const float riseDist = std::clamp(h * 0.72f, 44.0f, 120.0f);
+    for (int i = 0; i < n; ++i) {
+        if (risingElements_.size() >= 48) risingElements_.erase(risingElements_.begin());
+        RisingElementFx re{};
+        re.element = element;
+        re.startX = x + w * (0.18f + 0.64f * nextF());
+        re.startY = y + h * (0.35f + 0.45f * nextF());
+        re.swayAmp = 4.0f + nextF() * 8.0f;
+        re.swayFreq = 4.0f + nextF() * 3.5f;
+        re.swayPhase = nextF() * 6.28318f;
+        re.riseDist = riseDist * (0.80f + 0.40f * nextF());
+        re.baseSize = baseSz * (0.75f + 0.45f * nextF());
+        re.delay = static_cast<float>(i) * 0.055f;
+        re.life = std::clamp(duration, 0.4f, 2.0f) * (0.85f + 0.30f * nextF());
+        re.seed = seed;
+        risingElements_.push_back(std::move(re));
+    }
+}
+
+void MagicParticleSystem::spawnFlyingElement(const std::string& element, float x0, float y0, float x1, float y1,
+                                             float startSize, float endSize, uint32_t seed, float duration) {
+    if (flyingElements_.size() >= 16) flyingElements_.erase(flyingElements_.begin());
+    const float mx = (x0 + x1) * 0.5f;
+    const float my = (y0 + y1) * 0.5f - std::clamp(std::hypot(x1 - x0, y1 - y0) * 0.24f, 28.0f, 95.0f);
+    FlyingElementFx fe{};
+    fe.element = element;
+    fe.x0 = x0; fe.y0 = y0;
+    fe.cx = mx; fe.cy = my;
+    fe.x1 = x1; fe.y1 = y1;
+    fe.startSize = std::max(12.0f, startSize);
+    fe.endSize = std::max(8.0f, endSize);
+    fe.age = 0.0f;
+    fe.life = std::clamp(duration, 0.22f, 1.5f);
+    fe.seed = seed;
+    flyingElements_.push_back(std::move(fe));
 }
 
 void MagicParticleSystem::spawnZoneBurst(float x, float y, float w, float h, float r, float g, float b) {
@@ -4471,6 +4661,7 @@ void TableRenderer::renderBoard(
     const float cw = board.cardWidth();
     const float ch = board.cardHeight();
     const auto& piles = board.piles();
+    s_cardBadgeScale = std::clamp(board.blackboard().cardBadgeScale, 0.5f, 2.5f);
 
     // 2b. Diegetic Tabletop Zone Badges & Info/Score Cards (responsive world-space, beneath moving/dragged cards)
     if (!hideHud) {
@@ -4665,7 +4856,8 @@ void TableRenderer::renderBoard(
 
             bool twoColMode = false;
             bool compactStripMode = false;
-            float fontSz = std::clamp(cw * 0.11f, 6.5f, 11.5f);
+            const float cardFontScale = std::clamp(wc.fontScale, 0.5f, 2.5f);
+            float fontSz = std::clamp(cw * 0.11f * cardFontScale, 6.5f, 11.5f * std::max(1.0f, cardFontScale));
             float padX = std::clamp(cw * 0.09f, 5.0f, 10.0f);
             float padY = std::clamp(ch * 0.055f, 4.0f, 8.0f);
             float rowH = fontSz + std::clamp(cw * 0.075f, 4.5f, 8.0f);
@@ -4715,7 +4907,7 @@ void TableRenderer::renderBoard(
                         else ++kvCount;
                     }
                     const size_t twoColRows = barCount + (kvCount + 1) / 2;
-                    const float bFontSz = std::clamp(bannerW * 0.036f, 8.5f, 12.5f);
+                    const float bFontSz = std::clamp(bannerW * 0.036f * cardFontScale, 8.5f, 12.5f * std::max(1.0f, cardFontScale));
                     const float bPadX = std::clamp(bannerW * 0.035f, 8.0f, 14.0f);
                     const float bPadY = std::clamp(bannerW * 0.022f, 6.0f, 10.0f);
                     const float bRowH = bFontSz + 7.5f;
@@ -4742,12 +4934,13 @@ void TableRenderer::renderBoard(
                     hudH = ch;
                     hudX = piles.back().x;
                     hudY = piles[0].y;
-                    padX = std::max(3.5f, cw * 0.075f);
+                    padX = std::max(3.5f, cw * (cardFontScale > 1.05f ? 0.06f : 0.075f));
                     padY = std::max(3.5f, ch * 0.055f);
                     const float nRows = std::max(1.0f, static_cast<float>(wc.rows.size()));
-                    headerH = wc.title.empty() ? 0.0f : std::clamp(ch * 0.145f, 10.0f, 20.0f);
+                    headerH = wc.title.empty() ? 0.0f : std::clamp(ch * 0.145f * std::min(cardFontScale, 1.25f), 10.0f, 24.0f);
                     rowH = (hudH - padY * 2.0f - headerH) / nRows;
-                    fontSz = std::clamp(std::min(cw * 0.102f, rowH * 0.60f), 4.8f, 11.5f);
+                    const float maxFitFont = std::max(11.5f, rowH * 0.78f);
+                    fontSz = std::clamp(std::min(cw * 0.102f, rowH * 0.60f) * cardFontScale, 4.8f, maxFitFont);
                 }
             } else if (wc.anchor == "top_left") {
                 hudX = board.safeLeft() + 12.0f;
@@ -4776,7 +4969,7 @@ void TableRenderer::renderBoard(
                         else ++kvCount;
                     }
                     const size_t twoColRows = barCount + (kvCount + 1) / 2;
-                    fontSz = std::clamp(cw * 0.115f, 6.0f, 10.5f);
+                    fontSz = std::clamp(cw * 0.115f * cardFontScale, 6.0f, 10.5f * std::max(1.0f, cardFontScale));
                     padX = std::clamp(cw * 0.08f, 6.0f, 10.0f);
                     padY = std::clamp(cw * 0.05f, 4.0f, 7.0f);
                     rowH = fontSz + 5.5f;
@@ -4821,6 +5014,96 @@ void TableRenderer::renderBoard(
             r.drawRectDropShadow(hudX, hudY, hudW, hudH, cardRad, 4.0f, light, 0.44f * hudAlpha);
             r.drawRoundedRect(hudX, hudY, hudW, hudH, cardRad,
                               0.95f, 0.92f, 0.84f, 0.97f * hudAlpha, 3);
+
+            // Optional deck emblem OR full card face watermark behind stat card text
+            // e.g. bg_card="jack_spades" / "war:jack" / "shield" / "helmet" (standalone art, no corner pips)
+            //      or bg_card="JS" / "KH" / "BACK" / "JOKER" (full active-deck card face)
+            if (!wc.bgCard.empty() && wc.bgCardOpacity > 0.005f) {
+                const float bgAlpha = std::clamp(wc.bgCardOpacity, 0.0f, 1.0f) * hudAlpha;
+                const float insetX = std::max(4.0f, hudW * 0.08f);
+                const float insetY = std::max(4.0f, hudH * 0.08f);
+                const bool drewElement = LowPolyDeckGenerator::drawDeckElement(
+                    r, wc.bgCard,
+                    hudX + insetX, hudY + insetY,
+                    std::max(1.0f, hudW - insetX * 2.0f),
+                    std::max(1.0f, hudH - insetY * 2.0f),
+                    bgAlpha,
+                    SettingsManager::instance().settings().lowPolySeed);
+                if (!drewElement) {
+                    std::string code = wc.bgCard;
+                    for (char& chCode : code) {
+                        chCode = static_cast<char>(std::toupper(static_cast<unsigned char>(chCode)));
+                    }
+                    bool isBack = (code == "BACK" || code == "CARD_BACK");
+                    bool isJoker = (code == "JOKER" || code == "BLACK_JOKER" || code == "RED_JOKER");
+                    bool isRedJoker = (code == "RED_JOKER");
+                    Suit bgSuit = Suit::Spades;
+                    Rank bgRank = Rank::Jack;
+                    bool validCard = isBack || isJoker;
+                    if (!validCard && code.size() >= 2) {
+                        const char sc = code.back();
+                        std::string rpart = code.substr(0, code.size() - 1);
+                        bool okS = true;
+                        if (sc == 'H') bgSuit = Suit::Hearts;
+                        else if (sc == 'D') bgSuit = Suit::Diamonds;
+                        else if (sc == 'C') bgSuit = Suit::Clubs;
+                        else if (sc == 'S') bgSuit = Suit::Spades;
+                        else okS = false;
+                        bool okR = true;
+                        if (rpart == "A" || rpart == "1") bgRank = Rank::Ace;
+                        else if (rpart == "2") bgRank = Rank::Two;
+                        else if (rpart == "3") bgRank = Rank::Three;
+                        else if (rpart == "4") bgRank = Rank::Four;
+                        else if (rpart == "5") bgRank = Rank::Five;
+                        else if (rpart == "6") bgRank = Rank::Six;
+                        else if (rpart == "7") bgRank = Rank::Seven;
+                        else if (rpart == "8") bgRank = Rank::Eight;
+                        else if (rpart == "9") bgRank = Rank::Nine;
+                        else if (rpart == "10" || rpart == "T") bgRank = Rank::Ten;
+                        else if (rpart == "J") bgRank = Rank::Jack;
+                        else if (rpart == "Q") bgRank = Rank::Queen;
+                        else if (rpart == "K") bgRank = Rank::King;
+                        else okR = false;
+                        validCard = okS && okR;
+                    }
+                    if (validCard) {
+                        const float cardAspect = 0.7143f; // 5:7 standard card ratio
+                        float bw = hudW;
+                        float bh = hudH;
+                        if (bw / std::max(1.0f, bh) > cardAspect * 1.15f) {
+                            bw = bh * cardAspect;
+                        } else if (bw / std::max(1.0f, bh) < cardAspect * 0.85f) {
+                            bh = bw / cardAspect;
+                        }
+                        const float bx = hudX + (hudW - bw) * 0.5f;
+                        const float by = hudY + (hudH - bh) * 0.5f;
+                        auto& texCache = CardTextureCache::instance();
+                        if (eatsbits::ui::isGpuBackend(r.getBackendType()) && texCache.hasGpuAtlas()) {
+                            const auto& slot = isBack
+                                ? texCache.getBackAtlasSlot(0)
+                                : (isJoker ? texCache.getJokerAtlasSlot(isRedJoker)
+                                           : texCache.getAtlasSlot(bgSuit, bgRank));
+                            r.drawTexturedRoundedRectGpu(bx, by, bw, bh, cardRad,
+                                                         slot.u0, slot.v0, slot.u1, slot.v1,
+                                                         1.0f, 1.0f, 1.0f, bgAlpha, 0.0f, 0.0f);
+                        } else {
+                            const CardTexture* tex = isBack
+                                ? texCache.getCardBackTexture(0)
+                                : (isJoker ? texCache.getJokerTexture(isRedJoker)
+                                           : texCache.getCardTexture(bgSuit, bgRank));
+                            if (tex && !tex->argb32.empty()) {
+                                int mipW = tex->width;
+                                int mipH = tex->height;
+                                const uint32_t* mipData = tex->getMipData(bw, mipW, mipH);
+                                if (mipData) {
+                                    r.drawTexturedRoundedRect(bx, by, bw, bh, cardRad, mipData, mipW, mipH, bgAlpha);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             r.drawRoundedRectOutline(hudX, hudY, hudW, hudH, cardRad,
                                      0.56f, 0.48f, 0.36f, 0.85f * hudAlpha, 1.3f, 3);
             r.drawRoundedRectOutline(hudX + 2.5f, hudY + 2.5f, hudW - 5.0f, hudH - 5.0f, std::max(1.5f, cardRad - 2.0f),
@@ -4866,7 +5149,12 @@ void TableRenderer::renderBoard(
                                                         0.98f, 0.96f, 0.90f, 0.98f);
                 } else if (row.kind == BoardCardRow::Kind::Pill) {
                     const std::string line = row.label + ": " + row.value;
-                    eatsbits::ui::glyph::drawVectorText(r, line, rx, curY + 1.5f, fontSz * 0.92f,
+                    float rowFont = fontSz * 0.92f;
+                    const float lineW = eatsbits::ui::glyph::getVectorTextWidth(rowFont, line);
+                    if (lineW > rrw && lineW > 1.0f) {
+                        rowFont *= (rrw / lineW);
+                    }
+                    eatsbits::ui::glyph::drawVectorText(r, line, rx, curY + 1.5f, rowFont,
                                                         row.active ? 0.14f : 0.48f,
                                                         row.active ? 0.52f : 0.44f,
                                                         row.active ? 0.22f : 0.40f, 0.96f);
@@ -4901,10 +5189,18 @@ void TableRenderer::renderBoard(
                                                         txtR, txtG, txtB, 0.98f * hudAlpha);
                     s_statHudHit.buttonRects.push_back(StatCardButtonHit{rx, bY, rrw, bH, row.actionId});
                 } else {
-                    eatsbits::ui::glyph::drawVectorText(r, row.label, rx, curY + 1.5f, fontSz * 0.92f,
+                    float rowFont = fontSz * 0.92f;
+                    const float lblW = eatsbits::ui::glyph::getVectorTextWidth(rowFont, row.label);
+                    float valW = eatsbits::ui::glyph::getVectorTextWidth(rowFont, row.value);
+                    const float minGap = std::max(3.0f, rowFont * 0.35f);
+                    if (lblW + valW + minGap > rrw && (lblW + valW + minGap) > 1.0f) {
+                        const float shrink = rrw / (lblW + valW + minGap);
+                        rowFont *= shrink;
+                        valW *= shrink;
+                    }
+                    eatsbits::ui::glyph::drawVectorText(r, row.label, rx, curY + 1.5f, rowFont,
                                                         0.28f, 0.22f, 0.16f, 0.95f);
-                    const float valW = eatsbits::ui::glyph::getVectorTextWidth(fontSz * 0.92f, row.value);
-                    eatsbits::ui::glyph::drawVectorText(r, row.value, rx + rrw - valW, curY + 1.5f, fontSz * 0.92f,
+                    eatsbits::ui::glyph::drawVectorText(r, row.value, rx + rrw - valW, curY + 1.5f, rowFont,
                                                         0.62f, 0.14f, 0.12f, 0.98f);
                 }
             };
@@ -5439,19 +5735,8 @@ void TableRenderer::renderBoard(
             render3DCard(r, vac.card, vac.xf, pal, light, CardRenderPass::BodyOnly);
         }
     } else if (board.gameStatus() == GameStatus::Defeat) {
-        const float bw = 460.0f;
-        const float bh = 96.0f;
-        const float bx = (width - bw) * 0.5f;
-        const float by = (height - bh) * 0.5f;
-        r.drawRectDropShadow(bx, by, bw, bh, 10.0f, 16.0f, light, 0.60f);
-        r.drawRoundedRectGradient(bx, by, bw, bh, 10.0f,
-                                  0.20f, 0.08f, 0.09f,
-                                  0.11f, 0.04f, 0.05f, 0.98f, 4);
-        r.drawRoundedRectOutline(bx, by, bw, bh, 10.0f, 0.86f, 0.24f, 0.26f, 0.95f, 2.2f, 4);
-        eatsbits::ui::glyph::drawVectorText(r, "THE VEIL CLAIMS YOU  -  DEFEAT", bx + 62.0f, by + 24.0f, 18.0f,
-                                            0.95f, 0.34f, 0.34f, 1.0f);
-        eatsbits::ui::glyph::drawVectorText(r, "PRESS [N] OR CLICK NEW DEAL TO TRY AGAIN", bx + 68.0f, by + 58.0f, 12.5f,
-                                            0.94f, 0.90f, 0.82f, 0.95f);
+        // Subtle crimson dim over the locked board (crisp Defeat banner renders in the HUD pass below)
+        r.drawRect(0.0f, 0.0f, width, height, 0.14f, 0.02f, 0.03f, 0.36f);
     }
 
     // 7. Dynamic Felt Gesture Laser Trail & Visual Hint Overlay (disabled while zoomed in)
@@ -5634,6 +5919,45 @@ void TableRenderer::renderBoard(
     }
     if (flushPostFxBeforeHud) {
         r.applyPostFxPass();
+    }
+
+    // 7b. Crisp Defeat End-Game Banner (native HUD resolution, custom per-game message via doc.defeat)
+    if (!screensaverMode && board.gameStatus() == GameStatus::Defeat) {
+        const auto& doc = board.docManifest();
+        const std::string title = doc.defeatTitle.empty() ? "DEFEAT" : doc.defeatTitle;
+        const std::string subtitle = doc.defeatSubtitle.empty()
+            ? "Click or press [N] for New Deal  |  [Z] Undo"
+            : doc.defeatSubtitle;
+        const float maxBannerW = std::max(240.0f, width - 32.0f);
+        float titleSz = std::clamp(width * 0.024f, 15.0f, 24.0f);
+        float subSz = std::clamp(width * 0.013f, 10.5f, 13.5f);
+        float titleW = eatsbits::ui::glyph::getVectorTextWidth(titleSz, title);
+        float subW = eatsbits::ui::glyph::getVectorTextWidth(subSz, subtitle);
+        const float maxTextW = maxBannerW - 44.0f;
+        if (titleW > maxTextW && titleW > 1.0f) {
+            titleSz *= (maxTextW / titleW);
+            titleW = eatsbits::ui::glyph::getVectorTextWidth(titleSz, title);
+        }
+        if (subW > maxTextW && subW > 1.0f) {
+            subSz *= (maxTextW / subW);
+            subW = eatsbits::ui::glyph::getVectorTextWidth(subSz, subtitle);
+        }
+        const float bw = std::clamp(std::max(titleW, subW) + 56.0f, 280.0f, maxBannerW);
+        const float bh = titleSz + subSz + 52.0f;
+        const float bx = (width - bw) * 0.5f;
+        const float by = (height - bh) * 0.5f;
+
+        r.drawRectDropShadow(bx, by, bw, bh, 10.0f, 18.0f, light, 0.65f);
+        r.drawRoundedRectGradient(bx, by, bw, bh, 10.0f,
+                                  0.22f, 0.07f, 0.09f,
+                                  0.10f, 0.03f, 0.04f, 0.97f, 4);
+        r.drawRoundedRectOutline(bx, by, bw, bh, 10.0f, 0.86f, 0.26f, 0.28f, 0.95f, 2.0f, 4);
+        r.drawRoundedRectOutline(bx + 3.5f, by + 3.5f, bw - 7.0f, bh - 7.0f, 7.5f,
+                                 0.64f, 0.22f, 0.22f, 0.45f, 1.0f, 4);
+        eatsbits::ui::glyph::drawVectorText(r, title, bx + (bw - titleW) * 0.5f, by + 18.0f, titleSz,
+                                            0.98f, 0.42f, 0.40f, 1.0f);
+        eatsbits::ui::glyph::drawVectorText(r, subtitle, bx + (bw - subW) * 0.5f, by + 28.0f + titleSz, subSz,
+                                            0.94f, 0.90f, 0.82f, 0.95f);
     }
 
     // 8. Always-on-Top Floating Clockwork Medallion Bar
@@ -9309,7 +9633,76 @@ struct InteractiveContext {
                 } else if (s == "drag") {
                     foley.triggerSound(FoleySound::Drag, 0.75f);
                 } else {
-                    foley.triggerSound(FoleySound::Snap, 0.80f);
+                    if (!foley.triggerSfxr(s, 0.80f, 0.0f, std::max(0.25f, req.param))) {
+                        foley.triggerSound(FoleySound::Snap, 0.80f);
+                    }
+                }
+            } else if (req.action == "define_sfx") {
+                if (!req.targetId.empty() && !req.sfxJson.empty()) {
+                    foley.registerSfxrPreset(req.targetId, eatsfxr::fromKeyValueString(req.sfxJson));
+                }
+            } else if (req.action == "play_sfx") {
+                float pan = 0.0f;
+                const auto& piles = board.piles();
+                if (req.fxZone >= 0 && static_cast<size_t>(req.fxZone) < piles.size() && width > 1u) {
+                    const float cx = piles[static_cast<size_t>(req.fxZone)].x + board.cardWidth() * 0.5f;
+                    pan = std::clamp((cx / static_cast<float>(width)) * 2.0f - 1.0f, -0.85f, 0.85f);
+                }
+                foley.triggerSfxr(req.targetId, req.fxParam2, pan, req.param);
+            } else if (req.action == "spawn_fx") {
+                auto resolveRect = [&](int32_t zoneIdx, const std::string& label, float& ox, float& oy, float& ow, float& oh) -> bool {
+                    const auto& piles = board.piles();
+                    if (zoneIdx >= 0 && static_cast<size_t>(zoneIdx) < piles.size()) {
+                        ox = piles[static_cast<size_t>(zoneIdx)].x;
+                        oy = piles[static_cast<size_t>(zoneIdx)].y;
+                        ow = board.cardWidth();
+                        oh = board.cardHeight();
+                        return true;
+                    }
+                    if ((label == "stat_card" || label.rfind("stat_card:", 0) == 0) && s_statHudHit.hasLastCard) {
+                        ox = s_statHudHit.lastCardX;
+                        oy = s_statHudHit.lastCardY;
+                        ow = s_statHudHit.lastCardW;
+                        oh = s_statHudHit.lastCardH;
+                        return true;
+                    }
+                    return false;
+                };
+                auto parseHexColor = [](const std::string& hex, float& cr, float& cg, float& cb) {
+                    if (hex.size() == 7 && hex[0] == '#') {
+                        const unsigned int v = static_cast<unsigned int>(std::strtoul(hex.c_str() + 1, nullptr, 16));
+                        cr = static_cast<float>((v >> 16) & 0xFFu) / 255.0f;
+                        cg = static_cast<float>((v >> 8) & 0xFFu) / 255.0f;
+                        cb = static_cast<float>(v & 0xFFu) / 255.0f;
+                    }
+                };
+                float tx = 0.0f, ty = 0.0f, tw = 0.0f, th = 0.0f;
+                if (resolveRect(req.fxZone, req.label, tx, ty, tw, th)) {
+                    float cr = 1.0f, cg = 0.28f, cb = 0.24f;
+                    parseHexColor(req.fxColor, cr, cg, cb);
+                    const uint32_t lpSeed = SettingsManager::instance().settings().lowPolySeed;
+                    if (req.targetId == "slash") {
+                        magicParticles.spawnSlash(tx, ty, tw, th, cr, cg, cb,
+                                                  req.durationSec > 0.01f ? req.durationSec : 0.42f);
+                    } else if (req.targetId == "rise") {
+                        const std::string elem = req.fxElement.empty() ? "hearts" : req.fxElement;
+                        magicParticles.spawnRisingElements(elem, tx, ty, tw, th, req.fxCount, lpSeed,
+                                                           req.durationSec > 0.01f ? req.durationSec : 0.95f);
+                    } else if (req.targetId == "fly_element") {
+                        float dx = tx, dy = ty, dw = tw, dh = th;
+                        if (resolveRect(req.fxToZone, req.fxTo, dx, dy, dw, dh)) {
+                            const std::string elem = req.fxElement.empty() ? "weapon" : req.fxElement;
+                            const float startSz = std::clamp(std::min(tw, th) * 0.52f, 24.0f, 64.0f);
+                            const float endSz = std::clamp(std::min(dw, dh) * 0.18f, 10.0f, 24.0f);
+                            magicParticles.spawnFlyingElement(elem,
+                                                              tx + tw * 0.5f, ty + th * 0.5f,
+                                                              dx + dw * 0.5f, dy + dh * 0.5f,
+                                                              startSz, endSz, lpSeed,
+                                                              req.durationSec > 0.01f ? req.durationSec : 0.52f);
+                        }
+                    } else if (req.targetId == "burst") {
+                        magicParticles.spawnZoneBurst(tx, ty, tw, th, cr, cg, cb);
+                    }
                 }
             } else if (req.action == "apply_preset") {
                 if (!req.targetId.empty()) {
@@ -9369,6 +9762,7 @@ struct InteractiveContext {
             recordCurrentDealToSeedHistory();
             SettingsManager::instance().settings().lastSeed = seed;
             SettingsManager::instance().settings().variant = def.nativeVariant;
+            SettingsManager::instance().settings().lastGameId = def.id;
             SettingsManager::instance().save();
             applyEffectiveSettings(true);
             SessionManager::instance().clearSession();
@@ -9494,11 +9888,11 @@ struct InteractiveContext {
         menuAnchor = SettingsManager::instance().settings().menuAnchor;
         menuFlowVertical = SettingsManager::instance().settings().menuFlowVertical;
 
+        GameRegistry::instance().initialize();
+
         if (!skipSessionRestore && SessionManager::instance().hasSavedSession()) {
             SessionManager::instance().loadSession(board);
         }
-
-        GameRegistry::instance().initialize();
 
         SettingsManager::instance().applyToGame(board, foley, false);
         effectiveSettings_ = SettingsManager::instance().resolveForGame(activeGameId());
@@ -9545,6 +9939,7 @@ struct InteractiveContext {
             if (targetDef) {
                 board.newDeal(s, *targetDef);
                 SettingsManager::instance().settings().variant = targetDef->nativeVariant;
+                SettingsManager::instance().settings().lastGameId = targetDef->id;
                 SettingsManager::instance().settings().lastSeed = s;
                 SettingsManager::instance().save();
                 applyEffectiveSettings(true);
@@ -9576,6 +9971,7 @@ struct InteractiveContext {
                 board.computeLayout(static_cast<float>(width), static_cast<float>(height));
                 recordCurrentDealToSeedHistory();
                 SettingsManager::instance().settings().variant = def.nativeVariant;
+                SettingsManager::instance().settings().lastGameId = def.id;
                 SettingsManager::instance().settings().lastSeed = s;
                 if (!def.defaultPresetId.empty() &&
                     SettingsManager::instance().activePresetForGame(def.id).empty() &&
@@ -10093,6 +10489,7 @@ struct InteractiveContext {
         if (targetDef) {
             board.newDeal(track.seed, *targetDef);
             SettingsManager::instance().settings().variant = targetDef->nativeVariant;
+            SettingsManager::instance().settings().lastGameId = targetDef->id;
             SettingsManager::instance().settings().lastSeed = track.seed;
             SettingsManager::instance().save();
             applyEffectiveSettings(true);
@@ -11308,6 +11705,8 @@ struct InteractiveContext {
                             board.computeLayout(static_cast<float>(width), static_cast<float>(height));
                             recordCurrentDealToSeedHistory();
                             SettingsManager::instance().settings().variant = targetDef->nativeVariant;
+                            SettingsManager::instance().settings().lastGameId = targetDef->id;
+                            SettingsManager::instance().save();
                             applyEffectiveSettings(true);
                             SessionManager::instance().clearSession();
                             foley.triggerSound(FoleySound::Deal, 0.85f);
@@ -11341,6 +11740,8 @@ struct InteractiveContext {
                             board.computeLayout(static_cast<float>(width), static_cast<float>(height));
                             recordCurrentDealToSeedHistory();
                             SettingsManager::instance().settings().variant = targetDef->nativeVariant;
+                            SettingsManager::instance().settings().lastGameId = targetDef->id;
+                            SettingsManager::instance().save();
                             applyEffectiveSettings(true);
                             SessionManager::instance().clearSession();
                             foley.triggerSound(FoleySound::Deal, 0.85f);
@@ -12558,6 +12959,8 @@ struct InteractiveContext {
                 } else if (!victoryGather.active) {
                     triggerAction(BtnNewDeal);
                 }
+            } else if (!screensaverActive && board.gameStatus() == GameStatus::Defeat) {
+                triggerAction(BtnNewDeal);
             } else {
                 int hitPile = -1;
                 int hitCard = -1;
@@ -12973,7 +13376,8 @@ struct InteractiveContext {
             } else if (hoveredBtn < 0) {
                 int hitPile = -1;
                 int hitCard = -1;
-                if (board.hitTestCard(boardFmx, boardFmy, hitPile, hitCard) && hitPile >= 0 && hitCard >= 0) {
+                if (board.gameStatus() != GameStatus::Defeat &&
+                    board.hitTestCard(boardFmx, boardFmy, hitPile, hitCard) && hitPile >= 0 && hitCard >= 0) {
                     if (board.smartMove(static_cast<uint8_t>(hitPile), static_cast<size_t>(hitCard))) {
                         notifyGuidedPlayerMove(SolverMove{SolverMove::Action::ClickCard,
                                                           static_cast<uint8_t>(hitPile),
@@ -12984,7 +13388,7 @@ struct InteractiveContext {
                 } else {
                     playMenuOpen = false;
                     toolbarConfigOpen = false;
-                    settingsDialog.open();
+                    settingsDialog.open(activeGameId(), board.activeGameDef().name);
                     foley.triggerSound(FoleySound::WoodClick, 0.75f);
                 }
             }
@@ -13456,7 +13860,8 @@ struct InteractiveContext {
                                         static_cast<uint8_t>(activeCfg.lightAngle),
                                         activeCfg.cloudOpacity,
                                         activeCfg.rainIntensity,
-                                        board.cardWidth());
+                                        board.cardWidth(),
+                                        activeCfg.snowIntensity);
             renderer.setShaderTime(static_cast<float>(now));
             if (board.activeGameDef().id != lastOddsGameId) {
                 cancelOddsAnalysis();

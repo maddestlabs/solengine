@@ -1,52 +1,300 @@
-# SolEngine Procedural Background Theme — Pebbled Cowhide
-# Pure Eatscript Bytecode Shader: Embossed pebble grain cowhide leather with warm burnished crests
+# SolEngine Procedural Background Theme — Pebbled Cowhide (Pure GPU Procedural Shader)
+# Full-grain tumbled/milled cowhide leather: organic Voronoi pebble islands, deep narrow valleys,
+# directional 3D pebble shoulder lighting, satin burnished crowns, natural hide flexion creases,
+# oil pull-up mottling, and micro-epidermal pores across 6 heritage hide variants.
 
 sol.define_theme({
     id: "pebbled_cowhide",
     name: "Pebbled Cowhide",
-    author: "SolEngine / Eatscript",
-    description: "Embossed pebble grain cowhide leather with warm burnished crests and rich shadowed crevices",
-    version: 2,
-    procedural: true
+    author: "Maddest Labs",
+    description: "Full-grain tumbled pebbled cowhide leather with organic cellular grain, burnished crests, and shadowed crevices",
+    version: 3,
+    procedural: true,
+    lacquer: 0.82,
+    relief_bump: 2.2,
+    option_label: "Hide",
+    options: [
+        { id: "cognac",        name: "Burnished Cognac",     u: [0.38, 0.21, 0.11, 0.38] },
+        { id: "espresso",      name: "Dark Espresso",        u: [0.19, 0.12, 0.085, 0.26] },
+        { id: "oxblood",       name: "Oxblood Cordovan",     u: [0.30, 0.105, 0.11, 0.32] },
+        { id: "saddle_tan",    name: "Saddle Tan",           u: [0.50, 0.33, 0.17, 0.44] },
+        { id: "obsidian",      name: "Onyx Calfskin",        u: [0.135, 0.14, 0.15, 0.18] },
+        { id: "british_green", name: "British Racing Green", u: [0.105, 0.22, 0.155, 0.28] }
+    ]
 })
 
 def pebbled_leather_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
-    dist = hypot(nx * 0.95, ny)
+    # 1. Normalized directional light vector + Blinn-Phong half-vector (view = 0,0,1)
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.30)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+    ldz = lvz * inv_llen
 
-    # 1. Macro hide stretch & subtle folds
-    macro_fold = fbm(px * 0.005, py * 0.005) * 0.15
+    hx = ldx
+    hy = ldy
+    hz = ldz + 1.0
+    inv_hlen = 1.0 / max(hypot(hypot(hx, hy), hz), 0.001)
+    hdx = hx * inv_hlen
+    hdy = hy * inv_hlen
+    hdz = hz * inv_hlen
 
-    # 2. Dual-scale pebble grain harmonics (1:1 scale: ~8-10px pebble grain cells)
-    p1 = sin(px * 0.65 + sin(py * 0.65) * 0.8)
-    p2 = sin(py * 0.65 + sin(px * 0.65) * 0.8)
-    pebble_coarse = (p1 * p2) * 0.5 + 0.5
+    # 2. Organic hide tension & stretch warp so pebble grain flows naturally across the hide
+    wx = (fbm(nx * 3.2 + 2.7, ny * 2.6 + 6.4, 3) - 0.5) * 0.045
+    wy = (fbm(nx * 3.2 + 11.3, ny * 2.6 + 1.8, 3) - 0.5) * 0.045
 
-    p3 = sin(px * 1.30) * sin(py * 1.30)
-    pebble_fine = p3 * 0.5 + 0.5
+    # Slight anisotropic cell scale (~170 organic pebbles across table width, ~22 per card width)
+    gx = (nx + wx) * 82.0 + 13.7
+    gy = (ny + wy) * 88.0 + 7.3
+    ix = floor(gx)
+    iy = floor(gy)
+    fx = fract(gx)
+    fy = fract(gy)
 
-    pebble = pebble_coarse * 0.7 + pebble_fine * 0.3
+    # 3. Unrolled 3x3 Voronoi cellular search (F1, F2, outward slope vector, per-pebble hash)
+    f1 = 8.0
+    f2 = 8.0
+    vx1 = 0.0
+    vy1 = 0.0
+    cell_h = 0.5
 
-    # 3. Epidermal pore micro-texture
-    pores = (fbm(px * 0.15, py * 0.15) - 0.5) * 0.05
+    # (-1, -1)
+    cx = ix - 1.0
+    cy = iy - 1.0
+    h1 = hash2(cx * 1.13 + 7.1, cy * 1.37 + 3.9)
+    h2 = hash2(cx * 2.19 + 19.3, cy * 1.73 + 11.7)
+    dx = -1.0 + 0.14 + h1 * 0.72 - fx
+    dy = -1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        cell_h = h1
+    else:
+        if (d < f2):
+            f2 = d
 
-    # 4. Burnished Cognac Leather Palette:
-    # Crevice shadow (#1c1208) -> Body (#332014) -> Burnished crest highlight (#543522)
-    t = pebble + macro_fold + pores
-    base_r = mix(0.12, 0.34, t)
-    base_g = mix(0.07, 0.20, t)
-    base_b = mix(0.04, 0.13, t)
+    # (0, -1)
+    cx = ix
+    cy = iy - 1.0
+    h1 = hash2(cx * 1.13 + 7.1, cy * 1.37 + 3.9)
+    h2 = hash2(cx * 2.19 + 19.3, cy * 1.73 + 11.7)
+    dx = 0.14 + h1 * 0.72 - fx
+    dy = -1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        cell_h = h1
+    else:
+        if (d < f2):
+            f2 = d
 
-    # 5. Vignette falloff
-    vignette = smoothstep(1.35, 0.40, dist)
-    grain = (random() - 0.5) * 0.01
+    # (1, -1)
+    cx = ix + 1.0
+    cy = iy - 1.0
+    h1 = hash2(cx * 1.13 + 7.1, cy * 1.37 + 3.9)
+    h2 = hash2(cx * 2.19 + 19.3, cy * 1.73 + 11.7)
+    dx = 1.0 + 0.14 + h1 * 0.72 - fx
+    dy = -1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        cell_h = h1
+    else:
+        if (d < f2):
+            f2 = d
 
-    r = clamp(base_r * vignette + grain, 0.0, 1.0)
-    g = clamp(base_g * vignette + grain, 0.0, 1.0)
-    b = clamp(base_b * vignette + grain, 0.0, 1.0)
-    return [r, g, b]
+    # (-1, 0)
+    cx = ix - 1.0
+    cy = iy
+    h1 = hash2(cx * 1.13 + 7.1, cy * 1.37 + 3.9)
+    h2 = hash2(cx * 2.19 + 19.3, cy * 1.73 + 11.7)
+    dx = -1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        cell_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (0, 0)
+    cx = ix
+    cy = iy
+    h1 = hash2(cx * 1.13 + 7.1, cy * 1.37 + 3.9)
+    h2 = hash2(cx * 2.19 + 19.3, cy * 1.73 + 11.7)
+    dx = 0.14 + h1 * 0.72 - fx
+    dy = 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        cell_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (1, 0)
+    cx = ix + 1.0
+    cy = iy
+    h1 = hash2(cx * 1.13 + 7.1, cy * 1.37 + 3.9)
+    h2 = hash2(cx * 2.19 + 19.3, cy * 1.73 + 11.7)
+    dx = 1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        cell_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (-1, 1)
+    cx = ix - 1.0
+    cy = iy + 1.0
+    h1 = hash2(cx * 1.13 + 7.1, cy * 1.37 + 3.9)
+    h2 = hash2(cx * 2.19 + 19.3, cy * 1.73 + 11.7)
+    dx = -1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        cell_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (0, 1)
+    cx = ix
+    cy = iy + 1.0
+    h1 = hash2(cx * 1.13 + 7.1, cy * 1.37 + 3.9)
+    h2 = hash2(cx * 2.19 + 19.3, cy * 1.73 + 11.7)
+    dx = 0.14 + h1 * 0.72 - fx
+    dy = 1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        cell_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # (1, 1)
+    cx = ix + 1.0
+    cy = iy + 1.0
+    h1 = hash2(cx * 1.13 + 7.1, cy * 1.37 + 3.9)
+    h2 = hash2(cx * 2.19 + 19.3, cy * 1.73 + 11.7)
+    dx = 1.0 + 0.14 + h1 * 0.72 - fx
+    dy = 1.0 + 0.14 + h2 * 0.72 - fy
+    d = hypot(dx, dy)
+    if (d < f1):
+        f2 = f1
+        f1 = d
+        vx1 = -dx
+        vy1 = -dy
+        cell_h = h1
+    else:
+        if (d < f2):
+            f2 = d
+
+    # 4. Pebble island profile: narrow dark valleys + rounded flat-topped tumbled domes
+    edge_jitter = (fbm(nx * 24.0 + 5.1, ny * 24.0 + 8.3, 2) - 0.5) * 0.032
+    edge = max(f2 - f1 + edge_jitter, 0.0)
+
+    crevice = 1.0 - smoothstep(0.015, 0.125, edge)
+    dome = smoothstep(0.025, 0.30, edge)
+    crown = smoothstep(0.24, 0.58, edge)
+
+    # 5. 3D directional lighting on pebble shoulders + subtle Blinn-Phong satin sheen
+    slope_band = smoothstep(0.015, 0.12, edge) * (1.0 - smoothstep(0.16, 0.42, edge))
+    vlen = max(hypot(vx1, vy1), 0.001)
+    pnx = (vx1 / vlen) * slope_band * 0.92
+    pny = (vy1 / vlen) * slope_band * 0.92
+    pnz = 1.0
+    inv_pn = 1.0 / max(hypot(hypot(pnx, pny), pnz), 0.001)
+
+    ndotl = clamp((pnx * ldx + pny * ldy + pnz * ldz) * inv_pn, 0.0, 1.0)
+    ndoth = clamp((pnx * hdx + pny * hdy + pnz * hdz) * inv_pn, 0.0, 1.0)
+
+    # 6. Natural hide flexion creases, broad oil pull-up mottle, and epidermal micro-pores
+    flex1 = 1.0 - abs(fbm(nx * 3.1 + 4.2, ny * 2.2 + 9.1, 4) * 2.0 - 1.0)
+    crease = smoothstep(0.76, 0.98, flex1) * 0.28
+
+    pullup = (fbm(nx * 2.0 + 14.3, ny * 2.0 + 5.7, 3) - 0.5) * 0.14
+    pores = (fbm(px * 0.26 + 3.1, py * 0.26 + 7.4, 3) - 0.5) * 0.040
+    micro = (hash2(px, py) - 0.5) * 0.014
+
+    # 7. Hide palette from uniforms (default Burnished Cognac)
+    br = 0.38
+    bg = 0.21
+    bb = 0.11
+    warmth = 0.38
+    if (u0 + u1 + u2 > 0.01):
+        br = u0
+        bg = u1
+        bb = u2
+        warmth = u3
+
+    # Deep shadowed crevice color (richer, darker tanned valley)
+    cr_r = br * 0.30
+    cr_g = bg * 0.26
+    cr_b = bb * 0.24
+
+    # Burnished pebble crown color (slightly warmer, lighter oil pull-up)
+    hi_r = min(br * (1.28 + warmth * 0.20) + 0.025 * warmth, 1.0)
+    hi_g = min(bg * (1.24 + warmth * 0.14) + 0.014 * warmth, 1.0)
+    hi_b = min(bb * (1.16 + warmth * 0.06) + 0.005 * warmth, 1.0)
+
+    # Combine crevice -> body -> crown with per-pebble height variation & directional shading
+    pebble_var = (cell_h - 0.5) * 0.14
+    shade = mix(0.68, 1.18, ndotl) * (1.0 - crease)
+    body_t = clamp(dome * 0.72 + crown * 0.28 + pullup + pebble_var, 0.0, 1.0)
+
+    r = mix(cr_r, mix(br, hi_r, body_t), 1.0 - crevice) * shade
+    g = mix(cr_g, mix(bg, hi_g, body_t), 1.0 - crevice) * shade
+    b = mix(cr_b, mix(bb, hi_b, body_t), 1.0 - crevice) * shade
+
+    # Satin leather sheen on light-catching pebble crests
+    spec = pow(ndoth, 16.0) * dome * (1.0 - crevice * 0.85) * (0.11 + warmth * 0.09)
+    r = r + spec * (0.95 + warmth * 0.15) + pores + micro
+    g = g + spec * (0.90 + warmth * 0.08) + pores * 0.92 + micro
+    b = b + spec * 0.84 + pores * 0.85 + micro
+
+    # 8. Gentle elliptical tabletop framing vignette
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.42, 1.15, d_vig) * 0.24
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
 
 def on_draw_background(ctx, w, h):
-    ctx.fill_rect(0, 0, w, h, "#1c1208")
-    inset = 18.0
-    ctx.stroke_rect(inset, inset, w - inset * 2.0, h - inset * 2.0, "#4a2d18", 2.0)
+    ctx.set_lacquer(0.42, 2.2)
     ctx.apply_shader("pebbled_leather_shader", intensity=1.0)

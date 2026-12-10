@@ -60,6 +60,7 @@ struct GameSceneProfile {
     std::optional<float> cloudOpacity;
     std::optional<float> dustMotesIntensity;
     std::optional<float> rainIntensity;
+    std::optional<float> snowIntensity;
     std::optional<float> sceneDarkness;
     std::optional<float> lightStrength;
 
@@ -87,6 +88,7 @@ struct ScenePreset {
 
 struct AppSettings {
     GameVariant variant{GameVariant::KlondikeDraw1};
+    std::string lastGameId;
     TableThemeId tableTheme{TableThemeId::PastelTan};
     std::string tableThemeSlug{"pastel"};
     std::string tableThemeOption{"stone"}; // Active option id for current theme (e.g. "navy_blue", "cognac")
@@ -96,13 +98,13 @@ struct AppSettings {
     std::unordered_map<std::string, std::string> postFxOptions;
     float postFxIntensity{1.0f};
     bool postFxAffectUi{false};
-    RenderResolutionMode renderResolution{RenderResolutionMode::Pixel360p};
+    RenderResolutionMode renderResolution{RenderResolutionMode::Pixel720p};
     TableTintPreset tableTint{TableTintPreset::Auto};
-    DeckThemeId deckTheme{DeckThemeId::SolPolyClassic};
-    std::string deckSlug{"solpoly_classic"};
+    DeckThemeId deckTheme{DeckThemeId::ClassicSvg};
+    std::string deckSlug{"sol_classic"};
     std::string customDeckPath;
-    uint32_t lowPolySeed{42};
-    std::string cardBackId{"solpoly_classic"};
+    uint32_t lowPolySeed{15};
+    std::string cardBackId{"classic_atelier"};
     GuiThemeStyle guiTheme{GuiThemeStyle::ClockworkEngine};
     CardWearLevel cardWear{CardWearLevel::Natural};
     CardStock cardStock{CardStock::SmoothParchment};
@@ -130,6 +132,7 @@ struct AppSettings {
     float cloudOpacity{0.0f};        // 0.0 = clear sky, 1.0 = full drifting cloud shadows beyond gobo
     float dustMotesIntensity{0.0f};   // 0.0 = off, up to 1.0 = sunlit floating dust
     float rainIntensity{0.0f};        // 0.0 = dry, up to 1.0 = heavy top-down rain & table ripples
+    float snowIntensity{0.0f};        // 0.0 = clear, up to 1.0 = falling snow, sticking flakes & tabletop frost
     float sceneDarkness{0.22f}; // 0.0 = 0% darkening, 0.22 = 22% subtle atmospheric darkening, up to 0.85
     float lightStrength{1.20f}; // 0.0 = off, 1.20 = 120% warm overhead light pool, up to 2.00
     float masterVolume{0.85f};

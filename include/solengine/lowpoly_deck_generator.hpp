@@ -60,8 +60,8 @@ public:
     );
 
     /// Draw a faceted 3D low-poly RPG icon ("torch", "wild", "key", "lock", "curse",
-    /// "hazard", "gem", "loot", "treasure", "gold", "coin", "stock", "cards") directly
-    /// into BatchRenderer2D inside the square (x, y, size, size).
+    /// "hazard", "gem", "loot", "treasure", "gold", "coin", "stock", "cards") or any
+    /// deck element directly into BatchRenderer2D inside the square (x, y, size, size).
     static bool drawRpgIcon(
         eatsbits::ui::BatchRenderer2D& r,
         std::string_view iconName,
@@ -69,6 +69,26 @@ public:
         float y,
         float size,
         float alpha = 1.0f
+    );
+
+    /// Draw any standalone core low-poly deck emblem (sans corner pips or card frame)
+    /// centered and aspect-fitted inside (x, y, w, h):
+    /// - Court busts: "jack", "queen", "king" (optional suit suffix: "_spades", "_hearts",
+    ///   "_diamonds", "_clubs"; optional style prefix: "classic:", "jumbo:", "clockwork:",
+    ///   "war:", "mobile:")
+    /// - Suit pips: "spades"/"spade", "hearts"/"heart", "diamonds"/"diamond", "clubs"/"club"
+    /// - Scoundrel RPG: "monster", "weapon", "potion" (optional ":rank", e.g. "monster:10")
+    /// - Memory / Adventure: "helmet", "shield", "mace", "bow", "gauntlet", "gem", "torch",
+    ///   "key", "lock", "curse", "gold", "stock"
+    static bool drawDeckElement(
+        eatsbits::ui::BatchRenderer2D& r,
+        std::string_view elementSpec,
+        float x,
+        float y,
+        float w,
+        float h,
+        float alpha = 1.0f,
+        uint32_t seed = 42
     );
 };
 

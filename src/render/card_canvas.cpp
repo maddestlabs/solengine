@@ -8,8 +8,6 @@
 #include "eatsbits/eatscript/vm.hpp"
 #include "eatsbits/ui/monospace_font_8x16.hpp"
 #include "eatsbits/ui/blit_fonts.hpp"
-#include "nanosvg.h"
-#include "nanosvgrast.h"
 #include "stb_image.h"
 
 #include <algorithm>
@@ -48,51 +46,8 @@ std::string formatColorHex(uint32_t c) {
     return std::string(buf);
 }
 
-struct NsvgImageDeleter {
-    void operator()(NSVGimage* img) const noexcept {
-        if (img) nsvgDelete(img);
-    }
-};
-using NsvgImagePtr = std::unique_ptr<NSVGimage, NsvgImageDeleter>;
-
 /**
- * Returns a cached parsed NSVGimage* for the given SVG XML string (per-thread LRU).
- * Callers must not permanently mutate the returned NSVGimage.
- */
-NSVGimage* getCachedSvgImage(const std::string& svgXml) {
-    if (svgXml.empty()) return nullptr;
-    constexpr size_t kMaxCachedSvgs = 64;
-    struct CacheState {
-        std::list<std::string> lru;
-        std::unordered_map<std::string, std::pair<NsvgImagePtr, std::list<std::string>::iterator>> map;
-    };
-    thread_local static CacheState sCache;
-
-    auto it = sCache.map.find(svgXml);
-    if (it != sCache.map.end()) {
-        sCache.lru.splice(sCache.lru.begin(), sCache.lru, it->second.second);
-        return it->second.first.get();
-    }
-
-    std::vector<char> xmlCopy(svgXml.begin(), svgXml.end());
-    xmlCopy.push_back('\0');
-    NsvgImagePtr parsed(nsvgParse(xmlCopy.data(), "px", 96.0f));
-    if (!parsed) return nullptr;
-
-    if (sCache.map.size() >= kMaxCachedSvgs && !sCache.lru.empty()) {
-        const std::string& oldest = sCache.lru.back();
-        sCache.map.erase(oldest);
-        sCache.lru.pop_back();
-    }
-
-    sCache.lru.push_front(svgXml);
-    NSVGimage* raw = parsed.get();
-    sCache.map.emplace(sCache.lru.front(), std::make_pair(std::move(parsed), sCache.lru.begin()));
-    return raw;
-}
-
-/**
- * Resolves and caches SVG file contents per-thread to avoid repeated disk I/O across 52 cards.
+ * Resolves and caches SVG/EVEC file contents per-thread to avoid repeated disk I/O across 52 cards.
  */
 const std::string* getCachedSvgFileXml(const std::filesystem::path& resolved) {
     constexpr size_t kMaxCachedFiles = 32;
@@ -435,39 +390,10 @@ void CardCanvas::compositeBuffer(const uint8_t* srcRgba, int srcW, int srcH, flo
 
 void CardCanvas::rasterizeSvgFragment(const std::string& svgXml, float x, float y, float w, float h, bool cover) {
     if (svgXml.empty()) return;
-
-    NSVGimage* img = getCachedSvgImage(svgXml);
-    if (!img) return;
-
-    int renderW = (w > 0.0f) ? static_cast<int>(std::ceil(w)) : static_cast<int>(img->width);
-    int renderH = (h > 0.0f) ? static_cast<int>(std::ceil(h)) : static_cast<int>(img->height);
-    renderW = std::clamp(renderW, 1, 4096);
-    renderH = std::clamp(renderH, 1, 4096);
-
-    thread_local static NSVGrasterizer* sRast = nullptr;
-    if (!sRast) {
-        sRast = nsvgCreateRasterizer();
+    // Raw SVG/nanosvg removed; delegate to native EVEC binary vector renderer when EVEC payload is passed.
+    if (VectorImage::parseCached(svgXml) != nullptr) {
+        drawVector(svgXml, x, y, w, h, cover);
     }
-    if (!sRast) {
-        return;
-    }
-
-    float scaleX = (img->width > 0.0f) ? (static_cast<float>(renderW) / img->width) : 1.0f;
-    float scaleY = (img->height > 0.0f) ? (static_cast<float>(renderH) / img->height) : 1.0f;
-    float scale = cover ? std::max(scaleX, scaleY) : std::min(scaleX, scaleY);
-    float tx = cover ? (static_cast<float>(renderW) - img->width * scale) * 0.5f : 0.0f;
-    float ty = cover ? (static_cast<float>(renderH) - img->height * scale) * 0.5f : 0.0f;
-
-    thread_local static std::vector<uint8_t> sTmpBuffer;
-    size_t needed = static_cast<size_t>(renderW * renderH * 4);
-    if (sTmpBuffer.size() < needed) {
-        sTmpBuffer.resize(needed);
-    }
-    std::fill(sTmpBuffer.begin(), sTmpBuffer.begin() + needed, 0);
-
-    nsvgRasterize(sRast, img, tx, ty, scale, sTmpBuffer.data(), renderW, renderH, renderW * 4);
-
-    compositeBuffer(sTmpBuffer.data(), renderW, renderH, x, y, static_cast<float>(renderW), static_cast<float>(renderH));
 }
 
 struct SolidPainter {
@@ -3968,68 +3894,10 @@ void CardCanvas::drawSculptedSvg(const std::string& svgXml, float x, float y, fl
         });
     }
     if (svgXml.empty()) return;
-
-    NSVGimage* img = getCachedSvgImage(svgXml);
-    if (!img) return;
-
-    int renderW = (w > 0.0f) ? static_cast<int>(std::ceil(w)) : static_cast<int>(img->width);
-    int renderH = (h > 0.0f) ? static_cast<int>(std::ceil(h)) : static_cast<int>(img->height);
-    renderW = std::clamp(renderW, 1, 4096);
-    renderH = std::clamp(renderH, 1, 4096);
-
-    thread_local static NSVGrasterizer* sRast = nullptr;
-    if (!sRast) {
-        sRast = nsvgCreateRasterizer();
+    // Raw SVG/nanosvg removed; delegate to native EVEC sculpted vector renderer when EVEC payload is passed.
+    if (VectorImage::parseCached(svgXml) != nullptr) {
+        drawSculptedVector(svgXml, x, y, w, h, zMin, zMax, bulge);
     }
-    if (!sRast) {
-        return;
-    }
-
-    int shapeCount = 0;
-    for (NSVGshape* s = img->shapes; s != nullptr; s = s->next) {
-        ++shapeCount;
-    }
-    if (shapeCount == 0) {
-        return;
-    }
-
-    float scaleX = (img->width > 0.0f) ? (static_cast<float>(renderW) / img->width) : 1.0f;
-    float scaleY = (img->height > 0.0f) ? (static_cast<float>(renderH) / img->height) : 1.0f;
-    float scale = std::min(scaleX, scaleY);
-
-    thread_local static std::vector<uint8_t> sLayerBuf;
-    size_t needed = static_cast<size_t>(renderW * renderH * 4);
-    if (sLayerBuf.size() < needed) {
-        sLayerBuf.resize(needed);
-    }
-
-    const float prevElev = currentElevation_;
-    const float prevBulge = currentBulge_;
-    currentBulge_ = bulge;
-
-    NSVGshape* allShapes = img->shapes;
-    int idx = 0;
-    for (NSVGshape* s = allShapes; s != nullptr; ) {
-        NSVGshape* nextShape = s->next;
-        s->next = nullptr;
-        img->shapes = s;
-
-        float t = (shapeCount > 1) ? (static_cast<float>(idx) / static_cast<float>(shapeCount - 1)) : 0.5f;
-        currentElevation_ = zMin + t * (zMax - zMin);
-
-        std::fill(sLayerBuf.begin(), sLayerBuf.begin() + needed, 0);
-        nsvgRasterize(sRast, img, 0.0f, 0.0f, scale, sLayerBuf.data(), renderW, renderH, renderW * 4);
-        compositeBuffer(sLayerBuf.data(), renderW, renderH, state_.tx + state_.a * x, state_.ty + state_.d * y,
-                        static_cast<float>(renderW), static_cast<float>(renderH));
-
-        s->next = nextShape;
-        s = nextShape;
-        ++idx;
-    }
-    img->shapes = allShapes;
-
-    currentElevation_ = prevElev;
-    currentBulge_ = prevBulge;
 }
 
 void CardCanvas::drawSculptedVector(const std::string& evecPayload, float x, float y, float w, float h,

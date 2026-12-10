@@ -1,0 +1,111 @@
+# SolEngine Procedural Background Theme — Royal Velvet (Pure GPU Procedural Shader)
+# Luxury silk-pile velvet: anisotropic brushed & crushed nap field, multiple-scattering deep jewel shadows,
+# luminous grazing fiber sheen responding to scene lighting, dense micro-pile weave, and 7 regal variants.
+
+sol.define_theme({
+    id: "shader_royal_velvet",
+    name: "Royal Velvet",
+    author: "Maddest Labs",
+    description: "Plush silk-pile royal velvet with anisotropic brushed nap, deep jewel shadows, and luminous grazing sheen",
+    version: 2,
+    procedural: true,
+    lacquer: 0.08,
+    relief_bump: 1.6,
+    option_label: "Velvet",
+    options: [
+        { id: "bordeaux",       name: "Bordeaux Wine",  u: [0.48, 0.12, 0.18, 0.85] },
+        { id: "royal_navy",     name: "Royal Sapphire", u: [0.11, 0.19, 0.40, 0.82] },
+        { id: "emerald_parlor", name: "Emerald Parlor", u: [0.09, 0.33, 0.21, 0.82] },
+        { id: "imperial_plum",  name: "Imperial Plum",  u: [0.29, 0.11, 0.35, 0.85] },
+        { id: "obsidian_noir",  name: "Obsidian Noir",  u: [0.14, 0.14, 0.16, 0.92] },
+        { id: "antique_gold",   name: "Antique Ochre",  u: [0.46, 0.33, 0.12, 0.85] },
+        { id: "peacock_teal",   name: "Peacock Teal",   u: [0.08, 0.29, 0.32, 0.84] }
+    ]
+})
+
+def royal_velvet_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # 1. Normalized directional light vector & soft overhead parlor lamp pool
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.30)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+    d_light = hypot(nx - light_nx, ny - light_ny)
+    lamp_pool = 0.86 + 0.22 * exp(-d_light * 1.15)
+
+    # 2. Domain-warped anisotropic velvet nap direction (hand-brushed sweeps + subtle crushed swirls)
+    wx = (fbm(nx * 1.6 + 2.3, ny * 1.6 + 5.7, 3) - 0.5) * 0.55
+    wy = (fbm(nx * 1.6 + 9.4, ny * 1.6 + 1.8, 3) - 0.5) * 0.55
+    qx = nx + wx
+    qy = ny + wy
+
+    # Broad palm-brushed nap tilt + medium crushed velvet ripples
+    nap_x = (fbm(qx * 2.2 + 4.1, qy * 2.2 + 7.3, 3) - 0.5) * 1.45 + (fbm(qx * 5.2 + 12.1, qy * 5.2 + 3.4, 3) - 0.5) * 0.55
+    nap_y = (fbm(qx * 2.2 + 11.7, qy * 2.2 + 2.9, 3) - 0.5) * 1.45 + (fbm(qx * 5.2 + 6.8, qy * 5.2 + 14.2, 3) - 0.5) * 0.55
+
+    # Alignment of pile fiber tilt with overhead light:
+    # Looking into upright pile shafts = deep rich dark absorption;
+    # Light grazing tilted silk fiber sides = luminous velvet sheen!
+    nap_dot = clamp(nap_x * ldx + nap_y * ldy, -1.0, 1.0)
+    nap_mag = clamp(hypot(nap_x, nap_y), 0.0, 1.2)
+
+    # 3. Dense micro-pile cut fiber tuft texture & fine silk glint
+    tuft1 = fbm(nx * 92.0 + nap_x * 4.5, ny * 92.0 + nap_y * 4.5, 3)
+    tuft2 = fbm(px * 0.44 + 4.1, py * 0.44 + 9.3, 2)
+    pile_tex = (tuft1 - 0.5) * 0.14 + (tuft2 - 0.5) * 0.08
+    fiber_glint = smoothstep(0.92, 0.995, hash2(px * 1.13, py * 1.13)) * 0.028
+
+    # 4. Base velvet dye palette from uniforms (default Bordeaux Wine)
+    tr = 0.48
+    tg = 0.12
+    tb = 0.18
+    sheen_amt = 0.85
+    if (u0 + u1 + u2 > 0.01):
+        tr = u0
+        tg = u1
+        tb = u2
+        sheen_amt = max(u3, 0.55)
+
+    # Multiple-scattering deep pile shadow (richer, more saturated in dark velvet valleys)
+    sh_r = pow(max(tr, 0.001), 1.36) * 0.56
+    sh_g = pow(max(tg, 0.001), 1.36) * 0.56
+    sh_b = pow(max(tb, 0.001), 1.36) * 0.56
+
+    # Grazing silk sheen tint (soft, slightly luminous warm-silvery lift over the dyed pile)
+    hi_r = clamp(mix(tr * 1.38 + 0.055, 0.88, 0.24), 0.0, 1.0)
+    hi_g = clamp(mix(tg * 1.38 + 0.055, 0.87, 0.24), 0.0, 1.0)
+    hi_b = clamp(mix(tb * 1.38 + 0.055, 0.88, 0.24), 0.0, 1.0)
+
+    # 5. Composite deep pile shadow -> plush body -> anisotropic grazing sheen
+    body_w = clamp(0.52 + nap_dot * 0.36 + pile_tex, 0.0, 1.0)
+    r = mix(sh_r, tr, body_w)
+    g = mix(sh_g, tg, body_w)
+    b = mix(sh_b, tb, body_w)
+
+    # Grazing silk sheen peaks where crushed/brushed fibers lean across the light
+    grazing = smoothstep(0.05, 0.82, nap_dot * 0.65 + nap_mag * 0.32 + (tuft1 - 0.5) * 0.22)
+    sheen_w = grazing * grazing * 0.46 * sheen_amt
+    r = mix(r, hi_r, sheen_w) * lamp_pool + fiber_glint * (0.55 + tr * 0.6)
+    g = mix(g, hi_g, sheen_w) * lamp_pool + fiber_glint * (0.55 + tg * 0.6)
+    b = mix(b, hi_b, sheen_w) * lamp_pool + fiber_glint * (0.55 + tb * 0.6)
+
+    # Subtle plush fiber grain
+    speck = (hash2(px + 17.3, py + 29.1) - 0.5) * 0.012
+    r = r + speck
+    g = g + speck
+    b = b + speck
+
+    # 6. Soft elliptical parlor table framing vignette
+    d_vig = hypot((u - 0.5) * 1.26, (v - 0.5) * 1.26)
+    vig = 1.0 - smoothstep(0.42, 1.18, d_vig) * 0.28
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def on_draw_background(ctx, w, h):
+    ctx.set_lacquer(0.08, 1.6)
+    ctx.apply_shader("royal_velvet_shader", intensity=1.0)

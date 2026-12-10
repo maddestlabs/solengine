@@ -60,6 +60,8 @@ def sc_resolve_potion(z, i):
         set_stat("HP", new_hp)
         set_stat("POTION_USED", 1)
         add_score(p * 10)
+        spawn_fx("rise", z, element="hearts", count=6)
+        play_sfx("heal", zone=z)
     move_cards(z, i, 1)
     return True
 
@@ -72,6 +74,8 @@ def sc_resolve_weapon(z, i):
     set_stat("CAP", 99)
     set_card_stat(2, 0, "durability", 99)
     add_score(p * 5)
+    spawn_fx("fly_element", z, to="stat_card", element="weapon")
+    play_sfx("equip", zone=z)
     return True
 
 def sc_resolve_monster(z, i, use_weapon):
@@ -92,6 +96,14 @@ def sc_resolve_monster(z, i, use_weapon):
     if new_hp < 0:
         new_hp = 0
     set_stat("HP", new_hp)
+    if dmg > 0:
+        spawn_fx("slash", "stat_card", color="#ff3b3b")
+        play_sfx("hurt", zone=z)
+    else:
+        spawn_fx("slash", z, color="#f5d061")
+        play_sfx("slash", zone=z)
+    if new_hp == 0:
+        play_sfx("defeat")
     move_cards(z, i, 1)
     add_score(p * 15)
     return True
@@ -120,7 +132,8 @@ def sc_refresh_card():
     pot = get_stat("POTION_USED", 0)
     flee = get_stat("FLEE_USED", 0)
 
-    set_board_card("rpg_stats", "STATUS", "top_right_slot")
+    set_card_badge_scale(1.25)
+    set_board_card("rpg_stats", "STATUS", "top_right_slot", font_scale=1.12, bg_card="jack_spades", bg_opacity=0.30)
     clear_card_rows("rpg_stats")
     add_card_bar("rpg_stats", "HP", hp, 20)
     if wpn > 0:
@@ -208,6 +221,7 @@ def sc_on_stock_click():
         sc_deal_empty_room_slots()
         set_stat("POTION_USED", 0)
         set_stat("FLEE_USED", 1)
+        play_sfx("flee", zone=0)
         return True
     if cnt <= 1:
         sc_refill_room()
@@ -226,6 +240,32 @@ def sc_get_status():
     if zone_size(0) == 0 and sc_room_card_count() == 0:
         return "victory"
     return "playing"
+
+def sc_describe_move(action, from_z, to_z, card_idx):
+    if action == "stock":
+        return "Flee: send all 4 untouched Room cards to the deck bottom and deal a fresh Room (no back-to-back flees)."
+    if from_z < 3 or from_z > 6 or zone_size(from_z) == 0:
+        return ""
+    s = card_suit(from_z, card_idx)
+    p = sc_power(card_rank(from_z, card_idx))
+    wpn = get_stat("WEAPON", 0)
+    cap = get_stat("CAP", 99)
+    pot = get_stat("POTION_USED", 0)
+    if s == 2:
+        if wpn > 0:
+            return "Replace Weapon: equipping a new Diamond discards your old weapon and resets CAP."
+        return "Equip Weapon: Diamonds subtract their value from monster damage (min 0 damage)."
+    if s == 1:
+        if pot == 0:
+            return "Healing Potion: Hearts restore HP up to 20 (only 1 potion heals per Room)."
+        return "Extra Potion: only 1 Heart heals per Room; extra potions are discarded with no effect."
+    if action == "move" and to_z == 1:
+        return "Forced Barehanded: drag a Monster to the Graveyard to take full damage and preserve weapon CAP."
+    if wpn > 0 and p <= cap:
+        return "Weapon Combat: blocks damage up to your weapon's power and lowers CAP to this monster's value."
+    if wpn > 0 and p > cap:
+        return "Barehanded (Over CAP): this monster exceeds weapon CAP, so you take full rank damage."
+    return "Barehanded Combat: with no weapon equipped, fighting a monster deals full rank damage (Ace = 14)."
 
 # =============================================================================
 # Variant Definitions
@@ -264,10 +304,12 @@ sol.define_game({
     on_stock_click: sc_on_stock_click,
     on_turn_end: sc_on_turn_end,
     get_status: sc_get_status,
+    describe_move: sc_describe_move,
     doc: {
         meta: [2, "Quick", 3, "25%-55%", 3, "Tactical"],
         aliases: ["Dungeon Solitaire", "Scoundrel Card Game"],
         goal: ["Clear the entire 44-card Dungeon deck and Room without falling to 0 HP.", "Your HP drops to 0 during combat."],
+        defeat: ["Alas, you are no more!", "Click or press [N] for a new run  |  [Z] Undo"],
         zones: [
             { index: 0, name: "Dungeon Deck", desc: "44-card deck (no Red Face Cards or Red Aces). Click when all 4 Room cards are untouched to Flee.", examples: ["AS", "KC"], bullets: ["Deals 3 cards when 1 [[Room]] card remains.", "Click with 4 untouched Room cards to [[Flee]] (once per room; not twice in a row)."] },
             { index: 1, name: "Graveyard", desc: "Slain monsters, consumed potions, and replaced weapons.", bullets: ["Drag an eligible [[Monster]] here to fight BAREHANDED (preserves weapon [[CAP]])."] },
@@ -329,10 +371,12 @@ sol.define_game({
     on_stock_click: sc_on_stock_click,
     on_turn_end: sc_on_turn_end,
     get_status: sc_get_status,
+    describe_move: sc_describe_move,
     doc: {
         meta: [1, "Quick", 4, "55%-85%", 2, "Tactical"],
         aliases: ["Scoundrel Rookie", "Scoundrel Easy", "52-Card Scoundrel", "Dungeon Solitaire Easy"],
         goal: ["Clear the entire 52-card Dungeon deck and Room without falling to 0 HP.", "Your HP drops to 0 during combat."],
+        defeat: ["Alas, you are no more!", "Click or press [N] for a new run  |  [Z] Undo"],
         zones: [
             { index: 0, name: "Dungeon Deck", desc: "Full 52-card deck (includes Red Court Weapons & Potions 11-14). Click when all 4 Room cards are untouched to Flee.", examples: ["AH", "KD"], bullets: ["Deals 3 cards when 1 [[Room]] card remains.", "Click with 4 untouched Room cards to [[Flee]] (once per room; not twice in a row)."] },
             { index: 1, name: "Graveyard", desc: "Slain monsters, consumed potions, and replaced weapons.", bullets: ["Drag an eligible [[Monster]] here to fight BAREHANDED (preserves weapon [[CAP]])."] },

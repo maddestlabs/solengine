@@ -19,12 +19,20 @@ struct PendingScriptAction {
 };
 
 struct PendingEngineRequest {
-    std::string action;   // "next_room", "switch_game", "new_run", "apply_preset", "toast", "play_sound"
-    std::string targetId; // gameId, presetId, toast text, or sound name
-    std::string label;    // Optional display label (e.g., stage name for apply_preset)
+    std::string action;   // "next_room", "switch_game", "new_run", "apply_preset", "toast", "play_sound", "spawn_fx", "define_sfx", "play_sfx"
+    std::string targetId; // gameId, presetId, toast text, sound name, fx kind, or sfx name
+    std::string label;    // Optional display label (e.g., stage name, fx target string like "stat_card")
     uint32_t seed{0u};
     float durationSec{2.5f};
-    float param{1.0f};    // Optional numeric parameter (e.g., streak multiplier for play_sound("streak", n))
+    float param{1.0f};    // Optional numeric parameter (e.g., streak multiplier, pitch scale)
+    std::string fxElement; // Optional deck element spec (e.g. "hearts", "weapon", "jack_spades")
+    std::string fxColor;   // Optional hex color (e.g. "#ff3b3b")
+    std::string fxTo;      // Optional destination target string (e.g. "stat_card")
+    int32_t fxZone{-1};    // Optional source zone index
+    int32_t fxToZone{-1};  // Optional destination zone index
+    int32_t fxCount{6};    // Optional particle / element count
+    float fxParam2{1.0f};  // Optional secondary numeric param (e.g., volume/scale)
+    std::string sfxJson;   // Optional serialized EatSfxr patch string
 };
 
 /**
@@ -104,6 +112,7 @@ public:
     [[nodiscard]] bool hasGetStatus() const noexcept { return hasGetStatus_; }
     [[nodiscard]] bool hasEvalHeuristic() const noexcept { return hasEvalHeuristic_; }
     [[nodiscard]] bool hasSolverActions() const noexcept { return hasSolverActions_; }
+    [[nodiscard]] bool hasDescribeMove() const noexcept { return hasDescribeMove_; }
     [[nodiscard]] const std::vector<std::string>& layoutFamilies() const noexcept { return layoutFamilies_; }
     [[nodiscard]] const GameDocManifest& docManifest() const noexcept { return docManifest_; }
     [[nodiscard]] const VictoryChoreography& victoryChoreography() const noexcept { return victoryChoreography_; }
@@ -128,6 +137,11 @@ public:
     [[nodiscard]] GameStatus invokeGetStatus(ScriptBoardContext& ctx);
     [[nodiscard]] int32_t invokeEvalHeuristic(ScriptBoardContext& ctx);
     [[nodiscard]] std::vector<std::string> invokeSolverActions(ScriptBoardContext& ctx);
+    [[nodiscard]] std::string invokeDescribeMove(ScriptBoardContext& ctx,
+                                                 const std::string& action,
+                                                 uint8_t fromZone,
+                                                 uint8_t toZone,
+                                                 size_t cardIdx);
 
     // Deterministic atomic operation apply/revert for Undo & Redo
     static bool applyOp(ScriptBoardContext& ctx, const BoardOp& op);
@@ -167,6 +181,7 @@ private:
     bool hasGetStatus_{false};
     bool hasEvalHeuristic_{false};
     bool hasSolverActions_{false};
+    bool hasDescribeMove_{false};
     std::vector<std::string> layoutFamilies_;
     struct LayoutSlot {
         float ux{0.0f};

@@ -30,6 +30,12 @@ struct CardBackDescriptor {
 
     // Optional generator function to regenerate texture at arbitrary resolution (w, h)
     std::function<bool(CardTexture& outTex, int w, int h)> generator;
+
+    // Optional GPU-transpilable Eatscript shader source (baked directly into GPU atlas via WGSL)
+    std::string gpuShaderSource;
+    std::string gpuShaderFuncName;
+    std::array<float, 4> gpuUniforms{0.0f, 0.0f, 0.0f, 0.0f};
+    std::array<float, 3> gpuEdgeColor{0.97f, 0.96f, 0.93f};
 };
 
 class CardBackRegistry {

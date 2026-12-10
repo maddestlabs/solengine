@@ -2714,6 +2714,79 @@ public:
             bgBakeBindGroupLayout_ = nullptr;
         }
         cachedBgBakeWgsl_.clear();
+        for (auto& kv : cardBakePipelines_) {
+            if (kv.second) wgpuRenderPipelineRelease(kv.second);
+        }
+        cardBakePipelines_.clear();
+        if (cardCondPipeline_) {
+            wgpuRenderPipelineRelease(cardCondPipeline_);
+            cardCondPipeline_ = nullptr;
+        }
+        if (cardCondBindGroup_) {
+            wgpuBindGroupRelease(cardCondBindGroup_);
+            cardCondBindGroup_ = nullptr;
+        }
+        if (cardCondUniformBuffer_) {
+            wgpuBufferDestroy(cardCondUniformBuffer_);
+            wgpuBufferRelease(cardCondUniformBuffer_);
+            cardCondUniformBuffer_ = nullptr;
+        }
+        if (cardCondPipelineLayout_) {
+            wgpuPipelineLayoutRelease(cardCondPipelineLayout_);
+            cardCondPipelineLayout_ = nullptr;
+        }
+        if (cardCondBindGroupLayout_) {
+            wgpuBindGroupLayoutRelease(cardCondBindGroupLayout_);
+            cardCondBindGroupLayout_ = nullptr;
+        }
+        if (cardBaseAtlasTextureView_) {
+            wgpuTextureViewRelease(cardBaseAtlasTextureView_);
+            cardBaseAtlasTextureView_ = nullptr;
+        }
+        if (cardBaseAtlasTexture_) {
+            wgpuTextureDestroy(cardBaseAtlasTexture_);
+            wgpuTextureRelease(cardBaseAtlasTexture_);
+            cardBaseAtlasTexture_ = nullptr;
+        }
+        if (cardMeshPipeline_) {
+            wgpuRenderPipelineRelease(cardMeshPipeline_);
+            cardMeshPipeline_ = nullptr;
+        }
+        if (cardMeshBindGroup_) {
+            wgpuBindGroupRelease(cardMeshBindGroup_);
+            cardMeshBindGroup_ = nullptr;
+        }
+        if (cardMeshUniformBuffer_) {
+            wgpuBufferDestroy(cardMeshUniformBuffer_);
+            wgpuBufferRelease(cardMeshUniformBuffer_);
+            cardMeshUniformBuffer_ = nullptr;
+        }
+        if (cardMeshPipelineLayout_) {
+            wgpuPipelineLayoutRelease(cardMeshPipelineLayout_);
+            cardMeshPipelineLayout_ = nullptr;
+        }
+        if (cardMeshBindGroupLayout_) {
+            wgpuBindGroupLayoutRelease(cardMeshBindGroupLayout_);
+            cardMeshBindGroupLayout_ = nullptr;
+        }
+        if (cardMsaaColorView_) {
+            wgpuTextureViewRelease(cardMsaaColorView_);
+            cardMsaaColorView_ = nullptr;
+        }
+        if (cardMsaaColorTexture_) {
+            wgpuTextureDestroy(cardMsaaColorTexture_);
+            wgpuTextureRelease(cardMsaaColorTexture_);
+            cardMsaaColorTexture_ = nullptr;
+        }
+        if (cardMsaaResolveView_) {
+            wgpuTextureViewRelease(cardMsaaResolveView_);
+            cardMsaaResolveView_ = nullptr;
+        }
+        if (cardMsaaResolveTexture_) {
+            wgpuTextureDestroy(cardMsaaResolveTexture_);
+            wgpuTextureRelease(cardMsaaResolveTexture_);
+            cardMsaaResolveTexture_ = nullptr;
+        }
         if (bindGroup1x_) {
             wgpuBindGroupRelease(bindGroup1x_);
             bindGroup1x_ = nullptr;
@@ -3393,7 +3466,7 @@ public:
             bglEntry.binding = 0;
             bglEntry.visibility = WGPUShaderStage_Fragment;
             bglEntry.buffer.type = WGPUBufferBindingType_Uniform;
-            bglEntry.buffer.minBindingSize = 48;
+            bglEntry.buffer.minBindingSize = 64;
             WGPUBindGroupLayoutDescriptor bglDesc{};
             bglDesc.entryCount = 1;
             bglDesc.entries = &bglEntry;
@@ -3409,7 +3482,7 @@ public:
         }
         if (!bgBakeUniformBuffer_) {
             WGPUBufferDescriptor ubDesc{};
-            ubDesc.size = 48;
+            ubDesc.size = 64;
             ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
             bgBakeUniformBuffer_ = wgpuDeviceCreateBuffer(device_, &ubDesc);
             if (!bgBakeUniformBuffer_) return false;
@@ -3419,7 +3492,7 @@ public:
             bgEntry.binding = 0;
             bgEntry.buffer = bgBakeUniformBuffer_;
             bgEntry.offset = 0;
-            bgEntry.size = 48;
+            bgEntry.size = 64;
             WGPUBindGroupDescriptor bgDesc{};
             bgDesc.layout = bgBakeBindGroupLayout_;
             bgDesc.entryCount = 1;
@@ -3476,11 +3549,13 @@ public:
             float u0, u1, u2, u3;
             float baseR, baseG, baseB, seed;
             float width, height, texelX, texelY;
+            float time, pad0, pad1, pad2;
         } ubo{
             u0, u1, u2, u3,
             baseR, baseG, baseB, seed,
             static_cast<float>(bw), static_cast<float>(bh),
-            1.0f / static_cast<float>(bw), 1.0f / static_cast<float>(bh)
+            1.0f / static_cast<float>(bw), 1.0f / static_cast<float>(bh),
+            shaderTime_, 0.0f, 0.0f, 0.0f
         };
         wgpuQueueWriteBuffer(queue_, bgBakeUniformBuffer_, 0, &ubo, sizeof(ubo));
 
@@ -3518,6 +3593,1023 @@ public:
             wgpuCommandBufferRelease(cmd);
         }
         lastBgRgba_ = nullptr;
+        return true;
+    }
+
+    bool ensureCardBaseAtlas() {
+        if (cardBaseAtlasTexture_ && cardBaseAtlasTextureView_) return true;
+        if (!device_) return false;
+        WGPUTextureDescriptor desc{};
+        desc.dimension = WGPUTextureDimension_2D;
+        desc.size = WGPUExtent3D{ 4096, 4096, 1 };
+        desc.format = WGPUTextureFormat_RGBA8Unorm;
+        desc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst | WGPUTextureUsage_RenderAttachment;
+        desc.mipLevelCount = 1;
+        desc.sampleCount = 1;
+        cardBaseAtlasTexture_ = wgpuDeviceCreateTexture(device_, &desc);
+        if (!cardBaseAtlasTexture_) return false;
+
+        WGPUTextureViewDescriptor tvDesc{};
+        tvDesc.format = WGPUTextureFormat_RGBA8Unorm;
+        tvDesc.dimension = WGPUTextureViewDimension_2D;
+        tvDesc.baseMipLevel = 0;
+        tvDesc.mipLevelCount = 1;
+        tvDesc.baseArrayLayer = 0;
+        tvDesc.arrayLayerCount = 1;
+        tvDesc.aspect = WGPUTextureAspect_All;
+        cardBaseAtlasTextureView_ = wgpuTextureCreateView(cardBaseAtlasTexture_, &tvDesc);
+        return cardBaseAtlasTextureView_ != nullptr;
+    }
+
+    bool supportsGpuCardBake() const noexcept override {
+        return device_ != nullptr && queue_ != nullptr && rgbaTextureView_ != nullptr;
+    }
+
+    void updateCardBaseAtlas(int x, int y, int w, int h, const uint8_t* data, int atlasW, int atlasH) override {
+        if (!device_ || !queue_ || !data || w <= 0 || h <= 0 || atlasW <= 0 || atlasH <= 0) return;
+        if (x < 0 || y < 0 || x + w > 4096 || y + h > 4096 || w > atlasW || h > atlasH) return;
+        if (!ensureCardBaseAtlas()) return;
+
+        WGPUTexelCopyTextureInfo dst{};
+        dst.texture = cardBaseAtlasTexture_;
+        dst.mipLevel = 0;
+        dst.origin = WGPUOrigin3D{ static_cast<uint32_t>(x), static_cast<uint32_t>(y), 0 };
+        dst.aspect = WGPUTextureAspect_All;
+
+        const uint32_t srcStride = static_cast<uint32_t>(atlasW) * 4u;
+        const uint32_t copyRowBytes = static_cast<uint32_t>(w) * 4u;
+        const uint32_t alignedBytesPerRow = (copyRowBytes + 255u) & ~255u;
+
+        WGPUTexelCopyBufferLayout layout{};
+        layout.offset = 0;
+        layout.bytesPerRow = (h > 1) ? alignedBytesPerRow : copyRowBytes;
+        layout.rowsPerImage = static_cast<uint32_t>(h);
+
+        WGPUExtent3D writeSize{ static_cast<uint32_t>(w), static_cast<uint32_t>(h), 1 };
+
+        if (h == 1 || (srcStride == alignedBytesPerRow && w == atlasW)) {
+            const size_t totalDataSize = static_cast<size_t>(layout.bytesPerRow) * static_cast<size_t>(h);
+            wgpuQueueWriteTexture(queue_, &dst, data, totalDataSize, &layout, &writeSize);
+        } else {
+            const size_t totalAlignedSize = static_cast<size_t>(alignedBytesPerRow) * static_cast<size_t>(h);
+            if (bgAlignedUploadBuf_.size() < totalAlignedSize) {
+                bgAlignedUploadBuf_.resize(totalAlignedSize);
+            }
+            for (int row = 0; row < h; ++row) {
+                std::memcpy(
+                    bgAlignedUploadBuf_.data() + static_cast<size_t>(row) * alignedBytesPerRow,
+                    data + static_cast<size_t>(row) * srcStride,
+                    copyRowBytes
+                );
+            }
+            wgpuQueueWriteTexture(queue_, &dst, bgAlignedUploadBuf_.data(), totalAlignedSize, &layout, &writeSize);
+        }
+    }
+
+    bool bakeRgbaAtlasShader(const std::string& wgslSource,
+                             int dstX, int dstY, int dstW, int dstH,
+                             float u0, float u1, float u2, float u3,
+                             float baseR, float baseG, float baseB,
+                             float seed, bool intoBaseAtlas) override {
+        if (!device_ || !queue_ || !rgbaTextureView_ || wgslSource.empty()) return false;
+        if (dstX < 0 || dstY < 0 || dstW <= 0 || dstH <= 0 || dstX + dstW > 4096 || dstY + dstH > 4096) return false;
+        WGPUTextureView targetView = rgbaTextureView_;
+        if (intoBaseAtlas) {
+            if (!ensureCardBaseAtlas()) return false;
+            targetView = cardBaseAtlasTextureView_;
+        }
+
+        if (!bgBakeBindGroupLayout_) {
+            WGPUBindGroupLayoutEntry bglEntry{};
+            bglEntry.binding = 0;
+            bglEntry.visibility = WGPUShaderStage_Fragment;
+            bglEntry.buffer.type = WGPUBufferBindingType_Uniform;
+            bglEntry.buffer.minBindingSize = 64;
+            WGPUBindGroupLayoutDescriptor bglDesc{};
+            bglDesc.entryCount = 1;
+            bglDesc.entries = &bglEntry;
+            bgBakeBindGroupLayout_ = wgpuDeviceCreateBindGroupLayout(device_, &bglDesc);
+            if (!bgBakeBindGroupLayout_) return false;
+        }
+        if (!bgBakePipelineLayout_) {
+            WGPUPipelineLayoutDescriptor plDesc{};
+            plDesc.bindGroupLayoutCount = 1;
+            plDesc.bindGroupLayouts = &bgBakeBindGroupLayout_;
+            bgBakePipelineLayout_ = wgpuDeviceCreatePipelineLayout(device_, &plDesc);
+            if (!bgBakePipelineLayout_) return false;
+        }
+        if (!bgBakeUniformBuffer_) {
+            WGPUBufferDescriptor ubDesc{};
+            ubDesc.size = 64;
+            ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            bgBakeUniformBuffer_ = wgpuDeviceCreateBuffer(device_, &ubDesc);
+            if (!bgBakeUniformBuffer_) return false;
+        }
+        if (!bgBakeBindGroup_) {
+            WGPUBindGroupEntry bgEntry{};
+            bgEntry.binding = 0;
+            bgEntry.buffer = bgBakeUniformBuffer_;
+            bgEntry.offset = 0;
+            bgEntry.size = 64;
+            WGPUBindGroupDescriptor bgDesc{};
+            bgDesc.layout = bgBakeBindGroupLayout_;
+            bgDesc.entryCount = 1;
+            bgDesc.entries = &bgEntry;
+            bgBakeBindGroup_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+            if (!bgBakeBindGroup_) return false;
+        }
+
+        WGPURenderPipeline pipe = nullptr;
+        auto it = cardBakePipelines_.find(wgslSource);
+        if (it != cardBakePipelines_.end()) {
+            pipe = it->second;
+        } else {
+            WGPUShaderSourceWGSL wgslDesc{};
+            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wgslDesc.code = makeWgpuStringView(wgslSource.c_str());
+            WGPUShaderModuleDescriptor smDesc{};
+            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+            WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+            if (!sm) return false;
+
+            WGPUColorTargetState colorTarget{};
+            colorTarget.format = WGPUTextureFormat_RGBA8Unorm;
+            colorTarget.blend = nullptr;
+            colorTarget.writeMask = WGPUColorWriteMask_All;
+
+            WGPUFragmentState fragState{};
+            fragState.module = sm;
+            fragState.entryPoint = makeWgpuStringView("fs_main");
+            fragState.targetCount = 1;
+            fragState.targets = &colorTarget;
+
+            WGPURenderPipelineDescriptor pipeDesc{};
+            pipeDesc.layout = bgBakePipelineLayout_;
+            pipeDesc.vertex.module = sm;
+            pipeDesc.vertex.entryPoint = makeWgpuStringView("vs_main");
+            pipeDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;
+            pipeDesc.primitive.frontFace = WGPUFrontFace_CCW;
+            pipeDesc.primitive.cullMode = WGPUCullMode_None;
+            pipeDesc.multisample.count = 1;
+            pipeDesc.multisample.mask = 0xFFFFFFFF;
+            pipeDesc.fragment = &fragState;
+
+            pipe = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+            wgpuShaderModuleRelease(sm);
+            if (!pipe) return false;
+            if (cardBakePipelines_.size() >= 32) {
+                for (auto& kv : cardBakePipelines_) {
+                    if (kv.second) wgpuRenderPipelineRelease(kv.second);
+                }
+                cardBakePipelines_.clear();
+            }
+            cardBakePipelines_[wgslSource] = pipe;
+        }
+
+        struct BgBakeUniforms {
+            float u0, u1, u2, u3;
+            float baseR, baseG, baseB, seed;
+            float width, height, texelX, texelY;
+            float time, pad0, pad1, pad2;
+        } ubo{
+            u0, u1, u2, u3,
+            baseR, baseG, baseB, seed,
+            static_cast<float>(dstW), static_cast<float>(dstH),
+            1.0f / static_cast<float>(dstW), 1.0f / static_cast<float>(dstH),
+            shaderTime_, 0.0f, 0.0f, 0.0f
+        };
+        wgpuQueueWriteBuffer(queue_, bgBakeUniformBuffer_, 0, &ubo, sizeof(ubo));
+
+        WGPUCommandEncoderDescriptor encDesc{};
+        WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+        if (!enc) return false;
+
+        WGPURenderPassColorAttachment att{};
+        att.view = targetView;
+        att.resolveTarget = nullptr;
+        att.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+        att.loadOp = WGPULoadOp_Load;
+        att.storeOp = WGPUStoreOp_Store;
+
+        WGPURenderPassDescriptor rpDesc{};
+        rpDesc.colorAttachmentCount = 1;
+        rpDesc.colorAttachments = &att;
+
+        WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(enc, &rpDesc);
+        if (pass) {
+            wgpuRenderPassEncoderSetPipeline(pass, pipe);
+            wgpuRenderPassEncoderSetBindGroup(pass, 0, bgBakeBindGroup_, 0, nullptr);
+            wgpuRenderPassEncoderSetViewport(pass, static_cast<float>(dstX), static_cast<float>(dstY),
+                                             static_cast<float>(dstW), static_cast<float>(dstH), 0.0f, 1.0f);
+            wgpuRenderPassEncoderSetScissorRect(pass, static_cast<uint32_t>(dstX), static_cast<uint32_t>(dstY),
+                                                static_cast<uint32_t>(dstW), static_cast<uint32_t>(dstH));
+            wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);
+            wgpuRenderPassEncoderEnd(pass);
+            wgpuRenderPassEncoderRelease(pass);
+        }
+
+        WGPUCommandBufferDescriptor cmdDesc{};
+        WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+        wgpuCommandEncoderRelease(enc);
+        if (cmd) {
+            wgpuQueueSubmit(queue_, 1, &cmd);
+            wgpuCommandBufferRelease(cmd);
+        }
+        return true;
+    }
+
+    bool applyGpuCardConditioningBatch(const std::vector<CardAtlasBakeSlot>& slots,
+                                       int wearLevel, int cardStock, int colorMode) override {
+        if (!device_ || !queue_ || !rgbaTextureView_ || !fontSampler_ || slots.empty()) return false;
+        if (!ensureCardBaseAtlas()) return false;
+
+        constexpr uint32_t kMaxSlots = 64u;
+        constexpr uint32_t kUniformStride = 256u;
+
+        if (!cardCondPipeline_) {
+            static constexpr const char* kCardCondWgsl = R"(
+struct CondUniforms {
+    slot_x: f32,
+    slot_y: f32,
+    slot_w: f32,
+    slot_h: f32,
+    card_index: f32,
+    wear_level: f32,
+    card_stock: f32,
+    color_mode: f32,
+};
+
+@group(0) @binding(0) var<uniform> uc: CondUniforms;
+@group(0) @binding(1) var baseTex: texture_2d<f32>;
+@group(0) @binding(2) var baseSamp: sampler;
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = f32((vid << 1u) & 2u) * 2.0 - 1.0;
+    let y = f32(vid & 2u) * 2.0 - 1.0;
+    out.pos = vec4<f32>(x, -y, 0.0, 1.0);
+    out.uv = vec2<f32>(x * 0.5 + 0.5, y * 0.5 + 0.5);
+    return out;
+}
+
+fn c_hash(p: vec2<f32>) -> f32 {
+    var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+fn c_noise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = c_hash(i);
+    let b = c_hash(i + vec2<f32>(1.0, 0.0));
+    let c = c_hash(i + vec2<f32>(0.0, 1.0));
+    let d = c_hash(i + vec2<f32>(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+fn c_fbm(p_in: vec2<f32>) -> f32 {
+    var p = p_in;
+    var v = 0.0;
+    var a = 0.5;
+    for (var i: i32 = 0; i < 3; i = i + 1) {
+        v = v + a * c_noise(p);
+        p = p * 2.03 + vec2<f32>(1.7, 9.2);
+        a = a * 0.5;
+    }
+    return v;
+}
+
+fn sample_slot(px: f32, py: f32) -> vec4<f32> {
+    let cx = clamp(px, 0.5, uc.slot_w - 0.5);
+    let cy = clamp(py, 0.5, uc.slot_h - 0.5);
+    let uv = vec2<f32>((uc.slot_x + cx) / 4096.0, (uc.slot_y + cy) / 4096.0);
+    return textureSampleLevel(baseTex, baseSamp, uv, 0.0);
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let w = max(uc.slot_w, 1.0);
+    let h = max(uc.slot_h, 1.0);
+    let fx = in.uv.x * w;
+    let fy = in.uv.y * h;
+    let nx = in.uv.x;
+    let ny = in.uv.y;
+    let cardIdx = i32(round(uc.card_index));
+    let wear = i32(round(uc.wear_level));
+    let stock = i32(round(uc.card_stock));
+    let cmode = i32(round(uc.color_mode));
+
+    let baseSample = sample_slot(fx, fy);
+    if (wear == 0 && stock == 0 && cmode == 0) {
+        return baseSample;
+    }
+    if (baseSample.a < 0.04) {
+        return vec4<f32>(0.0, 0.0, 0.0, 0.0);
+    }
+
+    var r = baseSample.r * 255.0;
+    var g = baseSample.g * 255.0;
+    var b = baseSample.b * 255.0;
+    let a = baseSample.a;
+
+    // Wear parameters
+    var paperWarmth: f32 = 0.0;
+    var sepiaShift: f32 = 0.0;
+    var edgeWear: f32 = 0.0;
+    var vignetteStr: f32 = 0.0;
+    var contentBlur: f32 = 0.0;
+    var stockStrength: f32 = 0.024;
+    if (wear == 1) {
+        paperWarmth = 0.20; sepiaShift = 0.06; edgeWear = 0.14; vignetteStr = 0.08; contentBlur = 0.06; stockStrength = 0.032;
+    } else if (wear == 2) {
+        paperWarmth = 0.36; sepiaShift = 0.18; edgeWear = 0.34; vignetteStr = 0.18; contentBlur = 0.12; stockStrength = 0.042;
+    } else if (wear == 3) {
+        paperWarmth = 0.56; sepiaShift = 0.38; edgeWear = 0.62; vignetteStr = 0.30; contentBlur = 0.20; stockStrength = 0.056;
+    }
+    if (stock == 0) {
+        stockStrength = 0.0;
+    }
+
+    // Subtle 5-tap ink-diffusion soften for worn cards
+    if (contentBlur > 0.01) {
+        let sL = sample_slot(fx - 1.0, fy);
+        let sR = sample_slot(fx + 1.0, fy);
+        let sU = sample_slot(fx, fy - 1.0);
+        let sD = sample_slot(fx, fy + 1.0);
+        let avg = (sL.rgb + sR.rgb + sU.rgb + sD.rgb) * 0.25 * 255.0;
+        r = mix(r, avg.r, contentBlur);
+        g = mix(g, avg.g, contentBlur);
+        b = mix(b, avg.b, contentBlur);
+    }
+
+    // 0. Color Mode Transform
+    if (cmode != 0) {
+        let cLum = 0.299 * r + 0.587 * g + 0.114 * b;
+        let cMax = max(r, max(g, b));
+        let cMin = min(r, min(g, b));
+        let chroma = cMax - cMin;
+        let isFace = cardIdx < 52;
+        let suitIdx = select(99, cardIdx / 13, isFace);
+
+        if (cmode == 1) {
+            if (isFace && suitIdx == 2) {
+                let redDom = clamp((r - max(g, b) - 22.0) / 72.0, 0.0, 1.0);
+                if (redDom > 0.01) {
+                    let shade = clamp(r / 210.0, 0.25, 1.15);
+                    r = mix(r, clamp(24.0 * shade, 0.0, 255.0), redDom);
+                    g = mix(g, clamp(96.0 * shade, 0.0, 255.0), redDom);
+                    b = mix(b, clamp(220.0 * shade, 0.0, 255.0), redDom);
+                }
+            } else if (isFace && suitIdx == 3) {
+                let neutral = 1.0 - clamp((chroma - 22.0) / 42.0, 0.0, 1.0);
+                let darkInk = clamp((140.0 - cLum) / 100.0, 0.0, 1.0) * neutral;
+                if (darkInk > 0.01) {
+                    let shade = clamp(0.65 + (cLum / 140.0) * 0.55, 0.55, 1.25);
+                    r = mix(r, clamp(18.0 * shade, 0.0, 255.0), darkInk);
+                    g = mix(g, clamp(128.0 * shade, 0.0, 255.0), darkInk);
+                    b = mix(b, clamp(58.0 * shade, 0.0, 255.0), darkInk);
+                }
+            }
+        } else if (cmode == 2) {
+            let satFactor = clamp(chroma / 120.0, 0.0, 1.0);
+            let invLum = 255.0 - cLum;
+            let targetLum = invLum * (1.0 - satFactor * 0.45) + max(cLum, 132.0) * (satFactor * 0.45);
+            let delta = targetLum - cLum;
+            r = clamp(r + delta, 16.0, 246.0);
+            g = clamp(g + delta, 16.0, 246.0);
+            b = clamp(b + delta, 18.0, 248.0);
+        } else if (cmode == 3) {
+            let norm = cLum / 255.0;
+            let noir = clamp(((norm - 0.5) * 1.18 + 0.5) * 255.0, 0.0, 255.0);
+            let redKeep = clamp((r - max(g, b) - 24.0) / 68.0, 0.0, 1.0);
+            r = mix(noir, clamp(r * 1.08, 0.0, 255.0), redKeep);
+            g = mix(noir, g * 0.78, redKeep);
+            b = mix(noir, b * 0.78, redKeep);
+        } else if (cmode == 4) {
+            let norm = cLum / 255.0;
+            let noir = clamp(((norm - 0.5) * 1.16 + 0.5) * 255.0, 0.0, 255.0);
+            let redDom = clamp((r - max(g, b) - 24.0) / 68.0, 0.0, 1.0);
+            let shade = clamp(r / 205.0, 0.35, 1.12);
+            r = mix(noir, clamp(232.0 * shade, 0.0, 255.0), redDom);
+            g = mix(noir, clamp(190.0 * shade, 0.0, 255.0), redDom);
+            b = mix(noir, clamp(68.0 * shade, 0.0, 255.0), redDom);
+        } else if (cmode == 5) {
+            let norm = cLum / 255.0;
+            let mono = clamp(((norm - 0.5) * 1.10 + 0.5) * 255.0, 0.0, 255.0);
+            r = mono; g = mono; b = mono;
+        } else if (cmode == 6) {
+            let sR = clamp(cLum * 1.08 + 12.0, 0.0, 255.0);
+            let sG = clamp(cLum * 0.94 + 4.0, 0.0, 255.0);
+            let sB = clamp(cLum * 0.72 - 6.0, 0.0, 255.0);
+            r = mix(r, sR, 0.86);
+            g = mix(g, sG, 0.86);
+            b = mix(b, sB, 0.86);
+        } else if (cmode == 7) {
+            if (isFace && (suitIdx == 1 || suitIdx == 2)) {
+                let redDom = clamp((r - max(g, b) - 22.0) / 72.0, 0.0, 1.0);
+                if (redDom > 0.01) {
+                    let shade = clamp(r / 205.0, 0.30, 1.12);
+                    let tR = select(12.0, 236.0, suitIdx == 1) * shade;
+                    let tG = select(118.0, 96.0, suitIdx == 1) * shade;
+                    let tB = select(204.0, 8.0, suitIdx == 1) * shade;
+                    r = mix(r, clamp(tR, 0.0, 255.0), redDom);
+                    g = mix(g, clamp(tG, 0.0, 255.0), redDom);
+                    b = mix(b, clamp(tB, 0.0, 255.0), redDom);
+                }
+            }
+        } else if (cmode == 8) {
+            let cR = clamp((r - 128.0) * 1.24 + 128.0, 0.0, 255.0);
+            let cG = clamp((g - 128.0) * 1.24 + 128.0, 0.0, 255.0);
+            let cB = clamp((b - 128.0) * 1.24 + 128.0, 0.0, 255.0);
+            let nLum = 0.299 * cR + 0.587 * cG + 0.114 * cB;
+            r = clamp(nLum + (cR - nLum) * 1.32, 0.0, 255.0);
+            g = clamp(nLum + (cG - nLum) * 1.32, 0.0, 255.0);
+            b = clamp(nLum + (cB - nLum) * 1.32, 0.0, 255.0);
+        }
+    }
+
+    // 1. Paper Stock Microstructure
+    var stockMod: f32 = 1.0;
+    if (stock == 1) {
+        let kGrid = 1.1424;
+        let wx = sin(fx * kGrid);
+        let wy = cos(fy * kGrid);
+        let relief = (cos(fx * kGrid) + sin(fy * kGrid)) * 0.45;
+        stockMod = 1.0 + (wx * wy * 0.75 + relief * 0.55) * stockStrength;
+    } else if (stock == 2) {
+        let wireWarp = sin(fx * 0.035) * 1.8;
+        let laid = sin((fy + wireWarp) * 1.18);
+        let cm = (fx + 21.0) - 42.0 * floor((fx + 21.0) / 42.0) - 21.0;
+        let chain = exp(-cm * cm * 0.18) * 0.65;
+        let grain = (c_hash(vec2<f32>(floor(fx), floor(fy))) - 0.5) * 0.45;
+        let macroPulp = sin(nx * 7.0) * cos(ny * 5.0) * 0.25;
+        stockMod = 1.0 + (laid * 0.70 - chain + grain + macroPulp) * stockStrength;
+    } else if (stock == 3) {
+        let macroCloud = (sin(nx * 9.0) * cos(ny * 7.0) + sin((nx + ny) * 11.0) * 0.5) * 0.40;
+        let f1 = c_hash(floor(vec2<f32>(fx, fy) / 3.0)) * 2.0 - 1.0;
+        let f2 = c_hash(floor(vec2<f32>(fx, fy) / 2.0) + vec2<f32>(17.3, 9.1)) * 2.0 - 1.0;
+        stockMod = 1.0 + (macroCloud + f1 * 0.45 + f2 * 0.35) * stockStrength;
+    } else if (stock == 4) {
+        let vellumMottle = (sin(nx * 6.0) * cos(ny * 5.0) + cos((nx - ny) * 8.0) * 0.5) * 0.50;
+        let fineGrain = c_hash(floor(vec2<f32>(fx, fy))) * 2.0 - 1.0;
+        stockMod = 1.0 + (vellumMottle * 0.65 + fineGrain * 0.35) * stockStrength;
+    } else if (stock == 6) {
+        let brush = sin(fx * 0.85 + fy * 0.14) * 0.35;
+        let luster = sin((nx + ny) * 5.5) * 0.35;
+        stockMod = 1.0 + (brush + luster) * (stockStrength * 0.55);
+    } else if (stock == 7) {
+        let fineFacet = c_hash(floor(vec2<f32>(fx, fy))) * 2.0 - 1.0;
+        let pebble = c_hash(floor(vec2<f32>(fx, fy) * 0.5) + vec2<f32>(31.7, 13.3)) * 2.0 - 1.0;
+        let spark = fineFacet * abs(fineFacet);
+        let macroS = sin((nx * 2.4 - ny * 1.6) * 3.14159) * 0.14;
+        let effStr = max(stockStrength, 0.14);
+        stockMod = 1.0 + (spark * 0.72 + pebble * 0.42 + macroS) * (effStr * 1.85);
+    } else if (stock == 8) {
+        let bead = c_hash(floor(vec2<f32>(fx, fy))) * 2.0 - 1.0;
+        stockMod = 1.0 + bead * 0.18;
+    }
+
+    // 2. Paper Stock Tone & Obsidian PVC / Gilded / Frosted Gold Substrate
+    let lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    let whiteMask = clamp((lum - 160.0) / 75.0, 0.0, 1.0);
+    if (stock == 8) {
+        let cMax = max(r, max(g, b));
+        let cMin = min(r, min(g, b));
+        let chroma = cMax - cMin;
+        let neutralMask = 1.0 - clamp((chroma - 22.0) / 48.0, 0.0, 1.0);
+        let beadDelta = stockMod - 1.0;
+        let beadSpark = select(0.0, beadDelta * beadDelta * 145.0, beadDelta > 0.0);
+        let pvcR = clamp(20.0 + beadDelta * 26.0 + beadSpark, 7.0, 72.0);
+        let pvcG = clamp(21.0 + beadDelta * 27.0 + beadSpark, 8.0, 74.0);
+        let pvcB = clamp(24.0 + beadDelta * 29.0 + beadSpark * 1.06, 10.0, 78.0);
+        if (cardIdx < 54) {
+            let foilRidge = 1.0 + sin((fx * 0.62 + fy * 0.44) + sin(fx * 0.13 - fy * 0.11) * 3.0) * 0.085;
+            let darkInk = 1.0 - clamp(lum / 225.0, 0.0, 1.0);
+            let sR = clamp(206.0 * foilRidge, 0.0, 255.0);
+            let sG = clamp(212.0 * foilRidge, 0.0, 255.0);
+            let sB = clamp(222.0 * foilRidge, 0.0, 255.0);
+            let neutR = mix(pvcR, sR, darkInk);
+            let neutG = mix(pvcG, sG, darkInk);
+            let neutB = mix(pvcB, sB, darkInk);
+            let pipAlpha = clamp((255.0 - cMin) / 165.0, 0.0, 1.0);
+            let chrR = mix(pvcR, clamp(r * 1.08 * foilRidge, 0.0, 255.0), pipAlpha);
+            let chrG = mix(pvcG, clamp(g * 1.08 * foilRidge, 0.0, 255.0), pipAlpha);
+            let chrB = mix(pvcB, clamp(b * 1.08 * foilRidge, 0.0, 255.0), pipAlpha);
+            r = mix(chrR, neutR, neutralMask);
+            g = mix(chrG, neutG, neutralMask);
+            b = mix(chrB, neutB, neutralMask);
+        } else {
+            let borderBlend = whiteMask * neutralMask * 0.96;
+            if (borderBlend > 0.01) {
+                r = mix(r, pvcR, borderBlend);
+                g = mix(g, pvcG, borderBlend);
+                b = mix(b, pvcB, borderBlend);
+            } else {
+                let backMod = 1.0 + beadDelta * 0.28;
+                r = clamp(r * backMod, 0.0, 255.0);
+                g = clamp(g * backMod, 0.0, 255.0);
+                b = clamp(b * backMod, 0.0, 255.0);
+            }
+        }
+    } else {
+        if (whiteMask > 0.0 && (paperWarmth > 0.001 || stock == 6 || stock == 7)) {
+            var targetR = 250.0 - sepiaShift * 26.0;
+            var targetG = 244.0 - sepiaShift * 38.0;
+            var targetB = 232.0 - sepiaShift * 62.0;
+            var blend = whiteMask * paperWarmth;
+            if (stock == 2) { targetR -= 3.0; targetB -= 6.0; }
+            else if (stock == 3) { targetR -= 2.0; targetG -= 3.0; targetB -= 8.0; }
+            else if (stock == 6) { targetR = 246.0; targetG = 232.0; targetB = 196.0; blend = max(blend, whiteMask * 0.26); }
+            else if (stock == 7) { targetR = 242.0; targetG = 204.0; targetB = 112.0; blend = max(blend, whiteMask * 0.88); }
+            r = mix(r, targetR, blend);
+            g = mix(g, targetG, blend);
+            b = mix(b, targetB, blend);
+        }
+        r = r * stockMod;
+        g = g * stockMod;
+        b = b * stockMod;
+    }
+
+    // 3. Wear: Edge vignette, handling patina & foxing speckles
+    if (wear > 0) {
+        let seedOff = vec2<f32>(uc.card_index * 17.31, uc.card_index * 9.73);
+        let dEdge = min(min(nx, 1.0 - nx), min(ny, 1.0 - ny));
+        let edgeFactor = 1.0 - smoothstep(0.0, 0.14, dEdge);
+        let patina = c_fbm(vec2<f32>(nx * 5.0, ny * 7.0) + seedOff);
+        let darkAmt = edgeFactor * vignetteStr * (0.65 + patina * 0.70);
+        r = r * (1.0 - darkAmt * 0.55) + 148.0 * darkAmt * 0.25;
+        g = g * (1.0 - darkAmt * 0.65) + 122.0 * darkAmt * 0.22;
+        b = b * (1.0 - darkAmt * 0.82) + 84.0 * darkAmt * 0.18;
+
+        if (wear >= 2) {
+            let foxN = c_fbm(vec2<f32>(nx * 14.0, ny * 20.0) + seedOff * 1.7);
+            let foxThresh = select(0.76, 0.68, wear >= 3);
+            let foxMask = smoothstep(foxThresh, 0.92, foxN) * edgeWear * 0.45;
+            r = mix(r, 152.0, foxMask);
+            g = mix(g, 118.0, foxMask);
+            b = mix(b, 76.0, foxMask);
+        }
+    }
+
+    return vec4<f32>(clamp(r / 255.0, 0.0, 1.0),
+                     clamp(g / 255.0, 0.0, 1.0),
+                     clamp(b / 255.0, 0.0, 1.0),
+                     a);
+}
+)";
+            WGPUBindGroupLayoutEntry bglEntries[3]{};
+            bglEntries[0].binding = 0;
+            bglEntries[0].visibility = WGPUShaderStage_Fragment;
+            bglEntries[0].buffer.type = WGPUBufferBindingType_Uniform;
+            bglEntries[0].buffer.hasDynamicOffset = true;
+            bglEntries[0].buffer.minBindingSize = 32;
+
+            bglEntries[1].binding = 1;
+            bglEntries[1].visibility = WGPUShaderStage_Fragment;
+            bglEntries[1].texture.sampleType = WGPUTextureSampleType_Float;
+            bglEntries[1].texture.viewDimension = WGPUTextureViewDimension_2D;
+
+            bglEntries[2].binding = 2;
+            bglEntries[2].visibility = WGPUShaderStage_Fragment;
+            bglEntries[2].sampler.type = WGPUSamplerBindingType_Filtering;
+
+            WGPUBindGroupLayoutDescriptor bglDesc{};
+            bglDesc.entryCount = 3;
+            bglDesc.entries = bglEntries;
+            cardCondBindGroupLayout_ = wgpuDeviceCreateBindGroupLayout(device_, &bglDesc);
+            if (!cardCondBindGroupLayout_) return false;
+
+            WGPUPipelineLayoutDescriptor plDesc{};
+            plDesc.bindGroupLayoutCount = 1;
+            plDesc.bindGroupLayouts = &cardCondBindGroupLayout_;
+            cardCondPipelineLayout_ = wgpuDeviceCreatePipelineLayout(device_, &plDesc);
+            if (!cardCondPipelineLayout_) return false;
+
+            WGPUBufferDescriptor ubDesc{};
+            ubDesc.size = kMaxSlots * kUniformStride;
+            ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            cardCondUniformBuffer_ = wgpuDeviceCreateBuffer(device_, &ubDesc);
+            if (!cardCondUniformBuffer_) return false;
+
+            WGPUBindGroupEntry bgEntries[3]{};
+            bgEntries[0].binding = 0;
+            bgEntries[0].buffer = cardCondUniformBuffer_;
+            bgEntries[0].offset = 0;
+            bgEntries[0].size = 32;
+            bgEntries[1].binding = 1;
+            bgEntries[1].textureView = cardBaseAtlasTextureView_;
+            bgEntries[2].binding = 2;
+            bgEntries[2].sampler = fontSampler_;
+
+            WGPUBindGroupDescriptor bgDesc{};
+            bgDesc.layout = cardCondBindGroupLayout_;
+            bgDesc.entryCount = 3;
+            bgDesc.entries = bgEntries;
+            cardCondBindGroup_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+            if (!cardCondBindGroup_) return false;
+
+            WGPUShaderSourceWGSL wgslDesc{};
+            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wgslDesc.code = makeWgpuStringView(kCardCondWgsl);
+            WGPUShaderModuleDescriptor smDesc{};
+            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+            WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+            if (!sm) return false;
+
+            WGPUColorTargetState colorTarget{};
+            colorTarget.format = WGPUTextureFormat_RGBA8Unorm;
+            colorTarget.blend = nullptr;
+            colorTarget.writeMask = WGPUColorWriteMask_All;
+
+            WGPUFragmentState fragState{};
+            fragState.module = sm;
+            fragState.entryPoint = makeWgpuStringView("fs_main");
+            fragState.targetCount = 1;
+            fragState.targets = &colorTarget;
+
+            WGPURenderPipelineDescriptor pipeDesc{};
+            pipeDesc.layout = cardCondPipelineLayout_;
+            pipeDesc.vertex.module = sm;
+            pipeDesc.vertex.entryPoint = makeWgpuStringView("vs_main");
+            pipeDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;
+            pipeDesc.primitive.frontFace = WGPUFrontFace_CCW;
+            pipeDesc.primitive.cullMode = WGPUCullMode_None;
+            pipeDesc.multisample.count = 1;
+            pipeDesc.multisample.mask = 0xFFFFFFFF;
+            pipeDesc.fragment = &fragState;
+
+            cardCondPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+            wgpuShaderModuleRelease(sm);
+            if (!cardCondPipeline_) return false;
+        }
+
+        const size_t total = slots.size();
+        std::vector<uint8_t> stagingUbo(kMaxSlots * kUniformStride, 0);
+
+        for (size_t base = 0; base < total; base += kMaxSlots) {
+            const size_t chunk = std::min<size_t>(kMaxSlots, total - base);
+            for (size_t i = 0; i < chunk; ++i) {
+                const auto& s = slots[base + i];
+                float vals[8] = {
+                    static_cast<float>(s.x),
+                    static_cast<float>(s.y),
+                    static_cast<float>(s.w),
+                    static_cast<float>(s.h),
+                    static_cast<float>(s.cardIndex),
+                    static_cast<float>(wearLevel),
+                    static_cast<float>(cardStock),
+                    static_cast<float>(colorMode)
+                };
+                std::memcpy(stagingUbo.data() + i * kUniformStride, vals, sizeof(vals));
+            }
+            wgpuQueueWriteBuffer(queue_, cardCondUniformBuffer_, 0, stagingUbo.data(), chunk * kUniformStride);
+
+            WGPUCommandEncoderDescriptor encDesc{};
+            WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+            if (!enc) return false;
+
+            WGPURenderPassColorAttachment att{};
+            att.view = rgbaTextureView_;
+            att.resolveTarget = nullptr;
+            att.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+            att.loadOp = WGPULoadOp_Load;
+            att.storeOp = WGPUStoreOp_Store;
+
+            WGPURenderPassDescriptor rpDesc{};
+            rpDesc.colorAttachmentCount = 1;
+            rpDesc.colorAttachments = &att;
+
+            WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(enc, &rpDesc);
+            if (pass) {
+                wgpuRenderPassEncoderSetPipeline(pass, cardCondPipeline_);
+                for (size_t i = 0; i < chunk; ++i) {
+                    const auto& s = slots[base + i];
+                    if (s.x < 0 || s.y < 0 || s.w <= 0 || s.h <= 0 || s.x + s.w > 4096 || s.y + s.h > 4096) continue;
+                    uint32_t dynOffset = static_cast<uint32_t>(i * kUniformStride);
+                    wgpuRenderPassEncoderSetBindGroup(pass, 0, cardCondBindGroup_, 1, &dynOffset);
+                    wgpuRenderPassEncoderSetViewport(pass, static_cast<float>(s.x), static_cast<float>(s.y),
+                                                     static_cast<float>(s.w), static_cast<float>(s.h), 0.0f, 1.0f);
+                    wgpuRenderPassEncoderSetScissorRect(pass, static_cast<uint32_t>(s.x), static_cast<uint32_t>(s.y),
+                                                        static_cast<uint32_t>(s.w), static_cast<uint32_t>(s.h));
+                    wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);
+                }
+                wgpuRenderPassEncoderEnd(pass);
+                wgpuRenderPassEncoderRelease(pass);
+            }
+
+            WGPUCommandBufferDescriptor cmdDesc{};
+            WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+            wgpuCommandEncoderRelease(enc);
+            if (cmd) {
+                wgpuQueueSubmit(queue_, 1, &cmd);
+                wgpuCommandBufferRelease(cmd);
+            }
+        }
+        return true;
+    }
+
+    bool ensureCardMsaaTargets(uint32_t w, uint32_t h) {
+        if (cardMsaaColorTexture_ && cardMsaaResolveTexture_ && cardMsaaW_ == w && cardMsaaH_ == h) {
+            return true;
+        }
+        if (!device_ || w == 0 || h == 0) return false;
+        if (cardMsaaColorView_) { wgpuTextureViewRelease(cardMsaaColorView_); cardMsaaColorView_ = nullptr; }
+        if (cardMsaaColorTexture_) { wgpuTextureDestroy(cardMsaaColorTexture_); wgpuTextureRelease(cardMsaaColorTexture_); cardMsaaColorTexture_ = nullptr; }
+        if (cardMsaaResolveView_) { wgpuTextureViewRelease(cardMsaaResolveView_); cardMsaaResolveView_ = nullptr; }
+        if (cardMsaaResolveTexture_) { wgpuTextureDestroy(cardMsaaResolveTexture_); wgpuTextureRelease(cardMsaaResolveTexture_); cardMsaaResolveTexture_ = nullptr; }
+
+        WGPUTextureDescriptor msaaDesc{};
+        msaaDesc.dimension = WGPUTextureDimension_2D;
+        msaaDesc.size = WGPUExtent3D{ w, h, 1 };
+        msaaDesc.format = WGPUTextureFormat_RGBA8Unorm;
+        msaaDesc.usage = WGPUTextureUsage_RenderAttachment;
+        msaaDesc.mipLevelCount = 1;
+        msaaDesc.sampleCount = 4;
+        cardMsaaColorTexture_ = wgpuDeviceCreateTexture(device_, &msaaDesc);
+        if (!cardMsaaColorTexture_) return false;
+
+        WGPUTextureViewDescriptor tvDesc{};
+        tvDesc.format = WGPUTextureFormat_RGBA8Unorm;
+        tvDesc.dimension = WGPUTextureViewDimension_2D;
+        tvDesc.baseMipLevel = 0;
+        tvDesc.mipLevelCount = 1;
+        tvDesc.baseArrayLayer = 0;
+        tvDesc.arrayLayerCount = 1;
+        tvDesc.aspect = WGPUTextureAspect_All;
+        cardMsaaColorView_ = wgpuTextureCreateView(cardMsaaColorTexture_, &tvDesc);
+        if (!cardMsaaColorView_) return false;
+
+        WGPUTextureDescriptor resDesc = msaaDesc;
+        resDesc.sampleCount = 1;
+        resDesc.usage = WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopySrc;
+        cardMsaaResolveTexture_ = wgpuDeviceCreateTexture(device_, &resDesc);
+        if (!cardMsaaResolveTexture_) return false;
+        cardMsaaResolveView_ = wgpuTextureCreateView(cardMsaaResolveTexture_, &tvDesc);
+        if (!cardMsaaResolveView_) return false;
+
+        cardMsaaW_ = w;
+        cardMsaaH_ = h;
+        return true;
+    }
+
+    bool bakeVectorMeshToCardBaseAtlas(const void* vertices12B, size_t vertexCount,
+                                       const uint32_t* indices, size_t indexCount,
+                                       const std::vector<VectorMeshBakeCell>& cells) override {
+        if (!device_ || !queue_ || !vertices12B || vertexCount == 0 || !indices || indexCount == 0 || cells.empty()) {
+            return false;
+        }
+        if (!ensureCardBaseAtlas()) return false;
+
+        constexpr uint32_t kMaxCells = 64u;
+        constexpr uint32_t kUniformStride = 256u;
+
+        if (!cardMeshPipeline_) {
+            static constexpr const char* kCardMeshWgsl = R"(
+struct CellUniforms {
+    min_x: f32,
+    min_y: f32,
+    inv_w: f32,
+    inv_h: f32,
+};
+
+@group(0) @binding(0) var<uniform> ucell: CellUniforms;
+
+struct VsIn {
+    @location(0) pos: vec2<f32>,
+    @location(1) col: vec4<f32>,
+};
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) col: vec4<f32>,
+};
+
+@vertex
+fn vs_main(in: VsIn) -> VsOut {
+    var out: VsOut;
+    let nx = (in.pos.x - ucell.min_x) * ucell.inv_w * 2.0 - 1.0;
+    let ny = 1.0 - (in.pos.y - ucell.min_y) * ucell.inv_h * 2.0;
+    out.pos = vec4<f32>(nx, ny, 0.0, 1.0);
+    out.col = in.col;
+    return out;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    return in.col;
+}
+)";
+            WGPUBindGroupLayoutEntry bglEntry{};
+            bglEntry.binding = 0;
+            bglEntry.visibility = WGPUShaderStage_Vertex;
+            bglEntry.buffer.type = WGPUBufferBindingType_Uniform;
+            bglEntry.buffer.hasDynamicOffset = true;
+            bglEntry.buffer.minBindingSize = 16;
+
+            WGPUBindGroupLayoutDescriptor bglDesc{};
+            bglDesc.entryCount = 1;
+            bglDesc.entries = &bglEntry;
+            cardMeshBindGroupLayout_ = wgpuDeviceCreateBindGroupLayout(device_, &bglDesc);
+            if (!cardMeshBindGroupLayout_) return false;
+
+            WGPUPipelineLayoutDescriptor plDesc{};
+            plDesc.bindGroupLayoutCount = 1;
+            plDesc.bindGroupLayouts = &cardMeshBindGroupLayout_;
+            cardMeshPipelineLayout_ = wgpuDeviceCreatePipelineLayout(device_, &plDesc);
+            if (!cardMeshPipelineLayout_) return false;
+
+            WGPUBufferDescriptor ubDesc{};
+            ubDesc.size = kMaxCells * kUniformStride;
+            ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            cardMeshUniformBuffer_ = wgpuDeviceCreateBuffer(device_, &ubDesc);
+            if (!cardMeshUniformBuffer_) return false;
+
+            WGPUBindGroupEntry bgEntry{};
+            bgEntry.binding = 0;
+            bgEntry.buffer = cardMeshUniformBuffer_;
+            bgEntry.offset = 0;
+            bgEntry.size = 16;
+
+            WGPUBindGroupDescriptor bgDesc{};
+            bgDesc.layout = cardMeshBindGroupLayout_;
+            bgDesc.entryCount = 1;
+            bgDesc.entries = &bgEntry;
+            cardMeshBindGroup_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+            if (!cardMeshBindGroup_) return false;
+
+            WGPUShaderSourceWGSL wgslDesc{};
+            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wgslDesc.code = makeWgpuStringView(kCardMeshWgsl);
+            WGPUShaderModuleDescriptor smDesc{};
+            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+            WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+            if (!sm) return false;
+
+            WGPUVertexAttribute attrs[2]{};
+            attrs[0].format = WGPUVertexFormat_Float32x2;
+            attrs[0].offset = 0;
+            attrs[0].shaderLocation = 0;
+            attrs[1].format = WGPUVertexFormat_Unorm8x4;
+            attrs[1].offset = 8;
+            attrs[1].shaderLocation = 1;
+
+            WGPUVertexBufferLayout vbLayout{};
+            vbLayout.arrayStride = 12;
+            vbLayout.stepMode = WGPUVertexStepMode_Vertex;
+            vbLayout.attributeCount = 2;
+            vbLayout.attributes = attrs;
+
+            WGPUBlendState blend{};
+            blend.color.operation = WGPUBlendOperation_Add;
+            blend.color.srcFactor = WGPUBlendFactor_SrcAlpha;
+            blend.color.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
+            blend.alpha.operation = WGPUBlendOperation_Add;
+            blend.alpha.srcFactor = WGPUBlendFactor_One;
+            blend.alpha.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
+
+            WGPUColorTargetState colorTarget{};
+            colorTarget.format = WGPUTextureFormat_RGBA8Unorm;
+            colorTarget.blend = &blend;
+            colorTarget.writeMask = WGPUColorWriteMask_All;
+
+            WGPUFragmentState fragState{};
+            fragState.module = sm;
+            fragState.entryPoint = makeWgpuStringView("fs_main");
+            fragState.targetCount = 1;
+            fragState.targets = &colorTarget;
+
+            WGPURenderPipelineDescriptor pipeDesc{};
+            pipeDesc.layout = cardMeshPipelineLayout_;
+            pipeDesc.vertex.module = sm;
+            pipeDesc.vertex.entryPoint = makeWgpuStringView("vs_main");
+            pipeDesc.vertex.bufferCount = 1;
+            pipeDesc.vertex.buffers = &vbLayout;
+            pipeDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;
+            pipeDesc.primitive.frontFace = WGPUFrontFace_CCW;
+            pipeDesc.primitive.cullMode = WGPUCullMode_None;
+            pipeDesc.multisample.count = 4;
+            pipeDesc.multisample.mask = 0xFFFFFFFF;
+            pipeDesc.fragment = &fragState;
+
+            cardMeshPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+            wgpuShaderModuleRelease(sm);
+            if (!cardMeshPipeline_) return false;
+        }
+
+        const uint32_t targetW = static_cast<uint32_t>(std::max(1, cells[0].dstW));
+        const uint32_t targetH = static_cast<uint32_t>(std::max(1, cells[0].dstH));
+        if (!ensureCardMsaaTargets(targetW, targetH)) return false;
+
+        // Upload vertex & index buffers once for all cells
+        const size_t vbBytes = ((vertexCount * 12) + 3u) & ~size_t(3u);
+        const size_t ibBytes = ((indexCount * 4) + 3u) & ~size_t(3u);
+
+        WGPUBufferDescriptor vbDesc{};
+        vbDesc.size = vbBytes;
+        vbDesc.usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst;
+        WGPUBuffer vb = wgpuDeviceCreateBuffer(device_, &vbDesc);
+        if (!vb) return false;
+        wgpuQueueWriteBuffer(queue_, vb, 0, vertices12B, vertexCount * 12);
+
+        WGPUBufferDescriptor ibDesc{};
+        ibDesc.size = ibBytes;
+        ibDesc.usage = WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst;
+        WGPUBuffer ib = wgpuDeviceCreateBuffer(device_, &ibDesc);
+        if (!ib) {
+            wgpuBufferDestroy(vb);
+            wgpuBufferRelease(vb);
+            return false;
+        }
+        wgpuQueueWriteBuffer(queue_, ib, 0, indices, indexCount * 4);
+
+        const size_t total = cells.size();
+        std::vector<uint8_t> stagingUbo(kMaxCells * kUniformStride, 0);
+
+        for (size_t base = 0; base < total; base += kMaxCells) {
+            const size_t chunk = std::min<size_t>(kMaxCells, total - base);
+            for (size_t i = 0; i < chunk; ++i) {
+                const auto& c = cells[base + i];
+                const float cw = std::max(c.maxX - c.minX, 1e-4f);
+                const float ch = std::max(c.maxY - c.minY, 1e-4f);
+                float vals[4] = { c.minX, c.minY, 1.0f / cw, 1.0f / ch };
+                std::memcpy(stagingUbo.data() + i * kUniformStride, vals, sizeof(vals));
+            }
+            wgpuQueueWriteBuffer(queue_, cardMeshUniformBuffer_, 0, stagingUbo.data(), chunk * kUniformStride);
+
+            WGPUCommandEncoderDescriptor encDesc{};
+            WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+            if (!enc) break;
+
+            for (size_t i = 0; i < chunk; ++i) {
+                const auto& c = cells[base + i];
+                if (c.indexCount == 0 || c.dstX < 0 || c.dstY < 0 ||
+                    c.dstX + static_cast<int>(targetW) > 4096 || c.dstY + static_cast<int>(targetH) > 4096) {
+                    continue;
+                }
+
+                WGPURenderPassColorAttachment att{};
+                att.view = cardMsaaColorView_;
+                att.resolveTarget = cardMsaaResolveView_;
+                att.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+                att.loadOp = WGPULoadOp_Clear;
+                att.storeOp = WGPUStoreOp_Discard;
+                att.clearValue = WGPUColor{ 0.0, 0.0, 0.0, 0.0 };
+
+                WGPURenderPassDescriptor rpDesc{};
+                rpDesc.colorAttachmentCount = 1;
+                rpDesc.colorAttachments = &att;
+
+                WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(enc, &rpDesc);
+                if (pass) {
+                    uint32_t dynOffset = static_cast<uint32_t>(i * kUniformStride);
+                    wgpuRenderPassEncoderSetPipeline(pass, cardMeshPipeline_);
+                    wgpuRenderPassEncoderSetBindGroup(pass, 0, cardMeshBindGroup_, 1, &dynOffset);
+                    wgpuRenderPassEncoderSetVertexBuffer(pass, 0, vb, 0, vertexCount * 12);
+                    wgpuRenderPassEncoderSetIndexBuffer(pass, ib, WGPUIndexFormat_Uint32, 0, indexCount * 4);
+                    wgpuRenderPassEncoderSetViewport(pass, 0.0f, 0.0f, static_cast<float>(targetW), static_cast<float>(targetH), 0.0f, 1.0f);
+                    wgpuRenderPassEncoderSetScissorRect(pass, 0, 0, targetW, targetH);
+                    wgpuRenderPassEncoderDrawIndexed(pass, c.indexCount, 1, c.firstIndex, 0, 0);
+                    wgpuRenderPassEncoderEnd(pass);
+                    wgpuRenderPassEncoderRelease(pass);
+                }
+
+                WGPUTexelCopyTextureInfo srcInfo{};
+                srcInfo.texture = cardMsaaResolveTexture_;
+                srcInfo.mipLevel = 0;
+                srcInfo.origin = WGPUOrigin3D{ 0, 0, 0 };
+                srcInfo.aspect = WGPUTextureAspect_All;
+
+                WGPUTexelCopyTextureInfo dstInfo{};
+                dstInfo.texture = cardBaseAtlasTexture_;
+                dstInfo.mipLevel = 0;
+                dstInfo.origin = WGPUOrigin3D{ static_cast<uint32_t>(c.dstX), static_cast<uint32_t>(c.dstY), 0 };
+                dstInfo.aspect = WGPUTextureAspect_All;
+
+                WGPUExtent3D copyExtent{ targetW, targetH, 1 };
+                wgpuCommandEncoderCopyTextureToTexture(enc, &srcInfo, &dstInfo, &copyExtent);
+            }
+
+            WGPUCommandBufferDescriptor cmdDesc{};
+            WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+            wgpuCommandEncoderRelease(enc);
+            if (cmd) {
+                wgpuQueueSubmit(queue_, 1, &cmd);
+                wgpuCommandBufferRelease(cmd);
+            }
+        }
+
+        wgpuBufferDestroy(ib);
+        wgpuBufferRelease(ib);
+        wgpuBufferDestroy(vb);
+        wgpuBufferRelease(vb);
         return true;
     }
 
@@ -3971,6 +5063,19 @@ public:
         return lowCapabilityHardware_;
     }
 
+    void getActiveTargetScale(float& outScaleX, float& outScaleY) const override {
+        outScaleX = 1.0f;
+        outScaleY = 1.0f;
+        if (width_ == 0 || height_ == 0) return;
+        if (isOffscreenSceneActive() && !postFxAppliedThisFrame_ && !customTargetView_) {
+            uint32_t targetW = width_;
+            uint32_t targetH = height_;
+            computeSceneSize(targetW, targetH);
+            outScaleX = static_cast<float>(targetW) / static_cast<float>(width_);
+            outScaleY = static_cast<float>(targetH) / static_cast<float>(height_);
+        }
+    }
+
     void applyPostFxPass() override {
         applyPostFxPassInternal(false);
     }
@@ -4103,7 +5208,8 @@ public:
                             float steadyZ, uint8_t lightAngle,
                             float cloudOpacity = 0.0f,
                             float rainIntensity = 0.0f,
-                            float cardWidthPx = 96.0f) override {
+                            float cardWidthPx = 96.0f,
+                            float snowIntensity = 0.0f) override {
         sceneAtmosphere_[0] = static_cast<float>(goboType);
         sceneAtmosphere_[1] = goboSoftness;
         sceneAtmosphere_[2] = std::clamp(rainIntensity, 0.0f, 1.0f);
@@ -4114,6 +5220,7 @@ public:
         steadyLight_[3] = static_cast<float>(lightAngle);
         cloudParams_[0] = cloudOpacity;
         cloudParams_[1] = std::clamp(cardWidthPx > 8.0f ? cardWidthPx : 96.0f, 24.0f, 512.0f);
+        cloudParams_[2] = std::clamp(snowIntensity, 0.0f, 1.0f);
         uniformsDirty_ = true;
     }
 
@@ -4710,21 +5817,35 @@ private:
                     let tex = textureSampleLevel(bgTexture, fontSampler, in.uv, 0.0);
                     col = tex * in.color;
                 } else if (baseMode == 8u) {
-                    // CPU-batched Floating Dust Mote quads (in.uv.x = normalized height z in [0, 1])
-                    let d = length(in.localPos);
+                    // CPU-batched Floating Dust Mote & Snow quads (in.uv.x = normalized height z in [0, 1]; in.uv.y >= 0.5 = snow)
                     let depth = clamp(in.uv.x, 0.0, 1.0);
-                    let innerEdge = mix(0.42, 0.02, depth);
+                    let isSnow = (in.uv.y >= 0.5);
+                    var d = length(in.localPos);
+                    if (isSnow && depth < 0.75) {
+                        // Subtle 6-point organic crystal silhouette on low/mid & stuck snowflakes
+                        let ang = atan2(in.localPos.y, in.localPos.x);
+                        let spin = (in.uv.y - 1.0) * 6.2831853;
+                        let crystalMod = 1.0 + 0.13 * (1.0 - depth / 0.75) * cos(6.0 * (ang + spin));
+                        d = d / crystalMod;
+                    }
+                    let innerEdge = select(mix(0.42, 0.02, depth), mix(0.32, 0.04, depth), isSnow);
                     let speck = smoothstep(1.0, innerEdge, d);
                     if (speck <= 0.001) {
                         discard;
                     }
                     let goboHere = goboOnlyCached * evalCloudMaskAtProj(projectGoboUVBoard(goboBoardPos, goboEvalZ));
-                    let lit = smoothstep(0.32, 0.78, goboHere);
+                    let lit = select(smoothstep(0.32, 0.78, goboHere),
+                                     mix(0.46, 1.0, smoothstep(0.18, 0.82, goboHere)),
+                                     isSnow);
                     let a = speck * lit * in.color.a;
                     if (a <= 0.001) {
                         discard;
                     }
-                    col = vec4<f32>(in.color.rgb, a);
+                    // Snowflakes subtly cool in shadow and brighten in the light pool
+                    let snowTint = select(in.color.rgb,
+                                          mix(in.color.rgb * vec3<f32>(0.86, 0.91, 1.0), in.color.rgb, lit),
+                                          isSnow);
+                    col = vec4<f32>(snowTint, a);
             )" + R"(
                 } else if (baseMode == 9u) {
                     // Stateless Top-Down Pseudo-3D Radial Falling Rain in Board Space (3 depth layers)
@@ -5286,12 +6407,12 @@ private:
         tvDesc.aspect = WGPUTextureAspect_All;
         fontTextureView_ = wgpuTextureCreateView(fontTexture_, &tvDesc);
 
-        // 2. Create RGBA texture for rasterized SVG bitmaps & icons & card atlas (4096x4096 RGBA8Unorm)
+        // 2. Create RGBA texture for rasterized SVG bitmaps & icons & card atlas (4096x4096 RGBA8Unorm, GPU bakeable)
         WGPUTextureDescriptor rgbaTexDesc{};
         rgbaTexDesc.dimension = WGPUTextureDimension_2D;
         rgbaTexDesc.size = WGPUExtent3D{ 4096, 4096, 1 };
         rgbaTexDesc.format = WGPUTextureFormat_RGBA8Unorm;
-        rgbaTexDesc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst;
+        rgbaTexDesc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst | WGPUTextureUsage_RenderAttachment;
         rgbaTexDesc.mipLevelCount = 1;
         rgbaTexDesc.sampleCount = 1;
         rgbaTexture_ = wgpuDeviceCreateTexture(device_, &rgbaTexDesc);
@@ -5898,6 +7019,25 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     WGPUBindGroup bgBakeBindGroup_{nullptr};
     WGPURenderPipeline bgBakePipeline_{nullptr};
     std::string cachedBgBakeWgsl_;
+    WGPUTexture cardBaseAtlasTexture_{nullptr};
+    WGPUTextureView cardBaseAtlasTextureView_{nullptr};
+    std::unordered_map<std::string, WGPURenderPipeline> cardBakePipelines_;
+    WGPUBindGroupLayout cardCondBindGroupLayout_{nullptr};
+    WGPUPipelineLayout cardCondPipelineLayout_{nullptr};
+    WGPUBuffer cardCondUniformBuffer_{nullptr};
+    WGPUBindGroup cardCondBindGroup_{nullptr};
+    WGPURenderPipeline cardCondPipeline_{nullptr};
+    WGPUBindGroupLayout cardMeshBindGroupLayout_{nullptr};
+    WGPUPipelineLayout cardMeshPipelineLayout_{nullptr};
+    WGPUBuffer cardMeshUniformBuffer_{nullptr};
+    WGPUBindGroup cardMeshBindGroup_{nullptr};
+    WGPURenderPipeline cardMeshPipeline_{nullptr};
+    WGPUTexture cardMsaaColorTexture_{nullptr};
+    WGPUTextureView cardMsaaColorView_{nullptr};
+    WGPUTexture cardMsaaResolveTexture_{nullptr};
+    WGPUTextureView cardMsaaResolveView_{nullptr};
+    uint32_t cardMsaaW_{0};
+    uint32_t cardMsaaH_{0};
     WGPUTexture cloudTexture_{nullptr};
     WGPUTextureView cloudTextureView_{nullptr};
     WGPUSampler cloudSampler_{nullptr};
@@ -6867,19 +8007,21 @@ void BatchRenderer2D::setSceneAtmosphere(uint8_t goboType, float goboSoftness,
                                          float steadyZ, uint8_t lightAngle,
                                          float cloudOpacity,
                                          float rainIntensity,
-                                         float cardWidthPx) {
+                                         float cardWidthPx,
+                                         float snowIntensity) {
     dustMotesIntensity_ = dustMotesIntensity;
     rainIntensity_ = std::clamp(rainIntensity, 0.0f, 1.0f);
+    snowIntensity_ = std::clamp(snowIntensity, 0.0f, 1.0f);
     steadyLightX_ = steadyX;
     steadyLightY_ = steadyY;
     if (backend_) {
         backend_->setSceneAtmosphere(goboType, goboSoftness, dustMotesIntensity,
-                                     steadyX, steadyY, steadyZ, lightAngle, cloudOpacity, rainIntensity_, cardWidthPx);
+                                     steadyX, steadyY, steadyZ, lightAngle, cloudOpacity, rainIntensity_, cardWidthPx, snowIntensity_);
     }
 }
 
 void BatchRenderer2D::addDustWake(float x, float y, float vx, float vy, float radius, float puff) noexcept {
-    if (dustMotesIntensity_ <= 0.005f) return;
+    if (dustMotesIntensity_ <= 0.005f && snowIntensity_ <= 0.005f) return;
     const float speedSq = vx * vx + vy * vy;
     if (speedSq < 400.0f && puff < 0.05f) return;
     if (dustWakeCount_ >= kMaxDustWakes) {
@@ -6908,9 +8050,17 @@ void BatchRenderer2D::drawSceneAtmospherePass(float width, float height) {
     }
     const bool hasDust = (dustMotesIntensity_ > 0.005f);
     const bool hasRain = (rainIntensity_ > 0.005f);
-    if (!hasDust && !hasRain) {
+    const bool hasSnow = (snowIntensity_ > 0.005f);
+    if (!hasDust && !hasRain && !hasSnow) {
         dustWakeCount_ = 0;
         lastDustTime_ = shaderTime_;
+        lastSnowTime_ = shaderTime_;
+        if (snowFlakesInitialized_) {
+            for (int i = 0; i < kSnowFlakeCount; ++i) {
+                snowFlakes_[i].stuck = false;
+                snowFlakes_[i].stuckTimer = 0.0f;
+            }
+        }
         return;
     }
 
@@ -7224,6 +8374,267 @@ void BatchRenderer2D::drawSceneAtmospherePass(float width, float height) {
         }
     }
 
+    if (hasSnow) {
+        auto nextSnowRand = [this]() noexcept -> float {
+            uint32_t x = snowRngState_;
+            x ^= (x << 13);
+            x ^= (x >> 17);
+            x ^= (x << 5);
+            snowRngState_ = (x != 0u) ? x : 0x6A09E667u;
+            return static_cast<float>(snowRngState_ & 0x00FFFFFFu) / 16777215.0f;
+        };
+
+        const float edgeMargin = 40.0f;
+        auto spawnFlake = [&](SnowFlake& f, bool randomHeight) noexcept {
+            f.x = -edgeMargin + nextSnowRand() * (width + edgeMargin * 2.0f);
+            f.y = -edgeMargin + nextSnowRand() * (height + edgeMargin * 2.0f);
+            f.z = randomHeight ? (0.04f + nextSnowRand() * 0.96f) : (0.88f + nextSnowRand() * 0.14f);
+            f.vx = 0.0f;
+            f.vy = 0.0f;
+            f.vz = 0.0f;
+            f.fallSpeed = 0.11f + nextSnowRand() * 0.16f;
+            f.phase = nextSnowRand() * 6.2831853f;
+            f.sizeSeed = nextSnowRand();
+            f.stickChance = nextSnowRand();
+            f.stuckTimer = 0.0f;
+            f.stuckMax = 0.0f;
+            f.stuck = false;
+        };
+
+        if (!snowFlakesInitialized_) {
+            snowRngState_ = 0x6A09E667u;
+            for (int i = 0; i < kSnowFlakeCount; ++i) {
+                spawnFlake(snowFlakes_[i], true);
+            }
+            snowFlakesInitialized_ = true;
+            lastSnowWidth_ = width;
+            lastSnowHeight_ = height;
+            lastSnowTime_ = shaderTime_;
+        } else if (lastSnowWidth_ > 1.0f && lastSnowHeight_ > 1.0f &&
+                   (std::abs(width - lastSnowWidth_) > 1.0f || std::abs(height - lastSnowHeight_) > 1.0f)) {
+            const float scaleX = width / lastSnowWidth_;
+            const float scaleY = height / lastSnowHeight_;
+            for (int i = 0; i < kSnowFlakeCount; ++i) {
+                snowFlakes_[i].x *= scaleX;
+                snowFlakes_[i].y *= scaleY;
+            }
+            lastSnowWidth_ = width;
+            lastSnowHeight_ = height;
+        }
+
+        const float t = shaderTime_;
+        float dt = (lastSnowTime_ >= 0.0f) ? (t - lastSnowTime_) : 0.0f;
+        lastSnowTime_ = t;
+        if (dt < 0.0f || dt > 0.25f) {
+            dt = 0.016f;
+        }
+        dt = std::min(dt, 0.05f);
+
+        const float snowLvl = std::clamp(snowIntensity_, 0.0f, 1.0f);
+        const int activeFlakes = std::clamp(static_cast<int>(std::round(22.0f + snowLvl * static_cast<float>(kSnowFlakeCount - 22))), 1, kSnowFlakeCount);
+        const float cardScale = std::clamp(std::min(width, height) / 720.0f, 0.55f, 2.2f);
+        const float refR = std::max(300.0f, std::max(width, height) * 0.62f);
+        const float invRefR2 = 1.0f / (refR * refR);
+        const float airDrag = (dt > 0.0f) ? std::exp(-2.8f * dt) : 1.0f;
+
+        // Gentle prevailing winter breeze that shifts organically over time
+        const float windX = std::cos(t * 0.11f) * (12.0f + 16.0f * snowLvl) + 8.0f * snowLvl;
+        const float windY = std::sin(t * 0.09f) * (9.0f + 10.0f * snowLvl) + 10.0f;
+
+        // Probability that a landing flake sticks briefly on the table/cards (reduced if raining)
+        const float stickProb = std::clamp(0.28f + 0.36f * snowLvl - 0.40f * rainIntensity_, 0.06f, 0.64f);
+        const float meltRate = 1.0f + 1.8f * rainIntensity_;
+
+        const float tintR = std::clamp(0.86f + 0.14f * globalLightColR_, 0.72f, 1.0f);
+        const float tintG = std::clamp(0.90f + 0.10f * globalLightColG_, 0.76f, 1.0f);
+        const float tintB = std::clamp(0.96f + 0.04f * globalLightColB_, 0.84f, 1.0f);
+        const float visBoost = std::clamp(0.55f + 0.45f * snowLvl, 0.0f, 1.0f) * std::clamp(snowLvl / 0.06f, 0.0f, 1.0f);
+
+        vertices_.reserve(vertices_.size() + static_cast<size_t>(activeFlakes) * 6u);
+        for (int i = 0; i < activeFlakes; ++i) {
+            SnowFlake& f = snowFlakes_[i];
+
+            if (dt > 0.0f) {
+                if (f.stuck) {
+                    // Check if a moving/flipped card sweeps this stuck flake back into the air
+                    if (dustWakeCount_ > 0) {
+                        for (int wIdx = 0; wIdx < dustWakeCount_; ++wIdx) {
+                            const DustWake& w = dustWakes_[wIdx];
+                            const float wx = f.x - w.x;
+                            const float wy = f.y - w.y;
+                            const float wakeR = w.radius * 1.15f;
+                            const float d2 = wx * wx + wy * wy;
+                            if (d2 >= wakeR * wakeR) continue;
+
+                            const float dist = std::sqrt(d2);
+                            const float falloff = 1.0f - (dist / wakeR);
+                            const float invDist = (dist > 1.0f) ? (1.0f / dist) : 0.0f;
+                            const float nx = wx * invDist;
+                            const float ny = wy * invDist;
+                            const float speed = std::min(1400.0f, std::sqrt(w.vx * w.vx + w.vy * w.vy));
+                            if (speed > 28.0f || w.puff > 0.06f) {
+                                f.stuck = false;
+                                f.stuckTimer = 0.0f;
+                                f.z = 0.04f;
+                                f.vx = std::clamp(w.vx * 0.28f + nx * (45.0f + speed * 0.14f) * falloff, -220.0f, 220.0f);
+                                f.vy = std::clamp(w.vy * 0.28f + ny * (45.0f + speed * 0.14f) * falloff, -220.0f, 220.0f);
+                                f.vz = std::clamp((0.18f + speed * 0.00022f + w.puff * 0.25f) * falloff, 0.08f, 0.42f);
+                                f.stickChance = 1.0f; // Avoid immediately re-sticking on the same frame
+                                break;
+                            }
+                        }
+                    }
+
+                    if (f.stuck) {
+                        f.stuckTimer -= dt * meltRate;
+                        if (f.stuckTimer <= 0.0f) {
+                            spawnFlake(f, false);
+                            continue;
+                        }
+                    }
+                }
+
+                if (!f.stuck) {
+                    const float flutterFreq = 1.05f + f.sizeSeed * 0.75f;
+                    const float flutterAmp = 13.0f + (1.0f - f.sizeSeed) * 11.0f;
+                    const float flowX = windX + std::cos(t * flutterFreq + f.phase) * flutterAmp;
+                    const float flowY = windY + std::sin(t * (flutterFreq * 0.87f) + f.phase * 1.37f) * flutterAmp;
+
+                    // Card-wake turbulence stirs low & mid-altitude snowflakes
+                    if (dustWakeCount_ > 0 && f.z < 0.78f) {
+                        const float zCoupling = 1.0f - 0.72f * f.z;
+                        for (int wIdx = 0; wIdx < dustWakeCount_; ++wIdx) {
+                            const DustWake& w = dustWakes_[wIdx];
+                            const float wx = f.x - w.x;
+                            const float wy = f.y - w.y;
+                            const float r2 = w.radius * w.radius;
+                            const float d2 = wx * wx + wy * wy;
+                            if (d2 >= r2) continue;
+
+                            const float dist = std::sqrt(d2);
+                            const float falloff = 1.0f - (dist / w.radius);
+                            const float weight = falloff * falloff * zCoupling;
+                            const float invDist = (dist > 1.0f) ? (1.0f / dist) : 0.0f;
+                            const float nx = wx * invDist;
+                            const float ny = wy * invDist;
+
+                            const float speed = std::min(1500.0f, std::sqrt(w.vx * w.vx + w.vy * w.vy));
+                            const float slipScale = 0.22f * weight * dt * 60.0f;
+                            f.vx += std::clamp(w.vx, -1200.0f, 1200.0f) * slipScale * 0.14f;
+                            f.vy += std::clamp(w.vy, -1200.0f, 1200.0f) * slipScale * 0.14f;
+
+                            const float cross = (nx * w.vy - ny * w.vx);
+                            const float swirlDir = (cross >= 0.0f) ? 1.0f : -1.0f;
+                            const float swirlMag = (speed * 0.10f + w.puff * 70.0f) * weight * dt * 9.0f;
+                            f.vx += (nx * 0.55f - ny * swirlDir * 0.85f) * swirlMag;
+                            f.vy += (ny * 0.55f + nx * swirlDir * 0.85f) * swirlMag;
+                            f.vz += (speed * 0.00018f + w.puff * 0.18f) * weight * dt * 6.0f;
+                        }
+                    }
+
+                    f.vx *= airDrag;
+                    f.vy *= airDrag;
+                    f.vz *= airDrag;
+                    f.vx = std::clamp(f.vx, -240.0f, 240.0f);
+                    f.vy = std::clamp(f.vy, -240.0f, 240.0f);
+                    f.vz = std::clamp(f.vz, -0.35f, 0.45f);
+
+                    // Perspective speed scaling: higher flakes near camera traverse screen faster
+                    const float depthSpeed = 0.55f + f.z * 0.85f;
+                    f.x += (flowX * depthSpeed + f.vx) * dt;
+                    f.y += (flowY * depthSpeed + f.vy) * dt;
+                    f.z += (-f.fallSpeed * (0.74f + 0.52f * snowLvl) + f.vz) * dt;
+
+                    // Wrap seamlessly across viewport edges so breeze never leaves a bare edge
+                    if (f.x < -edgeMargin) f.x += (width + edgeMargin * 2.0f);
+                    else if (f.x > width + edgeMargin) f.x -= (width + edgeMargin * 2.0f);
+                    if (f.y < -edgeMargin) f.y += (height + edgeMargin * 2.0f);
+                    else if (f.y > height + edgeMargin) f.y -= (height + edgeMargin * 2.0f);
+
+                    if (f.z > 1.06f) {
+                        spawnFlake(f, false);
+                        continue;
+                    }
+                    if (f.z <= 0.006f) {
+                        if (f.stickChance < stickProb &&
+                            f.x >= 6.0f && f.x <= width - 6.0f &&
+                            f.y >= 6.0f && f.y <= height - 6.0f) {
+                            f.stuck = true;
+                            f.z = 0.0f;
+                            f.vx = 0.0f;
+                            f.vy = 0.0f;
+                            f.vz = 0.0f;
+                            f.stuckMax = (3.2f + nextSnowRand() * 5.8f) * (1.0f - 0.45f * rainIntensity_);
+                            f.stuckTimer = f.stuckMax;
+                        } else {
+                            spawnFlake(f, false);
+                            continue;
+                        }
+                    }
+                }
+            }
+
+            // Compute lighting & crystal glint
+            const float dxL = f.x - globalLight_.x;
+            const float dyL = f.y - globalLight_.y;
+            const float lFall = 1.0f / (1.0f + 1.15f * (dxL * dxL + dyL * dyL) * invRefR2);
+            const float glintRaw = std::max(0.0f, std::sin(t * (1.4f + f.sizeSeed * 1.1f) + f.phase * 2.3f));
+            const float g2 = glintRaw * glintRaw;
+            const float glint = g2 * g2 * 0.24f * lFall;
+
+            float alpha = 0.0f;
+            float baseRad = 2.0f;
+            if (f.stuck) {
+                const float meltFade = std::clamp(f.stuckTimer / 1.4f, 0.0f, 1.0f);
+                const float meltScale = 0.55f + 0.45f * std::sqrt(meltFade);
+                baseRad = (1.65f + f.sizeSeed * 1.45f) * meltScale * cardScale;
+                alpha = std::clamp((0.46f + 0.28f * lFall + glint) * meltFade * visBoost, 0.0f, 0.78f);
+            } else {
+                const float topFade = std::clamp((1.02f - f.z) / 0.16f, 0.0f, 1.0f);
+                const float groundFade = (f.stickChance < stickProb) ? 1.0f : std::clamp(f.z / 0.09f, 0.0f, 1.0f);
+                const float bokehAlpha = 1.0f - 0.54f * (f.z * f.z);
+                baseRad = (1.85f + f.sizeSeed * 1.55f) * (0.85f + f.z * f.z * 2.15f) * cardScale;
+                alpha = std::clamp((0.48f + 0.30f * lFall + glint) * topFade * groundFade * bokehAlpha * visBoost, 0.0f, 0.82f);
+            }
+            if (alpha <= 0.005f) continue;
+
+            float sx = f.x;
+            float sy = f.y;
+            applyTransform(sx, sy);
+            if (cameraActive_ && !f.stuck) {
+                const float parallax = f.z * 0.14f;
+                sx += (sx - cameraViewCenterX_) * parallax;
+                sy += (sy - cameraViewCenterY_) * parallax;
+            }
+            const float rad = baseRad * (cameraActive_ ? cameraZoom_ : 1.0f);
+            if (sx + rad < 0.0f || sx - rad > width || sy + rad < 0.0f || sy - rad > height) {
+                continue;
+            }
+
+            const uint32_t col = packColor(tintR, tintG, tintB, alpha);
+            // Encode snow mode + crystal rotation angle in uv.y in [1.0, 1.99]
+            const float snowUvY = 1.0f + (f.phase / 6.2831853f) * 0.99f;
+            Vertex2D s0{sx - rad, sy - rad, f.z, snowUvY, col, 8u, {-1.0f, -1.0f}};
+            Vertex2D s1{sx + rad, sy - rad, f.z, snowUvY, col, 8u, { 1.0f, -1.0f}};
+            Vertex2D s2{sx + rad, sy + rad, f.z, snowUvY, col, 8u, { 1.0f,  1.0f}};
+            Vertex2D s3{sx - rad, sy + rad, f.z, snowUvY, col, 8u, {-1.0f,  1.0f}};
+            vertices_.push_back(s0);
+            vertices_.push_back(s1);
+            vertices_.push_back(s2);
+            vertices_.push_back(s0);
+            vertices_.push_back(s2);
+            vertices_.push_back(s3);
+        }
+    } else {
+        lastSnowTime_ = shaderTime_;
+        if (snowFlakesInitialized_) {
+            for (int i = 0; i < kSnowFlakeCount; ++i) {
+                snowFlakes_[i].stuck = false;
+                snowFlakes_[i].stuckTimer = 0.0f;
+            }
+        }
+    }
+
     dustWakeCount_ = 0;
 }
 
@@ -7278,6 +8689,16 @@ void BatchRenderer2D::setPixelArtMode(bool enabled) {
     if (backend_) {
         backend_->setPixelArtMode(enabled);
     }
+}
+
+void BatchRenderer2D::getActivePixelScale(float& outScaleX, float& outScaleY) const noexcept {
+    float bx = 1.0f;
+    float by = 1.0f;
+    if (backend_) {
+        backend_->getActiveTargetScale(bx, by);
+    }
+    outScaleX = renderScaleX_ * bx;
+    outScaleY = renderScaleY_ * by;
 }
 
 bool BatchRenderer2D::isLowCapabilityHardware() const {

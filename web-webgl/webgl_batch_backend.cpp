@@ -462,21 +462,30 @@ void main() {
         vec4 tex = textureLod(uBgTexture, vUV, 0.0);
         col = tex * vColor;
     } else if (baseMode == 8u) {
-        float d = length(vLocalPos);
         float depth = clamp(vUV.x, 0.0, 1.0);
-        float innerEdge = mix(0.42, 0.02, depth);
+        bool isSnow = (vUV.y >= 0.5);
+        float d = length(vLocalPos);
+        if (isSnow && depth < 0.75) {
+            float ang = atan(vLocalPos.y, vLocalPos.x);
+            float spin = (vUV.y - 1.0) * 6.2831853;
+            float crystalMod = 1.0 + 0.13 * (1.0 - depth / 0.75) * cos(6.0 * (ang + spin));
+            d = d / crystalMod;
+        }
+        float innerEdge = isSnow ? mix(0.32, 0.04, depth) : mix(0.42, 0.02, depth);
         float speck = smoothstep(1.0, innerEdge, d);
         if (speck <= 0.001) {
             discard;
         }
         float goboZ = mix(4.0, 96.0, depth);
         float goboHere = evalGoboMask(vWorldPos, goboZ, true);
-        float lit = smoothstep(0.32, 0.78, goboHere);
+        float lit = isSnow ? mix(0.46, 1.0, smoothstep(0.18, 0.82, goboHere))
+                           : smoothstep(0.32, 0.78, goboHere);
         float a = speck * lit * vColor.a;
         if (a <= 0.001) {
             discard;
         }
-        col = vec4(vColor.rgb, a);
+        vec3 snowTint = isSnow ? mix(vColor.rgb * vec3(0.86, 0.91, 1.0), vColor.rgb, lit) : vColor.rgb;
+        col = vec4(snowTint, a);
     } else if (baseMode == 9u) {
         float rainLevel = clamp(uSceneAtmosphere.z, 0.0, 1.0);
         if (rainLevel <= 0.004) {
@@ -1915,7 +1924,8 @@ public:
                             float steadyZ, uint8_t lightAngle,
                             float cloudOpacity,
                             float rainIntensity = 0.0f,
-                            float cardWidthPx = 96.0f) override {
+                            float cardWidthPx = 96.0f,
+                            float snowIntensity = 0.0f) override {
         sceneAtmosphere_[0] = static_cast<float>(goboType);
         sceneAtmosphere_[1] = goboSoftness;
         sceneAtmosphere_[2] = std::clamp(rainIntensity, 0.0f, 1.0f);
@@ -1926,6 +1936,7 @@ public:
         steadyLight_[3] = static_cast<float>(lightAngle);
         cloudParams_[0] = cloudOpacity;
         cloudParams_[1] = std::clamp(cardWidthPx > 8.0f ? cardWidthPx : 96.0f, 24.0f, 512.0f);
+        cloudParams_[2] = std::clamp(snowIntensity, 0.0f, 1.0f);
         uniformsDirty_ = true;
     }
 
