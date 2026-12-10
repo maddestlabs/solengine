@@ -4,7 +4,7 @@ title: Features & Customization
 
 # Features & Customization
 
-SolEngine is built to feel calm, tactile, and deeply personal — whether you want a quiet five-minute Klondike break or an endless screensaver of solved FreeCell deals.
+SolEngine is built to feel relaxing and playable out of the box, with soothing sounds and matching visuals. For the truly adventurous, customization capabilities allow you to extend the game beyond imagination and even build new games and game series within.
 
 ---
 
@@ -26,7 +26,7 @@ Every game includes an in-app **Help & Rules Sidebar** with clear goals, visual 
 - **Finish won boards effortlessly:** Let Auto-Play sweep up the endgame once the hard decisions are solved.
 - **Screensaver Mode:** Turn on continuous Auto-Play to let SolEngine deal and solve relaxing solitaire scenes in the background.
 
-![Scoundrel Rookie with Auto-Play Transport](../screenshots/scoundrel-autoplay.jpg)
+![TriPeaks Infinite with Auto-Play Transport](../screenshots/tripeaks-infinite-showme.jpg)
 
 ---
 

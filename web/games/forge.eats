@@ -316,6 +316,7 @@ def fg_set_streak(s):
     if not fg_is_pair_mode(rid):
         if s > 0:
             set_zone_badge(0, "top", "STREAK x" + str(s), s >= 3)
+            play_sound("streak", s)
         else:
             set_zone_badge(0, "top", "", False)
     return True

@@ -50,8 +50,12 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <shellapi.h>
+#include <wincodec.h>
 #include <io.h>
 #include <fcntl.h>
+#if defined(_MSC_VER)
+#pragma comment(lib, "windowscodecs.lib")
+#endif
 #endif
 
 #if defined(__EMSCRIPTEN__)
@@ -4833,22 +4837,10 @@ void TableRenderer::renderBoard(
 
             float ry = hudY + padY;
             const float innerW = hudW - padX * 2.0f;
-            const bool usePixel360Font =
-                (SettingsManager::instance().settings().renderResolution == RenderResolutionMode::Pixel360p);
-            const float texel360 = (usePixel360Font && width > 0.0f && height > 0.0f)
-                ? (1.0f / std::min(1.0f, std::min(640.0f / width, 360.0f / height)))
-                : 1.0f;
-            const float bmpH = static_cast<float>(eatsbits::ui::blitfont::kCondensed7Height) * texel360;
 
             if (!wc.title.empty() && headerH > 0.0f) {
-                if (usePixel360Font) {
-                    const float titleY = ry + std::max(0.0f, (headerH - 4.0f - bmpH) * 0.5f);
-                    eatsbits::ui::blitfont::drawPixelText(r, wc.title, hudX + padX, titleY, texel360,
-                                                          0.22f, 0.16f, 0.10f, 0.98f, texel360);
-                } else {
-                    eatsbits::ui::glyph::drawVectorText(r, wc.title, hudX + padX, ry, fontSz * 1.02f,
-                                                        0.22f, 0.16f, 0.10f, 0.98f);
-                }
+                eatsbits::ui::glyph::drawVectorText(r, wc.title, hudX + padX, ry, fontSz * 1.02f,
+                                                    0.22f, 0.16f, 0.10f, 0.98f);
                 const float divY = hudY + padY + headerH - 3.5f;
                 r.drawRoundedRect(hudX + padX, divY, innerW, 1.0f, 0.5f,
                                   0.52f, 0.42f, 0.28f, 0.55f, 3);
@@ -4870,28 +4862,14 @@ void TableRenderer::renderBoard(
                     }
                     char barTxt[64];
                     std::snprintf(barTxt, sizeof(barTxt), "%s %d/%d", row.label.c_str(), row.barVal, row.barMax);
-                    if (usePixel360Font) {
-                        eatsbits::ui::blitfont::drawPixelText(r, barTxt, rx + texel360 * 2.0f, curY + (barH - bmpH) * 0.5f,
-                                                              texel360, 0.98f, 0.96f, 0.90f, 0.98f, texel360);
-                    } else {
-                        eatsbits::ui::glyph::drawVectorText(r, barTxt, rx + 4.0f, curY + (barH - fontSz * 0.88f) * 0.5f, fontSz * 0.88f,
-                                                            0.98f, 0.96f, 0.90f, 0.98f);
-                    }
+                    eatsbits::ui::glyph::drawVectorText(r, barTxt, rx + 4.0f, curY + (barH - fontSz * 0.88f) * 0.5f, fontSz * 0.88f,
+                                                        0.98f, 0.96f, 0.90f, 0.98f);
                 } else if (row.kind == BoardCardRow::Kind::Pill) {
                     const std::string line = row.label + ": " + row.value;
-                    if (usePixel360Font) {
-                        eatsbits::ui::blitfont::drawPixelText(r, line, rx, curY + std::max(0.0f, (rowH - bmpH) * 0.5f),
-                                                              texel360,
-                                                              row.active ? 0.14f : 0.48f,
-                                                              row.active ? 0.52f : 0.44f,
-                                                              row.active ? 0.22f : 0.40f, 0.96f,
-                                                              texel360);
-                    } else {
-                        eatsbits::ui::glyph::drawVectorText(r, line, rx, curY + 1.5f, fontSz * 0.92f,
-                                                            row.active ? 0.14f : 0.48f,
-                                                            row.active ? 0.52f : 0.44f,
-                                                            row.active ? 0.22f : 0.40f, 0.96f);
-                    }
+                    eatsbits::ui::glyph::drawVectorText(r, line, rx, curY + 1.5f, fontSz * 0.92f,
+                                                        row.active ? 0.14f : 0.48f,
+                                                        row.active ? 0.52f : 0.44f,
+                                                        row.active ? 0.22f : 0.40f, 0.96f);
                 } else if (row.kind == BoardCardRow::Kind::Button) {
                     const float bH = std::max(15.0f, btnRowH - 3.5f);
                     const float bY = curY + 1.5f;
@@ -4911,44 +4889,23 @@ void TableRenderer::renderBoard(
                     const bool hasIcon = !row.icon.empty();
                     const float iconSz = hasIcon ? std::clamp(bH - 3.0f, 10.0f, 15.0f) : 0.0f;
                     const float iconGap = hasIcon ? 4.0f : 0.0f;
-                    if (usePixel360Font) {
-                        const float tw = eatsbits::ui::blitfont::measureWidth(row.label, texel360);
-                        const float contentW = iconSz + iconGap + tw;
-                        const float startX = rx + std::max(2.0f, (rrw - contentW) * 0.5f);
-                        if (hasIcon) {
-                            LowPolyDeckGenerator::drawRpgIcon(r, row.icon, startX, bY + (bH - iconSz) * 0.5f, iconSz, 0.98f * hudAlpha);
-                        }
-                        eatsbits::ui::blitfont::drawPixelText(r, row.label, startX + iconSz + iconGap,
-                                                              bY + std::max(0.0f, (bH - bmpH) * 0.5f),
-                                                              texel360, txtR, txtG, txtB, 0.98f * hudAlpha, texel360);
-                    } else {
-                        const float bFont = fontSz * 0.86f;
-                        const float tw = static_cast<float>(row.label.size()) * bFont * 0.60f;
-                        const float contentW = iconSz + iconGap + tw;
-                        const float startX = rx + std::max(3.0f, (rrw - contentW) * 0.5f);
-                        if (hasIcon) {
-                            LowPolyDeckGenerator::drawRpgIcon(r, row.icon, startX, bY + (bH - iconSz) * 0.5f, iconSz, 0.98f * hudAlpha);
-                        }
-                        eatsbits::ui::glyph::drawVectorText(r, row.label, startX + iconSz + iconGap,
-                                                            bY + std::max(1.0f, (bH - bFont) * 0.5f), bFont,
-                                                            txtR, txtG, txtB, 0.98f * hudAlpha);
+                    const float bFont = fontSz * 0.86f;
+                    const float tw = eatsbits::ui::glyph::getVectorTextWidth(bFont, row.label);
+                    const float contentW = iconSz + iconGap + tw;
+                    const float startX = rx + std::max(3.0f, (rrw - contentW) * 0.5f);
+                    if (hasIcon) {
+                        LowPolyDeckGenerator::drawRpgIcon(r, row.icon, startX, bY + (bH - iconSz) * 0.5f, iconSz, 0.98f * hudAlpha);
                     }
+                    eatsbits::ui::glyph::drawVectorText(r, row.label, startX + iconSz + iconGap,
+                                                        bY + std::max(1.0f, (bH - bFont) * 0.5f), bFont,
+                                                        txtR, txtG, txtB, 0.98f * hudAlpha);
                     s_statHudHit.buttonRects.push_back(StatCardButtonHit{rx, bY, rrw, bH, row.actionId});
                 } else {
-                    if (usePixel360Font) {
-                        const float ty = curY + std::max(0.0f, (rowH - bmpH) * 0.5f);
-                        eatsbits::ui::blitfont::drawPixelText(r, row.label, rx, ty, texel360,
-                                                              0.28f, 0.22f, 0.16f, 0.95f, texel360);
-                        const float valW = eatsbits::ui::blitfont::measureWidth(row.value, texel360);
-                        eatsbits::ui::blitfont::drawPixelText(r, row.value, rx + rrw - valW, ty, texel360,
-                                                              0.62f, 0.14f, 0.12f, 0.98f, texel360);
-                    } else {
-                        eatsbits::ui::glyph::drawVectorText(r, row.label, rx, curY + 1.5f, fontSz * 0.92f,
-                                                            0.28f, 0.22f, 0.16f, 0.95f);
-                        const float valW = static_cast<float>(row.value.size()) * (fontSz * 0.92f) * 0.60f;
-                        eatsbits::ui::glyph::drawVectorText(r, row.value, rx + rrw - valW, curY + 1.5f, fontSz * 0.92f,
-                                                            0.62f, 0.14f, 0.12f, 0.98f);
-                    }
+                    eatsbits::ui::glyph::drawVectorText(r, row.label, rx, curY + 1.5f, fontSz * 0.92f,
+                                                        0.28f, 0.22f, 0.16f, 0.95f);
+                    const float valW = eatsbits::ui::glyph::getVectorTextWidth(fontSz * 0.92f, row.value);
+                    eatsbits::ui::glyph::drawVectorText(r, row.value, rx + rrw - valW, curY + 1.5f, fontSz * 0.92f,
+                                                        0.62f, 0.14f, 0.12f, 0.98f);
                 }
             };
 
@@ -7382,6 +7339,9 @@ struct InteractiveContext {
 #endif
     }
     bool prevKeyF11 = false;
+    bool prevKeyF12 = false;
+    bool pendingScreenshotCapture = false;
+    int pendingScreenshotSettleFrames = 0;
     bool prevKeyEnter = false;
     bool prevKey1 = false;
     bool prevKey2 = false;
@@ -10096,6 +10056,13 @@ struct InteractiveContext {
             [this]() { return isFullscreen ? "Fullscreen" : "Windowed"; },
             [this](const std::string&) { toggleFullscreen(); }
         });
+#if defined(_WIN32)
+        commandRegistry.registerCommand({
+            "view.screenshot", "Capture Screenshot (1080x720)", "Resize window to 1080x720 and export JPG screenshot",
+            "F12", "screenshot capture jpg jpeg docs export image", CommandCategory::View, false, nullptr,
+            [this](const std::string&) { requestScreenshotCapture(); }
+        });
+#endif
         commandRegistry.registerCommand({
             "view.reset_zoom", "Reset Camera Zoom", "Reset manual table zoom and pan to default framing",
             "", "camera pan zoom fit", CommandCategory::View, false, nullptr,
@@ -10464,7 +10431,6 @@ struct InteractiveContext {
         menuAnchor = s.menuAnchor;
         menuFlowVertical = s.menuFlowVertical;
         renderer.setAntiAliasingMode(s.aaMode >= 4 ? 4 : 1);
-        renderer.setRainRefractionEnabled(s.rainRefractionPostFx);
         lightController.setPreset(s.lightingPreset);
 
         board.setCardDeviation(s.cardDeviation);
@@ -11081,6 +11047,183 @@ struct InteractiveContext {
 #endif
         foley.triggerSound(FoleySound::WoodClick, 0.65f);
     }
+
+#if defined(_WIN32)
+    static std::filesystem::path resolveScreenshotOutputDir() {
+        std::error_code ec;
+        wchar_t exeBuf[MAX_PATH] = {};
+        std::filesystem::path exeDir;
+        if (GetModuleFileNameW(nullptr, exeBuf, MAX_PATH) > 0) {
+            exeDir = std::filesystem::path(exeBuf).parent_path();
+        } else {
+            exeDir = std::filesystem::current_path(ec);
+        }
+
+        auto findDocsScreenshots = [&](std::filesystem::path startDir) -> std::filesystem::path {
+            std::filesystem::path cur = std::move(startDir);
+            for (int depth = 0; depth < 6 && !cur.empty(); ++depth) {
+                const std::filesystem::path docsDir = cur / "docs";
+                if (std::filesystem::is_directory(docsDir, ec)) {
+                    if (std::filesystem::is_directory(docsDir / "screenshots", ec) ||
+                        std::filesystem::is_directory(docsDir / ".vitepress", ec) ||
+                        std::filesystem::exists(cur / "CMakeLists.txt", ec)) {
+                        const std::filesystem::path out = docsDir / "screenshots";
+                        std::filesystem::create_directories(out, ec);
+                        return out;
+                    }
+                }
+                const std::filesystem::path parent = cur.parent_path();
+                if (parent == cur) break;
+                cur = parent;
+            }
+            return {};
+        };
+
+        std::filesystem::path outDir = findDocsScreenshots(exeDir);
+        if (outDir.empty()) {
+            outDir = findDocsScreenshots(std::filesystem::current_path(ec));
+        }
+        if (outDir.empty()) {
+            outDir = exeDir / "screenshots";
+            std::filesystem::create_directories(outDir, ec);
+        }
+        return outDir;
+    }
+
+    static std::string slugifyScreenshotName(const std::string& raw) {
+        std::string out;
+        out.reserve(raw.size());
+        bool prevDash = false;
+        for (unsigned char ch : raw) {
+            if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) {
+                out.push_back(static_cast<char>(std::tolower(ch)));
+                prevDash = false;
+            } else {
+                if (!prevDash && !out.empty()) {
+                    out.push_back('-');
+                    prevDash = true;
+                }
+            }
+        }
+        while (!out.empty() && out.back() == '-') {
+            out.pop_back();
+        }
+        return out;
+    }
+
+    static bool writeJpegWic(const std::filesystem::path& outPath,
+                             uint32_t width,
+                             uint32_t height,
+                             const uint8_t* rgbaPixels,
+                             float quality = 0.88f) {
+        if (!rgbaPixels || width == 0 || height == 0) return false;
+
+        const HRESULT hrInit = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        const bool shouldUninit = (hrInit == S_OK || hrInit == S_FALSE);
+        if (FAILED(hrInit) && hrInit != RPC_E_CHANGED_MODE) {
+            return false;
+        }
+
+        IWICImagingFactory* factory = nullptr;
+        IWICStream* stream = nullptr;
+        IWICBitmapEncoder* encoder = nullptr;
+        IWICBitmapFrameEncode* frame = nullptr;
+        IPropertyBag2* props = nullptr;
+
+        auto cleanup = [&]() {
+            if (props) props->Release();
+            if (frame) frame->Release();
+            if (encoder) encoder->Release();
+            if (stream) stream->Release();
+            if (factory) factory->Release();
+            if (shouldUninit) CoUninitialize();
+        };
+
+        HRESULT hr = CoCreateInstance(
+            CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+            IID_PPV_ARGS(&factory));
+        if (FAILED(hr) || !factory) { cleanup(); return false; }
+
+        hr = factory->CreateStream(&stream);
+        if (FAILED(hr) || !stream) { cleanup(); return false; }
+
+        hr = stream->InitializeFromFilename(outPath.c_str(), GENERIC_WRITE);
+        if (FAILED(hr)) { cleanup(); return false; }
+
+        hr = factory->CreateEncoder(GUID_ContainerFormatJpeg, nullptr, &encoder);
+        if (FAILED(hr) || !encoder) { cleanup(); return false; }
+
+        hr = encoder->Initialize(stream, WICBitmapEncoderNoCache);
+        if (FAILED(hr)) { cleanup(); return false; }
+
+        hr = encoder->CreateNewFrame(&frame, &props);
+        if (FAILED(hr) || !frame) { cleanup(); return false; }
+
+        if (props) {
+            PROPBAG2 option{};
+            wchar_t propName[] = L"ImageQuality";
+            option.pstrName = propName;
+            VARIANT varValue;
+            VariantInit(&varValue);
+            varValue.vt = VT_R4;
+            varValue.fltVal = std::clamp(quality, 0.1f, 1.0f);
+            props->Write(1, &option, &varValue);
+            VariantClear(&varValue);
+        }
+
+        hr = frame->Initialize(props);
+        if (FAILED(hr)) { cleanup(); return false; }
+
+        hr = frame->SetSize(width, height);
+        if (FAILED(hr)) { cleanup(); return false; }
+
+        WICPixelFormatGUID pixelFormat = GUID_WICPixelFormat24bppBGR;
+        hr = frame->SetPixelFormat(&pixelFormat);
+        if (FAILED(hr)) { cleanup(); return false; }
+
+        const uint32_t stride = width * 3u;
+        std::vector<uint8_t> bgr(static_cast<size_t>(stride) * height);
+        const size_t pixelCount = static_cast<size_t>(width) * height;
+        for (size_t i = 0; i < pixelCount; ++i) {
+            bgr[i * 3 + 0] = rgbaPixels[i * 4 + 2];
+            bgr[i * 3 + 1] = rgbaPixels[i * 4 + 1];
+            bgr[i * 3 + 2] = rgbaPixels[i * 4 + 0];
+        }
+
+        hr = frame->WritePixels(height, stride, static_cast<UINT>(bgr.size()), bgr.data());
+        if (FAILED(hr)) { cleanup(); return false; }
+
+        hr = frame->Commit();
+        if (FAILED(hr)) { cleanup(); return false; }
+
+        hr = encoder->Commit();
+        cleanup();
+        return SUCCEEDED(hr);
+    }
+
+    void requestScreenshotCapture() {
+        constexpr uint32_t kShotW = 1080u;
+        constexpr uint32_t kShotH = 720u;
+        if (isFullscreen) {
+            setFullscreen(false);
+        }
+        if (window) {
+            glfwSetWindowSize(window, static_cast<int>(kShotW), static_cast<int>(kShotH));
+        }
+        width = kShotW;
+        height = kShotH;
+        renderer.resize(width, height);
+        board.computeLayout(static_cast<float>(width), static_cast<float>(height));
+        for (int i = 0; i < 60; ++i) {
+            board.updateAnimations(1.0f / 60.0f);
+        }
+        pendingDisplayRerender = false;
+        displayRerenderSettleTimer = 0.0f;
+        ProceduralBackgroundSystem::instance().setDeferSynchronousBake(false);
+        pendingScreenshotCapture = true;
+        pendingScreenshotSettleFrames = 2;
+    }
+#endif
 
     void triggerAction(int btnId) {
         if (btnId != BtnHint) {
@@ -12884,6 +13027,12 @@ struct InteractiveContext {
             return trig;
         };
 
+#if defined(_WIN32)
+        if (edgeKey(GLFW_KEY_F12, prevKeyF12) && !loadingDialog.isOpen() && !asyncManager.isBusy.load()) {
+            requestScreenshotCapture();
+        }
+#endif
+
         if (loadingDialog.isOpen() || asyncManager.isBusy.load()) {
             if (loadingDialog.isOpen()) {
                 if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) loadingDialog.handleKey(GLFW_KEY_ESCAPE, 1, 0);
@@ -13273,7 +13422,28 @@ struct InteractiveContext {
                 ? 4
                 : (activeCfg.aaMode >= 4 ? 4 : 1);
             renderer.setAntiAliasingMode(targetAa);
-            renderer.setRainRefractionEnabled(activeCfg.rainRefractionPostFx);
+
+#if defined(_WIN32)
+            bool capturingScreenshotThisFrame = false;
+            if (pendingScreenshotCapture && !asyncManager.isBusy.load()) {
+                if (pendingScreenshotSettleFrames > 0) {
+                    --pendingScreenshotSettleFrames;
+                } else {
+                    if (renderer.enableOffscreenCapture(width, height)) {
+                        capturingScreenshotThisFrame = true;
+                    } else {
+                        pendingScreenshotCapture = false;
+                        scriptToastText = "Screenshot failed: offscreen capture unavailable";
+                        scriptToastDuration = 3.5f;
+                        scriptToastRemaining = 3.5f;
+                    }
+                }
+            }
+            const float savedToastRemaining = scriptToastRemaining;
+            if (capturingScreenshotThisFrame) {
+                scriptToastRemaining = 0.0f;
+            }
+#endif
 
             renderer.beginFrame(static_cast<float>(width), static_cast<float>(height));
             const eatsbits::ui::LightSource2D steadyLight = lightController.getSteadyLight(static_cast<float>(width), static_cast<float>(height));
@@ -14164,6 +14334,52 @@ struct InteractiveContext {
 
             renderer.endFrame();
             renderer.clearSceneCamera();
+
+#if defined(_WIN32)
+            if (capturingScreenshotThisFrame) {
+                scriptToastRemaining = savedToastRemaining;
+                pendingScreenshotCapture = false;
+                std::vector<uint8_t> rgba;
+                const bool readOk = renderer.readbackCapturedRgba(rgba);
+                renderer.disableOffscreenCapture();
+                renderer.resize(width, height);
+
+                if (readOk && !rgba.empty()) {
+                    std::string gameName = board.activeGameDef().name;
+                    if (gameName.empty()) {
+                        gameName = SolitaireBoard::variantName(board.variant());
+                    }
+                    std::string gameSlug = slugifyScreenshotName(gameName);
+                    if (gameSlug.empty()) {
+                        gameSlug = "solitaire";
+                    }
+
+                    const std::filesystem::path outDir = resolveScreenshotOutputDir();
+                    const std::string fileName = gameSlug + "-screenshot.jpg";
+                    const std::filesystem::path outPath = outDir / fileName;
+                    const std::string outPathStr = outPath.string();
+
+                    if (writeJpegWic(outPath, width, height, rgba.data(), 0.88f)) {
+                        foley.triggerSound(FoleySound::WoodClick, 0.8f);
+                        scriptToastText = "Saved screenshot: " + fileName;
+                        scriptToastDuration = 3.5f;
+                        scriptToastRemaining = 3.5f;
+                        std::cout << "[SolEngine] Screenshot saved (" << width << "x" << height << "): "
+                                  << outPathStr << std::endl;
+                    } else {
+                        scriptToastText = "Failed to save screenshot: " + fileName;
+                        scriptToastDuration = 4.0f;
+                        scriptToastRemaining = 4.0f;
+                        std::cerr << "[SolEngine] Failed to write screenshot JPG: " << outPathStr << std::endl;
+                    }
+                } else {
+                    scriptToastText = "Screenshot capture failed";
+                    scriptToastDuration = 3.5f;
+                    scriptToastRemaining = 3.5f;
+                    std::cerr << "[SolEngine] Screenshot readback failed." << std::endl;
+                }
+            }
+#endif
         }
     }
 };
@@ -14444,7 +14660,6 @@ int TableRenderer::runInteractiveWindow(
     }
 
     ctx.renderer.setAntiAliasingMode(initialAaMode >= 4 ? 4 : 1);
-    ctx.renderer.setRainRefractionEnabled(SettingsManager::instance().settings().rainRefractionPostFx);
     CardTextureCache::instance().initialize();
     if (eatsbits::ui::isGpuBackend(ctx.renderer.getBackendType())) {
         CardTextureCache::instance().buildGpuAtlas(ctx.renderer);

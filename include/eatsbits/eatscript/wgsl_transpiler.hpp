@@ -24,8 +24,20 @@ public:
                                       const std::string& funcName = "",
                                       std::string* errorOut = nullptr);
 
+    /// Transpiles a FunctionDef AST into a self-contained WGSL background-bake shader (vs_main + fs_main).
+    /// Renders directly into bgTexture_ with BgBakeUniforms at @group(0) @binding(0).
+    std::string transpileBackground(const FunctionDef* func, std::string* errorOut = nullptr);
+
+    /// Convenience: parses Eatscript source, finds `funcName` (or first shader function), and transpiles for GPU background baking.
+    std::string transpileBackgroundSource(const std::string& source,
+                                          const std::string& funcName = "",
+                                          std::string* errorOut = nullptr);
+
     /// Returns the shared WGSL preamble (Uniforms, Texture/Sampler bindings, vs_main, math/noise/sample helpers).
     static std::string buildPostFxPreamble();
+
+    /// Returns the WGSL preamble for GPU background baking (BgBakeUniforms, vs_main, math/noise helpers).
+    static std::string buildBackgroundPreamble();
 
 private:
     void emitStmt(const Stmt* stmt);

@@ -1,19 +1,20 @@
 # SolEngine
 
-> **Procedural Solitaire Sandbox** — delve into an endless array of solitaire classics and new twists on vintage mechanics and themes. Then craft your own solitaire games, tabletops, decks, sounds and more with easy scripting through a robust API. Or just let AI do all the work.
+> **Procedural Solitaire Sandbox** - delve into an endless array of solitaire classics and new twists on vintage mechanics and themes. Then craft your own solitaire tabletops, decks, sounds, games and even full game series with easy scripting through a robust, pythonic API. Or just let AI do all the work.
 
-[![Play Online](https://img.shields.io/badge/Play%20Online-solitaireengine.org-brightgreen?style=flat-square&logo=github)](https://solitaireengine.org/)
-[![Repository](https://img.shields.io/badge/Repository-maddestlabs%2Fsolengine-blue?style=flat-square&logo=github)](https://github.com/maddestlabs/solengine)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](file:///c:/git/solengine/LICENSE.md)
-[![Standard: C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square&logo=c%2B%2B)](file:///c:/git/solengine/CMakeLists.txt)
-[![Graphics: WebGPU & WebGL2](https://img.shields.io/badge/Graphics-WebGPU%20%2F%20WebGL2-red?style=flat-square)](file:///c:/git/solengine/src/ui/batch_renderer_2d.cpp)
-[![Audio: miniaudio](https://img.shields.io/badge/Audio-miniaudio-orange?style=flat-square)](file:///c:/git/solengine/src/audio)
+[![AI: Gemini](https://img.shields.io/badge/AI-Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)](https://gemini.google.com/)
+[![Standard: C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square&logo=c%2B%2B)](https://isocpp.org/)
+[![Graphics: WebGPU](https://img.shields.io/badge/Graphics-WebGPU-red?style=flat-square)](https://webgpu.org/)
+[![Layout: Clay](https://img.shields.io/badge/Layout-clay-silver?style=flat-square)](https://github.com/nicbarker/clay)
+[![Audio: miniaudio](https://img.shields.io/badge/Audio-miniaudio-orange?style=flat-square)](https://github.com/mackron/miniaudio)
+[![Docs](https://img.shields.io/badge/Docs-solitaireengine.org-2ea44f?style=flat-square&logo=vitepress&logoColor=white)](https://solitaireengine.org/docs)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](https://github.com/maddestlabs/solengine/blob/main/LICENSE.md)
 
 ![SolEngine - Klondike with default settings](docs/screenshots/klondike-lighting.jpg)
 
 ---
 
-**SolEngine** is an ode to solitaire classics like *Hardwood Solitaire III* and the boundless monolith of *PySol*, remixed through modern **WebGPU** compute and fragment sorcery and a focus on procedural content while still supporting static vector and bitmap assets.
+**SolEngine** is an ode to solitaire classics like *Hardwood Solitaire III* and the boundless monolith of *PySol*, remixed through modern **WebGPU** compute and fragment sorcery and with a focus on procedural content while still supporting static vector and bitmap assets.
 
 To minimize runtime, SolEngine leans heavily into procedural generation and desperately wants to draw everything in code, never relying on external assets. Alas, it doth protest.
 
@@ -28,6 +29,9 @@ Create your own deck, game, background and more. Post it on GitHub Gist and see 
 
 👉 **[Launch with RevK decks](https://solitaireengine.org?gist=fb45d94be327ddcfe4111c77c05b2b84)**
 
+Explore the guides, game catalog, and Eatscript API:  
+📖 **[Read the Documentation](https://solitaireengine.org/docs)**
+
 ---
 
 ## The Core
@@ -36,7 +40,7 @@ Create your own deck, game, background and more. Post it on GitHub Gist and see 
 SolEngine is built around **Eatscript**: a Pythonic scripting dialect with access to everything from visuals and audio to gameplay mechanics and layouts.
 - **Classic Solitaries baked in:** *Klondike*, *FreeCell*, *Spider*, *Yukon*, *Golf*.
 - **Modernized Solitaires baked twice:** *Scoundrel*, *Scoundrel Rookie*.
-- **Custom Variations & Bundles:** Craft your own game rules, tabletop shaders, decks, sound packs, ambience, post-FX, presets, and multi-game series via unified `.eats` scripts (`sol.define_game`, `sol.define_theme`, `sol.define_deck`, `sol.define_ambience`, `sol.define_sound_pack`, `sol.define_postfx`, `sol.define_preset`, `sol.define_series`). Share a single bundled `.eats` file or a multi-file GitHub Gist live on the web via `?gist=<GIST_ID>`. See [docs/eats-v2-revamp.md](docs/eats-v2-revamp.md) for the full format specification.
+- **Custom Variations & Bundles:** Craft your own game rules, tabletop shaders, decks, sound packs, ambience, post-FX, presets, and multi-game series via unified `.eats` scripts (`sol.define_game`, `sol.define_theme`, `sol.define_deck`, `sol.define_ambience`, `sol.define_sound_pack`, `sol.define_postfx`, `sol.define_preset`, `sol.define_series`). Share a single bundled `.eats` file or a multi-file GitHub Gist live on the web via `?gist=<GIST_ID>`. See the [SolEngine Documentation](https://solitaireengine.org/docs) for guides and API references, or [docs/eats-v2-revamp.md](docs/eats-v2-revamp.md) for the `.eats` format specification.
 
 ### Procedural API
 Table backgrounds in SolEngine are forged in WebGPU fragment shaders while card faces and card backs can be designed with bitmaps, vector API, rendered via shader code or any combination of these.
@@ -47,9 +51,9 @@ Table backgrounds in SolEngine are forged in WebGPU fragment shaders while card 
 - **Soothing environments:** Realistic shadows and configurable environmental lighting coupled with synthesized audio depicting real world settings provide a relaxing backdrop for gameplay.
 - **Extensible:** Create your own Eatscript code to extend the game to infinity minus realistic engine constraints.
 
-| Custom Eatscript & Auto-Play (`Scoundrel Rookie`) | Interactive Help & Zone Highlighting (`Spider 1 Suit`) |
+| Custom Eatscript & Custom Deck (`Scoundrel`) | Interactive Help & Zone Highlighting (`Spider 1 Suit`) |
 | :---: | :---: |
-| ![Scoundrel Rookie with Auto-Play Transport](docs/screenshots/scoundrel-autoplay.jpg) | ![Spider with Interactive Help & Odds Sidebar](docs/screenshots/spider-help-sidebar.jpg) |
+| ![Scoundrel with custom deck](docs/screenshots/scoundrel-custom-deck.jpg) | ![Spider with Interactive Help & Odds Sidebar](docs/screenshots/spider-help-sidebar.jpg) |
 
 ---
 
@@ -167,6 +171,7 @@ Play all 72 SolEngine games directly in your terminal (or over SSH) with full GU
 | **Cycle Card Conditioning** | **`W`** (Wear), **`S`** (Card Stock), **`C`** (Corners), **`J`** (Organic Placement Jitter) |
 | **Cycle Lighting Preset** | **`L`** |
 | **Toggle Fullscreen** | **`F11`** or **`Alt + Enter`** |
+| **Capture Docs Screenshot (Windows)** | **`F12`** (resizes to `1080×720` and saves `<game>-screenshot.jpg` to `docs/screenshots/`) |
 
 ---
 
@@ -174,5 +179,5 @@ Play all 72 SolEngine games directly in your terminal (or over SSH) with full GU
 
 SolEngine is published under a **Split-License Model**:
 
-* **Engine & Source Code:** Free Software released under the [GNU General Public License v3.0 (GPLv3)](file:///c:/git/solengine/LICENSE.md).
+* **Engine & Source Code:** Free Software released under the [GNU General Public License v3.0 (GPLv3)](LICENSE.md).
 * **Trademarks:** *SolEngine*, *Solitaire Engine*, are proprietary trademarks of Maddest Labs.

@@ -2640,14 +2640,6 @@ public:
             wgpuRenderPipelineRelease(sharpBilinearPostFxPipeline4x_);
             sharpBilinearPostFxPipeline4x_ = nullptr;
         }
-        if (rainRefractPostFxPipeline_) {
-            wgpuRenderPipelineRelease(rainRefractPostFxPipeline_);
-            rainRefractPostFxPipeline_ = nullptr;
-        }
-        if (rainRefractPostFxPipeline4x_) {
-            wgpuRenderPipelineRelease(rainRefractPostFxPipeline4x_);
-            rainRefractPostFxPipeline4x_ = nullptr;
-        }
         if (postFxBindGroup_) {
             wgpuBindGroupRelease(postFxBindGroup_);
             postFxBindGroup_ = nullptr;
@@ -2700,6 +2692,28 @@ public:
             wgpuTextureRelease(bgTexture_);
             bgTexture_ = nullptr;
         }
+        if (bgBakePipeline_) {
+            wgpuRenderPipelineRelease(bgBakePipeline_);
+            bgBakePipeline_ = nullptr;
+        }
+        if (bgBakeBindGroup_) {
+            wgpuBindGroupRelease(bgBakeBindGroup_);
+            bgBakeBindGroup_ = nullptr;
+        }
+        if (bgBakeUniformBuffer_) {
+            wgpuBufferDestroy(bgBakeUniformBuffer_);
+            wgpuBufferRelease(bgBakeUniformBuffer_);
+            bgBakeUniformBuffer_ = nullptr;
+        }
+        if (bgBakePipelineLayout_) {
+            wgpuPipelineLayoutRelease(bgBakePipelineLayout_);
+            bgBakePipelineLayout_ = nullptr;
+        }
+        if (bgBakeBindGroupLayout_) {
+            wgpuBindGroupLayoutRelease(bgBakeBindGroupLayout_);
+            bgBakeBindGroupLayout_ = nullptr;
+        }
+        cachedBgBakeWgsl_.clear();
         if (bindGroup1x_) {
             wgpuBindGroupRelease(bindGroup1x_);
             bindGroup1x_ = nullptr;
@@ -2855,68 +2869,22 @@ public:
         hasScissor_ = false;
     }
 
-    void setAntiAliasingMode(int mode) override {
-        antiAliasingMode_ = mode;
-        uint32_t newSampleCount = (mode <= 1) ? 1 : 4;
-        if (newSampleCount != sampleCount_) {
-            sampleCount_ = newSampleCount;
-            updateActivePipeline();
-            if (device_) {
-                reallocateMsaaTexture(width_, height_);
-            }
-        }
+    void setAntiAliasingMode(int /*mode*/) override {
+        // MSAA removed: GUI text uses pre-baked 4-bit AA Terminus atlas; render strictly at 1x.
+        antiAliasingMode_ = 1;
+        sampleCount_ = 1;
+        updateActivePipeline();
     }
 
     void updateActivePipeline() noexcept {
-        if (sampleCount_ > 1 && pipeline4x_ && bindGroup4x_) {
-            pipeline_ = pipeline4x_;
-            bindGroup_ = bindGroup4x_;
-        } else {
-            pipeline_ = pipeline1x_;
-            bindGroup_ = bindGroup1x_;
-            sampleCount_ = 1;
-        }
+        pipeline_ = pipeline1x_;
+        bindGroup_ = bindGroup1x_;
+        sampleCount_ = 1;
     }
 
-    void reallocateMsaaTexture(uint32_t width, uint32_t height) {
+    void reallocateMsaaTexture(uint32_t /*width*/, uint32_t /*height*/) {
         lastBgRgba_ = nullptr;
-        if (msaaTextureView_) {
-            wgpuTextureViewRelease(msaaTextureView_);
-            msaaTextureView_ = nullptr;
-        }
-        if (msaaTexture_) {
-            if (!frameEncoder_) {
-                wgpuTextureDestroy(msaaTexture_);
-            }
-            wgpuTextureRelease(msaaTexture_);
-            msaaTexture_ = nullptr;
-        }
-        // Only release size-dependent offscreen textures and their bind group; keep
-        // PostFX pipelines, layouts, uniform buffer, and samplers compiled across resizes.
         releasePostFxSceneTexture();
-        if (sampleCount_ <= 1 || !device_ || width == 0 || height == 0) {
-            return;
-        }
-
-        WGPUTextureDescriptor msaaDesc{};
-        msaaDesc.dimension = WGPUTextureDimension_2D;
-        msaaDesc.size = WGPUExtent3D{ width, height, 1 };
-        msaaDesc.format = surfaceFormat_;
-        msaaDesc.usage = WGPUTextureUsage_RenderAttachment;
-        msaaDesc.mipLevelCount = 1;
-        msaaDesc.sampleCount = sampleCount_;
-        msaaTexture_ = wgpuDeviceCreateTexture(device_, &msaaDesc);
-        if (msaaTexture_) {
-            WGPUTextureViewDescriptor msaaViewDesc{};
-            msaaViewDesc.format = surfaceFormat_;
-            msaaViewDesc.dimension = WGPUTextureViewDimension_2D;
-            msaaViewDesc.baseMipLevel = 0;
-            msaaViewDesc.mipLevelCount = 1;
-            msaaViewDesc.baseArrayLayer = 0;
-            msaaViewDesc.arrayLayerCount = 1;
-            msaaViewDesc.aspect = WGPUTextureAspect_All;
-            msaaTextureView_ = wgpuTextureCreateView(msaaTexture_, &msaaViewDesc);
-        }
     }
 
     void resize(uint32_t width, uint32_t height) override {
@@ -3409,6 +3377,168 @@ public:
         renderRgbaRegion(x, y, w, h, rgba, imgW, imgH, 0.0f, 0.0f, 1.0f, 1.0f, opacity);
     }
 
+    bool supportsGpuBgBake() const noexcept override {
+        return device_ != nullptr && queue_ != nullptr && bgTextureView_ != nullptr;
+    }
+
+    bool bakeBgShader(const std::string& wgslSource, uint32_t bakeW, uint32_t bakeH,
+                      float u0, float u1, float u2, float u3,
+                      float baseR, float baseG, float baseB, float seed) override {
+        if (!device_ || !queue_ || !bgTextureView_ || wgslSource.empty()) return false;
+        const uint32_t bw = std::clamp(bakeW, 1u, 2048u);
+        const uint32_t bh = std::clamp(bakeH, 1u, 2048u);
+
+        if (!bgBakeBindGroupLayout_) {
+            WGPUBindGroupLayoutEntry bglEntry{};
+            bglEntry.binding = 0;
+            bglEntry.visibility = WGPUShaderStage_Fragment;
+            bglEntry.buffer.type = WGPUBufferBindingType_Uniform;
+            bglEntry.buffer.minBindingSize = 48;
+            WGPUBindGroupLayoutDescriptor bglDesc{};
+            bglDesc.entryCount = 1;
+            bglDesc.entries = &bglEntry;
+            bgBakeBindGroupLayout_ = wgpuDeviceCreateBindGroupLayout(device_, &bglDesc);
+            if (!bgBakeBindGroupLayout_) return false;
+        }
+        if (!bgBakePipelineLayout_) {
+            WGPUPipelineLayoutDescriptor plDesc{};
+            plDesc.bindGroupLayoutCount = 1;
+            plDesc.bindGroupLayouts = &bgBakeBindGroupLayout_;
+            bgBakePipelineLayout_ = wgpuDeviceCreatePipelineLayout(device_, &plDesc);
+            if (!bgBakePipelineLayout_) return false;
+        }
+        if (!bgBakeUniformBuffer_) {
+            WGPUBufferDescriptor ubDesc{};
+            ubDesc.size = 48;
+            ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            bgBakeUniformBuffer_ = wgpuDeviceCreateBuffer(device_, &ubDesc);
+            if (!bgBakeUniformBuffer_) return false;
+        }
+        if (!bgBakeBindGroup_) {
+            WGPUBindGroupEntry bgEntry{};
+            bgEntry.binding = 0;
+            bgEntry.buffer = bgBakeUniformBuffer_;
+            bgEntry.offset = 0;
+            bgEntry.size = 48;
+            WGPUBindGroupDescriptor bgDesc{};
+            bgDesc.layout = bgBakeBindGroupLayout_;
+            bgDesc.entryCount = 1;
+            bgDesc.entries = &bgEntry;
+            bgBakeBindGroup_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+            if (!bgBakeBindGroup_) return false;
+        }
+
+        if (!bgBakePipeline_ || cachedBgBakeWgsl_ != wgslSource) {
+            if (bgBakePipeline_) {
+                wgpuRenderPipelineRelease(bgBakePipeline_);
+                bgBakePipeline_ = nullptr;
+            }
+            WGPUShaderSourceWGSL wgslDesc{};
+            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wgslDesc.code = makeWgpuStringView(wgslSource.c_str());
+            WGPUShaderModuleDescriptor smDesc{};
+            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+            WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+            if (!sm) return false;
+
+            WGPUColorTargetState colorTarget{};
+            colorTarget.format = WGPUTextureFormat_RGBA8Unorm;
+            colorTarget.blend = nullptr;
+            colorTarget.writeMask = WGPUColorWriteMask_All;
+
+            WGPUFragmentState fragState{};
+            fragState.module = sm;
+            fragState.entryPoint = makeWgpuStringView("fs_main");
+            fragState.targetCount = 1;
+            fragState.targets = &colorTarget;
+
+            WGPURenderPipelineDescriptor pipeDesc{};
+            pipeDesc.layout = bgBakePipelineLayout_;
+            pipeDesc.vertex.module = sm;
+            pipeDesc.vertex.entryPoint = makeWgpuStringView("vs_main");
+            pipeDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;
+            pipeDesc.primitive.frontFace = WGPUFrontFace_CCW;
+            pipeDesc.primitive.cullMode = WGPUCullMode_None;
+            pipeDesc.multisample.count = 1;
+            pipeDesc.multisample.mask = 0xFFFFFFFF;
+            pipeDesc.fragment = &fragState;
+
+            bgBakePipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+            wgpuShaderModuleRelease(sm);
+            if (!bgBakePipeline_) {
+                cachedBgBakeWgsl_.clear();
+                return false;
+            }
+            cachedBgBakeWgsl_ = wgslSource;
+        }
+
+        struct BgBakeUniforms {
+            float u0, u1, u2, u3;
+            float baseR, baseG, baseB, seed;
+            float width, height, texelX, texelY;
+        } ubo{
+            u0, u1, u2, u3,
+            baseR, baseG, baseB, seed,
+            static_cast<float>(bw), static_cast<float>(bh),
+            1.0f / static_cast<float>(bw), 1.0f / static_cast<float>(bh)
+        };
+        wgpuQueueWriteBuffer(queue_, bgBakeUniformBuffer_, 0, &ubo, sizeof(ubo));
+
+        WGPUCommandEncoderDescriptor encDesc{};
+        WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+        if (!enc) return false;
+
+        WGPURenderPassColorAttachment att{};
+        att.view = bgTextureView_;
+        att.resolveTarget = nullptr;
+        att.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+        att.loadOp = WGPULoadOp_Load;
+        att.storeOp = WGPUStoreOp_Store;
+
+        WGPURenderPassDescriptor rpDesc{};
+        rpDesc.colorAttachmentCount = 1;
+        rpDesc.colorAttachments = &att;
+
+        WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(enc, &rpDesc);
+        if (pass) {
+            wgpuRenderPassEncoderSetPipeline(pass, bgBakePipeline_);
+            wgpuRenderPassEncoderSetBindGroup(pass, 0, bgBakeBindGroup_, 0, nullptr);
+            wgpuRenderPassEncoderSetViewport(pass, 0.0f, 0.0f, static_cast<float>(bw), static_cast<float>(bh), 0.0f, 1.0f);
+            wgpuRenderPassEncoderSetScissorRect(pass, 0, 0, bw, bh);
+            wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);
+            wgpuRenderPassEncoderEnd(pass);
+            wgpuRenderPassEncoderRelease(pass);
+        }
+
+        WGPUCommandBufferDescriptor cmdDesc{};
+        WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+        wgpuCommandEncoderRelease(enc);
+        if (cmd) {
+            wgpuQueueSubmit(queue_, 1, &cmd);
+            wgpuCommandBufferRelease(cmd);
+        }
+        lastBgRgba_ = nullptr;
+        return true;
+    }
+
+    void drawBakedBg(float x, float y, float w, float h, uint32_t bakedW, uint32_t bakedH, float opacity) override {
+        if (!device_ || !bgTexture_ || bakedW == 0 || bakedH == 0 || w <= 0.0f || h <= 0.0f) return;
+        const float maxU = static_cast<float>(std::min(bakedW, 2048u)) / 2048.0f;
+        const float maxV = static_cast<float>(std::min(bakedH, 2048u)) / 2048.0f;
+        const uint8_t aByte = static_cast<uint8_t>(std::clamp(opacity * 255.0f, 0.0f, 255.0f));
+        const uint32_t col = (static_cast<uint32_t>(aByte) << 24) | 0x00FFFFFF;
+        const uint32_t vMode = VertexMode::BgTexture | 16u;
+
+        thread_local std::vector<Vertex2D> quad(6);
+        quad[0] = { x,     y,     0.0f, 0.0f, col, vMode, {tableLacquer_, tableBump_} };
+        quad[1] = { x + w, y,     maxU, 0.0f, col, vMode, {tableLacquer_, tableBump_} };
+        quad[2] = { x + w, y + h, maxU, maxV, col, vMode, {tableLacquer_, tableBump_} };
+        quad[3] = { x,     y,     0.0f, 0.0f, col, vMode, {tableLacquer_, tableBump_} };
+        quad[4] = { x + w, y + h, maxU, maxV, col, vMode, {tableLacquer_, tableBump_} };
+        quad[5] = { x,     y + h, 0.0f, maxV, col, vMode, {tableLacquer_, tableBump_} };
+        renderBatch(quad);
+    }
+
     void updateRgbaTexture(int x, int y, int w, int h, const uint8_t* data, int atlasW, int atlasH) override {
         if (!device_ || !queue_ || !rgbaTexture_ || !data || w <= 0 || h <= 0 || atlasW <= 0 || atlasH <= 0) return;
         if (x < 0 || y < 0 || x + w > 4096 || y + h > 4096 || w > atlasW || h > atlasH) return;
@@ -3803,8 +3933,6 @@ public:
         pipeDesc.fragment = &fragState;
 
         postFxPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
-        pipeDesc.multisample.count = 4;
-        postFxPipeline4x_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
         wgpuShaderModuleRelease(sm);
 
         if (postFxPipeline_) {
@@ -3855,15 +3983,9 @@ public:
         ensurePostFxResources();
         WGPURenderPipeline activePipeline1x = nullptr;
         WGPURenderPipeline activePipeline4x = nullptr;
-        const bool usingRainRefract = !(postFxActive_ && postFxPipeline_) &&
-                                      (sceneAtmosphere_[2] > 0.004f) &&
-                                      (rainRefractPostFxPipeline_ != nullptr);
         if (postFxActive_ && postFxPipeline_) {
             activePipeline1x = postFxPipeline_;
             activePipeline4x = postFxPipeline4x_;
-        } else if (usingRainRefract) {
-            activePipeline1x = rainRefractPostFxPipeline_;
-            activePipeline4x = rainRefractPostFxPipeline4x_;
         } else if (pixelArtMode_ && sharpBilinearPostFxPipeline_) {
             activePipeline1x = sharpBilinearPostFxPipeline_;
             activePipeline4x = sharpBilinearPostFxPipeline4x_;
@@ -3890,35 +4012,18 @@ public:
         } ubo{};
         const uint32_t fxW = (postFxSceneW_ > 0) ? postFxSceneW_ : width_;
         const uint32_t fxH = (postFxSceneH_ > 0) ? postFxSceneH_ : height_;
-        if (usingRainRefract) {
-            const float flags = (cameraTransform_[3] >= 0.5f ? 1.0f : 0.0f) + (pixelArtMode_ ? 2.0f : 0.0f);
-            const float cwPacked = std::floor(std::clamp(cloudParams_[1] > 8.0f ? cloudParams_[1] : 96.0f, 24.0f, 512.0f));
-            ubo.u0 = cameraTransform_[0];
-            ubo.u1 = cameraTransform_[1];
-            ubo.u2 = cameraTransform_[2];
-            ubo.u3 = cwPacked * 4.0f + flags;
-            ubo.intensity = sceneAtmosphere_[2];
-            ubo.param1 = globalLight_.x;
-            ubo.param2 = globalLight_.y;
-            ubo.time = shaderTime_;
-            ubo.width = static_cast<float>(width_);
-            ubo.height = static_cast<float>(height_);
-            ubo.texelX = (fxW > 0) ? (1.0f / static_cast<float>(fxW)) : 0.0f;
-            ubo.texelY = (fxH > 0) ? (1.0f / static_cast<float>(fxH)) : 0.0f;
-        } else {
-            ubo.u0 = postFxU_[0];
-            ubo.u1 = postFxU_[1];
-            ubo.u2 = postFxU_[2];
-            ubo.u3 = postFxU_[3];
-            ubo.intensity = postFxIntensity_;
-            ubo.param1 = postFxParam1_;
-            ubo.param2 = postFxParam2_;
-            ubo.time = shaderTime_;
-            ubo.width = static_cast<float>(fxW);
-            ubo.height = static_cast<float>(fxH);
-            ubo.texelX = (fxW > 0) ? (1.0f / static_cast<float>(fxW)) : 0.0f;
-            ubo.texelY = (fxH > 0) ? (1.0f / static_cast<float>(fxH)) : 0.0f;
-        }
+        ubo.u0 = postFxU_[0];
+        ubo.u1 = postFxU_[1];
+        ubo.u2 = postFxU_[2];
+        ubo.u3 = postFxU_[3];
+        ubo.intensity = postFxIntensity_;
+        ubo.param1 = postFxParam1_;
+        ubo.param2 = postFxParam2_;
+        ubo.time = shaderTime_;
+        ubo.width = static_cast<float>(fxW);
+        ubo.height = static_cast<float>(fxH);
+        ubo.texelX = (fxW > 0) ? (1.0f / static_cast<float>(fxW)) : 0.0f;
+        ubo.texelY = (fxH > 0) ? (1.0f / static_cast<float>(fxH)) : 0.0f;
         wgpuQueueWriteBuffer(queue_, postFxUniformBuffer_, 0, &ubo, sizeof(ubo));
 
         WGPUCommandEncoder encoder = ensureFrameEncoder();
@@ -5141,9 +5246,6 @@ private:
 
         pipeline1x_ = wgpuDeviceCreateRenderPipeline(device_, &plDesc);
 
-        plDesc.multisample.count = 4;
-        pipeline4x_ = wgpuDeviceCreateRenderPipeline(device_, &plDesc);
-
         // Max-blend pipeline for unified shadow layer (half-res 1x R8Unorm offscreen shadow mask)
         WGPUBlendState maxBlend{};
         maxBlend.color.operation = WGPUBlendOperation_Max;
@@ -5205,9 +5307,10 @@ private:
         rtvDesc.aspect = WGPUTextureAspect_All;
         rgbaTextureView_ = wgpuTextureCreateView(rgbaTexture_, &rtvDesc);
 
-        // 3. Create dedicated Background / Large Surface Texture (2048x2048 RGBA8Unorm)
+        // 3. Create dedicated Background / Large Surface Texture (2048x2048 RGBA8Unorm, GPU bakeable)
         WGPUTextureDescriptor bgTexDesc = rgbaTexDesc;
         bgTexDesc.size = WGPUExtent3D{ 2048, 2048, 1 };
+        bgTexDesc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst | WGPUTextureUsage_RenderAttachment;
         bgTexture_ = wgpuDeviceCreateTexture(device_, &bgTexDesc);
         if (!bgTexture_) return;
         bgTextureView_ = wgpuTextureCreateView(bgTexture_, &rtvDesc);
@@ -5789,6 +5892,12 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     WGPUTextureView rgbaTextureView_{nullptr};
     WGPUTexture bgTexture_{nullptr};
     WGPUTextureView bgTextureView_{nullptr};
+    WGPUBindGroupLayout bgBakeBindGroupLayout_{nullptr};
+    WGPUPipelineLayout bgBakePipelineLayout_{nullptr};
+    WGPUBuffer bgBakeUniformBuffer_{nullptr};
+    WGPUBindGroup bgBakeBindGroup_{nullptr};
+    WGPURenderPipeline bgBakePipeline_{nullptr};
+    std::string cachedBgBakeWgsl_;
     WGPUTexture cloudTexture_{nullptr};
     WGPUTextureView cloudTextureView_{nullptr};
     WGPUSampler cloudSampler_{nullptr};
@@ -5871,16 +5980,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
     bool isOffscreenSceneActive() const {
         return (postFxActive_ && postFxPipeline_ != nullptr) ||
-               (rainRefractionEnabled_ && sceneAtmosphere_[2] > 0.004f) ||
                isScaledScene() || pixelArtMode_;
-    }
-
-    bool handlesRainRefraction() const noexcept override {
-        return rainRefractionEnabled_ && (sceneAtmosphere_[2] > 0.004f) && !(postFxActive_ && postFxPipeline_ != nullptr);
-    }
-
-    void setRainRefractionEnabled(bool enabled) override {
-        rainRefractionEnabled_ = enabled;
     }
 
     void updateWetMapPass(WGPUCommandEncoder encoder) {
@@ -6106,10 +6206,6 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
                 if (!passthroughPostFxPipeline_) {
                     passthroughPostFxPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
                 }
-                if (!passthroughPostFxPipeline4x_) {
-                    pipeDesc.multisample.count = 4;
-                    passthroughPostFxPipeline4x_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
-                }
                 wgpuShaderModuleRelease(sm);
             }
         }
@@ -6169,199 +6265,11 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
                 if (!sharpBilinearPostFxPipeline_) {
                     sharpBilinearPostFxPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
                 }
-                if (!sharpBilinearPostFxPipeline4x_) {
-                    pipeDesc.multisample.count = 4;
-                    sharpBilinearPostFxPipeline4x_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
-                }
                 wgpuShaderModuleRelease(sm);
             }
         }
-        if ((!rainRefractPostFxPipeline_ || !rainRefractPostFxPipeline4x_) && postFxPipelineLayout_) {
-            static const char* kRainRefractWgsl = R"(
-struct PostFxUniforms {
-    u0: f32, u1: f32, u2: f32, u3: f32,
-    intensity: f32, param1: f32, param2: f32, time: f32,
-    width: f32, height: f32, texelX: f32, texelY: f32,
-};
-@group(0) @binding(0) var<uniform> fx: PostFxUniforms;
-@group(0) @binding(1) var sceneTex: texture_2d<f32>;
-@group(0) @binding(2) var sceneSampler: sampler;
-struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
-@vertex fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
-    var out: VsOut;
-    let x = f32((vid << 1u) & 2u) * 2.0 - 1.0;
-    let y = f32(vid & 2u) * 2.0 - 1.0;
-    out.pos = vec4<f32>(x, -y, 0.0, 1.0);
-    out.uv = vec2<f32>(x * 0.5 + 0.5, y * 0.5 + 0.5);
-    return out;
-}
-fn rainHash3(p: vec3<f32>) -> vec3<f32> {
-    var q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973));
-    q = q + dot(q, q.yxz + vec3<f32>(33.33));
-    return fract((q.xxy + q.yxx) * q.zyx);
-}
-@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
-    let flags = fx.u3 - floor(fx.u3 * 0.25) * 4.0;
-    let cardW = max(24.0, floor(fx.u3 * 0.25));
-    let cardScale = clamp(cardW / 96.0, 0.35, 3.0);
-    let isPixelArt = (flags >= 1.5);
-    let safeTexel = max(vec2<f32>(fx.texelX, fx.texelY), vec2<f32>(1.0 / 4096.0));
-    let texSize = vec2<f32>(1.0 / safeTexel.x, 1.0 / safeTexel.y);
-    let pixel = in.uv * texSize;
-    let dudv = max(fwidth(pixel), vec2<f32>(0.0001));
-    var baseUV = in.uv;
-    if (isPixelArt && fx.texelX > 0.0 && fx.texelY > 0.0) {
-        let seam = floor(pixel + vec2<f32>(0.5));
-        baseUV = (seam + clamp((pixel - seam) / dudv, vec2<f32>(-0.5), vec2<f32>(0.5))) / texSize;
-    }
-
-    let rainLevel = clamp(fx.intensity, 0.0, 1.0);
-    if (rainLevel <= 0.004) {
-        return textureSampleLevel(sceneTex, sceneSampler, baseUV, 0.0);
-    }
-
-    // Sparse airborne cap: 100% slider stays around the natural ~20% density sweet spot
-    let airDensity = rainLevel * (0.04 + 0.18 * rainLevel);
-    let vpSafe = max(vec2<f32>(fx.width, fx.height), vec2<f32>(1.0));
-    let screenPos = in.uv * vpSafe;
-    let camActive = (flags >= 0.5 && flags < 1.5) || (flags >= 2.5);
-    let invZoom = select(1.0, fx.u0, camActive);
-    let boardPos = select(screenPos, vec2<f32>(fx.u1, fx.u2) + (screenPos - vpSafe * 0.5) * invZoom, camActive);
-
-    let vanish = vpSafe * vec2<f32>(0.52, 0.44);
-    let rel = boardPos - vanish;
-    let r = length(rel);
-    let fadeOuter = max(240.0, min(vpSafe.x, vpSafe.y) * 0.48);
-    let cFadeLin = smoothstep(52.0, fadeOuter, r);
-    let centerFade = cFadeLin * cFadeLin;
-
-    var refractOff = vec2<f32>(0.0, 0.0);
-    var dropMask = 0.0;
-    var glintSum = 0.0;
-
-    if (centerFade > 0.002) {
-        let radDir = rel / max(r, 1.0);
-        let tanDir = vec2<f32>(-radDir.y, radDir.x);
-        let ang = atan2(rel.y, rel.x);
-        let angNorm = ang * 0.15915494 + 0.5;
-        let logR = log(max(r, 24.0));
-        let tRain = fx.time;
-
-        for (var li = 0; li < 3; li = li + 1) {
-            let lf = f32(li);
-            let angCells = select(select(38.0, 62.0, li == 1), 90.0, li == 2);
-            let radFreq = select(select(3.4, 5.0, li == 1), 7.0, li == 2);
-            // Brisk card-scale fall speed (~2.3x faster so drops zip past the camera like real rain)
-            let fallSpeed = select(select(14.5, 11.2, li == 1), 8.2, li == 2);
-            let baseHalfW = select(select(2.6, 1.65, li == 1), 1.05, li == 2) * cardScale;
-            let baseRefract = select(select(5.0, 3.2, li == 1), 1.85, li == 2) * cardScale;
-            let layerDensity = select(select(0.42, 0.62, li == 1), 0.82, li == 2);
-
-            let u = angNorm * angCells + lf * 17.31;
-            let v = logR * radFreq + tRain * fallSpeed + lf * 9.73;
-            let iu = floor(u);
-            let iv = floor(v);
-            let fu = fract(u);
-            let fv = fract(v);
-
-            let h = rainHash3(vec3<f32>(iu, iv, lf * 13.7 + 1.0));
-            if (h.z < airDensity * layerDensity) {
-                let hx = 0.18 + 0.64 * h.x;
-                let sizeVar = 0.65 + 0.70 * h.y;
-                let halfWidthPx = max(0.85, baseHalfW * sizeVar * max(1.0, invZoom * 0.85));
-                let refractPx = baseRefract * sizeVar;
-                let cellWidthPx = (6.2831853 * max(r, 24.0)) / angCells;
-                let signedPx = (fu - hx) * cellWidthPx;
-                let absPx = abs(signedPx);
-
-                if (absPx < halfWidthPx) {
-                    let streakLen = 0.15 + 0.24 * h.y;
-                    let headPos = 0.08 + 0.18 * h.x;
-                    if (fv >= headPos - 0.04 && fv <= headPos + streakLen) {
-                        let headMask = smoothstep(headPos - 0.04, headPos + 0.02, fv);
-                        let tailProg = clamp((fv - headPos) / max(streakLen, 0.04), 0.0, 1.0);
-                        let tailMask = (1.0 - tailProg) * (1.0 - tailProg);
-                        let nx = clamp(signedPx / max(halfWidthPx, 0.25), -1.0, 1.0);
-                        let lensProfile = sqrt(max(0.0, 1.0 - nx * nx));
-                        let env = headMask * tailMask * lensProfile * centerFade;
-
-                        // Cylindrical/teardrop lens normal bends underlying scene UV
-                        let bend = tanDir * (nx * 1.15) - radDir * ((1.0 - tailProg) * 0.55);
-                        refractOff = refractOff + bend * (refractPx * env);
-                        dropMask = max(dropMask, env);
-                        // Whisper-thin specular edge catch (not an opaque white line)
-                        let rimCatch = smoothstep(0.35, 0.92, abs(nx)) * (1.0 - tailProg * 0.75);
-                        glintSum = glintSum + (0.35 + 0.65 * rimCatch) * env;
-                    }
-                }
-            }
-        }
-    }
-
-    if (dropMask <= 0.002) {
-        return textureSampleLevel(sceneTex, sceneSampler, baseUV, 0.0);
-    }
-
-    let uvOff = refractOff * vec2<f32>(fx.texelX, fx.texelY);
-    // Subtle optical chromatic dispersion through the falling water lens
-    let uvR = clamp(baseUV + uvOff * 1.16, vec2<f32>(0.0), vec2<f32>(1.0));
-    let uvG = clamp(baseUV + uvOff,        vec2<f32>(0.0), vec2<f32>(1.0));
-    let uvB = clamp(baseUV + uvOff * 0.84, vec2<f32>(0.0), vec2<f32>(1.0));
-    var refracted = vec3<f32>(
-        textureSampleLevel(sceneTex, sceneSampler, uvR, 0.0).r,
-        textureSampleLevel(sceneTex, sceneSampler, uvG, 0.0).g,
-        textureSampleLevel(sceneTex, sceneSampler, uvB, 0.0).b
-    );
-
-    // Gentle overhead light-pool specular whisper so drops remain subtly visible over dark felt
-    let dxyL = boardPos - vec2<f32>(fx.param1, fx.param2);
-    let refRL = max(300.0, max(vpSafe.x, vpSafe.y) * 0.62);
-    let lFall = 1.0 / (1.0 + 1.15 * dot(dxyL, dxyL) / (refRL * refRL));
-    let glint = clamp(glintSum * mix(0.05, 0.14, lFall), 0.0, 0.18);
-    refracted = clamp(refracted + vec3<f32>(0.88, 0.93, 1.0) * glint, vec3<f32>(0.0), vec3<f32>(1.0));
-    return vec4<f32>(refracted, 1.0);
-}
-)";
-            WGPUShaderSourceWGSL wgslDesc{};
-            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
-            wgslDesc.code = makeWgpuStringView(kRainRefractWgsl);
-            WGPUShaderModuleDescriptor smDesc{};
-            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
-            if (WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc)) {
-                WGPUColorTargetState colorTarget{};
-                colorTarget.format = surfaceFormat_;
-                colorTarget.blend = nullptr;
-                colorTarget.writeMask = WGPUColorWriteMask_All;
-                WGPUFragmentState fragState{};
-                fragState.module = sm;
-                fragState.entryPoint = makeWgpuStringView("fs_main");
-                fragState.targetCount = 1;
-                fragState.targets = &colorTarget;
-                WGPURenderPipelineDescriptor pipeDesc{};
-                pipeDesc.layout = postFxPipelineLayout_;
-                pipeDesc.vertex.module = sm;
-                pipeDesc.vertex.entryPoint = makeWgpuStringView("vs_main");
-                pipeDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;
-                pipeDesc.primitive.frontFace = WGPUFrontFace_CCW;
-                pipeDesc.primitive.cullMode = WGPUCullMode_None;
-                pipeDesc.multisample.count = 1;
-                pipeDesc.multisample.mask = 0xFFFFFFFF;
-                pipeDesc.fragment = &fragState;
-                if (!rainRefractPostFxPipeline_) {
-                    rainRefractPostFxPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
-                }
-                if (!rainRefractPostFxPipeline4x_) {
-                    pipeDesc.multisample.count = 4;
-                    rainRefractPostFxPipeline4x_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
-                }
-                wgpuShaderModuleRelease(sm);
-            }
-        }
-        const bool usingRainRefract = !(postFxActive_ && postFxPipeline_) &&
-                                      (sceneAtmosphere_[2] > 0.004f) &&
-                                      (rainRefractPostFxPipeline_ != nullptr);
         const bool usingSharpBilinear = (pixelArtMode_ && !(postFxActive_ && postFxPipeline_) && sharpBilinearPostFxPipeline_ != nullptr);
-        const bool wantNearest = (usingSharpBilinear || usingRainRefract)
+        const bool wantNearest = usingSharpBilinear
             ? false
             : (pixelArtMode_ || (postFxSceneW_ > 0 && postFxSceneH_ > 0 &&
                                  (postFxSceneW_ != width_ || postFxSceneH_ != height_)));
@@ -6416,9 +6324,6 @@ fn rainHash3(p: vec3<f32>) -> vec3<f32> {
     WGPURenderPipeline passthroughPostFxPipeline4x_{nullptr};
     WGPURenderPipeline sharpBilinearPostFxPipeline_{nullptr};
     WGPURenderPipeline sharpBilinearPostFxPipeline4x_{nullptr};
-    WGPURenderPipeline rainRefractPostFxPipeline_{nullptr};
-    WGPURenderPipeline rainRefractPostFxPipeline4x_{nullptr};
-    bool rainRefractionEnabled_{false};
 
     // 512x512 seamless tileable wet-map resources for tabletop rain
     WGPUTexture wetMapTexture_{nullptr};
@@ -6681,10 +6586,6 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
                 if (!shadowCompositePipeline1x_) {
                     pipeDesc.multisample.count = 1;
                     shadowCompositePipeline1x_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
-                }
-                if (!shadowCompositePipeline4x_) {
-                    pipeDesc.multisample.count = 4;
-                    shadowCompositePipeline4x_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
                 }
                 wgpuShaderModuleRelease(sm);
             }
@@ -7237,7 +7138,7 @@ void BatchRenderer2D::drawSceneAtmospherePass(float width, float height) {
         lastDustTime_ = shaderTime_;
     }
 
-    if (hasRain && (!backend_ || !backend_->handlesRainRefraction())) {
+    if (hasRain) {
         // Fast Quad Airborne Rain Tier: draws lightweight perspective-aligned translucent/glinting
         // raindrop streaks directly in the main pass (zero offscreen PostFX pass, <1% screen overdraw).
         const float rainLvl = std::clamp(rainIntensity_, 0.0f, 1.0f);
@@ -9146,6 +9047,27 @@ void BatchRenderer2D::updateFontAtlas(int x, int y, int w, int h, const unsigned
     if (backend_) {
         backend_->updateFontTexture(x, y, w, h, data, atlasW, atlasH);
     }
+}
+
+void BatchRenderer2D::drawFontQuad(float x, float y, float w, float h,
+                                   float u0, float v0, float u1, float v1,
+                                   float r, float g, float b, float a) {
+    if (w <= 0.0f || h <= 0.0f || a <= 0.0f) return;
+    uint32_t col = packColor(r, g, b, a);
+    Vertex2D v0v{x,     y,     u0, v0, col, 1, {0.0f, 0.0f}};
+    Vertex2D v1v{x + w, y,     u1, v0, col, 1, {0.0f, 0.0f}};
+    Vertex2D v2v{x + w, y + h, u1, v1, col, 1, {0.0f, 0.0f}};
+    Vertex2D v3v{x,     y + h, u0, v1, col, 1, {0.0f, 0.0f}};
+    applyTransform(v0v.x, v0v.y);
+    applyTransform(v1v.x, v1v.y);
+    applyTransform(v2v.x, v2v.y);
+    applyTransform(v3v.x, v3v.y);
+    vertices_.push_back(v0v);
+    vertices_.push_back(v1v);
+    vertices_.push_back(v2v);
+    vertices_.push_back(v0v);
+    vertices_.push_back(v2v);
+    vertices_.push_back(v3v);
 }
 
 void BatchRenderer2D::drawTexturedTriangles(const float* verts, const float* tcoords, const unsigned int* colors, int nverts) {

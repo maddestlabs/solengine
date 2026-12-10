@@ -1,16 +1,13 @@
-# SolEngine Procedural Background Theme — Pro Marble (Native C++ Geological Stone)
-# Uses CardCanvas::drawMarble:
-#   - 1/4-res 2-level nested domain warp + milky clouding + buried subsurface veins
-#   - Full-res warped Voronoi clasts/pillows (zero sine stripes), jagged stylolites,
-#     late-stage tectonic tension fractures, mineral inclusions, 4-corner slab gradient,
-#     and light-source subsurface scatter / vein absorption / micro-bevel shading.
+# SolEngine Procedural Background Theme — Pro Marble (Pure GPU Procedural Shader)
+# Domain-warped geological marble slabs: milky clouding, primary & secondary veining,
+# warm mineral/gold accents, breccia clasts, directional light sheen, and subtle vignette.
 
 sol.define_theme({
     id: "marble",
     name: "Marble",
     author: "Maddest Labs",
-    description: "Native procedural marble slabs: Voronoi clasts, jagged stylolites, subsurface translucency & light response",
-    version: 2,
+    description: "GPU procedural marble slabs with domain-warped veining, milky clouding, and mineral accents",
+    version: 3,
     procedural: true,
     lacquer: 0.82,
     relief_bump: 0.30,
@@ -18,201 +15,100 @@ sol.define_theme({
     options: [
         { id: "carrara",         name: "Bianco Carrara",  u: [0.89, 0.89, 0.88, -0.5] },
         { id: "calacatta_gold",  name: "Calacatta Gold",  u: [0.92, 0.91, 0.88, -1.0] },
-        { id: "nero_marquina",   name: "Nero Marquina",   u: [0.10, 0.10, 0.11,  1.0] },
-        { id: "emperador_dark",  name: "Emperador Dark",  u: [0.22, 0.15, 0.10,  0.6] },
-        { id: "verde_alpi",      name: "Verde Alpi",      u: [0.08, 0.16, 0.11,  0.8] },
-        { id: "rosa_portogallo", name: "Rosa Portogallo", u: [0.93, 0.84, 0.80, -0.7] },
-        { id: "rosso_levanto",   name: "Rosso Levanto",   u: [0.48, 0.21, 0.14,  1.0] },
-        { id: "giallo_siena",    name: "Giallo Siena",    u: [0.74, 0.56, 0.34,  0.7] }
+        { id: "nero_marquina",   name: "Nero Marquina",   u: [0.09, 0.095, 0.11, 1.0] },
+        { id: "emperador_dark",  name: "Emperador Dark",  u: [0.22, 0.145, 0.10, 0.6] },
+        { id: "verde_alpi",      name: "Verde Alpi",      u: [0.075, 0.16, 0.11, 0.8] },
+        { id: "rosa_portogallo", name: "Rosa Portogallo", u: [0.92, 0.82, 0.78, -0.7] },
+        { id: "rosso_levanto",   name: "Rosso Levanto",   u: [0.44, 0.18, 0.13,  0.95] },
+        { id: "giallo_siena",    name: "Giallo Siena",    u: [0.74, 0.56, 0.34, -0.3] }
     ]
 })
 
-def marble_vignette_shader(u, v, nx, ny, in_r, in_g, in_b):
-    # Subtle elliptical tabletop framing (zero noise cost)
+def marble_slab_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # 1. Rotated geological slab coordinates (~26 deg strike angle)
+    rx = nx * 0.898 - ny * 0.438
+    ry = nx * 0.438 + ny * 0.898
+
+    # 2. Two-level nested domain warp for organic metamorphic flow
+    wx1 = fbm(rx * 1.45 + 2.3, ry * 1.45 + 5.7, 4) - 0.5
+    wy1 = fbm(rx * 1.45 + 9.1, ry * 1.45 + 1.4, 4) - 0.5
+    qx = rx + wx1 * 0.85
+    qy = ry + wy1 * 0.85
+
+    wx2 = fbm(qx * 2.8 + 4.2, qy * 2.8 + 8.6, 4) - 0.5
+    wy2 = fbm(qx * 2.8 + 13.5, qy * 2.8 + 3.1, 4) - 0.5
+    fx = qx + wx2 * 0.42
+    fy = qy + wy2 * 0.42
+
+    # 3. Primary geological veins (sharp ridged turbulence, zero regular sine stripes)
+    f_main = fbm(fx * 2.2, fy * 3.1, 5)
+    ridge1 = 1.0 - abs(f_main * 2.0 - 1.0)
+    vein1 = smoothstep(0.76, 0.985, ridge1)
+    halo1 = smoothstep(0.54, 0.90, ridge1) * 0.38
+
+    # 4. Secondary cross-fracture veins (finer, steeper tectonic cracks)
+    f_cross = fbm(fx * 4.4 - fy * 1.9 + 7.7, fy * 4.1 + fx * 1.5 + 2.1, 4)
+    ridge2 = 1.0 - abs(f_cross * 2.0 - 1.0)
+    vein2 = smoothstep(0.84, 0.992, ridge2) * 0.72
+
+    # 5. Milky mineral clouding & subtle 4-corner slab tonal variation
+    cloud = (fbm(qx * 1.7 + 15.2, qy * 1.7 + 6.4, 3) - 0.5) * 0.14
+    macro_grad = ((u - 0.5) * 0.06 + (v - 0.5) * 0.05)
+
+    # 6. Base stone palette from uniforms (u0, u1, u2); u3 > 0 = dark stone w/ light veins, u3 < 0 = light stone w/ dark/gold veins
+    br = u0
+    bg = u1
+    bb = u2
+    is_dark = step(0.0, u3)
+
+    # Vein color: crisp calcite white/cream on dark stones, mineral charcoal/taupe on light stones
+    vr_dark = mix(0.88, 0.94, abs(u3))
+    vg_dark = mix(0.84, 0.92, abs(u3))
+    vb_dark = mix(0.76, 0.88, abs(u3))
+
+    vr_light = br * 0.46
+    vg_light = bg * 0.44
+    vb_light = bb * 0.42
+
+    vr = mix(vr_light, vr_dark, is_dark)
+    vg = mix(vg_light, vg_dark, is_dark)
+    vb = mix(vb_light, vb_dark, is_dark)
+
+    # Warm gold/ochre mineral accent (strongest on Calacatta Gold u3 = -1.0, Giallo Siena, Emperador)
+    gold_w = smoothstep(0.65, 1.0, abs(u3)) * (1.0 - is_dark) * 0.58
+    ar = 0.72
+    ag = 0.55
+    ab = 0.28
+
+    # 7. Composite stone body + clouding + vein halo + crisp veins + gold trace
+    cr = br + cloud + macro_grad
+    cg = bg + cloud + macro_grad
+    cb = bb + cloud + macro_grad
+
+    cr = mix(cr, vr, halo1 * 0.42)
+    cg = mix(cg, vg, halo1 * 0.42)
+    cb = mix(cb, vb, halo1 * 0.42)
+
+    vein_tot = clamp(vein1 * 0.85 + vein2 * 0.65, 0.0, 1.0)
+    cr = mix(cr, vr, vein_tot)
+    cg = mix(cg, vg, vein_tot)
+    cb = mix(cb, vb, vein_tot)
+
+    gold_mask = smoothstep(0.55, 0.95, fbm(fx * 3.5 + 1.1, fy * 3.5 + 9.8, 3)) * vein1 * gold_w
+    cr = mix(cr, ar, gold_mask)
+    cg = mix(cg, ag, gold_mask)
+    cb = mix(cb, ab, gold_mask)
+
+    # 8. Fine crystalline grain + subtle elliptical framing vignette
+    grain = (fract(sin(px * 12.9898 + py * 78.233) * 43758.5453) - 0.5) * 0.018
     d = hypot((u - 0.5) * 1.32, (v - 0.5) * 1.32)
-    edge = smoothstep(0.45, 1.10, d)
-    vig = 1.0 - edge * 0.16
-    return [clamp(in_r * vig, 0.0, 1.0), clamp(in_g * vig, 0.0, 1.0), clamp(in_b * vig, 0.0, 1.0)]
+    vig = 1.0 - smoothstep(0.45, 1.12, d) * 0.16
+
+    r = clamp((cr + grain) * vig, 0.0, 1.0)
+    g = clamp((cg + grain) * vig, 0.0, 1.0)
+    b = clamp((cb + grain) * vig, 0.0, 1.0)
+    return [r, g, b]
 
 def on_draw_background(ctx, w, h):
-    if (option_id == "calacatta_gold"):
-        ctx.draw_marble({
-            base_color: "#f1efe9",
-            vein_color: "#6b655c",
-            halo_color: "#d9d3c7",
-            accent_color: "#b98e49",
-            scale: 3.7,
-            warp: 1.05,
-            vein_sharpness: 0.72,
-            vein_strength: 0.82,
-            cross_veins: 0.28,
-            accent_strength: 0.72,
-            cloud_strength: 0.36,
-            breccia: 0.20,
-            translucency: 0.82,
-            inclusions: 0.18,
-            macro_gradient: 0.28,
-            light_response: 0.72,
-            angle: 28.0,
-            grain: 0.024,
-            seed: 204
-        })
-    elif (option_id == "nero_marquina"):
-        ctx.draw_marble({
-            base_color: "#151619",
-            vein_color: "#ebe8e1",
-            halo_color: "#36383e",
-            accent_color: "#d4cec2",
-            scale: 4.1,
-            warp: 0.90,
-            vein_sharpness: 0.86,
-            vein_strength: 0.90,
-            cross_veins: 0.72,
-            accent_strength: 0.30,
-            cloud_strength: 0.28,
-            breccia: 0.62,
-            translucency: 0.18,
-            inclusions: 0.35,
-            macro_gradient: 0.26,
-            light_response: 0.68,
-            angle: 35.0,
-            grain: 0.022,
-            seed: 317
-        })
-    elif (option_id == "emperador_dark"):
-        ctx.draw_marble({
-            base_color: "#3a2519",
-            vein_color: "#dbc2a0",
-            halo_color: "#573c2a",
-            accent_color: "#b89062",
-            scale: 4.7,
-            warp: 0.98,
-            vein_sharpness: 0.80,
-            vein_strength: 0.84,
-            cross_veins: 0.78,
-            accent_strength: 0.45,
-            cloud_strength: 0.42,
-            breccia: 0.88,
-            translucency: 0.16,
-            inclusions: 0.64,
-            macro_gradient: 0.30,
-            light_response: 0.72,
-            angle: 24.0,
-            grain: 0.030,
-            seed: 429
-        })
-    elif (option_id == "verde_alpi"):
-        ctx.draw_marble({
-            base_color: "#13291d",
-            vein_color: "#d4e0d7",
-            halo_color: "#264b37",
-            accent_color: "#8ea896",
-            scale: 4.5,
-            warp: 1.02,
-            vein_sharpness: 0.80,
-            vein_strength: 0.86,
-            cross_veins: 0.76,
-            accent_strength: 0.40,
-            cloud_strength: 0.44,
-            breccia: 0.84,
-            translucency: 0.22,
-            inclusions: 0.52,
-            macro_gradient: 0.30,
-            light_response: 0.70,
-            angle: 39.0,
-            grain: 0.028,
-            seed: 541
-        })
-    elif (option_id == "rosa_portogallo"):
-        # Soft translucent blush-cream calcite pillows + buried rose shadows + jagged rose/ochre/olive stylolites
-        ctx.draw_marble({
-            base_color: "#eed4c9",
-            vein_color: "#9a5d5b",
-            halo_color: "#dfb9ae",
-            accent_color: "#8e7b5e",
-            scale: 3.8,
-            warp: 1.05,
-            vein_sharpness: 0.74,
-            vein_strength: 0.72,
-            cross_veins: 0.26,
-            accent_strength: 0.64,
-            cloud_strength: 0.42,
-            breccia: 0.14,
-            translucency: 0.88,
-            inclusions: 0.22,
-            macro_gradient: 0.26,
-            light_response: 0.76,
-            angle: 33.0,
-            grain: 0.025,
-            seed: 653
-        })
-    elif (option_id == "rosso_levanto"):
-        # Brecciated terracotta-oxblood clasts + sharp white calcite cracks, pockets, dark rims & iron flecks
-        ctx.draw_marble({
-            base_color: "#803b25",
-            vein_color: "#efeae3",
-            halo_color: "#9c543a",
-            accent_color: "#d7c9bc",
-            scale: 4.4,
-            warp: 0.88,
-            vein_sharpness: 0.84,
-            vein_strength: 0.90,
-            cross_veins: 0.86,
-            accent_strength: 0.25,
-            cloud_strength: 0.36,
-            breccia: 0.92,
-            translucency: 0.15,
-            inclusions: 0.74,
-            macro_gradient: 0.28,
-            light_response: 0.74,
-            angle: 26.0,
-            grain: 0.032,
-            seed: 769
-        })
-    elif (option_id == "giallo_siena"):
-        ctx.draw_marble({
-            base_color: "#c8995b",
-            vein_color: "#5f3d21",
-            halo_color: "#a87840",
-            accent_color: "#ead2a4",
-            scale: 4.2,
-            warp: 1.06,
-            vein_sharpness: 0.74,
-            vein_strength: 0.80,
-            cross_veins: 0.56,
-            accent_strength: 0.52,
-            cloud_strength: 0.44,
-            breccia: 0.54,
-            translucency: 0.46,
-            inclusions: 0.42,
-            macro_gradient: 0.30,
-            light_response: 0.72,
-            angle: 34.0,
-            grain: 0.028,
-            seed: 883
-        })
-    else:
-        # Bianco Carrara (default)
-        ctx.draw_marble({
-            base_color: "#e9e9e7",
-            vein_color: "#767b82",
-            halo_color: "#cfd1d4",
-            accent_color: "#9c9a94",
-            scale: 3.9,
-            warp: 1.05,
-            vein_sharpness: 0.70,
-            vein_strength: 0.72,
-            cross_veins: 0.24,
-            accent_strength: 0.42,
-            cloud_strength: 0.38,
-            breccia: 0.16,
-            translucency: 0.85,
-            inclusions: 0.16,
-            macro_gradient: 0.28,
-            light_response: 0.74,
-            angle: 32.0,
-            grain: 0.024,
-            seed: 109
-        })
-
-    ctx.apply_shader("marble_vignette_shader", intensity=1.0)
+    ctx.set_lacquer(0.82, 0.30)
+    ctx.apply_shader("marble_slab_shader", intensity=1.0)

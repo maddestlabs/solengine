@@ -39,17 +39,17 @@ SolEngine is cleanly layered into decoupled C++20 static libraries so headless t
 
 ## Core Engine Pipeline Specs
 
-These deep-dive architecture specs live in the repository root and are being progressively integrated into this reference section:
+These deep-dive architecture specs live under `docs/pipelines/` and `docs/design/` and are being progressively integrated into this reference section:
 
 | Pipeline | Scope | Document |
 | :--- | :--- | :--- |
-| **Game API & Interactive Help** | `sol.define_game`, zone callbacks, live help & odds sidebar | [GAME_API_AND_HELP_PIPELINE.md](../../GAME_API_AND_HELP_PIPELINE.md) |
-| **Deck & Card Customization** | Vector API, shaders, bitmaps, and card stocks | [DECK_PIPELINE.md](../../DECK_PIPELINE.md) · [EATSCRIPT_CARD_CUSTOMIZATION.md](../../EATSCRIPT_CARD_CUSTOMIZATION.md) |
-| **Themes & Backgrounds** | Procedural felt shaders, lighting, gobos | [THEME_PIPELINE.md](../../THEME_PIPELINE.md) · [EATSCRIPT_BACKGROUND_PIPELINE.md](../../EATSCRIPT_BACKGROUND_PIPELINE.md) |
-| **Auto-Play, Replays & Tutorials** | Solvable deals, solver heuristics, screensaver & transport | [AUTOPLAY_REPLAY_AND_TUTORIAL_PIPELINE.md](../../AUTOPLAY_REPLAY_AND_TUTORIAL_PIPELINE.md) |
-| **Audio & Foley Resynthesis** | Procedural card snaps, shuffles, and ambience | [FOLEY_RESYNTHESIS_PIPELINE.md](../../FOLEY_RESYNTHESIS_PIPELINE.md) |
-| **Procedural Art & Solitaire** | Procedural baroque artwork & rule generation | [PROCEDURAL_PIPELINE.md](../../PROCEDURAL_PIPELINE.md) · [PROCGEN_SOLITAIRE.md](../../PROCGEN_SOLITAIRE.md) |
-| **Stories Engine** | Narrative progression & multi-game series | [STORIES_ENGINE.md](../../STORIES_ENGINE.md) |
+| **Game API & Interactive Help** | `sol.define_game`, zone callbacks, live help & odds sidebar | [GAME_API_AND_HELP_PIPELINE.md](../pipelines/GAME_API_AND_HELP_PIPELINE.md) |
+| **Deck & Card Customization** | Vector API, shaders, bitmaps, and card stocks | [DECK_PIPELINE.md](../pipelines/DECK_PIPELINE.md) · [EATSCRIPT_CARD_CUSTOMIZATION.md](../pipelines/EATSCRIPT_CARD_CUSTOMIZATION.md) |
+| **Themes & Backgrounds** | Procedural felt shaders, lighting, gobos | [THEME_PIPELINE.md](../pipelines/THEME_PIPELINE.md) · [EATSCRIPT_BACKGROUND_PIPELINE.md](../pipelines/EATSCRIPT_BACKGROUND_PIPELINE.md) |
+| **Auto-Play, Replays & Tutorials** | Solvable deals, solver heuristics, screensaver & transport | [AUTOPLAY_REPLAY_AND_TUTORIAL_PIPELINE.md](../pipelines/AUTOPLAY_REPLAY_AND_TUTORIAL_PIPELINE.md) |
+| **Audio & Foley Resynthesis** | Procedural card snaps, shuffles, and ambience | [FOLEY_RESYNTHESIS_PIPELINE.md](../pipelines/FOLEY_RESYNTHESIS_PIPELINE.md) |
+| **Procedural Art & Solitaire** | Procedural baroque artwork & rule generation | [PROCEDURAL_PIPELINE.md](../pipelines/PROCEDURAL_PIPELINE.md) · [PROCGEN_SOLITAIRE.md](../design/PROCGEN_SOLITAIRE.md) |
+| **Stories Engine** | Narrative progression & multi-game series | [STORIES_ENGINE.md](../design/STORIES_ENGINE.md) |
 
 ---
 

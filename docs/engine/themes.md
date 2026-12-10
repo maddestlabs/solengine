@@ -84,4 +84,4 @@ sol.define_postfx({
 })
 ```
 
-For full pipeline specs, see [THEME_PIPELINE.md](../../THEME_PIPELINE.md), [EATSCRIPT_BACKGROUND_PIPELINE.md](../../EATSCRIPT_BACKGROUND_PIPELINE.md), and [PROCEDURAL_PIPELINE.md](../../PROCEDURAL_PIPELINE.md).
+For full pipeline specs, see [THEME_PIPELINE.md](../pipelines/THEME_PIPELINE.md), [EATSCRIPT_BACKGROUND_PIPELINE.md](../pipelines/EATSCRIPT_BACKGROUND_PIPELINE.md), and [PROCEDURAL_PIPELINE.md](../pipelines/PROCEDURAL_PIPELINE.md).

@@ -263,9 +263,6 @@ void SettingsDialog::applyLivePreview(SolitaireBoard& board, AudioFoleyEngine& f
         board.setTableTheme(targetDef && targetDef->legacyId != TableThemeId::Count ? targetDef->legacyId : s.tableTheme);
         board.setTableThemeSlug(resolvedSlug);
         bg.clearCustomEatsTheme();
-        if (targetDef && !targetDef->filePath.empty()) {
-            bg.loadCustomEatsTheme(targetDef->filePath);
-        }
         bg.invalidateCache();
     }
 
@@ -1663,51 +1660,6 @@ void SettingsDialog::render(
 
         curY += 72.0f;
 
-        drawSectionHeader("ANTIALIASING (FULLSCREEN MSAA)");
-#if defined(__EMSCRIPTEN__)
-        const char* aaLabels[2] = { "1X (DEFAULT / FAST)", "4X MSAA (HIGH)" };
-#else
-        const char* aaLabels[2] = { "1X (FAST)", "4X MSAA (DEFAULT)" };
-#endif
-        const int aaVals[2] = { 1, 4 };
-        const float aaBtnW = (contentW - 40.0f) * 0.5f;
-        for (int m = 0; m < 2; ++m) {
-            float ax = contentX + 16.0f + m * (aaBtnW + 8.0f);
-            bool isSel = ((tempSettings_.aaMode >= 4 ? 4 : 1) == aaVals[m]);
-            bool aHov = (mouseX >= ax && mouseX <= ax + aaBtnW && mouseY >= curY && mouseY <= curY + 28.0f);
-            if (isClockwork) {
-                clockwork_ui::drawBrassButton(r, ax, curY, aaBtnW, 28.0f, 4.0f, aaLabels[m], aHov, isSel, 10.5f);
-            } else {
-                r.drawRoundedRect(ax, curY, aaBtnW, 28.0f, 4.0f, isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (aHov ? 0.06f : 0.0f)), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
-                r.drawRoundedRectOutline(ax, curY, aaBtnW, 28.0f, 4.0f, isSel ? pal.accentR : pal.trimR, isSel ? pal.accentG : pal.trimG, isSel ? pal.accentB : pal.trimB, isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
-                float aTextW = eatsbits::ui::glyph::getVectorTextWidth(10.5f, aaLabels[m]);
-                eatsbits::ui::glyph::drawVectorText(r, aaLabels[m], ax + (aaBtnW - aTextW) * 0.5f, curY + 8.0f, 10.5f, isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
-            }
-        }
-        curY += 34.0f;
-        eatsbits::ui::glyph::drawVectorText(r, "4x MSAA smooths vector text, hint notes, and card edges. Use 1x only on lower-end GPUs.", contentX + 16.0f, curY, 9.5f, 0.70f, 0.68f, 0.62f, 0.85f);
-        curY += 20.0f;
-
-        drawSectionHeader("AIRBORNE RAIN RENDERING");
-        const char* rainModeLabels[2] = { "FAST QUADS (DEFAULT)", "REFRACTIVE (POSTFX)" };
-        const float rmBtnW = (contentW - 40.0f) * 0.5f;
-        for (int rm = 0; rm < 2; ++rm) {
-            float rx = contentX + 16.0f + rm * (rmBtnW + 8.0f);
-            bool isSel = (rm == 0 ? !tempSettings_.rainRefractionPostFx : tempSettings_.rainRefractionPostFx);
-            bool rHov = (mouseX >= rx && mouseX <= rx + rmBtnW && mouseY >= curY && mouseY <= curY + 28.0f);
-            if (isClockwork) {
-                clockwork_ui::drawBrassButton(r, rx, curY, rmBtnW, 28.0f, 4.0f, rainModeLabels[rm], rHov, isSel, 10.5f);
-            } else {
-                r.drawRoundedRect(rx, curY, rmBtnW, 28.0f, 4.0f, isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (rHov ? 0.06f : 0.0f)), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
-                r.drawRoundedRectOutline(rx, curY, rmBtnW, 28.0f, 4.0f, isSel ? pal.accentR : pal.trimR, isSel ? pal.accentG : pal.trimG, isSel ? pal.accentB : pal.trimB, isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
-                float rTextW = eatsbits::ui::glyph::getVectorTextWidth(10.5f, rainModeLabels[rm]);
-                eatsbits::ui::glyph::drawVectorText(r, rainModeLabels[rm], rx + (rmBtnW - rTextW) * 0.5f, curY + 8.0f, 10.5f, isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
-            }
-        }
-        curY += 34.0f;
-        eatsbits::ui::glyph::drawVectorText(r, "Fast Quads draws falling streaks directly without an extra fullscreen offscreen PostFX pass.", contentX + 16.0f, curY, 9.5f, 0.70f, 0.68f, 0.62f, 0.85f);
-        curY += 20.0f;
-
         drawSectionHeader("GPU ADAPTER PREFERENCE (RESTART REQUIRED)");
         const char* gpuModeLabels[2] = { "HIGH PERFORMANCE (DISCRETE)", "LOW POWER (INTEGRATED)" };
         const float gpBtnW = (contentW - 40.0f) * 0.5f;
@@ -3043,7 +2995,7 @@ bool SettingsDialog::handleMouseButton(
             };
             int stepZone = 0;
 
-            auto applyTableThemeByIndex = [this](size_t idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+            auto applyTableThemeByIndex = [this](size_t idx, SolitaireBoard& b, AudioFoleyEngine& f) {
                 const auto& themes = ProceduralBackgroundSystem::instance().availableThemes();
                 if (idx >= themes.size()) return;
                 tempSettings_.tableThemeSlug = themes[idx].id;
@@ -3057,6 +3009,7 @@ bool SettingsDialog::handleMouseButton(
                 } else {
                     tempSettings_.tableThemeOption.clear();
                 }
+                applyLivePreview(b, f, tempSettings_, /*updatePreviewCard=*/false);
                 f.triggerSound(FoleySound::WoodClick, 0.8f);
             };
 
@@ -3115,10 +3068,11 @@ bool SettingsDialog::handleMouseButton(
                             std::move(title),
                             std::move(items),
                             static_cast<int>(optIdx),
-                            [this, themeId = std::move(themeId), ids = std::move(ids)](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                            [this, themeId = std::move(themeId), ids = std::move(ids)](int idx, SolitaireBoard& b, AudioFoleyEngine& f) {
                                 if (idx >= 0 && idx < static_cast<int>(ids.size())) {
                                     tempSettings_.tableThemeOption = ids[static_cast<size_t>(idx)];
                                     tempSettings_.tableThemeOptions[themeId] = tempSettings_.tableThemeOption;
+                                    applyLivePreview(b, f, tempSettings_, /*updatePreviewCard=*/false);
                                     f.triggerSound(FoleySound::WoodClick, 0.75f);
                                 }
                             }
@@ -3129,6 +3083,7 @@ bool SettingsDialog::handleMouseButton(
                     optIdx = (stepZone < 0) ? ((optIdx + opts.size() - 1u) % opts.size()) : ((optIdx + 1u) % opts.size());
                     tempSettings_.tableThemeOption = opts[optIdx].id;
                     tempSettings_.tableThemeOptions[curThemeDefForOpt->id] = opts[optIdx].id;
+                    applyLivePreview(board, foley, tempSettings_, /*updatePreviewCard=*/false);
                     foley.triggerSound(FoleySound::WoodClick, 0.75f);
                     return true;
                 }
@@ -3463,28 +3418,6 @@ bool SettingsDialog::handleMouseButton(
         }
 
         curY += 72.0f + 24.0f;
-        const float aaBtnW = (contentW - 40.0f) * 0.5f;
-        for (int m = 0; m < 2; ++m) {
-            float ax = contentX + 16.0f + m * (aaBtnW + 8.0f);
-            if (mouseX >= ax && mouseX <= ax + aaBtnW && mouseY >= curY && mouseY <= curY + 28.0f) {
-                tempSettings_.aaMode = (m == 0) ? 1 : 4;
-                foley.triggerSound(FoleySound::WoodClick, 0.8f);
-                return true;
-            }
-        }
-
-        curY += 34.0f + 20.0f + 24.0f;
-        const float rmBtnW = (contentW - 40.0f) * 0.5f;
-        for (int rm = 0; rm < 2; ++rm) {
-            float rx = contentX + 16.0f + rm * (rmBtnW + 8.0f);
-            if (mouseX >= rx && mouseX <= rx + rmBtnW && mouseY >= curY && mouseY <= curY + 28.0f) {
-                tempSettings_.rainRefractionPostFx = (rm == 1);
-                foley.triggerSound(FoleySound::WoodClick, 0.8f);
-                return true;
-            }
-        }
-
-        curY += 34.0f + 20.0f + 24.0f;
         const float gpBtnW = (contentW - 40.0f) * 0.5f;
         for (int gp = 0; gp < 2; ++gp) {
             float gx = contentX + 16.0f + gp * (gpBtnW + 8.0f);
@@ -3926,7 +3859,6 @@ void SettingsDialog::commitSettings() {
         g.lastSeed = tempSettings_.lastSeed;
         g.renderResolution = tempSettings_.renderResolution;
         g.aaMode = (tempSettings_.aaMode >= 4) ? 4 : 1;
-        g.rainRefractionPostFx = tempSettings_.rainRefractionPostFx;
         g.preferLowPowerGpu = tempSettings_.preferLowPowerGpu;
         g.postFxAffectUi = tempSettings_.postFxAffectUi;
         g.guiTheme = tempSettings_.guiTheme;

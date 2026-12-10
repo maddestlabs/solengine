@@ -94,4 +94,4 @@ sol.define_playlist({
 })
 ```
 
-For DSP synthesis internals, see [FOLEY_RESYNTHESIS_PIPELINE.md](../../FOLEY_RESYNTHESIS_PIPELINE.md).
+For DSP synthesis internals, see [FOLEY_RESYNTHESIS_PIPELINE.md](../pipelines/FOLEY_RESYNTHESIS_PIPELINE.md).

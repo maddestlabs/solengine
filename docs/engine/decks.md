@@ -58,4 +58,4 @@ def classic_atelier_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     return [0.98 + grain, 0.96 + grain, 0.91 + grain]
 ```
 
-For full pipeline specs, see [DECK_PIPELINE.md](../../DECK_PIPELINE.md), [EATSCRIPT_CARD_CUSTOMIZATION.md](../../EATSCRIPT_CARD_CUSTOMIZATION.md), and [PROCEDURAL_BAROQUE_ART_PIPELINE.md](../../PROCEDURAL_BAROQUE_ART_PIPELINE.md).
+For full pipeline specs, see [DECK_PIPELINE.md](../pipelines/DECK_PIPELINE.md), [EATSCRIPT_CARD_CUSTOMIZATION.md](../pipelines/EATSCRIPT_CARD_CUSTOMIZATION.md), and [PROCEDURAL_BAROQUE_ART_PIPELINE.md](../pipelines/PROCEDURAL_BAROQUE_ART_PIPELINE.md).

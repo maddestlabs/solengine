@@ -107,4 +107,4 @@ Use `is_card_blocked(z, i)` / `is_zone_blocked(z)` for automatic 2D planar overl
 - **Interactive Help Sidebar:** Populate the in-game Help & Zone Highlighting sidebar using the `doc` dict inside `sol.define_game` or via `doc_goal`, `doc_zone`, `doc_meta`, `doc_aliases`, `doc_video`, `doc_stat`, `doc_tag`, and `doc_rule`.
 - **Series & Multi-Room Runs:** Define multi-game campaigns with `sol.define_series({...})` and persist cross-room state with `get_run_stat` / `set_run_stat` and `request_next_room()`.
 
-For deep engine internals, see [GAME_API_AND_HELP_PIPELINE.md](../../GAME_API_AND_HELP_PIPELINE.md) and [PROCGEN_SOLITAIRE.md](../../PROCGEN_SOLITAIRE.md).
+For deep engine internals, see [GAME_API_AND_HELP_PIPELINE.md](../pipelines/GAME_API_AND_HELP_PIPELINE.md) and [PROCGEN_SOLITAIRE.md](../design/PROCGEN_SOLITAIRE.md).

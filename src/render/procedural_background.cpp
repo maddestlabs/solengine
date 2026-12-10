@@ -3,6 +3,7 @@
 #include "solengine/solitaire_board.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 #include "eatsbits/eatscript/stdlib.hpp"
+#include "eatsbits/eatscript/wgsl_transpiler.hpp"
 #include "eatsbits/ui/base64.hpp"
 #include "stb_image.h"
 #include <algorithm>
@@ -882,6 +883,226 @@ bool bakeCanvasSurface(
     return true;
 }
 
+const char* getBuiltinGpuThemeWgsl(const std::string& themeId) {
+    if (themeId == "checkerboard") {
+        return R"(
+struct BgBakeUniforms {
+    u0: f32, u1: f32, u2: f32, u3: f32,
+    base_r: f32, base_g: f32, base_b: f32, seed: f32,
+    width: f32, height: f32, texel_x: f32, texel_y: f32,
+};
+@group(0) @binding(0) var<uniform> ubg: BgBakeUniforms;
+struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
+@vertex fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = f32((vid << 1u) & 2u) * 2.0 - 1.0;
+    let y = f32(vid & 2u) * 2.0 - 1.0;
+    out.pos = vec4<f32>(x, -y, 0.0, 1.0);
+    out.uv = vec2<f32>(x * 0.5 + 0.5, y * 0.5 + 0.5);
+    return out;
+}
+@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let px = in.uv.x * ubg.width;
+    let py = in.uv.y * ubg.height;
+    let tile = max(32.0, min(ubg.width, ubg.height) * 0.065);
+    let cx = floor(px / tile);
+    let cy = floor(py / tile);
+    let parity = (cx + cy) - floor((cx + cy) * 0.5) * 2.0;
+    let baseCol = vec3<f32>(ubg.u0, ubg.u1, ubg.u2);
+    let darkCol = baseCol * 0.84;
+    let col = mix(darkCol, baseCol, parity);
+    let aspect = ubg.height / max(ubg.width, 1.0);
+    let d = length(vec2<f32>((in.uv.x * 2.0 - 1.0) * 0.92, (in.uv.y * 2.0 - 1.0) * aspect));
+    let vig = smoothstep(2.2, 0.25, d);
+    return vec4<f32>(clamp(col * mix(0.76, 1.0, vig), vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
+}
+)";
+    }
+    if (themeId == "scanline_felt") {
+        return R"(
+struct BgBakeUniforms {
+    u0: f32, u1: f32, u2: f32, u3: f32,
+    base_r: f32, base_g: f32, base_b: f32, seed: f32,
+    width: f32, height: f32, texel_x: f32, texel_y: f32,
+};
+@group(0) @binding(0) var<uniform> ubg: BgBakeUniforms;
+struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
+@vertex fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = f32((vid << 1u) & 2u) * 2.0 - 1.0;
+    let y = f32(vid & 2u) * 2.0 - 1.0;
+    out.pos = vec4<f32>(x, -y, 0.0, 1.0);
+    out.uv = vec2<f32>(x * 0.5 + 0.5, y * 0.5 + 0.5);
+    return out;
+}
+@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let px = in.uv.x * ubg.width;
+    let py = in.uv.y * ubg.height;
+    let rib = sin(py * (6.2831853 / 8.0)) * 0.045;
+    let fine = sin(px * (6.2831853 / 4.0)) * 0.012;
+    let baseCol = vec3<f32>(ubg.u0, ubg.u1, ubg.u2);
+    let aspect = ubg.height / max(ubg.width, 1.0);
+    let d = length(vec2<f32>((in.uv.x * 2.0 - 1.0) * 0.92, (in.uv.y * 2.0 - 1.0) * aspect));
+    let vig = smoothstep(2.2, 0.25, d);
+    let col = (baseCol + vec3<f32>(rib + fine)) * mix(0.74, 1.0, vig);
+    return vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
+}
+)";
+    }
+    if (themeId == "matte_grain") {
+        return R"(
+struct BgBakeUniforms {
+    u0: f32, u1: f32, u2: f32, u3: f32,
+    base_r: f32, base_g: f32, base_b: f32, seed: f32,
+    width: f32, height: f32, texel_x: f32, texel_y: f32,
+};
+@group(0) @binding(0) var<uniform> ubg: BgBakeUniforms;
+struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
+@vertex fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = f32((vid << 1u) & 2u) * 2.0 - 1.0;
+    let y = f32(vid & 2u) * 2.0 - 1.0;
+    out.pos = vec4<f32>(x, -y, 0.0, 1.0);
+    out.uv = vec2<f32>(x * 0.5 + 0.5, y * 0.5 + 0.5);
+    return out;
+}
+fn ign(p: vec2<f32>) -> f32 {
+    return fract(52.9829189 * fract(dot(p, vec2<f32>(0.06711056, 0.00583715))));
+}
+@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let p = floor(vec2<f32>(in.uv.x * ubg.width, in.uv.y * ubg.height));
+    // High-frequency blue-noise-like Interleaved Gradient Noise grain
+    let g1 = ign(p) - 0.5;
+    let g2 = ign(floor(p * 0.5) + vec2<f32>(17.0, 31.0)) - 0.5;
+    let grain = g1 * 0.036 + g2 * 0.018;
+    let baseCol = vec3<f32>(ubg.u0, ubg.u1, ubg.u2);
+    let aspect = ubg.height / max(ubg.width, 1.0);
+    let d = length(vec2<f32>((in.uv.x * 2.0 - 1.0) * 0.92, (in.uv.y * 2.0 - 1.0) * aspect));
+    let vig = smoothstep(2.2, 0.22, d);
+    let col = (baseCol + vec3<f32>(grain)) * mix(0.78, 1.0, vig);
+    return vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
+}
+)";
+    }
+    return nullptr;
+}
+
+bool resolveEatsGpuShader(
+    const std::string& scriptSource,
+    const ThemeOptionChoice* optChoice,
+    TableTintPreset tint,
+    std::string& outWgsl,
+    float& outLacquer,
+    float& outBump,
+    float& outBaseR,
+    float& outBaseG,
+    float& outBaseB,
+    std::string* errorOut = nullptr
+) {
+    outWgsl.clear();
+    outBaseR = 0.10f;
+    outBaseG = 0.14f;
+    outBaseB = 0.12f;
+
+    eatsbits::eatscript::Evaluator evaluator;
+    eatsbits::eatscript::registerStandardLibrary(evaluator);
+
+    evaluator.setVariable("w", eatsbits::eatscript::Value(1280.0));
+    evaluator.setVariable("h", eatsbits::eatscript::Value(720.0));
+    evaluator.setVariable("width", eatsbits::eatscript::Value(1280.0));
+    evaluator.setVariable("height", eatsbits::eatscript::Value(720.0));
+
+    if (optChoice) {
+        evaluator.setVariable("u0", eatsbits::eatscript::Value(static_cast<double>(optChoice->u[0])));
+        evaluator.setVariable("u1", eatsbits::eatscript::Value(static_cast<double>(optChoice->u[1])));
+        evaluator.setVariable("u2", eatsbits::eatscript::Value(static_cast<double>(optChoice->u[2])));
+        evaluator.setVariable("u3", eatsbits::eatscript::Value(static_cast<double>(optChoice->u[3])));
+        evaluator.setVariable("option_id", eatsbits::eatscript::Value(optChoice->id));
+        evaluator.setVariable("option_name", eatsbits::eatscript::Value(optChoice->name));
+        evaluator.setVariable("theme_option", eatsbits::eatscript::Value(optChoice->id));
+    } else {
+        const auto* tintInfo = getTableTintInfo(tint);
+        bool tintActive = (tint != TableTintPreset::Auto && tintInfo != nullptr);
+        evaluator.setVariable("u0", eatsbits::eatscript::Value(tintActive ? static_cast<double>(tintInfo->r) : 0.0));
+        evaluator.setVariable("u1", eatsbits::eatscript::Value(tintActive ? static_cast<double>(tintInfo->g) : 0.0));
+        evaluator.setVariable("u2", eatsbits::eatscript::Value(tintActive ? static_cast<double>(tintInfo->b) : 0.0));
+        evaluator.setVariable("u3", eatsbits::eatscript::Value(tintActive ? 1.0 : 0.0));
+        evaluator.setVariable("option_id", eatsbits::eatscript::Value(""));
+        evaluator.setVariable("option_name", eatsbits::eatscript::Value(""));
+        evaluator.setVariable("theme_option", eatsbits::eatscript::Value(""));
+    }
+
+    using HostArgs = const std::vector<eatsbits::eatscript::Value>&;
+    using HostKwargs = const std::map<std::string, eatsbits::eatscript::Value>&;
+
+    std::string chosenShaderName;
+    auto dummyFn = [](HostArgs, HostKwargs) -> eatsbits::eatscript::Value { return eatsbits::eatscript::Value(true); };
+    auto setLacquerFn = [&](HostArgs args, HostKwargs kwargs) -> eatsbits::eatscript::Value {
+        outLacquer = eatsbits::eatscript::resolveArg(args, kwargs, 0, "lacquer", eatsbits::eatscript::Value(0.65)).asFloat(0.65f);
+        if (args.size() > 1 || kwargs.find("relief_bump") != kwargs.end() || kwargs.find("bump") != kwargs.end()) {
+            outBump = eatsbits::eatscript::resolveArg(args, kwargs, 1, "bump", eatsbits::eatscript::Value(2.4)).asFloat(2.4f);
+        }
+        return eatsbits::eatscript::Value(true);
+    };
+    auto applyShaderFn = [&](HostArgs args, HostKwargs kwargs) -> eatsbits::eatscript::Value {
+        auto nameVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "shader",
+                       eatsbits::eatscript::resolveArg(args, kwargs, 0, "func", eatsbits::eatscript::Value("")));
+        if (nameVal.isString()) {
+            std::string sName = nameVal.asString();
+            std::string lower = toLowerStr(sName);
+            if (lower == "lacquer" || lower == "clearcoat" || lower == "varnish") {
+                outLacquer = eatsbits::eatscript::resolveArg(args, kwargs, 1, "intensity", eatsbits::eatscript::Value(0.65)).asFloat(0.65f);
+                if (args.size() > 2 || kwargs.find("relief_bump") != kwargs.end() || kwargs.find("bump") != kwargs.end()) {
+                    outBump = eatsbits::eatscript::resolveArg(args, kwargs, 2, "bump", eatsbits::eatscript::Value(2.4)).asFloat(2.4f);
+                }
+            } else {
+                chosenShaderName = sName;
+            }
+        }
+        return eatsbits::eatscript::Value(true);
+    };
+
+    evaluator.setVariable("sol", eatsbits::eatscript::Value(std::map<std::string, eatsbits::eatscript::Value>{}));
+    evaluator.registerMemberFunction("sol", "set_theme", dummyFn);
+    evaluator.registerMemberFunction("sol", "define_theme", dummyFn);
+    evaluator.registerMemberFunction("sol", "create_theme", dummyFn);
+    evaluator.registerMemberFunction("sol", "set_background", dummyFn);
+    evaluator.registerMemberFunction("sol", "set_surface_lacquer", setLacquerFn);
+    evaluator.registerMemberFunction("sol", "set_lacquer", setLacquerFn);
+
+    evaluator.setVariable("ctx", eatsbits::eatscript::Value(std::map<std::string, eatsbits::eatscript::Value>{}));
+    evaluator.registerMemberFunction("ctx", "set_lacquer", setLacquerFn);
+    evaluator.registerMemberFunction("ctx", "set_surface_lacquer", setLacquerFn);
+    evaluator.registerMemberFunction("ctx", "apply_shader", applyShaderFn);
+    evaluator.registerMemberFunction("ctx", "draw_shader", applyShaderFn);
+    evaluator.registerMemberFunction("ctx", "fill_rect", dummyFn);
+    evaluator.registerMemberFunction("ctx", "stroke_rect", dummyFn);
+    evaluator.registerMemberFunction("ctx", "clear", dummyFn);
+    evaluator.registerMemberFunction("ctx", "fill_circle", dummyFn);
+    evaluator.registerMemberFunction("ctx", "draw_line", dummyFn);
+
+    evaluator.evaluateSource(scriptSource);
+    if (evaluator.hasFunction("on_draw_background")) {
+        evaluator.callFunction("on_draw_background", {
+            eatsbits::eatscript::Value("ctx"),
+            eatsbits::eatscript::Value(1280.0),
+            eatsbits::eatscript::Value(720.0)
+        });
+    } else if (evaluator.hasFunction("on_draw_table")) {
+        evaluator.callFunction("on_draw_table", {
+            eatsbits::eatscript::Value("ctx"),
+            eatsbits::eatscript::Value(1280.0),
+            eatsbits::eatscript::Value(720.0)
+        });
+    } else if (evaluator.hasFunction("background_shader")) {
+        chosenShaderName = "background_shader";
+    }
+
+    eatsbits::eatscript::WgslShaderTranspiler transpiler;
+    outWgsl = transpiler.transpileBackgroundSource(scriptSource, chosenShaderName, errorOut);
+    return !outWgsl.empty();
+}
+
 } // namespace
 
 struct ProceduralBackgroundSystem::Impl {
@@ -911,7 +1132,9 @@ struct ProceduralBackgroundSystem::Impl {
     bool cachedCustom{false};
     int cachedW{0};
     int cachedH{0};
+    bool cachedGpuBaked{false};
     std::vector<uint8_t> cachedBakedRgba;
+    std::unordered_map<std::string, std::string> cachedWgslByKey;
     float activeLacquer{0.0f};
     float activeReliefBump{2.4f};
 
@@ -924,6 +1147,7 @@ struct ProceduralBackgroundSystem::Impl {
         cachedCustom = false;
         cachedW = 0;
         cachedH = 0;
+        cachedGpuBaked = false;
         cachedBakedRgba.clear();
         activeLacquer = 0.0f;
         activeReliefBump = 2.4f;
@@ -1036,7 +1260,7 @@ struct ProceduralBackgroundSystem::Impl {
         std::lock_guard<std::recursive_mutex> lock(cacheMutex);
         scannedThemes.clear();
 
-        // 1. Built-in clean non-shader table
+        // 1. Built-in instant non-CPU themes (Pastel + GPU fast-path patterns)
         scannedThemes.push_back(TableThemeDef{
             "pastel",
             "PASTEL",
@@ -1057,6 +1281,59 @@ struct ProceduralBackgroundSystem::Impl {
                 {"stone",      "Stone",      {0.75f, 0.75f, 0.73f, 1.0f}}
             }
         });
+        scannedThemes.push_back(TableThemeDef{
+            "checkerboard",
+            "CHECKERBOARD",
+            "",
+            TableThemeId::Count,
+            true,
+            0.0f,
+            1.0f,
+            "Palette",
+            {
+                {"slate",      "Slate Gray",   {0.24f, 0.25f, 0.27f, 1.0f}},
+                {"emerald",    "Classic Felt", {0.11f, 0.29f, 0.16f, 1.0f}},
+                {"stone",      "Warm Stone",   {0.62f, 0.59f, 0.54f, 1.0f}},
+                {"blueprint",  "Blueprint",    {0.14f, 0.22f, 0.34f, 1.0f}},
+                {"linen",      "Cream Linen",  {0.78f, 0.74f, 0.66f, 1.0f}}
+            }
+        });
+        scannedThemes.push_back(TableThemeDef{
+            "scanline_felt",
+            "SCANLINE FELT",
+            "",
+            TableThemeId::Count,
+            true,
+            0.0f,
+            1.6f,
+            "Felt",
+            {
+                {"emerald",    "Emerald Baize", {0.09f, 0.28f, 0.15f, 1.0f}},
+                {"navy",       "Midnight Navy", {0.10f, 0.17f, 0.30f, 1.0f}},
+                {"burgundy",   "Burgundy",      {0.30f, 0.10f, 0.13f, 1.0f}},
+                {"charcoal",   "Slate Gray",    {0.20f, 0.21f, 0.23f, 1.0f}},
+                {"camel",      "Camel Tan",     {0.42f, 0.35f, 0.24f, 1.0f}}
+            }
+        });
+        scannedThemes.push_back(TableThemeDef{
+            "matte_grain",
+            "MATTE GRAIN",
+            "",
+            TableThemeId::Count,
+            true,
+            0.0f,
+            1.0f,
+            "Tone",
+            {
+                {"parchment",  "Warm Parchment", {0.79f, 0.74f, 0.65f, 1.0f}},
+                {"charcoal",   "Slate Charcoal", {0.19f, 0.20f, 0.22f, 1.0f}},
+                {"sage",       "Sage Felt",      {0.34f, 0.44f, 0.36f, 1.0f}},
+                {"rose",       "Dusty Rose",     {0.58f, 0.44f, 0.46f, 1.0f}},
+                {"navy",       "Deep Navy",      {0.13f, 0.19f, 0.29f, 1.0f}},
+                {"stone",      "Stone Gray",     {0.54f, 0.54f, 0.52f, 1.0f}}
+            }
+        });
+        const size_t kBuiltinCount = scannedThemes.size();
 
         std::error_code ec;
         const std::string searchPaths[] = {
@@ -1223,6 +1500,22 @@ struct ProceduralBackgroundSystem::Impl {
                 continue;
             }
 
+            // Gate CPU-only themes: only register .eats themes that transpile cleanly to GPU WGSL
+            {
+                std::string testWgsl;
+                std::string testErr;
+                float dummyLac = themeLacquer;
+                float dummyBmp = themeBump;
+                float dummyR = 0.0f, dummyG = 0.0f, dummyB = 0.0f;
+                const ThemeOptionChoice* firstOpt = parsedOptions.empty() ? nullptr : &parsedOptions[0];
+                if (!resolveEatsGpuShader(fileContent, firstOpt, TableTintPreset::Auto,
+                                          testWgsl, dummyLac, dummyBmp, dummyR, dummyG, dummyB, &testErr)) {
+                    std::cout << "[SolEngine] Skipping non-GPU theme '" << parsedId
+                              << "' (CPU bake disabled): " << testErr << "\n";
+                    continue;
+                }
+            }
+
             size_t newIdx = scannedThemes.size();
             scannedThemes.push_back(TableThemeDef{
                 parsedId,
@@ -1240,9 +1533,9 @@ struct ProceduralBackgroundSystem::Impl {
             nameToIndex[lowerName] = newIdx;
         }
 
-        // Sort dynamically discovered themes alphabetically after index 0 (Pastel remains index 0)
-        if (scannedThemes.size() > 2) {
-            std::sort(scannedThemes.begin() + 1, scannedThemes.end(), [](const TableThemeDef& a, const TableThemeDef& b) {
+        // Sort dynamically discovered GPU themes alphabetically after built-ins
+        if (scannedThemes.size() > kBuiltinCount + 1) {
+            std::sort(scannedThemes.begin() + static_cast<ptrdiff_t>(kBuiltinCount), scannedThemes.end(), [](const TableThemeDef& a, const TableThemeDef& b) {
                 return a.name < b.name;
             });
         }
@@ -1324,96 +1617,17 @@ void ProceduralBackgroundSystem::scanThemesFolder(const std::string& themesDir) 
 
 bool ProceduralBackgroundSystem::prebakeThemeDef(
     const TableThemeDef& def,
-    float w, float h,
-    const eatsbits::ui::LightSource2D& light,
+    float /*w*/, float /*h*/,
+    const eatsbits::ui::LightSource2D& /*light*/,
     const std::function<bool(float progress, const std::string& status)>& onProgress
 ) {
     if (!impl_) return false;
-
     if (def.filePath.empty()) {
         clearCustomEatsTheme();
-        if (onProgress) onProgress(1.0f, "Vector table surface ready.");
-        return true;
+    } else {
+        impl_->invalidate();
     }
-
-    struct PrebakeGuard {
-        std::atomic<bool>& flag;
-        explicit PrebakeGuard(std::atomic<bool>& f) : flag(f) { flag.store(true, std::memory_order_release); }
-        ~PrebakeGuard() { flag.store(false, std::memory_order_release); }
-    } prebakeGuard(impl_->prebaking);
-
-    if (onProgress && !onProgress(0.15f, "Loading theme: " + def.name + "...")) {
-        return false;
-    }
-
-    if (!loadCustomEatsTheme(def.filePath)) {
-        if (def.legacyId != TableThemeId::Count) {
-            return prebakeTheme(def.legacyId, w, h, light, onProgress);
-        }
-        return false;
-    }
-
-    if (onProgress && !onProgress(0.60f, "Baking tactile surface relief...")) {
-        return false;
-    }
-
-    const ThemeOptionChoice* optChoice = getActiveOption(def);
-    bool isCanvas = false;
-    std::string canvasSrc;
-    bool hasPbr = false;
-    PbrTextureData pbrTex;
-    PbrMaterialDef pbrDef;
-    TableTintPreset tint = TableTintPreset::Auto;
-    std::string option;
-    float bakedLacquer = def.lacquer;
-    float bakedRelief = def.reliefBump;
-    {
-        std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
-        isCanvas = impl_->isCanvasTheme && !impl_->canvasThemeSource.empty();
-        if (isCanvas) {
-            canvasSrc = impl_->canvasThemeSource;
-        } else if (impl_->customTexture.loaded) {
-            hasPbr = true;
-            pbrTex = impl_->customTexture;
-            pbrDef = impl_->customDef;
-        }
-        tint = impl_->currentTint;
-        option = impl_->currentOption;
-    }
-
-    std::vector<uint8_t> bakedRgba;
-    int bakedW = 0;
-    int bakedH = 0;
-    bool bakedOk = false;
-    if (isCanvas) {
-        bakedOk = bakeCanvasSurface(canvasSrc, 0.0f, 0.0f, w, h, light,
-                                    bakedRgba, bakedW, bakedH, optChoice, tint,
-                                    &bakedLacquer, &bakedRelief);
-    } else if (hasPbr) {
-        bakedOk = bakePbrSurface(pbrTex, pbrDef, 0.0f, 0.0f, w, h,
-                                 bakedRgba, bakedW, bakedH, optChoice, tint);
-    }
-
-    if (bakedOk) {
-        std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
-        impl_->cachedBakedRgba = std::move(bakedRgba);
-        impl_->cachedW = bakedW;
-        impl_->cachedH = bakedH;
-        if (isCanvas) {
-            impl_->activeLacquer = bakedLacquer;
-            impl_->activeReliefBump = bakedRelief;
-        }
-        impl_->cachedCustom = true;
-        impl_->cachedTheme = def.legacyId;
-        impl_->cachedSlug = def.id;
-        impl_->cachedTint = tint;
-        impl_->cachedOption = option;
-        impl_->bgTextureDirty.store(true, std::memory_order_release);
-    }
-
-    if (onProgress && !onProgress(1.0f, "Table surface synthesis complete.")) {
-        return false;
-    }
+    if (onProgress) onProgress(1.0f, "GPU table surface ready.");
     return true;
 }
 
@@ -1428,183 +1642,35 @@ bool ProceduralBackgroundSystem::isDeferringSynchronousBake() const noexcept {
 }
 
 bool ProceduralBackgroundSystem::needsBakeFor(
-    const std::string& themeSlug,
-    TableThemeId legacyTheme,
-    float w, float h,
-    TableTintPreset tint,
-    const std::string& optionId
+    const std::string& /*themeSlug*/,
+    TableThemeId /*legacyTheme*/,
+    float /*w*/, float /*h*/,
+    TableTintPreset /*tint*/,
+    const std::string& /*optionId*/
 ) const noexcept {
-    if (!impl_ || !impl_->pbrEnabled || w <= 0.0f || h <= 0.0f) return false;
-    std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
-    const size_t idx = findThemeIndex(themeSlug, legacyTheme);
-    const TableThemeDef* def = getThemeDef(idx);
-    if (!def || def->id == "pastel" || def->id == "pastel_tan" ||
-        (def->filePath.empty() && !impl_->customThemeLoaded)) {
-        return false;
-    }
-
-    // Resolve effective option id for this theme (empty if theme defines no options)
-    std::string effectiveOpt;
-    if (!def->options.empty()) {
-        bool matched = false;
-        if (!optionId.empty()) {
-            for (const auto& o : def->options) {
-                if (o.id == optionId) {
-                    effectiveOpt = optionId;
-                    matched = true;
-                    break;
-                }
-            }
-        }
-        if (!matched) {
-            effectiveOpt = def->options[0].id;
-        }
-    }
-
-    std::string cachedEffectiveOpt;
-    if (!def->options.empty()) {
-        bool matched = false;
-        if (!impl_->cachedOption.empty() && impl_->cachedOption != "__none__") {
-            for (const auto& o : def->options) {
-                if (o.id == impl_->cachedOption) {
-                    cachedEffectiveOpt = impl_->cachedOption;
-                    matched = true;
-                    break;
-                }
-            }
-        }
-        if (!matched) {
-            cachedEffectiveOpt = def->options[0].id;
-        }
-    }
-
-    const int bakeW = static_cast<int>(std::ceil(w));
-    const int bakeH = static_cast<int>(std::ceil(h));
-
-    if (impl_->cachedBakedRgba.empty()) return true;
-    if (impl_->cachedSlug != def->id) return true;
-    if (impl_->cachedTint != tint) return true;
-    if (cachedEffectiveOpt != effectiveOpt) return true;
-    if (impl_->cachedW != bakeW || impl_->cachedH != bakeH) return true;
+    // GPU background baking completes in <1ms on demand; no async CPU prebake needed.
     return false;
 }
 
 bool ProceduralBackgroundSystem::needsResizeBake(
-    const std::string& themeSlug,
-    TableThemeId legacyTheme,
-    float w, float h
+    const std::string& /*themeSlug*/,
+    TableThemeId /*legacyTheme*/,
+    float /*w*/, float /*h*/
 ) const noexcept {
-    if (!impl_ || !impl_->pbrEnabled || w <= 0.0f || h <= 0.0f) return false;
-    std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
-    const int bakeW = static_cast<int>(std::ceil(w));
-    const int bakeH = static_cast<int>(std::ceil(h));
-    if (impl_->customThemeLoaded && (impl_->isCanvasTheme || impl_->customTexture.loaded)) {
-        return impl_->cachedBakedRgba.empty() || impl_->cachedW != bakeW || impl_->cachedH != bakeH;
-    }
-    const size_t idx = findThemeIndex(themeSlug, legacyTheme);
-    const TableThemeDef* def = getThemeDef(idx);
-    if (!def || def->id == "pastel" || def->id == "pastel_tan" || def->filePath.empty()) {
-        return false;
-    }
-    return impl_->cachedBakedRgba.empty() || impl_->cachedW != bakeW || impl_->cachedH != bakeH;
+    // GPU background baking handles resizes instantaneously on demand.
+    return false;
 }
 
 bool ProceduralBackgroundSystem::prebakeCurrentSurface(
-    const std::string& themeSlug,
-    TableThemeId legacyTheme,
-    float w, float h,
-    const eatsbits::ui::LightSource2D& light,
+    const std::string& /*themeSlug*/,
+    TableThemeId /*legacyTheme*/,
+    float /*w*/, float /*h*/,
+    const eatsbits::ui::LightSource2D& /*light*/,
     const std::function<bool(float progress, const std::string& status)>& onProgress
 ) {
-    if (!impl_ || w <= 0.0f || h <= 0.0f) return false;
-
-    bool hasLoadedCustom = false;
-    bool isCanvas = false;
-    std::string canvasSrc;
-    bool hasPbr = false;
-    PbrTextureData pbrTex;
-    PbrMaterialDef pbrDef;
-    TableTintPreset tint = TableTintPreset::Auto;
-    std::string option;
-    TableThemeDef activeDef;
-    float bakedLacquer = 0.0f;
-    float bakedRelief = 2.4f;
-
-    {
-        std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
-        if (impl_->customThemeLoaded && (impl_->isCanvasTheme || impl_->customTexture.loaded)) {
-            hasLoadedCustom = true;
-            isCanvas = impl_->isCanvasTheme && !impl_->canvasThemeSource.empty();
-            if (isCanvas) {
-                canvasSrc = impl_->canvasThemeSource;
-            } else if (impl_->customTexture.loaded) {
-                hasPbr = true;
-                pbrTex = impl_->customTexture;
-                pbrDef = impl_->customDef;
-            }
-            activeDef = impl_->activeCustomThemeDef;
-            bakedLacquer = impl_->activeLacquer;
-            bakedRelief = impl_->activeReliefBump;
-            tint = impl_->currentTint;
-            option = impl_->currentOption;
-        }
-    }
-
-    if (hasLoadedCustom) {
-        struct PrebakeGuard {
-            std::atomic<bool>& flag;
-            explicit PrebakeGuard(std::atomic<bool>& f) : flag(f) { flag.store(true, std::memory_order_release); }
-            ~PrebakeGuard() { flag.store(false, std::memory_order_release); }
-        } prebakeGuard(impl_->prebaking);
-
-        if (onProgress && !onProgress(0.20f, "Re-rendering table surface for display size...")) {
-            return false;
-        }
-
-        const ThemeOptionChoice* optChoice = activeDef.id.empty() ? nullptr : getActiveOption(activeDef);
-        std::vector<uint8_t> bakedRgba;
-        int bakedW = 0;
-        int bakedH = 0;
-        bool bakedOk = false;
-        if (isCanvas) {
-            bakedOk = bakeCanvasSurface(canvasSrc, 0.0f, 0.0f, w, h, light,
-                                        bakedRgba, bakedW, bakedH, optChoice, tint,
-                                        &bakedLacquer, &bakedRelief);
-        } else if (hasPbr) {
-            bakedOk = bakePbrSurface(pbrTex, pbrDef, 0.0f, 0.0f, w, h,
-                                     bakedRgba, bakedW, bakedH, optChoice, tint);
-        }
-
-        if (bakedOk) {
-            std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
-            impl_->cachedBakedRgba = std::move(bakedRgba);
-            impl_->cachedW = bakedW;
-            impl_->cachedH = bakedH;
-            if (isCanvas) {
-                impl_->activeLacquer = bakedLacquer;
-                impl_->activeReliefBump = bakedRelief;
-            }
-            impl_->cachedCustom = true;
-            if (!activeDef.id.empty()) {
-                impl_->cachedSlug = activeDef.id;
-                impl_->cachedTheme = activeDef.legacyId;
-            }
-            impl_->cachedTint = tint;
-            impl_->cachedOption = option;
-            impl_->bgTextureDirty.store(true, std::memory_order_release);
-        }
-        if (onProgress && !onProgress(1.0f, "Display surface ready.")) {
-            return false;
-        }
-        return bakedOk;
-    }
-
-    const size_t idx = findThemeIndex(themeSlug, legacyTheme);
-    const TableThemeDef* def = getThemeDef(idx);
-    if (def && !def->filePath.empty()) {
-        return prebakeThemeDef(*def, w, h, light, onProgress);
-    }
-    if (onProgress) onProgress(1.0f, "Display surface ready.");
+    if (!impl_) return false;
+    impl_->invalidate();
+    if (onProgress) onProgress(1.0f, "GPU display surface ready.");
     return true;
 }
 
@@ -1968,38 +2034,28 @@ void ProceduralBackgroundSystem::renderBackground(
         return;
     }
 
-    if (impl_ && impl_->pbrEnabled) {
+    if (impl_ && impl_->pbrEnabled && r.supportsGpuBgBake()) {
         if (impl_->bgTextureDirty.exchange(false, std::memory_order_acq_rel)) {
             r.invalidateBgTexture();
-        }
-        if (impl_->prebaking.load(std::memory_order_acquire) ||
-            impl_->deferSyncBake.load(std::memory_order_acquire)) {
-            std::unique_lock<std::recursive_mutex> lk(impl_->cacheMutex, std::try_to_lock);
-            if (lk.owns_lock() && !impl_->cachedBakedRgba.empty() && impl_->cachedW > 0 && impl_->cachedH > 0) {
-                r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);
-                r.drawRgbaBitmap(x, y, w, h, impl_->cachedBakedRgba.data(), impl_->cachedW, impl_->cachedH, 1.0f);
-                return;
-            }
-            renderPastelFallback();
-            return;
+            impl_->cachedGpuBaked = false;
         }
 
         std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
-        const int bakeW = static_cast<int>(std::ceil(w));
-        const int bakeH = static_cast<int>(std::ceil(h));
+        const int bakeW = std::clamp(static_cast<int>(std::ceil(w)), 1, 2048);
+        const int bakeH = std::clamp(static_cast<int>(std::ceil(h)), 1, 2048);
 
-        // Fast-path steady-state cache hit: avoid linear theme scan + string lowercasing every frame
+        // Fast-path steady-state GPU cache hit: 0 CPU work, 1 accumulated quad
         if (!impl_->customThemeLoaded &&
             !impl_->cachedCustom &&
+            impl_->cachedGpuBaked &&
             !themeSlug.empty() &&
             impl_->cachedSlug == themeSlug &&
             impl_->cachedTint == impl_->currentTint &&
             impl_->cachedOption == impl_->currentOption &&
             impl_->cachedW == bakeW &&
-            impl_->cachedH == bakeH &&
-            !impl_->cachedBakedRgba.empty()) {
+            impl_->cachedH == bakeH) {
             r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);
-            r.drawRgbaBitmap(x, y, w, h, impl_->cachedBakedRgba.data(), impl_->cachedW, impl_->cachedH, 1.0f);
+            r.drawBakedBg(x, y, w, h, static_cast<uint32_t>(impl_->cachedW), static_cast<uint32_t>(impl_->cachedH), 1.0f);
             return;
         }
 
@@ -2011,170 +2067,111 @@ void ProceduralBackgroundSystem::renderBackground(
             themeDef = getThemeDef(idx);
         }
 
-        if (!themeDef || themeDef->id == "pastel" || themeDef->id == "pastel_tan" || (themeDef->filePath.empty() && !impl_->customThemeLoaded)) {
+        if (!themeDef || themeDef->id == "pastel" || themeDef->id == "pastel_tan") {
             renderPastelFallback();
             return;
         }
 
         const ThemeOptionChoice* optChoice = getActiveOption(*themeDef);
-
-        // 1. Custom dynamically loaded theme (via loadCustomEatsTheme / drag-and-drop)
-        if (impl_->customThemeLoaded) {
-            if (impl_->isCanvasTheme && !impl_->canvasThemeSource.empty()) {
-                if (!impl_->cachedCustom ||
-                    impl_->cachedTint != impl_->currentTint ||
-                    impl_->cachedOption != impl_->currentOption ||
-                    impl_->cachedW != bakeW ||
-                    impl_->cachedH != bakeH ||
-                    impl_->cachedBakedRgba.empty()) {
-                    if (bakeCanvasSurface(impl_->canvasThemeSource, x, y, w, h, light,
-                                          impl_->cachedBakedRgba, impl_->cachedW, impl_->cachedH,
-                                          optChoice, impl_->currentTint,
-                                          &impl_->activeLacquer, &impl_->activeReliefBump)) {
-                        r.invalidateBgTexture();
-                        impl_->cachedCustom = true;
-                        impl_->cachedSlug = themeDef->id;
-                        impl_->cachedTint = impl_->currentTint;
-                        impl_->cachedOption = impl_->currentOption;
-                        impl_->cachedW = bakeW;
-                        impl_->cachedH = bakeH;
-                    }
-                }
-
-                if (!impl_->cachedBakedRgba.empty() && impl_->cachedW > 0 && impl_->cachedH > 0) {
-                    r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);
-                    r.drawRgbaBitmap(x, y, w, h, impl_->cachedBakedRgba.data(), impl_->cachedW, impl_->cachedH, 1.0f);
-                    return;
-                }
-            } else if (impl_->customTexture.loaded) {
-                if (!impl_->cachedCustom ||
-                    impl_->cachedTint != impl_->currentTint ||
-                    impl_->cachedOption != impl_->currentOption ||
-                    impl_->cachedW != bakeW ||
-                    impl_->cachedH != bakeH ||
-                    impl_->cachedBakedRgba.empty()) {
-                    if (impl_->cachedOption != impl_->currentOption && !impl_->canvasThemeSource.empty()) {
-                        ProceduralPbrMaps maps;
-                        ProceduralBakeOptions pbrOpts;
-                        pbrOpts.width = 512;
-                        pbrOpts.height = 512;
-                        if (optChoice) {
-                            pbrOpts.optionId = optChoice->id;
-                            pbrOpts.u[0] = optChoice->u[0];
-                            pbrOpts.u[1] = optChoice->u[1];
-                            pbrOpts.u[2] = optChoice->u[2];
-                            pbrOpts.u[3] = optChoice->u[3];
-                        }
-                        if (bakeProceduralPbrBundle(impl_->canvasThemeSource, maps, pbrOpts)) {
-                            impl_->customTexture.width = maps.width;
-                            impl_->customTexture.height = maps.height;
-                            impl_->customTexture.color = std::move(maps.colorRgb);
-                            impl_->customTexture.normal = std::move(maps.normalRgb);
-                            impl_->customTexture.orm = std::move(maps.orm);
-                            impl_->customTexture.loaded = true;
-                        }
-                    }
-                    impl_->activeLacquer = themeDef->lacquer;
-                    impl_->activeReliefBump = themeDef->reliefBump;
-                    if (bakePbrSurface(impl_->customTexture, impl_->customDef, x, y, w, h,
-                                       impl_->cachedBakedRgba, impl_->cachedW, impl_->cachedH,
-                                       optChoice, impl_->currentTint)) {
-                        r.invalidateBgTexture();
-                        impl_->cachedCustom = true;
-                        impl_->cachedSlug = themeDef->id;
-                        impl_->cachedTint = impl_->currentTint;
-                        impl_->cachedOption = impl_->currentOption;
-                        impl_->cachedW = bakeW;
-                        impl_->cachedH = bakeH;
-                    }
-                }
-
-                if (!impl_->cachedBakedRgba.empty() && impl_->cachedW > 0 && impl_->cachedH > 0) {
-                    r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);
-                    r.drawRgbaBitmap(x, y, w, h, impl_->cachedBakedRgba.data(), impl_->cachedW, impl_->cachedH, 1.0f);
-                    return;
-                }
+        float u0 = 0.0f, u1 = 0.0f, u2 = 0.0f, u3 = 0.0f;
+        if (optChoice) {
+            u0 = optChoice->u[0];
+            u1 = optChoice->u[1];
+            u2 = optChoice->u[2];
+            u3 = optChoice->u[3];
+        } else if (impl_->currentTint != TableTintPreset::Auto) {
+            if (const auto* tintInfo = getTableTintInfo(impl_->currentTint)) {
+                u0 = tintInfo->r;
+                u1 = tintInfo->g;
+                u2 = tintInfo->b;
+                u3 = 1.0f;
             }
         }
 
-        // 2. Scanned package from themes/ (all .eats files)
-        auto itSrc = impl_->themeSources.find(themeDef->id);
-        if (itSrc == impl_->themeSources.end() && !themeDef->filePath.empty()) {
-            std::string content;
-            if (readTextFile(themeDef->filePath, content)) {
-                impl_->themeSources[themeDef->id] = std::move(content);
-                itSrc = impl_->themeSources.find(themeDef->id);
-            }
-        }
-
-        if (itSrc != impl_->themeSources.end() && !itSrc->second.empty()) {
-            const std::string& srcContent = itSrc->second;
-            if (!impl_->cachedCustom &&
-                impl_->cachedSlug == themeDef->id &&
-                impl_->cachedTint == impl_->currentTint &&
-                impl_->cachedOption == impl_->currentOption &&
-                impl_->cachedW == bakeW &&
-                impl_->cachedH == bakeH &&
-                !impl_->cachedBakedRgba.empty()) {
-                // Cache hit
-            } else {
-                if (hasCanvasBackground(srcContent)) {
-                    impl_->activeLacquer = themeDef->lacquer;
-                    impl_->activeReliefBump = themeDef->reliefBump;
-                    if (bakeCanvasSurface(srcContent, x, y, w, h, light,
-                                          impl_->cachedBakedRgba, impl_->cachedW, impl_->cachedH,
-                                          optChoice, impl_->currentTint,
-                                          &impl_->activeLacquer, &impl_->activeReliefBump)) {
-                        r.invalidateBgTexture();
-                        impl_->cachedCustom = false;
-                        impl_->cachedSlug = themeDef->id;
-                        impl_->cachedTint = impl_->currentTint;
-                        impl_->cachedOption = impl_->currentOption;
-                        impl_->cachedW = bakeW;
-                        impl_->cachedH = bakeH;
-                    }
-                } else {
-                    impl_->activeLacquer = themeDef->lacquer;
-                    impl_->activeReliefBump = themeDef->reliefBump;
-                    ProceduralPbrMaps maps;
-                    ProceduralBakeOptions pbrOpts;
-                    pbrOpts.width = 512;
-                    pbrOpts.height = 512;
-                    if (optChoice) {
-                        pbrOpts.optionId = optChoice->id;
-                        pbrOpts.u[0] = optChoice->u[0];
-                        pbrOpts.u[1] = optChoice->u[1];
-                        pbrOpts.u[2] = optChoice->u[2];
-                        pbrOpts.u[3] = optChoice->u[3];
-                    }
-                    if (bakeProceduralPbrBundle(srcContent, maps, pbrOpts)) {
-                        PbrTextureData customTex;
-                        customTex.width = maps.width;
-                        customTex.height = maps.height;
-                        customTex.color = std::move(maps.colorRgb);
-                        customTex.normal = std::move(maps.normalRgb);
-                        customTex.orm = std::move(maps.orm);
-                        customTex.loaded = true;
-                        const float normStr = (themeDef->reliefBump <= 0.05f) ? 0.0f : 1.35f;
-                        PbrMaterialDef pbrDef{themeDef->name.c_str(), themeDef->id.c_str(), 0.0f, normStr, 0.25f, 0.22f, 0.85f, 1.0f, 1.0f, 1.0f};
-                        if (bakePbrSurface(customTex, pbrDef, x, y, w, h,
-                                           impl_->cachedBakedRgba, impl_->cachedW, impl_->cachedH,
-                                           optChoice, impl_->currentTint)) {
-                            r.invalidateBgTexture();
-                            impl_->cachedCustom = false;
-                            impl_->cachedSlug = themeDef->id;
-                            impl_->cachedTint = impl_->currentTint;
-                            impl_->cachedOption = impl_->currentOption;
-                            impl_->cachedW = bakeW;
-                            impl_->cachedH = bakeH;
-                        }
-                    }
-                }
-            }
-
-            if (!impl_->cachedBakedRgba.empty() && impl_->cachedW > 0 && impl_->cachedH > 0) {
+        // 1. Built-in instant GPU fast-path themes (checkerboard, scanline_felt, matte_grain)
+        if (const char* builtinWgsl = getBuiltinGpuThemeWgsl(themeDef->id)) {
+            impl_->activeLacquer = themeDef->lacquer;
+            impl_->activeReliefBump = themeDef->reliefBump;
+            if (r.bakeBgShader(builtinWgsl, static_cast<uint32_t>(bakeW), static_cast<uint32_t>(bakeH),
+                               u0, u1, u2, u3, u0, u1, u2, static_cast<float>(seed))) {
+                impl_->cachedCustom = false;
+                impl_->cachedGpuBaked = true;
+                impl_->cachedSlug = themeDef->id;
+                impl_->cachedTint = impl_->currentTint;
+                impl_->cachedOption = impl_->currentOption;
+                impl_->cachedW = bakeW;
+                impl_->cachedH = bakeH;
                 r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);
-                r.drawRgbaBitmap(x, y, w, h, impl_->cachedBakedRgba.data(), impl_->cachedW, impl_->cachedH, 1.0f);
+                r.drawBakedBg(x, y, w, h, static_cast<uint32_t>(bakeW), static_cast<uint32_t>(bakeH), 1.0f);
+                return;
+            }
+            renderPastelFallback();
+            return;
+        }
+
+        // 2. GPU-transpiled .eats shader themes (custom or scanned from themes/)
+        const std::string* srcPtr = nullptr;
+        if (impl_->customThemeLoaded && !impl_->canvasThemeSource.empty()) {
+            srcPtr = &impl_->canvasThemeSource;
+        } else {
+            auto itSrc = impl_->themeSources.find(themeDef->id);
+            if (itSrc == impl_->themeSources.end() && !themeDef->filePath.empty()) {
+                std::string content;
+                if (readTextFile(themeDef->filePath, content)) {
+                    impl_->themeSources[themeDef->id] = std::move(content);
+                    itSrc = impl_->themeSources.find(themeDef->id);
+                }
+            }
+            if (itSrc != impl_->themeSources.end() && !itSrc->second.empty()) {
+                srcPtr = &itSrc->second;
+            }
+        }
+
+        if (srcPtr) {
+            const bool isCustom = impl_->customThemeLoaded;
+            const bool cacheHit = (impl_->cachedGpuBaked &&
+                                   impl_->cachedCustom == isCustom &&
+                                   impl_->cachedSlug == themeDef->id &&
+                                   impl_->cachedTint == impl_->currentTint &&
+                                   impl_->cachedOption == impl_->currentOption &&
+                                   impl_->cachedW == bakeW &&
+                                   impl_->cachedH == bakeH);
+            if (!cacheHit) {
+                float lac = themeDef->lacquer;
+                float bmp = themeDef->reliefBump;
+                float baseR = 0.10f, baseG = 0.14f, baseB = 0.12f;
+                const std::string wgslKey = themeDef->id + "|" + impl_->currentOption;
+                std::string wgsl;
+                auto itWgsl = impl_->cachedWgslByKey.find(wgslKey);
+                if (itWgsl != impl_->cachedWgslByKey.end()) {
+                    wgsl = itWgsl->second;
+                } else {
+                    std::string err;
+                    if (resolveEatsGpuShader(*srcPtr, optChoice, impl_->currentTint,
+                                             wgsl, lac, bmp, baseR, baseG, baseB, &err)) {
+                        impl_->cachedWgslByKey[wgslKey] = wgsl;
+                    } else {
+                        std::cerr << "[SolEngine] GPU background transpile failed for '" << themeDef->id << "': " << err << "\n";
+                    }
+                }
+                if (!wgsl.empty() &&
+                    r.bakeBgShader(wgsl, static_cast<uint32_t>(bakeW), static_cast<uint32_t>(bakeH),
+                                   u0, u1, u2, u3, baseR, baseG, baseB, static_cast<float>(seed))) {
+                    impl_->activeLacquer = lac;
+                    impl_->activeReliefBump = bmp;
+                    impl_->cachedCustom = isCustom;
+                    impl_->cachedGpuBaked = true;
+                    impl_->cachedSlug = themeDef->id;
+                    impl_->cachedTint = impl_->currentTint;
+                    impl_->cachedOption = impl_->currentOption;
+                    impl_->cachedW = bakeW;
+                    impl_->cachedH = bakeH;
+                }
+            }
+
+            if (impl_->cachedGpuBaked && impl_->cachedW > 0 && impl_->cachedH > 0) {
+                r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);
+                r.drawBakedBg(x, y, w, h, static_cast<uint32_t>(impl_->cachedW), static_cast<uint32_t>(impl_->cachedH), 1.0f);
                 return;
             }
         }

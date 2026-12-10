@@ -124,6 +124,101 @@ fn bayer4x4(px: f32, py: f32) -> f32 {
 )";
 }
 
+std::string WgslShaderTranspiler::buildBackgroundPreamble() {
+    return R"(
+struct BgBakeUniforms {
+    u0: f32,
+    u1: f32,
+    u2: f32,
+    u3: f32,
+    base_r: f32,
+    base_g: f32,
+    base_b: f32,
+    seed: f32,
+    width: f32,
+    height: f32,
+    texel_x: f32,
+    texel_y: f32,
+};
+
+@group(0) @binding(0) var<uniform> ubg: BgBakeUniforms;
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = f32((vid << 1u) & 2u) * 2.0 - 1.0;
+    let y = f32(vid & 2u) * 2.0 - 1.0;
+    out.pos = vec4<f32>(x, -y, 0.0, 1.0);
+    out.uv = vec2<f32>(x * 0.5 + 0.5, y * 0.5 + 0.5);
+    return out;
+}
+
+fn es_bool(x: f32) -> bool {
+    return x != 0.0;
+}
+
+fn es_mod(a: f32, b: f32) -> f32 {
+    if (b == 0.0) { return 0.0; }
+    return a - b * floor(a / b);
+}
+
+fn hypot(x: f32, y: f32) -> f32 {
+    return length(vec2<f32>(x, y));
+}
+
+fn es_hash12(p: vec2<f32>) -> f32 {
+    var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+    p3 = p3 + dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+fn noise2d(x: f32, y: f32) -> f32 {
+    let i = floor(vec2<f32>(x, y));
+    let f = fract(vec2<f32>(x, y));
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = es_hash12(i + vec2<f32>(0.0, 0.0));
+    let b = es_hash12(i + vec2<f32>(1.0, 0.0));
+    let c = es_hash12(i + vec2<f32>(0.0, 1.0));
+    let d = es_hash12(i + vec2<f32>(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+fn fbm(x_in: f32, y_in: f32, octaves_in: f32) -> f32 {
+    var val: f32 = 0.0;
+    var amp: f32 = 0.5;
+    var x: f32 = x_in;
+    var y: f32 = y_in;
+    let octs = clamp(i32(octaves_in), 1, 8);
+    for (var i: i32 = 0; i < 8; i = i + 1) {
+        if (i >= octs) { break; }
+        val = val + amp * noise2d(x, y);
+        x = x * 2.03 + 1.7;
+        y = y * 2.03 + 9.2;
+        amp = amp * 0.5;
+    }
+    return val;
+}
+
+fn bayer4x4(px: f32, py: f32) -> f32 {
+    let ix = i32(es_mod(floor(px), 4.0));
+    let iy = i32(es_mod(floor(py), 4.0));
+    let idx = iy * 4 + ix;
+    var m = array<f32, 16>(
+         0.0,  8.0,  2.0, 10.0,
+        12.0,  4.0, 14.0,  6.0,
+         3.0, 11.0,  1.0,  9.0,
+        15.0,  7.0, 13.0,  5.0
+    );
+    return (m[idx] + 0.5) / 16.0;
+}
+)";
+}
+
 std::string WgslShaderTranspiler::indent() const {
     return std::string(static_cast<size_t>(indentLevel_) * 4, ' ');
 }
@@ -159,6 +254,131 @@ std::string WgslShaderTranspiler::transpilePostFxSource(const std::string& sourc
         return "";
     }
     return transpilePostFx(target, errorOut);
+}
+
+std::string WgslShaderTranspiler::transpileBackgroundSource(const std::string& source,
+                                                            const std::string& funcName,
+                                                            std::string* errorOut) {
+    Lexer lexer(source);
+    auto tokens = lexer.tokenize();
+    Parser parser(std::move(tokens));
+    auto prog = parser.parse();
+
+    const FunctionDef* target = nullptr;
+    if (prog) {
+        for (const auto& stmt : prog->statements) {
+            if (stmt->kind == StmtKind::FunctionDef) {
+                auto* fn = static_cast<const FunctionDef*>(stmt.get());
+                if (!funcName.empty()) {
+                    if (fn->name == funcName) {
+                        target = fn;
+                        break;
+                    }
+                } else if (fn->name != "on_draw_background" && fn->name != "on_draw_table" && fn->name != "on_post_process") {
+                    target = fn;
+                    break;
+                }
+            }
+        }
+    }
+
+    if (!target) {
+        if (errorOut) *errorOut = "No background shader function found in Eatscript source.";
+        return "";
+    }
+    return transpileBackground(target, errorOut);
+}
+
+std::string WgslShaderTranspiler::transpileBackground(const FunctionDef* func, std::string* errorOut) {
+    if (!func) {
+        if (errorOut) *errorOut = "Null FunctionDef.";
+        return "";
+    }
+
+    body_.clear();
+    error_.clear();
+    indentLevel_ = 1;
+    declaredLocals_ = {
+        "u", "v", "nx", "ny", "px", "py",
+        "in_r", "in_g", "in_b", "in_a",
+        "r", "g", "b", "a",
+        "u0", "u1", "u2", "u3",
+        "tint_r", "tint_g", "tint_b", "tint_active",
+        "light_x", "light_y", "light_z", "light_intensity",
+        "light_u", "light_v", "light_nx", "light_ny", "light_nz",
+        "w", "h", "canvas_w", "canvas_h",
+        "width", "height", "texel_x", "texel_y",
+        "seed", "time", "intensity", "aspect"
+    };
+
+    for (const auto& stmt : func->body) {
+        emitStmt(stmt.get());
+        if (!error_.empty()) {
+            if (errorOut) *errorOut = error_;
+            return "";
+        }
+    }
+
+    std::ostringstream ss;
+    ss << buildBackgroundPreamble();
+    ss << R"(
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let u: f32 = in.uv.x;
+    let v: f32 = in.uv.y;
+    let aspect: f32 = ubg.height / max(ubg.width, 1.0);
+    let nx: f32 = u * 2.0 - 1.0;
+    let ny: f32 = (v * 2.0 - 1.0) * aspect;
+    let px: f32 = u * ubg.width;
+    let py: f32 = v * ubg.height;
+
+    let in_r: f32 = ubg.base_r;
+    let in_g: f32 = ubg.base_g;
+    let in_b: f32 = ubg.base_b;
+    let in_a: f32 = 1.0;
+
+    var r: f32 = in_r;
+    var g: f32 = in_g;
+    var b: f32 = in_b;
+    var a: f32 = 1.0;
+
+    let u0: f32 = ubg.u0;
+    let u1: f32 = ubg.u1;
+    let u2: f32 = ubg.u2;
+    let u3: f32 = ubg.u3;
+    var tint_r: f32 = ubg.u0;
+    var tint_g: f32 = ubg.u1;
+    var tint_b: f32 = ubg.u2;
+    var tint_active: f32 = ubg.u3;
+    let w: f32 = ubg.width;
+    let h: f32 = ubg.height;
+    let canvas_w: f32 = ubg.width;
+    let canvas_h: f32 = ubg.height;
+    let width: f32 = ubg.width;
+    let height: f32 = ubg.height;
+    let texel_x: f32 = ubg.texel_x;
+    let texel_y: f32 = ubg.texel_y;
+    let seed: f32 = ubg.seed;
+    let time: f32 = 0.0;
+    let intensity: f32 = 1.0;
+    let light_u: f32 = 0.32;
+    let light_v: f32 = 0.28;
+    let light_x: f32 = light_u * ubg.width;
+    let light_y: f32 = light_v * ubg.height;
+    let light_z: f32 = 550.0;
+    let light_intensity: f32 = 1.0;
+    let light_nx: f32 = light_u * 2.0 - 1.0;
+    let light_ny: f32 = (light_v * 2.0 - 1.0) * aspect;
+    let light_nz: f32 = (light_z * 2.0) / max(ubg.width, 1.0);
+
+)";
+    ss << body_;
+    ss << R"(
+    let outRgb = clamp(vec3<f32>(r, g, b), vec3<f32>(0.0), vec3<f32>(1.0));
+    return vec4<f32>(outRgb, 1.0);
+}
+)";
+    return ss.str();
 }
 
 std::string WgslShaderTranspiler::transpilePostFx(const FunctionDef* func, std::string* errorOut) {
@@ -315,6 +535,10 @@ std::string WgslShaderTranspiler::emitExpr(const Expr* expr) {
         case ExprKind::Identifier: {
             auto* id = static_cast<const IdentifierExpr*>(expr);
             if (id->name == "pi" || id->name == "PI") return "3.14159265";
+            if (!declaredLocals_.count(id->name)) {
+                error_ = "Undeclared identifier in WGSL transpiler: " + id->name;
+                return "0.0";
+            }
             return id->name;
         }
         case ExprKind::Member: {
@@ -375,10 +599,17 @@ std::string WgslShaderTranspiler::emitExpr(const Expr* expr) {
             if (fnName == "noise" || fnName == "noise2d") fnName = "noise2d";
             if (fnName == "fbm2d") fnName = "fbm";
 
-            if (fnName == "sin" || fnName == "cos" || fnName == "tanh" || fnName == "exp" ||
-                fnName == "floor" || fnName == "ceil" || fnName == "round" || fnName == "sqrt" ||
-                fnName == "abs" || fnName == "fract" || fnName == "sign") {
+            if (fnName == "sin" || fnName == "cos" || fnName == "tan" || fnName == "asin" ||
+                fnName == "acos" || fnName == "atan" || fnName == "tanh" || fnName == "exp" ||
+                fnName == "log" || fnName == "floor" || fnName == "ceil" || fnName == "round" ||
+                fnName == "sqrt" || fnName == "abs" || fnName == "fract" || fnName == "sign") {
                 return fnName + "(" + arg(0) + ")";
+            }
+            if (fnName == "mod" || fnName == "fmod") {
+                return "es_mod(" + arg(0) + ", " + arg(1) + ")";
+            }
+            if (fnName == "hash" || fnName == "hash2" || fnName == "hash2d") {
+                return "es_hash12(vec2<f32>(" + arg(0) + ", " + arg(1) + "))";
             }
             if (fnName == "min" || fnName == "max" || fnName == "atan2" || fnName == "pow" ||
                 fnName == "step" || fnName == "hypot" || fnName == "noise2d" ||
@@ -389,11 +620,14 @@ std::string WgslShaderTranspiler::emitExpr(const Expr* expr) {
             if (fnName == "length") {
                 return "hypot(" + arg(0) + ", " + arg(1) + ")";
             }
-            if (fnName == "clamp" || fnName == "mix" || fnName == "smoothstep" || fnName == "fbm") {
+            if (fnName == "fbm") {
+                return "fbm(" + arg(0) + ", " + arg(1) + ", " + arg(2, "4.0") + ")";
+            }
+            if (fnName == "clamp" || fnName == "mix" || fnName == "smoothstep") {
                 return fnName + "(" + arg(0) + ", " + arg(1) + ", " + arg(2) + ")";
             }
             if (fnName == "random") {
-                return "es_hash12(vec2<f32>(px + ufx.time * 13.7, py + ufx.time * 29.3))";
+                return "es_hash12(vec2<f32>(px + time * 13.7, py + time * 29.3))";
             }
             error_ = "Unsupported shader function in WGSL transpiler: " + fnName;
             return "0.0";

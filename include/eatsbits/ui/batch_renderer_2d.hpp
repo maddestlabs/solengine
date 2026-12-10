@@ -113,6 +113,12 @@ public:
                                       float /*cardWidthPx*/ = 96.0f) {}
     virtual void setTableSurfaceLighting(float /*lacquerStrength*/, float /*bumpStrength*/ = 2.4f) {}
     virtual void invalidateBgTexture() {}
+    virtual bool supportsGpuBgBake() const noexcept { return false; }
+    virtual bool bakeBgShader(const std::string& /*wgslSource*/, uint32_t /*bakeW*/, uint32_t /*bakeH*/,
+                              float /*u0*/, float /*u1*/, float /*u2*/, float /*u3*/,
+                              float /*baseR*/, float /*baseG*/, float /*baseB*/, float /*seed*/) { return false; }
+    virtual void drawBakedBg(float /*x*/, float /*y*/, float /*w*/, float /*h*/,
+                             uint32_t /*bakedW*/, uint32_t /*bakedH*/, float /*opacity*/ = 1.0f) {}
     virtual void setShaderTime(float /*timeSeconds*/) {}
     virtual void setCameraTransform(float /*invZoom*/, float /*focusX*/, float /*focusY*/, float /*active*/) {}
     virtual void setScissorRect(float /*x*/, float /*y*/, float /*w*/, float /*h*/) {}
@@ -160,8 +166,6 @@ public:
     virtual void setPostFxActive(bool /*active*/) {}
     virtual void applyPostFxPass() {}
     virtual void beginPostFxFrame() {}
-    virtual bool handlesRainRefraction() const noexcept { return false; }
-    virtual void setRainRefractionEnabled(bool /*enabled*/) {}
     virtual void setInternalMaxResolution(uint32_t /*maxW*/, uint32_t /*maxH*/) {}
     virtual void setPixelArtMode(bool /*enabled*/) {}
     virtual bool isLowCapabilityHardware() const { return false; }
@@ -287,14 +291,29 @@ public:
                             float rainIntensity = 0.0f,
                             float cardWidthPx = 96.0f);
     void drawSceneAtmospherePass(float width, float height);
-    void setRainRefractionEnabled(bool enabled) {
-        if (backend_) backend_->setRainRefractionEnabled(enabled);
-    }
     static void setPreferLowPowerGpu(bool prefer) noexcept;
     static bool preferLowPowerGpu() noexcept;
     void addDustWake(float x, float y, float vx, float vy, float radius = 120.0f, float puff = 0.0f) noexcept;
     void setTableSurfaceLighting(float lacquerStrength, float bumpStrength = 2.4f) noexcept;
     void invalidateBgTexture() noexcept;
+    [[nodiscard]] bool supportsGpuBgBake() const noexcept { return backend_ && backend_->supportsGpuBgBake(); }
+    bool bakeBgShader(const std::string& wgslSource, uint32_t bakeW, uint32_t bakeH,
+                      float u0, float u1, float u2, float u3,
+                      float baseR, float baseG, float baseB, float seed = 0.0f) {
+        return backend_ ? backend_->bakeBgShader(wgslSource, bakeW, bakeH, u0, u1, u2, u3, baseR, baseG, baseB, seed) : false;
+    }
+    void drawBakedBg(float x, float y, float w, float h, uint32_t bakedW, uint32_t bakedH, float opacity = 1.0f) {
+        if (!backend_) return;
+        flush();
+        float rx = x, ry = y, rw = w, rh = h;
+        if (cameraActive_) {
+            rx = cameraViewCenterX_ + (x - cameraFocusX_) * cameraZoom_;
+            ry = cameraViewCenterY_ + (y - cameraFocusY_) * cameraZoom_;
+            rw = w * cameraZoom_;
+            rh = h * cameraZoom_;
+        }
+        backend_->drawBakedBg(rx * renderScaleX_, ry * renderScaleY_, rw * renderScaleX_, rh * renderScaleY_, bakedW, bakedH, opacity);
+    }
     [[nodiscard]] float getTableLacquer() const noexcept { return tableLacquer_; }
     [[nodiscard]] float getTableBump() const noexcept { return tableBump_; }
     void setSceneLightingActive(bool active) noexcept;
@@ -552,6 +571,9 @@ public:
 
     // --- Font & Texture Atlas ---
     void updateFontAtlas(int x, int y, int w, int h, const unsigned char* data, int atlasW, int atlasH);
+    void drawFontQuad(float x, float y, float w, float h,
+                      float u0, float v0, float u1, float v1,
+                      float r, float g, float b, float a);
     void drawTexturedTriangles(const float* verts, const float* tcoords, const unsigned int* colors, int nverts);
     [[nodiscard]] uint32_t getFontAtlasVersion() const noexcept { return fontAtlasVersion_; }
     void setFontAtlasVersion(uint32_t v) noexcept { fontAtlasVersion_ = v; }

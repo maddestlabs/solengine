@@ -17,6 +17,7 @@ def golf_set_streak(found_z, s):
     set_stat("STREAK", s)
     if s > 0:
         set_zone_badge(found_z, "top", "STREAK x" + str(s), s >= 3)
+        play_sound("streak", s)
     else:
         set_zone_badge(found_z, "top", "", False)
     return True

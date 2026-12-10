@@ -3,9 +3,9 @@
 **Status:** Master Architectural Blueprint & Multi-Genre Expansion Roadmap  
 **Engine Scope:** Eatsbits Core / SolEngine Procedural Asset Synthesis (`CardCanvas`, `Eatscript`, `.eats` / `.eatp`)  
 **Related Specifications:**
-* [`PROCEDURAL_BAROQUE_ART_PIPELINE.md`](file:///c:/git/solengine/PROCEDURAL_BAROQUE_ART_PIPELINE.md) — Deep-dive into the Baroque ornamental primitives and 5-tier 3D bas-relief math.
-* [`DECK_PIPELINE.md`](file:///c:/git/solengine/DECK_PIPELINE.md) & [`EATSCRIPT_CARD_CUSTOMIZATION.md`](file:///c:/git/solengine/EATSCRIPT_CARD_CUSTOMIZATION.md) — Card deck lifecycle, `.eatp` packaging, and script hooks.
-* [`EATSCRIPT_BACKGROUND_PIPELINE.md`](file:///c:/git/solengine/EATSCRIPT_BACKGROUND_PIPELINE.md) — Real-time procedural table & environment shaders.
+* [`PROCEDURAL_BAROQUE_ART_PIPELINE.md`](./PROCEDURAL_BAROQUE_ART_PIPELINE.md) — Deep-dive into the Baroque ornamental primitives and 5-tier 3D bas-relief math.
+* [`DECK_PIPELINE.md`](./DECK_PIPELINE.md) & [`EATSCRIPT_CARD_CUSTOMIZATION.md`](./EATSCRIPT_CARD_CUSTOMIZATION.md) — Card deck lifecycle, `.eatp` packaging, and script hooks.
+* [`EATSCRIPT_BACKGROUND_PIPELINE.md`](./EATSCRIPT_BACKGROUND_PIPELINE.md) — Real-time procedural table & environment shaders.
 
 ---
 
@@ -529,5 +529,5 @@ def on_draw_background(ctx, w, h):
 | [`src/render/card_canvas.cpp`](file:///c:/git/solengine/src/render/card_canvas.cpp) | Implementation of all 2D/2.5D vector primitives, `chamferDistance2Pass`, `separableTentBlur`, `applyFinish` (3D relief & PBR shaders), `applyFilter` (9 composable post-process shaders), and `bindToEvaluator` Eatscript bindings. |
 | [`src/render/card_texture_cache.cpp`](file:///c:/git/solengine/src/render/card_texture_cache.cpp) | Executes `.eats` scripts on worker threads at deck load, invokes `CardCanvas`, and uploads baked RGBA8 textures to the GPU. |
 | [`decks/baroque_cell_shaded.eats`](file:///c:/git/solengine/decks/baroque_cell_shaded.eats) | Reference production deck ("Baroque Cell Shaded") demonstrating quad symmetry, 5-tier Z-elevation, gem pips, openwork trellises, and 3D bas-relief. |
-| [`PROCEDURAL_BAROQUE_ART_PIPELINE.md`](file:///c:/git/solengine/PROCEDURAL_BAROQUE_ART_PIPELINE.md) | Detailed mathematical specification of the Baroque primitives and 3D relief shading equations. |
+| [`PROCEDURAL_BAROQUE_ART_PIPELINE.md`](./PROCEDURAL_BAROQUE_ART_PIPELINE.md) | Detailed mathematical specification of the Baroque primitives and 3D relief shading equations. |
 

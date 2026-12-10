@@ -18,3 +18,35 @@
 - If the user explicitly requests compiling or building, ALWAYS specify flags that inhibit running or launching:
   - When running `build.ps1`: pass `-NoRun -NoLaunch`.
   - When running `cmake --build`: only target specified non-test targets, and never execute the resulting binary.
+
+---
+
+## Documentation & Pipeline Reference Index
+
+All engine pipeline specifications, architecture blueprints, and design plans live under `docs/` (keeping the repository root clean):
+
+### Pipelines (`docs/pipelines/`)
+- `docs/pipelines/GAME_API_AND_HELP_PIPELINE.md` — `sol.define_game`, zone callbacks, live help & odds sidebar
+- `docs/pipelines/DECK_PIPELINE.md` — Card deck lifecycle, `.eatp` packaging, and card stocks
+- `docs/pipelines/EATSCRIPT_CARD_CUSTOMIZATION.md` — Procedural card rendering & retained vector display lists
+- `docs/pipelines/THEME_PIPELINE.md` — Themes, lighting, gobos, and tabletop visual pipeline
+- `docs/pipelines/EATSCRIPT_BACKGROUND_PIPELINE.md` — Procedural table & environment shaders and offscreen baking
+- `docs/pipelines/AUTOPLAY_REPLAY_AND_TUTORIAL_PIPELINE.md` — Solvable deals, solver heuristics, replays & tutorials
+- `docs/pipelines/FOLEY_RESYNTHESIS_PIPELINE.md` — Procedural card snaps, shuffles, and audio foley synthesis
+- `docs/pipelines/PROCEDURAL_PIPELINE.md` — General procedural art pipeline & architecture guide
+- `docs/pipelines/PROCEDURAL_BAROQUE_ART_PIPELINE.md` — Baroque ornamental primitives and 3D bas-relief shading math
+
+### Architecture, Design & Roadmaps (`docs/design/`)
+- `docs/design/BLUEPRINT.md` — Core Eatsbits / SolEngine architectural blueprint
+- `docs/design/STORIES_ENGINE.md` — Narrative progression & multi-game series engine
+- `docs/design/NATIVE_EXPORT.md` — Native export architecture
+- `docs/design/PROCGEN_SOLITAIRE.md` — Procedural solitaire layout & rule generation
+- `docs/design/VIDEOGAME_SOLITAIRE.md` — Video-game solitaire design notes
+- `docs/design/WEBGL2_PLAN.md` — WebGL2 fallback renderer plan
+- `docs/design/Performance-audit.md` — Performance audit findings
+- `docs/design/todo.md` — Procedural Baroque deck implementation tasks
+- `docs/design/todo-local.md` — Local working to-do list
+
+### Public Docs Site (`docs/`)
+- VitePress site covering `docs/guide/`, `docs/engine/`, and `docs/games/` (`docs/pipelines/` and `docs/design/` are excluded from VitePress compilation via `srcExclude` in `docs/.vitepress/config.mts`).
+

@@ -2,7 +2,7 @@
 
 > **Document:** `EATSCRIPT_BACKGROUND_PIPELINE.md`  
 > **Topic:** User-Scripted Procedural Backgrounds via Eatscript & Offscreen FBO Blitting  
-> **Engine Base:** [Eatsbits](file:///c:/git/solengine/BLUEPRINT.md) C++20 / WebGPU / [BatchRenderer2D](file:///c:/git/solengine/src/ui/batch_renderer_2d.cpp) / [Eatscript](file:///c:/git/solengine/src/eatscript/evaluator.cpp) / [TableRenderer](file:///c:/git/solengine/src/render/table_renderer.cpp)  
+> **Engine Base:** [Eatsbits](../design/BLUEPRINT.md) C++20 / WebGPU / [BatchRenderer2D](../../src/ui/batch_renderer_2d.cpp) / [Eatscript](../../src/eatscript/evaluator.cpp) / [TableRenderer](../../src/render/table_renderer.cpp)  
 > **Design Pattern:** Declarative Pipeline Composition in Script $\rightarrow$ SIMD Offscreen Bake in C++ $\rightarrow$ Zero-Overhead FBO Blit at Runtime  
 
 ---

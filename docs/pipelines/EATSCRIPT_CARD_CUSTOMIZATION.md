@@ -2,7 +2,7 @@
 
 > **Document:** `EATSCRIPT_CARD_CUSTOMIZATION.md`  
 > **Topic:** User-Scripted Procedural Card Rendering via Eatscript & Retained Vector Display Lists  
-> **Engine Base:** [Eatsbits](file:///c:/git/solengine/BLUEPRINT.md) C++20 / WebGPU / [BatchRenderer2D](file:///c:/git/solengine/include/eatsbits/ui/batch_renderer_2d.hpp) / [Eatscript](file:///c:/git/solengine/include/eatsbits/eatscript/evaluator.hpp)  
+> **Engine Base:** [Eatsbits](../design/BLUEPRINT.md) C++20 / WebGPU / [BatchRenderer2D](../../include/eatsbits/ui/batch_renderer_2d.hpp) / [Eatscript](../../include/eatsbits/eatscript/evaluator.hpp)  
 > **Design Strategy:** Strategy 1 (Pre-Baked Vertex Display Lists / Retained Vector Cache)
 
 ---

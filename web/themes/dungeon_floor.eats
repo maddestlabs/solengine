@@ -13,7 +13,7 @@ sol.define_theme({
     description: "Pure procedural subterranean stone tabletops: rugged flagstone, cleft graphite slate, damp cavern bedrock, catacomb cobble, and carved obsidian vault tiles",
     version: 3,
     procedural: true,
-    lacquer: 0.12,
+    lacquer: 0.52,
     relief_bump: 2.8,
     option_label: "Surface",
     options: [

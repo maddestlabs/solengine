@@ -1,7 +1,7 @@
 # Procedural Baroque & Sculptural Deck Pipeline: Implementation Tasks
 
 > **Tracking Document:** `todo.md`  
-> **Architecture Reference:** [PROCEDURAL_BAROQUE_ART_PIPELINE.md](file:///c:/git/solengine/PROCEDURAL_BAROQUE_ART_PIPELINE.md)  
+> **Architecture Reference:** [PROCEDURAL_BAROQUE_ART_PIPELINE.md](../pipelines/PROCEDURAL_BAROQUE_ART_PIPELINE.md)  
 > **Key Files:**  
 > - [card_canvas.hpp](file:///c:/git/solengine/include/solengine/card_canvas.hpp) / [card_canvas.cpp](file:///c:/git/solengine/src/render/card_canvas.cpp)  
 > - [field_ops.hpp](file:///c:/git/solengine/include/eatstextures/field_ops.hpp) / [field_ops.cpp](file:///c:/git/solengine/src/proctex/field_ops.cpp)  

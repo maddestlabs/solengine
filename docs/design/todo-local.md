@@ -19,6 +19,8 @@
 
 - freecell click to foundation is broken, can't click to move Ace to foundation, it gets moved to free cells instead. Klodike
 - stacked card graphics need to account for deck modifiers like 'invert'.
+- docs: add link to docs either in badges at top of README or near start of README. Somewhere clear.
+- badges in README link to the graphic, not at all helpful. 
 
 - to make the engine more useful, allow export of seeded layout + move list from auto-play/solver.
 

@@ -118,12 +118,7 @@ struct AppSettings {
     ToolbarScale toolbarScale{ToolbarScale::Regular};
     float helpFontScale{1.0f}; // 0.85f to 1.35f scale for Help Sidebar text
     uint32_t toolbarItems{ToolbarItem_Default};
-#if defined(__EMSCRIPTEN__)
-    int aaMode{1}; // 1 = 1x (fast web/mobile default), 4 = 4x MSAA (high)
-#else
-    int aaMode{4}; // 4 = 4x MSAA (crisp vector text, hints & card edges on desktop), 1 = 1x (fast)
-#endif
-    bool rainRefractionPostFx{false}; // false = fast quad airborne rain (default), true = refractive PostFX pass
+    int aaMode{1}; // 1x native rendering (GUI text uses pre-baked 4-bit AA Terminus atlas)
     bool preferLowPowerGpu{false}; // true = request integrated/low-power GPU adapter (takes effect on restart)
     LightingPreset lightingPreset{LightingPreset::GoldenHour}; // Light mood palette
     LightAngle lightAngle{LightAngle::TopLeft};

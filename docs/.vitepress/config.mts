@@ -36,7 +36,12 @@ function rewriteRepoRelativeLinks(md: any) {
           token.attrs[hrefIndex][1] = ghUrl
           token.attrSet('target', '_blank')
           token.attrSet('rel', 'noreferrer')
-        } else if (rawPath.endsWith('_TEMPLATE.md') || rawPath.endsWith('catalog.json')) {
+        } else if (
+          rawPath.endsWith('_TEMPLATE.md') ||
+          rawPath.endsWith('catalog.json') ||
+          resolvedFromDocs.startsWith('pipelines/') ||
+          resolvedFromDocs.startsWith('design/')
+        ) {
           const ghUrl = REPO_BLOB_BASE + 'docs/' + resolvedFromDocs + (hash ? `#${hash}` : '')
           token.attrs[hrefIndex][1] = ghUrl
           token.attrSet('target', '_blank')
@@ -58,7 +63,7 @@ export default withMermaid(
     appearance: 'dark',
     cleanUrls: true,
     lastUpdated: true,
-    srcExclude: ['**/_TEMPLATE.md'],
+    srcExclude: ['**/_TEMPLATE.md', 'pipelines/**', 'design/**'],
 
     head: [
       ['link', { rel: 'icon', type: 'image/svg+xml', href: '/docs/solengine_logo.svg' }],
@@ -98,6 +103,7 @@ export default withMermaid(
     ignoreDeadLinks: [
       /\.eats(#.*)?$/,
       /^\.\.\/\.\.\//,
+      /^\.\.\/(pipelines|design)\//,
       /catalog\.json$/,
       /_TEMPLATE(\.md)?$/
     ],

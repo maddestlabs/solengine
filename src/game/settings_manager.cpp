@@ -208,7 +208,6 @@ bool SettingsManager::load() {
             if (a.contains("aaMode") && a["aaMode"].isNumber()) {
                 settings_.aaMode = (a["aaMode"].asInt(4) >= 4) ? 4 : 1;
             }
-            settings_.rainRefractionPostFx = a["rainRefractionPostFx"].asBool(false);
             settings_.preferLowPowerGpu = a["preferLowPowerGpu"].asBool(false);
             settings_.lightingPreset = static_cast<LightingPreset>(std::clamp(a["lightingPreset"].asInt(static_cast<int>(LightingPreset::StudioSteady)), 0, 8));
             settings_.lightAngle = static_cast<LightAngle>(std::clamp(a["lightAngle"].asInt(0), 0, 3));
@@ -502,7 +501,6 @@ bool SettingsManager::save() {
     a["layoutMode"] = static_cast<int>(settings_.layoutMode);
     a["stockPosition"] = static_cast<int>(settings_.stockPosition);
     a["aaMode"] = settings_.aaMode;
-    a["rainRefractionPostFx"] = settings_.rainRefractionPostFx;
     a["preferLowPowerGpu"] = settings_.preferLowPowerGpu;
     a["lightingPreset"] = static_cast<int>(settings_.lightingPreset);
     a["lightAngle"] = static_cast<int>(settings_.lightAngle);

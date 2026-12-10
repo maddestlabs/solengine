@@ -91,10 +91,12 @@ add_library(solengine_render STATIC
     ${SOLENGINE_ROOT}/src/render/procedural_background.cpp
     ${SOLENGINE_ROOT}/src/render/postfx_system.cpp
     ${SOLENGINE_ROOT}/src/render/proctex_api.cpp
+    ${SOLENGINE_ROOT}/src/render/eats_asset_hooks.cpp
     ${SOLENGINE_ROOT}/src/game/settings_manager.cpp
     ${SOLENGINE_ROOT}/src/game/session_manager.cpp
     ${SOLENGINE_ROOT}/src/game/game_definition.cpp
     ${SOLENGINE_ROOT}/src/game/command_registry.cpp
+    ${SOLENGINE_ROOT}/src/game/move_command_parser.cpp
     ${SOLENGINE_ROOT}/src/game/eats_package_loader.cpp
     ${SOLENGINE_ROOT}/src/game/gist_loader.cpp
     ${SOLENGINE_ROOT}/src/ui/svg_icon_renderer.cpp
