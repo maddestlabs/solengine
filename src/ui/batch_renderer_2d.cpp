@@ -1,9 +1,9 @@
-#include "eatsbits/ui/batch_renderer_2d.hpp"
-#include "eatsbits/ui/monospace_font_8x16.hpp"
+﻿#include "eatsbits/ui/batch_renderer_2d.hpp"
 #include "eatsbits/ui/base64.hpp"
-#include "eatsbits/tui/types.hpp"
 #include "stb_image.h"
 #include <cmath>
+#include <chrono>
+#include <ctime>
 #include <cstring>
 #include <algorithm>
 #include <array>
@@ -71,22 +71,6 @@ public:
         atlasHeight_ = 1024;
         fontAtlas_.assign(atlasWidth_ * atlasHeight_, 0);
 
-        // Populate dedicated 128x256 monospace font atlas directly from kMonospaceFont8x16
-        monospaceAtlas_.resize(128 * 256, 0);
-        for (int c = 0; c < 256; ++c) {
-            int glyphCol = c % 16;
-            int glyphRow = c / 16;
-            int originX = glyphCol * 8;
-            int originY = glyphRow * 16;
-            for (int y = 0; y < 16; ++y) {
-                uint8_t rowByte = kMonospaceFont8x16[c * 16 + y];
-                for (int x = 0; x < 8; ++x) {
-                    uint8_t alpha = (rowByte & (1 << (7 - x))) ? 255 : 0;
-                    monospaceAtlas_[(originY + y) * 128 + (originX + x)] = alpha;
-                }
-            }
-        }
-
         if (width > 0 && height > 0) {
             framebuffer_.assign(static_cast<size_t>(width) * height, 0xFF14171E);
         }
@@ -111,7 +95,6 @@ public:
 
     void shutdown() override {
         fontAtlas_.clear();
-        monospaceAtlas_.clear();
         framebuffer_.clear();
 #if defined(_WIN32)
         hwnd_ = nullptr;
@@ -2098,8 +2081,7 @@ private:
         const float stepX2 = -dy2;
 
         const bool isText = (t0.mode == 1 || t1.mode == 1 || t2.mode == 1);
-        const bool isMonospace = (t0.mode == 4 || t1.mode == 4 || t2.mode == 4);
-        const bool isSolid = (!isText && !isMonospace && t0.color == t1.color && t0.color == t2.color);
+        const bool isSolid = (!isText && t0.color == t1.color && t0.color == t2.color);
 
         const uint32_t c0_r = t0.color & 0xFF;
         const uint32_t c0_g = (t0.color >> 8) & 0xFF;
@@ -2131,16 +2113,6 @@ private:
                     if (e0 >= 0.0f && e1 >= 0.0f && e2 >= 0.0f) {
                         if (isSolid) {
                             *rowDst = blendPixel(*rowDst, c0_r, c0_g, c0_b, c0_a);
-                        } else if (isMonospace) {
-                            float u = (e1 * t0.u + e2 * t1.u + e0 * t2.u) * invArea;
-                            float v = (e1 * t0.v + e2 * t1.v + e0 * t2.v) * invArea;
-                            int gx = std::clamp(static_cast<int>(u * 128.0f), 0, 127);
-                            int gy = std::clamp(static_cast<int>(v * 256.0f), 0, 255);
-                            uint32_t fontAlpha = monospaceAtlas_.empty() ? 0 : monospaceAtlas_[static_cast<size_t>(gy * 128 + gx)];
-                            if (fontAlpha > 0) {
-                                uint32_t a = (c0_a * fontAlpha) / 255;
-                                *rowDst = blendPixel(*rowDst, c0_r, c0_g, c0_b, a);
-                            }
                         } else if (isText && !fontAtlas_.empty() && atlasWidth_ > 0 && atlasHeight_ > 0) {
                             float u = (e1 * t0.u + e2 * t1.u + e0 * t2.u) * invArea;
                             float v = (e1 * t0.v + e2 * t1.v + e0 * t2.v) * invArea;
@@ -2224,17 +2196,6 @@ private:
                         if (isSolid) {
                             uint32_t effA = (mask == static_cast<uint32_t>(numSamples)) ? c0_a : ((c0_a * mask + (numSamples / 2)) / numSamples);
                             *rowDst = blendPixel(*rowDst, c0_r, c0_g, c0_b, effA);
-                        } else if (isMonospace) {
-                            float u = (e1 * t0.u + e2 * t1.u + e0 * t2.u) * invArea;
-                            float v = (e1 * t0.v + e2 * t1.v + e0 * t2.v) * invArea;
-                            int gx = std::clamp(static_cast<int>(u * 128.0f), 0, 127);
-                            int gy = std::clamp(static_cast<int>(v * 256.0f), 0, 255);
-                            uint32_t fontAlpha = monospaceAtlas_.empty() ? 0 : monospaceAtlas_[static_cast<size_t>(gy * 128 + gx)];
-                            if (fontAlpha > 0) {
-                                uint32_t effA = (mask == static_cast<uint32_t>(numSamples)) ? c0_a : ((c0_a * mask + (numSamples / 2)) / numSamples);
-                                uint32_t a = (effA * fontAlpha) / 255;
-                                *rowDst = blendPixel(*rowDst, c0_r, c0_g, c0_b, a);
-                            }
                         } else if (isText && !fontAtlas_.empty() && atlasWidth_ > 0 && atlasHeight_ > 0) {
                             float u = (e1 * t0.u + e2 * t1.u + e0 * t2.u) * invArea;
                             float v = (e1 * t0.v + e2 * t1.v + e0 * t2.v) * invArea;
@@ -2283,7 +2244,6 @@ private:
     bool scissorEnabled_{false};
     Rect2D scissor_{0.0f, 0.0f, 0.0f, 0.0f};
     std::vector<unsigned char> fontAtlas_;
-    std::vector<uint8_t> monospaceAtlas_{};
     std::vector<uint32_t> framebuffer_;
     int atlasWidth_{1024};
     int atlasHeight_{1024};
@@ -2718,6 +2678,40 @@ public:
             if (kv.second) wgpuRenderPipelineRelease(kv.second);
         }
         cardBakePipelines_.clear();
+        for (auto& kv : cardStylePipelines_) {
+            if (kv.second) wgpuRenderPipelineRelease(kv.second);
+        }
+        cardStylePipelines_.clear();
+        if (cardStyleBindGroupBase_) {
+            wgpuBindGroupRelease(cardStyleBindGroupBase_);
+            cardStyleBindGroupBase_ = nullptr;
+        }
+        if (cardStyleBindGroupScratch_) {
+            wgpuBindGroupRelease(cardStyleBindGroupScratch_);
+            cardStyleBindGroupScratch_ = nullptr;
+        }
+        if (cardStyleUniformBuffer_) {
+            wgpuBufferDestroy(cardStyleUniformBuffer_);
+            wgpuBufferRelease(cardStyleUniformBuffer_);
+            cardStyleUniformBuffer_ = nullptr;
+        }
+        if (cardStylePipelineLayout_) {
+            wgpuPipelineLayoutRelease(cardStylePipelineLayout_);
+            cardStylePipelineLayout_ = nullptr;
+        }
+        if (cardStyleBindGroupLayout_) {
+            wgpuBindGroupLayoutRelease(cardStyleBindGroupLayout_);
+            cardStyleBindGroupLayout_ = nullptr;
+        }
+        if (cardStyleScratchTextureView_) {
+            wgpuTextureViewRelease(cardStyleScratchTextureView_);
+            cardStyleScratchTextureView_ = nullptr;
+        }
+        if (cardStyleScratchTexture_) {
+            wgpuTextureDestroy(cardStyleScratchTexture_);
+            wgpuTextureRelease(cardStyleScratchTexture_);
+            cardStyleScratchTexture_ = nullptr;
+        }
         if (cardCondPipeline_) {
             wgpuRenderPipelineRelease(cardCondPipeline_);
             cardCondPipeline_ = nullptr;
@@ -3007,6 +3001,10 @@ public:
         float steadyLight[4];     // x,y,z=steady base light pos, w=lightAngle (0..3)
         float cameraTransform[4]; // x=invZoom, y=focusX, z=focusY, w=active (0 or 1)
         float cloudParams[4];     // x=cloudOpacity (0..1)
+        float goboTransform[4];   // x=offsetX, y=offsetY, z=scale, w=rotationRad
+        float tableOverlayParams[4];    // x=pattern (0..4), y=opacity (0..1), z=finish (0..5), w=surfaceBlend (0..1)
+        float tableOverlayTransform[4]; // x=offsetX, y=offsetY, z=scale, w=rotationRad
+        float tableOverlayExtra[4];     // x=blur (0..1), y,z,w=reserved
     };
 
     void fillGpuUniforms(GpuUniforms& ubo, float w, float h) const noexcept {
@@ -3025,6 +3023,25 @@ public:
             ubo.steadyLight[i] = steadyLight_[i];
             ubo.cameraTransform[i] = cameraTransform_[i];
             ubo.cloudParams[i] = cloudParams_[i];
+            ubo.goboTransform[i] = goboTransform_[i];
+            ubo.tableOverlayParams[i] = tableOverlayParams_[i];
+            ubo.tableOverlayTransform[i] = tableOverlayTransform_[i];
+            ubo.tableOverlayExtra[i] = tableOverlayExtra_[i];
+        }
+        // Populate real local wall-clock seconds in [0, 43200) for living Steampunk Clock overlay
+        if (tableOverlayParams_[0] > 4.5f) {
+            const auto nowTp = std::chrono::system_clock::now();
+            const auto msEpoch = std::chrono::duration_cast<std::chrono::milliseconds>(nowTp.time_since_epoch()).count();
+            const std::time_t nowSec = static_cast<std::time_t>(msEpoch / 1000);
+            const double fracSec = static_cast<double>(msEpoch % 1000) * 0.001;
+            std::tm localTm{};
+#if defined(_WIN32)
+            localtime_s(&localTm, &nowSec);
+#else
+            localtime_r(&nowSec, &localTm);
+#endif
+            const double sec12h = static_cast<double>((localTm.tm_hour % 12) * 3600 + localTm.tm_min * 60 + localTm.tm_sec) + fracSec;
+            ubo.tableOverlayExtra[1] = static_cast<float>(sec12h);
         }
     }
 
@@ -3818,10 +3835,111 @@ public:
         return true;
     }
 
+    bool ensureCardStyleScratchAtlas() {
+        if (cardStyleScratchTexture_ && cardStyleScratchTextureView_) return true;
+        if (!device_) return false;
+        WGPUTextureDescriptor desc{};
+        desc.dimension = WGPUTextureDimension_2D;
+        desc.size = WGPUExtent3D{ 4096, 4096, 1 };
+        desc.format = WGPUTextureFormat_RGBA8Unorm;
+        desc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopyDst;
+        desc.mipLevelCount = 1;
+        desc.sampleCount = 1;
+        cardStyleScratchTexture_ = wgpuDeviceCreateTexture(device_, &desc);
+        if (!cardStyleScratchTexture_) return false;
+        WGPUTextureViewDescriptor tvDesc{};
+        tvDesc.format = WGPUTextureFormat_RGBA8Unorm;
+        tvDesc.dimension = WGPUTextureViewDimension_2D;
+        tvDesc.baseMipLevel = 0;
+        tvDesc.mipLevelCount = 1;
+        tvDesc.baseArrayLayer = 0;
+        tvDesc.arrayLayerCount = 1;
+        tvDesc.aspect = WGPUTextureAspect_All;
+        cardStyleScratchTextureView_ = wgpuTextureCreateView(cardStyleScratchTexture_, &tvDesc);
+        return cardStyleScratchTextureView_ != nullptr;
+    }
+
+    static std::string buildCardStyleWgsl(const std::string& postFxWgsl) {
+        std::string wgsl = postFxWgsl;
+        const size_t uStart = wgsl.find("struct PostFxUniforms");
+        if (uStart != std::string::npos) {
+            const size_t uEnd = wgsl.find("};", uStart);
+            if (uEnd != std::string::npos) {
+                static constexpr const char* kCardStyleUniforms =
+                    "struct PostFxUniforms {\n"
+                    "    u0: f32,\n"
+                    "    u1: f32,\n"
+                    "    u2: f32,\n"
+                    "    u3: f32,\n"
+                    "    intensity: f32,\n"
+                    "    param1: f32,\n"
+                    "    param2: f32,\n"
+                    "    time: f32,\n"
+                    "    width: f32,\n"
+                    "    height: f32,\n"
+                    "    texel_x: f32,\n"
+                    "    texel_y: f32,\n"
+                    "    slot_x: f32,\n"
+                    "    slot_y: f32,\n"
+                    "    slot_w: f32,\n"
+                    "    slot_h: f32,\n"
+                    "    card_index: f32,\n"
+                    "    _pad0: f32,\n"
+                    "    _pad1: f32,\n"
+                    "    _pad2: f32,\n"
+                    "};";
+                wgsl.replace(uStart, (uEnd + 2) - uStart, kCardStyleUniforms);
+            }
+        }
+        const size_t sStart = wgsl.find("fn sample_scene(uv: vec2<f32>) -> vec4<f32>");
+        if (sStart != std::string::npos) {
+            const size_t sEnd = wgsl.find('}', sStart);
+            if (sEnd != std::string::npos) {
+                static constexpr const char* kSlotSampleScene =
+                    "fn sample_scene(uv: vec2<f32>) -> vec4<f32> {\n"
+                    "    let px = clamp(uv.x * ufx.slot_w, 0.5, max(0.5, ufx.slot_w - 0.5));\n"
+                    "    let py = clamp(uv.y * ufx.slot_h, 0.5, max(0.5, ufx.slot_h - 0.5));\n"
+                    "    let auv = vec2<f32>((ufx.slot_x + px) / 4096.0, (ufx.slot_y + py) / 4096.0);\n"
+                    "    return textureSampleLevel(sceneTex, sceneSampler, auv, 0.0);\n"
+                    "}";
+                wgsl.replace(sStart, (sEnd + 1) - sStart, kSlotSampleScene);
+            }
+        }
+        const size_t fsPos = wgsl.find("fn fs_main(");
+        if (fsPos != std::string::npos) {
+            const size_t bracePos = wgsl.find('{', fsPos);
+            if (bracePos != std::string::npos) {
+                size_t replaceStart = fsPos;
+                const size_t fragAttr = wgsl.rfind("@fragment", fsPos);
+                if (fragAttr != std::string::npos && (fsPos - fragAttr) < 32) {
+                    replaceStart = fragAttr;
+                }
+                wgsl.replace(
+                    replaceStart,
+                    bracePos - replaceStart,
+                    "struct CardStyleIn { uv: vec2<f32>, };\n"
+                    "fn card_style_fs_main(in: CardStyleIn) -> vec4<f32> "
+                );
+                wgsl += "\n@fragment\n"
+                        "fn fs_main(in: VsOut) -> @location(0) vec4<f32> {\n"
+                        "    let orig = sample_scene(in.uv);\n"
+                        "    if (orig.a < 0.04) {\n"
+                        "        return vec4<f32>(0.0, 0.0, 0.0, 0.0);\n"
+                        "    }\n"
+                        "    let styled = card_style_fs_main(CardStyleIn(in.uv));\n"
+                        "    return vec4<f32>(styled.rgb, orig.a);\n"
+                        "}\n";
+            }
+        }
+        return wgsl;
+    }
+
     bool applyGpuCardConditioningBatch(const std::vector<CardAtlasBakeSlot>& slots,
-                                       int wearLevel, int cardStock, int colorMode) override {
+                                       int wearLevel, int cardStock, int colorMode,
+                                       bool intoStyleScratch = false) override {
         if (!device_ || !queue_ || !rgbaTextureView_ || !fontSampler_ || slots.empty()) return false;
         if (!ensureCardBaseAtlas()) return false;
+        if (intoStyleScratch && !ensureCardStyleScratchAtlas()) return false;
 
         constexpr uint32_t kMaxSlots = 64u;
         constexpr uint32_t kUniformStride = 256u;
@@ -3918,7 +4036,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     var r = baseSample.r * 255.0;
     var g = baseSample.g * 255.0;
     var b = baseSample.b * 255.0;
-    let a = baseSample.a;
+    var a = baseSample.a;
 
     // Wear parameters
     var paperWarmth: f32 = 0.0;
@@ -4138,24 +4256,239 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         b = b * stockMod;
     }
 
-    // 3. Wear: Edge vignette, handling patina & foxing speckles
+            // 3. Wear: Torn/scuffed edges, handling creases & scratches, thumb smudges, foxing & coffee stains
+)";
+            static constexpr const char* kCardCondWgslPart2 = R"(
     if (wear > 0) {
-        let seedOff = vec2<f32>(uc.card_index * 17.31, uc.card_index * 9.73);
-        let dEdge = min(min(nx, 1.0 - nx), min(ny, 1.0 - ny));
-        let edgeFactor = 1.0 - smoothstep(0.0, 0.14, dEdge);
-        let patina = c_fbm(vec2<f32>(nx * 5.0, ny * 7.0) + seedOff);
-        let darkAmt = edgeFactor * vignetteStr * (0.65 + patina * 0.70);
-        r = r * (1.0 - darkAmt * 0.55) + 148.0 * darkAmt * 0.25;
-        g = g * (1.0 - darkAmt * 0.65) + 122.0 * darkAmt * 0.22;
-        b = b * (1.0 - darkAmt * 0.82) + 84.0 * darkAmt * 0.18;
+        let cid = uc.card_index;
+        let seedOff = vec2<f32>(cid * 17.31, cid * 9.73);
+        let cornerR = w * 0.085;
+        let pCard = vec2<f32>(fx - w * 0.5, fy - h * 0.5);
+        let hCard = vec2<f32>(w * 0.5, h * 0.5);
+        let qCard = abs(pCard) - hCard + vec2<f32>(cornerR, cornerR);
+        // Distance inward from card rounded border in pixels (0 at edge, positive inside)
+        let minEdgePx = -(length(max(qCard, vec2<f32>(0.0, 0.0))) + min(max(qCard.x, qCard.y), 0.0) - cornerR);
 
+        // Continuous angular coordinate around card perimeter for organic tears & scuffs
+        let perimAng = atan2(pCard.y / max(hCard.y, 1.0), pCard.x / max(hCard.x, 1.0));
+        let perimU = (perimAng + 3.14159265) * 4.5;
+
+        // 3a. Torn / Chipped / Nibbled Edges (alpha recession + exposed fibrous cardstock lip)
+        var recession: f32 = 0.0;
+        let wearF = f32(wear);
         if (wear >= 2) {
-            let foxN = c_fbm(vec2<f32>(nx * 14.0, ny * 20.0) + seedOff * 1.7);
-            let foxThresh = select(0.76, 0.68, wear >= 3);
-            let foxMask = smoothstep(foxThresh, 0.92, foxN) * edgeWear * 0.45;
-            r = mix(r, 152.0, foxMask);
-            g = mix(g, 118.0, foxMask);
-            b = mix(b, 76.0, foxMask);
+            let frayN = c_fbm(vec2<f32>(perimU * 2.2, cid * 3.7));
+            let fineN = c_noise(vec2<f32>(perimU * 9.5, cid * 11.3));
+            let baseFray = select(0.55, 1.65, wear >= 3);
+            recession = max(0.0, (frayN - 0.52) * baseFray + (fineN - 0.55) * baseFray * 0.75);
+
+            // Deterministic organic edge chips / tears around perimeter
+            let chipCount = select(2, 5, wear >= 3);
+            for (var ci: i32 = 0; ci < 5; ci = ci + 1) {
+                if (ci >= chipCount) { break; }
+                let cf = f32(ci);
+                let chipAng = (c_hash(vec2<f32>(cid * 7.13 + cf * 19.3, cf * 5.71 + 1.1)) - 0.5) * 6.2831853;
+                var dAng = abs(perimAng - chipAng);
+                dAng = min(dAng, 6.2831853 - dAng);
+                let chipWidth = 0.055 + 0.075 * c_hash(vec2<f32>(cid * 3.1 + cf * 11.7, cf * 8.3 + 2.3));
+                if (dAng < chipWidth) {
+                    let t = 1.0 - (dAng / chipWidth);
+                    let jagged = 0.65 + 0.70 * c_noise(vec2<f32>(perimU * 14.0 + cf * 5.0, cid * 2.9));
+                    let depth = (select(2.2, 5.2, wear >= 3)) * (0.55 + 0.75 * c_hash(vec2<f32>(cid * 13.7 + cf, cf * 4.1 + 3.7)));
+                    recession = max(recession, t * t * depth * jagged);
+                }
+            }
+        } else {
+            let microFray = c_noise(vec2<f32>(perimU * 6.0, cid * 5.1));
+            recession = max(0.0, (microFray - 0.72) * 0.9);
+        }
+
+        let effEdgePx = minEdgePx - recession;
+        if (effEdgePx < -0.9) {
+            return vec4<f32>(0.0, 0.0, 0.0, 0.0);
+        }
+        let tearAlpha = smoothstep(-0.9, 0.75, effEdgePx);
+        a = a * tearAlpha;
+
+        // Exposed raw cardboard core & scuffed paper lip right behind worn/torn edges
+        let scuffBand = select(select(3.0, 5.5, wear >= 2), 9.0, wear >= 3);
+        if (effEdgePx < scuffBand) {
+            let scuffNoise = c_fbm(vec2<f32>(nx * 26.0, ny * 36.0) + seedOff * 1.3);
+            let lipProx = 1.0 - clamp(effEdgePx / scuffBand, 0.0, 1.0);
+            let scuffMask = clamp(lipProx * lipProx * (0.45 + scuffNoise * 1.15) * select(0.28, select(0.62, 0.95, wear >= 3), wear >= 2), 0.0, 0.92);
+            // Raw fibrous buff cardstock + dark grime seam right at the tear edge
+            let rawR = 208.0 - scuffNoise * 38.0;
+            let rawG = 186.0 - scuffNoise * 42.0;
+            let rawB = 148.0 - scuffNoise * 48.0;
+            r = mix(r, rawR, scuffMask);
+            g = mix(g, rawG, scuffMask);
+            b = mix(b, rawB, scuffMask);
+            // Darkened dirt rim on the immediate 1.5px exposed paper edge
+            let rimDark = (1.0 - smoothstep(0.0, 2.2, effEdgePx)) * select(0.15, select(0.32, 0.52, wear >= 3), wear >= 2);
+            r = r * (1.0 - rimDark * 0.42);
+            g = g * (1.0 - rimDark * 0.48);
+            b = b * (1.0 - rimDark * 0.56);
+        }
+
+        // 3b. Warm Edge Vignette & Handling Patina
+        let dEdge = min(min(nx, 1.0 - nx), min(ny, 1.0 - ny));
+        let edgeFactor = 1.0 - smoothstep(0.0, select(0.14, 0.22, wear >= 3), dEdge);
+        let patina = c_fbm(vec2<f32>(nx * 5.0, ny * 7.0) + seedOff);
+        let darkAmt = edgeFactor * vignetteStr * (0.70 + patina * 0.85);
+        r = r * (1.0 - darkAmt * 0.52) + 142.0 * darkAmt * 0.24;
+        g = g * (1.0 - darkAmt * 0.64) + 114.0 * darkAmt * 0.20;
+        b = b * (1.0 - darkAmt * 0.82) + 74.0 * darkAmt * 0.14;
+
+        // 3c. Organic Handling Dirt / Finger-Oil Smudges (biased toward corners & edges)
+        let smudgeCount = select(1, select(2, 3, wear >= 3), wear >= 2);
+        for (var si: i32 = 0; si < 3; si = si + 1) {
+            if (si >= smudgeCount) { break; }
+            let sf = f32(si);
+            let suRaw = c_hash(vec2<f32>(cid * 11.1 + sf * 7.3, sf * 13.7 + 4.2));
+            let svRaw = c_hash(vec2<f32>(cid * 5.9 + sf * 17.1, sf * 3.1 + 9.4));
+            let scx = select(0.08 + suRaw * 0.30, 0.62 + (suRaw - 0.5) * 0.60, suRaw > 0.5);
+            let scy = 0.08 + svRaw * 0.84;
+            let srx = 0.11 + 0.12 * c_hash(vec2<f32>(cid * 4.3 + sf * 21.1, 6.1));
+            let sry = 0.08 + 0.10 * c_hash(vec2<f32>(cid * 8.7 + sf * 15.3, 2.9));
+            let sdx = (nx - scx) / srx;
+            let sdy = (ny - scy) / sry;
+            let sd2 = sdx * sdx + sdy * sdy;
+            if (sd2 < 1.6) {
+                let sNoise = c_fbm(vec2<f32>(nx * 12.0 + sf * 4.1, ny * 16.0 - sf * 2.7) + seedOff);
+                let sFall = clamp(1.0 - sd2 * 0.62, 0.0, 1.0);
+                let sStr = select(0.10, select(0.20, 0.34, wear >= 3), wear >= 2);
+                let sMask = sFall * sFall * (0.45 + 0.85 * sNoise) * sStr;
+                r = mix(r, 118.0, sMask);
+                g = mix(g, 96.0, sMask);
+                b = mix(b, 68.0, sMask);
+            }
+        }
+
+        // 3d. Corner Dog-Ear Crease & Rare Handling Scratches (Played & Vintage)
+        if (wear >= 2) {
+            // Diagonal corner crease on a subset of cards (~15% Played, ~35% Vintage)
+            let creaseRoll = c_hash(vec2<f32>(cid * 14.37, 27.91));
+            let creaseChance = select(0.15, 0.35, wear >= 3);
+            if (creaseRoll < creaseChance) {
+                let cCorner = i32(floor(c_hash(vec2<f32>(cid * 9.3, 14.7)) * 4.0)) % 4;
+                let crX = select(nx, 1.0 - nx, cCorner == 1 || cCorner == 3);
+                let crY = select(ny, 1.0 - ny, cCorner >= 2);
+                let creaseDepth = 0.16 + 0.09 * c_hash(vec2<f32>(cid * 6.7, 22.1));
+                let creaseDist = (crX * 1.0 + crY * 0.72) - creaseDepth;
+                let creaseW = select(0.012, 0.018, wear >= 3);
+                let absCrease = abs(creaseDist);
+                if (absCrease < creaseW * 2.2) {
+                    let cLine = exp(-(absCrease * absCrease) / (creaseW * creaseW * 0.45));
+                    let cWobble = 0.70 + 0.60 * c_noise(vec2<f32>(nx * 24.0, ny * 32.0) + seedOff);
+                    let cStr = select(0.28, 0.58, wear >= 3) * cLine * cWobble;
+                    if (creaseDist < 0.0) {
+                        // Bright paper-fiber ridge along the fold
+                        r = mix(r, 232.0, cStr * 0.65);
+                        g = mix(g, 218.0, cStr * 0.65);
+                        b = mix(b, 192.0, cStr * 0.65);
+                    } else {
+                        // Shadow groove immediately beside the fold
+                        r = r * (1.0 - cStr * 0.42);
+                        g = g * (1.0 - cStr * 0.45);
+                        b = b * (1.0 - cStr * 0.50);
+                    }
+                }
+            }
+
+            // Rare curved handling scratches (~12% Played, ~25% Vintage â€” 3/4 less common)
+            let scratchRoll = c_hash(vec2<f32>(cid * 23.17, 53.71));
+            let scratchChance = select(0.12, 0.25, wear >= 3);
+            if (scratchRoll < scratchChance) {
+                let sx0 = 0.15 + 0.70 * c_hash(vec2<f32>(cid * 3.7 + 11.3, 1.9));
+                let sy0 = 0.15 + 0.70 * c_hash(vec2<f32>(cid * 7.9 + 5.1, 8.3));
+                let sang = (c_hash(vec2<f32>(cid * 13.1 + 9.7, 4.7)) - 0.5) * 3.14159;
+                let slen = 0.18 + 0.28 * c_hash(vec2<f32>(cid * 2.3 + 17.9, 12.1));
+                let dxS = nx - sx0;
+                let dyS = ny - sy0;
+                let ca = cos(sang);
+                let sa = sin(sang);
+                let tProj = dxS * ca + dyS * sa;
+                if (tProj >= 0.0 && tProj <= slen) {
+                    let perp = -dxS * sa + dyS * ca - 0.15 * tProj * tProj;
+                    let sw = 0.0045;
+                    let gS = exp(-(perp * perp) / (sw * sw));
+                    let endFade = smoothstep(0.0, 0.03, tProj) * smoothstep(slen, slen - 0.03, tProj);
+                    let kAmt = gS * endFade * select(0.24, 0.44, wear >= 3);
+                    if (perp < 0.0) {
+                        r = mix(r, 236.0, kAmt * 0.65);
+                        g = mix(g, 224.0, kAmt * 0.65);
+                        b = mix(b, 202.0, kAmt * 0.65);
+                    } else {
+                        r = r * (1.0 - kAmt * 0.45);
+                        g = g * (1.0 - kAmt * 0.48);
+                        b = b * (1.0 - kAmt * 0.52);
+                    }
+                }
+            }
+
+            // 3e. Clustered Foxing Oxidation Patches & Rust Speckles
+            let foxCluster = c_fbm(vec2<f32>(nx * 4.5, ny * 6.5) + seedOff * 1.1);
+            let foxFine = c_fbm(vec2<f32>(nx * 18.0, ny * 25.0) + seedOff * 1.9);
+            let foxPatch = smoothstep(select(0.66, 0.56, wear >= 3), 0.88, foxCluster) * select(0.20, 0.42, wear >= 3);
+            r = mix(r, 168.0, foxPatch);
+            g = mix(g, 132.0, foxPatch);
+            b = mix(b, 86.0, foxPatch);
+
+            let speckThresh = select(0.76, 0.66, wear >= 3);
+            let speckMask = smoothstep(speckThresh, 0.88, foxFine) * select(0.28, 0.62, wear >= 3) * (0.45 + 0.55 * foxCluster);
+            r = mix(r, 128.0, speckMask);
+            g = mix(g, 88.0, speckMask);
+            b = mix(b, 48.0, speckMask);
+
+            // 3f. Coffee Ring Arcs & Pooled Coffee Droplet Stains
+            let coffeeRoll = c_hash(vec2<f32>(cid * 19.73, 41.37));
+            let coffeeChance = select(0.14, 0.30, wear >= 3);
+            // Always showcase a subtle vintage coffee stain on the Qâ™  preview slot in Vintage mode
+            let forcePreviewCoffee = (wear >= 3 && cardIdx == 11);
+            if (coffeeRoll < coffeeChance || forcePreviewCoffee) {
+                let isRing = (c_hash(vec2<f32>(cid * 7.91, 63.1)) < 0.60) || forcePreviewCoffee;
+                let cStr = select(0.32, 0.54, wear >= 3) * (0.75 + 0.45 * c_hash(vec2<f32>(cid * 5.13, 29.7)));
+                if (isRing) {
+                    // Mug-bottom arc clipping a corner/edge with capillary tide-line rim
+                    let anchor = i32(floor(c_hash(vec2<f32>(cid * 11.7, 51.3)) * 4.0)) % 4;
+                    let rcx = select(-0.18, 1.18, anchor == 0 || anchor == 2);
+                    let rcy = select(0.84, 0.16, anchor >= 2);
+                    let rad = 0.42 + 0.18 * c_hash(vec2<f32>(cid * 3.31, 77.9));
+                    let dVec = vec2<f32>((nx - rcx), (ny - rcy) * (h / max(w, 1.0)));
+                    let angC = atan2(dVec.y, dVec.x);
+                    let wobble = (c_fbm(vec2<f32>(cos(angC) * 3.0, sin(angC) * 3.0) + seedOff) - 0.5) * 0.045;
+                    let distR = length(dVec) + wobble;
+                    let ringDist = abs(distR - rad);
+                    let ringW = 0.024 + 0.016 * c_noise(vec2<f32>(angC * 4.0, cid * 2.1));
+                    let gapBreak = 0.55 + 0.45 * sin(angC * 2.0 + cid * 1.7);
+                    // Classic coffee ring: dark capillary rim + faint translucent interior wash
+                    let rim = exp(-(ringDist * ringDist) / (ringW * ringW * 0.55)) * gapBreak;
+                    let innerWash = smoothstep(rad + ringW, rad - 0.08, distR) * 0.22;
+                    let stain = clamp((rim * 0.85 + innerWash) * cStr, 0.0, 0.72);
+                    // Multiply-tinted warm roasted coffee brown
+                    r = mix(r, r * 0.56 + 34.0, stain);
+                    g = mix(g, g * 0.40 + 18.0, stain);
+                    b = mix(b, b * 0.24 + 6.0, stain);
+                } else {
+                    // Pooled coffee splash + satellite micro-droplet with dark tide-line rim
+                    let dcx = 0.16 + 0.68 * c_hash(vec2<f32>(cid * 4.71, 83.3));
+                    let dcy = 0.14 + 0.72 * c_hash(vec2<f32>(cid * 8.19, 19.1));
+                    let drad = 0.065 + 0.065 * c_hash(vec2<f32>(cid * 15.3, 37.7));
+                    let dVec = vec2<f32>((nx - dcx), (ny - dcy) * (h / max(w, 1.0)));
+                    let angD = atan2(dVec.y, dVec.x);
+                    let wob = (c_noise(vec2<f32>(cos(angD) * 2.5 + cid, sin(angD) * 2.5)) - 0.5) * drad * 0.35;
+                    let dDist = length(dVec) + wob;
+                    if (dDist < drad * 1.25) {
+                        let pool = 1.0 - smoothstep(drad * 0.75, drad * 1.08, dDist);
+                        let dr = (dDist - drad * 0.92) / (drad * 0.14);
+                        let rim = exp(-dr * dr);
+                        let stain = clamp((pool * 0.42 + rim * 0.72) * cStr, 0.0, 0.74);
+                        r = mix(r, r * 0.54 + 32.0, stain);
+                        g = mix(g, g * 0.38 + 16.0, stain);
+                        b = mix(b, b * 0.22 + 5.0, stain);
+                    }
+                }
+            }
         }
     }
 
@@ -4216,9 +4549,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             cardCondBindGroup_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
             if (!cardCondBindGroup_) return false;
 
+            std::string fullCardCondWgsl = std::string(kCardCondWgsl) + kCardCondWgslPart2;
             WGPUShaderSourceWGSL wgslDesc{};
             wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
-            wgslDesc.code = makeWgpuStringView(kCardCondWgsl);
+            wgslDesc.code = makeWgpuStringView(fullCardCondWgsl.c_str());
             WGPUShaderModuleDescriptor smDesc{};
             smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
             WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
@@ -4277,7 +4611,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             if (!enc) return false;
 
             WGPURenderPassColorAttachment att{};
-            att.view = rgbaTextureView_;
+            att.view = intoStyleScratch ? cardStyleScratchTextureView_ : rgbaTextureView_;
             att.resolveTarget = nullptr;
             att.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
             att.loadOp = WGPULoadOp_Load;
@@ -4295,6 +4629,199 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
                     if (s.x < 0 || s.y < 0 || s.w <= 0 || s.h <= 0 || s.x + s.w > 4096 || s.y + s.h > 4096) continue;
                     uint32_t dynOffset = static_cast<uint32_t>(i * kUniformStride);
                     wgpuRenderPassEncoderSetBindGroup(pass, 0, cardCondBindGroup_, 1, &dynOffset);
+                    wgpuRenderPassEncoderSetViewport(pass, static_cast<float>(s.x), static_cast<float>(s.y),
+                                                     static_cast<float>(s.w), static_cast<float>(s.h), 0.0f, 1.0f);
+                    wgpuRenderPassEncoderSetScissorRect(pass, static_cast<uint32_t>(s.x), static_cast<uint32_t>(s.y),
+                                                        static_cast<uint32_t>(s.w), static_cast<uint32_t>(s.h));
+                    wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);
+                }
+                wgpuRenderPassEncoderEnd(pass);
+                wgpuRenderPassEncoderRelease(pass);
+            }
+
+            WGPUCommandBufferDescriptor cmdDesc{};
+            WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+            wgpuCommandEncoderRelease(enc);
+            if (cmd) {
+                wgpuQueueSubmit(queue_, 1, &cmd);
+                wgpuCommandBufferRelease(cmd);
+            }
+        }
+        return true;
+    }
+
+    bool applyGpuCardStyleBatch(const std::vector<CardAtlasBakeSlot>& slots,
+                                const std::string& styleId,
+                                const std::string& wgslSource,
+                                float u0, float u1, float u2, float u3,
+                                float param1, float param2, float intensity,
+                                bool fromStyleScratch = false) override {
+        if (!device_ || !queue_ || !rgbaTextureView_ || !fontSampler_ || slots.empty() || wgslSource.empty()) return false;
+        if (!ensureCardBaseAtlas()) return false;
+        if (fromStyleScratch && !ensureCardStyleScratchAtlas()) return false;
+
+        constexpr uint32_t kMaxSlots = 64u;
+        constexpr uint32_t kUniformStride = 256u;
+
+        if (!cardStyleBindGroupLayout_) {
+            WGPUBindGroupLayoutEntry bglEntries[3]{};
+            bglEntries[0].binding = 0;
+            bglEntries[0].visibility = WGPUShaderStage_Fragment;
+            bglEntries[0].buffer.type = WGPUBufferBindingType_Uniform;
+            bglEntries[0].buffer.hasDynamicOffset = true;
+            bglEntries[0].buffer.minBindingSize = 80;
+
+            bglEntries[1].binding = 1;
+            bglEntries[1].visibility = WGPUShaderStage_Fragment;
+            bglEntries[1].texture.sampleType = WGPUTextureSampleType_Float;
+            bglEntries[1].texture.viewDimension = WGPUTextureViewDimension_2D;
+
+            bglEntries[2].binding = 2;
+            bglEntries[2].visibility = WGPUShaderStage_Fragment;
+            bglEntries[2].sampler.type = WGPUSamplerBindingType_Filtering;
+
+            WGPUBindGroupLayoutDescriptor bglDesc{};
+            bglDesc.entryCount = 3;
+            bglDesc.entries = bglEntries;
+            cardStyleBindGroupLayout_ = wgpuDeviceCreateBindGroupLayout(device_, &bglDesc);
+            if (!cardStyleBindGroupLayout_) return false;
+
+            WGPUPipelineLayoutDescriptor plDesc{};
+            plDesc.bindGroupLayoutCount = 1;
+            plDesc.bindGroupLayouts = &cardStyleBindGroupLayout_;
+            cardStylePipelineLayout_ = wgpuDeviceCreatePipelineLayout(device_, &plDesc);
+            if (!cardStylePipelineLayout_) return false;
+
+            WGPUBufferDescriptor uboDesc{};
+            uboDesc.size = kMaxSlots * kUniformStride;
+            uboDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            cardStyleUniformBuffer_ = wgpuDeviceCreateBuffer(device_, &uboDesc);
+            if (!cardStyleUniformBuffer_) return false;
+        }
+
+        WGPUBindGroup activeBg = nullptr;
+        if (fromStyleScratch) {
+            if (!cardStyleBindGroupScratch_) {
+                WGPUBindGroupEntry bgEntries[3]{};
+                bgEntries[0].binding = 0;
+                bgEntries[0].buffer = cardStyleUniformBuffer_;
+                bgEntries[0].offset = 0;
+                bgEntries[0].size = 80;
+                bgEntries[1].binding = 1;
+                bgEntries[1].textureView = cardStyleScratchTextureView_;
+                bgEntries[2].binding = 2;
+                bgEntries[2].sampler = fontSampler_;
+                WGPUBindGroupDescriptor bgDesc{};
+                bgDesc.layout = cardStyleBindGroupLayout_;
+                bgDesc.entryCount = 3;
+                bgDesc.entries = bgEntries;
+                cardStyleBindGroupScratch_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+            }
+            activeBg = cardStyleBindGroupScratch_;
+        } else {
+            if (!cardStyleBindGroupBase_) {
+                WGPUBindGroupEntry bgEntries[3]{};
+                bgEntries[0].binding = 0;
+                bgEntries[0].buffer = cardStyleUniformBuffer_;
+                bgEntries[0].offset = 0;
+                bgEntries[0].size = 80;
+                bgEntries[1].binding = 1;
+                bgEntries[1].textureView = cardBaseAtlasTextureView_;
+                bgEntries[2].binding = 2;
+                bgEntries[2].sampler = fontSampler_;
+                WGPUBindGroupDescriptor bgDesc{};
+                bgDesc.layout = cardStyleBindGroupLayout_;
+                bgDesc.entryCount = 3;
+                bgDesc.entries = bgEntries;
+                cardStyleBindGroupBase_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+            }
+            activeBg = cardStyleBindGroupBase_;
+        }
+        if (!activeBg) return false;
+
+        WGPURenderPipeline pipeline = nullptr;
+        auto it = cardStylePipelines_.find(styleId);
+        if (it != cardStylePipelines_.end()) {
+            pipeline = it->second;
+        } else {
+            std::string adaptedWgsl = buildCardStyleWgsl(wgslSource);
+            WGPUShaderSourceWGSL wgslDesc{};
+            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wgslDesc.code = makeWgpuStringView(adaptedWgsl.c_str());
+            WGPUShaderModuleDescriptor smDesc{};
+            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+            WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+            if (!sm) return false;
+
+            WGPUColorTargetState colorTarget{};
+            colorTarget.format = WGPUTextureFormat_RGBA8Unorm;
+            colorTarget.blend = nullptr;
+            colorTarget.writeMask = WGPUColorWriteMask_All;
+
+            WGPUFragmentState frag{};
+            frag.module = sm;
+            frag.entryPoint = makeWgpuStringView("fs_main");
+            frag.targetCount = 1;
+            frag.targets = &colorTarget;
+
+            WGPURenderPipelineDescriptor pipeDesc{};
+            pipeDesc.layout = cardStylePipelineLayout_;
+            pipeDesc.vertex.module = sm;
+            pipeDesc.vertex.entryPoint = makeWgpuStringView("vs_main");
+            pipeDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;
+            pipeDesc.primitive.frontFace = WGPUFrontFace_CCW;
+            pipeDesc.primitive.cullMode = WGPUCullMode_None;
+            pipeDesc.multisample.count = 1;
+            pipeDesc.multisample.mask = 0xFFFFFFFFu;
+            pipeDesc.fragment = &frag;
+
+            pipeline = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+            wgpuShaderModuleRelease(sm);
+            if (!pipeline) return false;
+            cardStylePipelines_[styleId] = pipeline;
+        }
+
+        std::vector<uint8_t> stagingUbo(kMaxSlots * kUniformStride, 0);
+        for (size_t base = 0; base < slots.size(); base += kMaxSlots) {
+            const size_t chunk = std::min(static_cast<size_t>(kMaxSlots), slots.size() - base);
+            for (size_t i = 0; i < chunk; ++i) {
+                const auto& s = slots[base + i];
+                const float sw = std::max(1.0f, static_cast<float>(s.w));
+                const float sh = std::max(1.0f, static_cast<float>(s.h));
+                const float vals[20] = {
+                    u0, u1, u2, u3,
+                    intensity, param1, param2, 0.0f,
+                    sw, sh, 1.0f / sw, 1.0f / sh,
+                    static_cast<float>(s.x), static_cast<float>(s.y), sw, sh,
+                    static_cast<float>(s.cardIndex), 0.0f, 0.0f, 0.0f
+                };
+                std::memcpy(stagingUbo.data() + i * kUniformStride, vals, sizeof(vals));
+            }
+            wgpuQueueWriteBuffer(queue_, cardStyleUniformBuffer_, 0, stagingUbo.data(), chunk * kUniformStride);
+
+            WGPUCommandEncoderDescriptor encDesc{};
+            WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+            if (!enc) return false;
+
+            WGPURenderPassColorAttachment att{};
+            att.view = rgbaTextureView_;
+            att.resolveTarget = nullptr;
+            att.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+            att.loadOp = WGPULoadOp_Load;
+            att.storeOp = WGPUStoreOp_Store;
+
+            WGPURenderPassDescriptor rpDesc{};
+            rpDesc.colorAttachmentCount = 1;
+            rpDesc.colorAttachments = &att;
+
+            WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(enc, &rpDesc);
+            if (pass) {
+                wgpuRenderPassEncoderSetPipeline(pass, pipeline);
+                for (size_t i = 0; i < chunk; ++i) {
+                    const auto& s = slots[base + i];
+                    if (s.x < 0 || s.y < 0 || s.w <= 0 || s.h <= 0 || s.x + s.w > 4096 || s.y + s.h > 4096) continue;
+                    uint32_t dynOffset = static_cast<uint32_t>(i * kUniformStride);
+                    wgpuRenderPassEncoderSetBindGroup(pass, 0, activeBg, 1, &dynOffset);
                     wgpuRenderPassEncoderSetViewport(pass, static_cast<float>(s.x), static_cast<float>(s.y),
                                                      static_cast<float>(s.w), static_cast<float>(s.h), 0.0f, 1.0f);
                     wgpuRenderPassEncoderSetScissorRect(pass, static_cast<uint32_t>(s.x), static_cast<uint32_t>(s.y),
@@ -5209,7 +5736,11 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
                             float cloudOpacity = 0.0f,
                             float rainIntensity = 0.0f,
                             float cardWidthPx = 96.0f,
-                            float snowIntensity = 0.0f) override {
+                            float snowIntensity = 0.0f,
+                            float goboOffsetX = 0.0f,
+                            float goboOffsetY = 0.0f,
+                            float goboScale = 1.0f,
+                            float goboRotationDeg = 0.0f) override {
         sceneAtmosphere_[0] = static_cast<float>(goboType);
         sceneAtmosphere_[1] = goboSoftness;
         sceneAtmosphere_[2] = std::clamp(rainIntensity, 0.0f, 1.0f);
@@ -5221,6 +5752,30 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         cloudParams_[0] = cloudOpacity;
         cloudParams_[1] = std::clamp(cardWidthPx > 8.0f ? cardWidthPx : 96.0f, 24.0f, 512.0f);
         cloudParams_[2] = std::clamp(snowIntensity, 0.0f, 1.0f);
+        goboTransform_[0] = std::clamp(goboOffsetX, -0.75f, 0.75f);
+        goboTransform_[1] = std::clamp(goboOffsetY, -0.75f, 0.75f);
+        goboTransform_[2] = std::clamp(goboScale, 0.40f, 2.50f);
+        goboTransform_[3] = std::clamp(goboRotationDeg, -180.0f, 180.0f) * (3.14159265f / 180.0f);
+        uniformsDirty_ = true;
+    }
+
+    void setTableOverlay(uint8_t pattern, float opacity, uint8_t finish,
+                         float offsetX = 0.0f, float offsetY = 0.0f,
+                         float scale = 1.0f, float rotationDeg = 0.0f,
+                         float surfaceBlend = 0.65f,
+                         float blur = 0.25f) override {
+        tableOverlayParams_[0] = static_cast<float>(pattern);
+        tableOverlayParams_[1] = std::clamp(opacity, 0.0f, 1.0f);
+        tableOverlayParams_[2] = static_cast<float>(finish);
+        tableOverlayParams_[3] = std::clamp(surfaceBlend, 0.0f, 1.0f);
+        tableOverlayTransform_[0] = std::clamp(offsetX, -0.75f, 0.75f);
+        tableOverlayTransform_[1] = std::clamp(offsetY, -0.75f, 0.75f);
+        tableOverlayTransform_[2] = std::clamp(scale, 0.40f, 2.50f);
+        tableOverlayTransform_[3] = std::clamp(rotationDeg, -180.0f, 180.0f) * (3.14159265f / 180.0f);
+        tableOverlayExtra_[0] = std::clamp(blur, 0.0f, 1.0f);
+        tableOverlayExtra_[1] = 0.0f;
+        tableOverlayExtra_[2] = 0.0f;
+        tableOverlayExtra_[3] = 0.0f;
         uniformsDirty_ = true;
     }
 
@@ -5261,7 +5816,261 @@ private:
                 steadyLight: vec4<f32>,
                 cameraTransform: vec4<f32>,
                 cloudParams: vec4<f32>,
+                goboTransform: vec4<f32>,
+                tableOverlayParams: vec4<f32>,
+                tableOverlayTransform: vec4<f32>,
+                tableOverlayExtra: vec4<f32>,
             };
+            )") + R"(
+            fn ov_mod(a: f32, b: f32) -> f32 {
+                return a - b * floor(a / max(b, 0.00001));
+            }
+
+            fn ov_aa(dist: f32, lw: f32, blurAmt: f32) -> f32 {
+                let sharp = 1.0 - smoothstep(lw * 0.45, lw * 1.35, abs(dist));
+                if (blurAmt <= 0.005) { return sharp; }
+                let sigma = lw * (1.1 + blurAmt * 9.5);
+                let gauss = exp(-0.5 * (dist * dist) / max(sigma * sigma, 0.00000001));
+                let soft = gauss / (1.0 + blurAmt * 0.35);
+                return mix(sharp, soft, smoothstep(0.0, 0.18, blurAmt));
+            }
+
+            fn ov_blend_overlay(base: vec3<f32>, blend: vec3<f32>) -> vec3<f32> {
+                let lo = 2.0 * base * blend;
+                let hi = vec3<f32>(1.0) - 2.0 * (vec3<f32>(1.0) - base) * (vec3<f32>(1.0) - blend);
+                return vec3<f32>(
+                    select(hi.r, lo.r, base.r < 0.5),
+                    select(hi.g, lo.g, base.g < 0.5),
+                    select(hi.b, lo.b, base.b < 0.5)
+                );
+            }
+
+            fn ov_gear(x: f32, y: f32, r_in: f32, teeth_in: f32, spokes_in: f32, rot: f32, lw_in: f32, bAmt: f32) -> f32 {
+                let r = max(r_in, 0.005);
+                let lw = max(lw_in, 0.0004);
+                let pad = lw * (2.5 + bAmt * 26.0);
+                let d = length(vec2<f32>(x, y));
+                if (d > r * 1.14 + pad) { return 0.0; }
+                let a = atan2(y, x) - rot;
+                let tN = max(floor(teeth_in + 0.5), 4.0);
+                let twRaw = cos(a * tN) * 2.4;
+                let tw = clamp(twRaw, -1.0, 1.0);
+                let rRoot = r * 0.89;
+                let rTip = r * 1.04;
+                let rTooth = mix(rRoot, rTip, 0.5 + 0.5 * tw);
+                let flankGrad = select(1.0, 1.0 + abs(sin(a * tN)) * 0.65, abs(twRaw) < 1.0);
+                var ink = ov_aa((d - rTooth) / flankGrad, lw, bAmt);
+                ink = max(ink, ov_aa(d - r * 0.77, lw, bAmt));
+                ink = max(ink, ov_aa(d - r * 0.71, lw * 0.85, bAmt) * 0.75);
+                ink = max(ink, ov_aa(d - r * 0.24, lw, bAmt));
+                ink = max(ink, ov_aa(d - r * 0.09, lw * 0.85, bAmt) * 0.85);
+                let dash = smoothstep(-0.1, 0.2, sin(a * tN * 2.0));
+                ink = max(ink, ov_aa(d - rRoot, lw * 0.75, bAmt) * dash * 0.45);
+                let sN = floor(spokes_in + 0.5);
+                if (sN >= 1.0 && d >= r * 0.20 - pad && d <= r * 0.75 + pad) {
+                    let seg = 6.2831853 / sN;
+                    let da = abs(ov_mod(a + seg * 0.5, seg) - seg * 0.5);
+                    let pPerp = d * sin(min(da, 1.5707963));
+                    let tRad = clamp((d - r * 0.24) / max(r * 0.47, 0.00001), 0.0, 1.0);
+                    let spokeHw = r * (0.062 - 0.020 * tRad);
+                    let spokeMask = smoothstep(r * 0.23 - pad * 0.3, r * 0.25 + pad * 0.2, d) * (1.0 - smoothstep(r * 0.70 - pad * 0.2, r * 0.72 + pad * 0.3, d));
+                    ink = max(ink, ov_aa(pPerp - spokeHw, lw * 0.9, bAmt) * spokeMask * 0.9);
+                }
+                return clamp(ink, 0.0, 1.0);
+            }
+
+            fn ov_ring(x: f32, y: f32, r_in: f32, ticks_in: f32, band_w_in: f32, lw_in: f32, bAmt: f32) -> f32 {
+                let r = max(r_in, 0.005);
+                let bw = max(band_w_in, 0.001);
+                let lw = max(lw_in, 0.0004);
+                let pad = lw * (3.0 + bAmt * 26.0);
+                let d = length(vec2<f32>(x, y));
+                if (abs(d - r) > bw * 0.85 + pad) { return 0.0; }
+                let rOut = r + bw * 0.5;
+                let rInner = max(0.001, r - bw * 0.5);
+                var ink = max(ov_aa(d - rOut, lw, bAmt), ov_aa(d - rInner, lw, bAmt));
+                let tN = floor(ticks_in + 0.5);
+                if (tN >= 1.0 && d >= rInner - pad && d <= rOut + pad) {
+                    let a = atan2(y, x);
+                    let seg = 6.2831853 / tN;
+                    let da = abs(ov_mod(a + seg * 0.5, seg) - seg * 0.5);
+                    let pPerp = d * sin(min(da, 1.5707963));
+                    let bandMask = smoothstep(rInner - lw * 0.5 - pad * 0.2, rInner + lw * 0.5, d) *
+                                   (1.0 - smoothstep(rOut - lw * 0.5, rOut + lw * 0.5 + pad * 0.2, d));
+                    ink = max(ink, ov_aa(pPerp, lw * 0.8, bAmt) * bandMask * 0.8);
+                }
+                return clamp(ink, 0.0, 1.0);
+            }
+
+            fn ov_compass(x: f32, y: f32, r_in: f32, points_in: f32, rot: f32, lw_in: f32, bAmt: f32) -> f32 {
+                let r = max(r_in, 0.005);
+                let lw = max(lw_in, 0.0004);
+                let pad = lw * (3.0 + bAmt * 26.0);
+                let d = length(vec2<f32>(x, y));
+                if (d > r + pad) { return 0.0; }
+                let n = max(floor(points_in + 0.5), 3.0);
+                let seg = 6.2831853 / n;
+                let a = atan2(y, x) - rot;
+                let da = abs(ov_mod(a + seg * 0.5, seg) - seg * 0.5);
+                let lx = d * cos(da);
+                let ly = d * sin(da);
+                let bx = r * 0.18 * cos(seg * 0.5);
+                let by = r * 0.18 * sin(seg * 0.5);
+                let ex = bx - r;
+                let ey = by;
+                let px = lx - r;
+                let py = ly;
+                let h = clamp((px * ex + py * ey) / max(ex * ex + ey * ey, 0.0000001), 0.0, 1.0);
+                let distEdge = length(vec2<f32>(px - ex * h, py - ey * h));
+                let spineMask = 1.0 - smoothstep(r - lw, r + lw + pad * 0.2, lx);
+                let distSpine = select(d, ly, lx >= 0.0);
+                return clamp(max(ov_aa(distEdge, lw, bAmt), ov_aa(distSpine, lw * 0.8, bAmt) * spineMask * 0.72), 0.0, 1.0);
+            }
+
+            fn ov_rays(x: f32, y: f32, r_inner: f32, r_outer: f32, count_in: f32, rot: f32, lw_in: f32, bAmt: f32) -> f32 {
+                let lw = max(lw_in, 0.0004);
+                let pad = lw * (2.0 + bAmt * 24.0);
+                let d = length(vec2<f32>(x, y));
+                if (d < r_inner - pad || d > r_outer + pad) { return 0.0; }
+                let n = max(floor(count_in + 0.5), 1.0);
+                let seg = 6.2831853 / n;
+                let a = atan2(y, x) - rot;
+                let da = abs(ov_mod(a + seg * 0.5, seg) - seg * 0.5);
+                let pPerp = d * sin(min(da, 1.5707963));
+                let radMask = smoothstep(r_inner - lw - pad * 0.2, r_inner + lw, d) * (1.0 - smoothstep(r_outer - lw, r_outer + lw + pad * 0.2, d));
+                return clamp(ov_aa(pPerp, lw, bAmt) * radMask, 0.0, 1.0);
+            }
+
+            fn ov_clock_hand(nx: f32, ny: f32, angleRad: f32, len: f32, tailLen: f32, baseW: f32, ringPos: f32, ringR: f32, lw: f32, bAmt: f32) -> f32 {
+                let sa = sin(angleRad);
+                let ca = cos(angleRad);
+                let along = nx * sa - ny * ca;
+                let perp = abs(nx * ca + ny * sa);
+                let pad = lw * (2.5 + bAmt * 22.0);
+                if (along < -tailLen - pad || along > len + pad || perp > max(baseW, ringR) + pad) { return 0.0; }
+
+                var ink: f32 = 0.0;
+                if (along >= -pad && along <= len + pad) {
+                    let t = clamp(along / max(len, 0.001), 0.0, 1.0);
+                    let hw = baseW * (1.0 - t * 0.92);
+                    let endMask = smoothstep(-lw - pad * 0.2, lw, along) * (1.0 - smoothstep(len - lw, len + lw + pad * 0.2, along));
+                    ink = max(ink, ov_aa(perp - hw, lw, bAmt) * endMask);
+                    ink = max(ink, ov_aa(perp, lw * 0.85, bAmt) * endMask * 0.78);
+                }
+                if (tailLen > 0.005 && along >= -tailLen - pad && along <= pad) {
+                    let tMask = smoothstep(-tailLen - lw - pad * 0.2, -tailLen + lw, along) * (1.0 - smoothstep(-lw, lw + pad * 0.2, along));
+                    ink = max(ink, ov_aa(perp - baseW * 0.45, lw * 0.9, bAmt) * tMask * 0.90);
+                    ink = max(ink, ov_aa(length(vec2<f32>(along + tailLen, perp)) - baseW * 1.1, lw * 0.85, bAmt) * 0.85);
+                }
+                if (ringR > 0.004) {
+                    let dRing = length(vec2<f32>(along - ringPos, perp)) - ringR;
+                    ink = max(ink, ov_aa(dRing, lw, bAmt));
+                }
+                return clamp(ink, 0.0, 1.0);
+            }
+
+            fn evalTableOverlayMask(boardPos: vec2<f32>, dispOffset: vec2<f32>, blurAmt: f32) -> f32 {
+                let pat = i32(round(uniforms.tableOverlayParams.x));
+                if (pat <= 0) { return 0.0; }
+                let vpW = max(uniforms.viewport.x, 1.0);
+                let vpH = max(uniforms.viewport.y, 1.0);
+                let aspect = vpH / vpW;
+                let invZoom = select(1.0, uniforms.cameraTransform.x, uniforms.cameraTransform.w >= 0.5);
+                let baseNx = (boardPos.x / vpW) * 2.0 - 1.0;
+                let baseNy = ((boardPos.y / vpH) * 2.0 - 1.0) * aspect;
+
+                let offX = uniforms.tableOverlayTransform.x;
+                let offY = uniforms.tableOverlayTransform.y * aspect;
+                let sc = max(uniforms.tableOverlayTransform.z, 0.25);
+                let rot = uniforms.tableOverlayTransform.w;
+                let cr = cos(-rot);
+                let sr = sin(-rot);
+                let dx = (baseNx + dispOffset.x - offX) / sc;
+                let dy = (baseNy + dispOffset.y - offY) / sc;
+                let nx = dx * cr - dy * sr;
+                let ny = dx * sr + dy * cr;
+
+                let lw = max((2.1 * invZoom) / (vpW * sc), 0.0010);
+                let lwF = lw * 0.78;
+                let bAmt = clamp(blurAmt, 0.0, 1.45);
+                let tSlow = select(0.0, uniforms.time * 0.055, pat == 2);
+
+                var diag: f32 = 0.0;
+                if (pat == 1 || pat == 2 || pat == 3) {
+                    diag = max(diag, ov_ring(nx, ny, 0.195, 36.0, 0.018, lw, bAmt));
+                    diag = max(diag, ov_ring(nx, ny, 0.315, 0.0, 0.012, lwF, bAmt) * 0.82);
+                    diag = max(diag, ov_ring(nx, ny, 0.430, 72.0, 0.016, lw, bAmt) * 0.90);
+                    let dc = length(vec2<f32>(nx, ny));
+                    diag = max(diag, ov_aa(dc - 0.64, lwF, bAmt) * 0.56);
+                    diag = max(diag, ov_aa(dc - 0.88, lwF, bAmt) * 0.42);
+                    diag = max(diag, ov_rays(nx, ny, 0.195, 1.45, 16.0, tSlow * 0.12, lwF, bAmt) * 0.45);
+                    diag = max(diag, ov_rays(nx, ny, 0.04, 1.50, 4.0, 0.0, lw, bAmt) * 0.60);
+                    diag = max(diag, ov_compass(nx, ny, 0.235, 4.0, 0.0, lw, bAmt));
+                    diag = max(diag, ov_compass(nx, ny, 0.135, 4.0, 0.785398 - tSlow * 0.25, lwF, bAmt) * 0.68);
+                    diag = max(diag, ov_ring(nx, ny + 0.315, 0.022, 0.0, 0.008, lwF, bAmt));
+                    diag = max(diag, ov_ring(nx, ny - 0.315, 0.022, 0.0, 0.008, lwF, bAmt));
+                    diag = max(diag, ov_ring(nx + 0.640, ny, 0.046, 0.0, 0.007, lwF, bAmt) * 0.68);
+                    diag = max(diag, ov_ring(nx - 0.640, ny, 0.046, 0.0, 0.007, lwF, bAmt) * 0.68);
+                }
+                if (pat == 1 || pat == 2) {
+                    diag = max(diag, ov_gear(nx - 0.285, ny + 0.245, 0.102, 28.0, 6.0, 0.22 + tSlow, lw, bAmt) * 0.92);
+                    diag = max(diag, ov_gear(nx - 0.405, ny - 0.015, 0.112, 32.0, 5.0, 0.51 - tSlow * 0.875, lw, bAmt) * 0.90);
+                    diag = max(diag, ov_gear(nx - 0.245, ny - 0.225, 0.072, 20.0, 4.0, 0.15 + tSlow * 1.40, lw, bAmt) * 0.78);
+                    diag = max(diag, ov_gear(nx + 0.265, ny - 0.010, 0.084, 24.0, 5.0, 0.38 - tSlow * 1.16, lw, bAmt) * 0.85);
+                    diag = max(diag, ov_gear(nx + 0.335, ny - 0.305, 0.080, 22.0, 6.0, 0.12 + tSlow * 1.27, lw, bAmt) * 0.82);
+                    diag = max(diag, ov_gear(nx + 0.495, ny - 0.265, 0.068, 20.0, 4.0, 0.64 - tSlow * 1.40, lw, bAmt) * 0.74);
+                    diag = max(diag, ov_gear(nx + 0.175, ny + 0.165, 0.046, 14.0, 4.0, 0.30 - tSlow * 2.00, lwF, bAmt) * 0.75);
+                } else if (pat == 4) {
+                    diag = max(diag, ov_gear(nx - 0.62, ny - 0.36, 0.24, 36.0, 6.0, 0.18 + tSlow, lw, bAmt) * 0.94);
+                    diag = max(diag, ov_gear(nx - 0.36, ny - 0.44, 0.13, 22.0, 5.0, 0.45 - tSlow * 1.6, lw, bAmt) * 0.86);
+                    diag = max(diag, ov_gear(nx - 0.72, ny - 0.06, 0.11, 18.0, 4.0, 0.30 - tSlow * 1.8, lwF, bAmt) * 0.80);
+                    diag = max(diag, ov_gear(nx + 0.66, ny + 0.38, 0.21, 32.0, 6.0, 0.60 - tSlow, lw, bAmt) * 0.90);
+                    diag = max(diag, ov_gear(nx + 0.42, ny + 0.44, 0.115, 20.0, 5.0, 0.12 + tSlow * 1.6, lwF, bAmt) * 0.82);
+                    diag = max(diag, ov_ring(nx - 0.62, ny - 0.36, 0.36, 48.0, 0.014, lwF, bAmt) * 0.55);
+                    diag = max(diag, ov_ring(nx + 0.66, ny + 0.38, 0.32, 36.0, 0.014, lwF, bAmt) * 0.50);
+                } else if (pat == 5) {
+                    // Realistic Living Steampunk Chronometer synced to real local system time
+                    let tSec = uniforms.tableOverlayExtra.y;
+                    let secRaw = ov_mod(tSec, 60.0);
+                    let secStep = floor(secRaw) + smoothstep(0.0, 0.075, fract(secRaw));
+                    let secAng = (secStep / 60.0) * 6.2831853;
+                    let minAng = (ov_mod(tSec / 60.0, 60.0) / 60.0) * 6.2831853;
+                    let hrAng  = (ov_mod(tSec / 3600.0, 12.0) / 12.0) * 6.2831853;
+
+                    // Outer engraved bezel, 60-minute railroad track, and 12 bold hour markers
+                    diag = max(diag, ov_ring(nx, ny, 0.468, 12.0, 0.015, lwF, bAmt) * 0.72);
+                    diag = max(diag, ov_ring(nx, ny, 0.432, 60.0, 0.022, lw, bAmt) * 0.94);
+                    diag = max(diag, ov_rays(nx, ny, 0.358, 0.420, 12.0, 0.0, lw * 1.45, bAmt) * 0.92);
+                    diag = max(diag, ov_ring(nx, ny, 0.345, 0.0, 0.010, lwF, bAmt) * 0.65);
+
+                    // Cardinal 12 / 3 / 6 / 9 Breguet bosses
+                    diag = max(diag, ov_ring(nx, ny + 0.388, 0.016, 0.0, 0.006, lw, bAmt) * 0.95);
+                    diag = max(diag, ov_ring(nx, ny - 0.388, 0.014, 0.0, 0.005, lwF, bAmt) * 0.85);
+                    diag = max(diag, ov_ring(nx - 0.388, ny, 0.014, 0.0, 0.005, lwF, bAmt) * 0.85);
+                    diag = max(diag, ov_ring(nx + 0.388, ny, 0.014, 0.0, 0.005, lwF, bAmt) * 0.85);
+
+                    // Exposed skeletonized steampunk gearwork inside the dial
+                    let escRot = secStep * (6.2831853 / 30.0);
+                    let balOsc = sin(uniforms.time * 6.2831853 * 2.0) * 0.35;
+                    diag = max(diag, ov_gear(nx, ny, 0.215, 28.0, 6.0, minAng * 2.0, lwF, bAmt) * 0.56);
+                    diag = max(diag, ov_gear(nx + 0.145, ny + 0.115, 0.102, 20.0, 5.0, escRot, lwF, bAmt) * 0.66);
+                    diag = max(diag, ov_gear(nx - 0.155, ny + 0.105, 0.092, 18.0, 4.0, -escRot * 1.11, lwF, bAmt) * 0.62);
+                    // 6 o'clock oscillating tourbillon / balance wheel
+                    diag = max(diag, ov_ring(nx, ny - 0.185, 0.088, 24.0, 0.010, lwF, bAmt) * 0.72);
+                    diag = max(diag, ov_gear(nx, ny - 0.185, 0.064, 14.0, 3.0, balOsc, lwF, bAmt) * 0.74);
+
+                    // Ornate Breguet Hour Hand, Cathedral Minute Hand, and Ticking Second Needle
+                    diag = max(diag, ov_clock_hand(nx, ny, hrAng,  0.245, 0.055, 0.017, 0.165, 0.022, lw * 1.15, bAmt) * 0.98);
+                    diag = max(diag, ov_clock_hand(nx, ny, minAng, 0.355, 0.072, 0.012, 0.265, 0.016, lw * 1.05, bAmt) * 0.98);
+                    diag = max(diag, ov_clock_hand(nx, ny, secAng, 0.395, 0.095, 0.0045, 0.310, 0.010, lwF, bAmt) * 0.92);
+
+                    // Central pinion boss
+                    diag = max(diag, ov_ring(nx, ny, 0.024, 0.0, 0.009, lw, bAmt));
+                }
+                let distFade = smoothstep(1.65, 0.42, length(vec2<f32>(baseNx * 0.88, baseNy)));
+                return clamp(diag * distFade, 0.0, 1.0);
+            }
+            )" + R"(
 
             @group(0) @binding(0) var fontTexture: texture_2d<f32>;
             @group(0) @binding(1) var fontSampler: sampler;
@@ -5432,16 +6241,30 @@ private:
                 let w = abs(sin(q.x) + cos(q.y));
                 return clamp(1.0 - w * 0.55, 0.0, 1.0);
             }
-        )") + R"(
+        )" + R"(
             fn evalGoboMaskBoard(boardPos: vec2<f32>, zOffset: f32, includeClouds: bool) -> f32 {
                 let goboType = uniforms.sceneAtmosphere.x;
                 let cloudOpacity = clamp(uniforms.cloudParams.x, 0.0, 1.0);
                 if (goboType < 0.5 && (!includeClouds || cloudOpacity <= 0.005)) {
                     return 1.0;
                 }
-                let proj = projectGoboUVBoard(boardPos, zOffset);
+                let baseProj = projectGoboUVBoard(boardPos, zOffset);
                 let soft = clamp(uniforms.sceneAtmosphere.y, 0.05, 1.0);
                 let aspect = uniforms.viewport.x / max(uniforms.viewport.y, 1.0);
+
+                // Apply user gobo offset, aspect-corrected rotation, and zoom scale
+                let gOffset = uniforms.goboTransform.xy;
+                let gScale = max(uniforms.goboTransform.z, 0.1);
+                let gRot = uniforms.goboTransform.w;
+                var gp = baseProj - vec2<f32>(0.5, 0.5) - gOffset;
+                if (abs(gRot) > 0.0005) {
+                    let rc = cos(gRot);
+                    let rs = sin(gRot);
+                    let ap = vec2<f32>(gp.x * aspect, gp.y);
+                    let rp = vec2<f32>(ap.x * rc - ap.y * rs, ap.x * rs + ap.y * rc);
+                    gp = vec2<f32>(rp.x / aspect, rp.y);
+                }
+                let proj = gp / gScale + vec2<f32>(0.5, 0.5);
 
                 var goboMask = 1.0;
                 if (goboType >= 0.5 && goboType < 1.5) {
@@ -5637,7 +6460,7 @@ private:
                 }
 
                 if (includeClouds && cloudOpacity > 0.005) {
-                    goboMask = goboMask * evalCloudMaskAtProj(proj);
+                    goboMask = goboMask * evalCloudMaskAtProj(baseProj);
                 }
                 return goboMask;
             }
@@ -5649,8 +6472,9 @@ private:
             @fragment
             fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
                 var col = in.color;
-                // Screen-space UV derivatives evaluated in uniform control flow for AA micro-normals
+                // Screen-space derivatives evaluated in uniform control flow for AA micro-normals & SDF edges
                 let uvDeriv = fwidth(in.localUV);
+                let posDeriv = fwidth(in.localPos);
                 var cardMicroNorm = vec2<f32>(0.0, 0.0);
                 var cardMicroAA = 1.0;
                 let baseMode = in.mode & 15u;
@@ -5684,10 +6508,25 @@ private:
                         let t = clamp((effOutset - sdf) * invSpan, 0.0, 1.0);
                         let alpha = t * t * (3.0 - 2.0 * t);
                         finalAlpha = in.color.a * alpha * (1.0 + contactFactor * 0.16);
+                    } else if (outset < -0.001) {
+                        // Analytical SDF rounded-rect / circle outline (lw = -outset, 1px outer AA skirt)
+                        let lw = -outset;
+                        let effHalf = max(vec2<f32>(0.0, 0.0), in.halfSize - vec2<f32>(1.0, 1.0));
+                        let effRad = min(in.radius, min(effHalf.x, effHalf.y));
+                        let q = abs(in.localPos) - effHalf + vec2<f32>(effRad, effRad);
+                        let dist = length(max(q, vec2<f32>(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - effRad;
+                        let aa = max(0.5, length(posDeriv) * 0.5);
+                        let outerA = 1.0 - smoothstep(-aa, aa, dist);
+                        let innerA = smoothstep(-lw - aa, -lw + aa, dist);
+                        finalAlpha = in.color.a * outerA * innerA;
                     } else {
-                        let q = abs(in.localPos) - in.halfSize + vec2<f32>(in.radius, in.radius);
-                        let dist = length(max(q, vec2<f32>(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - in.radius;
-                        finalAlpha = in.color.a * clamp(0.5 - dist, 0.0, 1.0);
+                        let skirt = select(0.0, 1.0, outset > 0.1);
+                        let effHalf = max(vec2<f32>(0.0, 0.0), in.halfSize - vec2<f32>(skirt, skirt));
+                        let effRad = min(in.radius, min(effHalf.x, effHalf.y));
+                        let q = abs(in.localPos) - effHalf + vec2<f32>(effRad, effRad);
+                        let dist = length(max(q, vec2<f32>(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - effRad;
+                        let aa = max(0.5, length(posDeriv) * 0.5);
+                        finalAlpha = in.color.a * (1.0 - smoothstep(-aa, aa, dist));
                     }
                     var shadowRgb = in.color.rgb;
                     if (isSceneLit && outset > 0.5) {
@@ -5716,6 +6555,22 @@ private:
                     }
                     let tex = textureSampleLevel(rgbaTexture, fontSampler, sampleUV, 0.0);
                     col = tex * in.color;
+
+                    // Analytical subpixel-AA rounded card silhouette (replaces hard 16-vert polygon edge)
+                    if ((in.mode & 32u) != 0u) {
+                        let ru = f32((in.mode >> 8u) & 255u) / 510.0;
+                        let aspect = max(0.25, f32((in.mode >> 16u) & 255u) / 64.0);
+                        let p = (in.localUV - vec2<f32>(0.5, 0.5)) * vec2<f32>(1.0, aspect);
+                        let halfExt = vec2<f32>(0.5, 0.5 * aspect);
+                        let q = abs(p) - halfExt + vec2<f32>(ru, ru);
+                        let sdf = length(max(q, vec2<f32>(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - ru;
+                        let aa = max(1e-5, length(uvDeriv * vec2<f32>(1.0, aspect)) * 0.70710678);
+                        let edgeAlpha = 1.0 - smoothstep(-aa * 0.65, aa * 0.65, sdf);
+                        if (edgeAlpha <= 0.002) {
+                            discard;
+                        }
+                        col = vec4<f32>(col.rgb, col.a * edgeAlpha);
+                    }
 
                     // Procedural GPU Card Stock & Wear Conditioning
                     let cond = in.localPos.y;
@@ -5814,8 +6669,74 @@ private:
                         }
                     }
                 } else if (baseMode == 6u) {
+            )" + R"(
                     let tex = textureSampleLevel(bgTexture, fontSampler, in.uv, 0.0);
                     col = tex * in.color;
+                    if (uniforms.tableOverlayParams.x > 0.5 && uniforms.tableOverlayParams.y > 0.004) {
+                        let sb = clamp(uniforms.tableOverlayParams.w, 0.0, 1.0);
+                        let baseLum = dot(col.rgb, vec3<f32>(0.299, 0.587, 0.114));
+                        var dispOffset = vec2<f32>(0.0, 0.0);
+                        var softBoost: f32 = 0.0;
+                        var creviceMod: f32 = 1.0;
+
+                        if (sb > 0.005) {
+                            // 4-tap surface normal gradient from bgTexture for physical relief displacement
+                            let stepUV: f32 = 2.0 / 2048.0;
+                            let lR = dot(textureSampleLevel(bgTexture, fontSampler, in.uv + vec2<f32>(stepUV, 0.0), 0.0).rgb, vec3<f32>(0.299, 0.587, 0.114));
+                            let lL = dot(textureSampleLevel(bgTexture, fontSampler, in.uv - vec2<f32>(stepUV, 0.0), 0.0).rgb, vec3<f32>(0.299, 0.587, 0.114));
+                            let lD = dot(textureSampleLevel(bgTexture, fontSampler, in.uv + vec2<f32>(0.0, stepUV), 0.0).rgb, vec3<f32>(0.299, 0.587, 0.114));
+                            let lU = dot(textureSampleLevel(bgTexture, fontSampler, in.uv - vec2<f32>(0.0, stepUV), 0.0).rgb, vec3<f32>(0.299, 0.587, 0.114));
+                            let grad = vec2<f32>(lR - lL, lD - lU);
+                            let slope = length(grad);
+                            let avgLum = (lR + lL + lD + lU) * 0.25;
+                            dispOffset = grad * (0.048 * sb);
+                            // Analytical soft-blur compensation scaled by local texture slope
+                            softBoost = sb * (0.38 + clamp(slope * 5.2, 0.0, 1.35));
+                            // Crevice & grain-wear attenuation so lines break naturally in deep grooves
+                            let crevice = clamp((avgLum - baseLum) * 3.0, 0.0, 1.0);
+                            creviceMod = 1.0 - sb * (crevice * 0.45 + clamp(slope * 1.4, 0.0, 0.30));
+                        }
+
+                        let totalBlur = clamp(uniforms.tableOverlayExtra.x + softBoost * 0.35, 0.0, 1.45);
+                        let ovMask = evalTableOverlayMask(goboBoardPos, dispOffset, totalBlur) * uniforms.tableOverlayParams.y * creviceMod;
+                        if (ovMask > 0.001) {
+                            let fin = i32(round(uniforms.tableOverlayParams.z));
+                            var flatCol = col.rgb;
+                            var surfCol = col.rgb;
+                            if (fin == 0) {
+                                // Auto Contrast: brass foil on dark tables, etched sepia ink on bright tables
+                                let foilFlat = mix(col.rgb, vec3<f32>(0.78, 0.65, 0.40), 0.78) + vec3<f32>(0.10, 0.08, 0.04);
+                                let inkFlat  = col.rgb * vec3<f32>(0.42, 0.34, 0.24);
+                                flatCol = mix(foilFlat, inkFlat, smoothstep(0.38, 0.62, baseLum));
+
+                                let foilSurf = mix(ov_blend_overlay(col.rgb, vec3<f32>(0.84, 0.71, 0.44)), col.rgb + vec3<f32>(0.22, 0.17, 0.09) * (0.35 + baseLum), 0.45);
+                                let inkSurf  = col.rgb * vec3<f32>(0.36, 0.28, 0.19);
+                                surfCol = mix(foilSurf, inkSurf, smoothstep(0.38, 0.62, baseLum));
+                            } else if (fin == 1) {
+                                // Brass Foil (Overlay + subtle additive metallic sheen)
+                                flatCol = clamp(mix(col.rgb, vec3<f32>(0.82, 0.68, 0.41), 0.80) + vec3<f32>(0.08, 0.06, 0.03), vec3<f32>(0.0), vec3<f32>(1.0));
+                                surfCol = clamp(mix(ov_blend_overlay(col.rgb, vec3<f32>(0.88, 0.74, 0.45)), col.rgb + vec3<f32>(0.24, 0.19, 0.09) * (0.40 + baseLum), 0.48), vec3<f32>(0.0), vec3<f32>(1.0));
+                            } else if (fin == 2) {
+                                // Burnished Copper
+                                flatCol = clamp(mix(col.rgb, vec3<f32>(0.82, 0.52, 0.34), 0.80) + vec3<f32>(0.06, 0.03, 0.01), vec3<f32>(0.0), vec3<f32>(1.0));
+                                surfCol = clamp(mix(ov_blend_overlay(col.rgb, vec3<f32>(0.88, 0.56, 0.36)), col.rgb + vec3<f32>(0.24, 0.13, 0.07) * (0.40 + baseLum), 0.45), vec3<f32>(0.0), vec3<f32>(1.0));
+                            } else if (fin == 3) {
+                                // Silver Etch
+                                flatCol = clamp(mix(col.rgb, vec3<f32>(0.76, 0.80, 0.86), 0.78) + vec3<f32>(0.05, 0.06, 0.07), vec3<f32>(0.0), vec3<f32>(1.0));
+                                surfCol = clamp(mix(ov_blend_overlay(col.rgb, vec3<f32>(0.82, 0.86, 0.92)), col.rgb + vec3<f32>(0.20, 0.22, 0.25) * (0.40 + baseLum), 0.45), vec3<f32>(0.0), vec3<f32>(1.0));
+                            } else if (fin == 4) {
+                                // Chalk Blueprint
+                                flatCol = clamp(mix(col.rgb, vec3<f32>(0.86, 0.92, 0.98), 0.85), vec3<f32>(0.0), vec3<f32>(1.0));
+                                surfCol = clamp(mix(ov_blend_overlay(col.rgb, vec3<f32>(0.90, 0.95, 1.0)), col.rgb + vec3<f32>(0.28, 0.31, 0.35) * (0.45 + baseLum), 0.52), vec3<f32>(0.0), vec3<f32>(1.0));
+                            } else {
+                                // Sepia Ink (multiply / deboss)
+                                flatCol = col.rgb * vec3<f32>(0.38, 0.30, 0.21);
+                                surfCol = col.rgb * vec3<f32>(0.32, 0.24, 0.16);
+                            }
+                            let ovCol = mix(flatCol, surfCol, sb);
+                            col = vec4<f32>(mix(col.rgb, ovCol, clamp(ovMask, 0.0, 1.0)), col.a);
+                        }
+                    }
                 } else if (baseMode == 8u) {
                     // CPU-batched Floating Dust Mote & Snow quads (in.uv.x = normalized height z in [0, 1]; in.uv.y >= 0.5 = snow)
                     let depth = clamp(in.uv.x, 0.0, 1.0);
@@ -6124,25 +7045,50 @@ private:
                             let halfDir = normalize(lightDir + viewDir);
 
                             if (in.localPos.y <= 0.05) {
-                                // Flat-Plane Dielectric Specular + Overhead Softbox Reflection (optically flat polished stone)
-                                let nDotH = max(0.0, halfDir.z);
-                                let luma = dot(col.rgb, vec3<f32>(0.299, 0.587, 0.114));
-                                // Calcite veins & harder matrix polish to slightly different micro-roughness
-                                let specPower = mix(96.0, 220.0, luma);
+                                // Optically Flat Polished Marble / Stone Tabletop Lighting:
+                                // Ultra-subtle micro-crystalline normal whisper so veins catch a delicate glint
+                                // without looking bumpy or embossed.
+                                let texStep = vec2<f32>(1.0 / 2048.0, 1.0 / 2048.0);
+                                let lumaW = vec3<f32>(0.299, 0.587, 0.114);
+                                let hR = dot(textureSampleLevel(bgTexture, fontSampler, in.uv + vec2<f32>(texStep.x, 0.0), 0.0).rgb, lumaW);
+                                let hL = dot(textureSampleLevel(bgTexture, fontSampler, in.uv - vec2<f32>(texStep.x, 0.0), 0.0).rgb, lumaW);
+                                let hD = dot(textureSampleLevel(bgTexture, fontSampler, in.uv + vec2<f32>(0.0, texStep.y), 0.0).rgb, lumaW);
+                                let hU = dot(textureSampleLevel(bgTexture, fontSampler, in.uv - vec2<f32>(0.0, texStep.y), 0.0).rgb, lumaW);
+                                let microGrad = vec2<f32>(hR - hL, hD - hU);
+                                let stoneNormal = normalize(vec3<f32>(-microGrad.x * 0.14, -microGrad.y * 0.14, 1.0));
+
+                                let nDotH = max(0.0, dot(stoneNormal, halfDir));
+                                let luma = dot(col.rgb, lumaW);
+                                let gradMag = length(microGrad);
+
+                                // Calcite veins & harder crystalline matrix polish to slightly tighter roughness
+                                let specPower = mix(115.0, 240.0, clamp(luma + gradMag * 1.4, 0.0, 1.0));
                                 let specCrisp = pow(nDotH, specPower);
-                                let specHalo = pow(nDotH, 14.0) * 0.18;
+                                let specSatin = pow(nDotH, 20.0) * 0.16;
+                                // Physical dielectric Fresnel for polished marble (IOR ~1.55 -> F0 ~0.05)
                                 let fresnel = 0.05 + 0.95 * pow(1.0 - nDotH, 5.0);
 
-                                // Broad overhead softbox / room-light reflection across the polished slab
+                                // Broad overhead room-light / window softbox reflection across the polished slab
                                 let vpSafe = max(uniforms.viewport.xy, vec2<f32>(1.0));
                                 let vuv = in.worldPos / vpSafe;
                                 let luv = uniforms.lightPos.xy / vpSafe;
-                                let sbDist = length((vuv - mix(vec2<f32>(0.5, 0.35), luv, 0.65)) * vec2<f32>(0.85, 1.55));
-                                let softbox = exp(-sbDist * sbDist * 3.8) * mix(0.065, 0.125, luma);
+                                let sbCenter = mix(vec2<f32>(0.5, 0.34), luv, 0.62);
+                                let sbDelta = (vuv - sbCenter + microGrad * 0.025) * vec2<f32>(0.82, 1.50);
+                                let softbox = exp(-dot(sbDelta, sbDelta) * 3.4) * mix(0.085, 0.135, luma);
 
-                                let stoneSheen = (specCrisp * (0.95 + fresnel * 1.8) + specHalo) * 0.42 * strength * falloff * lacquerLevel
-                                               + softbox * strength * lacquerLevel;
+                                // Subtle diagonal ceiling/window reflection strip for unmistakable tabletop polish
+                                let stripCoord = (vuv.x * 0.65 + vuv.y * 0.85) - (sbCenter.x * 0.65 + sbCenter.y * 0.85);
+                                let envStrip = exp(-stripCoord * stripCoord * 22.0) * 0.038 * (0.65 + 0.35 * fresnel);
+
+                                // Dark stones show crisper specular contrast; light calcite stones get soft subsurface glow
+                                let darkContrast = mix(1.18, 0.84, luma);
+                                let stoneSheen = ((specCrisp * (1.05 + fresnel * 1.9) + specSatin) * 0.44 * darkContrast * falloff
+                                                 + (softbox + envStrip) * darkContrast) * strength * lacquerLevel;
                                 specHighlight = uniforms.lightColor.rgb * stoneSheen;
+
+                                // Subtle crystalline subsurface depth glow on translucent light marbles (Carrara, Rosa Portogallo)
+                                let subSurface = smoothstep(0.45, 0.88, luma) * pow(max(0.0, lightDir.z), 2.0) * falloff * 0.055 * lacquerLevel * strength;
+                                gain = gain + subSurface;
                             } else {
                                 // Procedural Normal Relief & Lacquer Specular Clearcoat (Shadertoy / Sobel style)
                                 // Finite-difference sampling on background texture to derive micro-relief surface gradient
@@ -7021,7 +7967,15 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     std::string cachedBgBakeWgsl_;
     WGPUTexture cardBaseAtlasTexture_{nullptr};
     WGPUTextureView cardBaseAtlasTextureView_{nullptr};
+    WGPUTexture cardStyleScratchTexture_{nullptr};
+    WGPUTextureView cardStyleScratchTextureView_{nullptr};
     std::unordered_map<std::string, WGPURenderPipeline> cardBakePipelines_;
+    std::unordered_map<std::string, WGPURenderPipeline> cardStylePipelines_;
+    WGPUBindGroupLayout cardStyleBindGroupLayout_{nullptr};
+    WGPUPipelineLayout cardStylePipelineLayout_{nullptr};
+    WGPUBuffer cardStyleUniformBuffer_{nullptr};
+    WGPUBindGroup cardStyleBindGroupBase_{nullptr};
+    WGPUBindGroup cardStyleBindGroupScratch_{nullptr};
     WGPUBindGroupLayout cardCondBindGroupLayout_{nullptr};
     WGPUPipelineLayout cardCondPipelineLayout_{nullptr};
     WGPUBuffer cardCondUniformBuffer_{nullptr};
@@ -7049,6 +8003,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     float steadyLight_[4]{640.0f, 200.0f, 550.0f, 0.0f};
     float cameraTransform_[4]{1.0f, 0.0f, 0.0f, 0.0f};
     float cloudParams_[4]{0.0f, 0.0f, 0.0f, 0.0f};
+    float goboTransform_[4]{0.0f, 0.0f, 1.0f, 0.0f};
+    float tableOverlayParams_[4]{0.0f, 0.35f, 0.0f, 0.65f};
+    float tableOverlayTransform_[4]{0.0f, 0.0f, 1.0f, 0.0f};
+    float tableOverlayExtra_[4]{0.25f, 0.0f, 0.0f, 0.0f};
     float shaderTime_{0.0f};
     float tableLacquer_{0.0f};
     float tableBump_{2.4f};
@@ -8008,7 +8966,11 @@ void BatchRenderer2D::setSceneAtmosphere(uint8_t goboType, float goboSoftness,
                                          float cloudOpacity,
                                          float rainIntensity,
                                          float cardWidthPx,
-                                         float snowIntensity) {
+                                         float snowIntensity,
+                                         float goboOffsetX,
+                                         float goboOffsetY,
+                                         float goboScale,
+                                         float goboRotationDeg) {
     dustMotesIntensity_ = dustMotesIntensity;
     rainIntensity_ = std::clamp(rainIntensity, 0.0f, 1.0f);
     snowIntensity_ = std::clamp(snowIntensity, 0.0f, 1.0f);
@@ -8016,7 +8978,16 @@ void BatchRenderer2D::setSceneAtmosphere(uint8_t goboType, float goboSoftness,
     steadyLightY_ = steadyY;
     if (backend_) {
         backend_->setSceneAtmosphere(goboType, goboSoftness, dustMotesIntensity,
-                                     steadyX, steadyY, steadyZ, lightAngle, cloudOpacity, rainIntensity_, cardWidthPx, snowIntensity_);
+                                     steadyX, steadyY, steadyZ, lightAngle, cloudOpacity, rainIntensity_, cardWidthPx, snowIntensity_,
+                                     goboOffsetX, goboOffsetY, goboScale, goboRotationDeg);
+    }
+}
+
+void BatchRenderer2D::setTableOverlay(uint8_t pattern, float opacity, uint8_t finish,
+                                      float offsetX, float offsetY, float scale, float rotationDeg,
+                                      float surfaceBlend, float blur) {
+    if (backend_) {
+        backend_->setTableOverlay(pattern, opacity, finish, offsetX, offsetY, scale, rotationDeg, surfaceBlend, blur);
     }
 }
 
@@ -9144,54 +10115,45 @@ void BatchRenderer2D::drawTexturedRoundedRectGpu(
     if (w <= 0.0f || h <= 0.0f) return;
     uint32_t col = packColor(r, g, b, a);
 
-    constexpr float kC30 = 0.8660254f;
-    constexpr float kS30 = 0.5000000f;
-    float rad = std::min(radius, std::min(w, h) * 0.5f);
-    float ru = rad / w;
-    float rv = rad / h;
+    // Emit a single 2-triangle quad expanded by a 1.5px AA skirt and let the fragment shader
+    // evaluate an exact analytical rounded-box SDF with subpixel fwidth AA at any rotation/zoom.
+    const float rad = std::clamp(radius, 0.0f, std::min(w, h) * 0.5f);
+    const uint32_t rNorm8 = static_cast<uint32_t>(std::clamp(std::lround((rad / w) * 510.0f), 0l, 255l));
+    const uint32_t aspect8 = static_cast<uint32_t>(std::clamp(std::lround((h / w) * 64.0f), 16l, 255l));
+    const uint32_t cardMode = VertexMode::RgbaTexture | 32u | (rNorm8 << 8u) | (aspect8 << 16u);
 
-    const Point2D localUV[16] = {
-        {1.0f - ru, 0.0f},
-        {1.0f - ru + ru * kS30, rv - rv * kC30},
-        {1.0f - ru + ru * kC30, rv - rv * kS30},
-        {1.0f, rv},
+    constexpr float kSkirtPx = 1.5f;
+    const float padU = kSkirtPx / w;
+    const float padV = kSkirtPx / h;
 
-        {1.0f, 1.0f - rv},
-        {1.0f - ru + ru * kC30, 1.0f - rv + rv * kS30},
-        {1.0f - ru + ru * kS30, 1.0f - rv + rv * kC30},
-        {1.0f - ru, 1.0f},
+    const float px[4] = { x - kSkirtPx, x + w + kSkirtPx, x + w + kSkirtPx, x - kSkirtPx };
+    const float py[4] = { y - kSkirtPx, y - kSkirtPx,     y + h + kSkirtPx, y + h + kSkirtPx };
+    const float lu[4] = { -padU, 1.0f + padU, 1.0f + padU, -padU };
+    const float lv[4] = { -padV, -padV,       1.0f + padV, 1.0f + padV };
+    const float tu[4] = { u0, u1, u1, u0 };
+    const float tv[4] = { v0, v0, v1, v1 };
 
-        {ru, 1.0f},
-        {ru - ru * kS30, 1.0f - rv + rv * kC30},
-        {ru - ru * kC30, 1.0f - rv + rv * kS30},
-        {0.0f, 1.0f - rv},
-
-        {0.0f, rv},
-        {ru - ru * kC30, rv - rv * kS30},
-        {ru - ru * kS30, rv - rv * kC30},
-        {ru, 0.0f}
-    };
-
-    Vertex2D v[16];
-    for (size_t i = 0; i < 16; ++i) {
-        v[i].x = x + localUV[i].x * w;
-        v[i].y = y + localUV[i].y * h;
+    Vertex2D v[4];
+    for (int i = 0; i < 4; ++i) {
+        v[i].x = px[i];
+        v[i].y = py[i];
         applyTransform(v[i].x, v[i].y);
-        v[i].u = u0 + localUV[i].x * (u1 - u0);
-        v[i].v = v0 + localUV[i].y * (v1 - v0);
+        v[i].u = tu[i];
+        v[i].v = tv[i];
         v[i].color = col;
-        v[i].mode = VertexMode::RgbaTexture;
+        v[i].mode = cardMode;
         v[i].pad[0] = scratchDistortion;
         v[i].pad[1] = conditioningParam;
-        v[i].localUV[0] = localUV[i].x;
-        v[i].localUV[1] = localUV[i].y;
+        v[i].localUV[0] = lu[i];
+        v[i].localUV[1] = lv[i];
     }
 
-    for (size_t i = 1; i + 1 < 16; ++i) {
-        vertices_.push_back(v[0]);
-        vertices_.push_back(v[i]);
-        vertices_.push_back(v[i + 1]);
-    }
+    vertices_.push_back(v[0]);
+    vertices_.push_back(v[1]);
+    vertices_.push_back(v[2]);
+    vertices_.push_back(v[0]);
+    vertices_.push_back(v[2]);
+    vertices_.push_back(v[3]);
 }
 
 void BatchRenderer2D::drawRect(float x, float y, float w, float h, float r, float g, float b, float a) {
@@ -9264,12 +10226,15 @@ void BatchRenderer2D::drawRoundedRect(float x, float y, float w, float h, float 
 
     float halfW = w * 0.5f;
     float halfH = h * 0.5f;
+    const bool gpuAa = isGpuBackend(getBackendType());
+    const float sk = gpuAa ? 1.0f : 0.0f;
+    const float vFlag = gpuAa ? 0.25f : 0.0f;
 
     uint32_t col = packColor(r, g, b, a);
-    Vertex2D v0{x, y, rad, 0.0f, col, 2, {-halfW, -halfH}};
-    Vertex2D v1{x + w, y, rad, 0.0f, col, 2, {halfW, -halfH}};
-    Vertex2D v2{x + w, y + h, rad, 0.0f, col, 2, {halfW, halfH}};
-    Vertex2D v3{x, y + h, rad, 0.0f, col, 2, {-halfW, halfH}};
+    Vertex2D v0{x - sk,     y - sk,     rad, vFlag, col, 2, {-(halfW + sk), -(halfH + sk)}};
+    Vertex2D v1{x + w + sk, y - sk,     rad, vFlag, col, 2, { (halfW + sk), -(halfH + sk)}};
+    Vertex2D v2{x + w + sk, y + h + sk, rad, vFlag, col, 2, { (halfW + sk),  (halfH + sk)}};
+    Vertex2D v3{x - sk,     y + h + sk, rad, vFlag, col, 2, {-(halfW + sk),  (halfH + sk)}};
 
     applyTransform(v0.x, v0.y);
     applyTransform(v1.x, v1.y);
@@ -9297,14 +10262,17 @@ void BatchRenderer2D::drawRoundedRectGradient(float x, float y, float w, float h
 
     float halfW = w * 0.5f;
     float halfH = h * 0.5f;
+    const bool gpuAa = isGpuBackend(getBackendType());
+    const float sk = gpuAa ? 1.0f : 0.0f;
+    const float vFlag = gpuAa ? 0.25f : 0.0f;
 
     uint32_t col0 = packColor(r0, g0, b0, a);
     uint32_t col1 = packColor(r1, g1, b1, a);
 
-    Vertex2D v0{x, y, rad, 0.0f, col0, 2, {-halfW, -halfH}};
-    Vertex2D v1{x + w, y, rad, 0.0f, col0, 2, {halfW, -halfH}};
-    Vertex2D v2{x + w, y + h, rad, 0.0f, col1, 2, {halfW, halfH}};
-    Vertex2D v3{x, y + h, rad, 0.0f, col1, 2, {-halfW, halfH}};
+    Vertex2D v0{x - sk,     y - sk,     rad, vFlag, col0, 2, {-(halfW + sk), -(halfH + sk)}};
+    Vertex2D v1{x + w + sk, y - sk,     rad, vFlag, col0, 2, { (halfW + sk), -(halfH + sk)}};
+    Vertex2D v2{x + w + sk, y + h + sk, rad, vFlag, col1, 2, { (halfW + sk),  (halfH + sk)}};
+    Vertex2D v3{x - sk,     y + h + sk, rad, vFlag, col1, 2, {-(halfW + sk),  (halfH + sk)}};
 
     applyTransform(v0.x, v0.y);
     applyTransform(v1.x, v1.y);
@@ -9328,6 +10296,25 @@ void BatchRenderer2D::drawRoundedRectOutline(float x, float y, float w, float h,
     float lw = std::max(0.5f, lineWidth);
     if (rad <= 0.5f) {
         drawRectOutline(x, y, w, h, r, g, b, a, lw);
+        return;
+    }
+
+    if (isGpuBackend(getBackendType())) {
+        // Single 2-triangle analytical SDF outline quad with 1px outer AA skirt
+        float halfW = w * 0.5f;
+        float halfH = h * 0.5f;
+        constexpr float sk = 1.0f;
+        uint32_t col = packColor(r, g, b, a);
+        Vertex2D v0{x - sk,     y - sk,     rad, -lw, col, 2, {-(halfW + sk), -(halfH + sk)}};
+        Vertex2D v1{x + w + sk, y - sk,     rad, -lw, col, 2, { (halfW + sk), -(halfH + sk)}};
+        Vertex2D v2{x + w + sk, y + h + sk, rad, -lw, col, 2, { (halfW + sk),  (halfH + sk)}};
+        Vertex2D v3{x - sk,     y + h + sk, rad, -lw, col, 2, {-(halfW + sk),  (halfH + sk)}};
+        applyTransform(v0.x, v0.y);
+        applyTransform(v1.x, v1.y);
+        applyTransform(v2.x, v2.y);
+        applyTransform(v3.x, v3.y);
+        vertices_.push_back(v0); vertices_.push_back(v1); vertices_.push_back(v2);
+        vertices_.push_back(v0); vertices_.push_back(v2); vertices_.push_back(v3);
         return;
     }
 
@@ -9776,6 +10763,12 @@ void BatchRenderer2D::drawCircleOutline(float cx, float cy, float radius,
                                         float r, float g, float b, float a,
                                         float lineWidth, int segments) {
     if (radius <= 0.0f || segments < 3) return;
+    if (isGpuBackend(getBackendType())) {
+        float lw = std::max(0.5f, lineWidth);
+        float rOut = radius + lw * 0.5f;
+        drawRoundedRectOutline(cx - rOut, cy - rOut, rOut * 2.0f, rOut * 2.0f, rOut, r, g, b, a, lw);
+        return;
+    }
     uint32_t col = packColor(r, g, b, a);
     float halfW = lineWidth * 0.5f;
     float rIn = std::max(0.0f, radius - halfW);
@@ -10855,414 +11848,6 @@ void BatchRenderer2D::drawChickenHeadContour(float cx, float cy, float radius, f
                                   shadowR, shadowG, shadowB, 1.0f,
                                   -radius * 0.12f, -radius * 0.12f, 0.50f, 20);
     drawCircleOutline(cx, cy, radius * 0.44f, shadowR, shadowG, shadowB, 0.8f, 1.0f, 20);
-}
-
-// ============================================================================
-// Monospace Text & High-Throughput Terminal Glyph Pipeline
-// ============================================================================
-
-void BatchRenderer2D::initDefaultMonospaceAtlas() {
-    monospaceAtlasReady_ = true;
-}
-
-bool BatchRenderer2D::isBoxDrawingOrBlock(char32_t cp) noexcept {
-    return (cp >= 0x2500 && cp <= 0x257F) || // Box Drawing
-           (cp >= 0x2580 && cp <= 0x259F) || // Block Elements
-           (cp >= 0x2800 && cp <= 0x28FF);   // Braille Patterns
-}
-
-void BatchRenderer2D::drawMonospaceCell(float x, float y, float w, float h,
-                                       char32_t codepoint,
-                                       uint32_t fgColor,
-                                       uint32_t bgColor,
-                                       uint8_t attrs,
-                                       float subpixelOffsetX,
-                                       float subpixelOffsetY) {
-    float cx = x + subpixelOffsetX;
-    float cy = y + subpixelOffsetY;
-
-    // Attribute: Reverse / Invert video
-    if (attrs & static_cast<uint8_t>(tui::TextAttr::Reverse)) {
-        std::swap(fgColor, bgColor);
-    }
-
-    // Extract background color RGBA
-    float bgR = static_cast<float>(bgColor & 0xFF) / 255.0f;
-    float bgG = static_cast<float>((bgColor >> 8) & 0xFF) / 255.0f;
-    float bgB = static_cast<float>((bgColor >> 16) & 0xFF) / 255.0f;
-    float bgA = static_cast<float>((bgColor >> 24) & 0xFF) / 255.0f;
-
-    if (bgA > 0.001f) {
-        drawRect(cx, cy, w, h, bgR, bgG, bgB, bgA);
-    }
-
-    // Continuation cell: multi-cell ligature span continuation (non-rendering)
-    if (attrs & static_cast<uint8_t>(tui::TextAttr::Continuation)) {
-        return;
-    }
-
-    // Space or null codepoint: only background
-    if (codepoint == ' ' || codepoint == 0) {
-        if (attrs & static_cast<uint8_t>(tui::TextAttr::Underline)) {
-            float fgR = static_cast<float>(fgColor & 0xFF) / 255.0f;
-            float fgG = static_cast<float>((fgColor >> 8) & 0xFF) / 255.0f;
-            float fgB = static_cast<float>((fgColor >> 16) & 0xFF) / 255.0f;
-            float fgA = static_cast<float>((fgColor >> 24) & 0xFF) / 255.0f;
-            drawRect(cx, cy + h - 1.5f, w, 1.0f, fgR, fgG, fgB, fgA);
-        }
-        return;
-    }
-
-    // Attribute: Dim
-    if (attrs & static_cast<uint8_t>(tui::TextAttr::Dim)) {
-        float r = static_cast<float>(fgColor & 0xFF) / 255.0f * 0.6f;
-        float g = static_cast<float>((fgColor >> 8) & 0xFF) / 255.0f * 0.6f;
-        float b = static_cast<float>((fgColor >> 16) & 0xFF) / 255.0f * 0.6f;
-        float a = static_cast<float>((fgColor >> 24) & 0xFF) / 255.0f * 0.75f;
-        fgColor = packColor(r, g, b, a);
-    }
-
-    // Attribute: Bold
-    bool isBold = (attrs & static_cast<uint8_t>(tui::TextAttr::Bold)) != 0;
-
-    float fgR = static_cast<float>(fgColor & 0xFF) / 255.0f;
-    float fgG = static_cast<float>((fgColor >> 8) & 0xFF) / 255.0f;
-    float fgB = static_cast<float>((fgColor >> 16) & 0xFF) / 255.0f;
-    float fgA = static_cast<float>((fgColor >> 24) & 0xFF) / 255.0f;
-
-    // Check if custom vector box-drawing / block / braille glyph
-    if (isBoxDrawingOrBlock(codepoint)) {
-        float lineThick = isBold ? std::max(2.0f, std::round(w * 0.16f)) : std::max(1.0f, std::round(w * 0.08f));
-        float midX = cx + std::floor(w * 0.5f);
-        float midY = cy + std::floor(h * 0.5f);
-        float halfThick = std::floor(lineThick * 0.5f);
-
-        // Box Drawing Characters (0x2500 - 0x257F)
-        if (codepoint >= 0x2500 && codepoint <= 0x257F) {
-            bool left = false, right = false, top = false, bottom = false;
-            bool isDouble = false;
-
-            switch (codepoint) {
-                case 0x2500: case 0x2501: left = right = true; break; // ─ ━
-                case 0x2502: case 0x2503: top = bottom = true; break; // │ ┃
-                case 0x250C: case 0x250F: right = bottom = true; break; // ┌ ┏
-                case 0x2510: case 0x2513: left = bottom = true; break;  // ┐ ┓
-                case 0x2514: case 0x2517: right = top = true; break;    // └ ┗
-                case 0x2518: case 0x251B: left = top = true; break;     // ┘ ┛
-                case 0x251C: case 0x2523: top = bottom = right = true; break; // ├ ┣
-                case 0x2524: case 0x252B: top = bottom = left = true; break;  // ┤ ┫
-                case 0x252C: case 0x2533: left = right = bottom = true; break; // ┬ ┳
-                case 0x2534: case 0x253B: left = right = top = true; break;    // ┴ ┻
-                case 0x253C: case 0x254B: left = right = top = bottom = true; break; // ┼ ╋
-                // Double lines
-                case 0x2550: left = right = true; isDouble = true; break; // ═
-                case 0x2551: top = bottom = true; isDouble = true; break; // ║
-                case 0x2554: right = bottom = true; isDouble = true; break; // ╔
-                case 0x2557: left = bottom = true; isDouble = true; break; // ╗
-                case 0x255A: right = top = true; isDouble = true; break; // ╚
-                case 0x255D: left = top = true; isDouble = true; break; // ╝
-                case 0x2560: top = bottom = right = true; isDouble = true; break; // ╠
-                case 0x2563: top = bottom = left = true; isDouble = true; break; // ╣
-                case 0x2566: left = right = bottom = true; isDouble = true; break; // ╦
-                case 0x2569: left = right = top = true; isDouble = true; break; // ╩
-                case 0x256C: left = right = top = bottom = true; isDouble = true; break; // ╬
-                // Arc corners
-                case 0x256D: right = bottom = true; break; // ╭
-                case 0x256E: left = bottom = true; break;  // ╮
-                case 0x256F: left = top = true; break;     // ╯
-                case 0x2570: right = top = true; break;    // ╰
-                // Half lines
-                case 0x2574: case 0x2578: left = true; break; // ╴ ╸
-                case 0x2575: case 0x2579: top = true; break;  // ╵ ╹
-                case 0x2576: case 0x257A: right = true; break; // ╶ ╺
-                case 0x2577: case 0x257B: bottom = true; break; // ╷ ╻
-                case 0x257C: case 0x257E: left = right = true; break;
-                case 0x257D: case 0x257F: top = bottom = true; break;
-                default: left = right = true; break;
-            }
-
-            if (isDouble) {
-                float gap = std::max(2.0f, std::round(lineThick * 1.5f));
-                if (left && right) {
-                    drawRect(cx, midY - gap * 0.5f, w, 1.0f, fgR, fgG, fgB, fgA);
-                    drawRect(cx, midY + gap * 0.5f, w, 1.0f, fgR, fgG, fgB, fgA);
-                } else {
-                    if (left) {
-                        drawRect(cx, midY - gap * 0.5f, midX - cx, 1.0f, fgR, fgG, fgB, fgA);
-                        drawRect(cx, midY + gap * 0.5f, midX - cx, 1.0f, fgR, fgG, fgB, fgA);
-                    }
-                    if (right) {
-                        drawRect(midX, midY - gap * 0.5f, cx + w - midX, 1.0f, fgR, fgG, fgB, fgA);
-                        drawRect(midX, midY + gap * 0.5f, cx + w - midX, 1.0f, fgR, fgG, fgB, fgA);
-                    }
-                }
-                if (top && bottom) {
-                    drawRect(midX - gap * 0.5f, cy, 1.0f, h, fgR, fgG, fgB, fgA);
-                    drawRect(midX + gap * 0.5f, cy, 1.0f, h, fgR, fgG, fgB, fgA);
-                } else {
-                    if (top) {
-                        drawRect(midX - gap * 0.5f, cy, 1.0f, midY - cy, fgR, fgG, fgB, fgA);
-                        drawRect(midX + gap * 0.5f, cy, 1.0f, midY - cy, fgR, fgG, fgB, fgA);
-                    }
-                    if (bottom) {
-                        drawRect(midX - gap * 0.5f, midY, 1.0f, cy + h - midY, fgR, fgG, fgB, fgA);
-                        drawRect(midX + gap * 0.5f, midY, 1.0f, cy + h - midY, fgR, fgG, fgB, fgA);
-                    }
-                }
-            } else {
-                if (left && right) {
-                    drawRect(cx, midY - halfThick, w, lineThick, fgR, fgG, fgB, fgA);
-                } else {
-                    if (left) drawRect(cx, midY - halfThick, midX - cx + halfThick, lineThick, fgR, fgG, fgB, fgA);
-                    if (right) drawRect(midX - halfThick, midY - halfThick, cx + w - midX + halfThick, lineThick, fgR, fgG, fgB, fgA);
-                }
-                if (top && bottom) {
-                    drawRect(midX - halfThick, cy, lineThick, h, fgR, fgG, fgB, fgA);
-                } else {
-                    if (top) drawRect(midX - halfThick, cy, lineThick, midY - cy + halfThick, fgR, fgG, fgB, fgA);
-                    if (bottom) drawRect(midX - halfThick, midY - halfThick, lineThick, cy + h - midY + halfThick, fgR, fgG, fgB, fgA);
-                }
-            }
-        }
-        // Block Elements (0x2580 - 0x259F)
-        else if (codepoint >= 0x2580 && codepoint <= 0x259F) {
-            float halfW = std::floor(w * 0.5f);
-            float halfH = std::floor(h * 0.5f);
-
-            switch (codepoint) {
-                case 0x2588: // █ Full block
-                    drawRect(cx, cy, w, h, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2580: // ▀ Upper half block
-                    drawRect(cx, cy, w, halfH, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2581: //   Lower 1/8
-                    drawRect(cx, cy + std::round(h * 0.875f), w, h - std::round(h * 0.875f), fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2582: // ▂ Lower 1/4
-                    drawRect(cx, cy + std::round(h * 0.75f), w, h - std::round(h * 0.75f), fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2583: // ▃ Lower 3/8
-                    drawRect(cx, cy + std::round(h * 0.625f), w, h - std::round(h * 0.625f), fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2584: // ▄ Lower half block
-                    drawRect(cx, cy + halfH, w, h - halfH, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2585: // ▅ Lower 5/8
-                    drawRect(cx, cy + std::round(h * 0.375f), w, h - std::round(h * 0.375f), fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2586: // ▆ Lower 3/4
-                    drawRect(cx, cy + std::round(h * 0.25f), w, h - std::round(h * 0.25f), fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2587: // ▇ Lower 7/8
-                    drawRect(cx, cy + std::round(h * 0.125f), w, h - std::round(h * 0.125f), fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2589: // ▉ Left 7/8
-                    drawRect(cx, cy, std::round(w * 0.875f), h, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x258A: // ▊ Left 3/4
-                    drawRect(cx, cy, std::round(w * 0.75f), h, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x258B: // ▋ Left 5/8
-                    drawRect(cx, cy, std::round(w * 0.625f), h, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x258C: // ▌ Left half block
-                    drawRect(cx, cy, halfW, h, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x258D: // ▍ Left 3/8
-                    drawRect(cx, cy, std::round(w * 0.375f), h, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x258E: // ▎ Left 1/4
-                    drawRect(cx, cy, std::round(w * 0.25f), h, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x258F: // ▏ Left 1/8
-                    drawRect(cx, cy, std::round(w * 0.125f), h, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2590: // ▐ Right half block
-                    drawRect(cx + halfW, cy, w - halfW, h, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2594: // ▔ Upper 1/8
-                    drawRect(cx, cy, w, std::round(h * 0.125f), fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2595: // ▕ Right 1/8
-                    drawRect(cx + std::round(w * 0.875f), cy, w - std::round(w * 0.875f), h, fgR, fgG, fgB, fgA);
-                    break;
-                // Quadrants
-                case 0x2596: // ▖ Lower left
-                    drawRect(cx, cy + halfH, halfW, h - halfH, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2597: // ▗ Lower right
-                    drawRect(cx + halfW, cy + halfH, w - halfW, h - halfH, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2598: // ▘ Upper left
-                    drawRect(cx, cy, halfW, halfH, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x259D: // ▝ Upper right
-                    drawRect(cx + halfW, cy, w - halfW, halfH, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x2599: // ▙ Upper left, lower left, lower right
-                    drawRect(cx, cy, halfW, halfH, fgR, fgG, fgB, fgA);
-                    drawRect(cx, cy + halfH, w, h - halfH, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x259A: // ▚ Upper left, lower right
-                    drawRect(cx, cy, halfW, halfH, fgR, fgG, fgB, fgA);
-                    drawRect(cx + halfW, cy + halfH, w - halfW, h - halfH, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x259B: // ▛ Upper left, upper right, lower left
-                    drawRect(cx, cy, w, halfH, fgR, fgG, fgB, fgA);
-                    drawRect(cx, cy + halfH, halfW, h - halfH, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x259C: // ▜ Upper left, upper right, lower right
-                    drawRect(cx, cy, w, halfH, fgR, fgG, fgB, fgA);
-                    drawRect(cx + halfW, cy + halfH, w - halfW, h - halfH, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x259E: // ▞ Upper right, lower left
-                    drawRect(cx + halfW, cy, w - halfW, halfH, fgR, fgG, fgB, fgA);
-                    drawRect(cx, cy + halfH, halfW, h - halfH, fgR, fgG, fgB, fgA);
-                    break;
-                case 0x259F: // ▟ Upper right, lower left, lower right
-                    drawRect(cx + halfW, cy, w - halfW, halfH, fgR, fgG, fgB, fgA);
-                    drawRect(cx, cy + halfH, w, h - halfH, fgR, fgG, fgB, fgA);
-                    break;
-                // Shades (0x2591, 0x2592, 0x2593)
-                case 0x2591: // ░ 25%
-                    drawRect(cx, cy, w, h, fgR, fgG, fgB, fgA * 0.25f);
-                    break;
-                case 0x2592: // ▒ 50%
-                    drawRect(cx, cy, w, h, fgR, fgG, fgB, fgA * 0.50f);
-                    break;
-                case 0x2593: // ▓ 75%
-                    drawRect(cx, cy, w, h, fgR, fgG, fgB, fgA * 0.75f);
-                    break;
-                default:
-                    drawRect(cx, cy, w, h, fgR, fgG, fgB, fgA);
-                    break;
-            }
-        }
-        // Braille Patterns (0x2800 - 0x28FF)
-        else if (codepoint >= 0x2800 && codepoint <= 0x28FF) {
-            uint32_t mask = static_cast<uint32_t>(codepoint - 0x2800);
-            float dotW = std::max(1.5f, std::round(w * 0.22f));
-            float dotH = std::max(1.5f, std::round(h * 0.16f));
-
-            float xCols[2] = { cx + std::round(w * 0.25f - dotW * 0.5f),
-                               cx + std::round(w * 0.75f - dotW * 0.5f) };
-            float yRows[4] = { cy + std::round(h * 0.15f - dotH * 0.5f),
-                               cy + std::round(h * 0.38f - dotH * 0.5f),
-                               cy + std::round(h * 0.62f - dotH * 0.5f),
-                               cy + std::round(h * 0.85f - dotH * 0.5f) };
-
-            if (mask & 0x01) drawRect(xCols[0], yRows[0], dotW, dotH, fgR, fgG, fgB, fgA);
-            if (mask & 0x02) drawRect(xCols[0], yRows[1], dotW, dotH, fgR, fgG, fgB, fgA);
-            if (mask & 0x04) drawRect(xCols[0], yRows[2], dotW, dotH, fgR, fgG, fgB, fgA);
-            if (mask & 0x08) drawRect(xCols[1], yRows[0], dotW, dotH, fgR, fgG, fgB, fgA);
-            if (mask & 0x10) drawRect(xCols[1], yRows[1], dotW, dotH, fgR, fgG, fgB, fgA);
-            if (mask & 0x20) drawRect(xCols[1], yRows[2], dotW, dotH, fgR, fgG, fgB, fgA);
-            if (mask & 0x40) drawRect(xCols[0], yRows[3], dotW, dotH, fgR, fgG, fgB, fgA);
-            if (mask & 0x80) drawRect(xCols[1], yRows[3], dotW, dotH, fgR, fgG, fgB, fgA);
-        }
-    } else {
-        bool rendered = false;
-        if (monospaceGlyphHook_) {
-            rendered = monospaceGlyphHook_(cx, cy, w, h, codepoint, fgColor);
-            if (rendered && isBold) {
-                monospaceGlyphHook_(cx + 0.75f, cy, w, h, codepoint, fgColor);
-            }
-        }
-
-        if (!rendered) {
-            // Standard ASCII & extended font glyph rendering from texture atlas
-            if (!monospaceAtlasReady_) {
-                initDefaultMonospaceAtlas();
-            }
-
-            uint8_t glyph = (codepoint < 256) ? static_cast<uint8_t>(codepoint) : static_cast<uint8_t>('?');
-            int col = glyph % 16;
-            int row = glyph / 16;
-
-            constexpr float kAtlasW = 128.0f;
-            constexpr float kAtlasH = 256.0f;
-            float u0 = (col * 8.0f) / kAtlasW;
-            float v0 = (row * 16.0f) / kAtlasH;
-            float u1 = ((col + 1) * 8.0f) / kAtlasW;
-            float v1 = ((row + 1) * 16.0f) / kAtlasH;
-
-            float x0 = cx, y0 = cy;
-            float x1 = cx + w, y1 = cy + h;
-
-            Vertex2D v_tl{x0, y0, u0, v0, fgColor, 4, {0, 0}};
-            Vertex2D v_tr{x1, y0, u1, v0, fgColor, 4, {0, 0}};
-            Vertex2D v_br{x1, y1, u1, v1, fgColor, 4, {0, 0}};
-            Vertex2D v_bl{x0, y1, u0, v1, fgColor, 4, {0, 0}};
-
-            applyTransform(v_tl.x, v_tl.y);
-            applyTransform(v_tr.x, v_tr.y);
-            applyTransform(v_br.x, v_br.y);
-            applyTransform(v_bl.x, v_bl.y);
-
-            vertices_.push_back(v_tl);
-            vertices_.push_back(v_tr);
-            vertices_.push_back(v_br);
-
-            vertices_.push_back(v_tl);
-            vertices_.push_back(v_br);
-            vertices_.push_back(v_bl);
-
-            // Faux bold: render slightly offset second pass
-            if (isBold) {
-                Vertex2D b_tl{x0 + 0.75f, y0, u0, v0, fgColor, 4, {0, 0}};
-                Vertex2D b_tr{x1 + 0.75f, y0, u1, v0, fgColor, 4, {0, 0}};
-                Vertex2D b_br{x1 + 0.75f, y1, u1, v1, fgColor, 4, {0, 0}};
-                Vertex2D b_bl{x0 + 0.75f, y1, u0, v1, fgColor, 4, {0, 0}};
-
-                applyTransform(b_tl.x, b_tl.y);
-                applyTransform(b_tr.x, b_tr.y);
-                applyTransform(b_br.x, b_br.y);
-                applyTransform(b_bl.x, b_bl.y);
-
-                vertices_.push_back(b_tl);
-                vertices_.push_back(b_tr);
-                vertices_.push_back(b_br);
-
-                vertices_.push_back(b_tl);
-                vertices_.push_back(b_br);
-                vertices_.push_back(b_bl);
-            }
-        }
-    }
-
-    // Attribute: Underline
-    if (attrs & static_cast<uint8_t>(tui::TextAttr::Underline)) {
-        drawRect(cx, cy + h - 1.5f, w, 1.0f, fgR, fgG, fgB, fgA);
-    }
-}
-
-static inline uint32_t packTuiColor(const tui::Color& c, bool isBg) {
-    if (c.isDefault) {
-        return isBg ? 0x00000000 : 0xFFFFFFFF;
-    }
-    return (static_cast<uint32_t>(c.a) << 24) |
-           (static_cast<uint32_t>(c.b) << 16) |
-           (static_cast<uint32_t>(c.g) << 8) |
-            static_cast<uint32_t>(c.r);
-}
-
-void BatchRenderer2D::drawTerminalGrid(float startX, float startY, float cellW, float cellH,
-                                      const void* cellsPtr, int cols, int rows,
-                                      float subpixelOffsetX, float subpixelOffsetY) {
-    if (!cellsPtr || cols <= 0 || rows <= 0) return;
-    const auto* cells = static_cast<const tui::Cell*>(cellsPtr);
-    for (int r = 0; r < rows; ++r) {
-        float y = startY + r * cellH;
-        for (int c = 0; c < cols; ++c) {
-            float x = startX + c * cellW;
-            const tui::Cell& cell = cells[r * cols + c];
-            uint32_t fg = packTuiColor(cell.fg, false);
-            uint32_t bg = packTuiColor(cell.bg, true);
-            drawMonospaceCell(x, y, cellW, cellH, cell.codepoint, fg, bg, cell.attrs,
-                              subpixelOffsetX, subpixelOffsetY);
-        }
-    }
 }
 
 } // namespace eatsbits::ui

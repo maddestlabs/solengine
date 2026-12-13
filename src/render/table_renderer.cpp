@@ -1241,14 +1241,18 @@ inline void drawInterCardContactShadow(
 
 void drawPhysicalDeckRim(
     eatsbits::ui::BatchRenderer2D& r,
-    float baseX, float baseY, float pileAngle,
+    const Pile& pile,
     float topX, float topY,
     float baseW, float baseH,
     size_t buriedCount,
     bool faceUp,
     const eatsbits::ui::LightSource2D& light
 ) {
-    if (buriedCount == 0 || baseW <= 0.0f || baseH <= 0.0f) return;
+    if (buriedCount == 0 || pile.cards.empty() || baseW <= 0.0f || baseH <= 0.0f) return;
+    buriedCount = std::min(buriedCount, pile.cards.size());
+
+    const float baseX = pile.x;
+    const float baseY = pile.y;
 
     const auto& cache = CardTextureCache::instance();
     const auto wearLvl = cache.cardWearLevel();
@@ -1259,7 +1263,7 @@ void drawPhysicalDeckRim(
     const float dx = topX - baseX;
     const float dy = topY - baseY;
     const float spanPx = std::hypot(dx, dy);
-    if (spanPx < 0.35f) return;
+    if (spanPx < 0.35f && buriedCount <= 1) return;
 
     // Derive deck-aware cardstock edge color from the active conditioned deck textures
     // so dark decks, DarkInvert, custom backs, and vintage wear all match seamlessly.
@@ -1290,6 +1294,10 @@ void drawPhysicalDeckRim(
         pulpB = std::clamp(edgeB * 0.78f + pulpB * 0.22f, 0.06f, 0.98f);
     }
 
+    // Apply active Card Style / Color Effect (e.g. Dark Invert, Warm Sepia, Monochrome, Noir, etc.)
+    // so buried stacked cards match the styled top cards in O(1) time without GPU readbacks.
+    cache.applyCardStyleToColor(pulpR, pulpG, pulpB);
+
     // Directional lighting modulation on the exposed bottom-right side wall
     const float cx = baseX + baseW * 0.5f;
     const float cy = baseY + baseH * 0.5f;
@@ -1300,16 +1308,30 @@ void drawPhysicalDeckRim(
     const float edgeDot = std::clamp((lxDir / lLen) * 0.26f + (lyDir / lLen) * 0.96f, -1.0f, 1.0f);
     const float dirShade = 0.88f + 0.16f * (edgeDot * 0.5f + 0.5f);
 
-    // Emit O(1) stratified edge layers (capped at 12) from table base up to the first rendered card
-    const int desiredLayers = static_cast<int>(std::ceil(spanPx / 1.15f));
-    const int layers = std::clamp(desiredLayers, 2, 12);
+    // Emit O(1) stratified edge layers (capped at 12) sampling the actual buried cards
+    // so the entire stack carries organic card deviation, card wear, card stock, card contents,
+    // face-up/face-down state, and any GPU Card Style shader automatically.
+    const int desiredLayers = static_cast<int>(std::ceil(std::max(spanPx, 1.0f) / 1.15f));
+    const int maxLayers = std::min(12, static_cast<int>(buriedCount));
+    const int layers = std::clamp(desiredLayers, std::min(2, maxLayers), maxLayers);
 
-    ScopedCardRotation rotGuard(r, pileAngle, cx, cy);
+    const bool useGpuAtlas = eatsbits::ui::isGpuBackend(r.getBackendType()) && cache.hasGpuAtlas();
+    const bool isSpecialtyEdgeStock = (stock == CardStock::GildedFoil ||
+                                       stock == CardStock::FrostedGold ||
+                                       stock == CardStock::ObsidianPVC);
+    float scratchDistort = 0.0f;
+    if (wearLvl == CardWearLevel::Played) scratchDistort = 0.0018f;
+    else if (wearLvl == CardWearLevel::Vintage) scratchDistort = 0.0035f;
+    const float condParam = static_cast<float>(wearLvl) + 10.0f * static_cast<float>(stock);
 
     for (int k = 0; k < layers; ++k) {
         const float t = (layers > 1) ? (static_cast<float>(k) / static_cast<float>(layers - 1)) : 0.0f;
-        const float lx = baseX + dx * t;
-        const float ly = baseY + dy * t;
+        const size_t cardIdx = (buriedCount > 1)
+            ? std::min(buriedCount - 1, static_cast<size_t>(std::lround(t * static_cast<double>(buriedCount - 1))))
+            : 0u;
+        const Card& bc = pile.cards[cardIdx];
+        const float lx = bc.x;
+        const float ly = bc.y;
 
         // Smooth bottom-to-top table ambient occlusion + alternating crisp card-edge striation
         const float ao = 0.54f + 0.46f * std::pow(t, 0.72f);
@@ -1320,14 +1342,43 @@ void drawPhysicalDeckRim(
         const float sg = std::clamp(pulpG * shade, 0.0f, 1.0f);
         const float sb = std::clamp(pulpB * shade, 0.0f, 1.0f);
 
-        r.drawRoundedRect(lx, ly, baseW, baseH, radius, sr, sg, sb, 1.0f, 4);
+        ScopedCardRotation rotGuard(r, bc.angle, lx + baseW * 0.5f, ly + baseH * 0.5f);
+        if (useGpuAtlas) {
+            const bool bcShowBack = (!bc.faceUp) || (bc.flipAngle > kHalfPi);
+            const bool bcIsJoker = !bcShowBack && bc.hasTag("joker");
+            const bool bcRedJoker = (bc.suit == Suit::Hearts || bc.suit == Suit::Diamonds);
+            const auto& slot = bcShowBack
+                ? cache.getBackAtlasSlot(bc.id)
+                : (bcIsJoker
+                    ? cache.getJokerAtlasSlot(bcRedJoker)
+                    : cache.getAtlasSlot(bc.suit, bc.rank));
+            const float tint = std::clamp(shade, 0.0f, 1.0f);
+            r.drawTexturedRoundedRectGpu(lx, ly, baseW, baseH, radius,
+                                         slot.u0, slot.v0, slot.u1, slot.v1,
+                                         tint, tint, tint, 1.0f, scratchDistort, condParam);
 
-        // Crisp seam crease line separating stacked sheets (stronger at table contact k == 0)
-        const float seamShade = (k == 0) ? 0.28f : 0.58f;
-        const float seamAlpha = (k == 0) ? 0.62f : 0.34f;
-        r.drawRoundedRectOutline(lx, ly, baseW, baseH, radius,
-                                 sr * seamShade, sg * seamShade, sb * seamShade,
-                                 seamAlpha, (k == 0) ? 1.1f : 0.75f, 4);
+            // Crisp seam crease separating stacked sheets (or metallic/obsidian rim gleam for specialty stocks)
+            if (isSpecialtyEdgeStock) {
+                const float rimAlpha = (k == 0) ? 0.82f : 0.62f;
+                r.drawRoundedRectOutline(lx, ly, baseW, baseH, radius,
+                                         sr, sg, sb, rimAlpha, (k == 0) ? 1.25f : 0.95f, 4);
+            } else {
+                const float seamShade = (k == 0) ? 0.22f : 0.46f;
+                const float seamAlpha = (k == 0) ? 0.58f : 0.28f;
+                r.drawRoundedRectOutline(lx, ly, baseW, baseH, radius,
+                                         sr * seamShade, sg * seamShade, sb * seamShade,
+                                         seamAlpha, (k == 0) ? 1.1f : 0.75f, 4);
+            }
+        } else {
+            r.drawRoundedRect(lx, ly, baseW, baseH, radius, sr, sg, sb, 1.0f, 4);
+
+            // Crisp seam crease line separating stacked sheets (stronger at table contact k == 0)
+            const float seamShade = (k == 0) ? 0.28f : 0.58f;
+            const float seamAlpha = (k == 0) ? 0.62f : 0.34f;
+            r.drawRoundedRectOutline(lx, ly, baseW, baseH, radius,
+                                     sr * seamShade, sg * seamShade, sb * seamShade,
+                                     seamAlpha, (k == 0) ? 1.1f : 0.75f, 4);
+        }
     }
 }
 
@@ -1806,7 +1857,7 @@ void drawStaticTableChrome(
         const auto& piles = board.piles();
         for (size_t pIdx = 0; pIdx < piles.size(); ++pIdx) {
             const Pile& p = piles[pIdx];
-            if (p.x < -500.0f) continue;
+            if (p.x < -500.0f || !p.showSlot) continue;
             ScopedCardRotation slotRotGuard(r, p.angle, p.x + cw * 0.5f, p.y + ch * 0.5f);
             r.drawRoundedRect(p.x, p.y, cw, ch, wellRadius, 0.0f, 0.0f, 0.0f, 0.25f, 4);
             r.drawRoundedRectOutline(p.x, p.y, cw, ch, wellRadius, pal.trimR, pal.trimG, pal.trimB, 0.40f, 1.2f, 4);
@@ -5415,7 +5466,7 @@ void TableRenderer::renderBoard(
                 const float blockTopX = p.x + lift * dirX;
                 const float blockTopY = p.y + lift * dirY;
                 const Card& firstCard = p.cards[firstVisIdx];
-                drawPhysicalDeckRim(r, p.x, p.y, p.angle, blockTopX, blockTopY,
+                drawPhysicalDeckRim(r, p, blockTopX, blockTopY,
                                     cw, ch, firstVisIdx, firstCard.faceUp, light);
             }
         }
@@ -8318,6 +8369,9 @@ struct InteractiveContext {
                     mgr.settings().tableThemeOptions[mgr.settings().tableThemeSlug] = resolvedThemeOption;
                 }
             }
+            if (!mgr.settings().postFxId.empty() && !mgr.settings().postFxOption.empty()) {
+                mgr.settings().postFxOptions[mgr.settings().postFxId] = mgr.settings().postFxOption;
+            }
         }
         mgr.save();
     }
@@ -8328,11 +8382,6 @@ struct InteractiveContext {
             bg.setTableTint(asyncManager.presetPrevTint);
             bg.setThemeOption(asyncManager.presetPrevOption);
             bg.clearCustomEatsTheme();
-            size_t prevIdx = bg.findThemeIndex(asyncManager.presetPrevThemeSlug, asyncManager.presetPrevTheme);
-            if (const auto* prevDef = bg.getThemeDef(prevIdx); prevDef && !prevDef->filePath.empty()) {
-                bg.loadCustomEatsTheme(prevDef->filePath);
-            }
-            bg.invalidateCache();
         }
         CardTextureCache::instance().setLowPolySeed(asyncManager.presetPrevLowPolySeed);
     }
@@ -8391,6 +8440,7 @@ struct InteractiveContext {
         const bool stockChanged = (targetSettings.cardStock != cache.cardStock());
         const bool colorModeChanged = (targetSettings.cardColorMode != cache.cardColorMode());
         const bool cardBackChanged = (targetSettings.cardBackId != cache.currentCardBackId());
+        cache.setCardStyle(targetSettings.cardStyleId, targetSettings.cardStyleOption);
 
         const bool themeChanged = !targetSettings.tableThemeSlug.empty()
             ? (targetSettings.tableThemeSlug != board.tableThemeSlug())
@@ -8430,12 +8480,14 @@ struct InteractiveContext {
             if (cardBackChanged) {
                 cache.setActiveCardBack(targetSettings.cardBackId);
             }
-            if (themeChanged) {
+            if (themeChanged || tintChanged || optionChanged) {
                 bg.clearCustomEatsTheme();
+                bg.setTableTint(targetSettings.tableTint);
+                bg.setThemeOption(targetSettings.tableThemeOption);
                 board.setTableTheme(targetSettings.tableTheme);
                 board.setTableThemeSlug(targetSettings.tableThemeSlug);
+                board.setTableThemeOption(targetSettings.tableThemeOption);
                 foley.setSurfaceMaterialFromTheme(targetSettings.tableThemeSlug);
-                bg.invalidateCache();
             }
             commitPresetToSettings(presetId, perGameScope, gameId, targetSettings.tableThemeOption);
             applyEffectiveSettings(false);
@@ -9904,9 +9956,12 @@ struct InteractiveContext {
         if (!startupSettings.tableThemeSlug.empty()) {
             size_t idx = ProceduralBackgroundSystem::instance().findThemeIndex(startupSettings.tableThemeSlug, startupSettings.tableTheme);
             const auto* def = ProceduralBackgroundSystem::instance().getThemeDef(idx);
-            if (def && !def->filePath.empty()) {
-                ProceduralBackgroundSystem::instance().loadCustomEatsTheme(def->filePath);
+            if (def && !def->id.empty()) {
                 board.setTableThemeSlug(def->id);
+                if (!startupSettings.tableThemeOption.empty()) {
+                    board.setTableThemeOption(startupSettings.tableThemeOption);
+                    ProceduralBackgroundSystem::instance().setThemeOption(startupSettings.tableThemeOption);
+                }
                 foley.setSurfaceMaterialFromTheme(def->id);
             }
         }
@@ -10837,12 +10892,14 @@ struct InteractiveContext {
         if (layoutChanged && width > 0 && height > 0) {
             board.computeLayout(static_cast<float>(width), static_cast<float>(height));
         }
-        foley.setMasterVolume(s.masterVolume);
+        foley.setFoleyVolume(s.foleyVolume);
         foley.setMuted(s.muted);
         foley.setShufflePreference(s.shuffleStyle);
         foley.setSoundPackId(s.soundPackId);
         foley.setAmbienceVolume(s.ambienceVolume);
         foley.setAmbience(s.ambienceId);
+        foley.setMusicVolume(s.musicVolume);
+        foley.setMusic(s.musicId);
         if (auto it = s.ambienceLayerLevels.find(s.ambienceId); it != s.ambienceLayerLevels.end()) {
             foley.applyAmbienceLayerOverrides(it->second);
         } else {
@@ -10950,6 +11007,7 @@ struct InteractiveContext {
         const bool stockChanged = (s.cardStock != cache.cardStock());
         const bool colorModeChanged = (s.cardColorMode != cache.cardColorMode());
         const bool cardBackChanged = (s.cardBackId != cache.currentCardBackId());
+        cache.setCardStyle(s.cardStyleId, s.cardStyleOption);
 
         std::string webDeckId;
         bool needDeckLoad = deckChanged;
@@ -11272,6 +11330,7 @@ struct InteractiveContext {
         bool stockChanged = (s.cardStock != cache.cardStock());
         bool colorModeChanged = (s.cardColorMode != cache.cardColorMode());
         bool cardBackChanged = (s.cardBackId != cache.currentCardBackId());
+        cache.setCardStyle(s.cardStyleId, s.cardStyleOption);
 
         if (deckChanged) {
             if (beforeLoad) beforeLoad();
@@ -11319,6 +11378,7 @@ struct InteractiveContext {
         bool stockChanged = (s.cardStock != cache.cardStock());
         bool colorModeChanged = (s.cardColorMode != cache.cardColorMode());
         bool cardBackChanged = (s.cardBackId != cache.currentCardBackId());
+        cache.setCardStyle(s.cardStyleId, s.cardStyleOption);
 
         if (deckChanged) {
             const auto& decks = cache.availableDecks();
@@ -13736,8 +13796,16 @@ struct InteractiveContext {
         }
         if (lightController.getAngle() != activeCfg.lightAngle) {
             lightController.setAngle(activeCfg.lightAngle);
-            renderer.invalidateChromeCache();
-            ProceduralBackgroundSystem::instance().invalidateCache();
+            if (activeCfg.lightAngle != LightAngle::Custom) {
+                renderer.invalidateChromeCache();
+            }
+        }
+        if (activeCfg.lightAngle == LightAngle::Custom) {
+            if (std::abs(lightController.getBaseXRatio() - activeCfg.lightPosX) > 0.0005f ||
+                std::abs(lightController.getBaseYRatio() - activeCfg.lightPosY) > 0.0005f ||
+                std::abs(lightController.getBaseElevation() - activeCfg.lightHeight) > 0.25f) {
+                lightController.setBasePosition(activeCfg.lightPosX, activeCfg.lightPosY, activeCfg.lightHeight);
+            }
         }
         if (std::abs(lightController.getWaver() - activeCfg.lightWaver) > 0.001f) {
             lightController.setWaver(activeCfg.lightWaver);
@@ -13861,7 +13929,20 @@ struct InteractiveContext {
                                         activeCfg.cloudOpacity,
                                         activeCfg.rainIntensity,
                                         board.cardWidth(),
-                                        activeCfg.snowIntensity);
+                                        activeCfg.snowIntensity,
+                                        activeCfg.goboOffsetX,
+                                        activeCfg.goboOffsetY,
+                                        activeCfg.goboScale,
+                                        activeCfg.goboRotation);
+            renderer.setTableOverlay(activeCfg.tableOverlayPattern,
+                                     activeCfg.tableOverlayOpacity,
+                                     activeCfg.tableOverlayFinish,
+                                     activeCfg.tableOverlayOffsetX,
+                                     activeCfg.tableOverlayOffsetY,
+                                     activeCfg.tableOverlayScale,
+                                     activeCfg.tableOverlayRotation,
+                                     activeCfg.tableOverlaySurfaceBlend,
+                                     activeCfg.tableOverlayBlur);
             renderer.setShaderTime(static_cast<float>(now));
             if (board.activeGameDef().id != lastOddsGameId) {
                 cancelOddsAnalysis();

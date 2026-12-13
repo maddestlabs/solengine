@@ -276,6 +276,7 @@ struct Pile {
     std::string role;
     bool allowPick{true};
     bool allowDrop{true};
+    bool showSlot{true};         // False to suppress painted empty-slot well (e.g. scattered cards)
     float x{0.0f};
     float y{0.0f};
     float angle{0.0f};           // Resting orientation in radians

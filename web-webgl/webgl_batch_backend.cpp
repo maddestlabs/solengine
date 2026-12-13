@@ -338,10 +338,24 @@ void main() {
             float t = clamp((effOutset - sdf) * invSpan, 0.0, 1.0);
             float alpha = t * t * (3.0 - 2.0 * t);
             finalAlpha = vColor.a * alpha * (1.0 + contactFactor * 0.16);
+        } else if (outset < -0.001) {
+            float lw = -outset;
+            vec2 effHalf = max(vec2(0.0), vHalfSize - vec2(1.0));
+            float effRad = min(vRadius, min(effHalf.x, effHalf.y));
+            vec2 q = abs(vLocalPos) - effHalf + vec2(effRad);
+            float dist = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - effRad;
+            float aa = max(0.5, length(fwidth(vLocalPos)) * 0.5);
+            float outerA = 1.0 - smoothstep(-aa, aa, dist);
+            float innerA = smoothstep(-lw - aa, -lw + aa, dist);
+            finalAlpha = vColor.a * outerA * innerA;
         } else {
-            vec2 q = abs(vLocalPos) - vHalfSize + vec2(vRadius);
-            float dist = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - vRadius;
-            finalAlpha = vColor.a * clamp(0.5 - dist, 0.0, 1.0);
+            float skirt = (outset > 0.1) ? 1.0 : 0.0;
+            vec2 effHalf = max(vec2(0.0), vHalfSize - vec2(skirt));
+            float effRad = min(vRadius, min(effHalf.x, effHalf.y));
+            vec2 q = abs(vLocalPos) - effHalf + vec2(effRad);
+            float dist = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - effRad;
+            float aa = max(0.5, length(fwidth(vLocalPos)) * 0.5);
+            finalAlpha = vColor.a * (1.0 - smoothstep(-aa, aa, dist));
         }
         vec3 shadowRgb = vColor.rgb;
         if (isSceneLit && outset > 0.5) {
@@ -371,6 +385,22 @@ void main() {
         }
         vec4 tex = textureLod(uRgbaTexture, sampleUV, 0.0);
         col = tex * vColor;
+
+        // Analytical subpixel-AA rounded card silhouette (matches WebGPU path)
+        if ((vMode & 32u) != 0u) {
+            float ru = float((vMode >> 8u) & 255u) / 510.0;
+            float aspect = max(0.25, float((vMode >> 16u) & 255u) / 64.0);
+            vec2 p = (vLocalUV - vec2(0.5)) * vec2(1.0, aspect);
+            vec2 halfExt = vec2(0.5, 0.5 * aspect);
+            vec2 q = abs(p) - halfExt + vec2(ru);
+            float sdf = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - ru;
+            float aa = max(1e-5, length(uvDeriv * vec2(1.0, aspect)) * 0.70710678);
+            float edgeAlpha = 1.0 - smoothstep(-aa * 0.65, aa * 0.65, sdf);
+            if (edgeAlpha <= 0.002) {
+                discard;
+            }
+            col.a *= edgeAlpha;
+        }
 
         // Procedural GPU Card Stock & Wear Conditioning
         float cond = vLocalPos.y;

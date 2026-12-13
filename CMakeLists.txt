@@ -98,7 +98,6 @@ endif()
 add_library(solengine_core STATIC
     src/ui/batch_renderer_2d.cpp
     src/ui/svg_path.cpp
-    src/ui/monospace_font_8x16.cpp
     src/ui/theme.cpp
     src/ui/glyph/vector_font.cpp
     src/ui/glyph/glyph_packs.cpp
@@ -173,7 +172,6 @@ add_library(solengine_render STATIC
 )
 target_include_directories(solengine_render PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/nanosvg
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glfw/deps
 )

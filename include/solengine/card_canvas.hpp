@@ -73,6 +73,23 @@ public:
     void drawLine(float x0, float y0, float x1, float y1, uint32_t color, float lineWidth = 1.0f);
     void fillTriangle(float x0, float y0, float x1, float y1, float x2, float y2, uint32_t color);
 
+    // Horological & Clockwork Drafting Primitives
+    void drawGear(float cx, float cy, float radius, int teeth = 20, int spokes = 5,
+                  float angleDeg = 0.0f, uint32_t color = 0xFFC5A869, float lineWidth = 1.4f,
+                  bool dashedPitch = true);
+    void drawAstrolabeRing(float cx, float cy, float radius, int ticks = 36, float bandWidth = 10.0f,
+                           uint32_t color = 0xFFC5A869, float lineWidth = 1.2f);
+    void drawCompassRose(float cx, float cy, float radius, int points = 4, float angleDeg = 0.0f,
+                         uint32_t color = 0xFFC5A869, float lineWidth = 1.4f);
+    void drawOrreryRays(float cx, float cy, float innerRadius, float outerRadius, int count = 16,
+                        float angleDeg = 0.0f, uint32_t color = 0xFFC5A869, float lineWidth = 1.0f);
+
+    void setRgba(const std::vector<uint8_t>& src) {
+        if (src.size() == rgba_.size()) {
+            rgba_ = src;
+        }
+    }
+
     // Symmetry & Procedural Baroque Primitives
     void beginSymmetry(bool mirrorX = true, bool mirrorY = true);
     void endSymmetry();

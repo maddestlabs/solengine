@@ -237,6 +237,8 @@ def fg_layout(bw, bh):
         z = z + 1
 
     dock_y = bh - pad_bot - ch
+    if has_dock:
+        dock_y = layout_snap_dock(pad_top, pad_bot, bh)
     gap = max(12.0, cw * 0.24)
 
     if rid == 6:

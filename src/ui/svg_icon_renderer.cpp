@@ -1,9 +1,5 @@
 #include "solengine/ui/svg_icon_renderer.hpp"
-#define NANOSVG_IMPLEMENTATION
-#define NANOSVG_ALL_COLOR_KEYWORDS
-#include "nanosvg.h"
-#define NANOSVGRAST_IMPLEMENTATION
-#include "nanosvgrast.h"
+#include "solengine/vector_binary.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -769,16 +765,9 @@ SvgIconRenderer& SvgIconRenderer::instance() {
     return sInstance;
 }
 
-SvgIconRenderer::SvgIconRenderer() {
-    rasterizer_ = nsvgCreateRasterizer();
-}
+SvgIconRenderer::SvgIconRenderer() = default;
 
-SvgIconRenderer::~SvgIconRenderer() {
-    if (rasterizer_) {
-        nsvgDeleteRasterizer(static_cast<NSVGrasterizer*>(rasterizer_));
-        rasterizer_ = nullptr;
-    }
-}
+SvgIconRenderer::~SvgIconRenderer() = default;
 
 const SvgIconRenderer::CachedIconTexture* SvgIconRenderer::getOrRasterize(SvgIconId id, int targetW, int targetH) {
     if (id == SvgIconId::None || targetW <= 0 || targetH <= 0) return nullptr;
@@ -792,17 +781,12 @@ const SvgIconRenderer::CachedIconTexture* SvgIconRenderer::getOrRasterize(SvgIco
     const char* xml = getStockSvgXml(id);
     if (!xml || !*xml) return nullptr;
 
-    std::vector<char> xmlCopy(xml, xml + std::strlen(xml) + 1);
-    NSVGimage* img = nsvgParse(xmlCopy.data(), "px", 96.0f);
-    if (!img) return nullptr;
-
-    float scaleX = (img->width > 0.0f) ? (static_cast<float>(targetW) / img->width) : 1.0f;
-    float scaleY = (img->height > 0.0f) ? (static_cast<float>(targetH) / img->height) : 1.0f;
-    float scale = std::min(scaleX, scaleY);
+    VectorImage img;
+    if (!VectorImage::parseInlineSvg(xml, img)) return nullptr;
 
     std::vector<uint8_t> tmpRgba(static_cast<size_t>(targetW * targetH * 4), 0);
-    nsvgRasterize(static_cast<NSVGrasterizer*>(rasterizer_), img, 0.0f, 0.0f, scale, tmpRgba.data(), targetW, targetH, targetW * 4);
-    nsvgDelete(img);
+    VectorRasterizer::rasterizeToRgba(img, tmpRgba.data(), targetW, targetH,
+                                      0.0f, 0.0f, static_cast<float>(targetW), static_cast<float>(targetH), false);
 
     CachedIconTexture cached;
     cached.width = targetW;
@@ -834,18 +818,16 @@ const SvgIconRenderer::CachedIconTexture* SvgIconRenderer::getOrRasterizeXml(con
         return &it->second;
     }
 
-    std::vector<char> xmlCopy(xml.begin(), xml.end());
-    xmlCopy.push_back('\0');
-    NSVGimage* img = nsvgParse(xmlCopy.data(), "px", 96.0f);
-    if (!img) return nullptr;
-
-    float scaleX = (img->width > 0.0f) ? (static_cast<float>(targetW) / img->width) : 1.0f;
-    float scaleY = (img->height > 0.0f) ? (static_cast<float>(targetH) / img->height) : 1.0f;
-    float scale = std::min(scaleX, scaleY);
+    VectorImage img;
+    if (const VectorImage* cachedVec = VectorImage::parseCached(xml)) {
+        img = *cachedVec;
+    } else if (!VectorImage::parseInlineSvg(xml, img)) {
+        return nullptr;
+    }
 
     std::vector<uint8_t> tmpRgba(static_cast<size_t>(targetW * targetH * 4), 0);
-    nsvgRasterize(static_cast<NSVGrasterizer*>(rasterizer_), img, 0.0f, 0.0f, scale, tmpRgba.data(), targetW, targetH, targetW * 4);
-    nsvgDelete(img);
+    VectorRasterizer::rasterizeToRgba(img, tmpRgba.data(), targetW, targetH,
+                                      0.0f, 0.0f, static_cast<float>(targetW), static_cast<float>(targetH), false);
 
     CachedIconTexture cached;
     cached.width = targetW;

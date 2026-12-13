@@ -1,4 +1,5 @@
 #include "solengine/card_texture_cache.hpp"
+#include "solengine/postfx_system.hpp"
 #include "solengine/lowpoly_deck_generator.hpp"
 #include "solengine/card_canvas.hpp"
 #include "solengine/card_back.hpp"
@@ -2168,6 +2169,157 @@ void CardTextureCache::getCardEdgeColor(bool faceUp, float& outR, float& outG, f
     }
 }
 
+void CardTextureCache::applyCardStyleToColor(float& r, float& g, float& b) const noexcept {
+    auto applyColorModeMath = [](int mode, float& ioR, float& ioG, float& ioB) noexcept {
+        float rr = ioR * 255.0f;
+        float gg = ioG * 255.0f;
+        float bb = ioB * 255.0f;
+        const float luma = 0.299f * rr + 0.587f * gg + 0.114f * bb;
+        const float maxC = std::max(rr, std::max(gg, bb));
+        const float minC = std::min(rr, std::min(gg, bb));
+        const float sat = maxC - minC;
+
+        if (mode == 2) {
+            // Dark Invert
+            if (luma > 130.0f && sat < 45.0f) {
+                const float nr = 270.0f - rr;
+                const float ng = 270.0f - gg;
+                const float nb = 270.0f - bb;
+                rr = nr * 0.88f + 14.0f;
+                gg = ng * 0.88f + 15.0f;
+                bb = nb * 0.88f + 18.0f;
+            } else if (luma < 90.0f && sat < 40.0f) {
+                rr = 250.0f - rr * 0.85f;
+                gg = 248.0f - gg * 0.85f;
+                bb = 242.0f - bb * 0.85f;
+            } else {
+                rr = std::min(255.0f, rr * 1.15f + 16.0f);
+                gg = std::min(255.0f, gg * 1.12f + 12.0f);
+                bb = std::min(255.0f, bb * 1.12f + 12.0f);
+            }
+        } else if (mode == 3) {
+            // Noir Red
+            const float redExcess = rr - std::max(gg, bb);
+            if (redExcess > 32.0f && rr > 75.0f) {
+                const float pop = std::clamp((redExcess - 32.0f) / 70.0f, 0.0f, 1.0f);
+                const float nr = std::min(255.0f, rr * 1.12f + 10.0f);
+                const float ng = gg * 0.72f;
+                const float nb = bb * 0.72f;
+                rr = luma + (nr - luma) * pop;
+                gg = luma + (ng - luma) * pop;
+                bb = luma + (nb - luma) * pop;
+            } else {
+                const float cL = std::clamp((luma - 128.0f) * 1.18f + 128.0f, 0.0f, 255.0f);
+                rr = cL; gg = cL; bb = cL;
+            }
+        } else if (mode == 4) {
+            // Noir Gold
+            const float redExcess = rr - std::max(gg, bb);
+            if (redExcess > 30.0f && rr > 70.0f) {
+                const float pop = std::clamp((redExcess - 30.0f) / 65.0f, 0.0f, 1.0f);
+                const float gr = std::clamp(luma * 1.45f + 65.0f, 0.0f, 245.0f);
+                const float ggg = std::clamp(luma * 1.12f + 38.0f, 0.0f, 200.0f);
+                const float gb = std::clamp(luma * 0.42f + 6.0f, 0.0f, 95.0f);
+                rr = luma + (gr - luma) * pop;
+                gg = luma + (ggg - luma) * pop;
+                bb = luma + (gb - luma) * pop;
+            } else {
+                const float cL = std::clamp((luma - 128.0f) * 1.15f + 128.0f, 0.0f, 255.0f);
+                rr = cL * 0.99f; gg = cL * 0.98f; bb = cL * 0.96f;
+            }
+        } else if (mode == 5) {
+            // Monochrome
+            const float cL = std::clamp((luma - 128.0f) * 1.12f + 128.0f, 0.0f, 255.0f);
+            rr = cL; gg = cL; bb = cL;
+        } else if (mode == 6) {
+            // Warm Sepia
+            const float sr = std::min(255.0f, luma * 1.08f + 18.0f);
+            const float sg = std::min(255.0f, luma * 0.96f + 8.0f);
+            const float sb = std::min(255.0f, luma * 0.78f);
+            rr = rr + (sr - rr) * 0.85f;
+            gg = gg + (sg - gg) * 0.85f;
+            bb = bb + (sb - bb) * 0.85f;
+        } else if (mode == 8) {
+            // High Contrast
+            rr = std::clamp((rr - 128.0f) * 1.45f + 128.0f, 0.0f, 255.0f);
+            gg = std::clamp((gg - 128.0f) * 1.45f + 128.0f, 0.0f, 255.0f);
+            bb = std::clamp((bb - 128.0f) * 1.45f + 128.0f, 0.0f, 255.0f);
+        }
+
+        ioR = std::clamp(rr / 255.0f, 0.0f, 1.0f);
+        ioG = std::clamp(gg / 255.0f, 0.0f, 1.0f);
+        ioB = std::clamp(bb / 255.0f, 0.0f, 1.0f);
+    };
+
+    // 1. Apply legacy GPU conditioning CardColorMode if CPU textures were not re-conditioned
+    if (gpuCardPipelineActive_ && colorMode_ != CardColorMode::None) {
+        applyColorModeMath(static_cast<int>(colorMode_), r, g, b);
+    }
+
+    // 2. Apply active PostFX Card Style (O(1) exact parity with GPU card style shaders)
+    if (cardStyleId_.empty() || cardStyleId_ == "none") return;
+
+    float u[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    float p1 = 0.0f, p2 = 0.0f;
+    PostFxSystem::instance().resolveCardStyleParams(cardStyleId_, cardStyleOption_, u, p1, p2);
+
+    if (cardStyleId_ == "color_effects") {
+        const int mode = static_cast<int>(std::lround(u[0]));
+        applyColorModeMath(mode, r, g, b);
+    } else if (cardStyleId_ == "noir_red_pop") {
+        const float lum = 0.299f * r + 0.587f * g + 0.114f * b;
+        const float redDelta = r - std::max(g, b);
+        auto smoothstep = [](float e0, float e1, float x) noexcept {
+            const float t = std::clamp((x - e0) / std::max(1e-5f, e1 - e0), 0.0f, 1.0f);
+            return t * t * (3.0f - 2.0f * t);
+        };
+        const float redMask = smoothstep(0.08f, u[2] + 0.12f, redDelta) * smoothstep(0.10f, 0.35f, r);
+        const float bwBase = (lum - 0.5f) * u[1] + 0.5f;
+        const float bwR = std::clamp(bwBase + u[0] * 0.08f, 0.0f, 1.0f);
+        const float bwG = std::clamp(bwBase + u[0] * 0.02f, 0.0f, 1.0f);
+        const float bwB = std::clamp(bwBase - u[0] * 0.08f, 0.0f, 1.0f);
+        const float popR = std::clamp(r * 1.08f, 0.0f, 1.0f);
+        const float popG = g * 0.92f;
+        const float popB = b * 0.92f;
+        r = bwR + (popR - bwR) * redMask;
+        g = bwG + (popG - bwG) * redMask;
+        b = bwB + (popB - bwB) * redMask;
+    } else if (cardStyleId_ == "filmic_grade") {
+        auto smoothstep = [](float e0, float e1, float x) noexcept {
+            const float t = std::clamp((x - e0) / std::max(1e-5f, e1 - e0), 0.0f, 1.0f);
+            return t * t * (3.0f - 2.0f * t);
+        };
+        float kr = (r / (1.0f + r * 0.22f)) * 1.18f;
+        float kg = (g / (1.0f + g * 0.22f)) * 1.18f;
+        float kb = (b / (1.0f + b * 0.22f)) * 1.18f;
+        kr = std::clamp((kr - 0.45f) * u[3] + 0.45f, 0.0f, 1.0f);
+        kg = std::clamp((kg - 0.45f) * u[3] + 0.45f, 0.0f, 1.0f);
+        kb = std::clamp((kb - 0.45f) * u[3] + 0.45f, 0.0f, 1.0f);
+        const float lum = 0.299f * kr + 0.587f * kg + 0.114f * kb;
+        const float hi = smoothstep(0.45f, 0.95f, lum);
+        const float lo = 1.0f - smoothstep(0.05f, 0.45f, lum);
+        r = std::clamp(kr * u[1] + hi * u[0] * 0.08f - lo * u[0] * 0.04f, 0.0f, 1.0f);
+        g = std::clamp(kg + hi * u[0] * 0.03f, 0.0f, 1.0f);
+        b = std::clamp(kb * u[2] - hi * u[0] * 0.06f + lo * 0.03f, 0.0f, 1.0f);
+    } else if (cardStyleId_ == "pencil") {
+        const float lum = 0.299f * r + 0.587f * g + 0.114f * b;
+        const bool highKey = (u[2] > 0.5f);
+        const float pr = highKey ? 0.96f : 0.90f;
+        const float pg = highKey ? 0.94f : 0.88f;
+        const float pb = highKey ? 0.89f : 0.84f;
+        const float tone = std::clamp(0.45f + lum * 0.55f, 0.25f, 1.0f);
+        r = pr * tone;
+        g = pg * tone;
+        b = pb * tone;
+    } else if (cardStyleId_ == "dither") {
+        const float levels = (p1 >= 2.0f) ? std::clamp(p1, 2.0f, 32.0f) : 4.0f;
+        const float denom = std::max(levels - 1.0f, 1.0f);
+        r = std::clamp(std::floor(r * denom + 0.5f) / denom, 0.0f, 1.0f);
+        g = std::clamp(std::floor(g * denom + 0.5f) / denom, 0.0f, 1.0f);
+        b = std::clamp(std::floor(b * denom + 0.5f) / denom, 0.0f, 1.0f);
+    }
+}
+
 void CardTextureCache::applyConditioningAndSync(CardWearLevel wear, CardStock stock, CardColorMode colorMode) {
     wearLevel_ = wear;
     cardStock_ = stock;
@@ -2212,6 +2364,29 @@ void CardTextureCache::setCardColorMode(CardColorMode mode) {
     colorMode_ = mode;
     if (isLoaded_) {
         applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
+    }
+}
+
+void CardTextureCache::setCardStyle(const std::string& styleId, const std::string& optionId) {
+    std::string normId = styleId.empty() ? "none" : styleId;
+    if (cardStyleId_ == normId && cardStyleOption_ == optionId && isLoaded_) return;
+    cardStyleId_ = normId;
+    cardStyleOption_ = optionId;
+    previewStyleId_ = cardStyleId_;
+    previewStyleOption_ = cardStyleOption_;
+    if (isLoaded_ && hasGpuAtlas_) {
+        atlasConditioningDirty_ = true;
+        atlasPreviewDirty_ = true;
+    }
+}
+
+void CardTextureCache::setPreviewCardStyle(const std::string& styleId, const std::string& optionId) {
+    std::string normId = styleId.empty() ? "none" : styleId;
+    if (previewStyleId_ == normId && previewStyleOption_ == optionId) return;
+    previewStyleId_ = normId;
+    previewStyleOption_ = optionId;
+    if (hasGpuAtlas_) {
+        atlasPreviewDirty_ = true;
     }
 }
 
@@ -2769,6 +2944,7 @@ static bool loadBaseFromMemory(
             binPath += ".bin";
         }
         if (!skipBinCache && tryLoadBinaryCache(binPath, cacheKey, cardW, cardH, outBase)) {
+            CardTextureCache::instance().setActiveGpuVectorMesh(nullptr);
             if (onProgress && !onProgress(1.0f, "Loaded cached deck artwork.")) return false;
             return true;
         }
@@ -2843,7 +3019,10 @@ static bool loadBaseFromMemory(
         }
         bool ok = processDecodedSheet(sheetData, sheetW, sheetH, cardW, cardH, outBase, theme, binPath, outEmbeddedBacks);
         stbi_image_free(sheetData);
-        if (ok && onProgress && !onProgress(1.0f, "Bitmap card sheet extracted.")) return false;
+        if (ok) {
+        CardTextureCache::instance().setActiveGpuVectorMesh(nullptr);
+    }
+    if (ok && onProgress && !onProgress(1.0f, "Bitmap card sheet extracted.")) return false;
         return ok;
     }
 
@@ -2887,6 +3066,7 @@ static bool loadBaseFromBitmap(
     }
 
     if (!skipBinCache && tryLoadBinaryCache(binPath, bitmapFilePath, cardW, cardH, outBase)) {
+        CardTextureCache::instance().setActiveGpuVectorMesh(nullptr);
         if (onProgress && !onProgress(1.0f, "Loaded cached deck artwork.")) return false;
         return true;
     }
@@ -2911,6 +3091,9 @@ static bool loadBaseFromBitmap(
     }
     bool ok = processDecodedSheet(sheetData, sheetW, sheetH, cardW, cardH, outBase, inOutTheme, binPath, outEmbeddedBacks);
     stbi_image_free(sheetData);
+    if (ok) {
+        CardTextureCache::instance().setActiveGpuVectorMesh(nullptr);
+    }
     if (ok && onProgress && !onProgress(1.0f, "Bitmap card sheet extracted.")) return false;
     return ok;
 }
@@ -2931,6 +3114,7 @@ static bool loadBaseFromSvg(
     }
 
     if (tryLoadBinaryCache(binPath, svgFilePath, cardW, cardH, outBase)) {
+        CardTextureCache::instance().setActiveGpuVectorMesh(nullptr);
         if (onProgress && !onProgress(1.0f, "Loaded cached deck artwork.")) return false;
         return true;
     }
@@ -2999,6 +3183,7 @@ static bool loadBaseFromEats(
     }
 
     if (tryLoadBinaryCache(binPath, eatsFilePath, cardW, cardH, outBase)) {
+        CardTextureCache::instance().setActiveGpuVectorMesh(nullptr);
         if (onProgress && !onProgress(1.0f, "Loaded cached deck artwork.")) return false;
         return true;
     }
@@ -3446,7 +3631,43 @@ static bool loadBaseFromEats(
 
     inOutCardW = cardW;
     inOutCardH = cardH;
-    return loadBaseFromMemory(rawBytes.data(), rawBytes.size(), format, cardW, cardH, outTheme, eatsFilePath, outBase, onProgress, outEmbeddedBacks);
+    bool loaded = loadBaseFromMemory(rawBytes.data(), rawBytes.size(), format, cardW, cardH, outTheme, eatsFilePath, outBase, onProgress, outEmbeddedBacks);
+    if (loaded && (evaluator.hasFunction("on_draw_card_watermark") || evaluator.hasFunction("on_post_process_card"))) {
+        const std::string hookName = evaluator.hasFunction("on_draw_card_watermark")
+            ? "on_draw_card_watermark" : "on_post_process_card";
+        const Suit suits[4] = { Suit::Spades, Suit::Hearts, Suit::Diamonds, Suit::Clubs };
+        const char* suitNames[4] = { "spades", "hearts", "diamonds", "clubs" };
+        const char* rankNames[13] = { "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" };
+
+        CardCanvas wmCanvas(cardW, cardH);
+        CardCanvas::bindToEvaluator(evaluator, &wmCanvas);
+        for (int sIdx = 0; sIdx < 4; ++sIdx) {
+            for (int rIdx = 1; rIdx <= 13; ++rIdx) {
+                size_t destIdx = CardTextureCache::cardIndex(suits[sIdx], static_cast<Rank>(rIdx));
+                CardTexture& tex = outBase[destIdx];
+                if (tex.width != cardW || tex.height != cardH || tex.rgba.size() != static_cast<size_t>(cardW * cardH * 4)) {
+                    continue;
+                }
+                wmCanvas.setRgba(tex.rgba);
+                evaluator.callFunction(hookName, {
+                    eatsbits::eatscript::Value("ctx"),
+                    eatsbits::eatscript::Value(rankNames[rIdx - 1]),
+                    eatsbits::eatscript::Value(suitNames[sIdx]),
+                    eatsbits::eatscript::Value(static_cast<double>(cardW)),
+                    eatsbits::eatscript::Value(static_cast<double>(cardH))
+                });
+                if (!evaluator.getLastError().empty()) {
+                    std::cerr << "[SolEngine] " << hookName << " error: " << evaluator.getLastError() << "\n";
+                    break;
+                }
+                tex.rgba = wmCanvas.rgba();
+            }
+        }
+        if (!binPath.empty()) {
+            saveBinaryCache(binPath, cardW, cardH, outBase);
+        }
+    }
+    return loaded;
 }
 
 bool CardTextureCache::loadBaseDeckTheme(
@@ -4039,6 +4260,10 @@ void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
         return;
     }
     if (staging.hasNewBase) {
+        if (!staging.baseTextures[0].rgba.empty()) {
+            // Raster / cached / procedural deck base textures supersede any previous EMSH GPU vector mesh
+            activeGpuVectorMesh_.reset();
+        }
         baseTextures_ = std::move(staging.baseTextures);
         loadedLowPolySeed_ = lowPolySeed_;
     }
@@ -4301,6 +4526,36 @@ bool CardTextureCache::buildGpuAtlas(eatsbits::ui::BatchRenderer2D& renderer) {
             }
         };
 
+        auto applyGpuSlotsConditioningAndStyle = [&](const std::vector<BakeSlot>& slots,
+                                                     CardWearLevel wear, CardStock stock, CardColorMode cMode,
+                                                     const std::string& styleId, const std::string& styleOpt) {
+            if (slots.empty()) return;
+            const bool hasStyle = (!styleId.empty() && styleId != "none");
+            const PostFxDef* styleDef = hasStyle ? PostFxSystem::instance().getCardStyleById(styleId) : nullptr;
+            if (!styleDef || styleDef->wgslSource.empty()) {
+                renderer.applyGpuCardConditioningBatch(
+                    slots, static_cast<int>(wear), static_cast<int>(stock), static_cast<int>(cMode), false
+                );
+                return;
+            }
+            float u[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            float p1 = 0.0f, p2 = 0.0f;
+            PostFxSystem::instance().resolveCardStyleParams(styleId, styleOpt, u, p1, p2);
+            const bool needsCond = (wear != CardWearLevel::Pristine || stock != CardStock::None || cMode != CardColorMode::None);
+            if (!needsCond) {
+                renderer.applyGpuCardStyleBatch(
+                    slots, styleDef->id, styleDef->wgslSource, u[0], u[1], u[2], u[3], p1, p2, 1.0f, false
+                );
+            } else {
+                renderer.applyGpuCardConditioningBatch(
+                    slots, static_cast<int>(wear), static_cast<int>(stock), static_cast<int>(cMode), true
+                );
+                renderer.applyGpuCardStyleBatch(
+                    slots, styleDef->id, styleDef->wgslSource, u[0], u[1], u[2], u[3], p1, p2, 1.0f, true
+                );
+            }
+        };
+
         // Fast path: atlas already exists and only card back, conditioning, or preview changed
         if (hasGpuAtlas_ && !atlasDirty_) {
             std::vector<BakeSlot> condSlots;
@@ -4317,21 +4572,15 @@ bool CardTextureCache::buildGpuAtlas(eatsbits::ui::BatchRenderer2D& renderer) {
                         condSlots.push_back({ sx, sy, refW, refH, static_cast<int>(i) });
                     }
                 }
-                renderer.applyGpuCardConditioningBatch(
-                    condSlots,
-                    static_cast<int>(wearLevel_),
-                    static_cast<int>(cardStock_),
-                    static_cast<int>(colorMode_)
+                applyGpuSlotsConditioningAndStyle(
+                    condSlots, wearLevel_, cardStock_, colorMode_, cardStyleId_, cardStyleOption_
                 );
                 atlasConditioningDirty_ = false;
             } else if (atlasCardBackDirty_) {
                 bakeCardBacksToBaseAtlas(condSlots);
                 if (!condSlots.empty()) {
-                    renderer.applyGpuCardConditioningBatch(
-                        condSlots,
-                        static_cast<int>(wearLevel_),
-                        static_cast<int>(cardStock_),
-                        static_cast<int>(colorMode_)
+                    applyGpuSlotsConditioningAndStyle(
+                        condSlots, wearLevel_, cardStock_, colorMode_, cardStyleId_, cardStyleOption_
                     );
                 }
                 atlasCardBackDirty_ = false;
@@ -4348,11 +4597,13 @@ bool CardTextureCache::buildGpuAtlas(eatsbits::ui::BatchRenderer2D& renderer) {
                     setSlotUvs(sx, sy, previewSrc->width, previewSrc->height, previewFaceAtlasSlot_);
                     std::vector<BakeSlot> pSlots = {{ sx, sy, previewSrc->width, previewSrc->height,
                                                       static_cast<int>(cardIndex(Suit::Spades, Rank::Queen)) }};
-                    renderer.applyGpuCardConditioningBatch(
+                    applyGpuSlotsConditioningAndStyle(
                         pSlots,
-                        static_cast<int>(previewWear_ < CardWearLevel::Count ? previewWear_ : wearLevel_),
-                        static_cast<int>(previewStock_ < CardStock::Count ? previewStock_ : cardStock_),
-                        static_cast<int>(previewColorMode_ < CardColorMode::Count ? previewColorMode_ : colorMode_)
+                        previewWear_ < CardWearLevel::Count ? previewWear_ : wearLevel_,
+                        previewStock_ < CardStock::Count ? previewStock_ : cardStock_,
+                        previewColorMode_ < CardColorMode::Count ? previewColorMode_ : colorMode_,
+                        previewStyleId_,
+                        previewStyleOption_
                     );
                 }
                 atlasPreviewDirty_ = false;
@@ -4444,11 +4695,8 @@ bool CardTextureCache::buildGpuAtlas(eatsbits::ui::BatchRenderer2D& renderer) {
         }
 
         if (!allSlots.empty()) {
-            renderer.applyGpuCardConditioningBatch(
-                allSlots,
-                static_cast<int>(wearLevel_),
-                static_cast<int>(cardStock_),
-                static_cast<int>(colorMode_)
+            applyGpuSlotsConditioningAndStyle(
+                allSlots, wearLevel_, cardStock_, colorMode_, cardStyleId_, cardStyleOption_
             );
         }
 

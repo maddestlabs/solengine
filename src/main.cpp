@@ -312,6 +312,7 @@ int main(int argc, char** argv) {
         } else {
             cache.loadDeckTheme(loadedSettings.deckTheme);
         }
+        cache.setCardStyle(loadedSettings.cardStyleId, loadedSettings.cardStyleOption);
         cache.applyConditioningAndSync(loadedSettings.cardWear, loadedSettings.cardStock, loadedSettings.cardColorMode);
 
         if (solengine::TableRenderer::renderToPng(*board, width, height, outputPngPath, effectiveAa)) {

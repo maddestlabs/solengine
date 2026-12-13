@@ -160,29 +160,41 @@ void DynamicLightController::setFlickerLevel(float flicker) noexcept {
     }
 }
 
-void DynamicLightController::setAngle(LightAngle angle) noexcept {
-    angle_ = angle;
+void DynamicLightController::getPresetPosition(LightAngle angle, float& outXRatio, float& outYRatio, float& outElevation) noexcept {
     switch (angle) {
         case LightAngle::Overhead:
-            baseXRatio_ = 0.50f;
-            baseYRatio_ = 0.28f;
-            baseZ_ = 550.0f;
+            outXRatio = 0.50f;
+            outYRatio = 0.28f;
+            outElevation = 550.0f;
             break;
         case LightAngle::TopLeft:
-            baseXRatio_ = -0.10f;
-            baseYRatio_ = -0.15f;
-            baseZ_ = 360.0f;
+            outXRatio = -0.10f;
+            outYRatio = -0.15f;
+            outElevation = 360.0f;
             break;
         case LightAngle::TopRight:
-            baseXRatio_ = 1.10f;
-            baseYRatio_ = -0.15f;
-            baseZ_ = 360.0f;
+            outXRatio = 1.10f;
+            outYRatio = -0.15f;
+            outElevation = 360.0f;
             break;
         case LightAngle::LowLeft:
-            baseXRatio_ = -0.25f;
-            baseYRatio_ = 0.16f;
-            baseZ_ = 280.0f;
+            outXRatio = -0.25f;
+            outYRatio = 0.16f;
+            outElevation = 280.0f;
             break;
+        case LightAngle::Custom:
+        default:
+            outXRatio = 0.50f;
+            outYRatio = 0.28f;
+            outElevation = 400.0f;
+            break;
+    }
+}
+
+void DynamicLightController::setAngle(LightAngle angle) noexcept {
+    angle_ = angle;
+    if (angle != LightAngle::Custom) {
+        getPresetPosition(angle, baseXRatio_, baseYRatio_, baseZ_);
     }
 }
 

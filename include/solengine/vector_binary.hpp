@@ -35,11 +35,43 @@ struct VectorPath {
     std::vector<VectorVerb> verbs;
 };
 
+enum class VectorGradientType : uint8_t {
+    Linear = 0,
+    Radial = 1
+};
+
+enum class VectorSpreadMethod : uint8_t {
+    Pad = 0,
+    Reflect = 1,
+    Repeat = 2
+};
+
+struct VectorGradientStop {
+    float offset{0.0f};
+    uint32_t color{0}; // 0xAARRGGBB
+};
+
+struct VectorGradient {
+    VectorGradientType type{VectorGradientType::Linear};
+    VectorSpreadMethod spread{VectorSpreadMethod::Pad};
+    // 2x3 affine matrix mapping image-space (x, y) into canonical gradient space:
+    //   ux = invM[0]*x + invM[2]*y + invM[4]
+    //   uy = invM[1]*x + invM[3]*y + invM[5]
+    // Linear: gradient runs along ux in [0, 1].
+    // Radial: unit circle centered at (0, 0) with radius 1 and focal point (fx, fy).
+    float invM[6]{1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f};
+    float fx{0.0f};
+    float fy{0.0f};
+    std::vector<VectorGradientStop> stops;
+};
+
 struct VectorShape {
     uint32_t fillColor{0};   // 0xAARRGGBB
     uint32_t strokeColor{0}; // 0xAARRGGBB
     float strokeWidth{0.0f};
     uint8_t flags{0};
+    int16_t fillGradientIdx{-1};
+    int16_t strokeGradientIdx{-1};
     float minX{0.0f}, minY{0.0f}, maxX{0.0f}, maxY{0.0f};
     std::vector<VectorPath> paths;
 };
@@ -47,6 +79,7 @@ struct VectorShape {
 struct VectorImage {
     float width{0.0f};
     float height{0.0f};
+    std::vector<VectorGradient> gradients;
     std::vector<VectorShape> shapes;
 
     [[nodiscard]] bool empty() const noexcept { return shapes.empty(); }
@@ -66,6 +99,13 @@ struct VectorImage {
      * Returns nullptr on parse failure.
      */
     static const VectorImage* parseCached(const std::string& payload);
+
+    /**
+     * Lightweight zero-dependency inline SVG fragment parser (supports <svg>, <g>,
+     * transforms, inherited fill/stroke, <path> M/L/H/V/C/S/Q/T/A/Z, <rect rx>,
+     * <circle>, <ellipse>, <polygon>, <polyline>, <line>) -> native VectorImage.
+     */
+    static bool parseInlineSvg(const std::string& svgXml, VectorImage& out);
 };
 
 /**

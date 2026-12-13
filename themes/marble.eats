@@ -6,21 +6,21 @@ sol.define_theme({
     id: "marble",
     name: "Marble",
     author: "Maddest Labs",
-    description: "GPU procedural marble slabs with domain-warped veining, milky clouding, and mineral accents",
-    version: 3,
+    description: "Native WGSL geological marble slabs with Voronoi breccia clasts, branching calcite veins, mineral inclusions, and polished stone lighting",
+    version: 4,
     procedural: true,
-    lacquer: 0.82,
-    relief_bump: 0.30,
+    lacquer: 0.92,
+    relief_bump: 0.02,
     option_label: "Stone",
     options: [
         { id: "carrara",         name: "Bianco Carrara",  u: [0.89, 0.89, 0.88, -0.5] },
         { id: "calacatta_gold",  name: "Calacatta Gold",  u: [0.92, 0.91, 0.88, -1.0] },
         { id: "nero_marquina",   name: "Nero Marquina",   u: [0.09, 0.095, 0.11, 1.0] },
-        { id: "emperador_dark",  name: "Emperador Dark",  u: [0.22, 0.145, 0.10, 0.6] },
-        { id: "verde_alpi",      name: "Verde Alpi",      u: [0.075, 0.16, 0.11, 0.8] },
-        { id: "rosa_portogallo", name: "Rosa Portogallo", u: [0.92, 0.82, 0.78, -0.7] },
-        { id: "rosso_levanto",   name: "Rosso Levanto",   u: [0.44, 0.18, 0.13,  0.95] },
-        { id: "giallo_siena",    name: "Giallo Siena",    u: [0.74, 0.56, 0.34, -0.3] }
+        { id: "emperador_dark",  name: "Emperador Dark",  u: [0.24, 0.155, 0.105, 0.6] },
+        { id: "verde_alpi",      name: "Verde Alpi",      u: [0.085, 0.175, 0.12, 0.8] },
+        { id: "rosa_portogallo", name: "Rosa Portogallo", u: [0.94, 0.83, 0.79, -0.7] },
+        { id: "rosso_levanto",   name: "Rosso Levanto",   u: [0.54, 0.21, 0.14,  0.95] },
+        { id: "giallo_siena",    name: "Giallo Siena",    u: [0.76, 0.58, 0.36, -0.3] }
     ]
 })
 
@@ -111,5 +111,5 @@ def marble_slab_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     return [r, g, b]
 
 def on_draw_background(ctx, w, h):
-    ctx.set_lacquer(0.82, 0.30)
+    ctx.set_lacquer(0.92, 0.02)
     ctx.apply_shader("marble_slab_shader", intensity=1.0)

@@ -54,6 +54,15 @@ public:
     [[nodiscard]] const PostFxDef* getEffectDef(size_t index) const;
     [[nodiscard]] const PostFxDef* getEffectById(const std::string& id) const;
 
+    /// Card-atlas shader styles (None + bundled Color Effects + non-warp PostFX shaders).
+    [[nodiscard]] std::vector<const PostFxDef*> availableCardStyles();
+    [[nodiscard]] const PostFxDef* getCardStyleById(const std::string& id);
+    void resolveCardStyleParams(const std::string& styleId,
+                                const std::string& optionId,
+                                float outU[4],
+                                float& outParam1,
+                                float& outParam2);
+
     /// Resolves the active uniform values (u0..u3, param1, param2) for an effect + option id.
     void resolveParams(const std::string& effectId,
                        const std::string& optionId,
@@ -78,7 +87,10 @@ private:
     bool loadEatsFile(const std::string& filePath, PostFxDef& outDef, std::string* errOut = nullptr);
 
     std::vector<PostFxDef> effects_;
+    std::vector<PostFxDef> cardOnlyEffects_;
     bool scanned_{false};
+    bool cardBuiltinsReady_{false};
+    void ensureCardBuiltins();
 };
 
 } // namespace solengine

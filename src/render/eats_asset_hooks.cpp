@@ -266,30 +266,62 @@ void attachRenderEatsAssetHooks(
             if (d.hasKey("card_wear")) p.cardWear = static_cast<CardWearLevel>(d.get("card_wear").asInt(1));
             if (d.hasKey("card_stock")) p.cardStock = static_cast<CardStock>(d.get("card_stock").asInt(1));
             if (d.hasKey("card_color_mode")) p.cardColorMode = static_cast<CardColorMode>(d.get("card_color_mode").asInt(0));
+            if (d.hasKey("card_style_id")) p.cardStyleId = d.get("card_style_id").asString();
+            else if (d.hasKey("card_style")) p.cardStyleId = d.get("card_style").asString();
+            if (d.hasKey("card_style_option")) p.cardStyleOption = d.get("card_style_option").asString();
+            if ((!p.cardStyleId || *p.cardStyleId == "none") && p.cardColorMode && *p.cardColorMode != CardColorMode::None) {
+                static constexpr const char* kLegacyMap[] = {
+                    "", "four_color", "dark_invert", "noir_red", "noir_gold",
+                    "monochrome", "warm_sepia", "colorblind_safe", "high_contrast"
+                };
+                int cm = static_cast<int>(*p.cardColorMode);
+                if (cm > 0 && cm < 9) {
+                    p.cardStyleId = "color_effects";
+                    p.cardStyleOption = kLegacyMap[cm];
+                }
+                p.cardColorMode = CardColorMode::None;
+            }
             if (d.hasKey("card_corners")) p.cardCorners = static_cast<CardCornerStyle>(d.get("card_corners").asInt(0));
             if (d.hasKey("card_deviation")) p.cardDeviation = d.get("card_deviation").asFloat(0.35f);
             if (d.hasKey("theme")) p.tableThemeSlug = d.get("theme").asString();
             if (d.hasKey("theme_option")) p.tableThemeOption = d.get("theme_option").asString();
+            if (d.hasKey("table_tint")) p.tableTint = parseTableTint(d.get("table_tint").asString());
             if (d.hasKey("postfx")) p.postFxId = d.get("postfx").asString();
+            if (d.hasKey("postfx_option")) p.postFxOption = d.get("postfx_option").asString();
             if (d.hasKey("postfx_intensity")) p.postFxIntensity = d.get("postfx_intensity").asFloat(1.0f);
+            if (d.hasKey("postfx_affect_ui")) p.postFxAffectUi = d.get("postfx_affect_ui").asBoolean(false);
             if (d.hasKey("show_table_markings")) p.showTableMarkings = d.get("show_table_markings").asBoolean(true);
             if (d.hasKey("sound_pack")) p.soundPackId = d.get("sound_pack").asString();
+            if (d.hasKey("foley_volume")) p.foleyVolume = std::clamp(d.get("foley_volume").asFloat(0.85f), 0.0f, 1.0f);
             if (d.hasKey("ambience")) p.ambienceId = d.get("ambience").asString();
             if (d.hasKey("ambience_volume")) p.ambienceVolume = d.get("ambience_volume").asFloat(0.55f);
             if (d.hasKey("music")) p.musicId = d.get("music").asString();
             if (d.hasKey("music_volume")) p.musicVolume = d.get("music_volume").asFloat(0.45f);
+            if (d.hasKey("rain_intensity")) p.rainIntensity = std::clamp(d.get("rain_intensity").asFloat(0.0f), 0.0f, 1.0f);
+            if (d.hasKey("snow_intensity")) p.snowIntensity = std::clamp(d.get("snow_intensity").asFloat(0.0f), 0.0f, 1.0f);
 
             if (d.hasKey("lighting") && d.get("lighting").isDict()) {
                 const auto& l = d.get("lighting");
                 if (l.hasKey("preset")) p.lightingPreset = static_cast<LightingPreset>(l.get("preset").asInt(6));
-                if (l.hasKey("angle")) p.lightAngle = static_cast<LightAngle>(l.get("angle").asInt(0));
+                if (l.hasKey("angle")) p.lightAngle = static_cast<LightAngle>(std::clamp(l.get("angle").asInt(0), 0, static_cast<int>(LightAngle::Count) - 1));
+                if (l.hasKey("pos_x")) p.lightPosX = std::clamp(l.get("pos_x").asFloat(0.50f), -0.40f, 1.40f);
+                if (l.hasKey("pos_y")) p.lightPosY = std::clamp(l.get("pos_y").asFloat(0.28f), -0.40f, 1.40f);
+                if (l.hasKey("height")) p.lightHeight = std::clamp(l.get("height").asFloat(360.0f), 160.0f, 700.0f);
                 if (l.hasKey("shadow_gobo")) p.shadowGobo = static_cast<ShadowGobo>(std::clamp(l.get("shadow_gobo").asInt(1), 0, static_cast<int>(ShadowGobo::Count) - 1));
                 if (l.hasKey("waver")) p.lightWaver = l.get("waver").asFloat(0.45f);
                 if (l.hasKey("waver_speed")) p.lightWaverSpeed = l.get("waver_speed").asFloat(0.30f);
                 if (l.hasKey("flicker")) p.lightFlicker = l.get("flicker").asFloat(0.0f);
                 if (l.hasKey("gobo_softness")) p.goboSoftness = l.get("gobo_softness").asFloat(0.50f);
+                if (l.hasKey("gobo_offset_x")) p.goboOffsetX = std::clamp(l.get("gobo_offset_x").asFloat(0.0f), -0.75f, 0.75f);
+                if (l.hasKey("gobo_offset_y")) p.goboOffsetY = std::clamp(l.get("gobo_offset_y").asFloat(0.0f), -0.75f, 0.75f);
+                if (l.hasKey("gobo_scale")) p.goboScale = std::clamp(l.get("gobo_scale").asFloat(1.0f), 0.40f, 2.50f);
+                if (l.hasKey("gobo_rotation")) p.goboRotation = std::clamp(l.get("gobo_rotation").asFloat(0.0f), -180.0f, 180.0f);
                 if (l.hasKey("cloud_opacity")) p.cloudOpacity = l.get("cloud_opacity").asFloat(0.15f);
                 if (l.hasKey("dust_motes")) p.dustMotesIntensity = l.get("dust_motes").asFloat(0.35f);
+                if (l.hasKey("rain_intensity")) p.rainIntensity = std::clamp(l.get("rain_intensity").asFloat(0.0f), 0.0f, 1.0f);
+                else if (l.hasKey("rain")) p.rainIntensity = std::clamp(l.get("rain").asFloat(0.0f), 0.0f, 1.0f);
+                if (l.hasKey("snow_intensity")) p.snowIntensity = std::clamp(l.get("snow_intensity").asFloat(0.0f), 0.0f, 1.0f);
+                else if (l.hasKey("snow")) p.snowIntensity = std::clamp(l.get("snow").asFloat(0.0f), 0.0f, 1.0f);
                 if (l.hasKey("scene_darkness")) p.sceneDarkness = l.get("scene_darkness").asFloat(0.22f);
                 if (l.hasKey("light_strength")) p.lightStrength = l.get("light_strength").asFloat(1.20f);
             }

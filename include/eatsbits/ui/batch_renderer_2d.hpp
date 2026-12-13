@@ -22,7 +22,7 @@ struct alignas(16) Vertex2D {
     float u{0.0f};
     float v{0.0f};
     uint32_t color{0xFFFFFFFF}; // RGBA8 packed
-    uint32_t mode{0};          // 0 = solid/gradient color, 1 = font atlas texture, 2 = analytical, 3 = rgba texture, 4 = monospace font atlas, 5 = opaque mesh, 6 = bg texture
+    uint32_t mode{0};          // 0 = solid/gradient color, 1 = font atlas texture, 2 = analytical, 3 = rgba texture, 5 = opaque mesh, 6 = bg texture
     float pad[2]{0.0f, 0.0f};  // 16-byte aligned auxiliary parameters (scratch distortion / SDF bounds)
     float localUV[2]{0.0f, 0.0f}; // [0, 1] normalized element-relative coordinate for GPU fragment lighting & bevels
 };
@@ -32,7 +32,6 @@ namespace VertexMode {
     inline constexpr uint32_t FontAtlas = 1;
     inline constexpr uint32_t AnalyticalSdf = 2;
     inline constexpr uint32_t RgbaTexture = 3;
-    inline constexpr uint32_t MonospaceAtlas = 4;
     inline constexpr uint32_t OpaqueMeshNoAA = 5;
     inline constexpr uint32_t BgTexture = 6;
 }
@@ -111,7 +110,16 @@ public:
                                       float /*cloudOpacity*/ = 0.0f,
                                       float /*rainIntensity*/ = 0.0f,
                                       float /*cardWidthPx*/ = 96.0f,
-                                      float /*snowIntensity*/ = 0.0f) {}
+                                      float /*snowIntensity*/ = 0.0f,
+                                      float /*goboOffsetX*/ = 0.0f,
+                                      float /*goboOffsetY*/ = 0.0f,
+                                      float /*goboScale*/ = 1.0f,
+                                      float /*goboRotationDeg*/ = 0.0f) {}
+    virtual void setTableOverlay(uint8_t /*pattern*/, float /*opacity*/, uint8_t /*finish*/,
+                                 float /*offsetX*/ = 0.0f, float /*offsetY*/ = 0.0f,
+                                 float /*scale*/ = 1.0f, float /*rotationDeg*/ = 0.0f,
+                                 float /*surfaceBlend*/ = 0.65f,
+                                 float /*blur*/ = 0.25f) {}
     virtual void setTableSurfaceLighting(float /*lacquerStrength*/, float /*bumpStrength*/ = 2.4f) {}
     virtual void invalidateBgTexture() {}
     struct CardAtlasBakeSlot {
@@ -150,7 +158,14 @@ public:
                                      float /*baseR*/, float /*baseG*/, float /*baseB*/,
                                      float /*seed*/, bool /*intoBaseAtlas*/ = true) { return false; }
     virtual bool applyGpuCardConditioningBatch(const std::vector<CardAtlasBakeSlot>& /*slots*/,
-                                               int /*wearLevel*/, int /*cardStock*/, int /*colorMode*/) { return false; }
+                                               int /*wearLevel*/, int /*cardStock*/, int /*colorMode*/,
+                                               bool /*intoStyleScratch*/ = false) { return false; }
+    virtual bool applyGpuCardStyleBatch(const std::vector<CardAtlasBakeSlot>& /*slots*/,
+                                        const std::string& /*styleId*/,
+                                        const std::string& /*wgslSource*/,
+                                        float /*u0*/, float /*u1*/, float /*u2*/, float /*u3*/,
+                                        float /*param1*/, float /*param2*/, float /*intensity*/,
+                                        bool /*fromStyleScratch*/ = false) { return false; }
     virtual bool bakeVectorMeshToCardBaseAtlas(const void* /*vertices12B*/, size_t /*vertexCount*/,
                                                const uint32_t* /*indices*/, size_t /*indexCount*/,
                                                const std::vector<VectorMeshBakeCell>& /*cells*/) { return false; }
@@ -329,7 +344,16 @@ public:
                             float cloudOpacity = 0.0f,
                             float rainIntensity = 0.0f,
                             float cardWidthPx = 96.0f,
-                            float snowIntensity = 0.0f);
+                            float snowIntensity = 0.0f,
+                            float goboOffsetX = 0.0f,
+                            float goboOffsetY = 0.0f,
+                            float goboScale = 1.0f,
+                            float goboRotationDeg = 0.0f);
+    void setTableOverlay(uint8_t pattern, float opacity, uint8_t finish,
+                         float offsetX = 0.0f, float offsetY = 0.0f,
+                         float scale = 1.0f, float rotationDeg = 0.0f,
+                         float surfaceBlend = 0.65f,
+                         float blur = 0.25f);
     void drawSceneAtmospherePass(float width, float height);
     static void setPreferLowPowerGpu(bool prefer) noexcept;
     static bool preferLowPowerGpu() noexcept;
@@ -354,8 +378,17 @@ public:
         return backend_ ? backend_->bakeRgbaAtlasShader(wgslSource, dstX, dstY, dstW, dstH, u0, u1, u2, u3, baseR, baseG, baseB, seed, intoBaseAtlas) : false;
     }
     bool applyGpuCardConditioningBatch(const std::vector<IBatchRenderBackend::CardAtlasBakeSlot>& slots,
-                                       int wearLevel, int cardStock, int colorMode) {
-        return backend_ ? backend_->applyGpuCardConditioningBatch(slots, wearLevel, cardStock, colorMode) : false;
+                                       int wearLevel, int cardStock, int colorMode,
+                                       bool intoStyleScratch = false) {
+        return backend_ ? backend_->applyGpuCardConditioningBatch(slots, wearLevel, cardStock, colorMode, intoStyleScratch) : false;
+    }
+    bool applyGpuCardStyleBatch(const std::vector<IBatchRenderBackend::CardAtlasBakeSlot>& slots,
+                                const std::string& styleId,
+                                const std::string& wgslSource,
+                                float u0, float u1, float u2, float u3,
+                                float param1, float param2, float intensity,
+                                bool fromStyleScratch = false) {
+        return backend_ ? backend_->applyGpuCardStyleBatch(slots, styleId, wgslSource, u0, u1, u2, u3, param1, param2, intensity, fromStyleScratch) : false;
     }
     bool bakeVectorMeshToCardBaseAtlas(const void* vertices12B, size_t vertexCount,
                                        const uint32_t* indices, size_t indexCount,
@@ -639,29 +672,6 @@ public:
     [[nodiscard]] uint32_t getFontAtlasVersion() const noexcept { return fontAtlasVersion_; }
     void setFontAtlasVersion(uint32_t v) noexcept { fontAtlasVersion_ = v; }
 
-    // --- Monospace Text & High-Throughput Terminal Glyph Pipeline ---
-    void initDefaultMonospaceAtlas();
-    [[nodiscard]] bool isMonospaceAtlasReady() const noexcept { return monospaceAtlasReady_; }
-    void setMonospaceAtlasReady(bool ready) noexcept { monospaceAtlasReady_ = ready; }
-
-    void drawMonospaceCell(float x, float y, float w, float h,
-                           char32_t codepoint,
-                           uint32_t fgColor,
-                           uint32_t bgColor = 0,
-                           uint8_t attrs = 0,
-                           float subpixelOffsetX = 0.0f,
-                           float subpixelOffsetY = 0.0f);
-
-    [[nodiscard]] static bool isBoxDrawingOrBlock(char32_t cp) noexcept;
-
-    void drawTerminalGrid(float startX, float startY, float cellW, float cellH,
-                          const void* cells, int cols, int rows,
-                          float subpixelOffsetX = 0.0f, float subpixelOffsetY = 0.0f);
-
-    using MonospaceGlyphHook = std::function<bool(float x, float y, float w, float h, char32_t codepoint, uint32_t fgColor)>;
-    void setMonospaceGlyphHook(MonospaceGlyphHook hook) noexcept { monospaceGlyphHook_ = std::move(hook); }
-    [[nodiscard]] const MonospaceGlyphHook& getMonospaceGlyphHook() const noexcept { return monospaceGlyphHook_; }
-
     [[nodiscard]] size_t getVertexCount() const noexcept { return vertices_.size(); }
     [[nodiscard]] const std::vector<Vertex2D>& getVertices() const noexcept { return vertices_; }
     void clear() noexcept { vertices_.clear(); }
@@ -734,7 +744,6 @@ private:
     int antiAliasingMode_{2};
     BlendMode blendMode_{BlendMode::Normal};
     bool inFrame_{false};
-    bool monospaceAtlasReady_{false};
     bool sceneLightingActive_{false};
     size_t sceneLitStartIdx_{0};
     float tableLacquer_{0.0f};
@@ -823,7 +832,6 @@ private:
     float cameraViewCenterY_{0.0f};
 
     std::vector<Rect2D> scissorStack_{};
-    MonospaceGlyphHook monospaceGlyphHook_{nullptr};
 
     // Static Chrome Caching State
     bool chromeCacheEnabled_{true};

@@ -32,6 +32,7 @@ public:
     void update(float dt) noexcept;
     [[nodiscard]] bool isOpen() const noexcept { return isOpen_; }
     [[nodiscard]] bool isPeekingPostFx() const noexcept { return peekingPostFx_; }
+    [[nodiscard]] bool isSceneLiveDragging() const noexcept;
     void setLowCapabilityHardware(bool lowCap) noexcept { lowCapabilityHardware_ = lowCap; }
     [[nodiscard]] const AppSettings& previewSettings() const noexcept { return tempSettings_; }
 
@@ -128,7 +129,18 @@ private:
     bool lowCapabilityHardware_{false};
     bool draggingDarkness_{false};
     bool draggingLightStrength_{false};
+    bool draggingLightPad_{false};
+    bool draggingLightHeight_{false};
+    bool draggingGoboPad_{false};
+    bool draggingGoboScale_{false};
+    bool draggingGoboRotation_{false};
     bool draggingGoboSoftness_{false};
+    bool draggingOverlayPad_{false};
+    bool draggingOverlayOpacity_{false};
+    bool draggingOverlayScale_{false};
+    bool draggingOverlayRotation_{false};
+    bool draggingOverlaySurfaceBlend_{false};
+    bool draggingOverlayBlur_{false};
     bool draggingDustMotes_{false};
     bool draggingRainIntensity_{false};
     bool draggingSnowIntensity_{false};
@@ -138,7 +150,18 @@ private:
     bool draggingCloudOpacity_{false};
     bool draggingDragTrailSpeed_{false};
     float dragTrailTrackX_{0.0f}, dragTrailTrackY_{0.0f}, dragTrailTrackW_{280.0f}, dragTrailTrackH_{24.0f};
-    float goboSoftTrackX_{0.0f}, goboSoftTrackY_{0.0f}, goboSoftTrackW_{280.0f}, goboSoftTrackH_{24.0f};
+    float lightPadX_{0.0f}, lightPadY_{0.0f}, lightPadW_{200.0f}, lightPadH_{92.0f};
+    float lightHeightTrackX_{0.0f}, lightHeightTrackY_{0.0f}, lightHeightTrackW_{200.0f}, lightHeightTrackH_{26.0f};
+    float goboPadX_{0.0f}, goboPadY_{0.0f}, goboPadW_{200.0f}, goboPadH_{92.0f};
+    float goboScaleTrackX_{0.0f}, goboScaleTrackY_{0.0f}, goboScaleTrackW_{200.0f}, goboScaleTrackH_{26.0f};
+    float goboRotTrackX_{0.0f}, goboRotTrackY_{0.0f}, goboRotTrackW_{200.0f}, goboRotTrackH_{26.0f};
+    float goboSoftTrackX_{0.0f}, goboSoftTrackY_{0.0f}, goboSoftTrackW_{280.0f}, goboSoftTrackH_{26.0f};
+    float overlayPadX_{0.0f}, overlayPadY_{0.0f}, overlayPadW_{200.0f}, overlayPadH_{92.0f};
+    float overlayOpacityTrackX_{0.0f}, overlayOpacityTrackY_{0.0f}, overlayOpacityTrackW_{200.0f}, overlayOpacityTrackH_{26.0f};
+    float overlayScaleTrackX_{0.0f}, overlayScaleTrackY_{0.0f}, overlayScaleTrackW_{200.0f}, overlayScaleTrackH_{26.0f};
+    float overlayRotTrackX_{0.0f}, overlayRotTrackY_{0.0f}, overlayRotTrackW_{200.0f}, overlayRotTrackH_{26.0f};
+    float overlaySurfaceTrackX_{0.0f}, overlaySurfaceTrackY_{0.0f}, overlaySurfaceTrackW_{280.0f}, overlaySurfaceTrackH_{24.0f};
+    float overlayBlurTrackX_{0.0f}, overlayBlurTrackY_{0.0f}, overlayBlurTrackW_{280.0f}, overlayBlurTrackH_{24.0f};
     float dustMotesTrackX_{0.0f}, dustMotesTrackY_{0.0f}, dustMotesTrackW_{280.0f}, dustMotesTrackH_{24.0f};
     float rainTrackX_{0.0f}, rainTrackY_{0.0f}, rainTrackW_{280.0f}, rainTrackH_{24.0f};
     float snowTrackX_{0.0f}, snowTrackY_{0.0f}, snowTrackW_{280.0f}, snowTrackH_{24.0f};

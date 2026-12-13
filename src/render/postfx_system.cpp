@@ -46,6 +46,199 @@ const PostFxDef* PostFxSystem::getEffectById(const std::string& id) const {
     return nullptr;
 }
 
+void PostFxSystem::ensureCardBuiltins() {
+    if (cardBuiltinsReady_) return;
+    cardBuiltinsReady_ = true;
+
+    PostFxDef colorFx;
+    colorFx.id = "color_effects";
+    colorFx.name = "Color Effects";
+    colorFx.author = "Maddest Labs";
+    colorFx.description = "Suit recoloring, dark invert, noir accents, sepia, monochrome, and accessibility palettes";
+    colorFx.optionLabel = "Effect";
+    colorFx.gpuCost = "Low";
+    colorFx.options = {
+        { "four_color",      "4-Color Deck",    {1.0f, 0.0f, 0.0f, 0.0f}, 0.0f, 0.0f },
+        { "dark_invert",     "Dark Invert",     {2.0f, 0.0f, 0.0f, 0.0f}, 0.0f, 0.0f },
+        { "noir_red",        "Noir Red",        {3.0f, 0.0f, 0.0f, 0.0f}, 0.0f, 0.0f },
+        { "noir_gold",       "Noir Gold",       {4.0f, 0.0f, 0.0f, 0.0f}, 0.0f, 0.0f },
+        { "monochrome",      "Monochrome",      {5.0f, 0.0f, 0.0f, 0.0f}, 0.0f, 0.0f },
+        { "warm_sepia",      "Warm Sepia",      {6.0f, 0.0f, 0.0f, 0.0f}, 0.0f, 0.0f },
+        { "colorblind_safe", "Colorblind Safe", {7.0f, 0.0f, 0.0f, 0.0f}, 0.0f, 0.0f },
+        { "high_contrast",   "High Contrast",   {8.0f, 0.0f, 0.0f, 0.0f}, 0.0f, 0.0f }
+    };
+    colorFx.wgslSource = eatsbits::eatscript::WgslShaderTranspiler::buildPostFxPreamble() + R"(
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let base = sample_scene(in.uv);
+    let mode = i32(round(ufx.u0));
+    let cardIdx = i32(round(ufx.card_index));
+    var r = base.r * 255.0;
+    var g = base.g * 255.0;
+    var b = base.b * 255.0;
+    let luma = 0.299 * r + 0.587 * g + 0.114 * b;
+    let maxC = max(r, max(g, b));
+    let minC = min(r, min(g, b));
+    let sat = maxC - minC;
+
+    if (mode == 1) {
+        // 4-Color Deck: Diamonds -> Royal Blue, Clubs -> Emerald Green
+        if (cardIdx >= 0 && cardIdx < 52) {
+            let suit = cardIdx / 13;
+            if (suit == 1) {
+                let redExcess = r - max(g, b);
+                if (redExcess > 24.0 && r > 70.0) {
+                    let t = clamp((redExcess - 24.0) / 80.0, 0.0, 1.0);
+                    let intensity = clamp((255.0 - luma) / 210.0, 0.0, 1.0);
+                    let br = mix(18.0, 48.0, 1.0 - intensity);
+                    let bg = mix(72.0, 138.0, 1.0 - intensity);
+                    let bb = mix(178.0, 224.0, 1.0 - intensity);
+                    r = mix(r, br, t); g = mix(g, bg, t); b = mix(b, bb, t);
+                }
+            } else if (suit == 2) {
+                if (luma < 115.0 && sat < 35.0) {
+                    let ink = clamp((115.0 - luma) / 95.0, 0.0, 1.0);
+                    r = mix(r, 14.0, ink * 0.92);
+                    g = mix(g, 118.0, ink * 0.92);
+                    b = mix(b, 56.0, ink * 0.92);
+                }
+            }
+        }
+    } else if (mode == 2) {
+        // Dark Invert
+        if (luma > 130.0 && sat < 45.0) {
+            let nr = 270.0 - r; let ng = 270.0 - g; let nb = 270.0 - b;
+            r = nr * 0.88 + 14.0; g = ng * 0.88 + 15.0; b = nb * 0.88 + 18.0;
+        } else if (luma < 90.0 && sat < 40.0) {
+            r = 250.0 - r * 0.85; g = 248.0 - g * 0.85; b = 242.0 - b * 0.85;
+        } else {
+            r = min(255.0, r * 1.15 + 16.0);
+            g = min(255.0, g * 1.12 + 12.0);
+            b = min(255.0, b * 1.12 + 12.0);
+        }
+    } else if (mode == 3) {
+        // Noir Red
+        let redExcess = r - max(g, b);
+        if (redExcess > 32.0 && r > 75.0) {
+            let pop = clamp((redExcess - 32.0) / 70.0, 0.0, 1.0);
+            let nr = min(255.0, r * 1.12 + 10.0);
+            let ng = g * 0.72;
+            let nb = b * 0.72;
+            r = mix(luma, nr, pop); g = mix(luma, ng, pop); b = mix(luma, nb, pop);
+        } else {
+            let cL = clamp((luma - 128.0) * 1.18 + 128.0, 0.0, 255.0);
+            r = cL; g = cL; b = cL;
+        }
+    } else if (mode == 4) {
+        // Noir Gold
+        let redExcess = r - max(g, b);
+        if (redExcess > 30.0 && r > 70.0) {
+            let pop = clamp((redExcess - 30.0) / 65.0, 0.0, 1.0);
+            let gr = clamp(luma * 1.45 + 65.0, 0.0, 245.0);
+            let gg = clamp(luma * 1.12 + 38.0, 0.0, 200.0);
+            let gb = clamp(luma * 0.42 + 6.0, 0.0, 95.0);
+            r = mix(luma, gr, pop); g = mix(luma, gg, pop); b = mix(luma, gb, pop);
+        } else {
+            let cL = clamp((luma - 128.0) * 1.15 + 128.0, 0.0, 255.0);
+            r = cL * 0.99; g = cL * 0.98; b = cL * 0.96;
+        }
+    } else if (mode == 5) {
+        // Monochrome
+        let cL = clamp((luma - 128.0) * 1.12 + 128.0, 0.0, 255.0);
+        r = cL; g = cL; b = cL;
+    } else if (mode == 6) {
+        // Warm Sepia
+        let sr = min(255.0, luma * 1.08 + 18.0);
+        let sg = min(255.0, luma * 0.96 + 8.0);
+        let sb = min(255.0, luma * 0.78);
+        r = mix(r, sr, 0.85); g = mix(g, sg, 0.85); b = mix(b, sb, 0.85);
+    } else if (mode == 7) {
+        // Colorblind Safe (Okabe-Ito high-visibility palette)
+        if (cardIdx >= 0 && cardIdx < 52) {
+            let suit = cardIdx / 13;
+            let redExcess = r - max(g, b);
+            if (suit == 0 && redExcess > 24.0 && r > 70.0) {
+                let t = clamp((redExcess - 24.0) / 75.0, 0.0, 1.0);
+                r = mix(r, 230.0, t); g = mix(g, 134.0, t); b = mix(b, 0.0, t);
+            } else if (suit == 1 && redExcess > 24.0 && r > 70.0) {
+                let t = clamp((redExcess - 24.0) / 75.0, 0.0, 1.0);
+                r = mix(r, 0.0, t); g = mix(g, 114.0, t); b = mix(b, 178.0, t);
+            } else if (suit == 2 && luma < 115.0 && sat < 35.0) {
+                let ink = clamp((115.0 - luma) / 95.0, 0.0, 1.0);
+                r = mix(r, 0.0, ink * 0.90); g = mix(g, 148.0, ink * 0.90); b = mix(b, 110.0, ink * 0.90);
+            }
+        }
+    } else if (mode == 8) {
+        // High Contrast
+        r = clamp((r - 128.0) * 1.45 + 128.0, 0.0, 255.0);
+        g = clamp((g - 128.0) * 1.45 + 128.0, 0.0, 255.0);
+        b = clamp((b - 128.0) * 1.45 + 128.0, 0.0, 255.0);
+    }
+
+    let outRgb = clamp(vec3<f32>(r, g, b) / 255.0, vec3<f32>(0.0), vec3<f32>(1.0));
+    return vec4<f32>(mix(base.rgb, outRgb, clamp(ufx.intensity, 0.0, 1.0)), base.a);
+}
+)";
+    cardOnlyEffects_.push_back(std::move(colorFx));
+}
+
+std::vector<const PostFxDef*> PostFxSystem::availableCardStyles() {
+    (void)availableEffects();
+    ensureCardBuiltins();
+    std::vector<const PostFxDef*> out;
+    if (!effects_.empty()) {
+        out.push_back(&effects_[0]); // "none"
+    }
+    for (const auto& c : cardOnlyEffects_) {
+        out.push_back(&c);
+    }
+    for (size_t i = 1; i < effects_.size(); ++i) {
+        const auto& e = effects_[i];
+        // Skip screen-space geometric warp / depth-of-field shaders that don't make sense per-card
+        if (!e.mouseWarp.empty() || e.id == "tilt_shift") continue;
+        out.push_back(&e);
+    }
+    return out;
+}
+
+const PostFxDef* PostFxSystem::getCardStyleById(const std::string& id) {
+    (void)availableEffects();
+    ensureCardBuiltins();
+    for (const auto& c : cardOnlyEffects_) {
+        if (c.id == id) return &c;
+    }
+    return getEffectById(id);
+}
+
+void PostFxSystem::resolveCardStyleParams(const std::string& styleId,
+                                          const std::string& optionId,
+                                          float outU[4],
+                                          float& outParam1,
+                                          float& outParam2) {
+    outU[0] = outU[1] = outU[2] = outU[3] = 0.0f;
+    outParam1 = 0.0f;
+    outParam2 = 0.0f;
+
+    const PostFxDef* def = getCardStyleById(styleId);
+    if (!def) return;
+
+    outParam1 = def->defaultParam1;
+    outParam2 = def->defaultParam2;
+
+    if (!def->options.empty()) {
+        const PostFxOptionChoice* chosen = &def->options[0];
+        for (const auto& opt : def->options) {
+            if (opt.id == optionId) {
+                chosen = &opt;
+                break;
+            }
+        }
+        for (int i = 0; i < 4; ++i) outU[i] = chosen->u[i];
+        if (chosen->param1 != 0.0f) outParam1 = chosen->param1;
+        if (chosen->param2 != 0.0f) outParam2 = chosen->param2;
+    }
+}
+
 void PostFxSystem::registerEffect(const PostFxDef& def) {
     if (def.id.empty()) return;
     if (!scanned_) {

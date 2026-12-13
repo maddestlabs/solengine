@@ -6,7 +6,7 @@
 #include "eatstextures/field_ops.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 #include "eatsbits/eatscript/vm.hpp"
-#include "eatsbits/ui/monospace_font_8x16.hpp"
+#include "eatsbits/ui/glyph/terminus_aa_font.hpp"
 #include "eatsbits/ui/blit_fonts.hpp"
 #include "stb_image.h"
 
@@ -390,10 +390,28 @@ void CardCanvas::compositeBuffer(const uint8_t* srcRgba, int srcW, int srcH, flo
 
 void CardCanvas::rasterizeSvgFragment(const std::string& svgXml, float x, float y, float w, float h, bool cover) {
     if (svgXml.empty()) return;
-    // Raw SVG/nanosvg removed; delegate to native EVEC binary vector renderer when EVEC payload is passed.
+    // 1. Native EVEC/EVECZ binary vector fast path
     if (VectorImage::parseCached(svgXml) != nullptr) {
         drawVector(svgXml, x, y, w, h, cover);
+        return;
     }
+    // 2. Native zero-nanosvg inline vector fragment parser -> VectorRasterizer (tight-bounds scanline)
+    VectorImage img;
+    if (!VectorImage::parseInlineSvg(svgXml, img)) return;
+
+    int renderW = (w > 0.0f) ? static_cast<int>(std::ceil(w)) : static_cast<int>(std::ceil(img.width));
+    int renderH = (h > 0.0f) ? static_cast<int>(std::ceil(h)) : static_cast<int>(std::ceil(img.height));
+    renderW = std::clamp(renderW, 1, 4096);
+    renderH = std::clamp(renderH, 1, 4096);
+
+    thread_local static std::vector<uint8_t> sTmpBuf;
+    const size_t needed = static_cast<size_t>(renderW) * static_cast<size_t>(renderH) * 4u;
+    if (sTmpBuf.size() < needed) sTmpBuf.resize(needed);
+    std::memset(sTmpBuf.data(), 0, needed);
+
+    VectorRasterizer::rasterizeToRgba(img, sTmpBuf.data(), renderW, renderH,
+                                      0.0f, 0.0f, static_cast<float>(renderW), static_cast<float>(renderH), cover);
+    compositeBuffer(sTmpBuf.data(), renderW, renderH, x, y, static_cast<float>(renderW), static_cast<float>(renderH));
 }
 
 struct SolidPainter {
@@ -1938,8 +1956,9 @@ void CardCanvas::drawText(const std::string& text, float x, float y, float size,
             penX += static_cast<float>(gw + 1) * pxScale;
         }
     } else {
-        const float charH = 16.0f;
-        const float charAdvance = 8.5f;
+        using namespace eatsbits::ui::glyph;
+        const float charH = static_cast<float>(kTerminusGlyphH);
+        const float charAdvance = static_cast<float>(kTerminusGlyphW) + 0.5f;
         const float scale = size / charH;
         const float totalW = static_cast<float>(text.size()) * charAdvance * scale;
 
@@ -1951,20 +1970,39 @@ void CardCanvas::drawText(const std::string& text, float x, float y, float size,
         }
 
         for (size_t ci = 0; ci < text.size(); ++ci) {
-            uint8_t ch = static_cast<uint8_t>(text[ci]);
-            const uint8_t* glyph = eatsbits::ui::getGlyph8x16Bitmap(ch);
-            float gx = startX + static_cast<float>(ci) * charAdvance * scale;
+            const int ch = static_cast<int>(static_cast<unsigned char>(text[ci]));
+            if (ch <= kTerminusFirstChar || ch > kTerminusLastChar) continue;
+            const int idx = ch - kTerminusFirstChar;
+            const int cellCol = idx % kTerminusCols;
+            const int cellRow = idx / kTerminusCols;
+            const int originX = cellCol * kTerminusCellW + kTerminusPad;
+            const int originY = cellRow * kTerminusCellH + kTerminusPad;
+            const float gx = startX + static_cast<float>(ci) * charAdvance * scale;
 
-            for (int row = 0; row < 16; ++row) {
-                uint8_t rowBits = glyph[row];
-                if (rowBits == 0) continue;
-                for (int col = 0; col < 8; ++col) {
-                    if (rowBits & (1 << (7 - col))) {
-                        float px = gx + static_cast<float>(col) * scale;
-                        float py = y + static_cast<float>(row) * scale;
-                        pathD << "M " << px << " " << py
-                              << " h " << scale << " v " << scale << " h " << -scale << " Z ";
+            for (int row = 0; row < kTerminusGlyphH; ++row) {
+                const int atlasY = originY + row;
+                int col = 0;
+                while (col < kTerminusGlyphW) {
+                    const int pxIdx = atlasY * kTerminusAtlasW + (originX + col);
+                    const uint8_t packed = kTerminusAtlas4Bit[pxIdx / 2];
+                    const uint8_t nibble = (pxIdx & 1) ? (packed >> 4) : (packed & 0x0Fu);
+                    if (nibble < 7u) {
+                        ++col;
+                        continue;
                     }
+                    const int runStart = col;
+                    while (col < kTerminusGlyphW) {
+                        const int rIdx = atlasY * kTerminusAtlasW + (originX + col);
+                        const uint8_t rPacked = kTerminusAtlas4Bit[rIdx / 2];
+                        const uint8_t rNibble = (rIdx & 1) ? (rPacked >> 4) : (rPacked & 0x0Fu);
+                        if (rNibble < 7u) break;
+                        ++col;
+                    }
+                    const float px = gx + static_cast<float>(runStart) * scale;
+                    const float py = y + static_cast<float>(row) * scale;
+                    const float pw = static_cast<float>(col - runStart) * scale;
+                    pathD << "M " << px << " " << py
+                          << " h " << pw << " v " << scale << " h " << -pw << " Z ";
                 }
             }
         }
@@ -6298,6 +6336,192 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         canvas->drawMarble(p);
         return eatsbits::eatscript::Value(true);
     });
+
+    // Horological & Clockwork Drafting Primitives
+    eval.registerMemberFunction("ctx", "draw_gear", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+        if (!canvas) return eatsbits::eatscript::Value(false);
+        float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(canvas->width() * 0.5)).asFloat();
+        float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(canvas->height() * 0.5)).asFloat();
+        float r  = eatsbits::eatscript::resolveArg(args, kwargs, 2, "radius", eatsbits::eatscript::Value(48.0)).asFloat(48.0f);
+        int teeth  = eatsbits::eatscript::resolveArg(args, kwargs, 3, "teeth", eatsbits::eatscript::Value(20)).asInt(20);
+        int spokes = eatsbits::eatscript::resolveArg(args, kwargs, 4, "spokes", eatsbits::eatscript::Value(5)).asInt(5);
+        float ang  = eatsbits::eatscript::resolveArg(args, kwargs, 5, "angle", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
+        auto colVal = eatsbits::eatscript::resolveArg(args, kwargs, 6, "color", eatsbits::eatscript::Value("#c5a869"));
+        uint32_t col = resolveColorVal(colVal);
+        float lw = eatsbits::eatscript::resolveArg(args, kwargs, 7, "line_width", eatsbits::eatscript::Value(1.4)).asFloat(1.4f);
+        bool dashed = eatsbits::eatscript::resolveArg(args, kwargs, 8, "dashed_pitch", eatsbits::eatscript::Value(true)).asInt(1) != 0;
+        canvas->drawGear(cx, cy, r, teeth, spokes, ang, col, lw, dashed);
+        return eatsbits::eatscript::Value(true);
+    });
+
+    eval.registerMemberFunction("ctx", "draw_astrolabe_ring", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+        if (!canvas) return eatsbits::eatscript::Value(false);
+        float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(canvas->width() * 0.5)).asFloat();
+        float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(canvas->height() * 0.5)).asFloat();
+        float r  = eatsbits::eatscript::resolveArg(args, kwargs, 2, "radius", eatsbits::eatscript::Value(96.0)).asFloat(96.0f);
+        int ticks = eatsbits::eatscript::resolveArg(args, kwargs, 3, "ticks", eatsbits::eatscript::Value(36)).asInt(36);
+        float bw  = eatsbits::eatscript::resolveArg(args, kwargs, 4, "band_width", eatsbits::eatscript::Value(10.0)).asFloat(10.0f);
+        auto colVal = eatsbits::eatscript::resolveArg(args, kwargs, 5, "color", eatsbits::eatscript::Value("#c5a869"));
+        uint32_t col = resolveColorVal(colVal);
+        float lw = eatsbits::eatscript::resolveArg(args, kwargs, 6, "line_width", eatsbits::eatscript::Value(1.2)).asFloat(1.2f);
+        canvas->drawAstrolabeRing(cx, cy, r, ticks, bw, col, lw);
+        return eatsbits::eatscript::Value(true);
+    });
+
+    eval.registerMemberFunction("ctx", "draw_compass_rose", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+        if (!canvas) return eatsbits::eatscript::Value(false);
+        float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(canvas->width() * 0.5)).asFloat();
+        float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(canvas->height() * 0.5)).asFloat();
+        float r  = eatsbits::eatscript::resolveArg(args, kwargs, 2, "radius", eatsbits::eatscript::Value(64.0)).asFloat(64.0f);
+        int pts  = eatsbits::eatscript::resolveArg(args, kwargs, 3, "points", eatsbits::eatscript::Value(4)).asInt(4);
+        float ang = eatsbits::eatscript::resolveArg(args, kwargs, 4, "angle", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
+        auto colVal = eatsbits::eatscript::resolveArg(args, kwargs, 5, "color", eatsbits::eatscript::Value("#c5a869"));
+        uint32_t col = resolveColorVal(colVal);
+        float lw = eatsbits::eatscript::resolveArg(args, kwargs, 6, "line_width", eatsbits::eatscript::Value(1.4)).asFloat(1.4f);
+        canvas->drawCompassRose(cx, cy, r, pts, ang, col, lw);
+        return eatsbits::eatscript::Value(true);
+    });
+
+    eval.registerMemberFunction("ctx", "draw_orrery_rays", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+        if (!canvas) return eatsbits::eatscript::Value(false);
+        float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(canvas->width() * 0.5)).asFloat();
+        float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(canvas->height() * 0.5)).asFloat();
+        float rIn  = eatsbits::eatscript::resolveArg(args, kwargs, 2, "inner_radius", eatsbits::eatscript::Value(32.0)).asFloat(32.0f);
+        float rOut = eatsbits::eatscript::resolveArg(args, kwargs, 3, "outer_radius", eatsbits::eatscript::Value(140.0)).asFloat(140.0f);
+        int cnt  = eatsbits::eatscript::resolveArg(args, kwargs, 4, "count", eatsbits::eatscript::Value(16)).asInt(16);
+        float ang = eatsbits::eatscript::resolveArg(args, kwargs, 5, "angle", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
+        auto colVal = eatsbits::eatscript::resolveArg(args, kwargs, 6, "color", eatsbits::eatscript::Value("#c5a869"));
+        uint32_t col = resolveColorVal(colVal);
+        float lw = eatsbits::eatscript::resolveArg(args, kwargs, 7, "line_width", eatsbits::eatscript::Value(1.0)).asFloat(1.0f);
+        canvas->drawOrreryRays(cx, cy, rIn, rOut, cnt, ang, col, lw);
+        return eatsbits::eatscript::Value(true);
+    });
+}
+
+void CardCanvas::drawGear(float cx, float cy, float radius, int teeth, int spokes,
+                          float angleDeg, uint32_t color, float lineWidth, bool dashedPitch) {
+    if (radius <= 1.0f) return;
+    const int tN = std::clamp(teeth, 4, 128);
+    const float rot = angleDeg * 0.01745329252f;
+    const float rRoot = radius * 0.89f;
+    const float rTip  = radius * 1.04f;
+    const float step  = 6.28318530718f / static_cast<float>(tN);
+
+    // Outer involute-style trapezoidal gear profile
+    for (int i = 0; i < tN; ++i) {
+        const float a0 = rot + static_cast<float>(i) * step;
+        const float a1 = a0 + step * 0.16f;
+        const float a2 = a0 + step * 0.34f;
+        const float a3 = a0 + step * 0.66f;
+        const float a4 = a0 + step * 0.84f;
+        const float a5 = a0 + step;
+
+        auto pt = [&](float a, float r) -> std::pair<float, float> {
+            return { cx + std::cos(a) * r, cy + std::sin(a) * r };
+        };
+        auto p0 = pt(a0, rRoot);
+        auto p1 = pt(a1, rRoot);
+        auto p2 = pt(a2, rTip);
+        auto p3 = pt(a3, rTip);
+        auto p4 = pt(a4, rRoot);
+        auto p5 = pt(a5, rRoot);
+
+        drawLine(p0.first, p0.second, p1.first, p1.second, color, lineWidth);
+        drawLine(p1.first, p1.second, p2.first, p2.second, color, lineWidth);
+        drawLine(p2.first, p2.second, p3.first, p3.second, color, lineWidth);
+        drawLine(p3.first, p3.second, p4.first, p4.second, color, lineWidth);
+        drawLine(p4.first, p4.second, p5.first, p5.second, color, lineWidth);
+
+        if (dashedPitch) {
+            auto d0 = pt(a0 + step * 0.20f, rRoot);
+            auto d1 = pt(a0 + step * 0.72f, rRoot);
+            drawLine(d0.first, d0.second, d1.first, d1.second, color, lineWidth * 0.75f);
+        }
+    }
+
+    // Inner double rim, hub, and arbor ring
+    strokeCircle(cx, cy, radius * 0.77f, color, lineWidth);
+    strokeCircle(cx, cy, radius * 0.71f, color, lineWidth * 0.8f);
+    strokeCircle(cx, cy, radius * 0.24f, color, lineWidth);
+    strokeCircle(cx, cy, radius * 0.09f, color, lineWidth * 0.85f);
+
+    // Wireframe tapered radial spokes
+    const int sN = std::clamp(spokes, 0, 24);
+    if (sN > 0) {
+        const float sStep = 6.28318530718f / static_cast<float>(sN);
+        const float rHub = radius * 0.24f;
+        const float rRim = radius * 0.71f;
+        const float hwHub = radius * 0.062f;
+        const float hwRim = radius * 0.042f;
+        for (int i = 0; i < sN; ++i) {
+            const float a = rot + static_cast<float>(i) * sStep;
+            const float ca = std::cos(a), sa = std::sin(a);
+            const float px = -sa, py = ca;
+            drawLine(cx + ca * rHub + px * hwHub, cy + sa * rHub + py * hwHub,
+                     cx + ca * rRim + px * hwRim, cy + sa * rRim + py * hwRim, color, lineWidth * 0.9f);
+            drawLine(cx + ca * rHub - px * hwHub, cy + sa * rHub - py * hwHub,
+                     cx + ca * rRim - px * hwRim, cy + sa * rRim - py * hwRim, color, lineWidth * 0.9f);
+        }
+    }
+}
+
+void CardCanvas::drawAstrolabeRing(float cx, float cy, float radius, int ticks, float bandWidth,
+                                   uint32_t color, float lineWidth) {
+    if (radius <= 1.0f) return;
+    const float halfB = std::max(1.0f, bandWidth * 0.5f);
+    const float rOut = radius + halfB;
+    const float rIn  = std::max(1.0f, radius - halfB);
+    strokeCircle(cx, cy, rOut, color, lineWidth);
+    strokeCircle(cx, cy, rIn, color, lineWidth);
+
+    const int tN = std::clamp(ticks, 0, 180);
+    if (tN > 0) {
+        const float step = 6.28318530718f / static_cast<float>(tN);
+        for (int i = 0; i < tN; ++i) {
+            const float a = static_cast<float>(i) * step;
+            const float ca = std::cos(a), sa = std::sin(a);
+            drawLine(cx + ca * rIn, cy + sa * rIn, cx + ca * rOut, cy + sa * rOut, color, lineWidth * 0.8f);
+        }
+    }
+}
+
+void CardCanvas::drawCompassRose(float cx, float cy, float radius, int points, float angleDeg,
+                                 uint32_t color, float lineWidth) {
+    if (radius <= 1.0f) return;
+    const int n = std::clamp(points, 3, 24);
+    const float rot = angleDeg * 0.01745329252f;
+    const float step = 6.28318530718f / static_cast<float>(n);
+    const float rVal = radius * 0.18f;
+
+    for (int i = 0; i < n; ++i) {
+        const float a = rot + static_cast<float>(i) * step;
+        const float aPrev = a - step * 0.5f;
+        const float aNext = a + step * 0.5f;
+        const float tx = cx + std::cos(a) * radius;
+        const float ty = cy + std::sin(a) * radius;
+        const float vx0 = cx + std::cos(aPrev) * rVal;
+        const float vy0 = cy + std::sin(aPrev) * rVal;
+        const float vx1 = cx + std::cos(aNext) * rVal;
+        const float vy1 = cy + std::sin(aNext) * rVal;
+
+        drawLine(vx0, vy0, tx, ty, color, lineWidth);
+        drawLine(tx, ty, vx1, vy1, color, lineWidth);
+        drawLine(cx, cy, tx, ty, color, lineWidth * 0.8f);
+    }
+}
+
+void CardCanvas::drawOrreryRays(float cx, float cy, float innerRadius, float outerRadius, int count,
+                                float angleDeg, uint32_t color, float lineWidth) {
+    if (outerRadius <= innerRadius || count <= 0) return;
+    const int n = std::clamp(count, 1, 180);
+    const float rot = angleDeg * 0.01745329252f;
+    const float step = 6.28318530718f / static_cast<float>(n);
+    for (int i = 0; i < n; ++i) {
+        const float a = rot + static_cast<float>(i) * step;
+        const float ca = std::cos(a), sa = std::sin(a);
+        drawLine(cx + ca * innerRadius, cy + sa * innerRadius,
+                 cx + ca * outerRadius, cy + sa * outerRadius, color, lineWidth);
+    }
 }
 
 } // namespace solengine

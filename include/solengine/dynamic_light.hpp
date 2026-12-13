@@ -66,7 +66,9 @@ enum class LightAngle : uint8_t {
     Overhead = 0, // Centered overhead pool
     TopLeft,      // Raking sunlight / lamp from top-left
     TopRight,     // Raking sunlight / lamp from top-right
-    LowLeft       // Dramatic low-angle afternoon sun from far left
+    LowLeft,      // Dramatic low-angle afternoon sun from far left
+    Custom,       // User-positioned via XY trackpad & height
+    Count
 };
 
 /**
@@ -112,6 +114,7 @@ public:
 
     void setAngle(LightAngle angle) noexcept;
     [[nodiscard]] LightAngle getAngle() const noexcept { return angle_; }
+    static void getPresetPosition(LightAngle angle, float& outXRatio, float& outYRatio, float& outElevation) noexcept;
 
     void setWaver(float waver) noexcept;
     [[nodiscard]] float getWaver() const noexcept { return waverLevel_; }
@@ -127,6 +130,9 @@ public:
         baseYRatio_ = yRatio;
         baseZ_ = elevation;
     }
+    [[nodiscard]] float getBaseXRatio() const noexcept { return baseXRatio_; }
+    [[nodiscard]] float getBaseYRatio() const noexcept { return baseYRatio_; }
+    [[nodiscard]] float getBaseElevation() const noexcept { return baseZ_; }
 
     void setBaseColor(float r, float g, float b) noexcept {
         colorR_ = r;

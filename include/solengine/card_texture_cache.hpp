@@ -160,6 +160,11 @@ public:
     void setCardColorMode(CardColorMode mode);
     static const char* cardColorModeName(CardColorMode mode) noexcept;
 
+    [[nodiscard]] const std::string& cardStyleId() const noexcept { return cardStyleId_; }
+    [[nodiscard]] const std::string& cardStyleOption() const noexcept { return cardStyleOption_; }
+    void setCardStyle(const std::string& styleId, const std::string& optionId = "");
+    void setPreviewCardStyle(const std::string& styleId, const std::string& optionId = "");
+
     [[nodiscard]] float deckCornerRadius() const noexcept { return deckCornerRadius_; }
     void setDeckCornerRadius(float r) noexcept { deckCornerRadius_ = std::max(0.0f, r); }
 
@@ -279,6 +284,7 @@ public:
     [[nodiscard]] const CardTexture* getCardBackTexture(uint8_t cardId = 0) const noexcept;
     [[nodiscard]] const CardTexture* getTextureByIndex(size_t index) const noexcept;
     void getCardEdgeColor(bool faceUp, float& outR, float& outG, float& outB) const noexcept;
+    void applyCardStyleToColor(float& r, float& g, float& b) const noexcept;
 
     bool buildGpuAtlas(eatsbits::ui::BatchRenderer2D& renderer);
     [[nodiscard]] const CardAtlasSlot& getAtlasSlot(Suit s, Rank r) const noexcept;
@@ -365,6 +371,8 @@ private:
     CardWearLevel wearLevel_{CardWearLevel::Natural};
     CardStock cardStock_{CardStock::SmoothParchment};
     CardColorMode colorMode_{CardColorMode::None};
+    std::string cardStyleId_{"none"};
+    std::string cardStyleOption_{};
     float deckCornerRadius_{24.0f};
     CardCornerStyle cornerStyle_{CardCornerStyle::Round};
     std::string activeCardBackId_{"classic_atelier"};
@@ -373,6 +381,8 @@ private:
     CardWearLevel previewWear_{CardWearLevel::Count};
     CardStock previewStock_{CardStock::Count};
     CardColorMode previewColorMode_{CardColorMode::Count};
+    std::string previewStyleId_{"none"};
+    std::string previewStyleOption_{};
     uint32_t previewLowPolySeed_{0};
     CardTexture previewFaceTexture_{};
     CardAtlasSlot previewFaceAtlasSlot_{};

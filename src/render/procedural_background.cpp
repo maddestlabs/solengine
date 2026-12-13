@@ -940,8 +940,8 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
 @fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let px = in.uv.x * ubg.width;
     let py = in.uv.y * ubg.height;
-    let rib = sin(py * (6.2831853 / 8.0)) * 0.045;
-    let fine = sin(px * (6.2831853 / 4.0)) * 0.012;
+    let rib = sin(py * (6.2831853 / 4.0)) * 0.045;
+    let fine = sin(px * (6.2831853 / 2.0)) * 0.012;
     let baseCol = vec3<f32>(ubg.u0, ubg.u1, ubg.u2);
     let aspect = ubg.height / max(ubg.width, 1.0);
     let d = length(vec2<f32>((in.uv.x * 2.0 - 1.0) * 0.92, (in.uv.y * 2.0 - 1.0) * aspect));
@@ -984,6 +984,267 @@ fn ign(p: vec2<f32>) -> f32 {
     let vig = smoothstep(2.2, 0.22, d);
     let col = (baseCol + vec3<f32>(grain)) * mix(0.78, 1.0, vig);
     return vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
+}
+)";
+    }
+    if (themeId == "marble") {
+        return R"(
+struct BgBakeUniforms {
+    u0: f32, u1: f32, u2: f32, u3: f32,
+    base_r: f32, base_g: f32, base_b: f32, seed: f32,
+    width: f32, height: f32, texel_x: f32, texel_y: f32,
+    time: f32, _pad0: f32, _pad1: f32, _pad2: f32,
+};
+@group(0) @binding(0) var<uniform> ubg: BgBakeUniforms;
+struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
+@vertex fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = f32((vid << 1u) & 2u) * 2.0 - 1.0;
+    let y = f32(vid & 2u) * 2.0 - 1.0;
+    out.pos = vec4<f32>(x, -y, 0.0, 1.0);
+    out.uv = vec2<f32>(x * 0.5 + 0.5, y * 0.5 + 0.5);
+    return out;
+}
+
+fn hash21(p: vec2<f32>) -> f32 {
+    var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+    p3 = p3 + vec3<f32>(dot(p3, vec3<f32>(p3.y + 33.33, p3.z + 33.33, p3.x + 33.33)));
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+fn hash22(p: vec2<f32>) -> vec2<f32> {
+    var p3 = fract(vec3<f32>(p.x, p.y, p.x) * vec3<f32>(0.1031, 0.1030, 0.0973));
+    p3 = p3 + vec3<f32>(dot(p3, vec3<f32>(p3.y + 33.33, p3.z + 33.33, p3.x + 33.33)));
+    return fract(vec2<f32>((p3.x + p3.y) * p3.z, (p3.x + p3.z) * p3.y));
+}
+
+fn grad2(ip: vec2<f32>) -> vec2<f32> {
+    let a = hash21(ip) * 6.2831853;
+    return vec2<f32>(cos(a), sin(a));
+}
+
+fn gnoise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let a = dot(grad2(i + vec2<f32>(0.0, 0.0)), f - vec2<f32>(0.0, 0.0));
+    let b = dot(grad2(i + vec2<f32>(1.0, 0.0)), f - vec2<f32>(1.0, 0.0));
+    let c = dot(grad2(i + vec2<f32>(0.0, 1.0)), f - vec2<f32>(0.0, 1.0));
+    let d = dot(grad2(i + vec2<f32>(1.0, 1.0)), f - vec2<f32>(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y) * 0.5 + 0.5;
+}
+
+fn rot2(p: vec2<f32>, c: f32, s: f32) -> vec2<f32> {
+    return vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c);
+}
+
+fn fbm5(pIn: vec2<f32>) -> f32 {
+    var p = pIn;
+    var v = 0.0;
+    var a = 0.5;
+    for (var i: i32 = 0; i < 5; i = i + 1) {
+        v = v + a * gnoise(p);
+        p = rot2(p * 2.03 + vec2<f32>(13.7, 7.3), 0.80, 0.60);
+        a = a * 0.5;
+    }
+    return v;
+}
+
+fn fbm3(pIn: vec2<f32>) -> f32 {
+    var p = pIn;
+    var v = 0.0;
+    var a = 0.5;
+    for (var i: i32 = 0; i < 3; i = i + 1) {
+        v = v + a * gnoise(p);
+        p = rot2(p * 2.07 + vec2<f32>(5.9, 11.4), 0.80, 0.60);
+        a = a * 0.5;
+    }
+    return v;
+}
+
+// Exact Euclidean Voronoi border distance + nearest cell hash (x = edgeDist, y = cellId, z = cellDist)
+fn voronoiCrack(p: vec2<f32>) -> vec3<f32> {
+    let n = floor(p);
+    let f = fract(p);
+
+    var mg = vec2<f32>(0.0, 0.0);
+    var mr = vec2<f32>(0.0, 0.0);
+    var md = 8.0;
+    var cellId = 0.0;
+
+    for (var j: i32 = -1; j <= 1; j = j + 1) {
+        for (var i: i32 = -1; i <= 1; i = i + 1) {
+            let g = vec2<f32>(f32(i), f32(j));
+            let o = hash22(n + g) * 0.84 + vec2<f32>(0.08, 0.08);
+            let r = g + o - f;
+            let d = dot(r, r);
+            if (d < md) {
+                md = d;
+                mr = r;
+                mg = g;
+                cellId = hash21(n + g + vec2<f32>(19.1, 47.3));
+            }
+        }
+    }
+
+    var edgeDist = 8.0;
+    for (var j: i32 = -1; j <= 1; j = j + 1) {
+        for (var i: i32 = -1; i <= 1; i = i + 1) {
+            let g = mg + vec2<f32>(f32(i), f32(j));
+            let o = hash22(n + g) * 0.84 + vec2<f32>(0.08, 0.08);
+            let r = g + o - f;
+            let diff = r - mr;
+            if (dot(diff, diff) > 0.00001) {
+                let d = dot(0.5 * (mr + r), normalize(diff));
+                edgeDist = min(edgeDist, d);
+            }
+        }
+    }
+    return vec3<f32>(edgeDist, cellId, sqrt(md));
+}
+
+@fragment fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    // 1. Stone palette from uniforms (fallback to Bianco Carrara if unset)
+    let hasOpt = step(0.001, ubg.u0 + ubg.u1 + ubg.u2);
+    let baseCol = mix(vec3<f32>(0.89, 0.89, 0.88), vec3<f32>(ubg.u0, ubg.u1, ubg.u2), hasOpt);
+    let uParam = mix(-0.5, ubg.u3, hasOpt);
+    let isDark = step(0.0, uParam);
+    let styleAmt = abs(uParam);
+
+    // 2. Aspect-correct, seed-shifted geological slab space (~28 deg strike)
+    let aspect = ubg.width / max(ubg.height, 1.0);
+    let seedOff = vec2<f32>(
+        fract(sin(ubg.seed * 12.9898 + 1.7) * 43758.5453) * 14.0,
+        fract(sin(ubg.seed * 78.233 + 4.3) * 28461.9137) * 14.0
+    );
+    let p0 = vec2<f32>((in.uv.x - 0.5) * aspect, in.uv.y - 0.5) * 2.15;
+    let slab = rot2(p0, 0.883, 0.469) + seedOff;
+
+    // 3. Multi-scale metamorphic + tectonic domain warp
+    let w1 = vec2<f32>(fbm5(slab * 1.15 + vec2<f32>(2.3, 5.7)), fbm5(slab * 1.15 + vec2<f32>(9.1, 1.4))) - vec2<f32>(0.5);
+    let q = slab + w1 * mix(1.05, 0.72, isDark);
+
+    // High-frequency jagged tectonic kink warp for crisp geological fractures
+    let w2 = vec2<f32>(fbm5(q * 3.1 + vec2<f32>(4.2, 8.6)), fbm5(q * 3.1 + vec2<f32>(13.5, 3.1))) - vec2<f32>(0.5);
+    let w3 = vec2<f32>(fbm3(q * 8.4 + vec2<f32>(1.7, 17.2)), fbm3(q * 8.4 + vec2<f32>(21.3, 6.8))) - vec2<f32>(0.5);
+    let fracPos = q + w2 * 0.34 + w3 * 0.085;
+
+    // 4. Voronoi breccia clasts & three-tier fracture networks
+    let v1 = voronoiCrack(fracPos * 1.48);
+    let v2 = voronoiCrack(rot2(fracPos, 0.68, 0.73) * 3.15 + vec2<f32>(7.4, 3.9));
+    let v3 = voronoiCrack(rot2(fracPos, 0.34, -0.94) * 6.40 + vec2<f32>(15.2, 11.8));
+
+    // Variable vein width modulation (veins pinch, swell, and occasionally bloom into pockets)
+    let widthField1 = fbm3(q * 2.4 + vec2<f32>(6.1, 14.3));
+    let widthField2 = fbm3(q * 4.6 + vec2<f32>(18.2, 2.7));
+    let clusterMask = smoothstep(0.28, 0.76, fbm3(q * 1.75 + vec2<f32>(11.4, 19.6)));
+
+    // Primary veins: sharp crisp fractures with pinching/swelling + calcite pocket blooms
+    let wPrimary = mix(0.005, 0.036, pow(widthField1, 1.55)) * mix(0.85, 1.15, isDark);
+    let vein1Core = 1.0 - smoothstep(wPrimary * 0.30, wPrimary * 1.25, v1.x);
+    let pocketNoise = smoothstep(0.56, 0.86, fbm5(fracPos * 5.2 + vec2<f32>(3.3, 9.7)));
+    let vein1Pocket = (1.0 - smoothstep(0.0, 0.11, v1.x)) * pocketNoise * smoothstep(0.52, 0.82, widthField1);
+    let vein1 = clamp(vein1Core + vein1Pocket * 0.85, 0.0, 1.0);
+    let halo1 = 1.0 - smoothstep(0.0, mix(0.18, 0.075, isDark), v1.x);
+
+    // Secondary branching spiderweb cracks
+    let wSecondary = mix(0.003, 0.015, widthField2);
+    let vein2Raw = 1.0 - smoothstep(wSecondary * 0.25, wSecondary * 1.35, v2.x);
+    let vein2 = vein2Raw * mix(0.35, 1.0, clusterMask);
+    let halo2 = (1.0 - smoothstep(0.0, 0.06, v2.x)) * clusterMask;
+
+    // Tertiary hairline micro-cracks & dark tectonic suture seams
+    let hairline = (1.0 - smoothstep(0.001, 0.011, v3.x)) * smoothstep(0.38, 0.78, fbm3(q * 3.8 + vec2<f32>(2.1, 25.4)));
+
+    // Metamorphic diagonal mineral ribbons (prominent in light crystalline marbles like Rosa Portogallo / Carrara)
+    let metaCoord = vec2<f32>(q.x * 1.15, q.y * 2.85) + w2 * 0.55;
+    let metaWave = fbm5(metaCoord + vec2<f32>(4.7, 1.9));
+    let metaRidge = 1.0 - abs(metaWave * 2.0 - 1.0);
+    let metaVein = smoothstep(0.80, 0.985, metaRidge);
+    let metaHalo = smoothstep(0.56, 0.94, metaRidge);
+    let metaThread = smoothstep(0.92, 0.996, metaRidge);
+
+    // 5. Breccia clast body variation, milky translucency, & mineral inclusions
+    let clastHash = v1.y;
+    let darkClast = smoothstep(0.70, 0.96, clastHash);
+    let warmClast = smoothstep(0.22, 0.62, clastHash) - darkClast;
+    let bodyCloud = fbm5(q * 1.65 + vec2<f32>(15.2, 6.4));
+    let milkyStreak = smoothstep(0.54, 0.86, fbm5(vec2<f32>(q.x * 0.9, q.y * 2.3) + vec2<f32>(8.3, 12.1)));
+
+    // Fine dark iron-oxide flecks & pale mineral inclusions (authentic to brecciated stone)
+    let fleckNoise = gnoise(fracPos * 38.0 + vec2<f32>(4.1, 9.2)) * gnoise(fracPos * 67.0 + vec2<f32>(17.3, 3.8));
+    let darkFlecks = smoothstep(0.56, 0.74, fleckNoise);
+    let paleInclusions = smoothstep(0.70, 0.86, gnoise(fracPos * 19.0 + vec2<f32>(29.4, 14.1)) * fbm3(fracPos * 7.5));
+
+    // 6. Compose Dark/Brecciated Stone vs Light/Translucent Crystalline Stone
+    // --- Dark / Brecciated branch (Rosso Levanto, Nero Marquina, Emperador Dark, Verde Alpi) ---
+    var darkBody = baseCol;
+    darkBody = darkBody * mix(0.86, 1.14, bodyCloud);
+    darkBody = mix(darkBody, darkBody * vec3<f32>(0.54, 0.48, 0.46), darkClast * 0.72);
+    darkBody = mix(darkBody, darkBody * vec3<f32>(1.14, 1.06, 0.98), warmClast * 0.28);
+    // Subtle dark mineral flecks & pale mineral grains inside clasts
+    darkBody = mix(darkBody, darkBody * 0.34, darkFlecks * 0.68);
+    darkBody = mix(darkBody, mix(darkBody * 1.55, vec3<f32>(0.90, 0.82, 0.74), 0.45), paleInclusions * 0.48);
+
+    // Dark unfilled tectonic suture seams bordering clasts
+    let darkSuture = (1.0 - smoothstep(0.002, 0.016, v1.x)) * (1.0 - vein1 * 0.85) * smoothstep(0.32, 0.68, fbm3(q * 3.1));
+    let darkCrack2 = (1.0 - smoothstep(0.001, 0.012, v2.x)) * (1.0 - vein2 * 0.85) * 0.55;
+    darkBody = mix(darkBody, darkBody * 0.36, clamp(darkSuture * 0.85 + darkCrack2 * 0.55, 0.0, 0.85));
+
+    // Crisp alabaster/calcite veins with subtle internal grey-crystalline depth
+    let calciteShade = mix(0.84, 1.0, fbm3(fracPos * 12.0 + vec2<f32>(2.2, 8.8)));
+    let calciteCol = mix(vec3<f32>(0.88, 0.85, 0.81), vec3<f32>(0.97, 0.95, 0.92), styleAmt) * calciteShade;
+    let darkHaloCol = mix(darkBody * 1.28, calciteCol, 0.28);
+    darkBody = mix(darkBody, darkHaloCol, halo1 * 0.32 * smoothstep(0.35, 0.75, widthField1));
+    let darkVeinMask = clamp(vein1 * 0.96 + vein2 * 0.82 + hairline * 0.58, 0.0, 1.0);
+    darkBody = mix(darkBody, calciteCol, darkVeinMask);
+
+    // --- Light / Translucent Crystalline branch (Rosa Portogallo, Bianco Carrara, Calacatta Gold, Giallo Siena) ---
+    var lightBody = baseCol;
+    // Broad milky translucent calcite clouds + soft warm blush/cream depth
+    let milkyWhite = mix(baseCol, vec3<f32>(0.985, 0.975, 0.965), 0.72);
+    let warmCloud = baseCol * vec3<f32>(0.99, 0.93, 0.90);
+    lightBody = mix(warmCloud, milkyWhite, milkyStreak * 0.62);
+    lightBody = lightBody * mix(0.94, 1.05, bodyCloud);
+    // Subtle clast translucency shifts
+    lightBody = mix(lightBody, milkyWhite, smoothstep(0.55, 0.92, clastHash) * 0.24);
+
+    // Soft feathered rose-taupe / warm grey mineral halo along metamorphic veins
+    let haloMineral = baseCol * vec3<f32>(0.78, 0.62, 0.60);
+    let lightHaloMask = clamp(halo1 * 0.48 + metaHalo * 0.44 + halo2 * 0.32, 0.0, 1.0);
+    lightBody = mix(lightBody, haloMineral, lightHaloMask * 0.52);
+
+    // Primary feathered veins (warm dusty rose/taupe on Rosa Portogallo, mineral grey on Carrara)
+    let midMineral = baseCol * vec3<f32>(0.64, 0.52, 0.50);
+    let lightVeinMid = clamp(vein1 * 0.68 + metaVein * 0.58 + vein2 * 0.55, 0.0, 1.0);
+    lightBody = mix(lightBody, midMineral, lightVeinMid * 0.68);
+
+    // Crisp dark mineral stylolite core threads (fine slate/olive-charcoal veins)
+    let threadCol = baseCol * vec3<f32>(0.36, 0.35, 0.34);
+    let lightThreadMask = clamp(vein1Core * 0.72 + metaThread * 0.78 + hairline * 0.62, 0.0, 1.0);
+    lightBody = mix(lightBody, threadCol, lightThreadMask * 0.62);
+
+    // Warm ochre/gold mineral accents (strongest on Calacatta Gold, warm trace on Rosa & Giallo)
+    let goldWeight = smoothstep(0.45, 1.0, styleAmt) * 0.62;
+    let goldCol = vec3<f32>(0.76, 0.58, 0.32);
+    let goldMask = smoothstep(0.48, 0.88, fbm3(fracPos * 3.4 + vec2<f32>(1.1, 9.8))) * clamp(vein1 + metaVein * 0.7, 0.0, 1.0) * goldWeight;
+    lightBody = mix(lightBody, goldCol, goldMask);
+
+    // Tiny subtle mineral pinpoints on light stone
+    lightBody = mix(lightBody, threadCol, darkFlecks * 0.14);
+
+    // Select final stone chemistry
+    var col = mix(lightBody, darkBody, isDark);
+
+    // 7. Subtle micro-crystalline sparkle grain + gentle tabletop edge framing
+    let px = in.uv.x * ubg.width;
+    let py = in.uv.y * ubg.height;
+    let grain = (fract(sin(px * 12.9898 + py * 78.233) * 43758.5453) - 0.5) * 0.012;
+    let dVig = length(vec2<f32>((in.uv.x - 0.5) * 1.28, (in.uv.y - 0.5) * 1.28));
+    let vig = 1.0 - smoothstep(0.48, 1.15, dVig) * 0.14;
+
+    col = clamp((col + vec3<f32>(grain)) * vig, vec3<f32>(0.0), vec3<f32>(1.0));
+    return vec4<f32>(col, 1.0);
 }
 )";
     }
@@ -1168,6 +1429,7 @@ struct ProceduralBackgroundSystem::Impl {
         cachedBakedRgba.clear();
         activeLacquer = 0.0f;
         activeReliefBump = 2.4f;
+        bgTextureDirty.store(true, std::memory_order_release);
     }
 
     static bool parseThemeMetadata(
@@ -1633,17 +1895,13 @@ void ProceduralBackgroundSystem::scanThemesFolder(const std::string& themesDir) 
 }
 
 bool ProceduralBackgroundSystem::prebakeThemeDef(
-    const TableThemeDef& def,
+    const TableThemeDef& /*def*/,
     float /*w*/, float /*h*/,
     const eatsbits::ui::LightSource2D& /*light*/,
     const std::function<bool(float progress, const std::string& status)>& onProgress
 ) {
     if (!impl_) return false;
-    if (def.filePath.empty()) {
-        clearCustomEatsTheme();
-    } else {
-        impl_->invalidate();
-    }
+    clearCustomEatsTheme();
     if (onProgress) onProgress(1.0f, "GPU table surface ready.");
     return true;
 }
@@ -2005,11 +2263,7 @@ void ProceduralBackgroundSystem::clearCustomEatsTheme() noexcept {
         impl_->isCanvasTheme = false;
         impl_->canvasThemeSource.clear();
         impl_->customTexture = PbrTextureData{};
-        impl_->cachedTheme = static_cast<TableThemeId>(-1);
-        impl_->cachedCustom = false;
-        impl_->cachedW = 0;
-        impl_->cachedH = 0;
-        impl_->cachedBakedRgba.clear();
+        impl_->invalidate();
     }
 }
 

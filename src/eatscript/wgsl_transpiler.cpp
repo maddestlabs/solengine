@@ -168,6 +168,116 @@ fn sdf_suit(x: f32, y: f32, suit_f: f32) -> f32 {
         return min(body, dStem);
     }
 }
+
+fn es_aa_stroke(dist: f32, lw: f32) -> f32 {
+    return 1.0 - smoothstep(lw * 0.45, lw * 1.35, abs(dist));
+}
+
+fn gear_wire(x: f32, y: f32, r_in: f32, teeth_in: f32, spokes_in: f32, rot: f32, lw_in: f32) -> f32 {
+    let r = max(r_in, 0.005);
+    let lw = max(lw_in, 0.0004);
+    let d = hypot(x, y);
+    if (d > r * 1.14 + lw * 2.5) { return 0.0; }
+
+    let a = atan2(y, x) - rot;
+    let tN = max(floor(teeth_in + 0.5), 4.0);
+    let twRaw = cos(a * tN) * 2.4;
+    let tw = clamp(twRaw, -1.0, 1.0);
+    let rRoot = r * 0.89;
+    let rTip = r * 1.04;
+    let rTooth = mix(rRoot, rTip, 0.5 + 0.5 * tw);
+    let flankGrad = select(1.0, 1.0 + abs(sin(a * tN)) * 0.65, abs(twRaw) < 1.0);
+    var ink = es_aa_stroke((d - rTooth) / flankGrad, lw);
+
+    ink = max(ink, es_aa_stroke(d - r * 0.77, lw));
+    ink = max(ink, es_aa_stroke(d - r * 0.71, lw * 0.85) * 0.75);
+    ink = max(ink, es_aa_stroke(d - r * 0.24, lw));
+    ink = max(ink, es_aa_stroke(d - r * 0.09, lw * 0.85) * 0.85);
+
+    let dash = smoothstep(-0.1, 0.2, sin(a * tN * 2.0));
+    ink = max(ink, es_aa_stroke(d - rRoot, lw * 0.75) * dash * 0.45);
+
+    let sN = floor(spokes_in + 0.5);
+    if (sN >= 1.0 && d >= r * 0.23 && d <= r * 0.72) {
+        let seg = 6.2831853 / sN;
+        let da = abs(es_mod(a + seg * 0.5, seg) - seg * 0.5);
+        let pPerp = d * sin(min(da, 1.5707963));
+        let tRad = clamp((d - r * 0.24) / max(r * 0.47, 0.00001), 0.0, 1.0);
+        let spokeHw = r * (0.062 - 0.020 * tRad);
+        let spokeMask = smoothstep(r * 0.23, r * 0.25, d) * (1.0 - smoothstep(r * 0.70, r * 0.72, d));
+        ink = max(ink, es_aa_stroke(pPerp - spokeHw, lw * 0.9) * spokeMask * 0.9);
+    }
+    return clamp(ink, 0.0, 1.0);
+}
+
+fn astrolabe_ring(x: f32, y: f32, r_in: f32, ticks_in: f32, band_w_in: f32, lw_in: f32) -> f32 {
+    let r = max(r_in, 0.005);
+    let bw = max(band_w_in, 0.001);
+    let lw = max(lw_in, 0.0004);
+    let d = hypot(x, y);
+    if (abs(d - r) > bw * 0.85 + lw * 3.0) { return 0.0; }
+
+    let rOut = r + bw * 0.5;
+    let rInner = max(0.001, r - bw * 0.5);
+    var ink = max(es_aa_stroke(d - rOut, lw), es_aa_stroke(d - rInner, lw));
+
+    let tN = floor(ticks_in + 0.5);
+    if (tN >= 1.0 && d >= rInner - lw && d <= rOut + lw) {
+        let a = atan2(y, x);
+        let seg = 6.2831853 / tN;
+        let da = abs(es_mod(a + seg * 0.5, seg) - seg * 0.5);
+        let pPerp = d * sin(min(da, 1.5707963));
+        let bandMask = smoothstep(rInner - lw * 0.5, rInner + lw * 0.5, d) *
+                       (1.0 - smoothstep(rOut - lw * 0.5, rOut + lw * 0.5, d));
+        ink = max(ink, es_aa_stroke(pPerp, lw * 0.8) * bandMask * 0.8);
+    }
+    return clamp(ink, 0.0, 1.0);
+}
+
+fn compass_star(x: f32, y: f32, r_in: f32, points_in: f32, rot: f32, lw_in: f32) -> f32 {
+    let r = max(r_in, 0.005);
+    let lw = max(lw_in, 0.0004);
+    let d = hypot(x, y);
+    if (d > r + lw * 3.0) { return 0.0; }
+
+    let n = max(floor(points_in + 0.5), 3.0);
+    let seg = 6.2831853 / n;
+    let a = atan2(y, x) - rot;
+    let da = abs(es_mod(a + seg * 0.5, seg) - seg * 0.5);
+    let lx = d * cos(da);
+    let ly = d * sin(da);
+
+    let bx = r * 0.18 * cos(seg * 0.5);
+    let by = r * 0.18 * sin(seg * 0.5);
+    let ex = bx - r;
+    let ey = by;
+    let px = lx - r;
+    let py = ly;
+    let denom = max(ex * ex + ey * ey, 0.0000001);
+    let h = clamp((px * ex + py * ey) / denom, 0.0, 1.0);
+    let distEdge = hypot(px - ex * h, py - ey * h);
+
+    let spineMask = 1.0 - smoothstep(r - lw, r + lw, lx);
+    let distSpine = select(d, ly, lx >= 0.0);
+
+    var ink = es_aa_stroke(distEdge, lw);
+    ink = max(ink, es_aa_stroke(distSpine, lw * 0.8) * spineMask * 0.72);
+    return clamp(ink, 0.0, 1.0);
+}
+
+fn orrery_rays(x: f32, y: f32, r_inner: f32, r_outer: f32, count_in: f32, rot: f32, lw_in: f32) -> f32 {
+    let lw = max(lw_in, 0.0004);
+    let d = hypot(x, y);
+    if (d < r_inner - lw * 2.0 || d > r_outer + lw * 2.0) { return 0.0; }
+
+    let n = max(floor(count_in + 0.5), 1.0);
+    let seg = 6.2831853 / n;
+    let a = atan2(y, x) - rot;
+    let da = abs(es_mod(a + seg * 0.5, seg) - seg * 0.5);
+    let pPerp = d * sin(min(da, 1.5707963));
+    let radMask = smoothstep(r_inner - lw, r_inner + lw, d) * (1.0 - smoothstep(r_outer - lw, r_outer + lw, d));
+    return clamp(es_aa_stroke(pPerp, lw) * radMask, 0.0, 1.0);
+}
 )";
 }
 
@@ -313,6 +423,116 @@ fn sdf_suit(x: f32, y: f32, suit_f: f32) -> f32 {
         let dStem = max(ax - halfW, abs(y - 0.32) - 0.16);
         return min(body, dStem);
     }
+}
+
+fn es_aa_stroke(dist: f32, lw: f32) -> f32 {
+    return 1.0 - smoothstep(lw * 0.45, lw * 1.35, abs(dist));
+}
+
+fn gear_wire(x: f32, y: f32, r_in: f32, teeth_in: f32, spokes_in: f32, rot: f32, lw_in: f32) -> f32 {
+    let r = max(r_in, 0.005);
+    let lw = max(lw_in, 0.0004);
+    let d = hypot(x, y);
+    if (d > r * 1.14 + lw * 2.5) { return 0.0; }
+
+    let a = atan2(y, x) - rot;
+    let tN = max(floor(teeth_in + 0.5), 4.0);
+    let twRaw = cos(a * tN) * 2.4;
+    let tw = clamp(twRaw, -1.0, 1.0);
+    let rRoot = r * 0.89;
+    let rTip = r * 1.04;
+    let rTooth = mix(rRoot, rTip, 0.5 + 0.5 * tw);
+    let flankGrad = select(1.0, 1.0 + abs(sin(a * tN)) * 0.65, abs(twRaw) < 1.0);
+    var ink = es_aa_stroke((d - rTooth) / flankGrad, lw);
+
+    ink = max(ink, es_aa_stroke(d - r * 0.77, lw));
+    ink = max(ink, es_aa_stroke(d - r * 0.71, lw * 0.85) * 0.75);
+    ink = max(ink, es_aa_stroke(d - r * 0.24, lw));
+    ink = max(ink, es_aa_stroke(d - r * 0.09, lw * 0.85) * 0.85);
+
+    let dash = smoothstep(-0.1, 0.2, sin(a * tN * 2.0));
+    ink = max(ink, es_aa_stroke(d - rRoot, lw * 0.75) * dash * 0.45);
+
+    let sN = floor(spokes_in + 0.5);
+    if (sN >= 1.0 && d >= r * 0.23 && d <= r * 0.72) {
+        let seg = 6.2831853 / sN;
+        let da = abs(es_mod(a + seg * 0.5, seg) - seg * 0.5);
+        let pPerp = d * sin(min(da, 1.5707963));
+        let tRad = clamp((d - r * 0.24) / max(r * 0.47, 0.00001), 0.0, 1.0);
+        let spokeHw = r * (0.062 - 0.020 * tRad);
+        let spokeMask = smoothstep(r * 0.23, r * 0.25, d) * (1.0 - smoothstep(r * 0.70, r * 0.72, d));
+        ink = max(ink, es_aa_stroke(pPerp - spokeHw, lw * 0.9) * spokeMask * 0.9);
+    }
+    return clamp(ink, 0.0, 1.0);
+}
+
+fn astrolabe_ring(x: f32, y: f32, r_in: f32, ticks_in: f32, band_w_in: f32, lw_in: f32) -> f32 {
+    let r = max(r_in, 0.005);
+    let bw = max(band_w_in, 0.001);
+    let lw = max(lw_in, 0.0004);
+    let d = hypot(x, y);
+    if (abs(d - r) > bw * 0.85 + lw * 3.0) { return 0.0; }
+
+    let rOut = r + bw * 0.5;
+    let rInner = max(0.001, r - bw * 0.5);
+    var ink = max(es_aa_stroke(d - rOut, lw), es_aa_stroke(d - rInner, lw));
+
+    let tN = floor(ticks_in + 0.5);
+    if (tN >= 1.0 && d >= rInner - lw && d <= rOut + lw) {
+        let a = atan2(y, x);
+        let seg = 6.2831853 / tN;
+        let da = abs(es_mod(a + seg * 0.5, seg) - seg * 0.5);
+        let pPerp = d * sin(min(da, 1.5707963));
+        let bandMask = smoothstep(rInner - lw * 0.5, rInner + lw * 0.5, d) *
+                       (1.0 - smoothstep(rOut - lw * 0.5, rOut + lw * 0.5, d));
+        ink = max(ink, es_aa_stroke(pPerp, lw * 0.8) * bandMask * 0.8);
+    }
+    return clamp(ink, 0.0, 1.0);
+}
+
+fn compass_star(x: f32, y: f32, r_in: f32, points_in: f32, rot: f32, lw_in: f32) -> f32 {
+    let r = max(r_in, 0.005);
+    let lw = max(lw_in, 0.0004);
+    let d = hypot(x, y);
+    if (d > r + lw * 3.0) { return 0.0; }
+
+    let n = max(floor(points_in + 0.5), 3.0);
+    let seg = 6.2831853 / n;
+    let a = atan2(y, x) - rot;
+    let da = abs(es_mod(a + seg * 0.5, seg) - seg * 0.5);
+    let lx = d * cos(da);
+    let ly = d * sin(da);
+
+    let bx = r * 0.18 * cos(seg * 0.5);
+    let by = r * 0.18 * sin(seg * 0.5);
+    let ex = bx - r;
+    let ey = by;
+    let px = lx - r;
+    let py = ly;
+    let denom = max(ex * ex + ey * ey, 0.0000001);
+    let h = clamp((px * ex + py * ey) / denom, 0.0, 1.0);
+    let distEdge = hypot(px - ex * h, py - ey * h);
+
+    let spineMask = 1.0 - smoothstep(r - lw, r + lw, lx);
+    let distSpine = select(d, ly, lx >= 0.0);
+
+    var ink = es_aa_stroke(distEdge, lw);
+    ink = max(ink, es_aa_stroke(distSpine, lw * 0.8) * spineMask * 0.72);
+    return clamp(ink, 0.0, 1.0);
+}
+
+fn orrery_rays(x: f32, y: f32, r_inner: f32, r_outer: f32, count_in: f32, rot: f32, lw_in: f32) -> f32 {
+    let lw = max(lw_in, 0.0004);
+    let d = hypot(x, y);
+    if (d < r_inner - lw * 2.0 || d > r_outer + lw * 2.0) { return 0.0; }
+
+    let n = max(floor(count_in + 0.5), 1.0);
+    let seg = 6.2831853 / n;
+    let a = atan2(y, x) - rot;
+    let da = abs(es_mod(a + seg * 0.5, seg) - seg * 0.5);
+    let pPerp = d * sin(min(da, 1.5707963));
+    let radMask = smoothstep(r_inner - lw, r_inner + lw, d) * (1.0 - smoothstep(r_outer - lw, r_outer + lw, d));
+    return clamp(es_aa_stroke(pPerp, lw) * radMask, 0.0, 1.0);
 }
 )";
 }
@@ -726,6 +946,22 @@ std::string WgslShaderTranspiler::emitExpr(const Expr* expr) {
             }
             if (fnName == "clamp" || fnName == "mix" || fnName == "smoothstep" || fnName == "sdf_suit") {
                 return fnName + "(" + arg(0) + ", " + arg(1) + ", " + arg(2) + ")";
+            }
+            if (fnName == "gear_wire") {
+                return "gear_wire(" + arg(0) + ", " + arg(1) + ", " + arg(2, "0.12") + ", " +
+                       arg(3, "18.0") + ", " + arg(4, "5.0") + ", " + arg(5, "0.0") + ", " + arg(6, "0.002") + ")";
+            }
+            if (fnName == "astrolabe_ring") {
+                return "astrolabe_ring(" + arg(0) + ", " + arg(1) + ", " + arg(2, "0.35") + ", " +
+                       arg(3, "36.0") + ", " + arg(4, "0.022") + ", " + arg(5, "0.002") + ")";
+            }
+            if (fnName == "compass_star") {
+                return "compass_star(" + arg(0) + ", " + arg(1) + ", " + arg(2, "0.18") + ", " +
+                       arg(3, "4.0") + ", " + arg(4, "0.0") + ", " + arg(5, "0.002") + ")";
+            }
+            if (fnName == "orrery_rays") {
+                return "orrery_rays(" + arg(0) + ", " + arg(1) + ", " + arg(2, "0.08") + ", " +
+                       arg(3, "0.95") + ", " + arg(4, "16.0") + ", " + arg(5, "0.0") + ", " + arg(6, "0.0018") + ")";
             }
             if (fnName == "random") {
                 return "es_hash12(vec2<f32>(px + time * 13.7, py + time * 29.3))";

@@ -579,7 +579,7 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
                 piles_[stockIdx].cards.push_back(c);
             }
         }
-    } else if (activeDef_.layout == "grid") {
+    } else if (activeDef_.layout == "grid" || activeDef_.layout == "scatter") {
         // Grid Layout:
         // 0..numFound-1 = Foundation / Discard piles
         // numFound..numFound+numTab-1 = Grid cell piles
@@ -981,6 +981,10 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
         scriptEngine_.invokeOnTurnEnd(postCtx);
         updateCardTargets();
     }
+    if (activeDef_.layout == "scatter") {
+        triggerDealAnimation();
+        return;
+    }
     float originX = 0.0f;
     float originY = 0.0f;
     dealOrigin(originX, originY);
@@ -1013,6 +1017,39 @@ void SolitaireBoard::dealOrigin(float& outX, float& outY) const noexcept {
 }
 
 void SolitaireBoard::triggerDealAnimation() noexcept {
+    if (activeDef_.layout == "scatter") {
+        // 52 Card Pickup: drop the whole deck from high above the table center,
+        // tumbling in 3D and spinning outward as it scatters across the felt.
+        const float dropCenterX = std::max(0.0f, (viewportW_ - cardW_) * 0.5f);
+        const float dropCenterY = std::max(safeTop_ + 12.0f, (viewportH_ * 0.36f) - cardH_ * 0.5f);
+
+        size_t dealtIdx = 0;
+        for (auto& p : piles_) {
+            for (auto& c : p.cards) {
+                const float nX = cardHashNoise(seed_, c.id, 901u);
+                const float nY = cardHashNoise(seed_, c.id, 902u);
+                const float nZ = cardHashNoise(seed_, c.id, 903u);
+                const float nSpin = cardHashNoise(seed_, c.id, 904u);
+                const float nFlip = cardHashNoise(seed_, c.id, 905u);
+
+                // Start tightly bunched in mid-air like a deck slipping from two hands
+                c.x = dropCenterX + nX * cardW_ * 0.30f;
+                c.y = dropCenterY + nY * cardH_ * 0.22f;
+                // Higher zIndex cards start slightly higher so lower cards hit the felt first
+                const float layerFrac = static_cast<float>(std::min<size_t>(dealtIdx, 52u)) / 52.0f;
+                c.elevation = 125.0f + layerFrac * 85.0f + (nZ * 0.5f + 0.5f) * 35.0f;
+                // Spin and 3D flutter as each card tumbles down
+                c.angle = c.targetAngle + nSpin * 3.4f;
+                c.flipAngle = 0.9f + (nFlip * 0.5f + 0.5f) * 2.1f;
+                // Sudden chaotic shower: all 52 cards erupt within ~0.24s
+                c.animDelaySec = static_cast<float>(dealtIdx) * 0.0046f;
+                c.dealSoundPending = (dealtIdx % 3 == 0);
+                ++dealtIdx;
+            }
+        }
+        return;
+    }
+
     float originX = 0.0f;
     float originY = 0.0f;
     dealOrigin(originX, originY);
@@ -1345,7 +1382,7 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight) {
         return;
     }
 
-    if (activeDef_.layout == "grid") {
+    if (activeDef_.layout == "grid" || activeDef_.layout == "scatter") {
         const uint8_t numFound = activeDef_.foundations;
         const uint8_t numTab = activeDef_.tableaus > 0 ? activeDef_.tableaus : 16;
         const bool hasStock = (activeDef_.stockDealMode != "none");
@@ -1743,7 +1780,8 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight) {
             piles_[tabBase + i].x = std::round(startX + tabOffset + static_cast<float>(i) * (cardW_ + colGap));
             piles_[tabBase + i].y = tableauY;
         }
-    } else if (hasScriptHooks() && activeDef_.layout == "columns" && piles_.size() >= 3) {
+    } else if (hasScriptHooks() && activeDef_.layout == "columns" && piles_.size() >= 3 &&
+               variant_ != GameVariant::KlondikeDraw1 && variant_ != GameVariant::KlondikeDraw3) {
         const uint8_t numF = activeDef_.foundations > 0 ? activeDef_.foundations : 1;
         const uint8_t numT = activeDef_.tableaus > 0 ? activeDef_.tableaus : 4;
         const size_t tabBase = 2 + numF;
@@ -1751,8 +1789,13 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight) {
         piles_[0].y = topRowY;
         piles_[1].x = startX + (cardW_ + colGap);
         piles_[1].y = topRowY;
+        // Right-align foundations when extra top-row columns exist (e.g. 7-column Klondike variants)
+        // so fanned Draw-3 waste piles have generous clearance before Foundation 0.
+        const uint32_t foundStartCol = (numCols > static_cast<uint32_t>(numF) + 2u)
+            ? (numCols - static_cast<uint32_t>(numF))
+            : 2u;
         for (uint8_t i = 0; i < numF && (2 + i) < piles_.size(); ++i) {
-            piles_[2 + i].x = startX + static_cast<float>(2 + i) * (cardW_ + colGap);
+            piles_[2 + i].x = startX + static_cast<float>(foundStartCol + i) * (cardW_ + colGap);
             piles_[2 + i].y = topRowY;
         }
         for (uint8_t i = 0; i < numT && (tabBase + i) < piles_.size(); ++i) {
@@ -1775,10 +1818,11 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight) {
 
             const float bottomRailY = std::round(viewportH_ - bottomReserved - cardH_ - 4.0f);
             if (effectiveStock == StockPosition::BottomRight) {
-                // Stock at column 6 (rightmost), Waste at column 5
+                // Stock at column 6 (rightmost); leave extra room left of Stock for Draw-3 waste fan
+                const bool isDraw3Layout = (variant_ == GameVariant::KlondikeDraw3 || activeDef_.stockDealMode == "waste_draw_3");
                 piles_[0].x = startX + 6.0f * (cardW_ + colGap);
                 piles_[0].y = bottomRailY;
-                piles_[1].x = startX + 5.0f * (cardW_ + colGap);
+                piles_[1].x = startX + (isDraw3Layout ? 4.50f : 5.0f) * (cardW_ + colGap);
                 piles_[1].y = bottomRailY;
             } else {
                 // BottomLeft: Stock at column 0 (leftmost), Waste at column 1
@@ -1841,9 +1885,12 @@ void SolitaireBoard::updateCardTargets() {
     const float maxTableauBottom = bottomStockActive ? bottomRailStockY : (viewportH_ - 56.0f);
 
     // Vector-proportional deviation: 0% = 0px, 0 deg; 100% = up to +-10px, +-5 deg
+    // Stacked piles (Stock, Waste, Foundation) use 50% of the deviation setting so they stay tidy.
     const float cardScale = cardW_ / 96.0f;
     const float maxPosDev = 10.0f * cardScale * cardDeviation_;
     const float maxAngleRad = (5.0f * (kPi / 180.0f)) * cardDeviation_;
+    const float stackPosDev = maxPosDev * 0.50f;
+    const float stackAngleRad = maxAngleRad * 0.50f;
 
     for (size_t pIdx = 0; pIdx < piles_.size(); ++pIdx) {
         auto& p = piles_[pIdx];
@@ -1937,9 +1984,9 @@ void SolitaireBoard::updateCardTargets() {
                 const float lift = computeStackLiftPx(liftIdx);
                 const float liftX = -lift * 0.22f;
                 const float liftY = -lift * 0.85f;
-                const float jx = cardHashNoise(seed_, p.cards[i].id, 201) * (maxPosDev * 0.80f);
-                const float jy = cardHashNoise(seed_, p.cards[i].id, 202) * (maxPosDev * 0.70f);
-                const float ja = cardHashNoise(seed_, p.cards[i].id, 203) * (maxAngleRad * 0.85f);
+                const float jx = cardHashNoise(seed_, p.cards[i].id, 201) * stackPosDev;
+                const float jy = cardHashNoise(seed_, p.cards[i].id, 202) * (stackPosDev * 0.60f);
+                const float ja = cardHashNoise(seed_, p.cards[i].id, 203) * stackAngleRad;
 
                 p.cards[i].targetX = p.x + fanOffset + liftX + jx;
                 p.cards[i].targetY = p.y + liftY + jy;
@@ -1959,9 +2006,9 @@ void SolitaireBoard::updateCardTargets() {
                 const float lift = computeStackLiftPx(i);
                 const float liftX = -lift * 0.24f;
                 const float liftY = -lift * 0.88f;
-                const float jx = cardHashNoise(seed_, p.cards[i].id, 301) * (maxPosDev * 0.75f);
-                const float jy = cardHashNoise(seed_, p.cards[i].id, 302) * (maxPosDev * 0.75f);
-                const float ja = cardHashNoise(seed_, p.cards[i].id, 303) * (maxAngleRad * 0.75f);
+                const float jx = cardHashNoise(seed_, p.cards[i].id, 301) * stackPosDev;
+                const float jy = cardHashNoise(seed_, p.cards[i].id, 302) * (stackPosDev * 0.60f);
+                const float ja = cardHashNoise(seed_, p.cards[i].id, 303) * stackAngleRad;
 
                 p.cards[i].targetX = p.x + liftX + jx;
                 p.cards[i].targetY = p.y + liftY + jy;
@@ -1980,9 +2027,9 @@ void SolitaireBoard::updateCardTargets() {
                 const float lift = computeStackLiftPx(i);
                 const float liftX = -lift * 0.22f;
                 const float liftY = -lift * 0.86f;
-                const float jx = cardHashNoise(seed_, p.cards[i].id, 401) * (maxPosDev * 0.60f);
-                const float jy = cardHashNoise(seed_, p.cards[i].id, 402) * (maxPosDev * 0.60f);
-                const float ja = cardHashNoise(seed_, p.cards[i].id, 403) * (maxAngleRad * 0.65f);
+                const float jx = cardHashNoise(seed_, p.cards[i].id, 401) * stackPosDev;
+                const float jy = cardHashNoise(seed_, p.cards[i].id, 402) * (stackPosDev * 0.60f);
+                const float ja = cardHashNoise(seed_, p.cards[i].id, 403) * stackAngleRad;
 
                 p.cards[i].targetX = p.x + liftX + jx;
                 p.cards[i].targetY = p.y + liftY + jy;
@@ -2084,6 +2131,10 @@ void SolitaireBoard::updateAnimations(float dt) {
 
     const float springLerp = 1.0f - std::exp(-18.0f * clampedDt);
     const float flipLerp = 1.0f - std::exp(-10.0f * clampedDt);
+    const float scatterPosLerp = 1.0f - std::exp(-7.2f * clampedDt);
+    const float scatterElevLerp = 1.0f - std::exp(-6.2f * clampedDt);
+    const float scatterFlipLerp = 1.0f - std::exp(-5.8f * clampedDt);
+    const bool isScatterLayout = (activeDef_.layout == "scatter");
     for (auto& p : piles_) {
         for (auto& c : p.cards) {
             if (c.animDelaySec > 0.0f) {
@@ -2103,23 +2154,28 @@ void SolitaireBoard::updateAnimations(float dt) {
                 }
             }
 
+            const bool isFallingScatter = isScatterLayout && (c.elevation > 18.0f);
+            const float posLerp = isFallingScatter ? scatterPosLerp : springLerp;
+            const float elevLerp = isFallingScatter ? scatterElevLerp : springLerp;
+            const float curFlipLerp = isFallingScatter ? scatterFlipLerp : flipLerp;
+
             float dx = c.targetX - c.x;
             float dy = c.targetY - c.y;
             float dist = std::hypot(dx, dy);
-            c.x += dx * springLerp;
-            c.y += dy * springLerp;
+            c.x += dx * posLerp;
+            c.y += dy * posLerp;
 
             float flightLift = std::clamp(dist * 0.09f, 0.0f, 14.0f);
             float desiredElev = std::max(c.targetElevation, flightLift);
-            c.elevation += (desiredElev - c.elevation) * springLerp;
+            c.elevation += (desiredElev - c.elevation) * elevLerp;
 
             // Aerodynamic flight banking proportional to horizontal motion + spring settling to resting angle
             const float flightBank = std::clamp(dx * 0.0016f, -0.065f, 0.065f);
             const float desiredAngle = (dist > 3.0f) ? (c.targetAngle + flightBank) : c.targetAngle;
-            c.angle += (desiredAngle - c.angle) * springLerp;
+            c.angle += (desiredAngle - c.angle) * posLerp;
 
             if (c.flipAngle > 0.001f) {
-                c.flipAngle *= (1.0f - flipLerp);
+                c.flipAngle *= (1.0f - curFlipLerp);
                 if (c.flipAngle < 0.01f) {
                     c.flipAngle = 0.0f;
                 }
@@ -2785,11 +2841,142 @@ bool SolitaireBoard::smartMove(uint8_t fromPileIdx, size_t startCardIdx) {
         }
     }
 
+    // Unified weighted destination scorer for single-click smartMove:
+    // Ranks every legal destination so cards automatically choose the optimal target
+    // (e.g. Foundations first, longest same-suit or alternating-color run on Tableau,
+    // empty Tableau, FreeCell), breaking equal-weight ties randomly during live play.
+    auto scoreSmartDest = [&](uint8_t dstIdx) -> int {
+        const Pile& dst = piles_[dstIdx];
+        const Card& lead = src.cards[startCardIdx];
+        const size_t moveCount = src.cards.size() - startCardIdx;
+
+        if (dst.type == PileType::Foundation) {
+            if (moveCount != 1) return -1;
+            int score = 10000;
+            if (lead.rank == Rank::Ace && (dst.index % 4) == static_cast<uint8_t>(lead.suit)) {
+                score += 500;
+            } else if (!dst.cards.empty()) {
+                score += 200;
+            }
+            return score;
+        }
+
+        if (dst.type == PileType::Tableau) {
+            if (dst.cards.empty()) {
+                return 2000;
+            }
+            int score = 5000;
+            const Card& top = dst.cards.back();
+            if (top.faceUp) {
+                // Measure contiguous descending same-suit, alternating-color, and rank-only runs at top of dst
+                int sameSuitRun = 1;
+                for (size_t k = dst.cards.size() - 1; k > 0; --k) {
+                    const Card& cur = dst.cards[k];
+                    const Card& prev = dst.cards[k - 1];
+                    if (!prev.faceUp || prev.suit != cur.suit ||
+                        static_cast<int>(prev.rank) != static_cast<int>(cur.rank) + 1) {
+                        break;
+                    }
+                    ++sameSuitRun;
+                }
+
+                int altColorRun = 1;
+                for (size_t k = dst.cards.size() - 1; k > 0; --k) {
+                    const Card& cur = dst.cards[k];
+                    const Card& prev = dst.cards[k - 1];
+                    if (!prev.faceUp || isRedSuit(prev.suit) == isRedSuit(cur.suit) ||
+                        static_cast<int>(prev.rank) != static_cast<int>(cur.rank) + 1) {
+                        break;
+                    }
+                    ++altColorRun;
+                }
+
+                int anyRankRun = 1;
+                for (size_t k = dst.cards.size() - 1; k > 0; --k) {
+                    const Card& cur = dst.cards[k];
+                    const Card& prev = dst.cards[k - 1];
+                    if (!prev.faceUp || static_cast<int>(prev.rank) != static_cast<int>(cur.rank) + 1) {
+                        break;
+                    }
+                    ++anyRankRun;
+                }
+
+                const bool suitPreference = isSpiderVariant(variant_) ||
+                                            activeDef_.family == "Spider" ||
+                                            activeDef_.tableauBuild == "any_suit" ||
+                                            activeDef_.tableauBuild == "same_suit";
+
+                if (top.suit == lead.suit) {
+                    score += 2000 + sameSuitRun * 120;
+                    if (sameSuitRun + static_cast<int>(moveCount) == 13) {
+                        score += 1000; // Completing a full King-to-Ace suited run
+                    }
+                } else if (suitPreference) {
+                    // Off-suit build in Spider/same-suit games: prefer longer rank runs,
+                    // but avoid burying an existing multi-card same-suit run when a standalone card exists.
+                    score += anyRankRun * 40 - (sameSuitRun > 1 ? sameSuitRun * 30 : 0);
+                } else {
+                    // Alternating-color games (Klondike, FreeCell, Yukon, etc.): prefer longer established runs
+                    score += altColorRun * 80;
+                }
+            }
+            return score;
+        }
+
+        if (dst.type == PileType::FreeCell) {
+            if (src.type == PileType::FreeCell) return -1;
+            return 1000;
+        }
+
+        return 500;
+    };
+
+    auto pickBestCandidate = [&](const std::vector<uint8_t>& bestDests) -> uint8_t {
+        if (bestDests.size() <= 1 || solverSim_) {
+            return bestDests.front();
+        }
+        static thread_local uint64_t rngState = 0x9E3779B97F4A7C15ULL;
+        rngState ^= static_cast<uint64_t>(seed_) + (static_cast<uint64_t>(moveCount_) << 16) + 0x517CC1B727220A95ULL;
+        rngState ^= rngState >> 12;
+        rngState ^= rngState << 25;
+        rngState ^= rngState >> 27;
+        const size_t idx = static_cast<size_t>((rngState * 0x2545F4914F6CDD1DULL) % bestDests.size());
+        return bestDests[idx];
+    };
+
     if (hasScriptHooks() && (scriptEngine_.hasCanDrop() || scriptEngine_.hasCanTarget())) {
+        int bestScore = -1;
+        std::vector<uint8_t> bestDests;
         for (uint8_t dst = 0; dst < piles_.size(); ++dst) {
             if (dst == fromPileIdx) continue;
-            if (executeMove(fromPileIdx, startCardIdx, dst)) {
+            const int sc = scoreSmartDest(dst);
+            if (sc < 0 || sc < bestScore) continue;
+
+            bool legal = canMoveCards(fromPileIdx, startCardIdx, dst);
+            if (!legal && scriptEngine_.hasCanTarget() && !piles_[dst].cards.empty()) {
+                auto constCtx = makeConstScriptContext();
+                legal = scriptEngine_.invokeCanTarget(constCtx, fromPileIdx, startCardIdx, dst, piles_[dst].cards.size() - 1);
+            }
+            if (!legal) continue;
+
+            if (sc > bestScore) {
+                bestScore = sc;
+                bestDests.clear();
+                bestDests.push_back(dst);
+            } else if (sc == bestScore) {
+                bestDests.push_back(dst);
+            }
+        }
+        if (!bestDests.empty()) {
+            const uint8_t chosen = pickBestCandidate(bestDests);
+            if (executeMove(fromPileIdx, startCardIdx, chosen)) {
                 return true;
+            }
+            // Fallback in case a custom script hook rejected the chosen candidate
+            for (uint8_t dst : bestDests) {
+                if (dst != chosen && executeMove(fromPileIdx, startCardIdx, dst)) {
+                    return true;
+                }
             }
         }
         return false;
@@ -2859,75 +3046,46 @@ bool SolitaireBoard::smartMove(uint8_t fromPileIdx, size_t startCardIdx) {
                 }
             }
         }
-        // Priority 1: Destination with same suit!
-        for (size_t i = 0; i < piles_.size(); ++i) {
-            if (piles_[i].type != PileType::Tableau || i == fromPileIdx) continue;
-            const Pile& dst = piles_[i];
-            if (!dst.cards.empty() && dst.cards.back().faceUp && dst.cards.back().suit == lead.suit &&
-                canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(i))) {
-                return executeMove(fromPileIdx, startCardIdx, static_cast<uint8_t>(i));
+        int bestScore = -1;
+        std::vector<uint8_t> bestDests;
+        for (uint8_t dst = 0; dst < piles_.size(); ++dst) {
+            if (piles_[dst].type != PileType::Tableau || dst == fromPileIdx) continue;
+            const int sc = scoreSmartDest(dst);
+            if (sc < 0 || sc < bestScore) continue;
+            if (!canMoveCards(fromPileIdx, startCardIdx, dst)) continue;
+            if (sc > bestScore) {
+                bestScore = sc;
+                bestDests.clear();
+                bestDests.push_back(dst);
+            } else if (sc == bestScore) {
+                bestDests.push_back(dst);
             }
         }
-        // Priority 2: Destination with different suit
-        for (size_t i = 0; i < piles_.size(); ++i) {
-            if (piles_[i].type != PileType::Tableau || i == fromPileIdx) continue;
-            const Pile& dst = piles_[i];
-            if (!dst.cards.empty() && canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(i))) {
-                return executeMove(fromPileIdx, startCardIdx, static_cast<uint8_t>(i));
-            }
-        }
-        // Priority 3: Empty column
-        for (size_t i = 0; i < piles_.size(); ++i) {
-            if (piles_[i].type != PileType::Tableau || i == fromPileIdx) continue;
-            if (piles_[i].cards.empty() && canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(i))) {
-                return executeMove(fromPileIdx, startCardIdx, static_cast<uint8_t>(i));
-            }
+        if (!bestDests.empty()) {
+            return executeMove(fromPileIdx, startCardIdx, pickBestCandidate(bestDests));
         }
         return false;
     }
 
-    // 1. If single top card, try Foundation first (Hardwood 3.0 priority)
-    if (startCardIdx + 1 == src.cards.size()) {
-        const Card& lead = src.cards[startCardIdx];
-        // If Ace, prioritize the matching foundation suit slot (Spades=0, Hearts=1, Diamonds=2, Clubs=3)
-        if (lead.rank == Rank::Ace) {
-            for (size_t i = 0; i < piles_.size(); ++i) {
-                if (piles_[i].type == PileType::Foundation &&
-                    (piles_[i].index % 4) == static_cast<uint8_t>(lead.suit) &&
-                    canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(i))) {
-                    return executeMove(fromPileIdx, startCardIdx, static_cast<uint8_t>(i));
-                }
+    // Native games (Klondike, FreeCell, etc.): unified weighted destination selection
+    {
+        int bestScore = -1;
+        std::vector<uint8_t> bestDests;
+        for (uint8_t dst = 0; dst < piles_.size(); ++dst) {
+            if (dst == fromPileIdx) continue;
+            const int sc = scoreSmartDest(dst);
+            if (sc < 0 || sc < bestScore) continue;
+            if (!canMoveCards(fromPileIdx, startCardIdx, dst)) continue;
+            if (sc > bestScore) {
+                bestScore = sc;
+                bestDests.clear();
+                bestDests.push_back(dst);
+            } else if (sc == bestScore) {
+                bestDests.push_back(dst);
             }
         }
-        for (size_t i = 0; i < piles_.size(); ++i) {
-            if (piles_[i].type == PileType::Foundation &&
-                canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(i))) {
-                return executeMove(fromPileIdx, startCardIdx, static_cast<uint8_t>(i));
-            }
-        }
-    }
-
-    // 2. Try non-empty Tableau columns first (preferring building on existing cards)
-    for (size_t i = 0; i < piles_.size(); ++i) {
-        if (piles_[i].type == PileType::Tableau && !piles_[i].cards.empty() &&
-            canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(i))) {
-            return executeMove(fromPileIdx, startCardIdx, static_cast<uint8_t>(i));
-        }
-    }
-
-    // 3. Try empty Tableau column
-    for (size_t i = 0; i < piles_.size(); ++i) {
-        if (piles_[i].type == PileType::Tableau && piles_[i].cards.empty() &&
-            canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(i))) {
-            return executeMove(fromPileIdx, startCardIdx, static_cast<uint8_t>(i));
-        }
-    }
-
-    // 4. Try FreeCell slot if single card
-    for (size_t i = 0; i < piles_.size(); ++i) {
-        if (piles_[i].type == PileType::FreeCell &&
-            canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(i))) {
-            return executeMove(fromPileIdx, startCardIdx, static_cast<uint8_t>(i));
+        if (!bestDests.empty()) {
+            return executeMove(fromPileIdx, startCardIdx, pickBestCandidate(bestDests));
         }
     }
 

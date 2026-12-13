@@ -2,6 +2,7 @@
 #include "stb_image.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -367,21 +368,159 @@ void blendCoverageIntoRgba(const std::vector<float>& covBuf, uint32_t color,
     }
 }
 
+uint32_t evalVectorGradient(const VectorGradient& g, float imgX, float imgY) noexcept {
+    if (g.stops.empty()) return 0;
+    if (g.stops.size() == 1) return g.stops[0].color;
+
+    const float ux = g.invM[0] * imgX + g.invM[2] * imgY + g.invM[4];
+    const float uy = g.invM[1] * imgX + g.invM[3] * imgY + g.invM[5];
+
+    float t = 0.0f;
+    if (g.type == VectorGradientType::Linear) {
+        t = ux;
+    } else {
+        const float dx = ux - g.fx;
+        const float dy = uy - g.fy;
+        const float fLenSq = g.fx * g.fx + g.fy * g.fy;
+        if (fLenSq < 1e-6f) {
+            t = std::sqrt(ux * ux + uy * uy);
+        } else {
+            // SVG radial gradient focal point equation in unit-circle space:
+            // |(fx + s*(ux-fx), fy + s*(uy-fy))|^2 = 1 -> t = 1 / s
+            const float a = dx * dx + dy * dy;
+            if (a < 1e-10f) {
+                t = 0.0f;
+            } else {
+                const float b = g.fx * dx + g.fy * dy;
+                const float c = fLenSq - 1.0f;
+                const float disc = std::max(0.0f, b * b - a * c);
+                const float s = (-b + std::sqrt(disc)) / a;
+                t = (s > 1e-6f) ? (1.0f / s) : 1.0f;
+            }
+        }
+    }
+
+    if (g.spread == VectorSpreadMethod::Repeat) {
+        t = t - std::floor(t);
+    } else if (g.spread == VectorSpreadMethod::Reflect) {
+        t = std::abs(t);
+        const int ip = static_cast<int>(std::floor(t));
+        const float frac = t - static_cast<float>(ip);
+        t = (ip & 1) ? (1.0f - frac) : frac;
+    } else {
+        t = std::clamp(t, 0.0f, 1.0f);
+    }
+
+    if (t <= g.stops.front().offset) return g.stops.front().color;
+    if (t >= g.stops.back().offset) return g.stops.back().color;
+
+    for (size_t i = 0; i + 1 < g.stops.size(); ++i) {
+        const auto& s0 = g.stops[i];
+        const auto& s1 = g.stops[i + 1];
+        if (t <= s1.offset) {
+            const float span = s1.offset - s0.offset;
+            const float f = (span > 1e-6f) ? std::clamp((t - s0.offset) / span, 0.0f, 1.0f) : 0.0f;
+            const float inv = 1.0f - f;
+            const uint8_t a = static_cast<uint8_t>(std::clamp(((s0.color >> 24) & 0xFF) * inv + ((s1.color >> 24) & 0xFF) * f + 0.5f, 0.0f, 255.0f));
+            const uint8_t r = static_cast<uint8_t>(std::clamp(((s0.color >> 16) & 0xFF) * inv + ((s1.color >> 16) & 0xFF) * f + 0.5f, 0.0f, 255.0f));
+            const uint8_t gr = static_cast<uint8_t>(std::clamp(((s0.color >> 8) & 0xFF) * inv + ((s1.color >> 8) & 0xFF) * f + 0.5f, 0.0f, 255.0f));
+            const uint8_t b = static_cast<uint8_t>(std::clamp((s0.color & 0xFF) * inv + (s1.color & 0xFF) * f + 0.5f, 0.0f, 255.0f));
+            return (static_cast<uint32_t>(a) << 24) | (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(gr) << 8) | static_cast<uint32_t>(b);
+        }
+    }
+    return g.stops.back().color;
+}
+
+void blendCoverageGradientIntoRgba(const std::vector<float>& covBuf, const VectorGradient& grad,
+                                   int boxX, int boxY, int boxW, int boxH,
+                                   float tx, float ty, float invScale,
+                                   uint8_t* dstRgba, int dstStridePx,
+                                   int dstOffsetX, int dstOffsetY) {
+    if (grad.stops.empty()) return;
+    for (int y = 0; y < boxH; ++y) {
+        const float* covRow = &covBuf[static_cast<size_t>(y * boxW)];
+        uint8_t* dstRow = &dstRgba[(static_cast<size_t>(dstOffsetY + y) * static_cast<size_t>(dstStridePx) +
+                                    static_cast<size_t>(dstOffsetX)) * 4];
+        const float imgY = (static_cast<float>(boxY + y) + 0.5f - ty) * invScale;
+        for (int x = 0; x < boxW; ++x, dstRow += 4) {
+            const float cov = std::min(covRow[x], 1.0f);
+            if (cov <= 0.001f) continue;
+            const float imgX = (static_cast<float>(boxX + x) + 0.5f - tx) * invScale;
+            const uint32_t color = evalVectorGradient(grad, imgX, imgY);
+            const uint8_t ca = static_cast<uint8_t>((color >> 24) & 0xFF);
+            if (ca == 0) continue;
+            const float sr = static_cast<float>((color >> 16) & 0xFF);
+            const float sg = static_cast<float>((color >> 8) & 0xFF);
+            const float sb = static_cast<float>(color & 0xFF);
+            const float sa = (static_cast<float>(ca) / 255.0f) * cov;
+            if (sa >= 0.999f) {
+                dstRow[0] = static_cast<uint8_t>(sr);
+                dstRow[1] = static_cast<uint8_t>(sg);
+                dstRow[2] = static_cast<uint8_t>(sb);
+                dstRow[3] = 255;
+            } else {
+                const float da = static_cast<float>(dstRow[3]) / 255.0f;
+                const float outA = sa + da * (1.0f - sa);
+                if (outA > 0.0001f) {
+                    const float invOutA = 1.0f / outA;
+                    const float daInvSa = da * (1.0f - sa);
+                    dstRow[0] = static_cast<uint8_t>(std::clamp((sr * sa + static_cast<float>(dstRow[0]) * daInvSa) * invOutA, 0.0f, 255.0f));
+                    dstRow[1] = static_cast<uint8_t>(std::clamp((sg * sa + static_cast<float>(dstRow[1]) * daInvSa) * invOutA, 0.0f, 255.0f));
+                    dstRow[2] = static_cast<uint8_t>(std::clamp((sb * sa + static_cast<float>(dstRow[2]) * daInvSa) * invOutA, 0.0f, 255.0f));
+                    dstRow[3] = static_cast<uint8_t>(std::clamp(outA * 255.0f, 0.0f, 255.0f));
+                }
+            }
+        }
+    }
+}
+
 } // namespace
 
 bool VectorImage::parse(const uint8_t* data, size_t size, VectorImage& out) {
-    if (!data || size < 16) return false;
+    if (!data || size < 20) return false;
     if (data[0] != 'E' || data[1] != 'V' || data[2] != 'E' || data[3] != 'C') return false;
 
     const uint16_t version = readU16(data + 4);
-    if (version != 1) return false;
+    if (version != 1 && version != 2) return false;
 
     out.width = readF32(data + 8);
     out.height = readF32(data + 12);
     const uint32_t shapeCount = readU32(data + 16);
-    if (size < 20) return false;
 
     size_t pos = 20;
+    out.gradients.clear();
+    if (version == 2) {
+        if (pos + 2 > size) return false;
+        const uint16_t gradCount = readU16(data + pos);
+        pos += 2;
+        out.gradients.reserve(gradCount);
+        for (uint16_t gi = 0; gi < gradCount; ++gi) {
+            if (pos + 36 > size) return false;
+            VectorGradient g;
+            g.type = (data[pos] == 1) ? VectorGradientType::Radial : VectorGradientType::Linear;
+            const uint8_t sp = data[pos + 1];
+            g.spread = (sp == 1) ? VectorSpreadMethod::Reflect : (sp == 2 ? VectorSpreadMethod::Repeat : VectorSpreadMethod::Pad);
+            const uint16_t stopCount = readU16(data + pos + 2);
+            pos += 4;
+            for (int m = 0; m < 6; ++m) {
+                g.invM[m] = readF32(data + pos);
+                pos += 4;
+            }
+            g.fx = readF32(data + pos); pos += 4;
+            g.fy = readF32(data + pos); pos += 4;
+            if (pos + static_cast<size_t>(stopCount) * 8 > size) return false;
+            g.stops.reserve(stopCount);
+            for (uint16_t si = 0; si < stopCount; ++si) {
+                VectorGradientStop st;
+                st.offset = readF32(data + pos);
+                st.color = readU32(data + pos + 4);
+                pos += 8;
+                g.stops.push_back(st);
+            }
+            out.gradients.push_back(std::move(g));
+        }
+    }
+
     out.shapes.clear();
     out.shapes.reserve(std::min<uint32_t>(shapeCount, 65536u));
 
@@ -397,6 +536,12 @@ bool VectorImage::parse(const uint8_t* data, size_t size, VectorImage& out) {
         shape.maxX = readF32(data + pos); pos += 4;
         shape.maxY = readF32(data + pos); pos += 4;
         const uint16_t pathCount = readU16(data + pos); pos += 2;
+        if (version == 2) {
+            if (pos + 4 > size) return false;
+            shape.fillGradientIdx = static_cast<int16_t>(readU16(data + pos));
+            shape.strokeGradientIdx = static_cast<int16_t>(readU16(data + pos + 2));
+            pos += 4;
+        }
 
         shape.paths.reserve(pathCount);
         for (uint16_t p = 0; p < pathCount; ++p) {
@@ -523,12 +668,18 @@ void VectorRasterizer::rasterizeShapesTight(const VectorImage& img,
     thread_local static std::vector<float> sCovBuf;
     thread_local static std::vector<uint8_t> sTightRgba;
 
+    const float invScale = (scale > 1e-8f) ? (1.0f / scale) : 1.0f;
     const int shapeCount = static_cast<int>(img.shapes.size());
     for (int idx = 0; idx < shapeCount; ++idx) {
         const VectorShape& shape = img.shapes[static_cast<size_t>(idx)];
-        const bool hasFill = (shape.flags & kVectorHasFill) != 0 && ((shape.fillColor >> 24) & 0xFF) > 0;
+        const bool hasFillGrad = shape.fillGradientIdx >= 0 &&
+                                 static_cast<size_t>(shape.fillGradientIdx) < img.gradients.size();
+        const bool hasStrokeGrad = shape.strokeGradientIdx >= 0 &&
+                                   static_cast<size_t>(shape.strokeGradientIdx) < img.gradients.size();
+        const bool hasFill = (shape.flags & kVectorHasFill) != 0 &&
+                             (hasFillGrad || ((shape.fillColor >> 24) & 0xFF) > 0);
         const bool hasStroke = (shape.flags & kVectorHasStroke) != 0 && shape.strokeWidth > 0.0f &&
-                               ((shape.strokeColor >> 24) & 0xFF) > 0;
+                               (hasStrokeGrad || ((shape.strokeColor >> 24) & 0xFF) > 0);
         if (!hasFill && !hasStroke) continue;
 
         const float pad = (hasStroke ? (shape.strokeWidth * scale * 0.5f) : 0.0f) + 1.5f;
@@ -549,7 +700,13 @@ void VectorRasterizer::rasterizeShapesTight(const VectorImage& img,
             sCovBuf.assign(pixCount, 0.0f);
             rasterizeFillTight(sEdges, (shape.flags & kVectorEvenOddFill) != 0,
                                boxX, boxY, boxW, boxH, sCovBuf);
-            blendCoverageIntoRgba(sCovBuf, shape.fillColor, boxW, boxH, sTightRgba.data(), boxW, 0, 0);
+            if (hasFillGrad) {
+                blendCoverageGradientIntoRgba(sCovBuf, img.gradients[static_cast<size_t>(shape.fillGradientIdx)],
+                                              boxX, boxY, boxW, boxH, tx, ty, invScale,
+                                              sTightRgba.data(), boxW, 0, 0);
+            } else {
+                blendCoverageIntoRgba(sCovBuf, shape.fillColor, boxW, boxH, sTightRgba.data(), boxW, 0, 0);
+            }
         }
 
         if (hasStroke && !sPolylines.empty()) {
@@ -557,7 +714,13 @@ void VectorRasterizer::rasterizeShapesTight(const VectorImage& img,
             const uint8_t capStyle = static_cast<uint8_t>((shape.flags & kVectorCapMask) >> 3);
             rasterizeStrokeTight(sPolylines, shape.strokeWidth * scale * 0.5f, capStyle,
                                  boxX, boxY, boxW, boxH, sCovBuf);
-            blendCoverageIntoRgba(sCovBuf, shape.strokeColor, boxW, boxH, sTightRgba.data(), boxW, 0, 0);
+            if (hasStrokeGrad) {
+                blendCoverageGradientIntoRgba(sCovBuf, img.gradients[static_cast<size_t>(shape.strokeGradientIdx)],
+                                              boxX, boxY, boxW, boxH, tx, ty, invScale,
+                                              sTightRgba.data(), boxW, 0, 0);
+            } else {
+                blendCoverageIntoRgba(sCovBuf, shape.strokeColor, boxW, boxH, sTightRgba.data(), boxW, 0, 0);
+            }
         }
 
         emitFn(idx, shapeCount, boxX, boxY, boxW, boxH, sTightRgba.data());
@@ -577,15 +740,21 @@ void VectorRasterizer::rasterizeToRgba(const VectorImage& img,
     float scale = cover ? std::max(scaleX, scaleY) : std::min(scaleX, scaleY);
     float tx = dstX + (cover ? (targetW - img.width * scale) * 0.5f : 0.0f);
     float ty = dstY + (cover ? (targetH - img.height * scale) * 0.5f : 0.0f);
+    const float invScale = (scale > 1e-8f) ? (1.0f / scale) : 1.0f;
 
     thread_local static std::vector<Edge> sEdges;
     thread_local static std::vector<std::vector<Point2D>> sPolylines;
     thread_local static std::vector<float> sCovBuf;
 
     for (const auto& shape : img.shapes) {
-        const bool hasFill = (shape.flags & kVectorHasFill) != 0 && ((shape.fillColor >> 24) & 0xFF) > 0;
+        const bool hasFillGrad = shape.fillGradientIdx >= 0 &&
+                                 static_cast<size_t>(shape.fillGradientIdx) < img.gradients.size();
+        const bool hasStrokeGrad = shape.strokeGradientIdx >= 0 &&
+                                   static_cast<size_t>(shape.strokeGradientIdx) < img.gradients.size();
+        const bool hasFill = (shape.flags & kVectorHasFill) != 0 &&
+                             (hasFillGrad || ((shape.fillColor >> 24) & 0xFF) > 0);
         const bool hasStroke = (shape.flags & kVectorHasStroke) != 0 && shape.strokeWidth > 0.0f &&
-                               ((shape.strokeColor >> 24) & 0xFF) > 0;
+                               (hasStrokeGrad || ((shape.strokeColor >> 24) & 0xFF) > 0);
         if (!hasFill && !hasStroke) continue;
 
         const float pad = (hasStroke ? (shape.strokeWidth * scale * 0.5f) : 0.0f) + 1.5f;
@@ -604,7 +773,13 @@ void VectorRasterizer::rasterizeToRgba(const VectorImage& img,
             sCovBuf.assign(pixCount, 0.0f);
             rasterizeFillTight(sEdges, (shape.flags & kVectorEvenOddFill) != 0,
                                boxX, boxY, boxW, boxH, sCovBuf);
-            blendCoverageIntoRgba(sCovBuf, shape.fillColor, boxW, boxH, dstRgba, dstW, boxX, boxY);
+            if (hasFillGrad) {
+                blendCoverageGradientIntoRgba(sCovBuf, img.gradients[static_cast<size_t>(shape.fillGradientIdx)],
+                                              boxX, boxY, boxW, boxH, tx, ty, invScale,
+                                              dstRgba, dstW, boxX, boxY);
+            } else {
+                blendCoverageIntoRgba(sCovBuf, shape.fillColor, boxW, boxH, dstRgba, dstW, boxX, boxY);
+            }
         }
 
         if (hasStroke && !sPolylines.empty()) {
@@ -612,7 +787,13 @@ void VectorRasterizer::rasterizeToRgba(const VectorImage& img,
             const uint8_t capStyle = static_cast<uint8_t>((shape.flags & kVectorCapMask) >> 3);
             rasterizeStrokeTight(sPolylines, shape.strokeWidth * scale * 0.5f, capStyle,
                                  boxX, boxY, boxW, boxH, sCovBuf);
-            blendCoverageIntoRgba(sCovBuf, shape.strokeColor, boxW, boxH, dstRgba, dstW, boxX, boxY);
+            if (hasStrokeGrad) {
+                blendCoverageGradientIntoRgba(sCovBuf, img.gradients[static_cast<size_t>(shape.strokeGradientIdx)],
+                                              boxX, boxY, boxW, boxH, tx, ty, invScale,
+                                              dstRgba, dstW, boxX, boxY);
+            } else {
+                blendCoverageIntoRgba(sCovBuf, shape.strokeColor, boxW, boxH, dstRgba, dstW, boxX, boxY);
+            }
         }
     }
 }
@@ -886,12 +1067,21 @@ void VectorMesh::rasterizeCellToRgba(size_t cellIndex, uint8_t* dstRgba, int dst
     const auto& cell = cells[cellIndex];
     const float cw = cell.maxX - cell.minX;
     const float ch = cell.maxY - cell.minY;
-    if (cw <= 1e-4f || ch <= 1e-4f) return;
+    if (cw <= 1e-4f || ch <= 1e-4f || cell.indexCount < 3) return;
 
-    const float sx = static_cast<float>(dstW) / cw;
-    const float sy = static_cast<float>(dstH) / ch;
+    // 2x2 SSAA into a thread-local supersampled buffer (zero internal triangle seam artifacts,
+    // matching the visual smoothness of the WebGPU 4x MSAA bake on WebGL2 / CPU fallback).
+    const int ssW = dstW * 2;
+    const int ssH = dstH * 2;
+    thread_local static std::vector<uint8_t> sSsBuf;
+    const size_t ssBytes = static_cast<size_t>(ssW) * static_cast<size_t>(ssH) * 4u;
+    if (sSsBuf.size() < ssBytes) sSsBuf.resize(ssBytes);
+    std::memset(sSsBuf.data(), 0, ssBytes);
 
-    const size_t endIdx = static_cast<size_t>(cell.firstIndex) + static_cast<size_t>(cell.indexCount);
+    const float sx = static_cast<float>(ssW) / cw;
+    const float sy = static_cast<float>(ssH) / ch;
+
+    const size_t endIdx = std::min(indices.size(), static_cast<size_t>(cell.firstIndex) + static_cast<size_t>(cell.indexCount));
     for (size_t i = cell.firstIndex; i + 2 < endIdx; i += 3) {
         const uint32_t i0 = indices[i + 0];
         const uint32_t i1 = indices[i + 1];
@@ -914,16 +1104,24 @@ void VectorMesh::rasterizeCellToRgba(size_t cellIndex, uint8_t* dstRgba, int dst
         const float invArea = 1.0f / area;
 
         const int minX = std::max(0, static_cast<int>(std::floor(std::min({x0, x1, x2}))));
-        const int maxX = std::min(dstW - 1, static_cast<int>(std::ceil(std::max({x0, x1, x2}))));
+        const int maxX = std::min(ssW - 1, static_cast<int>(std::ceil(std::max({x0, x1, x2}))));
         const int minY = std::max(0, static_cast<int>(std::floor(std::min({y0, y1, y2}))));
-        const int maxY = std::min(dstH - 1, static_cast<int>(std::ceil(std::max({y0, y1, y2}))));
+        const int maxY = std::min(ssH - 1, static_cast<int>(std::ceil(std::max({y0, y1, y2}))));
 
-        const uint8_t sr = static_cast<uint8_t>(v0.rgba & 0xFFu);
-        const uint8_t sg = static_cast<uint8_t>((v0.rgba >> 8) & 0xFFu);
-        const uint8_t sb = static_cast<uint8_t>((v0.rgba >> 16) & 0xFFu);
-        const uint8_t sa = static_cast<uint8_t>((v0.rgba >> 24) & 0xFFu);
-        if (sa == 0) continue;
-        const float af = static_cast<float>(sa) / 255.0f;
+        const bool isFlat = (v0.rgba == v1.rgba && v0.rgba == v2.rgba);
+        const float r0 = static_cast<float>(v0.rgba & 0xFFu);
+        const float g0 = static_cast<float>((v0.rgba >> 8) & 0xFFu);
+        const float b0 = static_cast<float>((v0.rgba >> 16) & 0xFFu);
+        const float a0 = static_cast<float>((v0.rgba >> 24) & 0xFFu);
+        const float r1 = static_cast<float>(v1.rgba & 0xFFu);
+        const float g1 = static_cast<float>((v1.rgba >> 8) & 0xFFu);
+        const float b1 = static_cast<float>((v1.rgba >> 16) & 0xFFu);
+        const float a1 = static_cast<float>((v1.rgba >> 24) & 0xFFu);
+        const float r2 = static_cast<float>(v2.rgba & 0xFFu);
+        const float g2 = static_cast<float>((v2.rgba >> 8) & 0xFFu);
+        const float b2 = static_cast<float>((v2.rgba >> 16) & 0xFFu);
+        const float a2 = static_cast<float>((v2.rgba >> 24) & 0xFFu);
+        if (a0 == 0.0f && a1 == 0.0f && a2 == 0.0f) continue;
 
         for (int py = minY; py <= maxY; ++py) {
             const float fy = static_cast<float>(py) + 0.5f;
@@ -933,10 +1131,19 @@ void VectorMesh::rasterizeCellToRgba(size_t cellIndex, uint8_t* dstRgba, int dst
                 const float w1 = ((x2 - fx) * (y0 - fy) - (y2 - fy) * (x0 - fx)) * invArea;
                 const float w2 = 1.0f - w0 - w1;
                 if (w0 >= 0.0f && w1 >= 0.0f && w2 >= 0.0f) {
-                    uint8_t* dst = &dstRgba[(static_cast<size_t>(py * dstW + px)) * 4];
-                    if (sa == 255) {
-                        dst[0] = sr; dst[1] = sg; dst[2] = sb; dst[3] = 255;
+                    const float sr = isFlat ? r0 : (w0 * r0 + w1 * r1 + w2 * r2);
+                    const float sg = isFlat ? g0 : (w0 * g0 + w1 * g1 + w2 * g2);
+                    const float sb = isFlat ? b0 : (w0 * b0 + w1 * b1 + w2 * b2);
+                    const float sa = isFlat ? a0 : (w0 * a0 + w1 * a1 + w2 * a2);
+                    if (sa <= 0.5f) continue;
+                    uint8_t* dst = &sSsBuf[(static_cast<size_t>(py * ssW + px)) * 4u];
+                    if (sa >= 254.5f) {
+                        dst[0] = static_cast<uint8_t>(std::clamp(sr + 0.5f, 0.0f, 255.0f));
+                        dst[1] = static_cast<uint8_t>(std::clamp(sg + 0.5f, 0.0f, 255.0f));
+                        dst[2] = static_cast<uint8_t>(std::clamp(sb + 0.5f, 0.0f, 255.0f));
+                        dst[3] = 255;
                     } else {
+                        const float af = sa / 255.0f;
                         const float da = static_cast<float>(dst[3]) / 255.0f;
                         const float outA = af + da * (1.0f - af);
                         if (outA > 1e-4f) {
@@ -951,6 +1158,665 @@ void VectorMesh::rasterizeCellToRgba(size_t cellIndex, uint8_t* dstRgba, int dst
             }
         }
     }
+
+    // Premultiplied-alpha 2x2 box resolve to dstRgba (straight alpha)
+    for (int y = 0; y < dstH; ++y) {
+        const size_t row0 = static_cast<size_t>(y * 2) * static_cast<size_t>(ssW) * 4u;
+        const size_t row1 = row0 + static_cast<size_t>(ssW) * 4u;
+        uint8_t* outRow = &dstRgba[static_cast<size_t>(y) * static_cast<size_t>(dstW) * 4u];
+        for (int x = 0; x < dstW; ++x) {
+            const size_t o = static_cast<size_t>(x * 2) * 4u;
+            const uint8_t* p00 = &sSsBuf[row0 + o];
+            const uint8_t* p10 = &sSsBuf[row0 + o + 4u];
+            const uint8_t* p01 = &sSsBuf[row1 + o];
+            const uint8_t* p11 = &sSsBuf[row1 + o + 4u];
+            const uint32_t aSum = static_cast<uint32_t>(p00[3]) + p10[3] + p01[3] + p11[3];
+            uint8_t* dst = &outRow[static_cast<size_t>(x) * 4u];
+            if (aSum == 0u) {
+                dst[0] = dst[1] = dst[2] = dst[3] = 0;
+            } else {
+                const uint32_t rSum = static_cast<uint32_t>(p00[0]) * p00[3] + static_cast<uint32_t>(p10[0]) * p10[3] +
+                                      static_cast<uint32_t>(p01[0]) * p01[3] + static_cast<uint32_t>(p11[0]) * p11[3];
+                const uint32_t gSum = static_cast<uint32_t>(p00[1]) * p00[3] + static_cast<uint32_t>(p10[1]) * p10[3] +
+                                      static_cast<uint32_t>(p01[1]) * p01[3] + static_cast<uint32_t>(p11[1]) * p11[3];
+                const uint32_t bSum = static_cast<uint32_t>(p00[2]) * p00[3] + static_cast<uint32_t>(p10[2]) * p10[3] +
+                                      static_cast<uint32_t>(p01[2]) * p01[3] + static_cast<uint32_t>(p11[2]) * p11[3];
+                dst[0] = static_cast<uint8_t>((rSum + (aSum >> 1)) / aSum);
+                dst[1] = static_cast<uint8_t>((gSum + (aSum >> 1)) / aSum);
+                dst[2] = static_cast<uint8_t>((bSum + (aSum >> 1)) / aSum);
+                dst[3] = static_cast<uint8_t>((aSum + 2u) >> 2);
+            }
+        }
+    }
+}
+
+namespace {
+
+struct SvgMat2D {
+    float a{1.0f}, b{0.0f}, c{0.0f}, d{1.0f}, e{0.0f}, f{0.0f};
+};
+
+struct SvgStyleState {
+    std::string fill;
+    std::string stroke;
+    float strokeWidth{1.0f};
+    std::string strokeLinecap;
+    float opacity{1.0f};
+};
+
+inline SvgMat2D mulSvgMat(const SvgMat2D& m1, const SvgMat2D& m2) noexcept {
+    return {
+        m1.a * m2.a + m1.c * m2.b,
+        m1.b * m2.a + m1.d * m2.b,
+        m1.a * m2.c + m1.c * m2.d,
+        m1.b * m2.c + m1.d * m2.d,
+        m1.a * m2.e + m1.c * m2.f + m1.e,
+        m1.b * m2.e + m1.d * m2.f + m1.f
+    };
+}
+
+inline void applySvgMat(const SvgMat2D& m, float x, float y, float& ox, float& oy) noexcept {
+    ox = m.a * x + m.c * y + m.e;
+    oy = m.b * x + m.d * y + m.f;
+}
+
+std::string extractSvgAttr(const std::string& tag, const char* attrName) {
+    const size_t nameLen = std::strlen(attrName);
+    size_t pos = 0;
+    while ((pos = tag.find(attrName, pos)) != std::string::npos) {
+        if (pos > 0) {
+            char prev = tag[pos - 1];
+            if (std::isalnum(static_cast<unsigned char>(prev)) || prev == '-' || prev == '_') {
+                pos += nameLen;
+                continue;
+            }
+        }
+        size_t i = pos + nameLen;
+        while (i < tag.size() && std::isspace(static_cast<unsigned char>(tag[i]))) ++i;
+        if (i >= tag.size() || tag[i] != '=') { pos += nameLen; continue; }
+        ++i;
+        while (i < tag.size() && std::isspace(static_cast<unsigned char>(tag[i]))) ++i;
+        if (i >= tag.size() || (tag[i] != '\'' && tag[i] != '"')) { pos += nameLen; continue; }
+        char quote = tag[i++];
+        size_t end = tag.find(quote, i);
+        if (end == std::string::npos) return "";
+        return tag.substr(i, end - i);
+    }
+    return "";
+}
+
+std::vector<float> parseSvgFloats(const std::string& s) {
+    std::vector<float> out;
+    const char* p = s.c_str();
+    while (*p) {
+        while (*p && !std::isdigit(static_cast<unsigned char>(*p)) && *p != '-' && *p != '+' && *p != '.') ++p;
+        if (!*p) break;
+        char* end = nullptr;
+        float v = std::strtof(p, &end);
+        if (end == p) { ++p; continue; }
+        out.push_back(v);
+        p = end;
+    }
+    return out;
+}
+
+SvgMat2D parseSvgTransformAttr(const std::string& tStr) {
+    constexpr float kSvgPi = 3.14159265358979323846f;
+    SvgMat2D cur{};
+    if (tStr.empty()) return cur;
+    size_t pos = 0;
+    while (pos < tStr.size()) {
+        while (pos < tStr.size() && !std::isalpha(static_cast<unsigned char>(tStr[pos]))) ++pos;
+        if (pos >= tStr.size()) break;
+        size_t nameStart = pos;
+        while (pos < tStr.size() && std::isalpha(static_cast<unsigned char>(tStr[pos]))) ++pos;
+        std::string kind = tStr.substr(nameStart, pos - nameStart);
+        size_t lp = tStr.find('(', pos);
+        if (lp == std::string::npos) break;
+        size_t rp = tStr.find(')', lp);
+        if (rp == std::string::npos) break;
+        auto nums = parseSvgFloats(tStr.substr(lp + 1, rp - lp - 1));
+        pos = rp + 1;
+
+        SvgMat2D t{};
+        if (kind == "matrix" && nums.size() >= 6) {
+            t = { nums[0], nums[1], nums[2], nums[3], nums[4], nums[5] };
+        } else if (kind == "translate" && !nums.empty()) {
+            t.e = nums[0];
+            t.f = (nums.size() >= 2) ? nums[1] : 0.0f;
+        } else if (kind == "scale" && !nums.empty()) {
+            t.a = nums[0];
+            t.d = (nums.size() >= 2) ? nums[1] : nums[0];
+        } else if (kind == "rotate" && !nums.empty()) {
+            float rad = nums[0] * (kSvgPi / 180.0f);
+            float ca = std::cos(rad), sa = std::sin(rad);
+            if (nums.size() >= 3) {
+                float cx = nums[1], cy = nums[2];
+                t = mulSvgMat({1, 0, 0, 1, cx, cy}, mulSvgMat({ca, sa, -sa, ca, 0, 0}, {1, 0, 0, 1, -cx, -cy}));
+            } else {
+                t = { ca, sa, -sa, ca, 0.0f, 0.0f };
+            }
+        }
+        cur = mulSvgMat(cur, t);
+    }
+    return cur;
+}
+
+bool parseSvgColorStr(const std::string& s, float opacityMul, uint32_t& outArgb) {
+    if (s.empty() || s == "none" || s == "transparent") return false;
+    uint8_t r = 0, g = 0, b = 0, a = 255;
+    if (s[0] == '#') {
+        if (s.size() == 7) {
+            uint32_t v = static_cast<uint32_t>(std::strtoul(s.c_str() + 1, nullptr, 16));
+            r = static_cast<uint8_t>((v >> 16) & 0xFF);
+            g = static_cast<uint8_t>((v >> 8) & 0xFF);
+            b = static_cast<uint8_t>(v & 0xFF);
+        } else if (s.size() == 4) {
+            auto hexNib = [](char c) -> uint8_t {
+                if (c >= '0' && c <= '9') return static_cast<uint8_t>(c - '0');
+                if (c >= 'a' && c <= 'f') return static_cast<uint8_t>(c - 'a' + 10);
+                if (c >= 'A' && c <= 'F') return static_cast<uint8_t>(c - 'A' + 10);
+                return 0;
+            };
+            r = static_cast<uint8_t>(hexNib(s[1]) * 17);
+            g = static_cast<uint8_t>(hexNib(s[2]) * 17);
+            b = static_cast<uint8_t>(hexNib(s[3]) * 17);
+        } else {
+            return false;
+        }
+    } else if (s.rfind("rgba(", 0) == 0 || s.rfind("rgb(", 0) == 0) {
+        auto nums = parseSvgFloats(s);
+        if (nums.size() < 3) return false;
+        r = static_cast<uint8_t>(std::clamp(nums[0], 0.0f, 255.0f));
+        g = static_cast<uint8_t>(std::clamp(nums[1], 0.0f, 255.0f));
+        b = static_cast<uint8_t>(std::clamp(nums[2], 0.0f, 255.0f));
+        if (nums.size() >= 4) {
+            a = static_cast<uint8_t>(std::clamp(nums[3] * 255.0f, 0.0f, 255.0f));
+        }
+    } else if (s == "black") {
+        r = g = b = 0;
+    } else if (s == "white" || s == "currentColor" || s == "currentcolor") {
+        r = g = b = 255;
+    } else {
+        return false;
+    }
+    a = static_cast<uint8_t>(std::clamp(static_cast<float>(a) * opacityMul, 0.0f, 255.0f));
+    if (a == 0) return false;
+    outArgb = (static_cast<uint32_t>(a) << 24) | (static_cast<uint32_t>(r) << 16) |
+              (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(b);
+    return true;
+}
+
+void appendSvgArcCubics(VectorPath& cur,
+                        float x0, float y0,
+                        float rx, float ry,
+                        float xAxisRotDeg,
+                        int largeArcFlag, int sweepFlag,
+                        float x, float y) {
+    constexpr float kSvgPi = 3.14159265358979323846f;
+    if (std::abs(x - x0) < 1e-6f && std::abs(y - y0) < 1e-6f) return;
+    rx = std::abs(rx);
+    ry = std::abs(ry);
+    if (rx < 1e-6f || ry < 1e-6f) {
+        cur.verbs.push_back({ VectorVerbType::LineTo, x, y, 0, 0, 0, 0 });
+        return;
+    }
+
+    const float phi = xAxisRotDeg * (kSvgPi / 180.0f);
+    const float cosPhi = std::cos(phi);
+    const float sinPhi = std::sin(phi);
+
+    const float dx2 = (x0 - x) * 0.5f;
+    const float dy2 = (y0 - y) * 0.5f;
+    const float x1p = cosPhi * dx2 + sinPhi * dy2;
+    const float y1p = -sinPhi * dx2 + cosPhi * dy2;
+
+    float rxSq = rx * rx;
+    float rySq = ry * ry;
+    const float x1pSq = x1p * x1p;
+    const float y1pSq = y1p * y1p;
+
+    const float lambda = x1pSq / rxSq + y1pSq / rySq;
+    if (lambda > 1.0f) {
+        const float s = std::sqrt(lambda);
+        rx *= s;
+        ry *= s;
+        rxSq = rx * rx;
+        rySq = ry * ry;
+    }
+
+    const float num = std::max(0.0f, rxSq * rySq - rxSq * y1pSq - rySq * x1pSq);
+    const float den = std::max(1e-12f, rxSq * y1pSq + rySq * x1pSq);
+    const float sign = (largeArcFlag == sweepFlag) ? -1.0f : 1.0f;
+    const float coef = sign * std::sqrt(num / den);
+    const float cxp = coef * (rx * y1p / ry);
+    const float cyp = coef * (-ry * x1p / rx);
+
+    const float ux = (x1p - cxp) / rx;
+    const float uy = (y1p - cyp) / ry;
+    const float vx = (-x1p - cxp) / rx;
+    const float vy = (-y1p - cyp) / ry;
+
+    const float theta1 = std::atan2(uy, ux);
+    float dTheta = std::atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+    if (!sweepFlag && dTheta > 0.0f) dTheta -= 2.0f * kSvgPi;
+    else if (sweepFlag && dTheta < 0.0f) dTheta += 2.0f * kSvgPi;
+
+    const int nSegs = std::max(1, static_cast<int>(std::ceil(std::abs(dTheta) / (kSvgPi * 0.5f))));
+    const float delta = dTheta / static_cast<float>(nSegs);
+    const float alpha = (4.0f / 3.0f) * std::tan(delta * 0.25f);
+    const float mx = (x0 + x) * 0.5f;
+    const float my = (y0 + y) * 0.5f;
+
+    auto mapPt = [&](float px, float py, float& ox, float& oy) {
+        const float ex = rx * px + cxp;
+        const float ey = ry * py + cyp;
+        ox = cosPhi * ex - sinPhi * ey + mx;
+        oy = sinPhi * ex + cosPhi * ey + my;
+    };
+
+    for (int i = 0; i < nSegs; ++i) {
+        const float t1 = theta1 + static_cast<float>(i) * delta;
+        const float t2 = t1 + delta;
+        const float cos1 = std::cos(t1), sin1 = std::sin(t1);
+        const float cos2 = std::cos(t2), sin2 = std::sin(t2);
+
+        float c1x, c1y, c2x, c2y, p2x, p2y;
+        mapPt(cos1 - alpha * sin1, sin1 + alpha * cos1, c1x, c1y);
+        mapPt(cos2 + alpha * sin2, sin2 - alpha * cos2, c2x, c2y);
+        if (i + 1 == nSegs) {
+            p2x = x;
+            p2y = y;
+        } else {
+            mapPt(cos2, sin2, p2x, p2y);
+        }
+        cur.verbs.push_back({ VectorVerbType::CubicTo, c1x, c1y, c2x, c2y, p2x, p2y });
+    }
+}
+
+void parseSvgPathD(const std::string& d, std::vector<VectorPath>& outPaths) {
+    const char* p = d.c_str();
+    auto skipSep = [&]() {
+        while (*p && (std::isspace(static_cast<unsigned char>(*p)) || *p == ',')) ++p;
+    };
+    auto nextFloat = [&](float& v) -> bool {
+        skipSep();
+        if (!*p) return false;
+        if (!std::isdigit(static_cast<unsigned char>(*p)) && *p != '-' && *p != '+' && *p != '.') return false;
+        char* end = nullptr;
+        v = std::strtof(p, &end);
+        if (end == p) return false;
+        p = end;
+        return true;
+    };
+    auto nextFlag = [&](int& f) -> bool {
+        skipSep();
+        if (*p == '0' || *p == '1') {
+            f = (*p - '0');
+            ++p;
+            return true;
+        }
+        return false;
+    };
+
+    VectorPath cur;
+    float cx = 0.0f, cy = 0.0f, sx = 0.0f, sy = 0.0f;
+    float lastCtrlX = 0.0f, lastCtrlY = 0.0f;
+    char cmd = 0, prevCmd = 0;
+
+    auto flush = [&]() {
+        if (!cur.verbs.empty()) {
+            outPaths.push_back(std::move(cur));
+            cur = VectorPath{};
+        }
+    };
+
+    while (*p) {
+        skipSep();
+        if (!*p) break;
+        if (std::isalpha(static_cast<unsigned char>(*p))) {
+            cmd = *p++;
+        } else if (!cmd) {
+            ++p;
+            continue;
+        }
+        bool rel = std::islower(static_cast<unsigned char>(cmd)) != 0;
+        char up = static_cast<char>(std::toupper(static_cast<unsigned char>(cmd)));
+
+        if (up == 'Z') {
+            cur.closed = true;
+            cx = sx; cy = sy;
+            flush();
+            prevCmd = up;
+            cmd = 0;
+        } else if (up == 'M') {
+            float x, y;
+            if (!nextFloat(x) || !nextFloat(y)) break;
+            if (rel) { x += cx; y += cy; }
+            flush();
+            cur.verbs.push_back({ VectorVerbType::MoveTo, x, y, 0, 0, 0, 0 });
+            cx = sx = x; cy = sy = y;
+            prevCmd = up;
+            cmd = rel ? 'l' : 'L';
+        } else if (up == 'L') {
+            float x, y;
+            if (!nextFloat(x) || !nextFloat(y)) break;
+            if (rel) { x += cx; y += cy; }
+            cur.verbs.push_back({ VectorVerbType::LineTo, x, y, 0, 0, 0, 0 });
+            cx = x; cy = y;
+            prevCmd = up;
+        } else if (up == 'H') {
+            float x;
+            if (!nextFloat(x)) break;
+            if (rel) x += cx;
+            cur.verbs.push_back({ VectorVerbType::LineTo, x, cy, 0, 0, 0, 0 });
+            cx = x;
+            prevCmd = up;
+        } else if (up == 'V') {
+            float y;
+            if (!nextFloat(y)) break;
+            if (rel) y += cy;
+            cur.verbs.push_back({ VectorVerbType::LineTo, cx, y, 0, 0, 0, 0 });
+            cy = y;
+            prevCmd = up;
+        } else if (up == 'C') {
+            float x1, y1, x2, y2, x, y;
+            if (!nextFloat(x1) || !nextFloat(y1) || !nextFloat(x2) || !nextFloat(y2) || !nextFloat(x) || !nextFloat(y)) break;
+            if (rel) { x1 += cx; y1 += cy; x2 += cx; y2 += cy; x += cx; y += cy; }
+            cur.verbs.push_back({ VectorVerbType::CubicTo, x1, y1, x2, y2, x, y });
+            lastCtrlX = x2; lastCtrlY = y2;
+            cx = x; cy = y;
+            prevCmd = up;
+        } else if (up == 'S') {
+            float x2, y2, x, y;
+            if (!nextFloat(x2) || !nextFloat(y2) || !nextFloat(x) || !nextFloat(y)) break;
+            if (rel) { x2 += cx; y2 += cy; x += cx; y += cy; }
+            float x1 = (prevCmd == 'C' || prevCmd == 'S') ? (2.0f * cx - lastCtrlX) : cx;
+            float y1 = (prevCmd == 'C' || prevCmd == 'S') ? (2.0f * cy - lastCtrlY) : cy;
+            cur.verbs.push_back({ VectorVerbType::CubicTo, x1, y1, x2, y2, x, y });
+            lastCtrlX = x2; lastCtrlY = y2;
+            cx = x; cy = y;
+            prevCmd = up;
+        } else if (up == 'Q') {
+            float qx, qy, x, y;
+            if (!nextFloat(qx) || !nextFloat(qy) || !nextFloat(x) || !nextFloat(y)) break;
+            if (rel) { qx += cx; qy += cy; x += cx; y += cy; }
+            float c1x = cx + (2.0f / 3.0f) * (qx - cx);
+            float c1y = cy + (2.0f / 3.0f) * (qy - cy);
+            float c2x = x  + (2.0f / 3.0f) * (qx - x);
+            float c2y = y  + (2.0f / 3.0f) * (qy - y);
+            cur.verbs.push_back({ VectorVerbType::CubicTo, c1x, c1y, c2x, c2y, x, y });
+            lastCtrlX = qx; lastCtrlY = qy;
+            cx = x; cy = y;
+            prevCmd = up;
+        } else if (up == 'T') {
+            float x, y;
+            if (!nextFloat(x) || !nextFloat(y)) break;
+            if (rel) { x += cx; y += cy; }
+            float qx = (prevCmd == 'Q' || prevCmd == 'T') ? (2.0f * cx - lastCtrlX) : cx;
+            float qy = (prevCmd == 'Q' || prevCmd == 'T') ? (2.0f * cy - lastCtrlY) : cy;
+            float c1x = cx + (2.0f / 3.0f) * (qx - cx);
+            float c1y = cy + (2.0f / 3.0f) * (qy - cy);
+            float c2x = x  + (2.0f / 3.0f) * (qx - x);
+            float c2y = y  + (2.0f / 3.0f) * (qy - y);
+            cur.verbs.push_back({ VectorVerbType::CubicTo, c1x, c1y, c2x, c2y, x, y });
+            lastCtrlX = qx; lastCtrlY = qy;
+            cx = x; cy = y;
+            prevCmd = up;
+        } else if (up == 'A') {
+            float rx, ry, xRot, x, y;
+            int largeArc = 0, sweep = 0;
+            if (!nextFloat(rx) || !nextFloat(ry) || !nextFloat(xRot) ||
+                !nextFlag(largeArc) || !nextFlag(sweep) ||
+                !nextFloat(x) || !nextFloat(y)) break;
+            if (rel) { x += cx; y += cy; }
+            appendSvgArcCubics(cur, cx, cy, rx, ry, xRot, largeArc, sweep, x, y);
+            cx = x; cy = y;
+            prevCmd = up;
+        } else {
+            float dummy;
+            if (!nextFloat(dummy)) cmd = 0;
+        }
+    }
+    flush();
+}
+
+void applySvgStyleAttrs(const std::string& tag, SvgStyleState& st) {
+    std::string fill = extractSvgAttr(tag, "fill");
+    if (!fill.empty()) st.fill = std::move(fill);
+    std::string stroke = extractSvgAttr(tag, "stroke");
+    if (!stroke.empty()) st.stroke = std::move(stroke);
+    auto sws = parseSvgFloats(extractSvgAttr(tag, "stroke-width"));
+    if (!sws.empty()) st.strokeWidth = sws[0];
+    std::string cap = extractSvgAttr(tag, "stroke-linecap");
+    if (!cap.empty()) st.strokeLinecap = std::move(cap);
+    auto ops = parseSvgFloats(extractSvgAttr(tag, "opacity"));
+    if (!ops.empty()) st.opacity *= std::clamp(ops[0], 0.0f, 1.0f);
+}
+
+} // namespace
+
+bool VectorImage::parseInlineSvg(const std::string& svgXml, VectorImage& outImg) {
+    outImg = VectorImage{};
+    if (svgXml.find("<svg") == std::string::npos) return false;
+
+    std::vector<SvgMat2D> matStack;
+    matStack.push_back(SvgMat2D{});
+    std::vector<SvgStyleState> styleStack;
+    styleStack.push_back(SvgStyleState{});
+
+    size_t pos = 0;
+    while ((pos = svgXml.find('<', pos)) != std::string::npos) {
+        size_t end = svgXml.find('>', pos);
+        if (end == std::string::npos) break;
+        std::string tag = svgXml.substr(pos + 1, end - pos - 1);
+        pos = end + 1;
+        if (tag.empty() || tag[0] == '?' || tag[0] == '!') continue;
+
+        bool isClose = (tag[0] == '/');
+        bool selfClosing = (!tag.empty() && tag.back() == '/');
+        size_t nStart = isClose ? 1 : 0;
+        size_t nEnd = nStart;
+        while (nEnd < tag.size() && !std::isspace(static_cast<unsigned char>(tag[nEnd])) && tag[nEnd] != '/') ++nEnd;
+        std::string name = tag.substr(nStart, nEnd - nStart);
+
+        if (isClose) {
+            if (name == "g") {
+                if (matStack.size() > 1) matStack.pop_back();
+                if (styleStack.size() > 1) styleStack.pop_back();
+            }
+            continue;
+        }
+
+        if (name == "svg") {
+            std::string vb = extractSvgAttr(tag, "viewBox");
+            if (!vb.empty()) {
+                auto nums = parseSvgFloats(vb);
+                if (nums.size() >= 4) {
+                    outImg.width = nums[2];
+                    outImg.height = nums[3];
+                    if (nums[0] != 0.0f || nums[1] != 0.0f) {
+                        matStack.back() = mulSvgMat(matStack.back(), {1, 0, 0, 1, -nums[0], -nums[1]});
+                    }
+                }
+            }
+            if (outImg.width <= 0.0f) {
+                auto ws = parseSvgFloats(extractSvgAttr(tag, "width"));
+                if (!ws.empty()) outImg.width = ws[0];
+            }
+            if (outImg.height <= 0.0f) {
+                auto hs = parseSvgFloats(extractSvgAttr(tag, "height"));
+                if (!hs.empty()) outImg.height = hs[0];
+            }
+            applySvgStyleAttrs(tag, styleStack.back());
+            continue;
+        }
+
+        if (name == "g") {
+            SvgMat2D m = matStack.back();
+            std::string tf = extractSvgAttr(tag, "transform");
+            if (!tf.empty()) m = mulSvgMat(m, parseSvgTransformAttr(tf));
+            SvgStyleState st = styleStack.back();
+            applySvgStyleAttrs(tag, st);
+            if (!selfClosing) {
+                matStack.push_back(m);
+                styleStack.push_back(std::move(st));
+            }
+            continue;
+        }
+
+        SvgMat2D m = matStack.back();
+        std::string tf = extractSvgAttr(tag, "transform");
+        if (!tf.empty()) m = mulSvgMat(m, parseSvgTransformAttr(tf));
+
+        std::vector<VectorPath> paths;
+        if (name == "path") {
+            std::string d = extractSvgAttr(tag, "d");
+            if (!d.empty()) parseSvgPathD(d, paths);
+        } else if (name == "circle" || name == "ellipse") {
+            auto cxs = parseSvgFloats(extractSvgAttr(tag, "cx"));
+            auto cys = parseSvgFloats(extractSvgAttr(tag, "cy"));
+            float cx = cxs.empty() ? 0.0f : cxs[0];
+            float cy = cys.empty() ? 0.0f : cys[0];
+            float rx = 0.0f, ry = 0.0f;
+            if (name == "circle") {
+                auto rs = parseSvgFloats(extractSvgAttr(tag, "r"));
+                if (!rs.empty()) rx = ry = rs[0];
+            } else {
+                auto rxs = parseSvgFloats(extractSvgAttr(tag, "rx"));
+                auto rys = parseSvgFloats(extractSvgAttr(tag, "ry"));
+                if (!rxs.empty()) rx = rxs[0];
+                if (!rys.empty()) ry = rys[0];
+            }
+            if (rx > 0.0f && ry > 0.0f) {
+                constexpr float k = 0.55228475f;
+                float kx = rx * k, ky = ry * k;
+                VectorPath vp;
+                vp.closed = true;
+                vp.verbs.push_back({ VectorVerbType::MoveTo, cx + rx, cy, 0, 0, 0, 0 });
+                vp.verbs.push_back({ VectorVerbType::CubicTo, cx + rx, cy + ky, cx + kx, cy + ry, cx, cy + ry });
+                vp.verbs.push_back({ VectorVerbType::CubicTo, cx - kx, cy + ry, cx - rx, cy + ky, cx - rx, cy });
+                vp.verbs.push_back({ VectorVerbType::CubicTo, cx - rx, cy - ky, cx - kx, cy - ry, cx, cy - ry });
+                vp.verbs.push_back({ VectorVerbType::CubicTo, cx + kx, cy - ry, cx + rx, cy - ky, cx + rx, cy });
+                paths.push_back(std::move(vp));
+            }
+        } else if (name == "polygon" || name == "polyline") {
+            auto pts = parseSvgFloats(extractSvgAttr(tag, "points"));
+            if (pts.size() >= 4) {
+                VectorPath vp;
+                vp.closed = (name == "polygon");
+                vp.verbs.push_back({ VectorVerbType::MoveTo, pts[0], pts[1], 0, 0, 0, 0 });
+                for (size_t i = 2; i + 1 < pts.size(); i += 2) {
+                    vp.verbs.push_back({ VectorVerbType::LineTo, pts[i], pts[i + 1], 0, 0, 0, 0 });
+                }
+                paths.push_back(std::move(vp));
+            }
+        } else if (name == "rect") {
+            auto xs = parseSvgFloats(extractSvgAttr(tag, "x"));
+            auto ys = parseSvgFloats(extractSvgAttr(tag, "y"));
+            auto ws = parseSvgFloats(extractSvgAttr(tag, "width"));
+            auto hs = parseSvgFloats(extractSvgAttr(tag, "height"));
+            auto rxs = parseSvgFloats(extractSvgAttr(tag, "rx"));
+            auto rys = parseSvgFloats(extractSvgAttr(tag, "ry"));
+            float rx = xs.empty() ? 0.0f : xs[0];
+            float ry = ys.empty() ? 0.0f : ys[0];
+            float rw = ws.empty() ? 0.0f : ws[0];
+            float rh = hs.empty() ? 0.0f : hs[0];
+            if (rw > 0.0f && rh > 0.0f) {
+                float crx = rxs.empty() ? (rys.empty() ? 0.0f : rys[0]) : rxs[0];
+                float cry = rys.empty() ? crx : rys[0];
+                crx = std::clamp(crx, 0.0f, rw * 0.5f);
+                cry = std::clamp(cry, 0.0f, rh * 0.5f);
+                VectorPath vp;
+                vp.closed = true;
+                if (crx > 1e-4f || cry > 1e-4f) {
+                    constexpr float k = 0.55228475f;
+                    float kx = crx * k, ky = cry * k;
+                    vp.verbs.push_back({ VectorVerbType::MoveTo, rx + crx, ry, 0, 0, 0, 0 });
+                    vp.verbs.push_back({ VectorVerbType::LineTo, rx + rw - crx, ry, 0, 0, 0, 0 });
+                    vp.verbs.push_back({ VectorVerbType::CubicTo, rx + rw - crx + kx, ry, rx + rw, ry + cry - ky, rx + rw, ry + cry });
+                    vp.verbs.push_back({ VectorVerbType::LineTo, rx + rw, ry + rh - cry, 0, 0, 0, 0 });
+                    vp.verbs.push_back({ VectorVerbType::CubicTo, rx + rw, ry + rh - cry + ky, rx + rw - crx + kx, ry + rh, rx + rw - crx, ry + rh });
+                    vp.verbs.push_back({ VectorVerbType::LineTo, rx + crx, ry + rh, 0, 0, 0, 0 });
+                    vp.verbs.push_back({ VectorVerbType::CubicTo, rx + crx - kx, ry + rh, rx, ry + rh - cry + ky, rx, ry + rh - cry });
+                    vp.verbs.push_back({ VectorVerbType::LineTo, rx, ry + cry, 0, 0, 0, 0 });
+                    vp.verbs.push_back({ VectorVerbType::CubicTo, rx, ry + cry - ky, rx + crx - kx, ry, rx + crx, ry });
+                } else {
+                    vp.verbs.push_back({ VectorVerbType::MoveTo, rx, ry, 0, 0, 0, 0 });
+                    vp.verbs.push_back({ VectorVerbType::LineTo, rx + rw, ry, 0, 0, 0, 0 });
+                    vp.verbs.push_back({ VectorVerbType::LineTo, rx + rw, ry + rh, 0, 0, 0, 0 });
+                    vp.verbs.push_back({ VectorVerbType::LineTo, rx, ry + rh, 0, 0, 0, 0 });
+                }
+                paths.push_back(std::move(vp));
+            }
+        } else if (name == "line") {
+            auto x1 = parseSvgFloats(extractSvgAttr(tag, "x1"));
+            auto y1 = parseSvgFloats(extractSvgAttr(tag, "y1"));
+            auto x2 = parseSvgFloats(extractSvgAttr(tag, "x2"));
+            auto y2 = parseSvgFloats(extractSvgAttr(tag, "y2"));
+            if (!x1.empty() && !y1.empty() && !x2.empty() && !y2.empty()) {
+                VectorPath vp;
+                vp.closed = false;
+                vp.verbs.push_back({ VectorVerbType::MoveTo, x1[0], y1[0], 0, 0, 0, 0 });
+                vp.verbs.push_back({ VectorVerbType::LineTo, x2[0], y2[0], 0, 0, 0, 0 });
+                paths.push_back(std::move(vp));
+            }
+        }
+
+        if (paths.empty()) continue;
+
+        SvgStyleState st = styleStack.back();
+        applySvgStyleAttrs(tag, st);
+
+        float fillOp = st.opacity;
+        auto fops = parseSvgFloats(extractSvgAttr(tag, "fill-opacity"));
+        if (!fops.empty()) fillOp *= std::clamp(fops[0], 0.0f, 1.0f);
+
+        float strokeOp = st.opacity;
+        auto sops = parseSvgFloats(extractSvgAttr(tag, "stroke-opacity"));
+        if (!sops.empty()) strokeOp *= std::clamp(sops[0], 0.0f, 1.0f);
+
+        std::string fillStr = st.fill;
+        std::string strokeStr = st.stroke;
+        if (fillStr.empty() && strokeStr.empty()) fillStr = "#000000";
+
+        VectorShape sh;
+        uint32_t fCol = 0, sCol = 0;
+        if (parseSvgColorStr(fillStr, fillOp, fCol)) {
+            sh.fillColor = fCol;
+            sh.flags |= kVectorHasFill;
+        }
+        if (parseSvgColorStr(strokeStr, strokeOp, sCol)) {
+            sh.strokeColor = sCol;
+            sh.flags |= kVectorHasStroke;
+            float detScale = std::sqrt(std::abs(m.a * m.d - m.b * m.c));
+            sh.strokeWidth = st.strokeWidth * std::max(detScale, 1e-4f);
+            if (st.strokeLinecap == "round") sh.flags |= (1u << 3);
+            else if (st.strokeLinecap == "square") sh.flags |= (2u << 3);
+        }
+        if (sh.flags == 0) continue;
+
+        float minX = 1e9f, minY = 1e9f, maxX = -1e9f, maxY = -1e9f;
+        auto expandB = [&](float x, float y) {
+            minX = std::min(minX, x); minY = std::min(minY, y);
+            maxX = std::max(maxX, x); maxY = std::max(maxY, y);
+        };
+        for (auto& vp : paths) {
+            for (auto& v : vp.verbs) {
+                if (v.type == VectorVerbType::CubicTo) {
+                    applySvgMat(m, v.x0, v.y0, v.x0, v.y0); expandB(v.x0, v.y0);
+                    applySvgMat(m, v.x1, v.y1, v.x1, v.y1); expandB(v.x1, v.y1);
+                    applySvgMat(m, v.x2, v.y2, v.x2, v.y2); expandB(v.x2, v.y2);
+                } else {
+                    applySvgMat(m, v.x0, v.y0, v.x0, v.y0); expandB(v.x0, v.y0);
+                }
+            }
+        }
+        sh.minX = minX; sh.minY = minY; sh.maxX = maxX; sh.maxY = maxY;
+        sh.paths = std::move(paths);
+        outImg.shapes.push_back(std::move(sh));
+    }
+    return !outImg.shapes.empty();
 }
 
 } // namespace solengine

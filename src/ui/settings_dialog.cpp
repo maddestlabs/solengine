@@ -72,6 +72,7 @@ void SettingsDialog::open(const std::string& activeGameId, const std::string& ac
     seedText_ = std::to_string(tempSettings_.lastSeed);
     editingSeed_ = false;
     auto& cache = CardTextureCache::instance();
+    cache.setPreviewCardStyle(tempSettings_.cardStyleId, tempSettings_.cardStyleOption);
     const auto& decks = cache.availableDecks();
     size_t dIdx = cache.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
     if (const auto* def = cache.getDeckDef(dIdx)) {
@@ -100,6 +101,7 @@ void SettingsDialog::syncFromSavedSettings() {
     }
     seedText_ = std::to_string(tempSettings_.lastSeed);
     auto& cache = CardTextureCache::instance();
+    cache.setPreviewCardStyle(tempSettings_.cardStyleId, tempSettings_.cardStyleOption);
     const auto& decks = cache.availableDecks();
     size_t dIdx = cache.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
     if (const auto* def = cache.getDeckDef(dIdx)) {
@@ -130,7 +132,18 @@ void SettingsDialog::close() {
     peekingPostFx_ = false;
     draggingDarkness_ = false;
     draggingLightStrength_ = false;
+    draggingLightPad_ = false;
+    draggingLightHeight_ = false;
+    draggingGoboPad_ = false;
+    draggingGoboScale_ = false;
+    draggingGoboRotation_ = false;
     draggingGoboSoftness_ = false;
+    draggingOverlayPad_ = false;
+    draggingOverlayOpacity_ = false;
+    draggingOverlayScale_ = false;
+    draggingOverlayRotation_ = false;
+    draggingOverlaySurfaceBlend_ = false;
+    draggingOverlayBlur_ = false;
     draggingDustMotes_ = false;
     draggingRainIntensity_ = false;
     draggingSnowIntensity_ = false;
@@ -139,6 +152,17 @@ void SettingsDialog::close() {
     draggingLightFlicker_ = false;
     draggingCloudOpacity_ = false;
     draggingDragTrailSpeed_ = false;
+}
+
+bool SettingsDialog::isSceneLiveDragging() const noexcept {
+    return currentTab_ == 2 && (
+        draggingLightPad_ || draggingLightHeight_ || draggingLightStrength_ ||
+        draggingLightFlicker_ || draggingLightWaver_ || draggingLightWaverSpeed_ ||
+        draggingGoboPad_ || draggingGoboScale_ || draggingGoboRotation_ ||
+        draggingGoboSoftness_ || draggingOverlayPad_ || draggingOverlayOpacity_ ||
+        draggingOverlayScale_ || draggingOverlayRotation_ || draggingOverlaySurfaceBlend_ || draggingOverlayBlur_ || draggingDarkness_ || draggingCloudOpacity_ ||
+        draggingDustMotes_ || draggingRainIntensity_ || draggingSnowIntensity_
+    );
 }
 
 void SettingsDialog::update(float dt) noexcept {
@@ -204,7 +228,7 @@ void SettingsDialog::applyLivePreview(SolitaireBoard& board, AudioFoleyEngine& f
         livePreviewDirty_ = true;
     }
     board.setCardDeviation(s.cardDeviation);
-    foley.setMasterVolume(s.masterVolume);
+    foley.setFoleyVolume(s.foleyVolume);
     foley.setMuted(s.muted);
     foley.setSoundPackId(s.soundPackId);
     foley.setAmbienceVolume(s.ambienceVolume);
@@ -222,6 +246,7 @@ void SettingsDialog::applyLivePreview(SolitaireBoard& board, AudioFoleyEngine& f
     auto& cache = CardTextureCache::instance();
     cache.setCornerStyle(s.cardCorners);
     cache.setLowPolySeed(s.lowPolySeed);
+    cache.setPreviewCardStyle(s.cardStyleId, s.cardStyleOption);
     if (updatePreviewCard) {
         const auto& decks = cache.availableDecks();
         size_t dIdx = cache.findDeckIndex(s.deckSlug, s.deckTheme);
@@ -334,13 +359,283 @@ void SettingsDialog::render(
         mouseY = -1000.0f;
     }
 
+    const bool isClockwork = (tempSettings_.guiTheme == GuiThemeStyle::ClockworkEngine);
+    const auto& cpal = clockwork_ui::palette();
+
+    auto drawLightXyPad = [&](float px, float py, float pw, float ph, bool hov, bool activeDrag) {
+        const float padIn = 6.0f;
+        const float innerX = px + padIn;
+        const float innerY = py + padIn;
+        const float innerW = std::max(1.0f, pw - padIn * 2.0f);
+        const float innerH = std::max(1.0f, ph - padIn * 2.0f);
+
+        if (isClockwork) {
+            r.drawRoundedRect(px, py, pw, ph, 5.0f, 0.07f, 0.08f, 0.09f, activeDrag ? 0.88f : 0.96f, 4);
+            r.drawRoundedRectOutline(px, py, pw, ph, 5.0f,
+                activeDrag ? cpal.furnaceCoreR : (hov ? cpal.brassBrightR : cpal.brassMidR),
+                activeDrag ? cpal.furnaceCoreG : (hov ? cpal.brassBrightG : cpal.brassMidG),
+                activeDrag ? cpal.furnaceCoreB : (hov ? cpal.brassBrightB : cpal.brassMidB),
+                activeDrag ? 0.95f : 0.80f, activeDrag ? 1.6f : 1.2f, 4);
+        } else {
+            r.drawRoundedRect(px, py, pw, ph, 5.0f, 0.08f, 0.07f, 0.06f, activeDrag ? 0.88f : 0.96f, 4);
+            r.drawRoundedRectOutline(px, py, pw, ph, 5.0f,
+                activeDrag ? pal.accentR : pal.trimR,
+                activeDrag ? pal.accentG : pal.trimG,
+                activeDrag ? pal.accentB : pal.trimB,
+                activeDrag ? 0.95f : 0.75f, activeDrag ? 1.6f : 1.2f, 4);
+        }
+
+        // Miniature tabletop rectangle representing [0,1]x[0,1] inside [-0.40,1.40]x[-0.40,1.40]
+        const float tU0 = (0.0f - (-0.40f)) / 1.80f;
+        const float tU1 = (1.0f - (-0.40f)) / 1.80f;
+        const float tblX = innerX + tU0 * innerW;
+        const float tblY = innerY + tU0 * innerH;
+        const float tblW = (tU1 - tU0) * innerW;
+        const float tblH = (tU1 - tU0) * innerH;
+        r.drawRoundedRect(tblX, tblY, tblW, tblH, 3.0f, 0.14f, 0.24f, 0.18f, 0.45f, 3);
+        r.drawRoundedRectOutline(tblX, tblY, tblW, tblH, 3.0f, 0.48f, 0.65f, 0.54f, 0.48f, 1.0f, 3);
+        const float cx = tblX + tblW * 0.5f;
+        const float cy = tblY + tblH * 0.5f;
+        r.drawLine(cx - 5.0f, cy, cx + 5.0f, cy, 0.65f, 0.72f, 0.68f, 0.35f, 1.0f);
+        r.drawLine(cx, cy - 5.0f, cx, cy + 5.0f, 0.65f, 0.72f, 0.68f, 0.35f, 1.0f);
+
+        // Faint preset anchor dots
+        const LightAngle kPresets[4] = { LightAngle::Overhead, LightAngle::TopLeft, LightAngle::TopRight, LightAngle::LowLeft };
+        for (int i = 0; i < 4; ++i) {
+            float rx = 0.5f, ry = 0.28f, rz = 550.0f;
+            DynamicLightController::getPresetPosition(kPresets[i], rx, ry, rz);
+            float du = std::clamp((rx + 0.40f) / 1.80f, 0.0f, 1.0f);
+            float dv = std::clamp((ry + 0.40f) / 1.80f, 0.0f, 1.0f);
+            r.drawCircle(innerX + du * innerW, innerY + dv * innerH, 2.2f, 0.78f, 0.72f, 0.56f, 0.38f, 10);
+        }
+
+        // Active light puck + ray guide to table center
+        const float pu = std::clamp((tempSettings_.lightPosX + 0.40f) / 1.80f, 0.0f, 1.0f);
+        const float pv = std::clamp((tempSettings_.lightPosY + 0.40f) / 1.80f, 0.0f, 1.0f);
+        const float puckX = innerX + pu * innerW;
+        const float puckY = innerY + pv * innerH;
+        r.drawLine(puckX, puckY, cx, cy, 1.0f, 0.88f, 0.56f, 0.32f, 1.0f);
+        r.drawCircle(puckX, puckY, 9.0f, 1.0f, 0.84f, 0.45f, 0.22f, 16);
+        r.drawCircle(puckX, puckY, 5.0f, 1.0f, 0.90f, 0.62f, 0.95f, 16);
+        r.drawCircleOutline(puckX, puckY, 5.5f, 1.0f, 0.98f, 0.88f, 0.95f, 1.1f, 16);
+
+        // Corner labels + Reset badge
+        eatsbits::ui::glyph::drawVectorText(r, "LIGHT XY", px + 5.0f, py + 4.0f, 8.0f, 0.86f, 0.82f, 0.72f, 0.85f);
+        if (!activeDrag) {
+            const float rx0 = px + pw - 30.0f;
+            const float ry0 = py + 3.0f;
+            const bool rHov = (mouseX >= rx0 && mouseX <= rx0 + 27.0f && mouseY >= ry0 && mouseY <= ry0 + 13.0f);
+            r.drawRoundedRect(rx0, ry0, 27.0f, 13.0f, 3.0f, rHov ? 0.32f : 0.18f, rHov ? 0.26f : 0.16f, rHov ? 0.18f : 0.14f, 0.85f, 3);
+            eatsbits::ui::glyph::drawVectorText(r, "RST", rx0 + 5.0f, ry0 + 2.5f, 7.5f, 0.95f, 0.90f, 0.76f, 0.92f);
+        }
+    };
+
+    auto drawGoboXyPad = [&](float px, float py, float pw, float ph, bool hov, bool activeDrag) {
+        const float padIn = 6.0f;
+        const float innerX = px + padIn;
+        const float innerY = py + padIn;
+        const float innerW = std::max(1.0f, pw - padIn * 2.0f);
+        const float innerH = std::max(1.0f, ph - padIn * 2.0f);
+
+        if (isClockwork) {
+            r.drawRoundedRect(px, py, pw, ph, 5.0f, 0.07f, 0.08f, 0.09f, activeDrag ? 0.88f : 0.96f, 4);
+            r.drawRoundedRectOutline(px, py, pw, ph, 5.0f,
+                activeDrag ? cpal.furnaceCoreR : (hov ? cpal.brassBrightR : cpal.brassMidR),
+                activeDrag ? cpal.furnaceCoreG : (hov ? cpal.brassBrightG : cpal.brassMidG),
+                activeDrag ? cpal.furnaceCoreB : (hov ? cpal.brassBrightB : cpal.brassMidB),
+                activeDrag ? 0.95f : 0.80f, activeDrag ? 1.6f : 1.2f, 4);
+        } else {
+            r.drawRoundedRect(px, py, pw, ph, 5.0f, 0.08f, 0.07f, 0.06f, activeDrag ? 0.88f : 0.96f, 4);
+            r.drawRoundedRectOutline(px, py, pw, ph, 5.0f,
+                activeDrag ? pal.accentR : pal.trimR,
+                activeDrag ? pal.accentG : pal.trimG,
+                activeDrag ? pal.accentB : pal.trimB,
+                activeDrag ? 0.95f : 0.75f, activeDrag ? 1.6f : 1.2f, 4);
+        }
+
+        // Crosshair axes at (0, 0)
+        const float cx = innerX + innerW * 0.5f;
+        const float cy = innerY + innerH * 0.5f;
+        r.drawLine(innerX + 2.0f, cy, innerX + innerW - 2.0f, cy, 0.60f, 0.65f, 0.72f, 0.28f, 1.0f);
+        r.drawLine(cx, innerY + 2.0f, cx, innerY + innerH - 2.0f, 0.60f, 0.65f, 0.72f, 0.28f, 1.0f);
+
+        // Active shadow offset puck + rotation orientation tick
+        const float pu = std::clamp((tempSettings_.goboOffsetX + 0.75f) / 1.50f, 0.0f, 1.0f);
+        const float pv = std::clamp((tempSettings_.goboOffsetY + 0.75f) / 1.50f, 0.0f, 1.0f);
+        const float puckX = innerX + pu * innerW;
+        const float puckY = innerY + pv * innerH;
+        const float rotRad = tempSettings_.goboRotation * (3.14159265f / 180.0f);
+        const float dirX = std::cos(rotRad) * 11.0f;
+        const float dirY = std::sin(rotRad) * 11.0f;
+        r.drawLine(puckX - dirX, puckY - dirY, puckX + dirX, puckY + dirY, 0.78f, 0.86f, 0.96f, 0.55f, 1.4f);
+        r.drawCircle(puckX, puckY, 8.0f, 0.62f, 0.76f, 0.95f, 0.22f, 16);
+        r.drawCircle(puckX, puckY, 4.8f, 0.78f, 0.88f, 1.0f, 0.95f, 16);
+        r.drawCircleOutline(puckX, puckY, 5.2f, 0.95f, 0.98f, 1.0f, 0.95f, 1.1f, 16);
+
+        eatsbits::ui::glyph::drawVectorText(r, "SHADOW XY", px + 5.0f, py + 4.0f, 8.0f, 0.82f, 0.86f, 0.92f, 0.85f);
+        if (!activeDrag) {
+            const float rx0 = px + pw - 30.0f;
+            const float ry0 = py + 3.0f;
+            const bool rHov = (mouseX >= rx0 && mouseX <= rx0 + 27.0f && mouseY >= ry0 && mouseY <= ry0 + 13.0f);
+            r.drawRoundedRect(rx0, ry0, 27.0f, 13.0f, 3.0f, rHov ? 0.32f : 0.18f, rHov ? 0.26f : 0.16f, rHov ? 0.18f : 0.14f, 0.85f, 3);
+            eatsbits::ui::glyph::drawVectorText(r, "RST", rx0 + 5.0f, ry0 + 2.5f, 7.5f, 0.95f, 0.90f, 0.76f, 0.92f);
+        }
+    };
+
+    auto drawOverlayXyPad = [&](float px, float py, float pw, float ph, bool hov, bool activeDrag) {
+        const float padIn = 6.0f;
+        const float innerX = px + padIn;
+        const float innerY = py + padIn;
+        const float innerW = std::max(1.0f, pw - padIn * 2.0f);
+        const float innerH = std::max(1.0f, ph - padIn * 2.0f);
+
+        if (isClockwork) {
+            r.drawRoundedRect(px, py, pw, ph, 5.0f, 0.07f, 0.08f, 0.09f, activeDrag ? 0.88f : 0.96f, 4);
+            r.drawRoundedRectOutline(px, py, pw, ph, 5.0f,
+                activeDrag ? cpal.furnaceCoreR : (hov ? cpal.brassBrightR : cpal.brassMidR),
+                activeDrag ? cpal.furnaceCoreG : (hov ? cpal.brassBrightG : cpal.brassMidG),
+                activeDrag ? cpal.furnaceCoreB : (hov ? cpal.brassBrightB : cpal.brassMidB),
+                activeDrag ? 0.95f : 0.80f, activeDrag ? 1.6f : 1.2f, 4);
+        } else {
+            r.drawRoundedRect(px, py, pw, ph, 5.0f, 0.08f, 0.07f, 0.06f, activeDrag ? 0.88f : 0.96f, 4);
+            r.drawRoundedRectOutline(px, py, pw, ph, 5.0f,
+                activeDrag ? pal.accentR : pal.trimR,
+                activeDrag ? pal.accentG : pal.trimG,
+                activeDrag ? pal.accentB : pal.trimB,
+                activeDrag ? 0.95f : 0.75f, activeDrag ? 1.6f : 1.2f, 4);
+        }
+
+        const float cx = innerX + innerW * 0.5f;
+        const float cy = innerY + innerH * 0.5f;
+        r.drawLine(innerX + 2.0f, cy, innerX + innerW - 2.0f, cy, 0.78f, 0.66f, 0.42f, 0.28f, 1.0f);
+        r.drawLine(cx, innerY + 2.0f, cx, innerY + innerH - 2.0f, 0.78f, 0.66f, 0.42f, 0.28f, 1.0f);
+
+        const float pu = std::clamp((tempSettings_.tableOverlayOffsetX + 0.75f) / 1.50f, 0.0f, 1.0f);
+        const float pv = std::clamp((tempSettings_.tableOverlayOffsetY + 0.75f) / 1.50f, 0.0f, 1.0f);
+        const float puckX = innerX + pu * innerW;
+        const float puckY = innerY + pv * innerH;
+        const float rotRad = tempSettings_.tableOverlayRotation * (3.14159265f / 180.0f);
+        const float dirX = std::cos(rotRad) * 11.0f;
+        const float dirY = std::sin(rotRad) * 11.0f;
+        r.drawLine(puckX - dirX, puckY - dirY, puckX + dirX, puckY + dirY, 0.92f, 0.78f, 0.48f, 0.62f, 1.4f);
+        r.drawCircle(puckX, puckY, 8.0f, 0.86f, 0.70f, 0.36f, 0.22f, 16);
+        r.drawCircle(puckX, puckY, 4.8f, 0.95f, 0.82f, 0.48f, 0.95f, 16);
+        r.drawCircleOutline(puckX, puckY, 5.2f, 1.0f, 0.94f, 0.76f, 0.95f, 1.1f, 16);
+
+        eatsbits::ui::glyph::drawVectorText(r, "OVERLAY XY", px + 5.0f, py + 4.0f, 8.0f, 0.92f, 0.84f, 0.66f, 0.88f);
+        if (!activeDrag) {
+            const float rx0 = px + pw - 30.0f;
+            const float ry0 = py + 3.0f;
+            const bool rHov = (mouseX >= rx0 && mouseX <= rx0 + 27.0f && mouseY >= ry0 && mouseY <= ry0 + 13.0f);
+            r.drawRoundedRect(rx0, ry0, 27.0f, 13.0f, 3.0f, rHov ? 0.32f : 0.18f, rHov ? 0.26f : 0.16f, rHov ? 0.18f : 0.14f, 0.85f, 3);
+            eatsbits::ui::glyph::drawVectorText(r, "RST", rx0 + 5.0f, ry0 + 2.5f, 7.5f, 0.95f, 0.90f, 0.76f, 0.92f);
+        }
+    };
+
+    // Drag-to-Peek: while actively dragging a Scene trackpad or slider, hide the dark backdrop
+    // and modal frame so the user sees 100% of the live tabletop, light, and shadows in real time.
+    if (isSceneLiveDragging()) {
+        auto drawPeekSlider = [&](float sx, float sy, float sw, float sh, float normVal, const char* label, float tickNorm = -1.0f) {
+            r.drawRoundedRect(sx - 2.0f, sy - 2.0f, sw + 4.0f, sh + 4.0f, 6.0f, 0.05f, 0.05f, 0.06f, 0.88f, 4);
+            if (isClockwork) {
+                clockwork_ui::drawGlassSlider(r, sx, sy, sw, sh, normVal, nullptr, true, 0.0f);
+                if (tickNorm >= 0.0f && tickNorm <= 1.0f) {
+                    const float tx = sx + 2.0f + (sw - 4.0f) * tickNorm;
+                    r.drawLine(tx, sy + 2.0f, tx, sy + sh - 2.0f, 1.0f, 0.95f, 0.80f, 0.55f, 1.2f);
+                }
+                eatsbits::ui::glyph::drawVectorText(r, label, sx + 10.0f, sy + (sh - 10.0f) * 0.5f, 10.0f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 1.0f);
+            } else {
+                r.drawRoundedRect(sx, sy, sw, sh, 4.0f, 0.10f, 0.09f, 0.08f, 0.92f, 4);
+                r.drawRoundedRectOutline(sx, sy, sw, sh, 4.0f, pal.accentR, pal.accentG, pal.accentB, 0.92f, 1.4f, 4);
+                float fw = (sw - 4.0f) * std::clamp(normVal, 0.0f, 1.0f);
+                if (fw > 0.0f) {
+                    r.drawRoundedRect(sx + 2.0f, sy + 2.0f, fw, sh - 4.0f, 3.0f, pal.accentR * 0.85f, pal.accentG * 0.85f, pal.accentB * 0.85f, 0.92f, 3);
+                }
+                if (tickNorm >= 0.0f && tickNorm <= 1.0f) {
+                    const float tx = sx + 2.0f + (sw - 4.0f) * tickNorm;
+                    r.drawLine(tx, sy + 2.0f, tx, sy + sh - 2.0f, 1.0f, 0.96f, 0.86f, 0.55f, 1.2f);
+                }
+                eatsbits::ui::glyph::drawVectorText(r, label, sx + 10.0f, sy + (sh - 10.0f) * 0.5f, 10.0f, 0.98f, 0.95f, 0.88f, 1.0f);
+            }
+        };
+        char buf[64];
+        if (draggingLightPad_) {
+            drawLightXyPad(lightPadX_, lightPadY_, lightPadW_, lightPadH_, true, true);
+        } else if (draggingGoboPad_) {
+            drawGoboXyPad(goboPadX_, goboPadY_, goboPadW_, goboPadH_, true, true);
+        } else if (draggingOverlayPad_) {
+            drawOverlayXyPad(overlayPadX_, overlayPadY_, overlayPadW_, overlayPadH_, true, true);
+        } else if (draggingOverlayOpacity_) {
+            std::snprintf(buf, sizeof(buf), "OVERLAY OPACITY: %d%%", static_cast<int>(std::round(tempSettings_.tableOverlayOpacity * 100.0f)));
+            drawPeekSlider(overlayOpacityTrackX_, overlayOpacityTrackY_, overlayOpacityTrackW_, overlayOpacityTrackH_, tempSettings_.tableOverlayOpacity, buf);
+        } else if (draggingOverlayScale_) {
+            float n = std::clamp((tempSettings_.tableOverlayScale - 0.40f) / 2.10f, 0.0f, 1.0f);
+            std::snprintf(buf, sizeof(buf), "OVERLAY SCALE: %d%%", static_cast<int>(std::round(tempSettings_.tableOverlayScale * 100.0f)));
+            drawPeekSlider(overlayScaleTrackX_, overlayScaleTrackY_, overlayScaleTrackW_, overlayScaleTrackH_, n, buf, (1.0f - 0.40f) / 2.10f);
+        } else if (draggingOverlayRotation_) {
+            float n = std::clamp((tempSettings_.tableOverlayRotation + 180.0f) / 360.0f, 0.0f, 1.0f);
+            std::snprintf(buf, sizeof(buf), "OVERLAY ANGLE: %+d DEG", static_cast<int>(std::round(tempSettings_.tableOverlayRotation)));
+            drawPeekSlider(overlayRotTrackX_, overlayRotTrackY_, overlayRotTrackW_, overlayRotTrackH_, n, buf, 0.5f);
+        } else if (draggingOverlaySurfaceBlend_) {
+            std::snprintf(buf, sizeof(buf), "SURFACE BLEND: %d%%", static_cast<int>(std::round(tempSettings_.tableOverlaySurfaceBlend * 100.0f)));
+            drawPeekSlider(overlaySurfaceTrackX_, overlaySurfaceTrackY_, overlaySurfaceTrackW_, overlaySurfaceTrackH_, tempSettings_.tableOverlaySurfaceBlend, buf, 0.65f);
+        } else if (draggingOverlayBlur_) {
+            std::snprintf(buf, sizeof(buf), "OVERLAY BLUR: %d%%", static_cast<int>(std::round(tempSettings_.tableOverlayBlur * 100.0f)));
+            drawPeekSlider(overlayBlurTrackX_, overlayBlurTrackY_, overlayBlurTrackW_, overlayBlurTrackH_, tempSettings_.tableOverlayBlur, buf, 0.25f);
+        } else if (draggingLightHeight_) {
+            float n = std::clamp((tempSettings_.lightHeight - 160.0f) / 540.0f, 0.0f, 1.0f);
+            std::snprintf(buf, sizeof(buf), "LIGHT HEIGHT: %d%%", static_cast<int>(std::round(n * 100.0f)));
+            drawPeekSlider(lightHeightTrackX_, lightHeightTrackY_, lightHeightTrackW_, lightHeightTrackH_, n, buf);
+        } else if (draggingLightStrength_) {
+            float n = std::clamp(tempSettings_.lightStrength / 2.0f, 0.0f, 1.0f);
+            std::snprintf(buf, sizeof(buf), "LIGHT STRENGTH: %d%%", static_cast<int>(std::round(tempSettings_.lightStrength * 100.0f)));
+            drawPeekSlider(lightStrTrackX_, lightStrTrackY_, lightStrTrackW_, lightStrTrackH_, n, buf);
+        } else if (draggingLightFlicker_) {
+            std::snprintf(buf, sizeof(buf), "LIGHT FLICKER: %d%%", static_cast<int>(std::round(tempSettings_.lightFlicker * 100.0f)));
+            drawPeekSlider(lightFlickerTrackX_, lightFlickerTrackY_, lightFlickerTrackW_, lightFlickerTrackH_, tempSettings_.lightFlicker, buf);
+        } else if (draggingLightWaver_) {
+            std::snprintf(buf, sizeof(buf), "SWAY RANGE: %d%%", static_cast<int>(std::round(tempSettings_.lightWaver * 100.0f)));
+            drawPeekSlider(lightWaverTrackX_, lightWaverTrackY_, lightWaverTrackW_, lightWaverTrackH_, tempSettings_.lightWaver, buf);
+        } else if (draggingLightWaverSpeed_) {
+            std::snprintf(buf, sizeof(buf), "SWAY SPEED: %d%%", static_cast<int>(std::round(tempSettings_.lightWaverSpeed * 100.0f)));
+            drawPeekSlider(lightWaverSpeedTrackX_, lightWaverSpeedTrackY_, lightWaverSpeedTrackW_, lightWaverSpeedTrackH_, tempSettings_.lightWaverSpeed, buf);
+        } else if (draggingGoboScale_) {
+            float n = std::clamp((tempSettings_.goboScale - 0.40f) / 2.10f, 0.0f, 1.0f);
+            std::snprintf(buf, sizeof(buf), "SHADOW SCALE: %d%%", static_cast<int>(std::round(tempSettings_.goboScale * 100.0f)));
+            drawPeekSlider(goboScaleTrackX_, goboScaleTrackY_, goboScaleTrackW_, goboScaleTrackH_, n, buf, (1.0f - 0.40f) / 2.10f);
+        } else if (draggingGoboRotation_) {
+            float n = std::clamp((tempSettings_.goboRotation + 180.0f) / 360.0f, 0.0f, 1.0f);
+            std::snprintf(buf, sizeof(buf), "SHADOW ANGLE: %+d DEG", static_cast<int>(std::round(tempSettings_.goboRotation)));
+            drawPeekSlider(goboRotTrackX_, goboRotTrackY_, goboRotTrackW_, goboRotTrackH_, n, buf, 0.5f);
+        } else if (draggingGoboSoftness_) {
+            float n = std::clamp((tempSettings_.goboSoftness - 0.05f) / 0.95f, 0.0f, 1.0f);
+            std::snprintf(buf, sizeof(buf), "SHADOW SOFTNESS: %d%%", static_cast<int>(std::round(tempSettings_.goboSoftness * 100.0f)));
+            drawPeekSlider(goboSoftTrackX_, goboSoftTrackY_, goboSoftTrackW_, goboSoftTrackH_, n, buf);
+        } else if (draggingDarkness_) {
+            float n = std::clamp(tempSettings_.sceneDarkness / 0.85f, 0.0f, 1.0f);
+            std::snprintf(buf, sizeof(buf), "SCENE DARKNESS: %d%%", static_cast<int>(std::round(tempSettings_.sceneDarkness * 100.0f)));
+            drawPeekSlider(darkTrackX_, darkTrackY_, darkTrackW_, darkTrackH_, n, buf);
+        } else if (draggingCloudOpacity_) {
+            std::snprintf(buf, sizeof(buf), "CLOUDS: %d%%", static_cast<int>(std::round(tempSettings_.cloudOpacity * 100.0f)));
+            drawPeekSlider(cloudOpacityTrackX_, cloudOpacityTrackY_, cloudOpacityTrackW_, cloudOpacityTrackH_, tempSettings_.cloudOpacity, buf);
+        } else if (draggingDustMotes_) {
+            std::snprintf(buf, sizeof(buf), "DUST MOTES: %d%%", static_cast<int>(std::round(tempSettings_.dustMotesIntensity * 100.0f)));
+            drawPeekSlider(dustMotesTrackX_, dustMotesTrackY_, dustMotesTrackW_, dustMotesTrackH_, tempSettings_.dustMotesIntensity, buf);
+        } else if (draggingRainIntensity_) {
+            std::snprintf(buf, sizeof(buf), "RAIN: %d%%", static_cast<int>(std::round(tempSettings_.rainIntensity * 100.0f)));
+            drawPeekSlider(rainTrackX_, rainTrackY_, rainTrackW_, rainTrackH_, tempSettings_.rainIntensity, buf);
+        } else if (draggingSnowIntensity_) {
+            std::snprintf(buf, sizeof(buf), "SNOW: %d%%", static_cast<int>(std::round(tempSettings_.snowIntensity * 100.0f)));
+            drawPeekSlider(snowTrackX_, snowTrackY_, snowTrackW_, snowTrackH_, tempSettings_.snowIntensity, buf);
+        }
+        return;
+    }
+
     // 1. Semi-transparent darkened backdrop covering entire window
     r.drawRect(0.0f, 0.0f, screenW, screenH, 0.0f, 0.0f, 0.0f, 0.60f);
 
     // 2. Responsive dialog chassis dimensions (centered modal on desktop; full-width pull-down drawer on mobile)
     const bool isMobile = (screenW < 640.0f) || (screenW < screenH);
-    const bool isClockwork = (tempSettings_.guiTheme == GuiThemeStyle::ClockworkEngine);
-    const auto& cpal = clockwork_ui::palette();
 
     if (isMobile) {
         dialogX_ = 0.0f;
@@ -1010,10 +1305,23 @@ void SettingsDialog::render(
         // Section: Card Materials and Condition
         drawSectionHeader("Card Materials and Condition");
 
-        // 2b. Color Mode (pre-stock & pre-wear color/suit modifier)
-        std::string colorModeStr = "Color: " + std::string(CardTextureCache::cardColorModeName(tempSettings_.cardColorMode));
-        drawStepper(colorModeStr);
+        // 2b. Card Style Shader (replaces legacy Color selector)
+        const auto cardStyles = PostFxSystem::instance().availableCardStyles();
+        const PostFxDef* curStyleDef = PostFxSystem::instance().getCardStyleById(tempSettings_.cardStyleId);
+        if (!curStyleDef && !cardStyles.empty()) curStyleDef = cardStyles[0];
+        std::string styleStr = "Style: " + (curStyleDef ? curStyleDef->name : std::string("None (Off)"));
+        drawStepper(styleStr);
         curY += rowH + rowGap;
+
+        if (curStyleDef && !curStyleDef->options.empty()) {
+            std::string optLabel = curStyleDef->optionLabel.empty() ? "Preset" : curStyleDef->optionLabel;
+            size_t optIdx = 0;
+            for (size_t i = 0; i < curStyleDef->options.size(); ++i) {
+                if (curStyleDef->options[i].id == tempSettings_.cardStyleOption) { optIdx = i; break; }
+            }
+            drawStepper(optLabel + ": " + curStyleDef->options[optIdx].name);
+            curY += rowH + rowGap;
+        }
 
         // 3. Stock
         std::string stockStr = "Stock: " + std::string(CardTextureCache::cardStockName(tempSettings_.cardStock));
@@ -1274,11 +1582,15 @@ void SettingsDialog::render(
             }
         };
 
-        auto drawSceneSlider = [&](float sx, float sy, float sw, float sh, float normVal, const char* label) {
+        auto drawSceneSlider = [&](float sx, float sy, float sw, float sh, float normVal, const char* label, float tickNorm = -1.0f) {
             bool hov = mouseInContent && (mouseX >= sx && mouseX <= sx + sw && mouseY >= sy && mouseY <= sy + sh);
             if (isClockwork) {
                 clockwork_ui::drawGlassSlider(r, sx, sy, sw, sh, normVal, nullptr, hov, 0.0f);
-                eatsbits::ui::glyph::drawVectorText(r, label, sx + 10.0f, sy + 6.5f, 10.0f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 1.0f);
+                if (tickNorm >= 0.0f && tickNorm <= 1.0f) {
+                    const float tx = sx + 2.0f + (sw - 4.0f) * tickNorm;
+                    r.drawLine(tx, sy + 2.0f, tx, sy + sh - 2.0f, 1.0f, 0.95f, 0.80f, 0.45f, 1.1f);
+                }
+                eatsbits::ui::glyph::drawVectorText(r, label, sx + 10.0f, sy + (sh - 10.0f) * 0.5f, 10.0f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 1.0f);
             } else {
                 r.drawRoundedRect(sx, sy, sw, sh, 4.0f, 0.10f, 0.09f, 0.08f, 0.95f, 4);
                 r.drawRoundedRectOutline(sx, sy, sw, sh, 4.0f, pal.trimR, pal.trimG, pal.trimB, 0.70f, 1.1f, 4);
@@ -1286,11 +1598,15 @@ void SettingsDialog::render(
                 if (fw > 0.0f) {
                     r.drawRoundedRect(sx + 2.0f, sy + 2.0f, fw, sh - 4.0f, 3.0f, pal.accentR * 0.8f, pal.accentG * 0.8f, pal.accentB * 0.8f, 0.90f, 3);
                 }
-                eatsbits::ui::glyph::drawVectorText(r, label, sx + 10.0f, sy + 6.5f, 10.0f, 0.98f, 0.95f, 0.88f, 1.0f);
+                if (tickNorm >= 0.0f && tickNorm <= 1.0f) {
+                    const float tx = sx + 2.0f + (sw - 4.0f) * tickNorm;
+                    r.drawLine(tx, sy + 2.0f, tx, sy + sh - 2.0f, 1.0f, 0.96f, 0.86f, 0.45f, 1.1f);
+                }
+                eatsbits::ui::glyph::drawVectorText(r, label, sx + 10.0f, sy + (sh - 10.0f) * 0.5f, 10.0f, 0.98f, 0.95f, 0.88f, 1.0f);
             }
         };
 
-        // 1. Tabletop Environment
+        // 1. Tabletop & Environment
         drawSectionHeader("TABLETOP & ENVIRONMENT");
         const auto& availableThemes = ProceduralBackgroundSystem::instance().availableThemes();
         size_t curThemeIdx = ProceduralBackgroundSystem::instance().findThemeIndex(tempSettings_.tableThemeSlug, tempSettings_.tableTheme);
@@ -1311,8 +1627,90 @@ void SettingsDialog::render(
         }
         curY += 4.0f;
 
-        // 2. Lighting & Atmosphere
-        drawSectionHeader("LIGHTING & ATMOSPHERE");
+        const float sliderGap = 12.0f;
+        const float halfW = (rowW - sliderGap) * 0.5f;
+        const float padH = 92.0f;
+        const float padW = std::floor(rowW * 0.44f);
+        const float rightX = rowX + padW + sliderGap;
+        const float rightW = rowW - padW - sliderGap;
+        const float stackH = 26.0f;
+        const float stackGap = 7.0f;
+
+        // 1b. Tabletop Overlay (Etched Inlay / Horological Diagram Layer)
+        drawSectionHeader("TABLETOP OVERLAY");
+        static const char* kOverlayNames[6] = {
+            "Off", "Clockwork Orrery", "Living Clockwork", "Celestial Astrolabe", "Corner Gear Train", "Steampunk Clock"
+        };
+        int ovPatIdx = std::clamp(static_cast<int>(tempSettings_.tableOverlayPattern), 0, 5);
+        drawSceneStepper(std::string("Overlay Pattern: ") + kOverlayNames[ovPatIdx]);
+        curY += rowH + rowGap;
+
+        if (tempSettings_.tableOverlayPattern != 0) {
+            static const char* kOverlayFinishNames[6] = {
+                "Auto Contrast", "Brass Foil", "Burnished Copper", "Silver Etch", "Chalk Blueprint", "Sepia Ink"
+            };
+            int ovFinIdx = std::clamp(static_cast<int>(tempSettings_.tableOverlayFinish), 0, 5);
+            drawSceneStepper(std::string("Overlay Finish: ") + kOverlayFinishNames[ovFinIdx]);
+            curY += rowH + rowGap;
+
+            overlayPadX_ = rowX;
+            overlayPadY_ = curY;
+            overlayPadW_ = padW;
+            overlayPadH_ = padH;
+            const bool ovPadHov = mouseInContent && (mouseX >= overlayPadX_ && mouseX <= overlayPadX_ + overlayPadW_ &&
+                                                     mouseY >= overlayPadY_ && mouseY <= overlayPadY_ + overlayPadH_);
+            drawOverlayXyPad(overlayPadX_, overlayPadY_, overlayPadW_, overlayPadH_, ovPadHov, false);
+
+            overlayOpacityTrackX_ = rightX;
+            overlayOpacityTrackY_ = curY;
+            overlayOpacityTrackW_ = rightW;
+            overlayOpacityTrackH_ = stackH;
+            char ovOpStr[48];
+            std::snprintf(ovOpStr, sizeof(ovOpStr), "OVERLAY OPACITY: %d%%", static_cast<int>(std::round(tempSettings_.tableOverlayOpacity * 100.0f)));
+            drawSceneSlider(overlayOpacityTrackX_, overlayOpacityTrackY_, overlayOpacityTrackW_, overlayOpacityTrackH_, tempSettings_.tableOverlayOpacity, ovOpStr);
+
+            overlayScaleTrackX_ = rightX;
+            overlayScaleTrackY_ = curY + (stackH + stackGap);
+            overlayScaleTrackW_ = rightW;
+            overlayScaleTrackH_ = stackH;
+            float ovScaleNorm = std::clamp((tempSettings_.tableOverlayScale - 0.40f) / 2.10f, 0.0f, 1.0f);
+            char ovScaleStr[48];
+            std::snprintf(ovScaleStr, sizeof(ovScaleStr), "OVERLAY SCALE: %d%%", static_cast<int>(std::round(tempSettings_.tableOverlayScale * 100.0f)));
+            drawSceneSlider(overlayScaleTrackX_, overlayScaleTrackY_, overlayScaleTrackW_, overlayScaleTrackH_, ovScaleNorm, ovScaleStr, (1.0f - 0.40f) / 2.10f);
+
+            overlayRotTrackX_ = rightX;
+            overlayRotTrackY_ = curY + (stackH + stackGap) * 2.0f;
+            overlayRotTrackW_ = rightW;
+            overlayRotTrackH_ = stackH;
+            float ovRotNorm = std::clamp((tempSettings_.tableOverlayRotation + 180.0f) / 360.0f, 0.0f, 1.0f);
+            char ovRotStr[48];
+            int ovRotDeg = static_cast<int>(std::round(tempSettings_.tableOverlayRotation));
+            if (ovRotDeg == 0) std::snprintf(ovRotStr, sizeof(ovRotStr), "OVERLAY ANGLE: 0 DEG");
+            else std::snprintf(ovRotStr, sizeof(ovRotStr), "OVERLAY ANGLE: %+d DEG", ovRotDeg);
+            drawSceneSlider(overlayRotTrackX_, overlayRotTrackY_, overlayRotTrackW_, overlayRotTrackH_, ovRotNorm, ovRotStr, 0.5f);
+            curY += padH + rowGap;
+
+            overlaySurfaceTrackX_ = rowX;
+            overlaySurfaceTrackY_ = curY;
+            overlaySurfaceTrackW_ = halfW;
+            overlaySurfaceTrackH_ = 24.0f;
+            char ovSurfStr[48];
+            std::snprintf(ovSurfStr, sizeof(ovSurfStr), "SURFACE BLEND: %d%%", static_cast<int>(std::round(tempSettings_.tableOverlaySurfaceBlend * 100.0f)));
+            drawSceneSlider(overlaySurfaceTrackX_, overlaySurfaceTrackY_, overlaySurfaceTrackW_, overlaySurfaceTrackH_, tempSettings_.tableOverlaySurfaceBlend, ovSurfStr, 0.65f);
+
+            overlayBlurTrackX_ = rowX + halfW + sliderGap;
+            overlayBlurTrackY_ = curY;
+            overlayBlurTrackW_ = halfW;
+            overlayBlurTrackH_ = 24.0f;
+            char ovBlurStr[48];
+            std::snprintf(ovBlurStr, sizeof(ovBlurStr), "OVERLAY BLUR: %d%%", static_cast<int>(std::round(tempSettings_.tableOverlayBlur * 100.0f)));
+            drawSceneSlider(overlayBlurTrackX_, overlayBlurTrackY_, overlayBlurTrackW_, overlayBlurTrackH_, tempSettings_.tableOverlayBlur, ovBlurStr, 0.25f);
+            curY += 24.0f + rowGap;
+        }
+        curY += 4.0f;
+
+        // 2. Lighting
+        drawSectionHeader("LIGHTING");
         static const LightingPreset kMoodOrder[5] = {
             LightingPreset::StudioSteady,
             LightingPreset::MorningWindow,
@@ -1333,24 +1731,46 @@ void SettingsDialog::render(
         drawSceneStepper(std::string("Light Mood: ") + curMoodName);
         curY += rowH + rowGap;
 
-        static const char* kAngleNames[4] = { "Overhead", "Top-Left Window", "Top-Right Window", "Low Left Sun" };
-        int angIdx = std::clamp(static_cast<int>(tempSettings_.lightAngle), 0, 3);
-        drawSceneStepper(std::string("Light Angle: ") + kAngleNames[angIdx]);
+        static const char* kPosNames[5] = { "Overhead", "Top-Left Window", "Top-Right Window", "Low Left Sun", "Custom" };
+        int posIdx = std::clamp(static_cast<int>(tempSettings_.lightAngle), 0, 4);
+        drawSceneStepper(std::string("Light Position: ") + kPosNames[posIdx]);
         curY += rowH + rowGap;
 
-        static const char* kGoboNames[static_cast<int>(ShadowGobo::Count)] = {
-            "None (Open)", "Window Frame", "Venetian Blinds", "Tree Canopy",
-            "Dungeon Grate", "Palm Fronds", "Rain on Glass", "Ceiling Fan",
-            "Water Caustics", "Trellis Lattice", "Sheer Curtain", "Hanging Lamp",
-            "Cathedral Rose"
-        };
-        constexpr int kGoboCount = static_cast<int>(ShadowGobo::Count);
-        int goboIdx = std::clamp(static_cast<int>(tempSettings_.shadowGobo), 0, kGoboCount - 1);
-        drawSceneStepper(std::string("Cast Shadows: ") + kGoboNames[goboIdx]);
-        curY += rowH + rowGap;
+        // Light XY Trackpad (left) + Light Height / Strength / Flicker (right)
+        lightPadX_ = rowX;
+        lightPadY_ = curY;
+        lightPadW_ = padW;
+        lightPadH_ = padH;
+        const bool lightPadHov = mouseInContent && (mouseX >= lightPadX_ && mouseX <= lightPadX_ + lightPadW_ &&
+                                                    mouseY >= lightPadY_ && mouseY <= lightPadY_ + lightPadH_);
+        drawLightXyPad(lightPadX_, lightPadY_, lightPadW_, lightPadH_, lightPadHov, false);
 
-        const float sliderGap = 12.0f;
-        const float halfW = (rowW - sliderGap) * 0.5f;
+        lightHeightTrackX_ = rightX;
+        lightHeightTrackY_ = curY;
+        lightHeightTrackW_ = rightW;
+        lightHeightTrackH_ = stackH;
+        float heightNorm = std::clamp((tempSettings_.lightHeight - 160.0f) / 540.0f, 0.0f, 1.0f);
+        char heightStr[48];
+        std::snprintf(heightStr, sizeof(heightStr), "LIGHT HEIGHT: %d%%", static_cast<int>(std::round(heightNorm * 100.0f)));
+        drawSceneSlider(lightHeightTrackX_, lightHeightTrackY_, lightHeightTrackW_, lightHeightTrackH_, heightNorm, heightStr);
+
+        lightStrTrackX_ = rightX;
+        lightStrTrackY_ = curY + (stackH + stackGap);
+        lightStrTrackW_ = rightW;
+        lightStrTrackH_ = stackH;
+        float lightNorm = std::clamp(tempSettings_.lightStrength / 2.0f, 0.0f, 1.0f);
+        char lightStr[48];
+        std::snprintf(lightStr, sizeof(lightStr), "LIGHT STRENGTH: %d%%", static_cast<int>(std::round(tempSettings_.lightStrength * 100.0f)));
+        drawSceneSlider(lightStrTrackX_, lightStrTrackY_, lightStrTrackW_, lightStrTrackH_, lightNorm, lightStr);
+
+        lightFlickerTrackX_ = rightX;
+        lightFlickerTrackY_ = curY + (stackH + stackGap) * 2.0f;
+        lightFlickerTrackW_ = rightW;
+        lightFlickerTrackH_ = stackH;
+        char flickerStr[48];
+        std::snprintf(flickerStr, sizeof(flickerStr), "LIGHT FLICKER: %d%%", static_cast<int>(std::round(tempSettings_.lightFlicker * 100.0f)));
+        drawSceneSlider(lightFlickerTrackX_, lightFlickerTrackY_, lightFlickerTrackW_, lightFlickerTrackH_, tempSettings_.lightFlicker, flickerStr);
+        curY += padH + rowGap;
 
         // Sway Range & Sway Speed side by side
         lightWaverTrackX_ = rowX;
@@ -1368,16 +1788,71 @@ void SettingsDialog::render(
         char speedStr[48];
         std::snprintf(speedStr, sizeof(speedStr), "SWAY SPEED: %d%%", static_cast<int>(std::round(tempSettings_.lightWaverSpeed * 100.0f)));
         drawSceneSlider(lightWaverSpeedTrackX_, lightWaverSpeedTrackY_, lightWaverSpeedTrackW_, lightWaverSpeedTrackH_, tempSettings_.lightWaverSpeed, speedStr);
-        curY += 24.0f + rowGap;
+        curY += 24.0f + 8.0f;
 
-        // Light Flicker & Clouds side by side
-        lightFlickerTrackX_ = rowX;
-        lightFlickerTrackY_ = curY;
-        lightFlickerTrackW_ = halfW;
-        lightFlickerTrackH_ = 24.0f;
-        char flickerStr[48];
-        std::snprintf(flickerStr, sizeof(flickerStr), "LIGHT FLICKER: %d%%", static_cast<int>(std::round(tempSettings_.lightFlicker * 100.0f)));
-        drawSceneSlider(lightFlickerTrackX_, lightFlickerTrackY_, lightFlickerTrackW_, lightFlickerTrackH_, tempSettings_.lightFlicker, flickerStr);
+        // 3. Atmosphere
+        drawSectionHeader("ATMOSPHERE");
+        static const char* kGoboNames[static_cast<int>(ShadowGobo::Count)] = {
+            "None (Open)", "Window Frame", "Venetian Blinds", "Tree Canopy",
+            "Dungeon Grate", "Palm Fronds", "Rain on Glass", "Ceiling Fan",
+            "Water Caustics", "Trellis Lattice", "Sheer Curtain", "Hanging Lamp",
+            "Cathedral Rose"
+        };
+        constexpr int kGoboCount = static_cast<int>(ShadowGobo::Count);
+        int goboIdx = std::clamp(static_cast<int>(tempSettings_.shadowGobo), 0, kGoboCount - 1);
+        drawSceneStepper(std::string("Cast Shadows: ") + kGoboNames[goboIdx]);
+        curY += rowH + rowGap;
+
+        if (tempSettings_.shadowGobo != ShadowGobo::None) {
+            // Shadow XY Trackpad (left) + Scale / Angle / Softness (right)
+            goboPadX_ = rowX;
+            goboPadY_ = curY;
+            goboPadW_ = padW;
+            goboPadH_ = padH;
+            const bool goboPadHov = mouseInContent && (mouseX >= goboPadX_ && mouseX <= goboPadX_ + goboPadW_ &&
+                                                       mouseY >= goboPadY_ && mouseY <= goboPadY_ + goboPadH_);
+            drawGoboXyPad(goboPadX_, goboPadY_, goboPadW_, goboPadH_, goboPadHov, false);
+
+            goboScaleTrackX_ = rightX;
+            goboScaleTrackY_ = curY;
+            goboScaleTrackW_ = rightW;
+            goboScaleTrackH_ = stackH;
+            float scaleNorm = std::clamp((tempSettings_.goboScale - 0.40f) / 2.10f, 0.0f, 1.0f);
+            char scaleStr[48];
+            std::snprintf(scaleStr, sizeof(scaleStr), "SHADOW SCALE: %d%%", static_cast<int>(std::round(tempSettings_.goboScale * 100.0f)));
+            drawSceneSlider(goboScaleTrackX_, goboScaleTrackY_, goboScaleTrackW_, goboScaleTrackH_, scaleNorm, scaleStr, (1.0f - 0.40f) / 2.10f);
+
+            goboRotTrackX_ = rightX;
+            goboRotTrackY_ = curY + (stackH + stackGap);
+            goboRotTrackW_ = rightW;
+            goboRotTrackH_ = stackH;
+            float rotNorm = std::clamp((tempSettings_.goboRotation + 180.0f) / 360.0f, 0.0f, 1.0f);
+            char rotStr[48];
+            int rotDeg = static_cast<int>(std::round(tempSettings_.goboRotation));
+            if (rotDeg == 0) std::snprintf(rotStr, sizeof(rotStr), "SHADOW ANGLE: 0 DEG");
+            else std::snprintf(rotStr, sizeof(rotStr), "SHADOW ANGLE: %+d DEG", rotDeg);
+            drawSceneSlider(goboRotTrackX_, goboRotTrackY_, goboRotTrackW_, goboRotTrackH_, rotNorm, rotStr, 0.5f);
+
+            goboSoftTrackX_ = rightX;
+            goboSoftTrackY_ = curY + (stackH + stackGap) * 2.0f;
+            goboSoftTrackW_ = rightW;
+            goboSoftTrackH_ = stackH;
+            float softNorm = std::clamp((tempSettings_.goboSoftness - 0.05f) / 0.95f, 0.0f, 1.0f);
+            char softStr[48];
+            std::snprintf(softStr, sizeof(softStr), "SHADOW SOFTNESS: %d%%", static_cast<int>(std::round(tempSettings_.goboSoftness * 100.0f)));
+            drawSceneSlider(goboSoftTrackX_, goboSoftTrackY_, goboSoftTrackW_, goboSoftTrackH_, softNorm, softStr);
+            curY += padH + rowGap;
+        }
+
+        // Scene Darkness & Clouds side by side
+        darkTrackX_ = rowX;
+        darkTrackY_ = curY;
+        darkTrackW_ = halfW;
+        darkTrackH_ = 24.0f;
+        float darkNorm = std::clamp(tempSettings_.sceneDarkness / 0.85f, 0.0f, 1.0f);
+        char darkStr[48];
+        std::snprintf(darkStr, sizeof(darkStr), "SCENE DARKNESS: %d%%", static_cast<int>(std::round(tempSettings_.sceneDarkness * 100.0f)));
+        drawSceneSlider(darkTrackX_, darkTrackY_, darkTrackW_, darkTrackH_, darkNorm, darkStr);
 
         cloudOpacityTrackX_ = rowX + halfW + sliderGap;
         cloudOpacityTrackY_ = curY;
@@ -1387,18 +1862,6 @@ void SettingsDialog::render(
         std::snprintf(cloudStr, sizeof(cloudStr), "CLOUDS: %d%%", static_cast<int>(std::round(tempSettings_.cloudOpacity * 100.0f)));
         drawSceneSlider(cloudOpacityTrackX_, cloudOpacityTrackY_, cloudOpacityTrackW_, cloudOpacityTrackH_, tempSettings_.cloudOpacity, cloudStr);
         curY += 24.0f + rowGap;
-
-        if (tempSettings_.shadowGobo != ShadowGobo::None) {
-            goboSoftTrackX_ = rowX;
-            goboSoftTrackY_ = curY;
-            goboSoftTrackW_ = rowW;
-            goboSoftTrackH_ = 24.0f;
-            float softNorm = std::clamp((tempSettings_.goboSoftness - 0.05f) / 0.95f, 0.0f, 1.0f);
-            char softStr[48];
-            std::snprintf(softStr, sizeof(softStr), "SHADOW SOFTNESS: %d%%", static_cast<int>(std::round(tempSettings_.goboSoftness * 100.0f)));
-            drawSceneSlider(goboSoftTrackX_, goboSoftTrackY_, goboSoftTrackW_, goboSoftTrackH_, softNorm, softStr);
-            curY += goboSoftTrackH_ + rowGap;
-        }
 
         // Dust Motes (full width)
         dustMotesTrackX_ = rowX;
@@ -1426,29 +1889,9 @@ void SettingsDialog::render(
         char snowStr[48];
         std::snprintf(snowStr, sizeof(snowStr), "SNOW: %d%%", static_cast<int>(std::round(tempSettings_.snowIntensity * 100.0f)));
         drawSceneSlider(snowTrackX_, snowTrackY_, snowTrackW_, snowTrackH_, tempSettings_.snowIntensity, snowStr);
-        curY += 24.0f + rowGap;
-
-        // Scene Darkness & Light Strength side by side
-        darkTrackX_ = rowX;
-        darkTrackY_ = curY;
-        darkTrackW_ = halfW;
-        darkTrackH_ = 24.0f;
-        float darkNorm = std::clamp(tempSettings_.sceneDarkness / 0.85f, 0.0f, 1.0f);
-        char darkStr[48];
-        std::snprintf(darkStr, sizeof(darkStr), "SCENE DARKNESS: %d%%", static_cast<int>(std::round(tempSettings_.sceneDarkness * 100.0f)));
-        drawSceneSlider(darkTrackX_, darkTrackY_, darkTrackW_, darkTrackH_, darkNorm, darkStr);
-
-        lightStrTrackX_ = rowX + halfW + sliderGap;
-        lightStrTrackY_ = curY;
-        lightStrTrackW_ = halfW;
-        lightStrTrackH_ = 24.0f;
-        float lightNorm = std::clamp(tempSettings_.lightStrength / 2.0f, 0.0f, 1.0f);
-        char lightStr[48];
-        std::snprintf(lightStr, sizeof(lightStr), "LIGHT STRENGTH: %d%%", static_cast<int>(std::round(tempSettings_.lightStrength * 100.0f)));
-        drawSceneSlider(lightStrTrackX_, lightStrTrackY_, lightStrTrackW_, lightStrTrackH_, lightNorm, lightStr);
         curY += 24.0f + 8.0f;
 
-        // 3. Post-Processing
+        // 4. Post-Processing
         drawSectionHeader("POST-PROCESSING");
 
         (void)PostFxSystem::instance().availableEffects();
@@ -1735,7 +2178,7 @@ void SettingsDialog::render(
 
         drawSectionHeader("PROCEDURAL FOLEY, AMBIENCE & TRACKER MUSIC MIX");
 
-        // Master Volume, Ambience Volume, Music Volume, and Mute toggle on one clean row
+        // Foley Volume, Ambience Volume, Music Volume, and Mute toggle on one clean row
         const float muteBtnW = 84.0f;
         const float mixGap = 8.0f;
         const float availMixW = contentW - 38.0f - muteBtnW - mixGap * 3.0f;
@@ -1756,8 +2199,8 @@ void SettingsDialog::render(
         musicVolTrackH_ = 24.0f;
         musicVolTrackY_ = curY;
 
-        int volPct = static_cast<int>(std::round(tempSettings_.masterVolume * 100.0f));
-        std::string volStr = "MASTER: " + std::to_string(volPct) + "%";
+        int volPct = static_cast<int>(std::round(tempSettings_.foleyVolume * 100.0f));
+        std::string volStr = "FOLEY: " + std::to_string(volPct) + "%";
 
         int ambPct = static_cast<int>(std::round(tempSettings_.ambienceVolume * 100.0f));
         std::string ambStr = "AMBIENCE: " + std::to_string(ambPct) + "%";
@@ -1767,7 +2210,7 @@ void SettingsDialog::render(
 
         if (isClockwork) {
             bool volHov = mouseInContent && (mouseX >= volTrackX_ && mouseX <= volTrackX_ + volTrackW_ && mouseY >= volTrackY_ && mouseY <= volTrackY_ + volTrackH_);
-            clockwork_ui::drawGlassSlider(r, volTrackX_, volTrackY_, volTrackW_, volTrackH_, tempSettings_.masterVolume, nullptr, volHov, 0.0f);
+            clockwork_ui::drawGlassSlider(r, volTrackX_, volTrackY_, volTrackW_, volTrackH_, tempSettings_.foleyVolume, nullptr, volHov, 0.0f);
             eatsbits::ui::glyph::drawVectorText(r, volStr.c_str(), volTrackX_ + 10.0f, volTrackY_ + 6.5f, 9.5f, cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, 1.0f);
 
             bool ambHov = mouseInContent && (mouseX >= ambVolTrackX_ && mouseX <= ambVolTrackX_ + ambVolTrackW_ && mouseY >= ambVolTrackY_ && mouseY <= ambVolTrackY_ + ambVolTrackH_);
@@ -1780,7 +2223,7 @@ void SettingsDialog::render(
         } else {
             r.drawRoundedRect(volTrackX_, volTrackY_, volTrackW_, volTrackH_, 4.0f, 0.10f, 0.09f, 0.08f, 0.95f, 4);
             r.drawRoundedRectOutline(volTrackX_, volTrackY_, volTrackW_, volTrackH_, 4.0f, pal.trimR, pal.trimG, pal.trimB, 0.70f, 1.1f, 4);
-            float fillW = (volTrackW_ - 4.0f) * tempSettings_.masterVolume;
+            float fillW = (volTrackW_ - 4.0f) * tempSettings_.foleyVolume;
             r.drawRoundedRect(volTrackX_ + 2.0f, volTrackY_ + 2.0f, fillW, volTrackH_ - 4.0f, 3.0f, pal.accentR * 0.8f, pal.accentG * 0.8f, pal.accentB * 0.8f, 0.90f, 3);
             eatsbits::ui::glyph::drawVectorText(r, volStr.c_str(), volTrackX_ + 8.0f, volTrackY_ + 6.5f, 9.5f, 0.98f, 0.95f, 0.88f, 1.0f);
 
@@ -2224,7 +2667,18 @@ bool SettingsDialog::handleMouseButton(
     peekingPostFx_ = false;
         draggingDarkness_ = false;
         draggingLightStrength_ = false;
+        draggingLightPad_ = false;
+        draggingLightHeight_ = false;
+        draggingGoboPad_ = false;
+        draggingGoboScale_ = false;
+        draggingGoboRotation_ = false;
         draggingGoboSoftness_ = false;
+        draggingOverlayPad_ = false;
+        draggingOverlayOpacity_ = false;
+        draggingOverlayScale_ = false;
+        draggingOverlayRotation_ = false;
+        draggingOverlaySurfaceBlend_ = false;
+        draggingOverlayBlur_ = false;
         draggingDustMotes_ = false;
         draggingRainIntensity_ = false;
         draggingSnowIntensity_ = false;
@@ -2698,52 +3152,96 @@ bool SettingsDialog::handleMouseButton(
         }
         curY += 8.0f - rowGap + 24.0f; // Spacing + header
 
-        // 2b. Color Mode
-        if (testStepper(stepZone)) {
-            constexpr uint8_t count = static_cast<uint8_t>(CardColorMode::Count);
-            if (stepZone == 0) {
-                std::vector<OptionListItem> items;
-                items.reserve(count);
-                for (uint8_t i = 0; i < count; ++i) {
-                    items.push_back(OptionListItem{CardTextureCache::cardColorModeName(static_cast<CardColorMode>(i)), ""});
-                }
-                openOptionPicker(
-                    "SELECT COLOR MODE",
-                    std::move(items),
-                    static_cast<int>(tempSettings_.cardColorMode),
-                    [this](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
-                        if (idx >= 0 && idx < static_cast<int>(CardColorMode::Count)) {
-                            tempSettings_.cardColorMode = static_cast<CardColorMode>(idx);
-                            auto& c = CardTextureCache::instance();
-                            size_t dIdx = c.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
-                            if (const auto* def = c.getDeckDef(dIdx)) {
-                                c.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
-                            } else {
-                                c.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
-                            }
-                            f.triggerSound(FoleySound::WoodClick, 0.7f);
-                        }
+        // 2b. Card Style Shader
+        {
+            const auto cardStyles = PostFxSystem::instance().availableCardStyles();
+            size_t curStyleIdx = 0;
+            for (size_t i = 0; i < cardStyles.size(); ++i) {
+                if (cardStyles[i]->id == tempSettings_.cardStyleId) { curStyleIdx = i; break; }
+            }
+            const PostFxDef* curStyleDef = (!cardStyles.empty() && curStyleIdx < cardStyles.size()) ? cardStyles[curStyleIdx] : nullptr;
+
+            if (testStepper(stepZone) && !cardStyles.empty()) {
+                if (stepZone == 0) {
+                    std::vector<OptionListItem> items;
+                    items.reserve(cardStyles.size());
+                    for (const auto* sdef : cardStyles) {
+                        items.push_back(OptionListItem{sdef->name, ""});
                     }
-                );
-                foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                    openOptionPicker(
+                        "SELECT CARD STYLE",
+                        std::move(items),
+                        static_cast<int>(curStyleIdx),
+                        [this](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                            const auto styles = PostFxSystem::instance().availableCardStyles();
+                            if (idx >= 0 && idx < static_cast<int>(styles.size())) {
+                                const PostFxDef* chosen = styles[static_cast<size_t>(idx)];
+                                tempSettings_.cardStyleId = chosen->id;
+                                tempSettings_.cardStyleOption = chosen->options.empty() ? "" : chosen->options[0].id;
+                                tempSettings_.cardColorMode = CardColorMode::None;
+                                CardTextureCache::instance().setPreviewCardStyle(tempSettings_.cardStyleId, tempSettings_.cardStyleOption);
+                                f.triggerSound(FoleySound::WoodClick, 0.7f);
+                            }
+                        }
+                    );
+                    foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                    return true;
+                }
+                size_t nextIdx = (stepZone < 0)
+                    ? ((curStyleIdx + cardStyles.size() - 1) % cardStyles.size())
+                    : ((curStyleIdx + 1) % cardStyles.size());
+                const PostFxDef* nextDef = cardStyles[nextIdx];
+                tempSettings_.cardStyleId = nextDef->id;
+                tempSettings_.cardStyleOption = nextDef->options.empty() ? "" : nextDef->options[0].id;
+                tempSettings_.cardColorMode = CardColorMode::None;
+                CardTextureCache::instance().setPreviewCardStyle(tempSettings_.cardStyleId, tempSettings_.cardStyleOption);
+                foley.triggerSound(FoleySound::WoodClick, 0.7f);
                 return true;
             }
-            if (stepZone < 0) {
-                tempSettings_.cardColorMode = static_cast<CardColorMode>((static_cast<uint8_t>(tempSettings_.cardColorMode) + count - 1u) % count);
-            } else {
-                tempSettings_.cardColorMode = static_cast<CardColorMode>((static_cast<uint8_t>(tempSettings_.cardColorMode) + 1u) % count);
+            curY += rowH + rowGap;
+
+            // 2c. Card Style Preset / Sub-option
+            if (curStyleDef && !curStyleDef->options.empty()) {
+                size_t curOptIdx = 0;
+                for (size_t i = 0; i < curStyleDef->options.size(); ++i) {
+                    if (curStyleDef->options[i].id == tempSettings_.cardStyleOption) { curOptIdx = i; break; }
+                }
+                if (testStepper(stepZone)) {
+                    const size_t optCount = curStyleDef->options.size();
+                    if (stepZone == 0) {
+                        std::vector<OptionListItem> items;
+                        items.reserve(optCount);
+                        for (const auto& opt : curStyleDef->options) {
+                            items.push_back(OptionListItem{opt.name, ""});
+                        }
+                        std::string title = "SELECT " + (curStyleDef->optionLabel.empty() ? std::string("PRESET") : curStyleDef->optionLabel);
+                        openOptionPicker(
+                            title,
+                            std::move(items),
+                            static_cast<int>(curOptIdx),
+                            [this](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                                const PostFxDef* def = PostFxSystem::instance().getCardStyleById(tempSettings_.cardStyleId);
+                                if (def && idx >= 0 && idx < static_cast<int>(def->options.size())) {
+                                    tempSettings_.cardStyleOption = def->options[static_cast<size_t>(idx)].id;
+                                    tempSettings_.cardColorMode = CardColorMode::None;
+                                    CardTextureCache::instance().setPreviewCardStyle(tempSettings_.cardStyleId, tempSettings_.cardStyleOption);
+                                    f.triggerSound(FoleySound::WoodClick, 0.7f);
+                                }
+                            }
+                        );
+                        foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                        return true;
+                    }
+                    size_t nextOpt = (stepZone < 0) ? ((curOptIdx + optCount - 1) % optCount) : ((curOptIdx + 1) % optCount);
+                    tempSettings_.cardStyleOption = curStyleDef->options[nextOpt].id;
+                    tempSettings_.cardColorMode = CardColorMode::None;
+                    CardTextureCache::instance().setPreviewCardStyle(tempSettings_.cardStyleId, tempSettings_.cardStyleOption);
+                    foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                    return true;
+                }
+                curY += rowH + rowGap;
             }
-            auto& cache = CardTextureCache::instance();
-            size_t dIdx = cache.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
-            if (const auto* def = cache.getDeckDef(dIdx)) {
-                cache.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
-            } else {
-                cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
-            }
-            foley.triggerSound(FoleySound::WoodClick, 0.7f);
-            return true;
         }
-        curY += rowH + rowGap;
 
         // 3. Stock
         if (testStepper(stepZone)) {
@@ -2920,7 +3418,111 @@ bool SettingsDialog::handleMouseButton(
                 contentScroller_.beginDrag(mouseX, mouseY);
                 return true;
             }
-            // Sliders first
+            // Trackpads & sliders first
+            if (tempSettings_.tableOverlayPattern != 0) {
+                if (mouseX >= overlayPadX_ && mouseX <= overlayPadX_ + overlayPadW_ &&
+                    mouseY >= overlayPadY_ && mouseY <= overlayPadY_ + overlayPadH_) {
+                    const float rx0 = overlayPadX_ + overlayPadW_ - 30.0f;
+                    const float ry0 = overlayPadY_ + 3.0f;
+                    if (mouseX >= rx0 && mouseX <= rx0 + 27.0f && mouseY >= ry0 && mouseY <= ry0 + 13.0f) {
+                        tempSettings_.tableOverlayOffsetX = 0.0f;
+                        tempSettings_.tableOverlayOffsetY = 0.0f;
+                        tempSettings_.tableOverlayScale = 1.0f;
+                        tempSettings_.tableOverlayRotation = 0.0f;
+                        foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                        return true;
+                    }
+                    draggingOverlayPad_ = true;
+                    const float u = std::clamp((mouseX - (overlayPadX_ + 6.0f)) / std::max(1.0f, overlayPadW_ - 12.0f), 0.0f, 1.0f);
+                    const float v = std::clamp((mouseY - (overlayPadY_ + 6.0f)) / std::max(1.0f, overlayPadH_ - 12.0f), 0.0f, 1.0f);
+                    float ox = -0.75f + u * 1.50f;
+                    float oy = -0.75f + v * 1.50f;
+                    if (std::abs(ox) < 0.03f && std::abs(oy) < 0.03f) { ox = 0.0f; oy = 0.0f; }
+                    tempSettings_.tableOverlayOffsetX = ox;
+                    tempSettings_.tableOverlayOffsetY = oy;
+                    return true;
+                }
+                if (mouseX >= overlayOpacityTrackX_ && mouseX <= overlayOpacityTrackX_ + overlayOpacityTrackW_ &&
+                    mouseY >= overlayOpacityTrackY_ && mouseY <= overlayOpacityTrackY_ + overlayOpacityTrackH_) {
+                    draggingOverlayOpacity_ = true;
+                    tempSettings_.tableOverlayOpacity = std::clamp((mouseX - overlayOpacityTrackX_) / overlayOpacityTrackW_, 0.0f, 1.0f);
+                    return true;
+                }
+                if (mouseX >= overlayScaleTrackX_ && mouseX <= overlayScaleTrackX_ + overlayScaleTrackW_ &&
+                    mouseY >= overlayScaleTrackY_ && mouseY <= overlayScaleTrackY_ + overlayScaleTrackH_) {
+                    draggingOverlayScale_ = true;
+                    float pct = std::clamp((mouseX - overlayScaleTrackX_) / overlayScaleTrackW_, 0.0f, 1.0f);
+                    float sc = 0.40f + pct * 2.10f;
+                    if (std::abs(sc - 1.0f) < 0.03f) sc = 1.0f;
+                    tempSettings_.tableOverlayScale = sc;
+                    return true;
+                }
+                if (mouseX >= overlayRotTrackX_ && mouseX <= overlayRotTrackX_ + overlayRotTrackW_ &&
+                    mouseY >= overlayRotTrackY_ && mouseY <= overlayRotTrackY_ + overlayRotTrackH_) {
+                    draggingOverlayRotation_ = true;
+                    float pct = std::clamp((mouseX - overlayRotTrackX_) / overlayRotTrackW_, 0.0f, 1.0f);
+                    float deg = -180.0f + pct * 360.0f;
+                    if (std::abs(deg) < 3.0f) deg = 0.0f;
+                    else if (std::abs(deg - 90.0f) < 3.0f) deg = 90.0f;
+                    else if (std::abs(deg + 90.0f) < 3.0f) deg = -90.0f;
+                    tempSettings_.tableOverlayRotation = deg;
+                    return true;
+                }
+                if (mouseX >= overlaySurfaceTrackX_ && mouseX <= overlaySurfaceTrackX_ + overlaySurfaceTrackW_ &&
+                    mouseY >= overlaySurfaceTrackY_ && mouseY <= overlaySurfaceTrackY_ + overlaySurfaceTrackH_) {
+                    draggingOverlaySurfaceBlend_ = true;
+                    float pct = std::clamp((mouseX - overlaySurfaceTrackX_) / overlaySurfaceTrackW_, 0.0f, 1.0f);
+                    if (pct < 0.03f) pct = 0.0f;
+                    tempSettings_.tableOverlaySurfaceBlend = pct;
+                    return true;
+                }
+                if (mouseX >= overlayBlurTrackX_ && mouseX <= overlayBlurTrackX_ + overlayBlurTrackW_ &&
+                    mouseY >= overlayBlurTrackY_ && mouseY <= overlayBlurTrackY_ + overlayBlurTrackH_) {
+                    draggingOverlayBlur_ = true;
+                    float pct = std::clamp((mouseX - overlayBlurTrackX_) / overlayBlurTrackW_, 0.0f, 1.0f);
+                    if (pct < 0.03f) pct = 0.0f;
+                    tempSettings_.tableOverlayBlur = pct;
+                    return true;
+                }
+            }
+            if (mouseX >= lightPadX_ && mouseX <= lightPadX_ + lightPadW_ &&
+                mouseY >= lightPadY_ && mouseY <= lightPadY_ + lightPadH_) {
+                const float rx0 = lightPadX_ + lightPadW_ - 30.0f;
+                const float ry0 = lightPadY_ + 3.0f;
+                if (mouseX >= rx0 && mouseX <= rx0 + 27.0f && mouseY >= ry0 && mouseY <= ry0 + 13.0f) {
+                    tempSettings_.lightAngle = LightAngle::Overhead;
+                    DynamicLightController::getPresetPosition(LightAngle::Overhead, tempSettings_.lightPosX, tempSettings_.lightPosY, tempSettings_.lightHeight);
+                    foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                    return true;
+                }
+                draggingLightPad_ = true;
+                const float u = std::clamp((mouseX - (lightPadX_ + 6.0f)) / std::max(1.0f, lightPadW_ - 12.0f), 0.0f, 1.0f);
+                const float v = std::clamp((mouseY - (lightPadY_ + 6.0f)) / std::max(1.0f, lightPadH_ - 12.0f), 0.0f, 1.0f);
+                tempSettings_.lightPosX = -0.40f + u * 1.80f;
+                tempSettings_.lightPosY = -0.40f + v * 1.80f;
+                tempSettings_.lightAngle = LightAngle::Custom;
+                return true;
+            }
+            if (mouseX >= lightHeightTrackX_ && mouseX <= lightHeightTrackX_ + lightHeightTrackW_ &&
+                mouseY >= lightHeightTrackY_ && mouseY <= lightHeightTrackY_ + lightHeightTrackH_) {
+                draggingLightHeight_ = true;
+                float pct = std::clamp((mouseX - lightHeightTrackX_) / lightHeightTrackW_, 0.0f, 1.0f);
+                tempSettings_.lightHeight = 160.0f + pct * 540.0f;
+                tempSettings_.lightAngle = LightAngle::Custom;
+                return true;
+            }
+            if (mouseX >= lightStrTrackX_ && mouseX <= lightStrTrackX_ + lightStrTrackW_ &&
+                mouseY >= lightStrTrackY_ && mouseY <= lightStrTrackY_ + lightStrTrackH_) {
+                draggingLightStrength_ = true;
+                tempSettings_.lightStrength = std::clamp((mouseX - lightStrTrackX_) / lightStrTrackW_, 0.0f, 1.0f) * 2.0f;
+                return true;
+            }
+            if (mouseX >= lightFlickerTrackX_ && mouseX <= lightFlickerTrackX_ + lightFlickerTrackW_ &&
+                mouseY >= lightFlickerTrackY_ && mouseY <= lightFlickerTrackY_ + lightFlickerTrackH_) {
+                draggingLightFlicker_ = true;
+                tempSettings_.lightFlicker = std::clamp((mouseX - lightFlickerTrackX_) / lightFlickerTrackW_, 0.0f, 1.0f);
+                return true;
+            }
             if (mouseX >= lightWaverTrackX_ && mouseX <= lightWaverTrackX_ + lightWaverTrackW_ &&
                 mouseY >= lightWaverTrackY_ && mouseY <= lightWaverTrackY_ + lightWaverTrackH_) {
                 draggingLightWaver_ = true;
@@ -2933,24 +3535,67 @@ bool SettingsDialog::handleMouseButton(
                 tempSettings_.lightWaverSpeed = std::clamp((mouseX - lightWaverSpeedTrackX_) / lightWaverSpeedTrackW_, 0.0f, 1.0f);
                 return true;
             }
-            if (mouseX >= lightFlickerTrackX_ && mouseX <= lightFlickerTrackX_ + lightFlickerTrackW_ &&
-                mouseY >= lightFlickerTrackY_ && mouseY <= lightFlickerTrackY_ + lightFlickerTrackH_) {
-                draggingLightFlicker_ = true;
-                tempSettings_.lightFlicker = std::clamp((mouseX - lightFlickerTrackX_) / lightFlickerTrackW_, 0.0f, 1.0f);
+            if (tempSettings_.shadowGobo != ShadowGobo::None) {
+                if (mouseX >= goboPadX_ && mouseX <= goboPadX_ + goboPadW_ &&
+                    mouseY >= goboPadY_ && mouseY <= goboPadY_ + goboPadH_) {
+                    const float rx0 = goboPadX_ + goboPadW_ - 30.0f;
+                    const float ry0 = goboPadY_ + 3.0f;
+                    if (mouseX >= rx0 && mouseX <= rx0 + 27.0f && mouseY >= ry0 && mouseY <= ry0 + 13.0f) {
+                        tempSettings_.goboOffsetX = 0.0f;
+                        tempSettings_.goboOffsetY = 0.0f;
+                        tempSettings_.goboScale = 1.0f;
+                        tempSettings_.goboRotation = 0.0f;
+                        foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                        return true;
+                    }
+                    draggingGoboPad_ = true;
+                    const float u = std::clamp((mouseX - (goboPadX_ + 6.0f)) / std::max(1.0f, goboPadW_ - 12.0f), 0.0f, 1.0f);
+                    const float v = std::clamp((mouseY - (goboPadY_ + 6.0f)) / std::max(1.0f, goboPadH_ - 12.0f), 0.0f, 1.0f);
+                    float ox = -0.75f + u * 1.50f;
+                    float oy = -0.75f + v * 1.50f;
+                    if (std::abs(ox) < 0.03f && std::abs(oy) < 0.03f) { ox = 0.0f; oy = 0.0f; }
+                    tempSettings_.goboOffsetX = ox;
+                    tempSettings_.goboOffsetY = oy;
+                    return true;
+                }
+                if (mouseX >= goboScaleTrackX_ && mouseX <= goboScaleTrackX_ + goboScaleTrackW_ &&
+                    mouseY >= goboScaleTrackY_ && mouseY <= goboScaleTrackY_ + goboScaleTrackH_) {
+                    draggingGoboScale_ = true;
+                    float pct = std::clamp((mouseX - goboScaleTrackX_) / goboScaleTrackW_, 0.0f, 1.0f);
+                    float sc = 0.40f + pct * 2.10f;
+                    if (std::abs(sc - 1.0f) < 0.03f) sc = 1.0f;
+                    tempSettings_.goboScale = sc;
+                    return true;
+                }
+                if (mouseX >= goboRotTrackX_ && mouseX <= goboRotTrackX_ + goboRotTrackW_ &&
+                    mouseY >= goboRotTrackY_ && mouseY <= goboRotTrackY_ + goboRotTrackH_) {
+                    draggingGoboRotation_ = true;
+                    float pct = std::clamp((mouseX - goboRotTrackX_) / goboRotTrackW_, 0.0f, 1.0f);
+                    float deg = -180.0f + pct * 360.0f;
+                    if (std::abs(deg) < 3.0f) deg = 0.0f;
+                    else if (std::abs(deg - 90.0f) < 3.0f) deg = 90.0f;
+                    else if (std::abs(deg + 90.0f) < 3.0f) deg = -90.0f;
+                    tempSettings_.goboRotation = deg;
+                    return true;
+                }
+                if (mouseX >= goboSoftTrackX_ && mouseX <= goboSoftTrackX_ + goboSoftTrackW_ &&
+                    mouseY >= goboSoftTrackY_ && mouseY <= goboSoftTrackY_ + goboSoftTrackH_) {
+                    draggingGoboSoftness_ = true;
+                    float pct = std::clamp((mouseX - goboSoftTrackX_) / goboSoftTrackW_, 0.0f, 1.0f);
+                    tempSettings_.goboSoftness = 0.05f + pct * 0.95f;
+                    return true;
+                }
+            }
+            if (mouseX >= darkTrackX_ && mouseX <= darkTrackX_ + darkTrackW_ &&
+                mouseY >= darkTrackY_ && mouseY <= darkTrackY_ + darkTrackH_) {
+                draggingDarkness_ = true;
+                tempSettings_.sceneDarkness = std::clamp((mouseX - darkTrackX_) / darkTrackW_, 0.0f, 1.0f) * 0.85f;
                 return true;
             }
             if (mouseX >= cloudOpacityTrackX_ && mouseX <= cloudOpacityTrackX_ + cloudOpacityTrackW_ &&
                 mouseY >= cloudOpacityTrackY_ && mouseY <= cloudOpacityTrackY_ + cloudOpacityTrackH_) {
                 draggingCloudOpacity_ = true;
                 tempSettings_.cloudOpacity = std::clamp((mouseX - cloudOpacityTrackX_) / cloudOpacityTrackW_, 0.0f, 1.0f);
-                return true;
-            }
-            if (tempSettings_.shadowGobo != ShadowGobo::None &&
-                mouseX >= goboSoftTrackX_ && mouseX <= goboSoftTrackX_ + goboSoftTrackW_ &&
-                mouseY >= goboSoftTrackY_ && mouseY <= goboSoftTrackY_ + goboSoftTrackH_) {
-                draggingGoboSoftness_ = true;
-                float pct = std::clamp((mouseX - goboSoftTrackX_) / goboSoftTrackW_, 0.0f, 1.0f);
-                tempSettings_.goboSoftness = 0.05f + pct * 0.95f;
                 return true;
             }
             if (mouseX >= dustMotesTrackX_ && mouseX <= dustMotesTrackX_ + dustMotesTrackW_ &&
@@ -2969,18 +3614,6 @@ bool SettingsDialog::handleMouseButton(
                 mouseY >= snowTrackY_ && mouseY <= snowTrackY_ + snowTrackH_) {
                 draggingSnowIntensity_ = true;
                 tempSettings_.snowIntensity = std::clamp((mouseX - snowTrackX_) / snowTrackW_, 0.0f, 1.0f);
-                return true;
-            }
-            if (mouseX >= darkTrackX_ && mouseX <= darkTrackX_ + darkTrackW_ &&
-                mouseY >= darkTrackY_ && mouseY <= darkTrackY_ + darkTrackH_) {
-                draggingDarkness_ = true;
-                tempSettings_.sceneDarkness = std::clamp((mouseX - darkTrackX_) / darkTrackW_, 0.0f, 1.0f) * 0.85f;
-                return true;
-            }
-            if (mouseX >= lightStrTrackX_ && mouseX <= lightStrTrackX_ + lightStrTrackW_ &&
-                mouseY >= lightStrTrackY_ && mouseY <= lightStrTrackY_ + lightStrTrackH_) {
-                draggingLightStrength_ = true;
-                tempSettings_.lightStrength = std::clamp((mouseX - lightStrTrackX_) / lightStrTrackW_, 0.0f, 1.0f) * 2.0f;
                 return true;
             }
             if (mouseX >= postFxTrackX_ && mouseX <= postFxTrackX_ + postFxTrackW_ &&
@@ -3116,7 +3749,73 @@ bool SettingsDialog::handleMouseButton(
                 }
                 curY += rowH + rowGap;
             }
-            curY += 4.0f + 24.0f; // spacing + LIGHTING & ATMOSPHERE header
+            curY += 4.0f + 24.0f; // spacing + TABLETOP OVERLAY header
+
+            // Overlay Pattern stepper
+            if (testSceneStepper(stepZone)) {
+                static const char* kOvPatNames[6] = {
+                    "Off", "Clockwork Orrery", "Living Clockwork", "Celestial Astrolabe", "Corner Gear Train", "Steampunk Clock"
+                };
+                if (stepZone == 0) {
+                    std::vector<OptionListItem> items;
+                    items.reserve(6);
+                    for (int i = 0; i < 6; ++i) items.push_back(OptionListItem{kOvPatNames[i], ""});
+                    openOptionPicker(
+                        "SELECT TABLETOP OVERLAY",
+                        std::move(items),
+                        static_cast<int>(tempSettings_.tableOverlayPattern),
+                        [this](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                            if (idx >= 0 && idx < 6) {
+                                tempSettings_.tableOverlayPattern = static_cast<uint8_t>(idx);
+                                f.triggerSound(FoleySound::WoodClick, 0.75f);
+                            }
+                        }
+                    );
+                    foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                    return true;
+                }
+                int cur = static_cast<int>(tempSettings_.tableOverlayPattern);
+                cur = (stepZone < 0) ? ((cur + 5) % 6) : ((cur + 1) % 6);
+                tempSettings_.tableOverlayPattern = static_cast<uint8_t>(cur);
+                foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                return true;
+            }
+            curY += rowH + rowGap;
+
+            if (tempSettings_.tableOverlayPattern != 0) {
+                if (testSceneStepper(stepZone)) {
+                    static const char* kOvFinNames[6] = {
+                        "Auto Contrast", "Brass Foil", "Burnished Copper", "Silver Etch", "Chalk Blueprint", "Sepia Ink"
+                    };
+                    if (stepZone == 0) {
+                        std::vector<OptionListItem> items;
+                        items.reserve(6);
+                        for (int i = 0; i < 6; ++i) items.push_back(OptionListItem{kOvFinNames[i], ""});
+                        openOptionPicker(
+                            "SELECT OVERLAY FINISH",
+                            std::move(items),
+                            static_cast<int>(tempSettings_.tableOverlayFinish),
+                            [this](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                                if (idx >= 0 && idx < 6) {
+                                    tempSettings_.tableOverlayFinish = static_cast<uint8_t>(idx);
+                                    f.triggerSound(FoleySound::WoodClick, 0.75f);
+                                }
+                            }
+                        );
+                        foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                        return true;
+                    }
+                    int cur = static_cast<int>(tempSettings_.tableOverlayFinish);
+                    cur = (stepZone < 0) ? ((cur + 5) % 6) : ((cur + 1) % 6);
+                    tempSettings_.tableOverlayFinish = static_cast<uint8_t>(cur);
+                    foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                    return true;
+                }
+                curY += rowH + rowGap;
+                curY += 92.0f + rowGap; // Overlay XY pad + sliders row
+                curY += 24.0f + rowGap; // Surface Blend slider row
+            }
+            curY += 4.0f + 24.0f; // spacing + LIGHTING header
 
             // Light Mood stepper
             if (testSceneStepper(stepZone)) {
@@ -3161,23 +3860,26 @@ bool SettingsDialog::handleMouseButton(
             }
             curY += rowH + rowGap;
 
-            // Light Angle stepper
+            // Light Position stepper
             if (testSceneStepper(stepZone)) {
-                int cur = std::clamp(static_cast<int>(tempSettings_.lightAngle), 0, 3);
+                int cur = std::clamp(static_cast<int>(tempSettings_.lightAngle), 0, 4);
                 if (stepZone == 0) {
-                    static const char* kAngleNames[4] = { "Overhead", "Top-Left Window", "Top-Right Window", "Low Left Sun" };
+                    static const char* kPosNames[5] = { "Overhead", "Top-Left Window", "Top-Right Window", "Low Left Sun", "Custom" };
                     std::vector<OptionListItem> items;
-                    items.reserve(4);
-                    for (int i = 0; i < 4; ++i) {
-                        items.push_back(OptionListItem{kAngleNames[i], ""});
+                    items.reserve(5);
+                    for (int i = 0; i < 5; ++i) {
+                        items.push_back(OptionListItem{kPosNames[i], ""});
                     }
                     openOptionPicker(
-                        "SELECT LIGHT ANGLE",
+                        "SELECT LIGHT POSITION",
                         std::move(items),
                         cur,
                         [this](int chosen, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
-                            if (chosen >= 0 && chosen < 4) {
+                            if (chosen >= 0 && chosen < 5) {
                                 tempSettings_.lightAngle = static_cast<LightAngle>(chosen);
+                                if (tempSettings_.lightAngle != LightAngle::Custom) {
+                                    DynamicLightController::getPresetPosition(tempSettings_.lightAngle, tempSettings_.lightPosX, tempSettings_.lightPosY, tempSettings_.lightHeight);
+                                }
                                 f.triggerSound(FoleySound::WoodClick, 0.75f);
                             }
                         }
@@ -3185,12 +3887,20 @@ bool SettingsDialog::handleMouseButton(
                     foley.triggerSound(FoleySound::WoodClick, 0.65f);
                     return true;
                 }
-                cur = (stepZone < 0) ? ((cur + 3) % 4) : ((cur + 1) % 4);
-                tempSettings_.lightAngle = static_cast<LightAngle>(cur);
+                // Cycle through the 4 presets (if currently Custom, step to Overhead or LowLeft)
+                int nextPreset = (cur >= 4)
+                    ? ((stepZone < 0) ? 3 : 0)
+                    : ((stepZone < 0) ? ((cur + 3) % 4) : ((cur + 1) % 4));
+                tempSettings_.lightAngle = static_cast<LightAngle>(nextPreset);
+                DynamicLightController::getPresetPosition(tempSettings_.lightAngle, tempSettings_.lightPosX, tempSettings_.lightPosY, tempSettings_.lightHeight);
                 foley.triggerSound(FoleySound::WoodClick, 0.75f);
                 return true;
             }
             curY += rowH + rowGap;
+
+            curY += 92.0f + rowGap; // Light XY pad + Height/Strength/Flicker block
+            curY += 24.0f + 8.0f;   // Sway Range / Sway Speed row + section gap
+            curY += 24.0f;          // "ATMOSPHERE" section header
 
             // Shadow Gobo stepper
             if (testSceneStepper(stepZone)) {
@@ -3229,11 +3939,10 @@ bool SettingsDialog::handleMouseButton(
             }
             curY += rowH + rowGap;
 
-            curY += (24.0f + rowGap) * 2.0f; // Sway Range/Speed row + Light Flicker/Clouds row
             if (tempSettings_.shadowGobo != ShadowGobo::None) {
-                curY += 24.0f + rowGap;
+                curY += 92.0f + rowGap; // Shadow XY pad + Scale/Angle/Softness block
             }
-            curY += (24.0f + rowGap) + (24.0f + 8.0f) + 24.0f; // God rays/dust row + darkness/strength row + gap + Post-FX header
+            curY += (24.0f + rowGap) * 2.0f + (24.0f + 8.0f) + 24.0f; // Darkness/Clouds + Dust Motes + Rain/Snow + gap + Post-FX header
 
             // Post-FX stepper
             const auto& availablePfx = PostFxSystem::instance().availableEffects();
@@ -3507,8 +4216,8 @@ bool SettingsDialog::handleMouseButton(
             if (mouseX >= volTrackX_ && mouseX <= volTrackX_ + volTrackW_ &&
                 mouseY >= volTrackY_ && mouseY <= volTrackY_ + volTrackH_) {
                 float pct = std::clamp((mouseX - volTrackX_) / volTrackW_, 0.0f, 1.0f);
-                tempSettings_.masterVolume = pct;
-                foley.setMasterVolume(pct);
+                tempSettings_.foleyVolume = pct;
+                foley.setFoleyVolume(pct);
                 draggingVolume_ = true;
                 foley.triggerSound(FoleySound::FoundationChime, 0.8f);
                 return true;
@@ -3887,7 +4596,6 @@ void SettingsDialog::commitSettings() {
         g.renderResolution = tempSettings_.renderResolution;
         g.aaMode = (tempSettings_.aaMode >= 4) ? 4 : 1;
         g.preferLowPowerGpu = tempSettings_.preferLowPowerGpu;
-        g.postFxAffectUi = tempSettings_.postFxAffectUi;
         g.guiTheme = tempSettings_.guiTheme;
         g.dragTrailSpeed = tempSettings_.dragTrailSpeed;
         g.layoutMode = tempSettings_.layoutMode;
@@ -3902,7 +4610,6 @@ void SettingsDialog::commitSettings() {
         g.autoPlayFxParticles = tempSettings_.autoPlayFxParticles;
         g.autoPlayFxZoomPan = tempSettings_.autoPlayFxZoomPan;
         g.autoPlayFxRuleNotes = tempSettings_.autoPlayFxRuleNotes;
-        g.masterVolume = tempSettings_.masterVolume;
         g.muted = tempSettings_.muted;
         g.shuffleStyle = tempSettings_.shuffleStyle;
         g.tableThemeOptions = tempSettings_.tableThemeOptions;
@@ -3953,8 +4660,8 @@ bool SettingsDialog::handleMouseMove(
     (void)mouseY;
     if (draggingVolume_ && volTrackW_ > 1.0f) {
         float pct = std::clamp((mouseX - volTrackX_) / volTrackW_, 0.0f, 1.0f);
-        tempSettings_.masterVolume = pct;
-        foley.setMasterVolume(pct);
+        tempSettings_.foleyVolume = pct;
+        foley.setFoleyVolume(pct);
         return true;
     }
     if (draggingAmbienceVolume_ && ambVolTrackW_ > 1.0f) {
@@ -3996,6 +4703,88 @@ bool SettingsDialog::handleMouseMove(
     }
     if (draggingPostFxIntensity_ && postFxTrackW_ > 1.0f) {
         tempSettings_.postFxIntensity = std::clamp((mouseX - postFxTrackX_) / postFxTrackW_, 0.0f, 1.0f);
+        return true;
+    }
+    if (draggingLightPad_ && lightPadW_ > 12.0f && lightPadH_ > 12.0f) {
+        const float u = std::clamp((mouseX - (lightPadX_ + 6.0f)) / (lightPadW_ - 12.0f), 0.0f, 1.0f);
+        const float v = std::clamp((mouseY - (lightPadY_ + 6.0f)) / (lightPadH_ - 12.0f), 0.0f, 1.0f);
+        tempSettings_.lightPosX = -0.40f + u * 1.80f;
+        tempSettings_.lightPosY = -0.40f + v * 1.80f;
+        tempSettings_.lightAngle = LightAngle::Custom;
+        return true;
+    }
+    if (draggingLightHeight_ && lightHeightTrackW_ > 1.0f) {
+        float pct = std::clamp((mouseX - lightHeightTrackX_) / lightHeightTrackW_, 0.0f, 1.0f);
+        tempSettings_.lightHeight = 160.0f + pct * 540.0f;
+        tempSettings_.lightAngle = LightAngle::Custom;
+        return true;
+    }
+    if (draggingOverlayPad_ && overlayPadW_ > 12.0f && overlayPadH_ > 12.0f) {
+        const float u = std::clamp((mouseX - (overlayPadX_ + 6.0f)) / (overlayPadW_ - 12.0f), 0.0f, 1.0f);
+        const float v = std::clamp((mouseY - (overlayPadY_ + 6.0f)) / (overlayPadH_ - 12.0f), 0.0f, 1.0f);
+        float ox = -0.75f + u * 1.50f;
+        float oy = -0.75f + v * 1.50f;
+        if (std::abs(ox) < 0.03f && std::abs(oy) < 0.03f) { ox = 0.0f; oy = 0.0f; }
+        tempSettings_.tableOverlayOffsetX = ox;
+        tempSettings_.tableOverlayOffsetY = oy;
+        return true;
+    }
+    if (draggingOverlayOpacity_ && overlayOpacityTrackW_ > 1.0f) {
+        tempSettings_.tableOverlayOpacity = std::clamp((mouseX - overlayOpacityTrackX_) / overlayOpacityTrackW_, 0.0f, 1.0f);
+        return true;
+    }
+    if (draggingOverlayScale_ && overlayScaleTrackW_ > 1.0f) {
+        float pct = std::clamp((mouseX - overlayScaleTrackX_) / overlayScaleTrackW_, 0.0f, 1.0f);
+        float sc = 0.40f + pct * 2.10f;
+        if (std::abs(sc - 1.0f) < 0.03f) sc = 1.0f;
+        tempSettings_.tableOverlayScale = sc;
+        return true;
+    }
+    if (draggingOverlayRotation_ && overlayRotTrackW_ > 1.0f) {
+        float pct = std::clamp((mouseX - overlayRotTrackX_) / overlayRotTrackW_, 0.0f, 1.0f);
+        float deg = -180.0f + pct * 360.0f;
+        if (std::abs(deg) < 3.0f) deg = 0.0f;
+        else if (std::abs(deg - 90.0f) < 3.0f) deg = 90.0f;
+        else if (std::abs(deg + 90.0f) < 3.0f) deg = -90.0f;
+        tempSettings_.tableOverlayRotation = deg;
+        return true;
+    }
+    if (draggingOverlaySurfaceBlend_ && overlaySurfaceTrackW_ > 1.0f) {
+        float pct = std::clamp((mouseX - overlaySurfaceTrackX_) / overlaySurfaceTrackW_, 0.0f, 1.0f);
+        if (pct < 0.03f) pct = 0.0f;
+        tempSettings_.tableOverlaySurfaceBlend = pct;
+        return true;
+    }
+    if (draggingOverlayBlur_ && overlayBlurTrackW_ > 1.0f) {
+        float pct = std::clamp((mouseX - overlayBlurTrackX_) / overlayBlurTrackW_, 0.0f, 1.0f);
+        if (pct < 0.03f) pct = 0.0f;
+        tempSettings_.tableOverlayBlur = pct;
+        return true;
+    }
+    if (draggingGoboPad_ && goboPadW_ > 12.0f && goboPadH_ > 12.0f) {
+        const float u = std::clamp((mouseX - (goboPadX_ + 6.0f)) / (goboPadW_ - 12.0f), 0.0f, 1.0f);
+        const float v = std::clamp((mouseY - (goboPadY_ + 6.0f)) / (goboPadH_ - 12.0f), 0.0f, 1.0f);
+        float ox = -0.75f + u * 1.50f;
+        float oy = -0.75f + v * 1.50f;
+        if (std::abs(ox) < 0.03f && std::abs(oy) < 0.03f) { ox = 0.0f; oy = 0.0f; }
+        tempSettings_.goboOffsetX = ox;
+        tempSettings_.goboOffsetY = oy;
+        return true;
+    }
+    if (draggingGoboScale_ && goboScaleTrackW_ > 1.0f) {
+        float pct = std::clamp((mouseX - goboScaleTrackX_) / goboScaleTrackW_, 0.0f, 1.0f);
+        float sc = 0.40f + pct * 2.10f;
+        if (std::abs(sc - 1.0f) < 0.03f) sc = 1.0f;
+        tempSettings_.goboScale = sc;
+        return true;
+    }
+    if (draggingGoboRotation_ && goboRotTrackW_ > 1.0f) {
+        float pct = std::clamp((mouseX - goboRotTrackX_) / goboRotTrackW_, 0.0f, 1.0f);
+        float deg = -180.0f + pct * 360.0f;
+        if (std::abs(deg) < 3.0f) deg = 0.0f;
+        else if (std::abs(deg - 90.0f) < 3.0f) deg = 90.0f;
+        else if (std::abs(deg + 90.0f) < 3.0f) deg = -90.0f;
+        tempSettings_.goboRotation = deg;
         return true;
     }
     if (draggingDarkness_ && darkTrackW_ > 1.0f) {

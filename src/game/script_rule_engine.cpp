@@ -1216,6 +1216,14 @@ void ScriptRuleEngine::registerHostApi() {
         return Value(true);
     });
 
+    evaluator_.registerFunction("set_zone_show_slot", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_ || !boundCtx_->piles) return Value(false);
+        int z = args[0].asInt(-1);
+        if (!validZone(boundCtx_, z)) return Value(false);
+        (*boundCtx_->piles)[static_cast<size_t>(z)].showSlot = args[1].asBoolean(true);
+        return Value(true);
+    });
+
     evaluator_.registerFunction("set_zone_fan", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
         if (args.size() < 3 || !boundCtx_ || !boundCtx_->piles) return Value(false);
         int z = args[0].asInt(-1);
@@ -1868,6 +1876,7 @@ void ScriptRuleEngine::registerHostApi() {
     // --- Card-Unit Procedural Layout Builder (Curves + Motifs + Symmetry + Auto-Fit) ---
     evaluator_.registerFunction("layout_begin", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
         layoutSlots_.clear();
+        layoutNonOccluding_ = false;
         return Value(true);
     });
 
@@ -2664,6 +2673,7 @@ void ScriptRuleEngine::registerHostApi() {
         else arch = sInt(1, 0, 6);
 
         layoutSlots_.clear();
+        layoutNonOccluding_ = true;
         auto addSlot = [&](float ux, float uy, float deg, int32_t z) {
             layoutSlots_.push_back(LayoutSlot{ux, uy, deg, z});
         };
@@ -3033,7 +3043,9 @@ void ScriptRuleEngine::registerHostApi() {
         const float availW = std::max(200.0f, bw - 2.0f * padX);
         const float availH = std::max(200.0f, bh - padTop - padBot);
         const float ar = availW / availH;
-        const float ellipX = (ar > 1.05f) ? std::min(1.38f, 1.0f + (ar - 1.0f) * 0.48f) : 1.0f;
+        const float ellipX = (ar > 1.08f) ? std::min(1.34f, 1.0f + (ar - 1.0f) * 0.42f) : 1.0f;
+        const float ellipY = (ar < 0.92f) ? std::min(1.34f, 1.0f + (1.0f / std::max(0.45f, ar) - 1.0f) * 0.42f) : 1.0f;
+        const bool hasFound = validZone(boundCtx_, foundZone);
 
         struct FanSlot {
             float ux{0.0f};      // center x in card-width units
@@ -3064,14 +3076,14 @@ void ScriptRuleEngine::registerHostApi() {
             for (int i = 0; i < innerN; ++i) {
                 const float th = -kPi * 0.5f + static_cast<float>(i) * (2.0f * kPi / static_cast<float>(innerN));
                 const float vx = rIn * ellipX * std::cos(th);
-                const float vy = rIn * std::sin(th);
+                const float vy = rIn * ellipY * std::sin(th);
                 const float d = std::max(0.01f, std::sqrt(vx * vx + vy * vy));
                 slots[static_cast<size_t>(i)] = {vx, vy, std::atan2(vy, vx) * 180.0f / kPi + 90.0f, vx / d, vy / d, counts[static_cast<size_t>(i)]};
             }
             for (int j = 0; j < outerN; ++j) {
                 const float th = -kPi * 0.5f + stagger + static_cast<float>(j) * (2.0f * kPi / static_cast<float>(outerN));
                 const float vx = rOut * ellipX * std::cos(th);
-                const float vy = rOut * std::sin(th);
+                const float vy = rOut * ellipY * std::sin(th);
                 const float d = std::max(0.01f, std::sqrt(vx * vx + vy * vy));
                 slots[static_cast<size_t>(innerN + j)] = {vx, vy, std::atan2(vy, vx) * 180.0f / kPi + 90.0f, vx / d, vy / d, counts[static_cast<size_t>(innerN + j)]};
             }
@@ -3092,7 +3104,7 @@ void ScriptRuleEngine::registerHostApi() {
                 const float r = rMin + (rMax - rMin) * t;
                 const float th = -kPi * 0.5f + static_cast<float>(arm) * (2.0f * kPi / static_cast<float>(arms)) + spin * t * twist;
                 const float vx = r * ellipX * std::cos(th);
-                const float vy = r * std::sin(th);
+                const float vy = r * ellipY * std::sin(th);
                 const float d = std::max(0.01f, std::sqrt(vx * vx + vy * vy));
                 slots[static_cast<size_t>(i)] = {vx, vy, std::atan2(vy, vx) * 180.0f / kPi + 90.0f, vx / d, vy / d, counts[static_cast<size_t>(i)]};
             }
@@ -3110,7 +3122,7 @@ void ScriptRuleEngine::registerHostApi() {
             for (int i = 0; i < innerN; ++i) {
                 const float th = -kPi * 0.5f + static_cast<float>(i) * (2.0f * kPi / static_cast<float>(innerN));
                 const float vx = rIn * ellipX * std::cos(th);
-                const float vy = rIn * std::sin(th);
+                const float vy = rIn * ellipY * std::sin(th);
                 const float d = std::max(0.01f, std::sqrt(vx * vx + vy * vy));
                 slots[static_cast<size_t>(i)] = {vx, vy, std::atan2(vy, vx) * 180.0f / kPi + 90.0f, vx / d, vy / d, counts[static_cast<size_t>(i)]};
             }
@@ -3118,7 +3130,7 @@ void ScriptRuleEngine::registerHostApi() {
                 const float th = -kPi * 0.5f + static_cast<float>(j) * (2.0f * kPi / static_cast<float>(outerN));
                 const float r = rOutBase * (1.0f + amp * std::cos(static_cast<float>(petals) * th + phase));
                 const float vx = r * ellipX * std::cos(th);
-                const float vy = r * std::sin(th);
+                const float vy = r * ellipY * std::sin(th);
                 const float d = std::max(0.01f, std::sqrt(vx * vx + vy * vy));
                 slots[static_cast<size_t>(innerN + j)] = {vx, vy, std::atan2(vy, vx) * 180.0f / kPi + 90.0f, vx / d, vy / d, counts[static_cast<size_t>(innerN + j)]};
             }
@@ -3143,17 +3155,18 @@ void ScriptRuleEngine::registerHostApi() {
             const float minDistX = horizFan ? 2.05f : 1.32f;
             const float minDistY = horizFan ? 1.56f : 2.15f;
             for (int g = 0; g < groups; ++g) {
-                float bestX = 1.65f + static_cast<float>(g % 3) * minDistX;
-                float bestY = quadSym ? (0.95f + static_cast<float>(g / 3) * minDistY)
+                float bestX = 1.45f + static_cast<float>(g % 3) * minDistX;
+                float bestY = quadSym ? (0.90f + static_cast<float>(g / 3) * minDistY)
                                       : ((static_cast<float>(g / 2) - 1.5f) * minDistY);
+                float bestDistSq = 1e9f;
                 for (int attempt = 0; attempt < 48; ++attempt) {
                     const uint32_t kBase = static_cast<uint32_t>(400 + g * 193 + attempt * 7);
-                    const float cx = 1.45f + sFloat(kBase) * (quadSym ? 4.2f : 4.4f);
-                    const float cy = quadSym ? (0.95f + sFloat(kBase + 1) * 2.65f)
-                                             : ((sFloat(kBase + 1) - 0.5f) * 5.6f);
+                    const float cx = 1.25f + sFloat(kBase) * (quadSym ? 2.65f : 2.95f);
+                    const float cy = quadSym ? (0.85f + sFloat(kBase + 1) * 2.15f)
+                                             : ((sFloat(kBase + 1) - 0.5f) * 4.4f);
                     bool ok = true;
-                    // Keep clear of central Black Hole (0,0)
-                    if (std::abs(cx) < 1.38f && std::abs(cy) < 1.75f) ok = false;
+                    // Keep clear of central Black Hole (0,0) when foundation is present
+                    if (hasFound && std::abs(cx) < 1.32f && std::abs(cy) < 1.68f) ok = false;
                     for (int prev = 0; prev < idx && ok; ++prev) {
                         const auto& ps = slots[static_cast<size_t>(prev)];
                         if (std::abs(cx - ps.ux) < minDistX && std::abs(cy - ps.uy) < minDistY) ok = false;
@@ -3164,9 +3177,12 @@ void ScriptRuleEngine::registerHostApi() {
                         }
                     }
                     if (ok) {
-                        bestX = cx;
-                        bestY = cy;
-                        break;
+                        const float dSq = cx * cx + cy * cy;
+                        if (dSq < bestDistSq) {
+                            bestDistSq = dSq;
+                            bestX = cx;
+                            bestY = cy;
+                        }
                     }
                 }
                 const float fxR = horizFan ? 1.0f : 0.0f;
@@ -3226,55 +3242,89 @@ void ScriptRuleEngine::registerHostApi() {
             maxY = std::max(s.uy, tipY) + hh;
         };
 
-        for (int iter = 0; iter < 24; ++iter) {
-            bool moved = false;
-            const float pad = 0.14f;
-            for (int i = 0; i < P; ++i) {
-                float ax0, ax1, ay0, ay1;
-                slotExtent(slots[static_cast<size_t>(i)], ax0, ax1, ay0, ay1);
-                // Keep clear of focal Black Hole
-                const float oxF = std::min(ax1, foundUx + 0.5f + pad) - std::max(ax0, foundUx - 0.5f - pad);
-                const float oyF = std::min(ay1, foundUy + 0.5f * kAspect + pad) - std::max(ay0, foundUy - 0.5f * kAspect - pad);
-                if (oxF > 0.0f && oyF > 0.0f) {
-                    float dx = slots[static_cast<size_t>(i)].ux - foundUx;
-                    float dy = slots[static_cast<size_t>(i)].uy - foundUy;
-                    float d = std::max(0.01f, std::sqrt(dx * dx + dy * dy));
-                    const float push = std::min(oxF, oyF) * 0.55f;
-                    slots[static_cast<size_t>(i)].ux += (dx / d) * push;
-                    slots[static_cast<size_t>(i)].uy += (dy / d) * push;
-                    moved = true;
-                }
-                for (int j = i + 1; j < P; ++j) {
-                    float bx0, bx1, by0, by1;
-                    slotExtent(slots[static_cast<size_t>(j)], bx0, bx1, by0, by1);
-                    const float ox = std::min(ax1 + pad, bx1) - std::max(ax0 - pad, bx0);
-                    const float oy = std::min(ay1 + pad, by1) - std::max(ay0 - pad, by0);
-                    if (ox > 0.0f && oy > 0.0f) {
-                        float dx = slots[static_cast<size_t>(j)].ux - slots[static_cast<size_t>(i)].ux;
-                        float dy = slots[static_cast<size_t>(j)].uy - slots[static_cast<size_t>(i)].uy;
-                        float d = std::max(0.01f, std::sqrt(dx * dx + dy * dy));
-                        const float push = std::min(ox, oy) * 0.28f;
-                        slots[static_cast<size_t>(i)].ux -= (dx / d) * push;
-                        slots[static_cast<size_t>(i)].uy -= (dy / d) * push;
-                        slots[static_cast<size_t>(j)].ux += (dx / d) * push;
-                        slots[static_cast<size_t>(j)].uy += (dy / d) * push;
-                        moved = true;
+        auto resolveOverlaps = [&](float pad, int maxIters) {
+            for (int iter = 0; iter < maxIters; ++iter) {
+                bool moved = false;
+                for (int i = 0; i < P; ++i) {
+                    float ax0, ax1, ay0, ay1;
+                    slotExtent(slots[static_cast<size_t>(i)], ax0, ax1, ay0, ay1);
+                    if (hasFound) {
+                        // Keep clear of focal Black Hole
+                        const float oxF = std::min(ax1, foundUx + 0.5f + pad) - std::max(ax0, foundUx - 0.5f - pad);
+                        const float oyF = std::min(ay1, foundUy + 0.5f * kAspect + pad) - std::max(ay0, foundUy - 0.5f * kAspect - pad);
+                        if (oxF > 0.0f && oyF > 0.0f) {
+                            float dx = slots[static_cast<size_t>(i)].ux - foundUx;
+                            float dy = slots[static_cast<size_t>(i)].uy - foundUy;
+                            float d = std::max(0.01f, std::sqrt(dx * dx + dy * dy));
+                            const float push = std::min(oxF, oyF) * 0.55f;
+                            slots[static_cast<size_t>(i)].ux += (dx / d) * push;
+                            slots[static_cast<size_t>(i)].uy += (dy / d) * push;
+                            moved = true;
+                        }
+                    }
+                    for (int j = i + 1; j < P; ++j) {
+                        float bx0, bx1, by0, by1;
+                        slotExtent(slots[static_cast<size_t>(j)], bx0, bx1, by0, by1);
+                        const float ox = std::min(ax1 + pad, bx1) - std::max(ax0 - pad, bx0);
+                        const float oy = std::min(ay1 + pad, by1) - std::max(ay0 - pad, by0);
+                        if (ox > 0.0f && oy > 0.0f) {
+                            float dx = slots[static_cast<size_t>(j)].ux - slots[static_cast<size_t>(i)].ux;
+                            float dy = slots[static_cast<size_t>(j)].uy - slots[static_cast<size_t>(i)].uy;
+                            float d = std::max(0.01f, std::sqrt(dx * dx + dy * dy));
+                            const float push = std::min(ox, oy) * 0.28f;
+                            slots[static_cast<size_t>(i)].ux -= (dx / d) * push;
+                            slots[static_cast<size_t>(i)].uy -= (dy / d) * push;
+                            slots[static_cast<size_t>(j)].ux += (dx / d) * push;
+                            slots[static_cast<size_t>(j)].uy += (dy / d) * push;
+                            moved = true;
+                        }
                     }
                 }
+                if (!moved) break;
             }
-            if (!moved) break;
-        }
+        };
 
-        // Compute exact global bounding box (all fans + foundation) and uniformly auto-fit
-        float gMinX = foundUx - 0.5f, gMaxX = foundUx + 0.5f;
-        float gMinY = foundUy - 0.5f * kAspect, gMaxY = foundUy + 0.5f * kAspect;
-        for (int i = 0; i < P; ++i) {
-            float x0, x1, y0, y1;
-            slotExtent(slots[static_cast<size_t>(i)], x0, x1, y0, y1);
-            gMinX = std::min(gMinX, x0);
-            gMaxX = std::max(gMaxX, x1);
-            gMinY = std::min(gMinY, y0);
-            gMaxY = std::max(gMaxY, y1);
+        auto computeGlobalBounds = [&](float& gMinX, float& gMaxX, float& gMinY, float& gMaxY) {
+            gMinX = hasFound ? (foundUx - 0.5f) : 1e9f;
+            gMaxX = hasFound ? (foundUx + 0.5f) : -1e9f;
+            gMinY = hasFound ? (foundUy - 0.5f * kAspect) : 1e9f;
+            gMaxY = hasFound ? (foundUy + 0.5f * kAspect) : -1e9f;
+            for (int i = 0; i < P; ++i) {
+                float x0, x1, y0, y1;
+                slotExtent(slots[static_cast<size_t>(i)], x0, x1, y0, y1);
+                gMinX = std::min(gMinX, x0);
+                gMaxX = std::max(gMaxX, x1);
+                gMinY = std::min(gMinY, y0);
+                gMaxY = std::max(gMaxY, y1);
+            }
+        };
+
+        resolveOverlaps(0.14f, 24);
+
+        // Thresholded inward compaction: only tighten layouts that are notably spread out or constrain card size
+        float gMinX = 0.0f, gMaxX = 0.0f, gMinY = 0.0f, gMaxY = 0.0f;
+        computeGlobalBounds(gMinX, gMaxX, gMinY, gMaxY);
+        float initSpanW = std::max(1.0f, gMaxX - gMinX);
+        float initSpanH = std::max(kAspect, gMaxY - gMinY);
+        const float initCw = std::min(availW / initSpanW, availH / initSpanH);
+        if (initCw < 106.0f || initSpanW > 9.0f || initSpanH > 7.2f) {
+            const float anchorX = hasFound ? foundUx : 0.5f * (gMinX + gMaxX);
+            const float anchorY = hasFound ? foundUy : 0.5f * (gMinY + gMaxY);
+            const bool isRadial = (topo <= 2);
+            for (int pass = 0; pass < 14; ++pass) {
+                computeGlobalBounds(gMinX, gMaxX, gMinY, gMaxY);
+                const float sw = std::max(1.0f, gMaxX - gMinX);
+                const float sh = std::max(kAspect, gMaxY - gMinY);
+                const float pullX = isRadial ? 0.045f : ((availW / sw < availH / sh) ? 0.055f : 0.032f);
+                const float pullY = isRadial ? 0.045f : ((availH / sh < availW / sw) ? 0.055f : 0.032f);
+                for (int i = 0; i < P; ++i) {
+                    slots[static_cast<size_t>(i)].ux -= (slots[static_cast<size_t>(i)].ux - anchorX) * pullX;
+                    slots[static_cast<size_t>(i)].uy -= (slots[static_cast<size_t>(i)].uy - anchorY) * pullY;
+                }
+                resolveOverlaps(0.12f, 6);
+            }
+            resolveOverlaps(0.12f, 16);
+            computeGlobalBounds(gMinX, gMaxX, gMinY, gMaxY);
         }
 
         const float spanW = std::max(1.0f, gMaxX - gMinX);
@@ -3289,7 +3339,11 @@ void ScriptRuleEngine::registerHostApi() {
         const float midUx = 0.5f * (gMinX + gMaxX);
         const float midUy = 0.5f * (gMinY + gMaxY);
 
-        if (validZone(boundCtx_, foundZone)) {
+        lastLayoutZones_.clear();
+        lastLayoutTopY_ = centerY + (gMinY - midUy) * cw;
+        lastLayoutBotY_ = centerY + (gMaxY - midUy) * cw;
+
+        if (hasFound) {
             Pile& fp = (*boundCtx_->piles)[static_cast<size_t>(foundZone)];
             fp.x = centerX + (foundUx - midUx) * cw - cw * 0.5f;
             fp.y = centerY + (foundUy - midUy) * cw - ch * 0.5f;
@@ -3297,6 +3351,7 @@ void ScriptRuleEngine::registerHostApi() {
             fp.zIndex = 30;
             fp.fanDirX = 0.0f;
             fp.fanDirY = 0.0f;
+            lastLayoutZones_.push_back(foundZone);
         }
 
         for (int i = 0; i < P; ++i) {
@@ -3312,6 +3367,7 @@ void ScriptRuleEngine::registerHostApi() {
             p.fanDirY = s.fanY;
             p.customFanStepUp = fanU * cw;
             p.customFanStepDown = fanU * cw * 0.5f;
+            lastLayoutZones_.push_back(zIdx);
         }
         return Value(label);
     });
@@ -3336,6 +3392,7 @@ void ScriptRuleEngine::registerHostApi() {
         };
 
         layoutSlots_.clear();
+        layoutNonOccluding_ = false;
 
         if (mode == "pagoda") {
             // True Constructive 3D Stacked Pagoda Generator (Mahjong Infinite)
@@ -3451,9 +3508,9 @@ void ScriptRuleEngine::registerHostApi() {
                 // Procedural Radial Pagoda Stack (guaranteed zero same-layer overlap -> 100% solvable!)
                 const int spokes = (exactTarget <= 26) ? 8 : (sInt(503, 5, 7)) * 2; // 8 (compact) or 10/12/14 outer spokes
                 const int innerN = (exactTarget <= 26) ? 4 : ((spokes >= 14) ? 8 : 6); // 4, 6, or 8 inner ring cards (strictly even)
-                // Mathematically guarantee inner-edge chord >= 1.36 > 1.0 and ring separation >= 1.72 > 1.40
-                const float rIn = 0.78f + 0.68f / std::sin(kPi / static_cast<float>(innerN));
-                const float rOut = std::max(rIn + 1.72f, 0.78f + 0.68f / std::sin(kPi / static_cast<float>(spokes)));
+                // Mathematically guarantee inner-edge chord >= 1.16 > 1.0 and ring separation >= 1.54 > 1.40
+                const float rIn = 0.66f + 0.58f / std::sin(kPi / static_cast<float>(innerN));
+                const float rOut = std::max(rIn + 1.54f, 0.66f + 0.58f / std::sin(kPi / static_cast<float>(spokes)));
                 const float twist = (sFloat(505) - 0.5f) * 24.0f;
                 std::vector<LayoutSlot> built;
 
@@ -3510,8 +3567,8 @@ void ScriptRuleEngine::registerHostApi() {
             // Same-layer non-overlap constraint: |dx| >= 2 OR |dy| >= 2
             const int halfW = sInt(503, 5, 7);
             const int halfH = sInt(504, 3, 4);
-            const float stepX = 0.58f;
-            const float stepY = 0.78f;
+            const float stepX = 0.55f;
+            const float stepY = 0.75f;
 
             struct Cell { int gx; int gy; int layer; };
             std::vector<std::vector<Cell>> layers(static_cast<size_t>(maxLayers));
@@ -3678,18 +3735,18 @@ void ScriptRuleEngine::registerHostApi() {
             ++sum;
         }
 
-        const float dx = 1.06f + sFloat(720) * 0.14f;
+        const float dx = 1.04f + sFloat(720) * 0.08f;
         const float dy = 0.62f + sFloat(721) * 0.14f;
-        const float waveAmp = 0.30f + sFloat(722) * 0.35f;
+        const float waveAmp = 0.24f + sFloat(722) * 0.24f;
         const float waveFreq = (0.75f + sFloat(723) * 0.95f) * 2.0f * kPi;
         const float wavePhase = sFloat(724) * kPi;
-        const float archBend = (0.55f + sFloat(725) * 0.45f) * kPi; // 99..180 deg span
-        const float chevAmp = 0.25f + sFloat(726) * 0.35f;
+        const float archBend = (0.48f + sFloat(725) * 0.32f) * kPi; // 86..144 deg span
+        const float chevAmp = 0.22f + sFloat(726) * 0.26f;
         const bool splitCenter = (profile == 3) || (profile == 0 && sInt(727, 0, 2) == 0);
-        const float splitGap = splitCenter ? (0.45f + sFloat(728) * 0.55f) : 0.0f;
+        const float splitGap = splitCenter ? (0.30f + sFloat(728) * 0.30f) : 0.0f;
         int maxRowCnt = 1;
         for (int r = 0; r < numRows; ++r) maxRowCnt = std::max(maxRowCnt, rowCounts[static_cast<size_t>(r)]);
-        const float archBaseRad = std::max(2.90f, static_cast<float>(maxRowCnt) * 1.12f / std::max(1.2f, archBend));
+        const float archBaseRad = std::max(2.35f, static_cast<float>(maxRowCnt) * 1.04f / std::max(1.2f, archBend));
 
         for (int r = 0; r < numRows; ++r) {
             const int cnt = rowCounts[static_cast<size_t>(r)];
@@ -3714,7 +3771,7 @@ void ScriptRuleEngine::registerHostApi() {
                     deg = std::clamp(std::cos(phase) * 14.0f, -16.0f, 16.0f);
                 } else if (warp == 2) {
                     // Continuous Polar Arch (concentric around shared origin, guaranteed non-cramped arc spacing)
-                    const float rad = archBaseRad + static_cast<float>(numRows - 1 - r) * 0.88f;
+                    const float rad = archBaseRad + static_cast<float>(numRows - 1 - r) * 0.78f;
                     const float th = -kPi * 0.5f + (u - 0.5f) * archBend;
                     ux = std::cos(th) * rad;
                     uy = std::sin(th) * rad + archBaseRad * 0.85f;
@@ -3751,18 +3808,89 @@ void ScriptRuleEngine::registerHostApi() {
         const float availW = std::max(180.0f, bw - 2.0f * padX);
         const float availH = std::max(180.0f, bh - padTop - padBot);
 
-        // Compute exact rotated bounding box in card-width units
+        auto computeSlotBounds = [&](const std::vector<LayoutSlot>& slots, float& minX, float& maxX, float& minY, float& maxY) {
+            minX = 1e9f; maxX = -1e9f; minY = 1e9f; maxY = -1e9f;
+            for (const auto& s : slots) {
+                const float rad = s.deg * kDegToRad;
+                const float ca = std::abs(std::cos(rad));
+                const float sa = std::abs(std::sin(rad));
+                const float halfW = 0.5f * ca + 0.5f * kAspect * sa;
+                const float halfH = 0.5f * sa + 0.5f * kAspect * ca;
+                minX = std::min(minX, s.ux - halfW);
+                maxX = std::max(maxX, s.ux + halfW);
+                minY = std::min(minY, s.uy - halfH);
+                maxY = std::max(maxY, s.uy + halfH);
+            }
+        };
+
+        // Thresholded silhouette-preserving compaction for non-occluding layouts (layout_preset)
+        std::vector<LayoutSlot> fittedSlots = layoutSlots_;
         float minX = 1e9f, maxX = -1e9f, minY = 1e9f, maxY = -1e9f;
-        for (const auto& s : layoutSlots_) {
-            const float rad = s.deg * kDegToRad;
-            const float ca = std::abs(std::cos(rad));
-            const float sa = std::abs(std::sin(rad));
-            const float halfW = 0.5f * ca + 0.5f * kAspect * sa;
-            const float halfH = 0.5f * sa + 0.5f * kAspect * ca;
-            minX = std::min(minX, s.ux - halfW);
-            maxX = std::max(maxX, s.ux + halfW);
-            minY = std::min(minY, s.uy - halfH);
-            maxY = std::max(maxY, s.uy + halfH);
+        computeSlotBounds(fittedSlots, minX, maxX, minY, maxY);
+
+        if (layoutNonOccluding_ && fittedSlots.size() >= 2) {
+            const float initSpanW = std::max(1.0f, maxX - minX);
+            const float initSpanH = std::max(kAspect, maxY - minY);
+            const float initCw = std::min(availW / initSpanW, availH / initSpanH);
+            if (initCw < 104.0f || initSpanW > 9.2f || initSpanH > 7.4f) {
+                const float midX = 0.5f * (minX + maxX);
+                const float midY = 0.5f * (minY + maxY);
+                const float pad = 0.12f;
+                const float testW = 1.0f + pad;
+                const float testH = kAspect + pad;
+
+                auto hasAnyOverlap = [&](float sx, float sy) -> bool {
+                    for (size_t i = 0; i < fittedSlots.size(); ++i) {
+                        const float ax = midX + (fittedSlots[i].ux - midX) * sx - testW * 0.5f;
+                        const float ay = midY + (fittedSlots[i].uy - midY) * sy - testH * 0.5f;
+                        const float aRad = fittedSlots[i].deg * kDegToRad;
+                        for (size_t j = i + 1; j < fittedSlots.size(); ++j) {
+                            const float bx = midX + (fittedSlots[j].ux - midX) * sx - testW * 0.5f;
+                            const float by = midY + (fittedSlots[j].uy - midY) * sy - testH * 0.5f;
+                            const float bRad = fittedSlots[j].deg * kDegToRad;
+                            if (cardsOverlapOBB(ax, ay, aRad, bx, by, bRad, testW, testH, 0.0f)) {
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                };
+
+                // 1) Uniformly shrink inward while maintaining exact silhouette & symmetry
+                float bestS = 1.0f;
+                if (!hasAnyOverlap(1.0f, 1.0f)) {
+                    float lo = 0.55f, hi = 1.0f;
+                    for (int step = 0; step < 10; ++step) {
+                        const float mid = 0.5f * (lo + hi);
+                        if (hasAnyOverlap(mid, mid)) lo = mid;
+                        else { hi = mid; bestS = mid; }
+                    }
+                    // 2) Gently tighten the bottleneck axis if additional slack remains
+                    float sx = bestS, sy = bestS;
+                    if (availW / initSpanW < availH / initSpanH) {
+                        float axLo = bestS * 0.78f, axHi = bestS;
+                        for (int step = 0; step < 8; ++step) {
+                            const float mid = 0.5f * (axLo + axHi);
+                            if (hasAnyOverlap(mid, sy)) axLo = mid;
+                            else { axHi = mid; sx = mid; }
+                        }
+                    } else {
+                        float ayLo = bestS * 0.78f, ayHi = bestS;
+                        for (int step = 0; step < 8; ++step) {
+                            const float mid = 0.5f * (ayLo + ayHi);
+                            if (hasAnyOverlap(sx, mid)) ayLo = mid;
+                            else { ayHi = mid; sy = mid; }
+                        }
+                    }
+                    if (sx < 0.995f || sy < 0.995f) {
+                        for (auto& s : fittedSlots) {
+                            s.ux = midX + (s.ux - midX) * sx;
+                            s.uy = midY + (s.uy - midY) * sy;
+                        }
+                        computeSlotBounds(fittedSlots, minX, maxX, minY, maxY);
+                    }
+                }
+            }
         }
 
         const float spanW = std::max(1.0f, maxX - minX);
@@ -3777,17 +3905,56 @@ void ScriptRuleEngine::registerHostApi() {
         const float midUx = 0.5f * (minX + maxX);
         const float midUy = 0.5f * (minY + maxY);
 
-        for (size_t i = 0; i < layoutSlots_.size(); ++i) {
+        lastLayoutZones_.clear();
+        lastLayoutTopY_ = centerY + (minY - midUy) * cw;
+        lastLayoutBotY_ = centerY + (maxY - midUy) * cw;
+
+        for (size_t i = 0; i < fittedSlots.size(); ++i) {
             const int zIdx = firstZone + static_cast<int>(i);
             if (!validZone(boundCtx_, zIdx)) break;
-            const auto& s = layoutSlots_[i];
+            const auto& s = fittedSlots[i];
             Pile& p = (*boundCtx_->piles)[static_cast<size_t>(zIdx)];
             p.x = centerX + (s.ux - midUx) * cw - cw * 0.5f;
             p.y = centerY + (s.uy - midUy) * cw - ch * 0.5f;
             p.angle = s.deg * kDegToRad;
             p.zIndex = s.z;
+            lastLayoutZones_.push_back(zIdx);
         }
         return Value(true);
+    });
+
+    evaluator_.registerFunction("layout_snap_dock", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->piles) return Value(0.0);
+        const float padTop = (args.size() >= 1) ? static_cast<float>(args[0].asNumber(boundCtx_->safeTop + 20.0f)) : (boundCtx_->safeTop + 20.0f);
+        const float padBot = (args.size() >= 2) ? static_cast<float>(args[1].asNumber(boundCtx_->safeBottom + 48.0f)) : (boundCtx_->safeBottom + 48.0f);
+        const float bh = (args.size() >= 3) ? static_cast<float>(args[2].asNumber(boundCtx_->viewportH)) : boundCtx_->viewportH;
+        const float gapRatio = (args.size() >= 4) ? static_cast<float>(args[3].asNumber(0.22)) : 0.22f;
+
+        const float ch = std::max(40.0f, boundCtx_->cardH);
+        const float maxDockY = bh - padBot - ch;
+        if (lastLayoutZones_.empty() || lastLayoutBotY_ <= lastLayoutTopY_) {
+            return Value(static_cast<double>(maxDockY));
+        }
+
+        const float gap = std::clamp(ch * gapRatio, 14.0f, 34.0f);
+        const float tabH = lastLayoutBotY_ - lastLayoutTopY_;
+        const float totalH = tabH + gap + ch;
+        const float availH = std::max(ch, bh - padTop - padBot);
+        const float targetTop = padTop + std::max(0.0f, (availH - totalH) * 0.5f);
+        const float dy = targetTop - lastLayoutTopY_;
+
+        if (std::abs(dy) > 0.5f) {
+            for (int zIdx : lastLayoutZones_) {
+                if (validZone(boundCtx_, zIdx)) {
+                    (*boundCtx_->piles)[static_cast<size_t>(zIdx)].y += dy;
+                }
+            }
+            lastLayoutTopY_ += dy;
+            lastLayoutBotY_ += dy;
+        }
+
+        const float dockY = std::min(maxDockY, lastLayoutBotY_ + gap);
+        return Value(static_cast<double>(dockY));
     });
 }
 

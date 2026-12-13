@@ -209,7 +209,11 @@ enum class AmbienceLayerType : uint8_t {
     NoiseBed = 0,
     StochasticGrains = 1,
     ChirpSpawner = 2,
-    OceanWave = 3
+    OceanWave = 3,
+    ClockTick = 4,
+    MusicBox = 5,
+    GearTrain = 6,
+    GearMesh = 7
 };
 
 enum class AmbienceNoiseColor : uint8_t {
@@ -240,6 +244,7 @@ struct AmbienceLayerDef {
     float attackSec{0.0f};
     float decaySec{0.020f};
     float stereoSpread{0.5f};
+    float detuneCents{22.0f};
     bool tonal{false};
 
     // Optional 3D Binaural Spatialization (spherical coords around listener: 0 deg = front, -90 = left, +90 = right)
@@ -390,8 +395,10 @@ public:
     void setShufflePreference(ShuffleStyle style) noexcept { shuffleStyle_.store(style, std::memory_order_relaxed); }
     ShuffleStyle getShufflePreference() const noexcept { return shuffleStyle_.load(std::memory_order_relaxed); }
 
-    void setMasterVolume(float vol) noexcept { masterVolume_.store(std::clamp(vol, 0.0f, 1.0f), std::memory_order_relaxed); }
-    [[nodiscard]] float getMasterVolume() const noexcept { return masterVolume_.load(std::memory_order_relaxed); }
+    void setFoleyVolume(float vol) noexcept { foleyVolume_.store(std::clamp(vol, 0.0f, 1.0f), std::memory_order_relaxed); }
+    [[nodiscard]] float getFoleyVolume() const noexcept { return foleyVolume_.load(std::memory_order_relaxed); }
+    void setMasterVolume(float vol) noexcept { setFoleyVolume(vol); }
+    [[nodiscard]] float getMasterVolume() const noexcept { return getFoleyVolume(); }
 
     void setMasterVariance(float v) noexcept { masterVariance_.store(std::clamp(v, 0.0f, 3.0f), std::memory_order_relaxed); }
     [[nodiscard]] float getMasterVariance() const noexcept { return masterVariance_.load(std::memory_order_relaxed); }
@@ -777,7 +784,7 @@ private:
     size_t continuousNoiseReadIdx_{0};
 
     std::atomic<ShuffleStyle> shuffleStyle_{ShuffleStyle::Soft};
-    std::atomic<float> masterVolume_{0.85f};
+    std::atomic<float> foleyVolume_{0.85f};
     std::atomic<float> masterVariance_{1.0f};
     std::atomic<bool> muted_{false};
     std::atomic<float> ambienceVolume_{0.55f};
@@ -819,7 +826,7 @@ private:
     void rebuildSpaceAcoustics(const SpaceAcousticProfile& prof, float sampleRate) noexcept;
 
     // Double-buffered Procedural Ambience state (single miniaudio thread, zero-lock swap)
-    static constexpr size_t kMaxAmbienceGrains = 24;
+    static constexpr size_t kMaxAmbienceGrains = 36;
     static constexpr size_t kAmbItdBufferSize = 64; // Up to ~1.33ms at 48kHz / ~0.66ms at 96kHz
 
     struct AmbienceSpatialState {
@@ -868,8 +875,24 @@ private:
         float driftPhase2{0.0f};
         uint8_t subCounter{0};
         bool spatialInitialized{false};
+        int64_t lastClockBeat{0};
+        float stepTimerSec{0.0f};
+        uint32_t musicBoxStep{0};
+        uint8_t chimePendingCount{0};
+        uint8_t chimePlayedCount{0};
+        uint8_t chimeHourStrikes{0};
+        float chimeTimerSec{0.0f};
+        float gearChugEnv{0.0f};
+        float gearClackEnv{0.0f};
+        float gearThumpEnv{0.0f};
+        float gearThumpPhase{0.0f};
+        float gearThumpFreq{155.0f};
+        float gearStepAccent{1.0f};
+        float gearStepPitch{1.0f};
+        float gearOutLp1{0.0f};
         BiquadFilter filterL;
         BiquadFilter filterR;
+        BiquadFilter gearOutLp;
         AmbienceSpatialState spatial;
         void reset() noexcept {
             pinkL0 = pinkL1 = pinkL2 = 0.0f;
@@ -880,8 +903,24 @@ private:
             driftPhase1 = driftPhase2 = 0.0f;
             subCounter = 0;
             spatialInitialized = false;
+            lastClockBeat = 0;
+            stepTimerSec = 0.0f;
+            musicBoxStep = 0;
+            chimePendingCount = 0;
+            chimePlayedCount = 0;
+            chimeHourStrikes = 0;
+            chimeTimerSec = 0.0f;
+            gearChugEnv = 0.0f;
+            gearClackEnv = 0.0f;
+            gearThumpEnv = 0.0f;
+            gearThumpPhase = 0.0f;
+            gearThumpFreq = 155.0f;
+            gearStepAccent = 1.0f;
+            gearStepPitch = 1.0f;
+            gearOutLp1 = 0.0f;
             filterL.reset();
             filterR.reset();
+            gearOutLp.reset();
             spatial.reset();
         }
     };
@@ -963,6 +1002,14 @@ private:
         bool active{false};
         bool tonal{false};
         bool isChirp{false};
+        bool isTine{false};
+        bool isMetalClick{false};
+        bool useTineFilter{false};
+        float tinePhase2{0.0f};
+        float tinePhase3{0.0f};
+        float tinePhase4{0.0f};
+        float tineDetunePhase{0.0f};
+        float delaySec{0.0f};
         float ageSec{0.0f};
         float attackSec{0.0f};
         float durationSec{0.02f};

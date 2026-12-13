@@ -38,6 +38,7 @@ struct GameSceneProfile {
     std::optional<std::string> postFxId;
     std::optional<std::string> postFxOption;
     std::optional<float> postFxIntensity;
+    std::optional<bool> postFxAffectUi;
     std::optional<bool> showTableMarkings;
 
     std::optional<DeckThemeId> deckTheme;
@@ -47,16 +48,34 @@ struct GameSceneProfile {
     std::optional<CardWearLevel> cardWear;
     std::optional<CardStock> cardStock;
     std::optional<CardColorMode> cardColorMode;
+    std::optional<std::string> cardStyleId;
+    std::optional<std::string> cardStyleOption;
     std::optional<CardCornerStyle> cardCorners;
     std::optional<float> cardDeviation;
 
     std::optional<LightingPreset> lightingPreset;
     std::optional<LightAngle> lightAngle;
+    std::optional<float> lightPosX;
+    std::optional<float> lightPosY;
+    std::optional<float> lightHeight;
     std::optional<ShadowGobo> shadowGobo;
     std::optional<float> lightWaver;
     std::optional<float> lightWaverSpeed;
     std::optional<float> lightFlicker;
     std::optional<float> goboSoftness;
+    std::optional<float> goboOffsetX;
+    std::optional<float> goboOffsetY;
+    std::optional<float> goboScale;
+    std::optional<float> goboRotation;
+    std::optional<uint8_t> tableOverlayPattern;
+    std::optional<uint8_t> tableOverlayFinish;
+    std::optional<float> tableOverlayOpacity;
+    std::optional<float> tableOverlayOffsetX;
+    std::optional<float> tableOverlayOffsetY;
+    std::optional<float> tableOverlayScale;
+    std::optional<float> tableOverlayRotation;
+    std::optional<float> tableOverlaySurfaceBlend;
+    std::optional<float> tableOverlayBlur;
     std::optional<float> cloudOpacity;
     std::optional<float> dustMotesIntensity;
     std::optional<float> rainIntensity;
@@ -65,6 +84,7 @@ struct GameSceneProfile {
     std::optional<float> lightStrength;
 
     std::optional<std::string> soundPackId;
+    std::optional<float> foleyVolume;
     std::optional<std::string> ambienceId;
     std::optional<float> ambienceVolume;
     std::optional<std::string> musicId;
@@ -109,6 +129,8 @@ struct AppSettings {
     CardWearLevel cardWear{CardWearLevel::Natural};
     CardStock cardStock{CardStock::SmoothParchment};
     CardColorMode cardColorMode{CardColorMode::None};
+    std::string cardStyleId{"none"};
+    std::string cardStyleOption{};
     CardCornerStyle cardCorners{CardCornerStyle::Round};
     float cardDeviation{0.50f}; // 0.0 = perfectly neat (0px, 0 deg), 0.25 = Subtle (+-2.5px, +-1.25 deg), 1.0 = maximum organic skew (+-10px, +-5 deg)
     float dragTrailSpeed{0.50f}; // 0.0 = dreamy wide snake trail, 0.5 = classic Hardwood Solitaire feel, 1.0 = snappy/tight follow
@@ -124,18 +146,34 @@ struct AppSettings {
     bool preferLowPowerGpu{false}; // true = request integrated/low-power GPU adapter (takes effect on restart)
     LightingPreset lightingPreset{LightingPreset::GoldenHour}; // Light mood palette
     LightAngle lightAngle{LightAngle::TopLeft};
+    float lightPosX{-0.10f};         // -0.40..1.40 table-relative X ratio
+    float lightPosY{-0.15f};         // -0.40..1.40 table-relative Y ratio
+    float lightHeight{360.0f};       // 160..700 light elevation in logical px
     ShadowGobo shadowGobo{ShadowGobo::WindowFrame};
     float lightWaver{0.50f};          // 0.0 = steady, 1.0 = max sway travel along X/arc
     float lightWaverSpeed{0.35f};     // 0.0 = very slow drift (0.05 Hz), 1.0 = brisk sway (0.45 Hz)
     float lightFlicker{0.0f};        // 0.0 = steady, 1.0 = dynamic candle/draft flicker
     float goboSoftness{0.45f};       // 0.05 = crisp mullions, 1.0 = soft diffused penumbra
+    float goboOffsetX{0.0f};         // -0.75..+0.75 normalized UV pan X
+    float goboOffsetY{0.0f};         // -0.75..+0.75 normalized UV pan Y
+    float goboScale{1.0f};           // 0.40..2.50 shadow gobo zoom factor (1.0 = default)
+    float goboRotation{0.0f};        // -180..+180 degrees relative to gobo's default orientation
+    uint8_t tableOverlayPattern{0};  // 0=Off, 1=Clockwork Orrery, 2=Living Clockwork, 3=Celestial Astrolabe, 4=Corner Gear Train, 5=Steampunk Clock
+    uint8_t tableOverlayFinish{0};   // 0=Auto Contrast, 1=Brass Foil, 2=Burnished Copper, 3=Silver Etch, 4=Chalk Blueprint, 5=Sepia Ink
+    float tableOverlayOpacity{0.36f};// 0.0..1.0 overlay blend intensity
+    float tableOverlayOffsetX{0.0f}; // -0.75..+0.75 normalized pan X
+    float tableOverlayOffsetY{0.0f}; // -0.75..+0.75 normalized pan Y
+    float tableOverlayScale{1.0f};   // 0.40..2.50 zoom factor
+    float tableOverlayRotation{0.0f};// -180..+180 degrees
+    float tableOverlaySurfaceBlend{0.65f}; // 0.0=flat crisp, 1.0=full normal-relief warp + Overlay blend
+    float tableOverlayBlur{0.25f};         // 0.0=razor-sharp, 1.0=deep dreamy Gaussian blur
     float cloudOpacity{0.0f};        // 0.0 = clear sky, 1.0 = full drifting cloud shadows beyond gobo
     float dustMotesIntensity{0.0f};   // 0.0 = off, up to 1.0 = sunlit floating dust
     float rainIntensity{0.0f};        // 0.0 = dry, up to 1.0 = heavy top-down rain & table ripples
     float snowIntensity{0.0f};        // 0.0 = clear, up to 1.0 = falling snow, sticking flakes & tabletop frost
     float sceneDarkness{0.22f}; // 0.0 = 0% darkening, 0.22 = 22% subtle atmospheric darkening, up to 0.85
     float lightStrength{1.20f}; // 0.0 = off, 1.20 = 120% warm overhead light pool, up to 2.00
-    float masterVolume{0.85f};
+    float foleyVolume{0.85f};
     bool muted{false};
     ShuffleStyle shuffleStyle{ShuffleStyle::Soft};
     std::string soundPackId{"default"};

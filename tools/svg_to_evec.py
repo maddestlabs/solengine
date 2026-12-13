@@ -13,35 +13,66 @@ import argparse
 import base64
 import math
 import re
+import shutil
 import struct
+import subprocess
+import tempfile
 import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 NAMED_COLORS: Dict[str, Tuple[int, int, int]] = {
-    "black": (0, 0, 0),
-    "white": (255, 255, 255),
-    "red": (255, 0, 0),
-    "green": (0, 128, 0),
-    "blue": (0, 0, 255),
-    "yellow": (255, 255, 0),
-    "cyan": (0, 255, 255),
-    "magenta": (255, 0, 255),
-    "gray": (128, 128, 128),
-    "grey": (128, 128, 128),
-    "silver": (192, 192, 192),
-    "maroon": (128, 0, 0),
-    "olive": (128, 128, 0),
-    "lime": (0, 255, 0),
-    "aqua": (0, 255, 255),
-    "teal": (0, 128, 128),
-    "navy": (0, 0, 128),
-    "fuchsia": (255, 0, 255),
-    "purple": (128, 0, 128),
-    "orange": (255, 165, 0),
-    "gold": (255, 215, 0),
-    "transparent": (0, 0, 0),
+    "aliceblue": (240, 248, 255), "antiquewhite": (250, 235, 215), "aqua": (0, 255, 255),
+    "aquamarine": (127, 255, 212), "azure": (240, 255, 255), "beige": (245, 245, 220),
+    "bisque": (255, 228, 196), "black": (0, 0, 0), "blanchedalmond": (255, 235, 205),
+    "blue": (0, 0, 255), "blueviolet": (138, 43, 226), "brown": (165, 42, 42),
+    "burlywood": (222, 184, 135), "cadetblue": (95, 158, 160), "chartreuse": (127, 255, 0),
+    "chocolate": (210, 105, 30), "coral": (255, 127, 80), "cornflowerblue": (100, 149, 237),
+    "cornsilk": (255, 248, 220), "crimson": (220, 20, 60), "cyan": (0, 255, 255),
+    "darkblue": (0, 0, 139), "darkcyan": (0, 139, 139), "darkgoldenrod": (184, 134, 11),
+    "darkgray": (169, 169, 169), "darkgreen": (0, 100, 0), "darkgrey": (169, 169, 169),
+    "darkkhaki": (189, 183, 107), "darkmagenta": (139, 0, 139), "darkolivegreen": (85, 107, 47),
+    "darkorange": (255, 140, 0), "darkorchid": (153, 50, 204), "darkred": (139, 0, 0),
+    "darksalmon": (233, 150, 122), "darkseagreen": (143, 188, 143), "darkslateblue": (72, 61, 139),
+    "darkslategray": (47, 79, 79), "darkslategrey": (47, 79, 79), "darkturquoise": (0, 206, 209),
+    "darkviolet": (148, 0, 211), "deeppink": (255, 20, 147), "deepskyblue": (0, 191, 255),
+    "dimgray": (105, 105, 105), "dimgrey": (105, 105, 105), "dodgerblue": (30, 144, 255),
+    "firebrick": (178, 34, 34), "floralwhite": (255, 250, 240), "forestgreen": (34, 139, 34),
+    "fuchsia": (255, 0, 255), "gainsboro": (220, 220, 220), "ghostwhite": (248, 248, 255),
+    "gold": (255, 215, 0), "goldenrod": (218, 165, 32), "gray": (128, 128, 128),
+    "green": (0, 128, 0), "greenyellow": (173, 255, 47), "grey": (128, 128, 128),
+    "honeydew": (240, 255, 240), "hotpink": (255, 105, 180), "indianred": (205, 92, 92),
+    "indigo": (75, 0, 130), "ivory": (255, 255, 240), "khaki": (240, 230, 140),
+    "lavender": (230, 230, 250), "lavenderblush": (255, 240, 245), "lawngreen": (124, 252, 0),
+    "lemonchiffon": (255, 250, 205), "lightblue": (173, 216, 230), "lightcoral": (240, 128, 128),
+    "lightcyan": (224, 255, 255), "lightgoldenrodyellow": (250, 250, 210), "lightgray": (211, 211, 211),
+    "lightgreen": (144, 238, 144), "lightgrey": (211, 211, 211), "lightpink": (255, 182, 193),
+    "lightsalmon": (255, 160, 122), "lightseagreen": (32, 178, 170), "lightskyblue": (135, 206, 250),
+    "lightslategray": (119, 136, 153), "lightslategrey": (119, 136, 153), "lightsteelblue": (176, 196, 222),
+    "lightyellow": (255, 255, 224), "lime": (0, 255, 0), "limegreen": (50, 205, 50),
+    "linen": (250, 240, 230), "magenta": (255, 0, 255), "maroon": (128, 0, 0),
+    "mediumaquamarine": (102, 205, 170), "mediumblue": (0, 0, 205), "mediumorchid": (186, 85, 211),
+    "mediumpurple": (147, 112, 219), "mediumseagreen": (60, 179, 113), "mediumslateblue": (123, 104, 238),
+    "mediumspringgreen": (0, 250, 154), "mediumturquoise": (72, 209, 204), "mediumvioletred": (199, 21, 133),
+    "midnightblue": (25, 25, 112), "mintcream": (245, 255, 250), "mistyrose": (255, 228, 225),
+    "moccasin": (255, 228, 181), "navajowhite": (255, 222, 173), "navy": (0, 0, 128),
+    "oldlace": (253, 245, 230), "olive": (128, 128, 0), "olivedrab": (107, 142, 35),
+    "orange": (255, 165, 0), "orangered": (255, 69, 0), "orchid": (218, 112, 214),
+    "palegoldenrod": (238, 232, 170), "palegreen": (152, 251, 152), "paleturquoise": (175, 238, 238),
+    "palevioletred": (219, 112, 147), "papayawhip": (255, 239, 213), "peachpuff": (255, 218, 185),
+    "peru": (205, 133, 63), "pink": (255, 192, 203), "plum": (221, 160, 221),
+    "powderblue": (176, 224, 230), "purple": (128, 0, 128), "rebeccapurple": (102, 51, 153),
+    "red": (255, 0, 0), "rosybrown": (188, 143, 143), "royalblue": (65, 105, 225),
+    "saddlebrown": (139, 69, 19), "salmon": (250, 128, 114), "sandybrown": (244, 164, 96),
+    "seagreen": (46, 139, 87), "seashell": (255, 245, 238), "sienna": (160, 82, 45),
+    "silver": (192, 192, 192), "skyblue": (135, 206, 235), "slateblue": (106, 90, 205),
+    "slategray": (112, 128, 144), "slategrey": (112, 128, 144), "snow": (255, 250, 250),
+    "springgreen": (0, 255, 127), "steelblue": (70, 130, 180), "tan": (210, 180, 140),
+    "teal": (0, 128, 128), "thistle": (216, 191, 216), "tomato": (255, 99, 71),
+    "transparent": (0, 0, 0), "turquoise": (64, 224, 208), "violet": (238, 130, 238),
+    "wheat": (245, 222, 179), "white": (255, 255, 255), "whitesmoke": (245, 245, 245),
+    "yellow": (255, 255, 0), "yellowgreen": (154, 205, 50),
 }
 
 Matrix = Tuple[float, float, float, float, float, float]
@@ -63,6 +94,102 @@ def mul_mat(m1: Matrix, m2: Matrix) -> Matrix:
 
 def apply_mat(m: Matrix, x: float, y: float) -> Tuple[float, float]:
     return (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5])
+
+
+def invert_mat(m: Matrix) -> Matrix:
+    a, b, c, d, e, f = m
+    det = a * d - b * c
+    if abs(det) < 1e-12:
+        return IDENTITY
+    inv_det = 1.0 / det
+    ia = d * inv_det
+    ib = -b * inv_det
+    ic = -c * inv_det
+    id_ = a * inv_det
+    ie = -(ia * e + ic * f)
+    if_ = -(ib * e + id_ * f)
+    return (ia, ib, ic, id_, ie, if_)
+
+
+def parse_url_id(val: Optional[str]) -> Optional[str]:
+    if not val:
+        return None
+    m = re.search(r"url\(\s*['\"]?#([^)'\"\s]+)['\"]?\s*\)", val)
+    return m.group(1) if m else None
+
+
+def parse_pct_or_float(val: Optional[str], default: float, ref_size: float = 1.0) -> float:
+    if not val:
+        return default
+    s = val.strip()
+    if s.endswith("%"):
+        try:
+            return (float(s[:-1]) / 100.0) * ref_size
+        except ValueError:
+            return default
+    return parse_length(s, default)
+
+
+def lint_svg(svg_text: str) -> Dict[str, Any]:
+    """Inspect SVG for unsupported or noteworthy features before EVEC/EMSH compilation."""
+    root = ET.fromstring(svg_text)
+    counts = {
+        "image": 0, "text": 0, "filter": 0, "mask": 0, "pattern": 0,
+        "clipPath": 0, "foreignObject": 0, "linearGradient": 0, "radialGradient": 0,
+        "shapes": 0,
+    }
+    for elem in root.iter():
+        tag = elem.tag.split("}")[-1]
+        tl = tag.lower()
+        if tl == "image": counts["image"] += 1
+        elif tl == "text": counts["text"] += 1
+        elif tl == "filter": counts["filter"] += 1
+        elif tl == "mask": counts["mask"] += 1
+        elif tl == "pattern": counts["pattern"] += 1
+        elif tl == "clippath": counts["clipPath"] += 1
+        elif tl == "foreignobject": counts["foreignObject"] += 1
+        elif tl == "lineargradient": counts["linearGradient"] += 1
+        elif tl == "radialgradient": counts["radialGradient"] += 1
+        elif tl in ("path", "rect", "circle", "ellipse", "line", "polyline", "polygon"):
+            counts["shapes"] += 1
+    warnings = []
+    if counts["image"] > 0:
+        warnings.append(f"Contains {counts['image']} embedded <image> raster tag(s) (unsupported in EVEC/EMSH).")
+    if counts["text"] > 0:
+        warnings.append(f"Contains {counts['text']} live <text> tag(s) (run --normalize with usvg/inkscape or stamp vector indices).")
+    if counts["filter"] > 0:
+        warnings.append(f"Contains {counts['filter']} <filter> tag(s) (drop shadows/blurs are ignored).")
+    if counts["mask"] > 0 or counts["pattern"] > 0:
+        warnings.append(f"Contains {counts['mask']} <mask> and {counts['pattern']} <pattern> tag(s) (ignored).")
+    if counts["foreignObject"] > 0:
+        warnings.append(f"Contains {counts['foreignObject']} <foreignObject> tag(s) (ignored).")
+    return {"counts": counts, "warnings": warnings}
+
+
+def normalize_svg_external(svg_text: str) -> str:
+    """Optionally normalize SVG using `usvg` or `inkscape` on PATH (inlines CSS, outlines text)."""
+    usvg_bin = shutil.which("usvg")
+    if usvg_bin:
+        with tempfile.TemporaryDirectory() as td:
+            inp = Path(td) / "in.svg"
+            outp = Path(td) / "out.svg"
+            inp.write_text(svg_text, encoding="utf-8")
+            res = subprocess.run([usvg_bin, str(inp), str(outp)], capture_output=True, text=True)
+            if res.returncode == 0 and outp.exists():
+                return outp.read_text(encoding="utf-8")
+    inkscape_bin = shutil.which("inkscape")
+    if inkscape_bin:
+        with tempfile.TemporaryDirectory() as td:
+            inp = Path(td) / "in.svg"
+            outp = Path(td) / "out.svg"
+            inp.write_text(svg_text, encoding="utf-8")
+            res = subprocess.run(
+                [inkscape_bin, str(inp), "--export-text-to-path", "--export-plain-svg", f"--export-filename={outp}"],
+                capture_output=True, text=True
+            )
+            if res.returncode == 0 and outp.exists():
+                return outp.read_text(encoding="utf-8")
+    return svg_text
 
 
 def parse_transform(s: Optional[str]) -> Matrix:
@@ -100,12 +227,14 @@ def parse_transform(s: Optional[str]) -> Matrix:
     return m
 
 
-def parse_color(val: Optional[str], opacity: float = 1.0) -> Optional[int]:
+def parse_color(val: Optional[str], opacity: float = 1.0, current_color: Optional[str] = None) -> Optional[int]:
     if not val:
         return None
     v = val.strip().lower()
     if v in ("none", "transparent"):
         return None
+    if v == "currentcolor":
+        return parse_color(current_color or "black", opacity, None)
     if v.startswith("url("):
         return 0xFF000000  # Fallback for unsupported paint servers
     r = g = b = 0
@@ -417,6 +546,8 @@ def svg_to_evec_bytes(svg_text: str) -> bytes:
     root_mat = (1.0, 0.0, 0.0, 1.0, -vx, -vy) if (vx != 0.0 or vy != 0.0) else IDENTITY
     defs: Dict[str, ET.Element] = {}
     css_classes: Dict[str, Dict[str, str]] = {}
+    css_ids: Dict[str, Dict[str, str]] = {}
+    css_tags: Dict[str, Dict[str, str]] = {}
 
     for elem in root.iter():
         eid = elem.attrib.get("id")
@@ -424,10 +555,140 @@ def svg_to_evec_bytes(svg_text: str) -> bytes:
             defs[eid] = elem
         tag = elem.tag.split("}")[-1].lower()
         if tag == "style" and elem.text:
-            for cls_name, body in re.findall(r"\.([a-zA-Z0-9_-]+)\s*\{([^}]*)\}", elem.text):
-                css_classes[cls_name] = parse_style_dict(body)
+            clean_css = re.sub(r"/\*[\s\S]*?\*/", "", elem.text)
+            for sel_group, body in re.findall(r"([^{]+)\{([^}]*)\}", clean_css):
+                style_map = parse_style_dict(body)
+                if not style_map:
+                    continue
+                for raw_sel in sel_group.split(","):
+                    sel = raw_sel.strip()
+                    if not sel:
+                        continue
+                    if sel.startswith(".") and " " not in sel:
+                        css_classes.setdefault(sel[1:], {}).update(style_map)
+                    elif sel.startswith("#") and " " not in sel:
+                        css_ids.setdefault(sel[1:], {}).update(style_map)
+                    elif re.match(r"^[a-zA-Z][a-zA-Z0-9_-]*$", sel):
+                        css_tags.setdefault(sel.lower(), {}).update(style_map)
+
+    def resolve_gradient_def(grad_id: str, visited=None) -> Optional[Dict[str, Any]]:
+        if visited is None:
+            visited = set()
+        if grad_id in visited or grad_id not in defs:
+            return None
+        visited.add(grad_id)
+        elem = defs[grad_id]
+        tag = elem.tag.split("}")[-1].lower()
+        if tag not in ("lineargradient", "radialgradient"):
+            return None
+
+        base: Dict[str, Any] = {}
+        href = elem.attrib.get("href") or elem.attrib.get("{http://www.w3.org/1999/xlink}href") or ""
+        if href.startswith("#"):
+            parent = resolve_gradient_def(href[1:], visited)
+            if parent:
+                base = dict(parent)
+                base["stops"] = list(parent.get("stops", []))
+
+        res = dict(base)
+        res["type"] = 0 if tag == "lineargradient" else 1
+        for attr in ("gradientUnits", "spreadMethod", "gradientTransform",
+                     "x1", "y1", "x2", "y2", "cx", "cy", "r", "fx", "fy"):
+            if attr in elem.attrib:
+                res[attr] = elem.attrib[attr]
+
+        stops: List[Tuple[float, int]] = []
+        for child in elem:
+            ctag = child.tag.split("}")[-1].lower()
+            if ctag == "stop":
+                cst = parse_style_dict(child.attrib.get("style"))
+                sc = cst.get("stop-color") or child.attrib.get("stop-color") or "black"
+                so = parse_length(cst.get("stop-opacity") or child.attrib.get("stop-opacity"), 1.0)
+                off_raw = child.attrib.get("offset", "0")
+                off = parse_pct_or_float(off_raw, 0.0, 1.0)
+                off = max(0.0, min(1.0, off))
+                col = parse_color(sc, so)
+                if col is None:
+                    col = 0xFF000000
+                stops.append((off, col))
+        if stops:
+            stops.sort(key=lambda item: item[0])
+            res["stops"] = stops
+        return res
+
+    gradients: List[Tuple[int, int, Matrix, float, float, List[Tuple[float, int]]]] = []
+
+    def build_shape_gradient(grad_id: str, shape_mat: Matrix,
+                             local_bbox: Tuple[float, float, float, float],
+                             opacity_mul: float) -> int:
+        gdef = resolve_gradient_def(grad_id)
+        if not gdef or not gdef.get("stops"):
+            return -1
+
+        gtype = gdef["type"]
+        spread_str = str(gdef.get("spreadMethod", "pad")).strip().lower()
+        spread = 1 if spread_str == "reflect" else (2 if spread_str == "repeat" else 0)
+        units = str(gdef.get("gradientUnits", "objectBoundingBox")).strip()
+        gtrans = parse_transform(gdef.get("gradientTransform"))
+
+        lmin_x, lmin_y, lmax_x, lmax_y = local_bbox
+        bw = max(lmax_x - lmin_x, 1e-6)
+        bh = max(lmax_y - lmin_y, 1e-6)
+
+        if units == "userSpaceOnUse":
+            # Gradient coordinates live in shape's local user space
+            base_mat = mul_mat(shape_mat, gtrans)
+            ref_w, ref_h = vw, vh
+        else:
+            # objectBoundingBox: [0,1]x[0,1] maps to shape's local bbox
+            bbox_mat = (bw, 0.0, 0.0, bh, lmin_x, lmin_y)
+            base_mat = mul_mat(shape_mat, mul_mat(bbox_mat, gtrans))
+            ref_w, ref_h = 1.0, 1.0
+
+        fx_unit = 0.0
+        fy_unit = 0.0
+        if gtype == 0:
+            x1 = parse_pct_or_float(gdef.get("x1"), 0.0, ref_w)
+            y1 = parse_pct_or_float(gdef.get("y1"), 0.0, ref_h)
+            x2 = parse_pct_or_float(gdef.get("x2"), ref_w, ref_w)
+            y2 = parse_pct_or_float(gdef.get("y2"), 0.0, ref_h)
+            dx, dy = x2 - x1, y2 - y1
+            length = math.hypot(dx, dy)
+            if length < 1e-6:
+                dx, dy = 1.0, 0.0
+            # Matrix mapping canonical (0,0)->(x1,y1) and (1,0)->(x2,y2)
+            grad_to_local: Matrix = (dx, dy, -dy, dx, x1, y1)
+            grad_to_img = mul_mat(base_mat, grad_to_local)
+            inv_m = invert_mat(grad_to_img)
+        else:
+            cx = parse_pct_or_float(gdef.get("cx"), 0.5 * ref_w, ref_w)
+            cy = parse_pct_or_float(gdef.get("cy"), 0.5 * ref_h, ref_h)
+            r = max(parse_pct_or_float(gdef.get("r"), 0.5 * ref_w, ref_w), 1e-6)
+            fx = parse_pct_or_float(gdef.get("fx"), cx, ref_w)
+            fy = parse_pct_or_float(gdef.get("fy"), cy, ref_h)
+            grad_to_local = (r, 0.0, 0.0, r, cx, cy)
+            grad_to_img = mul_mat(base_mat, grad_to_local)
+            inv_m = invert_mat(grad_to_img)
+            fx_unit = (fx - cx) / r
+            fy_unit = (fy - cy) / r
+            flen = math.hypot(fx_unit, fy_unit)
+            if flen >= 0.99:
+                fx_unit *= 0.99 / flen
+                fy_unit *= 0.99 / flen
+
+        stops_out: List[Tuple[float, int]] = []
+        for off, col in gdef["stops"]:
+            if opacity_mul < 0.999:
+                ca = int(round(((col >> 24) & 0xFF) * opacity_mul))
+                col = ((max(0, min(255, ca)) & 0xFF) << 24) | (col & 0x00FFFFFF)
+            stops_out.append((off, col))
+
+        idx = len(gradients)
+        gradients.append((gtype, spread, inv_m, fx_unit, fy_unit, stops_out))
+        return idx
 
     default_style = {
+        "color": "black",
         "fill": "black",
         "stroke": "none",
         "stroke-width": "1",
@@ -441,15 +702,21 @@ def svg_to_evec_bytes(svg_text: str) -> bytes:
         "visibility": "visible",
     }
 
-    shapes: List[Tuple[int, int, float, int, float, float, float, float, List[Tuple[bool, List[Tuple]]]]] = []
+    shapes: List[Tuple[int, int, float, int, int, int, float, float, float, float, List[Tuple[bool, List[Tuple]]]]] = []
 
     def merge_style(parent_style: Dict[str, str], elem: ET.Element) -> Dict[str, str]:
         st = dict(parent_style)
+        tag = elem.tag.split("}")[-1].lower()
+        if tag in css_tags:
+            st.update(css_tags[tag])
         cls_attr = elem.attrib.get("class", "")
         for c in cls_attr.split():
             if c in css_classes:
                 st.update(css_classes[c])
-        for k in ("fill", "stroke", "stroke-width", "fill-rule", "stroke-linecap",
+        eid = elem.attrib.get("id")
+        if eid and eid in css_ids:
+            st.update(css_ids[eid])
+        for k in ("color", "fill", "stroke", "stroke-width", "fill-rule", "stroke-linecap",
                   "stroke-linejoin", "opacity", "fill-opacity", "stroke-opacity",
                   "display", "visibility"):
             if k in elem.attrib:
@@ -463,15 +730,49 @@ def svg_to_evec_bytes(svg_text: str) -> bytes:
         op = parse_length(st.get("opacity"), 1.0)
         fop = parse_length(st.get("fill-opacity"), 1.0) * op
         sop = parse_length(st.get("stroke-opacity"), 1.0) * op
+        cur_col = st.get("color", "black")
 
-        fill_col = parse_color(st.get("fill"), fop)
-        stroke_col = parse_color(st.get("stroke"), sop)
+        # Compute local bbox first (needed for objectBoundingBox gradients)
+        lmin_x = lmin_y = 1e30
+        lmax_x = lmax_y = -1e30
+        for _closed, verbs in paths:
+            for v in verbs:
+                if v[0] in (0, 1):
+                    lmin_x = min(lmin_x, v[1]); lmax_x = max(lmax_x, v[1])
+                    lmin_y = min(lmin_y, v[2]); lmax_y = max(lmax_y, v[2])
+                elif v[0] == 2:
+                    for kx, ky in ((v[1], v[2]), (v[3], v[4]), (v[5], v[6])):
+                        lmin_x = min(lmin_x, kx); lmax_x = max(lmax_x, kx)
+                        lmin_y = min(lmin_y, ky); lmax_y = max(lmax_y, ky)
+        if lmin_x > lmax_x:
+            return
+        local_bbox = (lmin_x, lmin_y, lmax_x, lmax_y)
+
+        fill_val = st.get("fill")
+        stroke_val = st.get("stroke")
+        fill_grad_idx = -1
+        stroke_grad_idx = -1
+
+        fill_url = parse_url_id(fill_val)
+        if fill_url:
+            fill_grad_idx = build_shape_gradient(fill_url, mat, local_bbox, fop)
+            fill_col = 0xFF000000 if fill_grad_idx < 0 else 0
+        else:
+            fill_col = parse_color(fill_val, fop, cur_col)
+
+        stroke_url = parse_url_id(stroke_val)
+        if stroke_url:
+            stroke_grad_idx = build_shape_gradient(stroke_url, mat, local_bbox, sop)
+            stroke_col = 0xFF000000 if stroke_grad_idx < 0 else 0
+        else:
+            stroke_col = parse_color(stroke_val, sop, cur_col)
+
         sw = parse_length(st.get("stroke-width"), 1.0)
         mat_scale = math.sqrt(abs(mat[0] * mat[3] - mat[1] * mat[2]))
         sw_scaled = sw * mat_scale
 
-        has_fill = fill_col is not None and ((fill_col >> 24) & 0xFF) > 0
-        has_stroke = stroke_col is not None and ((stroke_col >> 24) & 0xFF) > 0 and sw_scaled > 0.0
+        has_fill = (fill_grad_idx >= 0) or (fill_col is not None and ((fill_col >> 24) & 0xFF) > 0)
+        has_stroke = ((stroke_grad_idx >= 0) or (stroke_col is not None and ((stroke_col >> 24) & 0xFF) > 0)) and sw_scaled > 0.0
         if not has_fill and not has_stroke:
             return
 
@@ -527,6 +828,8 @@ def svg_to_evec_bytes(svg_text: str) -> bytes:
             stroke_col if stroke_col is not None else 0,
             sw_scaled,
             flags,
+            fill_grad_idx,
+            stroke_grad_idx,
             min_x, min_y, max_x, max_y,
             t_paths,
         ))
@@ -616,13 +919,24 @@ def svg_to_evec_bytes(svg_text: str) -> bytes:
 
     walk(root, root_mat, default_style)
 
+    use_v2 = len(gradients) > 0
     buf = bytearray()
-    buf.extend(struct.pack("<4sHHffI", b"EVEC", 1, 0, vw, vh, len(shapes)))
-    for fill_col, stroke_col, sw, flags, min_x, min_y, max_x, max_y, t_paths in shapes:
+    buf.extend(struct.pack("<4sHHffI", b"EVEC", 2 if use_v2 else 1, 0, vw, vh, len(shapes)))
+    if use_v2:
+        buf.extend(struct.pack("<H", len(gradients)))
+        for gtype, spread, inv_m, fx_u, fy_u, stops_out in gradients:
+            buf.extend(struct.pack("<BBH6fff", gtype, spread, len(stops_out),
+                                   inv_m[0], inv_m[1], inv_m[2], inv_m[3], inv_m[4], inv_m[5],
+                                   fx_u, fy_u))
+            for off, col in stops_out:
+                buf.extend(struct.pack("<fI", off, col & 0xFFFFFFFF))
+    for fill_col, stroke_col, sw, flags, fgi, sgi, min_x, min_y, max_x, max_y, t_paths in shapes:
         buf.extend(struct.pack("<IIfB3sffffH",
                                fill_col & 0xFFFFFFFF, stroke_col & 0xFFFFFFFF, sw,
                                flags & 0xFF, b"\x00\x00\x00",
                                min_x, min_y, max_x, max_y, len(t_paths)))
+        if use_v2:
+            buf.extend(struct.pack("<hh", fgi, sgi))
         for closed, verbs in t_paths:
             buf.extend(struct.pack("<BI", 1 if closed else 0, len(verbs)))
             for v in verbs:
@@ -710,16 +1024,110 @@ def _extract_subpaths(t_paths) -> List[Tuple[bool, List[Tuple[float, float]]]]:
     return subpaths
 
 
+def _eval_gradient_argb(grad, x: float, y: float) -> int:
+    gtype, spread, inv_m, fx, fy, stops = grad
+    if not stops:
+        return 0
+    if len(stops) == 1:
+        return stops[0][1]
+
+    ux = inv_m[0] * x + inv_m[2] * y + inv_m[4]
+    uy = inv_m[1] * x + inv_m[3] * y + inv_m[5]
+
+    if gtype == 0:
+        t = ux
+    else:
+        flen_sq = fx * fx + fy * fy
+        if flen_sq < 1e-6:
+            t = math.hypot(ux, uy)
+        else:
+            dx = ux - fx
+            dy = uy - fy
+            a = dx * dx + dy * dy
+            if a < 1e-10:
+                t = 0.0
+            else:
+                b = fx * dx + fy * dy
+                c = flen_sq - 1.0
+                disc = max(0.0, b * b - a * c)
+                s = (-b + math.sqrt(disc)) / a
+                t = (1.0 / s) if s > 1e-6 else 1.0
+
+    if spread == 2:
+        t = t - math.floor(t)
+    elif spread == 1:
+        t = abs(t)
+        ip = int(math.floor(t))
+        frac = t - ip
+        t = (1.0 - frac) if (ip & 1) else frac
+    else:
+        t = max(0.0, min(1.0, t))
+
+    if t <= stops[0][0]:
+        return stops[0][1]
+    if t >= stops[-1][0]:
+        return stops[-1][1]
+
+    for i in range(len(stops) - 1):
+        o0, c0 = stops[i]
+        o1, c1 = stops[i + 1]
+        if t <= o1:
+            span = o1 - o0
+            f = max(0.0, min(1.0, (t - o0) / span)) if span > 1e-6 else 0.0
+            inv = 1.0 - f
+            a = int(round(((c0 >> 24) & 0xFF) * inv + ((c1 >> 24) & 0xFF) * f))
+            r = int(round(((c0 >> 16) & 0xFF) * inv + ((c1 >> 16) & 0xFF) * f))
+            g = int(round(((c0 >> 8) & 0xFF) * inv + ((c1 >> 8) & 0xFF) * f))
+            b = int(round((c0 & 0xFF) * inv + (c1 & 0xFF) * f))
+            return ((a & 0xFF) << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF)
+    return stops[-1][1]
+
+
+def _color_max_diff(c0: int, c1: int) -> int:
+    return max(
+        abs(((c0 >> 24) & 0xFF) - ((c1 >> 24) & 0xFF)),
+        abs(((c0 >> 16) & 0xFF) - ((c1 >> 16) & 0xFF)),
+        abs(((c0 >> 8) & 0xFF) - ((c1 >> 8) & 0xFF)),
+        abs((c0 & 0xFF) - (c1 & 0xFF)),
+    )
+
+
+def _avg_argb(c0: int, c1: int) -> int:
+    a = (((c0 >> 24) & 0xFF) + ((c1 >> 24) & 0xFF)) >> 1
+    r = (((c0 >> 16) & 0xFF) + ((c1 >> 16) & 0xFF)) >> 1
+    g = (((c0 >> 8) & 0xFF) + ((c1 >> 8) & 0xFF)) >> 1
+    b = ((c0 & 0xFF) + (c1 & 0xFF)) >> 1
+    return (a << 24) | (r << 16) | (g << 8) | b
+
+
 def _parse_evec_shapes(raw_evec: bytes):
     magic, ver, _flags, vw, vh, shape_count = struct.unpack_from("<4sHHffI", raw_evec, 0)
-    assert magic == b"EVEC" and ver == 1
+    assert magic == b"EVEC" and ver in (1, 2)
     pos = 20
+    gradients = []
+    if ver == 2:
+        (grad_count,) = struct.unpack_from("<H", raw_evec, pos)
+        pos += 2
+        for _ in range(grad_count):
+            gtype, spread, stop_count, m0, m1, m2, m3, m4, m5, fx, fy = struct.unpack_from("<BBH6fff", raw_evec, pos)
+            pos += 36
+            stops = []
+            for _s in range(stop_count):
+                off, col = struct.unpack_from("<fI", raw_evec, pos)
+                pos += 8
+                stops.append((off, col))
+            gradients.append((gtype, spread, (m0, m1, m2, m3, m4, m5), fx, fy, stops))
+
     shapes = []
     for _ in range(shape_count):
         fill_col, stroke_col, sw, sflags, _pad, min_x, min_y, max_x, max_y, path_count = struct.unpack_from(
             "<IIfB3sffffH", raw_evec, pos
         )
         pos += 34
+        fgi = sgi = -1
+        if ver == 2:
+            fgi, sgi = struct.unpack_from("<hh", raw_evec, pos)
+            pos += 4
         t_paths = []
         for _p in range(path_count):
             closed_b, verb_count = struct.unpack_from("<BI", raw_evec, pos)
@@ -737,8 +1145,8 @@ def _parse_evec_shapes(raw_evec: bytes):
                     pos += 24
                     verbs.append((2, x1, y1, x2, y2, x3, y3))
             t_paths.append((closed_b != 0, verbs))
-        shapes.append((fill_col, stroke_col, sw, sflags, min_x, min_y, max_x, max_y, t_paths))
-    return vw, vh, shapes
+        shapes.append((fill_col, stroke_col, sw, sflags, fgi, sgi, min_x, min_y, max_x, max_y, t_paths))
+    return vw, vh, gradients, shapes
 
 
 def svg_to_emsh_bytes(svg_text: str, cols: int = 9, rows: int = 6) -> bytes:
@@ -746,7 +1154,7 @@ def svg_to_emsh_bytes(svg_text: str, cols: int = 9, rows: int = 6) -> bytes:
     import mapbox_earcut as earcut
 
     raw_evec = svg_to_evec_bytes(svg_text)
-    vw, vh, shapes = _parse_evec_shapes(raw_evec)
+    vw, vh, gradients, shapes = _parse_evec_shapes(raw_evec)
 
     cell_w = vw / float(cols)
     cell_h = vh / float(rows)
@@ -754,7 +1162,32 @@ def svg_to_emsh_bytes(svg_text: str, cols: int = 9, rows: int = 6) -> bytes:
     cell_indices: List[List[int]] = [[] for _ in range(cell_count)]
     vertices: List[Tuple[float, float, int]] = []
 
-    def add_fill_triangles(subpaths, fill_abgr: int, target_cells: List[int]) -> None:
+    def emit_grad_tri(p0, c0, p1, c1, p2, c2, grad, depth: int, out_tris: List[int]) -> None:
+        if depth < 4:
+            m01 = ((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5)
+            m12 = ((p1[0] + p2[0]) * 0.5, (p1[1] + p2[1]) * 0.5)
+            m20 = ((p2[0] + p0[0]) * 0.5, (p2[1] + p0[1]) * 0.5)
+            cm01 = _eval_gradient_argb(grad, m01[0], m01[1])
+            cm12 = _eval_gradient_argb(grad, m12[0], m12[1])
+            cm20 = _eval_gradient_argb(grad, m20[0], m20[1])
+            err = max(
+                _color_max_diff(cm01, _avg_argb(c0, c1)),
+                _color_max_diff(cm12, _avg_argb(c1, c2)),
+                _color_max_diff(cm20, _avg_argb(c2, c0)),
+            )
+            if err > 4:
+                emit_grad_tri(p0, c0, m01, cm01, m20, cm20, grad, depth + 1, out_tris)
+                emit_grad_tri(m01, cm01, p1, c1, m12, cm12, grad, depth + 1, out_tris)
+                emit_grad_tri(m20, cm20, m12, cm12, p2, c2, grad, depth + 1, out_tris)
+                emit_grad_tri(m01, cm01, m12, cm12, m20, cm20, grad, depth + 1, out_tris)
+                return
+        b = len(vertices)
+        vertices.append((float(p0[0]), float(p0[1]), _argb_to_abgr(c0)))
+        vertices.append((float(p1[0]), float(p1[1]), _argb_to_abgr(c1)))
+        vertices.append((float(p2[0]), float(p2[1]), _argb_to_abgr(c2)))
+        out_tris.extend([b, b + 1, b + 2])
+
+    def add_fill_triangles(subpaths, fill_abgr: int, fill_grad, target_cells: List[int]) -> None:
         rings = []
         for _closed, pts in subpaths:
             clean = pts[:-1] if (len(pts) >= 2 and abs(pts[0][0] - pts[-1][0]) < 1e-4 and abs(pts[0][1] - pts[-1][1]) < 1e-4) else pts
@@ -801,14 +1234,34 @@ def svg_to_emsh_bytes(svg_text: str, cols: int = 9, rows: int = 6) -> bytes:
             tris = earcut.triangulate_float32(v_arr, r_arr)
             if len(tris) < 3:
                 continue
-            base_v = len(vertices)
-            for x, y in flat_pts:
-                vertices.append((float(x), float(y), fill_abgr))
-            tri_list = [base_v + int(idx) for idx in tris]
+            if fill_grad is None:
+                base_v = len(vertices)
+                for x, y in flat_pts:
+                    vertices.append((float(x), float(y), fill_abgr))
+                tri_list = [base_v + int(idx) for idx in tris]
+            else:
+                # 2-stop linear gradient is exact without subdivision; multi-stop/radial subdivides adaptively
+                needs_subdiv = (fill_grad[0] == 1) or (len(fill_grad[5]) > 2) or (fill_grad[1] != 0)
+                if not needs_subdiv:
+                    base_v = len(vertices)
+                    for x, y in flat_pts:
+                        col = _eval_gradient_argb(fill_grad, x, y)
+                        vertices.append((float(x), float(y), _argb_to_abgr(col)))
+                    tri_list = [base_v + int(idx) for idx in tris]
+                else:
+                    tri_list = []
+                    for ti in range(0, len(tris), 3):
+                        p0 = flat_pts[int(tris[ti])]
+                        p1 = flat_pts[int(tris[ti + 1])]
+                        p2 = flat_pts[int(tris[ti + 2])]
+                        c0 = _eval_gradient_argb(fill_grad, p0[0], p0[1])
+                        c1 = _eval_gradient_argb(fill_grad, p1[0], p1[1])
+                        c2 = _eval_gradient_argb(fill_grad, p2[0], p2[1])
+                        emit_grad_tri(p0, c0, p1, c1, p2, c2, fill_grad, 0, tri_list)
             for cidx in target_cells:
                 cell_indices[cidx].extend(tri_list)
 
-    def add_stroke_triangles(subpaths, sw: float, stroke_abgr: int, target_cells: List[int]) -> None:
+    def add_stroke_triangles(subpaths, sw: float, stroke_abgr: int, stroke_grad, target_cells: List[int]) -> None:
         hw = sw * 0.5
         if hw <= 1e-4:
             return
@@ -831,10 +1284,17 @@ def svg_to_emsh_bytes(svg_text: str, cols: int = 9, rows: int = 6) -> bytes:
                 nx = -dy / seg_len * hw
                 ny = dx / seg_len * hw
                 b = len(vertices)
-                vertices.append((x0 + nx, y0 + ny, stroke_abgr))
-                vertices.append((x0 - nx, y0 - ny, stroke_abgr))
-                vertices.append((x1 + nx, y1 + ny, stroke_abgr))
-                vertices.append((x1 - nx, y1 - ny, stroke_abgr))
+                if stroke_grad is None:
+                    c00 = c01 = c10 = c11 = stroke_abgr
+                else:
+                    c00 = _argb_to_abgr(_eval_gradient_argb(stroke_grad, x0 + nx, y0 + ny))
+                    c01 = _argb_to_abgr(_eval_gradient_argb(stroke_grad, x0 - nx, y0 - ny))
+                    c10 = _argb_to_abgr(_eval_gradient_argb(stroke_grad, x1 + nx, y1 + ny))
+                    c11 = _argb_to_abgr(_eval_gradient_argb(stroke_grad, x1 - nx, y1 - ny))
+                vertices.append((x0 + nx, y0 + ny, c00))
+                vertices.append((x0 - nx, y0 - ny, c01))
+                vertices.append((x1 + nx, y1 + ny, c10))
+                vertices.append((x1 - nx, y1 - ny, c11))
                 tri_list.extend([b, b + 1, b + 2, b + 1, b + 3, b + 2])
                 if prev_r is not None:
                     # Simple bevel fill at join
@@ -845,9 +1305,11 @@ def svg_to_emsh_bytes(svg_text: str, cols: int = 9, rows: int = 6) -> bytes:
                 for cidx in target_cells:
                     cell_indices[cidx].extend(tri_list)
 
-    for fill_col, stroke_col, sw, sflags, min_x, min_y, max_x, max_y, t_paths in shapes:
-        has_fill = (sflags & 1) != 0 and ((fill_col >> 24) & 0xFF) > 0
-        has_stroke = (sflags & 2) != 0 and sw > 0.0 and ((stroke_col >> 24) & 0xFF) > 0
+    for fill_col, stroke_col, sw, sflags, fgi, sgi, min_x, min_y, max_x, max_y, t_paths in shapes:
+        fill_grad = gradients[fgi] if (0 <= fgi < len(gradients)) else None
+        stroke_grad = gradients[sgi] if (0 <= sgi < len(gradients)) else None
+        has_fill = (sflags & 1) != 0 and (fill_grad is not None or ((fill_col >> 24) & 0xFF) > 0)
+        has_stroke = (sflags & 2) != 0 and sw > 0.0 and (stroke_grad is not None or ((stroke_col >> 24) & 0xFF) > 0)
         if not has_fill and not has_stroke:
             continue
 
@@ -864,9 +1326,9 @@ def svg_to_emsh_bytes(svg_text: str, cols: int = 9, rows: int = 6) -> bytes:
         if not subpaths:
             continue
         if has_fill:
-            add_fill_triangles(subpaths, _argb_to_abgr(fill_col), target_cells)
+            add_fill_triangles(subpaths, _argb_to_abgr(fill_col), fill_grad, target_cells)
         if has_stroke:
-            add_stroke_triangles(subpaths, sw, _argb_to_abgr(stroke_col), target_cells)
+            add_stroke_triangles(subpaths, sw, _argb_to_abgr(stroke_col), stroke_grad, target_cells)
 
     # Flatten per-cell index buffers into one global index array
     global_indices: List[int] = []
@@ -900,11 +1362,25 @@ def main():
     ap.add_argument("--cols", type=int, default=9, help="Grid columns for --mesh (default: 9)")
     ap.add_argument("--rows", type=int, default=6, help="Grid rows for --mesh (default: 6)")
     ap.add_argument("--compress", action="store_true", help="Zlib-compress output (EVECZ / EMSHZ)")
+    ap.add_argument("--normalize", action="store_true", help="Pre-normalize SVG via usvg or inkscape if available (outlines text, inlines CSS)")
+    ap.add_argument("--lint", action="store_true", help="Run SVG preflight linter and report unsupported features")
     ap.add_argument("--update-eats", help="Update deck_blob & format in an .eats file")
     args = ap.parse_args()
 
     svg_path = Path(args.input)
     svg_text = svg_path.read_text(encoding="utf-8")
+    if args.normalize:
+        svg_text = normalize_svg_external(svg_text)
+    if args.lint:
+        report = lint_svg(svg_text)
+        c = report["counts"]
+        print(f"[svg_to_evec] Lint: shapes={c['shapes']}, linearGrad={c['linearGradient']}, radialGrad={c['radialGradient']}, "
+              f"text={c['text']}, image={c['image']}, filter={c['filter']}, clipPath={c['clipPath']}")
+        for w in report["warnings"]:
+            print(f"  [WARN] {w}")
+        if not args.output and not args.update_eats:
+            return
+
     if args.mesh:
         raw_bin = svg_to_emsh_bytes(svg_text, cols=args.cols, rows=args.rows)
         fmt_tag = "emshz"

@@ -4,7 +4,7 @@ title: Features & Customization
 
 # Features & Customization
 
-SolEngine is built to feel relaxing and playable out of the box, with soothing sounds and matching visuals. For the truly adventurous, customization capabilities allow you to extend the game beyond imagination and even build new games and game series within.
+SolEngine is built to feel relaxing and playable out of the box, with ease of use and accessibility as a focus. Great care has been taken to make games easy to learn and play, with elegant and diverse environments being just a click away as bundled Presets. Meanwhile, for the truly adventurous, customization capabilities allow extending the game beyond imagination.
 
 ---
 

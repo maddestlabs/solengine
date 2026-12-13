@@ -190,6 +190,10 @@ private:
         int32_t z{0};
     };
     std::vector<LayoutSlot> layoutSlots_;
+    bool layoutNonOccluding_{false};
+    float lastLayoutTopY_{0.0f};
+    float lastLayoutBotY_{0.0f};
+    std::vector<int> lastLayoutZones_;
     GameDocManifest docManifest_;
     VictoryChoreography victoryChoreography_;
 };

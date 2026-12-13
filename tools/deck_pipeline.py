@@ -468,15 +468,180 @@ def generate_prompts(args):
 
     print(f"[SolEngine] Generated {len(prompts)} prompts in {out_file}")
 
+def _find_eatstrace_cli(override_path=None):
+    import shutil
+    candidates = [
+        override_path,
+        os.environ.get("EATSTRACE_CLI"),
+        shutil.which("eatstrace-cli"),
+        r"C:\git\eatstrace\build\Release\eatstrace-cli.exe",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "eatstrace", "build", "Release", "eatstrace-cli.exe"),
+    ]
+    for c in candidates:
+        if c and os.path.exists(c):
+            return os.path.abspath(c)
+    return None
+
+
+def _trace_with_eatstrace(png_path: str, svg_out: str, args) -> bool:
+    import subprocess
+    exe = _find_eatstrace_cli(getattr(args, "eatstrace_bin", None))
+    if not exe:
+        return False
+    preset = getattr(args, "eatstrace_preset", None) or "flat_vector"
+    colors = int(getattr(args, "eatstrace_colors", None) or 16)
+    max_dim = int(getattr(args, "eatstrace_max_dim", None) or 1400)
+    cmd = [
+        exe, png_path, "-o", svg_out,
+        "--preset", preset,
+        "--colors", str(colors),
+        "--max-dim", str(max_dim),
+        "--no-bg-remove",
+    ]
+    palette = getattr(args, "eatstrace_palette", None)
+    if palette:
+        cmd.extend(["--palette", palette])
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        print(f"  -> EatsTrace error ({res.returncode}): {res.stderr.strip() or res.stdout.strip()}")
+        return False
+    if res.stdout.strip():
+        print(f"  -> {res.stdout.strip()}")
+    return os.path.exists(svg_out)
+
+
+def _call_raster_2k_rest(api_key: str, model_name: str, prompt_text: str,
+                         image_paths=None, aspect_ratio: str = "2:3",
+                         image_size: str = "2K", timeout_s: int = 180):
+    """Call Gemini v1beta generateContent for high-res raster image output (e.g. Nano Banana 3 2K)."""
+    import base64
+    import urllib.request
+    import urllib.error
+
+    parts = []
+    for img_path in (image_paths or []):
+        if img_path and os.path.exists(img_path):
+            with open(img_path, "rb") as f:
+                raw = f.read()
+            ext = os.path.splitext(img_path)[1].lower()
+            mime = "image/jpeg" if ext in (".jpg", ".jpeg") else "image/png"
+            parts.append({"inlineData": {"mimeType": mime, "data": base64.b64encode(raw).decode("ascii")}})
+    parts.append({"text": prompt_text})
+
+    payload = {
+        "contents": [{"parts": parts}],
+        "generationConfig": {
+            "responseModalities": ["IMAGE"],
+            "imageConfig": {
+                "aspectRatio": aspect_ratio,
+                "imageSize": image_size,
+            },
+        },
+    }
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="ignore")
+        raise RuntimeError(f"HTTP {e.code}: {err_body[:500]}")
+
+    for p in data.get("candidates", [{}])[0].get("content", {}).get("parts", []):
+        inl = p.get("inlineData")
+        if inl and inl.get("data"):
+            return base64.b64decode(inl["data"])
+    return None
+
+
+def _call_svg_layering_rest(api_key: str, model_name: str, prompt_text: str,
+                            image_paths=None, svg_context: str = None,
+                            aspect_ratio: str = "2:3", timeout_s: int = 180):
+    """Call Gemini v1beta generateContent with imageConfig.task='SVG_LAYERING' directly via REST."""
+    import base64
+    import urllib.request
+    import urllib.error
+
+    parts = []
+    for img_path in (image_paths or []):
+        if img_path and os.path.exists(img_path):
+            with open(img_path, "rb") as f:
+                raw = f.read()
+            ext = os.path.splitext(img_path)[1].lower()
+            mime = "image/jpeg" if ext in (".jpg", ".jpeg") else ("image/svg+xml" if ext == ".svg" else "image/png")
+            parts.append({"inlineData": {"mimeType": mime, "data": base64.b64encode(raw).decode("ascii")}})
+    if svg_context:
+        parts.append({"text": svg_context})
+    parts.append({"text": prompt_text})
+
+    payload = {
+        "contents": [{"parts": parts}],
+        "generationConfig": {
+            "responseModalities": ["TEXT", "IMAGE"],
+            "imageConfig": {
+                "task": "SVG_LAYERING",
+                "aspectRatio": aspect_ratio,
+            },
+        },
+    }
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="ignore")
+        raise RuntimeError(f"HTTP {e.code}: {err_body[:500]}")
+
+    svg_text = None
+    png_bytes = None
+    resp_parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+    for p in resp_parts:
+        inl = p.get("inlineData")
+        if inl and inl.get("data"):
+            mime = (inl.get("mimeType") or "").lower()
+            raw = base64.b64decode(inl["data"])
+            if "svg" in mime:
+                decoded = raw.decode("utf-8", errors="ignore")
+                m = re.search(r"<svg[\s\S]*?</svg>", decoded, re.IGNORECASE)
+                svg_text = m.group(0) if m else decoded
+            elif "png" in mime or "jpeg" in mime or "webp" in mime:
+                png_bytes = raw
+        elif svg_text is None and p.get("text") and "<svg" in p["text"]:
+            m = re.search(r"<svg[\s\S]*?</svg>", p["text"], re.IGNORECASE)
+            if m:
+                svg_text = m.group(0)
+    return svg_text, png_bytes
+
+
 def _generate_single_card(card_name, client, model_name, theme, png_dir, svg_dir, args, idx, total_cards):
     png_out = os.path.join(png_dir, f"{card_name}.png")
     svg_out = os.path.join(svg_dir, f"{card_name}.svg")
+    svg_native = bool(getattr(args, "svg_native", False))
 
     if os.path.exists(svg_out) and not getattr(args, "force", False):
         print(f"[{idx+1}/{total_cards}] {card_name} already exists ({os.path.getsize(svg_out)} bytes), skipping.")
         return True
 
     prompt_text = get_card_prompt(card_name, theme)
+    if svg_native:
+        prompt_text += (
+            " NATIVE SVG OUTPUT REQUIREMENTS (Nano Banana 3 SVG_LAYERING): "
+            "Output clean, pure vector SVG (viewBox='0 0 750 1050') with semantic <g> groups, "
+            "crisp vector <path> geometry, solid HEX fills, and optional clean <linearGradient>/<radialGradient> shading. "
+            "ALL TYPOGRAPHY AND CORNER RANK LETTERS/NUMBERS MUST BE CONVERTED TO VECTOR <path> OUTLINES "
+            "(ZERO <text> or <tspan> elements — preserve custom ornate lettering strictly as vector paths). "
+            "STRICT PROHIBITIONS: NO <text> tags, NO embedded raster <image> tags, NO <filter> blur or drop-shadow effects, "
+            "NO <mask> or <pattern> fills, and full-bleed 5:7 edge-to-edge card layout."
+        )
 
     # Load reference PNG if available for image-to-image conditioning
     ref_png = os.path.join("assets/deck_cards/classic/png", f"{card_name}.png")
@@ -499,46 +664,108 @@ def _generate_single_card(card_name, client, model_name, theme, png_dir, svg_dir
 
     contents.append(prompt_text)
 
-    print(f"[{idx+1}/{total_cards}] Requesting: {card_name} ...")
+    mode_label = "SVG_LAYERING" if svg_native else "raster+vtracer"
+    print(f"[{idx+1}/{total_cards}] Requesting ({mode_label}): {card_name} ...")
     max_retries = 3
     for attempt in range(max_retries):
         try:
-            response = client.models.generate_content(
-                model=model_name,
-                contents=contents
-            )
+            if svg_native:
+                img_paths = []
+                if os.path.exists(ref_png):
+                    img_paths.append(ref_png)
+                if style_ref_path and os.path.exists(style_ref_path):
+                    img_paths.append(style_ref_path)
+                api_key = _load_gemini_api_key(getattr(args, "api_key", None))
+                svg_text, preview_png = _call_svg_layering_rest(
+                    api_key=api_key,
+                    model_name=model_name,
+                    prompt_text=prompt_text,
+                    image_paths=img_paths,
+                    aspect_ratio="2:3",
+                )
+                if preview_png:
+                    with open(png_out, "wb") as pf:
+                        pf.write(preview_png)
+                    print(f"  -> Saved preview PNG for {card_name} ({len(preview_png)} bytes)")
+                if svg_text:
+                    with open(svg_out, "w", encoding="utf-8") as sf:
+                        sf.write(svg_text)
+                    print(f"  -> Saved native SVG for {card_name} ({len(svg_text)} bytes)")
+                    try:
+                        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+                        import svg_to_evec
+                        rep = svg_to_evec.lint_svg(svg_text)
+                        c = rep["counts"]
+                        print(f"     [SVG LINT] shapes={c['shapes']}, linGrad={c['linearGradient']}, radGrad={c['radialGradient']}, text={c['text']}, image={c['image']}")
+                        for w in rep["warnings"]:
+                            print(f"     [SVG LINT WARN] {w}")
+                    except Exception:
+                        pass
+                    return True
+                else:
+                    print(f"  -> No SVG payload returned for {card_name} (attempt {attempt+1}/{max_retries})")
+                    if attempt < max_retries - 1:
+                        time.sleep(3)
+                continue
 
             img_bytes = None
-            if response.candidates and response.candidates[0].content.parts:
-                for part in response.candidates[0].content.parts:
-                    if part.inline_data and part.inline_data.data:
-                        img_bytes = part.inline_data.data
-                        break
+            if "nano-banana-3" in model_name.lower() or getattr(args, "image_size", None):
+                img_paths = []
+                if os.path.exists(ref_png):
+                    img_paths.append(ref_png)
+                if style_ref_path and os.path.exists(style_ref_path):
+                    img_paths.append(style_ref_path)
+                api_key = _load_gemini_api_key(getattr(args, "api_key", None))
+                img_bytes = _call_raster_2k_rest(
+                    api_key=api_key,
+                    model_name=model_name,
+                    prompt_text=prompt_text,
+                    image_paths=img_paths,
+                    aspect_ratio="2:3",
+                    image_size=getattr(args, "image_size", None) or "2K",
+                )
+            else:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=contents
+                )
+                if response.candidates and response.candidates[0].content.parts:
+                    for part in response.candidates[0].content.parts:
+                        if part.inline_data and part.inline_data.data:
+                            img_bytes = part.inline_data.data
+                            break
 
             if img_bytes:
                 with open(png_out, "wb") as pf:
                     pf.write(img_bytes)
-                print(f"  -> Saved raw PNG for {card_name} ({len(img_bytes)} bytes)")
+                print(f"  -> Saved raw image for {card_name} ({len(img_bytes)} bytes)")
 
-                # Resize to standard 750x1050 card dimensions and quantize colors
-                raw_img = Image.open(png_out).convert("RGB")
-                resized_img = raw_img.resize((750, 1050), Image.Resampling.LANCZOS)
-                quantized = resized_img.quantize(colors=16, method=Image.Quantize.FASTOCTREE).convert("RGB")
-                proc_png = os.path.join(png_dir, f"{card_name}_proc.png")
-                quantized.save(proc_png, "PNG")
+                tracer = getattr(args, "tracer", "auto") or "auto"
+                used_eatstrace = False
+                if tracer in ("auto", "eatstrace") and _find_eatstrace_cli(getattr(args, "eatstrace_bin", None)):
+                    used_eatstrace = _trace_with_eatstrace(png_out, svg_out, args)
+                    if not used_eatstrace and tracer == "eatstrace":
+                        print(f"  -> EatsTrace failed for {card_name}")
+                        return False
 
-                # Vectorize to clean SVG via vtracer
-                vtracer.convert_image_to_svg_py(
-                    proc_png,
-                    svg_out,
-                    colormode="color",
-                    filter_speckle=16,
-                    corner_threshold=65,
-                    length_threshold=6.0,
-                    max_iterations=10,
-                    splice_threshold=45
-                )
-                print(f"  -> Vectorized {card_name} SVG ({os.path.getsize(svg_out)} bytes)")
+                if not used_eatstrace:
+                    # Fallback: resize to standard 750x1050 card dimensions and vectorize via vtracer
+                    raw_img = Image.open(png_out).convert("RGB")
+                    resized_img = raw_img.resize((750, 1050), Image.Resampling.LANCZOS)
+                    quantized = resized_img.quantize(colors=16, method=Image.Quantize.FASTOCTREE).convert("RGB")
+                    proc_png = os.path.join(png_dir, f"{card_name}_proc.png")
+                    quantized.save(proc_png, "PNG")
+                    vtracer.convert_image_to_svg_py(
+                        proc_png,
+                        svg_out,
+                        colormode="color",
+                        filter_speckle=16,
+                        corner_threshold=65,
+                        length_threshold=6.0,
+                        max_iterations=10,
+                        splice_threshold=45
+                    )
+                    print(f"  -> Vectorized {card_name} SVG via vtracer ({os.path.getsize(svg_out)} bytes)")
                 return True
             else:
                 print(f"  -> No image data returned for {card_name} (attempt {attempt+1}/{max_retries})")
@@ -554,20 +781,50 @@ def _generate_single_card(card_name, client, model_name, theme, png_dir, svg_dir
 
     return False
 
+def _load_gemini_api_key(cli_key=None):
+    key = cli_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    if key:
+        return key.strip()
+    env_candidates = [
+        os.path.join(os.path.expanduser("~"), ".solengine", "gemini.env"),
+        os.path.join(os.path.expanduser("~"), ".gemini.env"),
+    ]
+    for path in env_candidates:
+        if os.path.exists(path):
+            try:
+                with open(path, "r", encoding="utf-8") as ef:
+                    for line in ef:
+                        line = line.strip()
+                        if not line or line.startswith("#") or "=" not in line:
+                            continue
+                        k, v = line.split("=", 1)
+                        if k.strip() in ("GEMINI_API_KEY", "GOOGLE_API_KEY") and v.strip():
+                            return v.strip().strip('"').strip("'")
+            except Exception:
+                pass
+    return None
+
+
 def generate_ai_cards(args):
     if not HAS_GENAI:
         print("Error: 'google-genai' package is required. Install with: pip install google-genai")
         sys.exit(1)
-    if not HAS_VTRACER:
-        print("Error: 'vtracer' package is required. Install with: pip install vtracer")
+    svg_native = bool(getattr(args, "svg_native", False))
+    tracer = getattr(args, "tracer", "auto") or "auto"
+    has_eatstrace = _find_eatstrace_cli(getattr(args, "eatstrace_bin", None)) is not None
+    if not svg_native and tracer == "vtracer" and not HAS_VTRACER:
+        print("Error: 'vtracer' package is required when --tracer vtracer is specified.")
+        sys.exit(1)
+    if not svg_native and not has_eatstrace and not HAS_VTRACER:
+        print("Error: Neither eatstrace-cli nor vtracer is available.")
         sys.exit(1)
 
-    api_key = args.api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    api_key = _load_gemini_api_key(args.api_key)
     if not api_key:
-        print("Error: No API key provided. Set GEMINI_API_KEY environment variable or pass --api-key.")
+        print("Error: No API key provided. Set GEMINI_API_KEY, pass --api-key, or add it to ~/.solengine/gemini.env.")
         sys.exit(1)
 
-    client = genai.Client(api_key=api_key)
+    client = None if getattr(args, "svg_native", False) else genai.Client(api_key=api_key)
     theme = args.theme or "Victorian Steampunk"
     theme_slug = theme.lower().replace(" ", "_")
     out_dir = args.out or f"assets/deck_cards/{theme_slug}"
@@ -914,8 +1171,34 @@ def main():
     p_ai.add_argument("--delay", type=float, default=2.0, help="Delay in seconds between requests")
     p_ai.add_argument("--workers", type=int, default=1, help="Concurrent worker threads for generation (e.g. 2-4)")
     p_ai.add_argument("--style-ref", default=None, help="Optional style reference image path (for multi-image style transfer)")
+    p_ai.add_argument("--svg-native", action="store_true", help="Request native layered SVG directly from Nano Banana 3 (SVG_LAYERING), bypassing tracing")
+    p_ai.add_argument("--tracer", choices=["auto", "eatstrace", "vtracer"], default="auto", help="Raster-to-SVG tracer (default: auto -> prefers eatstrace-cli)")
+    p_ai.add_argument("--eatstrace-bin", default=None, help="Path to eatstrace-cli.exe")
+    p_ai.add_argument("--eatstrace-preset", default="flat_vector", help="EatsTrace preset (flat_vector, low_poly, badge, embroidery)")
+    p_ai.add_argument("--eatstrace-colors", type=int, default=16, help="EatsTrace max quantized colors (2..32, default 16)")
+    p_ai.add_argument("--eatstrace-max-dim", type=int, default=1400, help="EatsTrace max dimension px (default 1400)")
+    p_ai.add_argument("--eatstrace-palette", default=None, help="Optional comma-separated locked hex palette for EatsTrace")
+    p_ai.add_argument("--image-size", default="2K", help="Raster output resolution for Nano Banana 3 (1K, 2K, 4K; default 2K)")
     p_ai.add_argument("--force", action="store_true", help="Force overwrite of existing card SVGs")
     p_ai.add_argument("--out", default=None, help="Output card assets directory")
+
+    # edit-card (iterative Nano Banana 3 spot-edit in SVG)
+    p_edit = subparsers.add_parser("edit-card", help="Spot-edit an existing card SVG in place using Nano Banana 3")
+    p_edit.add_argument("--card", required=True, help="Card name (e.g. spades_13_king) or direct path to .svg")
+    p_edit.add_argument("--theme", default="Victorian Steampunk", help="Theme name (used to resolve card path if --card is a card name)")
+    p_edit.add_argument("--prompt", required=True, help="Targeted edit instruction")
+    p_edit.add_argument("--api-key", default=None, help="Google Gemini API Key")
+    p_edit.add_argument("--model", default="gemini-nano-banana-3", help="GenAI model ID (default: gemini-nano-banana-3)")
+    p_edit.add_argument("--style-ref", default=None, help="Optional style reference image")
+
+    # compile-native (SVG -> EVECZ / EMSHZ -> .eats)
+    p_comp = subparsers.add_parser("compile-native", help="Lint, normalize, and compile a 9x6 master SVG into native EMSHZ/EVECZ .eats")
+    p_comp.add_argument("--input", required=True, help="Input 9x6 master .svg path")
+    p_comp.add_argument("--out", required=True, help="Output .eats recipe path (or existing .eats to update)")
+    p_comp.add_argument("--name", default="Custom Vector Deck", help="Deck display name")
+    p_comp.add_argument("--theme-id", default="custom", help="Theme ID identifier")
+    p_comp.add_argument("--format", choices=["emshz", "evecz"], default="emshz", help="Target native vector format (default: emshz)")
+    p_comp.add_argument("--normalize", action="store_true", help="Run usvg/inkscape normalization (inlines CSS, outlines text) before compiling")
 
     # assemble
     p_asm = subparsers.add_parser("assemble", help="Assemble 54 standalone SVGs into master 9x6 SVG")
@@ -965,6 +1248,103 @@ def main():
         generate_prompts(args)
     elif args.command == "generate-ai":
         generate_ai_cards(args)
+    elif args.command == "edit-card":
+        if not HAS_GENAI:
+            print("Error: 'google-genai' package is required. Install with: pip install google-genai")
+            sys.exit(1)
+        api_key = _load_gemini_api_key(args.api_key)
+        if not api_key:
+            print("Error: No API key provided. Set GEMINI_API_KEY, pass --api-key, or add it to ~/.solengine/gemini.env.")
+            sys.exit(1)
+        theme_slug = args.theme.lower().replace(" ", "_")
+        svg_path = args.card if os.path.exists(args.card) else os.path.join("assets/deck_cards", theme_slug, "svg", f"{args.card}.svg")
+        if not os.path.exists(svg_path):
+            print(f"Error: Card SVG not found at '{svg_path}'")
+            sys.exit(1)
+        with open(svg_path, "r", encoding="utf-8") as sf:
+            existing_svg = sf.read()
+        edit_prompt = (
+            f"Edit ONLY the requested detail of this playing card SVG while preserving the rest of the artwork, "
+            f"5:7 viewBox='0 0 750 1050' layout, solid fills/gradients, and pure vector structure "
+            f"(all typography as vector <path> outlines, NO <text>, NO <image>, NO <filter>). "
+            f"Edit request: {args.prompt}"
+        )
+        img_paths = [args.style_ref] if (args.style_ref and os.path.exists(args.style_ref)) else []
+        print(f"[SolEngine] Spot-editing {svg_path} with {args.model}...")
+        updated_svg, preview_png = _call_svg_layering_rest(
+            api_key=api_key,
+            model_name=args.model,
+            prompt_text=edit_prompt,
+            image_paths=img_paths,
+            svg_context=existing_svg,
+            aspect_ratio="2:3",
+        )
+        if not updated_svg:
+            print("Error: Model did not return an updated SVG payload.")
+            sys.exit(1)
+        with open(svg_path, "w", encoding="utf-8") as sf:
+            sf.write(updated_svg)
+        print(f"[SolEngine] Updated {svg_path} ({len(updated_svg):,} bytes)")
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import svg_to_evec
+            rep = svg_to_evec.lint_svg(updated_svg)
+            for w in rep["warnings"]:
+                print(f"  [SVG LINT WARN] {w}")
+        except Exception:
+            pass
+    elif args.command == "compile-native":
+        import zlib, base64
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import svg_to_evec
+        with open(args.input, "r", encoding="utf-8") as sf:
+            svg_text = sf.read()
+        if args.normalize:
+            svg_text = svg_to_evec.normalize_svg_external(svg_text)
+        rep = svg_to_evec.lint_svg(svg_text)
+        c = rep["counts"]
+        print(f"[SolEngine] SVG lint: shapes={c['shapes']}, linearGrad={c['linearGradient']}, radialGrad={c['radialGradient']}, "
+              f"text={c['text']}, image={c['image']}, filter={c['filter']}")
+        for w in rep["warnings"]:
+            print(f"  [WARN] {w}")
+        if args.format == "emshz":
+            raw_bin = svg_to_evec.svg_to_emsh_bytes(svg_text, cols=9, rows=6)
+            desc = "Pre-tessellated GPU native vector mesh (EMSHZ) with gradient support."
+        else:
+            raw_bin = svg_to_evec.svg_to_evec_bytes(svg_text)
+            desc = "Native binary vector deck (EVECZ) with analytical gradient support."
+        comp = zlib.compress(raw_bin, level=9)
+        b64 = base64.b64encode(comp).decode("ascii")
+        if os.path.exists(args.out):
+            with open(args.out, "r", encoding="utf-8") as ef:
+                eats_text = ef.read()
+            eats_text = re.sub(r'deck_blob\s*=\s*"""[\s\S]*?"""', f'deck_blob = """{b64}"""', eats_text, count=1)
+            eats_text = re.sub(r'format\s*:\s*"[^"]+"', f'format: "{args.format}"', eats_text, count=1)
+            with open(args.out, "w", encoding="utf-8") as ef:
+                ef.write(eats_text)
+        else:
+            content = f'''# SolEngine Deck Recipe — {args.name}
+
+sol.define_deck({{
+    id: "{args.theme_id}",
+    name: "{args.name}",
+    author: "SolEngine",
+    description: "{desc}",
+    version: 1
+}})
+
+deck_blob = """{b64}"""
+
+sol.set_deck(deck_blob, {{
+    format: "{args.format}",
+    card_w: 360,
+    card_h: 504,
+    theme_id: "{args.theme_id}"
+}})
+'''
+            with open(args.out, "w", encoding="utf-8") as ef:
+                ef.write(content)
+        print(f"[SolEngine] Compiled {args.input} -> {args.out} ({args.format.upper()}: raw={len(raw_bin):,} B, compressed={len(comp):,} B)")
     elif args.command == "assemble":
         assemble_deck(args)
     elif args.command == "assemble-bitmap":

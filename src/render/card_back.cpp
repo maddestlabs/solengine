@@ -623,10 +623,8 @@ void CardBackRegistry::initialize(int cardW, int cardH) {
                 const float cx = fw * 0.5f;
                 const float cy = fh * 0.5f;
 
-                // Textured obsidian slate damask substrate
                 ctx.applyShader(nullptr, kObsidianSlateShader, 1, Suit::Diamonds, 1.0f);
 
-                // Gold border, 4-way baroque corner flourishes, ogee arches & faceted ruby gem
                 ctx.setMaterial("gold");
                 ctx.setElevation(0.85f, 1.05f);
                 ctx.strokeRoundedRect(pad, pad, fw - pad * 2.0f, fh - pad * 2.0f, 4.0f, 0xFFC5A869, 2.2f);
@@ -648,7 +646,6 @@ void CardBackRegistry::initialize(int cardW, int cardH) {
                 ctx.applyFinish("relief", 135.0f, 48.0f, 1.25f, 2.8f, 0xFF0A0B0E, 0xFFFFF5D6, 0.04f, 0.0f);
             });
         };
-        // Lazily generated on first selection in setActiveCardBack() to avoid startup stalls
         universalBacks_.push_back(std::move(d));
     }
 

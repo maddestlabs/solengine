@@ -5,6 +5,7 @@
 #include "solengine/solitaire_board.hpp"
 #include "solengine/game_definition.hpp"
 #include "solengine/procedural_background.hpp"
+#include "solengine/postfx_system.hpp"
 #include <fstream>
 #include <sstream>
 #include <filesystem>
@@ -20,12 +21,16 @@ namespace solengine {
 
 bool GameSceneProfile::empty() const noexcept {
     return !tableTheme && !tableThemeSlug && !tableThemeOption && !tableTint &&
-           !postFxId && !postFxOption && !postFxIntensity && !showTableMarkings &&
+           !postFxId && !postFxOption && !postFxIntensity && !postFxAffectUi && !showTableMarkings &&
            !deckTheme && !deckSlug && !lowPolySeed && !cardBackId &&
-           !cardWear && !cardStock && !cardColorMode && !cardCorners && !cardDeviation &&
-           !lightingPreset && !lightAngle && !shadowGobo && !lightWaver && !lightWaverSpeed &&
-           !lightFlicker && !goboSoftness && !cloudOpacity && !dustMotesIntensity && !rainIntensity && !snowIntensity &&
-           !sceneDarkness && !lightStrength && !soundPackId && !ambienceId &&
+           !cardWear && !cardStock && !cardColorMode && !cardStyleId && !cardStyleOption && !cardCorners && !cardDeviation &&
+           !lightingPreset && !lightAngle && !lightPosX && !lightPosY && !lightHeight &&
+           !shadowGobo && !lightWaver && !lightWaverSpeed &&
+           !lightFlicker && !goboSoftness && !goboOffsetX && !goboOffsetY && !goboScale && !goboRotation &&
+           !tableOverlayPattern && !tableOverlayFinish && !tableOverlayOpacity &&
+           !tableOverlayOffsetX && !tableOverlayOffsetY && !tableOverlayScale && !tableOverlayRotation && !tableOverlaySurfaceBlend && !tableOverlayBlur &&
+           !cloudOpacity && !dustMotesIntensity && !rainIntensity && !snowIntensity &&
+           !sceneDarkness && !lightStrength && !soundPackId && !foleyVolume && !ambienceId &&
            !ambienceVolume && !musicId && !musicVolume && !stockPosition && !autoFinish && !victoryAnimOverride;
 }
 
@@ -204,6 +209,25 @@ bool SettingsManager::load() {
             if (a.contains("cardColorMode") && a["cardColorMode"].isNumber()) {
                 settings_.cardColorMode = static_cast<CardColorMode>(std::clamp(a["cardColorMode"].asInt(0), 0, static_cast<int>(CardColorMode::Count) - 1));
             }
+            if (a.contains("cardStyleId") && a["cardStyleId"].isString()) {
+                settings_.cardStyleId = a["cardStyleId"].asString();
+                if (settings_.cardStyleId.empty()) settings_.cardStyleId = "none";
+            }
+            if (a.contains("cardStyleOption") && a["cardStyleOption"].isString()) {
+                settings_.cardStyleOption = a["cardStyleOption"].asString();
+            }
+            if (settings_.cardStyleId == "none" && settings_.cardColorMode != CardColorMode::None) {
+                static constexpr const char* kLegacyMap[] = {
+                    "", "four_color", "dark_invert", "noir_red", "noir_gold",
+                    "monochrome", "warm_sepia", "colorblind_safe", "high_contrast"
+                };
+                int cm = static_cast<int>(settings_.cardColorMode);
+                if (cm > 0 && cm < 9) {
+                    settings_.cardStyleId = "color_effects";
+                    settings_.cardStyleOption = kLegacyMap[cm];
+                }
+                settings_.cardColorMode = CardColorMode::None;
+            }
             settings_.cardCorners = static_cast<CardCornerStyle>(std::clamp(a["cardCorners"].asInt(static_cast<int>(CardCornerStyle::Round)), 0, static_cast<int>(CardCornerStyle::Count) - 1));
             settings_.cardDeviation = std::clamp(a["cardDeviation"].asFloat(0.25f), 0.0f, 1.0f);
             settings_.layoutMode = static_cast<ResponsiveLayoutMode>(std::clamp(a["layoutMode"].asInt(0), 0, 2));
@@ -213,12 +237,32 @@ bool SettingsManager::load() {
             }
             settings_.preferLowPowerGpu = a["preferLowPowerGpu"].asBool(false);
             settings_.lightingPreset = static_cast<LightingPreset>(std::clamp(a["lightingPreset"].asInt(static_cast<int>(LightingPreset::StudioSteady)), 0, 8));
-            settings_.lightAngle = static_cast<LightAngle>(std::clamp(a["lightAngle"].asInt(0), 0, 3));
+            settings_.lightAngle = static_cast<LightAngle>(std::clamp(a["lightAngle"].asInt(0), 0, static_cast<int>(LightAngle::Count) - 1));
+            {
+                float px = 0.50f, py = 0.28f, pz = 550.0f;
+                DynamicLightController::getPresetPosition(settings_.lightAngle, px, py, pz);
+                settings_.lightPosX = std::clamp(a["lightPosX"].asFloat(px), -0.40f, 1.40f);
+                settings_.lightPosY = std::clamp(a["lightPosY"].asFloat(py), -0.40f, 1.40f);
+                settings_.lightHeight = std::clamp(a["lightHeight"].asFloat(pz), 160.0f, 700.0f);
+            }
             settings_.shadowGobo = static_cast<ShadowGobo>(std::clamp(a["shadowGobo"].asInt(0), 0, static_cast<int>(ShadowGobo::Count) - 1));
             settings_.lightWaver = std::clamp(a["lightWaver"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.lightWaverSpeed = std::clamp(a["lightWaverSpeed"].asFloat(0.35f), 0.0f, 1.0f);
             settings_.lightFlicker = std::clamp(a["lightFlicker"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.goboSoftness = std::clamp(a["goboSoftness"].asFloat(0.45f), 0.05f, 1.0f);
+            settings_.goboOffsetX = std::clamp(a["goboOffsetX"].asFloat(0.0f), -0.75f, 0.75f);
+            settings_.goboOffsetY = std::clamp(a["goboOffsetY"].asFloat(0.0f), -0.75f, 0.75f);
+            settings_.goboScale = std::clamp(a["goboScale"].asFloat(1.0f), 0.40f, 2.50f);
+            settings_.goboRotation = std::clamp(a["goboRotation"].asFloat(0.0f), -180.0f, 180.0f);
+            settings_.tableOverlayPattern = static_cast<uint8_t>(std::clamp(a["tableOverlayPattern"].asInt(0), 0, 5));
+            settings_.tableOverlayFinish = static_cast<uint8_t>(std::clamp(a["tableOverlayFinish"].asInt(0), 0, 5));
+            settings_.tableOverlayOpacity = std::clamp(a["tableOverlayOpacity"].asFloat(0.36f), 0.0f, 1.0f);
+            settings_.tableOverlayOffsetX = std::clamp(a["tableOverlayOffsetX"].asFloat(0.0f), -0.75f, 0.75f);
+            settings_.tableOverlayOffsetY = std::clamp(a["tableOverlayOffsetY"].asFloat(0.0f), -0.75f, 0.75f);
+            settings_.tableOverlayScale = std::clamp(a["tableOverlayScale"].asFloat(1.0f), 0.40f, 2.50f);
+            settings_.tableOverlayRotation = std::clamp(a["tableOverlayRotation"].asFloat(0.0f), -180.0f, 180.0f);
+            settings_.tableOverlaySurfaceBlend = std::clamp(a["tableOverlaySurfaceBlend"].asFloat(0.65f), 0.0f, 1.0f);
+            settings_.tableOverlayBlur = std::clamp(a["tableOverlayBlur"].asFloat(0.25f), 0.0f, 1.0f);
             settings_.cloudOpacity = std::clamp(a["cloudOpacity"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.dustMotesIntensity = std::clamp(a["dustMotesIntensity"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.rainIntensity = std::clamp(a["rainIntensity"].asFloat(0.0f), 0.0f, 1.0f);
@@ -244,7 +288,11 @@ bool SettingsManager::load() {
 
         if (root.contains("audio") && root["audio"].isObject()) {
             const auto& au = root["audio"];
-            settings_.masterVolume = std::clamp(au["masterVolume"].asFloat(0.85f), 0.0f, 1.0f);
+            if (au.contains("foleyVolume") && au["foleyVolume"].isNumber()) {
+                settings_.foleyVolume = std::clamp(au["foleyVolume"].asFloat(0.85f), 0.0f, 1.0f);
+            } else {
+                settings_.foleyVolume = std::clamp(au["masterVolume"].asFloat(0.85f), 0.0f, 1.0f);
+            }
             settings_.muted = au["muted"].asBool(false);
             settings_.shuffleStyle = static_cast<ShuffleStyle>(std::clamp(au["shuffleStyle"].asInt(0), 0, 1));
             if (au.contains("soundPackId") && au["soundPackId"].isString() && !au["soundPackId"].asString().empty()) {
@@ -351,6 +399,9 @@ bool SettingsManager::load() {
                 if (pVal.contains("postFxIntensity") && pVal["postFxIntensity"].isNumber()) {
                     prof.postFxIntensity = std::clamp(pVal["postFxIntensity"].asFloat(1.0f), 0.0f, 1.0f);
                 }
+                if (pVal.contains("postFxAffectUi") && pVal["postFxAffectUi"].isBool()) {
+                    prof.postFxAffectUi = pVal["postFxAffectUi"].asBool(false);
+                }
                 if (pVal.contains("showTableMarkings") && pVal["showTableMarkings"].isBool()) {
                     prof.showTableMarkings = pVal["showTableMarkings"].asBool(true);
                 }
@@ -371,6 +422,12 @@ bool SettingsManager::load() {
                 if (pVal.contains("cardColorMode") && pVal["cardColorMode"].isNumber()) {
                     prof.cardColorMode = static_cast<CardColorMode>(std::clamp(pVal["cardColorMode"].asInt(0), 0, static_cast<int>(CardColorMode::Count) - 1));
                 }
+                if (pVal.contains("cardStyleId") && pVal["cardStyleId"].isString()) {
+                    prof.cardStyleId = pVal["cardStyleId"].asString();
+                }
+                if (pVal.contains("cardStyleOption") && pVal["cardStyleOption"].isString()) {
+                    prof.cardStyleOption = pVal["cardStyleOption"].asString();
+                }
                 if (pVal.contains("cardCorners") && pVal["cardCorners"].isNumber()) {
                     prof.cardCorners = static_cast<CardCornerStyle>(std::clamp(pVal["cardCorners"].asInt(0), 0, static_cast<int>(CardCornerStyle::Count) - 1));
                 }
@@ -381,8 +438,11 @@ bool SettingsManager::load() {
                     prof.lightingPreset = static_cast<LightingPreset>(std::clamp(pVal["lightingPreset"].asInt(0), 0, 8));
                 }
                 if (pVal.contains("lightAngle") && pVal["lightAngle"].isNumber()) {
-                    prof.lightAngle = static_cast<LightAngle>(std::clamp(pVal["lightAngle"].asInt(0), 0, 3));
+                    prof.lightAngle = static_cast<LightAngle>(std::clamp(pVal["lightAngle"].asInt(0), 0, static_cast<int>(LightAngle::Count) - 1));
                 }
+                if (pVal.contains("lightPosX") && pVal["lightPosX"].isNumber()) prof.lightPosX = std::clamp(pVal["lightPosX"].asFloat(0.50f), -0.40f, 1.40f);
+                if (pVal.contains("lightPosY") && pVal["lightPosY"].isNumber()) prof.lightPosY = std::clamp(pVal["lightPosY"].asFloat(0.28f), -0.40f, 1.40f);
+                if (pVal.contains("lightHeight") && pVal["lightHeight"].isNumber()) prof.lightHeight = std::clamp(pVal["lightHeight"].asFloat(360.0f), 160.0f, 700.0f);
                 if (pVal.contains("shadowGobo") && pVal["shadowGobo"].isNumber()) {
                     prof.shadowGobo = static_cast<ShadowGobo>(std::clamp(pVal["shadowGobo"].asInt(0), 0, static_cast<int>(ShadowGobo::Count) - 1));
                 }
@@ -390,6 +450,19 @@ bool SettingsManager::load() {
                 if (pVal.contains("lightWaverSpeed") && pVal["lightWaverSpeed"].isNumber()) prof.lightWaverSpeed = std::clamp(pVal["lightWaverSpeed"].asFloat(0.35f), 0.0f, 1.0f);
                 if (pVal.contains("lightFlicker") && pVal["lightFlicker"].isNumber()) prof.lightFlicker = std::clamp(pVal["lightFlicker"].asFloat(0.0f), 0.0f, 1.0f);
                 if (pVal.contains("goboSoftness") && pVal["goboSoftness"].isNumber()) prof.goboSoftness = std::clamp(pVal["goboSoftness"].asFloat(0.45f), 0.05f, 1.0f);
+                if (pVal.contains("goboOffsetX") && pVal["goboOffsetX"].isNumber()) prof.goboOffsetX = std::clamp(pVal["goboOffsetX"].asFloat(0.0f), -0.75f, 0.75f);
+                if (pVal.contains("goboOffsetY") && pVal["goboOffsetY"].isNumber()) prof.goboOffsetY = std::clamp(pVal["goboOffsetY"].asFloat(0.0f), -0.75f, 0.75f);
+                if (pVal.contains("goboScale") && pVal["goboScale"].isNumber()) prof.goboScale = std::clamp(pVal["goboScale"].asFloat(1.0f), 0.40f, 2.50f);
+                if (pVal.contains("goboRotation") && pVal["goboRotation"].isNumber()) prof.goboRotation = std::clamp(pVal["goboRotation"].asFloat(0.0f), -180.0f, 180.0f);
+                if (pVal.contains("tableOverlayPattern") && pVal["tableOverlayPattern"].isNumber()) prof.tableOverlayPattern = static_cast<uint8_t>(std::clamp(pVal["tableOverlayPattern"].asInt(0), 0, 5));
+                if (pVal.contains("tableOverlayFinish") && pVal["tableOverlayFinish"].isNumber()) prof.tableOverlayFinish = static_cast<uint8_t>(std::clamp(pVal["tableOverlayFinish"].asInt(0), 0, 5));
+                if (pVal.contains("tableOverlayOpacity") && pVal["tableOverlayOpacity"].isNumber()) prof.tableOverlayOpacity = std::clamp(pVal["tableOverlayOpacity"].asFloat(0.36f), 0.0f, 1.0f);
+                if (pVal.contains("tableOverlayOffsetX") && pVal["tableOverlayOffsetX"].isNumber()) prof.tableOverlayOffsetX = std::clamp(pVal["tableOverlayOffsetX"].asFloat(0.0f), -0.75f, 0.75f);
+                if (pVal.contains("tableOverlayOffsetY") && pVal["tableOverlayOffsetY"].isNumber()) prof.tableOverlayOffsetY = std::clamp(pVal["tableOverlayOffsetY"].asFloat(0.0f), -0.75f, 0.75f);
+                if (pVal.contains("tableOverlayScale") && pVal["tableOverlayScale"].isNumber()) prof.tableOverlayScale = std::clamp(pVal["tableOverlayScale"].asFloat(1.0f), 0.40f, 2.50f);
+                if (pVal.contains("tableOverlayRotation") && pVal["tableOverlayRotation"].isNumber()) prof.tableOverlayRotation = std::clamp(pVal["tableOverlayRotation"].asFloat(0.0f), -180.0f, 180.0f);
+                if (pVal.contains("tableOverlaySurfaceBlend") && pVal["tableOverlaySurfaceBlend"].isNumber()) prof.tableOverlaySurfaceBlend = std::clamp(pVal["tableOverlaySurfaceBlend"].asFloat(0.65f), 0.0f, 1.0f);
+                if (pVal.contains("tableOverlayBlur") && pVal["tableOverlayBlur"].isNumber()) prof.tableOverlayBlur = std::clamp(pVal["tableOverlayBlur"].asFloat(0.25f), 0.0f, 1.0f);
                 if (pVal.contains("cloudOpacity") && pVal["cloudOpacity"].isNumber()) prof.cloudOpacity = std::clamp(pVal["cloudOpacity"].asFloat(0.0f), 0.0f, 1.0f);
                 if (pVal.contains("dustMotesIntensity") && pVal["dustMotesIntensity"].isNumber()) prof.dustMotesIntensity = std::clamp(pVal["dustMotesIntensity"].asFloat(0.0f), 0.0f, 1.0f);
                 if (pVal.contains("rainIntensity") && pVal["rainIntensity"].isNumber()) prof.rainIntensity = std::clamp(pVal["rainIntensity"].asFloat(0.0f), 0.0f, 1.0f);
@@ -397,6 +470,7 @@ bool SettingsManager::load() {
                 if (pVal.contains("sceneDarkness") && pVal["sceneDarkness"].isNumber()) prof.sceneDarkness = std::clamp(pVal["sceneDarkness"].asFloat(0.22f), 0.0f, 0.85f);
                 if (pVal.contains("lightStrength") && pVal["lightStrength"].isNumber()) prof.lightStrength = std::clamp(pVal["lightStrength"].asFloat(1.20f), 0.0f, 2.0f);
                 if (pVal.contains("soundPackId") && pVal["soundPackId"].isString()) prof.soundPackId = pVal["soundPackId"].asString();
+                if (pVal.contains("foleyVolume") && pVal["foleyVolume"].isNumber()) prof.foleyVolume = std::clamp(pVal["foleyVolume"].asFloat(0.85f), 0.0f, 1.0f);
                 if (pVal.contains("ambienceId") && pVal["ambienceId"].isString()) prof.ambienceId = pVal["ambienceId"].asString();
                 if (pVal.contains("ambienceVolume") && pVal["ambienceVolume"].isNumber()) prof.ambienceVolume = std::clamp(pVal["ambienceVolume"].asFloat(0.55f), 0.0f, 1.0f);
                 if (pVal.contains("musicId") && pVal["musicId"].isString()) prof.musicId = pVal["musicId"].asString();
@@ -504,6 +578,8 @@ bool SettingsManager::save() {
     a["cardWear"] = static_cast<int>(settings_.cardWear);
     a["cardStock"] = static_cast<int>(settings_.cardStock);
     a["cardColorMode"] = static_cast<int>(settings_.cardColorMode);
+    a["cardStyleId"] = settings_.cardStyleId;
+    a["cardStyleOption"] = settings_.cardStyleOption;
     a["cardCorners"] = static_cast<int>(settings_.cardCorners);
     a["cardDeviation"] = settings_.cardDeviation;
     a["layoutMode"] = static_cast<int>(settings_.layoutMode);
@@ -512,11 +588,27 @@ bool SettingsManager::save() {
     a["preferLowPowerGpu"] = settings_.preferLowPowerGpu;
     a["lightingPreset"] = static_cast<int>(settings_.lightingPreset);
     a["lightAngle"] = static_cast<int>(settings_.lightAngle);
+    a["lightPosX"] = settings_.lightPosX;
+    a["lightPosY"] = settings_.lightPosY;
+    a["lightHeight"] = settings_.lightHeight;
     a["shadowGobo"] = static_cast<int>(settings_.shadowGobo);
     a["lightWaver"] = settings_.lightWaver;
     a["lightWaverSpeed"] = settings_.lightWaverSpeed;
     a["lightFlicker"] = settings_.lightFlicker;
     a["goboSoftness"] = settings_.goboSoftness;
+    a["goboOffsetX"] = settings_.goboOffsetX;
+    a["goboOffsetY"] = settings_.goboOffsetY;
+    a["goboScale"] = settings_.goboScale;
+    a["goboRotation"] = settings_.goboRotation;
+    a["tableOverlayPattern"] = static_cast<int>(settings_.tableOverlayPattern);
+    a["tableOverlayFinish"] = static_cast<int>(settings_.tableOverlayFinish);
+    a["tableOverlayOpacity"] = settings_.tableOverlayOpacity;
+    a["tableOverlayOffsetX"] = settings_.tableOverlayOffsetX;
+    a["tableOverlayOffsetY"] = settings_.tableOverlayOffsetY;
+    a["tableOverlayScale"] = settings_.tableOverlayScale;
+    a["tableOverlayRotation"] = settings_.tableOverlayRotation;
+    a["tableOverlaySurfaceBlend"] = settings_.tableOverlaySurfaceBlend;
+    a["tableOverlayBlur"] = settings_.tableOverlayBlur;
     a["cloudOpacity"] = settings_.cloudOpacity;
     a["dustMotesIntensity"] = settings_.dustMotesIntensity;
     a["rainIntensity"] = settings_.rainIntensity;
@@ -532,7 +624,7 @@ bool SettingsManager::save() {
     root["appearance"] = a;
 
     json::Object au;
-    au["masterVolume"] = settings_.masterVolume;
+    au["foleyVolume"] = settings_.foleyVolume;
     au["muted"] = settings_.muted;
     au["shuffleStyle"] = static_cast<int>(settings_.shuffleStyle);
     au["soundPackId"] = settings_.soundPackId;
@@ -634,6 +726,7 @@ bool SettingsManager::save() {
             if (prof.postFxId) p["postFxId"] = *prof.postFxId;
             if (prof.postFxOption) p["postFxOption"] = *prof.postFxOption;
             if (prof.postFxIntensity) p["postFxIntensity"] = static_cast<double>(*prof.postFxIntensity);
+            if (prof.postFxAffectUi) p["postFxAffectUi"] = *prof.postFxAffectUi;
             if (prof.showTableMarkings) p["showTableMarkings"] = *prof.showTableMarkings;
             if (prof.deckTheme) p["deckTheme"] = static_cast<int>(*prof.deckTheme);
             if (prof.deckSlug) p["deckSlug"] = *prof.deckSlug;
@@ -642,15 +735,33 @@ bool SettingsManager::save() {
             if (prof.cardWear) p["cardWear"] = static_cast<int>(*prof.cardWear);
             if (prof.cardStock) p["cardStock"] = static_cast<int>(*prof.cardStock);
             if (prof.cardColorMode) p["cardColorMode"] = static_cast<int>(*prof.cardColorMode);
+            if (prof.cardStyleId) p["cardStyleId"] = *prof.cardStyleId;
+            if (prof.cardStyleOption) p["cardStyleOption"] = *prof.cardStyleOption;
             if (prof.cardCorners) p["cardCorners"] = static_cast<int>(*prof.cardCorners);
             if (prof.cardDeviation) p["cardDeviation"] = *prof.cardDeviation;
             if (prof.lightingPreset) p["lightingPreset"] = static_cast<int>(*prof.lightingPreset);
             if (prof.lightAngle) p["lightAngle"] = static_cast<int>(*prof.lightAngle);
+            if (prof.lightPosX) p["lightPosX"] = *prof.lightPosX;
+            if (prof.lightPosY) p["lightPosY"] = *prof.lightPosY;
+            if (prof.lightHeight) p["lightHeight"] = *prof.lightHeight;
             if (prof.shadowGobo) p["shadowGobo"] = static_cast<int>(*prof.shadowGobo);
             if (prof.lightWaver) p["lightWaver"] = *prof.lightWaver;
             if (prof.lightWaverSpeed) p["lightWaverSpeed"] = *prof.lightWaverSpeed;
             if (prof.lightFlicker) p["lightFlicker"] = *prof.lightFlicker;
             if (prof.goboSoftness) p["goboSoftness"] = *prof.goboSoftness;
+            if (prof.goboOffsetX) p["goboOffsetX"] = *prof.goboOffsetX;
+            if (prof.goboOffsetY) p["goboOffsetY"] = *prof.goboOffsetY;
+            if (prof.goboScale) p["goboScale"] = *prof.goboScale;
+            if (prof.goboRotation) p["goboRotation"] = *prof.goboRotation;
+            if (prof.tableOverlayPattern) p["tableOverlayPattern"] = static_cast<int>(*prof.tableOverlayPattern);
+            if (prof.tableOverlayFinish) p["tableOverlayFinish"] = static_cast<int>(*prof.tableOverlayFinish);
+            if (prof.tableOverlayOpacity) p["tableOverlayOpacity"] = *prof.tableOverlayOpacity;
+            if (prof.tableOverlayOffsetX) p["tableOverlayOffsetX"] = *prof.tableOverlayOffsetX;
+            if (prof.tableOverlayOffsetY) p["tableOverlayOffsetY"] = *prof.tableOverlayOffsetY;
+            if (prof.tableOverlayScale) p["tableOverlayScale"] = *prof.tableOverlayScale;
+            if (prof.tableOverlayRotation) p["tableOverlayRotation"] = *prof.tableOverlayRotation;
+            if (prof.tableOverlaySurfaceBlend) p["tableOverlaySurfaceBlend"] = *prof.tableOverlaySurfaceBlend;
+            if (prof.tableOverlayBlur) p["tableOverlayBlur"] = *prof.tableOverlayBlur;
             if (prof.cloudOpacity) p["cloudOpacity"] = *prof.cloudOpacity;
             if (prof.dustMotesIntensity) p["dustMotesIntensity"] = *prof.dustMotesIntensity;
             if (prof.rainIntensity) p["rainIntensity"] = *prof.rainIntensity;
@@ -658,6 +769,7 @@ bool SettingsManager::save() {
             if (prof.sceneDarkness) p["sceneDarkness"] = *prof.sceneDarkness;
             if (prof.lightStrength) p["lightStrength"] = *prof.lightStrength;
             if (prof.soundPackId) p["soundPackId"] = *prof.soundPackId;
+            if (prof.foleyVolume) p["foleyVolume"] = *prof.foleyVolume;
             if (prof.ambienceId) p["ambienceId"] = *prof.ambienceId;
             if (prof.ambienceVolume) p["ambienceVolume"] = *prof.ambienceVolume;
             if (prof.musicId) p["musicId"] = *prof.musicId;
@@ -715,6 +827,7 @@ void SettingsManager::applyToGame(SolitaireBoard& board, AudioFoleyEngine& foley
     auto& cache = CardTextureCache::instance();
     cache.setCornerStyle(eff.cardCorners);
     cache.setActiveCardBack(eff.cardBackId);
+    cache.setCardStyle(eff.cardStyleId, eff.cardStyleOption);
     if (applyTextures) {
         cache.setLowPolySeed(eff.lowPolySeed);
         if (!eff.customDeckPath.empty()) {
@@ -731,10 +844,11 @@ void SettingsManager::applyToGame(SolitaireBoard& board, AudioFoleyEngine& foley
             cache.loadDeckTheme(eff.deckTheme);
         }
         cache.setActiveCardBack(eff.cardBackId);
+        cache.setCardStyle(eff.cardStyleId, eff.cardStyleOption);
         cache.applyConditioningAndSync(eff.cardWear, eff.cardStock, eff.cardColorMode);
     }
 
-    foley.setMasterVolume(eff.masterVolume);
+    foley.setFoleyVolume(eff.foleyVolume);
     foley.setMuted(eff.muted);
     foley.setShufflePreference(eff.shuffleStyle);
     foley.setSoundPackId(eff.soundPackId);
@@ -757,7 +871,7 @@ void SettingsManager::syncFromGame(const SolitaireBoard& board, const AudioFoley
         settings_.lastGameId = board.activeGameDef().id;
     }
     settings_.lastSeed = board.seed();
-    settings_.masterVolume = foley.getMasterVolume();
+    settings_.foleyVolume = foley.getFoleyVolume();
     settings_.muted = foley.isMuted();
     settings_.shuffleStyle = foley.getShufflePreference();
 
@@ -783,6 +897,8 @@ void SettingsManager::syncFromGame(const SolitaireBoard& board, const AudioFoley
     settings_.cardWear = cache.cardWearLevel();
     settings_.cardStock = cache.cardStock();
     settings_.cardColorMode = cache.cardColorMode();
+    settings_.cardStyleId = cache.cardStyleId();
+    settings_.cardStyleOption = cache.cardStyleOption();
     settings_.cardCorners = cache.cornerStyle();
 
     settings_.soundPackId = foley.getSoundPackId();
@@ -847,9 +963,21 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
     }
     if (p.tableThemeOption) resolved.tableThemeOption = *p.tableThemeOption;
     if (p.tableTint) resolved.tableTint = *p.tableTint;
-    if (p.postFxId) resolved.postFxId = *p.postFxId;
+    if (p.postFxId) {
+        resolved.postFxId = *p.postFxId;
+        if (!p.postFxOption) {
+            const auto* def = PostFxSystem::instance().getEffectById(*p.postFxId);
+            if (def && !def->options.empty()) {
+                auto it = resolved.postFxOptions.find(def->id);
+                resolved.postFxOption = (it != resolved.postFxOptions.end()) ? it->second : def->options[0].id;
+            } else {
+                resolved.postFxOption.clear();
+            }
+        }
+    }
     if (p.postFxOption) resolved.postFxOption = *p.postFxOption;
     if (p.postFxIntensity) resolved.postFxIntensity = *p.postFxIntensity;
+    if (p.postFxAffectUi) resolved.postFxAffectUi = *p.postFxAffectUi;
     if (p.showTableMarkings) resolved.showTableMarkings = *p.showTableMarkings;
 
     if (p.deckTheme) resolved.deckTheme = *p.deckTheme;
@@ -869,16 +997,39 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
     if (p.cardWear) resolved.cardWear = *p.cardWear;
     if (p.cardStock) resolved.cardStock = *p.cardStock;
     if (p.cardColorMode) resolved.cardColorMode = *p.cardColorMode;
+    if (p.cardStyleId) resolved.cardStyleId = *p.cardStyleId;
+    if (p.cardStyleOption) resolved.cardStyleOption = *p.cardStyleOption;
     if (p.cardCorners) resolved.cardCorners = *p.cardCorners;
     if (p.cardDeviation) resolved.cardDeviation = *p.cardDeviation;
 
     if (p.lightingPreset) resolved.lightingPreset = *p.lightingPreset;
-    if (p.lightAngle) resolved.lightAngle = *p.lightAngle;
+    if (p.lightAngle) {
+        resolved.lightAngle = *p.lightAngle;
+        if (*p.lightAngle != LightAngle::Custom) {
+            DynamicLightController::getPresetPosition(*p.lightAngle, resolved.lightPosX, resolved.lightPosY, resolved.lightHeight);
+        }
+    }
+    if (p.lightPosX) resolved.lightPosX = *p.lightPosX;
+    if (p.lightPosY) resolved.lightPosY = *p.lightPosY;
+    if (p.lightHeight) resolved.lightHeight = *p.lightHeight;
     if (p.shadowGobo) resolved.shadowGobo = *p.shadowGobo;
     if (p.lightWaver) resolved.lightWaver = *p.lightWaver;
     if (p.lightWaverSpeed) resolved.lightWaverSpeed = *p.lightWaverSpeed;
     if (p.lightFlicker) resolved.lightFlicker = *p.lightFlicker;
     if (p.goboSoftness) resolved.goboSoftness = *p.goboSoftness;
+    if (p.goboOffsetX) resolved.goboOffsetX = *p.goboOffsetX;
+    if (p.goboOffsetY) resolved.goboOffsetY = *p.goboOffsetY;
+    if (p.goboScale) resolved.goboScale = *p.goboScale;
+    if (p.goboRotation) resolved.goboRotation = *p.goboRotation;
+    if (p.tableOverlayPattern) resolved.tableOverlayPattern = *p.tableOverlayPattern;
+    if (p.tableOverlayFinish) resolved.tableOverlayFinish = *p.tableOverlayFinish;
+    if (p.tableOverlayOpacity) resolved.tableOverlayOpacity = *p.tableOverlayOpacity;
+    if (p.tableOverlayOffsetX) resolved.tableOverlayOffsetX = *p.tableOverlayOffsetX;
+    if (p.tableOverlayOffsetY) resolved.tableOverlayOffsetY = *p.tableOverlayOffsetY;
+    if (p.tableOverlayScale) resolved.tableOverlayScale = *p.tableOverlayScale;
+    if (p.tableOverlayRotation) resolved.tableOverlayRotation = *p.tableOverlayRotation;
+    if (p.tableOverlaySurfaceBlend) resolved.tableOverlaySurfaceBlend = *p.tableOverlaySurfaceBlend;
+    if (p.tableOverlayBlur) resolved.tableOverlayBlur = *p.tableOverlayBlur;
     if (p.cloudOpacity) resolved.cloudOpacity = *p.cloudOpacity;
     if (p.dustMotesIntensity) resolved.dustMotesIntensity = *p.dustMotesIntensity;
     if (p.rainIntensity) resolved.rainIntensity = *p.rainIntensity;
@@ -887,6 +1038,7 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
     if (p.lightStrength) resolved.lightStrength = *p.lightStrength;
 
     if (p.soundPackId) resolved.soundPackId = *p.soundPackId;
+    if (p.foleyVolume) resolved.foleyVolume = *p.foleyVolume;
     if (p.ambienceId) resolved.ambienceId = *p.ambienceId;
     if (p.ambienceVolume) resolved.ambienceVolume = *p.ambienceVolume;
     if (p.musicId) resolved.musicId = *p.musicId;
@@ -905,6 +1057,7 @@ GameSceneProfile SettingsManager::extractSceneProfile(const AppSettings& s) {
     p.postFxId = s.postFxId;
     p.postFxOption = s.postFxOption;
     p.postFxIntensity = s.postFxIntensity;
+    p.postFxAffectUi = s.postFxAffectUi;
     p.showTableMarkings = s.showTableMarkings;
     p.deckTheme = s.deckTheme;
     p.deckSlug = s.deckSlug;
@@ -913,15 +1066,33 @@ GameSceneProfile SettingsManager::extractSceneProfile(const AppSettings& s) {
     p.cardWear = s.cardWear;
     p.cardStock = s.cardStock;
     p.cardColorMode = s.cardColorMode;
+    p.cardStyleId = s.cardStyleId;
+    p.cardStyleOption = s.cardStyleOption;
     p.cardCorners = s.cardCorners;
     p.cardDeviation = s.cardDeviation;
     p.lightingPreset = s.lightingPreset;
     p.lightAngle = s.lightAngle;
+    p.lightPosX = s.lightPosX;
+    p.lightPosY = s.lightPosY;
+    p.lightHeight = s.lightHeight;
     p.shadowGobo = s.shadowGobo;
     p.lightWaver = s.lightWaver;
     p.lightWaverSpeed = s.lightWaverSpeed;
     p.lightFlicker = s.lightFlicker;
     p.goboSoftness = s.goboSoftness;
+    p.goboOffsetX = s.goboOffsetX;
+    p.goboOffsetY = s.goboOffsetY;
+    p.goboScale = s.goboScale;
+    p.goboRotation = s.goboRotation;
+    p.tableOverlayPattern = s.tableOverlayPattern;
+    p.tableOverlayFinish = s.tableOverlayFinish;
+    p.tableOverlayOpacity = s.tableOverlayOpacity;
+    p.tableOverlayOffsetX = s.tableOverlayOffsetX;
+    p.tableOverlayOffsetY = s.tableOverlayOffsetY;
+    p.tableOverlayScale = s.tableOverlayScale;
+    p.tableOverlayRotation = s.tableOverlayRotation;
+    p.tableOverlaySurfaceBlend = s.tableOverlaySurfaceBlend;
+    p.tableOverlayBlur = s.tableOverlayBlur;
     p.cloudOpacity = s.cloudOpacity;
     p.dustMotesIntensity = s.dustMotesIntensity;
     p.rainIntensity = s.rainIntensity;
@@ -929,6 +1100,7 @@ GameSceneProfile SettingsManager::extractSceneProfile(const AppSettings& s) {
     p.sceneDarkness = s.sceneDarkness;
     p.lightStrength = s.lightStrength;
     p.soundPackId = s.soundPackId;
+    p.foleyVolume = s.foleyVolume;
     p.ambienceId = s.ambienceId;
     p.ambienceVolume = s.ambienceVolume;
     p.musicId = s.musicId;
@@ -985,6 +1157,7 @@ GameSceneProfile SettingsManager::diffFromGlobal(const AppSettings& global, cons
     if (effective.postFxId != global.postFxId) p.postFxId = effective.postFxId;
     if (effective.postFxOption != global.postFxOption) p.postFxOption = effective.postFxOption;
     if (diffF(effective.postFxIntensity, global.postFxIntensity)) p.postFxIntensity = effective.postFxIntensity;
+    if (effective.postFxAffectUi != global.postFxAffectUi) p.postFxAffectUi = effective.postFxAffectUi;
     if (effective.showTableMarkings != global.showTableMarkings) p.showTableMarkings = effective.showTableMarkings;
 
     if (effective.deckTheme != global.deckTheme) p.deckTheme = effective.deckTheme;
@@ -994,16 +1167,34 @@ GameSceneProfile SettingsManager::diffFromGlobal(const AppSettings& global, cons
     if (effective.cardWear != global.cardWear) p.cardWear = effective.cardWear;
     if (effective.cardStock != global.cardStock) p.cardStock = effective.cardStock;
     if (effective.cardColorMode != global.cardColorMode) p.cardColorMode = effective.cardColorMode;
+    if (effective.cardStyleId != global.cardStyleId) p.cardStyleId = effective.cardStyleId;
+    if (effective.cardStyleOption != global.cardStyleOption) p.cardStyleOption = effective.cardStyleOption;
     if (effective.cardCorners != global.cardCorners) p.cardCorners = effective.cardCorners;
     if (diffF(effective.cardDeviation, global.cardDeviation)) p.cardDeviation = effective.cardDeviation;
 
     if (effective.lightingPreset != global.lightingPreset) p.lightingPreset = effective.lightingPreset;
     if (effective.lightAngle != global.lightAngle) p.lightAngle = effective.lightAngle;
+    if (diffF(effective.lightPosX, global.lightPosX)) p.lightPosX = effective.lightPosX;
+    if (diffF(effective.lightPosY, global.lightPosY)) p.lightPosY = effective.lightPosY;
+    if (diffF(effective.lightHeight, global.lightHeight)) p.lightHeight = effective.lightHeight;
     if (effective.shadowGobo != global.shadowGobo) p.shadowGobo = effective.shadowGobo;
     if (diffF(effective.lightWaver, global.lightWaver)) p.lightWaver = effective.lightWaver;
     if (diffF(effective.lightWaverSpeed, global.lightWaverSpeed)) p.lightWaverSpeed = effective.lightWaverSpeed;
     if (diffF(effective.lightFlicker, global.lightFlicker)) p.lightFlicker = effective.lightFlicker;
     if (diffF(effective.goboSoftness, global.goboSoftness)) p.goboSoftness = effective.goboSoftness;
+    if (diffF(effective.goboOffsetX, global.goboOffsetX)) p.goboOffsetX = effective.goboOffsetX;
+    if (diffF(effective.goboOffsetY, global.goboOffsetY)) p.goboOffsetY = effective.goboOffsetY;
+    if (diffF(effective.goboScale, global.goboScale)) p.goboScale = effective.goboScale;
+    if (diffF(effective.goboRotation, global.goboRotation)) p.goboRotation = effective.goboRotation;
+    if (effective.tableOverlayPattern != global.tableOverlayPattern) p.tableOverlayPattern = effective.tableOverlayPattern;
+    if (effective.tableOverlayFinish != global.tableOverlayFinish) p.tableOverlayFinish = effective.tableOverlayFinish;
+    if (diffF(effective.tableOverlayOpacity, global.tableOverlayOpacity)) p.tableOverlayOpacity = effective.tableOverlayOpacity;
+    if (diffF(effective.tableOverlayOffsetX, global.tableOverlayOffsetX)) p.tableOverlayOffsetX = effective.tableOverlayOffsetX;
+    if (diffF(effective.tableOverlayOffsetY, global.tableOverlayOffsetY)) p.tableOverlayOffsetY = effective.tableOverlayOffsetY;
+    if (diffF(effective.tableOverlayScale, global.tableOverlayScale)) p.tableOverlayScale = effective.tableOverlayScale;
+    if (diffF(effective.tableOverlayRotation, global.tableOverlayRotation)) p.tableOverlayRotation = effective.tableOverlayRotation;
+    if (diffF(effective.tableOverlaySurfaceBlend, global.tableOverlaySurfaceBlend)) p.tableOverlaySurfaceBlend = effective.tableOverlaySurfaceBlend;
+    if (diffF(effective.tableOverlayBlur, global.tableOverlayBlur)) p.tableOverlayBlur = effective.tableOverlayBlur;
     if (diffF(effective.cloudOpacity, global.cloudOpacity)) p.cloudOpacity = effective.cloudOpacity;
     if (diffF(effective.dustMotesIntensity, global.dustMotesIntensity)) p.dustMotesIntensity = effective.dustMotesIntensity;
     if (diffF(effective.rainIntensity, global.rainIntensity)) p.rainIntensity = effective.rainIntensity;
@@ -1012,6 +1203,7 @@ GameSceneProfile SettingsManager::diffFromGlobal(const AppSettings& global, cons
     if (diffF(effective.lightStrength, global.lightStrength)) p.lightStrength = effective.lightStrength;
 
     if (effective.soundPackId != global.soundPackId) p.soundPackId = effective.soundPackId;
+    if (diffF(effective.foleyVolume, global.foleyVolume)) p.foleyVolume = effective.foleyVolume;
     if (effective.ambienceId != global.ambienceId) p.ambienceId = effective.ambienceId;
     if (diffF(effective.ambienceVolume, global.ambienceVolume)) p.ambienceVolume = effective.ambienceVolume;
     if (effective.musicId != global.musicId) p.musicId = effective.musicId;
@@ -1068,6 +1260,8 @@ bool parsePresetEatsFile(const std::string& filePath, bool isBuiltin, ScenePrese
             else if (key == "card_wear") out.profile.cardWear = static_cast<CardWearLevel>(std::clamp(std::stoi(val), 0, static_cast<int>(CardWearLevel::Count) - 1));
             else if (key == "card_stock") out.profile.cardStock = static_cast<CardStock>(std::clamp(std::stoi(val), 0, static_cast<int>(CardStock::Count) - 1));
             else if (key == "card_color_mode") out.profile.cardColorMode = static_cast<CardColorMode>(std::clamp(std::stoi(val), 0, static_cast<int>(CardColorMode::Count) - 1));
+            else if (key == "card_style_id") out.profile.cardStyleId = val;
+            else if (key == "card_style_option") out.profile.cardStyleOption = val;
             else if (key == "card_corners") out.profile.cardCorners = static_cast<CardCornerStyle>(std::clamp(std::stoi(val), 0, static_cast<int>(CardCornerStyle::Count) - 1));
             else if (key == "card_deviation") out.profile.cardDeviation = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "table_theme") out.profile.tableTheme = static_cast<TableThemeId>(std::clamp(std::stoi(val), 0, static_cast<int>(TableThemeId::Count) - 1));
@@ -1077,14 +1271,31 @@ bool parsePresetEatsFile(const std::string& filePath, bool isBuiltin, ScenePrese
             else if (key == "postfx_id") out.profile.postFxId = val;
             else if (key == "postfx_option") out.profile.postFxOption = val;
             else if (key == "postfx_intensity") out.profile.postFxIntensity = std::clamp(std::stof(val), 0.0f, 1.0f);
+            else if (key == "postfx_affect_ui") out.profile.postFxAffectUi = parseBoolStr(val);
             else if (key == "show_table_markings") out.profile.showTableMarkings = parseBoolStr(val);
             else if (key == "lighting_preset") out.profile.lightingPreset = static_cast<LightingPreset>(std::clamp(std::stoi(val), 0, 8));
-            else if (key == "light_angle") out.profile.lightAngle = static_cast<LightAngle>(std::clamp(std::stoi(val), 0, 3));
+            else if (key == "light_angle") out.profile.lightAngle = static_cast<LightAngle>(std::clamp(std::stoi(val), 0, static_cast<int>(LightAngle::Count) - 1));
+            else if (key == "light_pos_x") out.profile.lightPosX = std::clamp(std::stof(val), -0.40f, 1.40f);
+            else if (key == "light_pos_y") out.profile.lightPosY = std::clamp(std::stof(val), -0.40f, 1.40f);
+            else if (key == "light_height") out.profile.lightHeight = std::clamp(std::stof(val), 160.0f, 700.0f);
             else if (key == "shadow_gobo") out.profile.shadowGobo = static_cast<ShadowGobo>(std::clamp(std::stoi(val), 0, static_cast<int>(ShadowGobo::Count) - 1));
             else if (key == "light_waver") out.profile.lightWaver = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "light_waver_speed") out.profile.lightWaverSpeed = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "light_flicker") out.profile.lightFlicker = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "gobo_softness") out.profile.goboSoftness = std::clamp(std::stof(val), 0.05f, 1.0f);
+            else if (key == "gobo_offset_x") out.profile.goboOffsetX = std::clamp(std::stof(val), -0.75f, 0.75f);
+            else if (key == "gobo_offset_y") out.profile.goboOffsetY = std::clamp(std::stof(val), -0.75f, 0.75f);
+            else if (key == "gobo_scale") out.profile.goboScale = std::clamp(std::stof(val), 0.40f, 2.50f);
+            else if (key == "gobo_rotation") out.profile.goboRotation = std::clamp(std::stof(val), -180.0f, 180.0f);
+            else if (key == "overlay_pattern") out.profile.tableOverlayPattern = static_cast<uint8_t>(std::clamp(std::stoi(val), 0, 5));
+            else if (key == "overlay_finish") out.profile.tableOverlayFinish = static_cast<uint8_t>(std::clamp(std::stoi(val), 0, 5));
+            else if (key == "overlay_opacity") out.profile.tableOverlayOpacity = std::clamp(std::stof(val), 0.0f, 1.0f);
+            else if (key == "overlay_offset_x") out.profile.tableOverlayOffsetX = std::clamp(std::stof(val), -0.75f, 0.75f);
+            else if (key == "overlay_offset_y") out.profile.tableOverlayOffsetY = std::clamp(std::stof(val), -0.75f, 0.75f);
+            else if (key == "overlay_scale") out.profile.tableOverlayScale = std::clamp(std::stof(val), 0.40f, 2.50f);
+            else if (key == "overlay_rotation") out.profile.tableOverlayRotation = std::clamp(std::stof(val), -180.0f, 180.0f);
+            else if (key == "overlay_surface_blend") out.profile.tableOverlaySurfaceBlend = std::clamp(std::stof(val), 0.0f, 1.0f);
+            else if (key == "overlay_blur") out.profile.tableOverlayBlur = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "cloud_opacity") out.profile.cloudOpacity = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "dust_motes") out.profile.dustMotesIntensity = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "rain_intensity") out.profile.rainIntensity = std::clamp(std::stof(val), 0.0f, 1.0f);
@@ -1092,6 +1303,7 @@ bool parsePresetEatsFile(const std::string& filePath, bool isBuiltin, ScenePrese
             else if (key == "scene_darkness") out.profile.sceneDarkness = std::clamp(std::stof(val), 0.0f, 0.85f);
             else if (key == "light_strength") out.profile.lightStrength = std::clamp(std::stof(val), 0.0f, 2.0f);
             else if (key == "sound_pack") out.profile.soundPackId = val;
+            else if (key == "foley_volume") out.profile.foleyVolume = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "ambience") out.profile.ambienceId = val;
             else if (key == "ambience_volume") out.profile.ambienceVolume = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "music") out.profile.musicId = val;
@@ -1221,6 +1433,8 @@ void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp)
     if (profile.cardWear) ofs << ",\n    card_wear: " << static_cast<int>(*profile.cardWear);
     if (profile.cardStock) ofs << ",\n    card_stock: " << static_cast<int>(*profile.cardStock);
     if (profile.cardColorMode) ofs << ",\n    card_color_mode: " << static_cast<int>(*profile.cardColorMode);
+    if (profile.cardStyleId) ofs << ",\n    card_style_id: \"" << *profile.cardStyleId << "\"";
+    if (profile.cardStyleOption) ofs << ",\n    card_style_option: \"" << *profile.cardStyleOption << "\"";
     if (profile.cardCorners) ofs << ",\n    card_corners: " << static_cast<int>(*profile.cardCorners);
     if (profile.cardDeviation) ofs << ",\n    card_deviation: " << *profile.cardDeviation;
     if (profile.tableThemeSlug) ofs << ",\n    theme: \"" << *profile.tableThemeSlug << "\"";
@@ -1230,9 +1444,12 @@ void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp)
         ofs << ",\n    table_tint: \"" << (ti ? ti->id : "auto") << "\"";
     }
     if (profile.postFxId) ofs << ",\n    postfx: \"" << *profile.postFxId << "\"";
+    if (profile.postFxOption) ofs << ",\n    postfx_option: \"" << *profile.postFxOption << "\"";
     if (profile.postFxIntensity) ofs << ",\n    postfx_intensity: " << *profile.postFxIntensity;
+    if (profile.postFxAffectUi) ofs << ",\n    postfx_affect_ui: " << (*profile.postFxAffectUi ? "true" : "false");
     if (profile.showTableMarkings) ofs << ",\n    show_table_markings: " << (*profile.showTableMarkings ? "true" : "false");
     if (profile.soundPackId) ofs << ",\n    sound_pack: \"" << *profile.soundPackId << "\"";
+    if (profile.foleyVolume) ofs << ",\n    foley_volume: " << *profile.foleyVolume;
     if (profile.ambienceId) ofs << ",\n    ambience: \"" << *profile.ambienceId << "\"";
     if (profile.ambienceVolume) ofs << ",\n    ambience_volume: " << *profile.ambienceVolume;
     if (profile.musicId) ofs << ",\n    music: \"" << *profile.musicId << "\"";
@@ -1240,11 +1457,27 @@ void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp)
     ofs << ",\n    lighting: {\n";
     ofs << "        preset: " << (profile.lightingPreset ? static_cast<int>(*profile.lightingPreset) : 6);
     if (profile.lightAngle) ofs << ",\n        angle: " << static_cast<int>(*profile.lightAngle);
+    if (profile.lightPosX) ofs << ",\n        pos_x: " << *profile.lightPosX;
+    if (profile.lightPosY) ofs << ",\n        pos_y: " << *profile.lightPosY;
+    if (profile.lightHeight) ofs << ",\n        height: " << *profile.lightHeight;
     if (profile.shadowGobo) ofs << ",\n        shadow_gobo: " << static_cast<int>(*profile.shadowGobo);
     if (profile.lightWaver) ofs << ",\n        waver: " << *profile.lightWaver;
     if (profile.lightWaverSpeed) ofs << ",\n        waver_speed: " << *profile.lightWaverSpeed;
     if (profile.lightFlicker) ofs << ",\n        flicker: " << *profile.lightFlicker;
     if (profile.goboSoftness) ofs << ",\n        gobo_softness: " << *profile.goboSoftness;
+    if (profile.goboOffsetX) ofs << ",\n        gobo_offset_x: " << *profile.goboOffsetX;
+    if (profile.goboOffsetY) ofs << ",\n        gobo_offset_y: " << *profile.goboOffsetY;
+    if (profile.goboScale) ofs << ",\n        gobo_scale: " << *profile.goboScale;
+    if (profile.goboRotation) ofs << ",\n        gobo_rotation: " << *profile.goboRotation;
+    if (profile.tableOverlayPattern) ofs << ",\n        overlay_pattern: " << static_cast<int>(*profile.tableOverlayPattern);
+    if (profile.tableOverlayFinish) ofs << ",\n        overlay_finish: " << static_cast<int>(*profile.tableOverlayFinish);
+    if (profile.tableOverlayOpacity) ofs << ",\n        overlay_opacity: " << *profile.tableOverlayOpacity;
+    if (profile.tableOverlayOffsetX) ofs << ",\n        overlay_offset_x: " << *profile.tableOverlayOffsetX;
+    if (profile.tableOverlayOffsetY) ofs << ",\n        overlay_offset_y: " << *profile.tableOverlayOffsetY;
+    if (profile.tableOverlayScale) ofs << ",\n        overlay_scale: " << *profile.tableOverlayScale;
+    if (profile.tableOverlayRotation) ofs << ",\n        overlay_rotation: " << *profile.tableOverlayRotation;
+    if (profile.tableOverlaySurfaceBlend) ofs << ",\n        overlay_surface_blend: " << *profile.tableOverlaySurfaceBlend;
+    if (profile.tableOverlayBlur) ofs << ",\n        overlay_blur: " << *profile.tableOverlayBlur;
     if (profile.cloudOpacity) ofs << ",\n        cloud_opacity: " << *profile.cloudOpacity;
     if (profile.dustMotesIntensity) ofs << ",\n        dust_motes: " << *profile.dustMotesIntensity;
     if (profile.rainIntensity) ofs << ",\n        rain_intensity: " << *profile.rainIntensity;

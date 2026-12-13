@@ -258,7 +258,6 @@ private:
     std::unordered_map<uint64_t, CachedIconTexture> stockCache_;
     std::unordered_map<uint64_t, CachedIconTexture> xmlCache_;
     std::vector<uint32_t> blitBuffer_;
-    void* rasterizer_{nullptr};
 };
 
 } // namespace solengine

@@ -101,6 +101,132 @@ inline double evalSuitSdf(double x, double y, int suitInt) noexcept {
     }
 }
 
+inline double esSmoothstep(double e0, double e1, double x) noexcept {
+    double d = e1 - e0;
+    double t = (std::abs(d) > 1e-9) ? std::clamp((x - e0) / d, 0.0, 1.0) : ((x >= e0) ? 1.0 : 0.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+inline double esModPositive(double a, double b) noexcept {
+    if (std::abs(b) < 1e-12) return 0.0;
+    return a - b * std::floor(a / b);
+}
+
+inline double esAaStroke(double dist, double lw) noexcept {
+    return 1.0 - esSmoothstep(lw * 0.45, lw * 1.35, std::abs(dist));
+}
+
+inline double evalGearWire(double x, double y, double rIn, double teethIn, double spokesIn, double rot, double lwIn) noexcept {
+    const double r = std::max(rIn, 0.005);
+    const double lw = std::max(lwIn, 0.0004);
+    const double d = std::hypot(x, y);
+    if (d > r * 1.14 + lw * 2.5) return 0.0;
+
+    const double a = std::atan2(y, x) - rot;
+    const double tN = std::max(std::floor(teethIn + 0.5), 4.0);
+    const double twRaw = std::cos(a * tN) * 2.4;
+    const double tw = std::clamp(twRaw, -1.0, 1.0);
+    const double rRoot = r * 0.89;
+    const double rTip = r * 1.04;
+    const double rTooth = rRoot + (rTip - rRoot) * (0.5 + 0.5 * tw);
+    const double flankGrad = (std::abs(twRaw) < 1.0) ? (1.0 + std::abs(std::sin(a * tN)) * 0.65) : 1.0;
+    double ink = esAaStroke((d - rTooth) / flankGrad, lw);
+
+    // Inner rim double rings, hub, and center arbor
+    ink = std::max(ink, esAaStroke(d - r * 0.77, lw));
+    ink = std::max(ink, esAaStroke(d - r * 0.71, lw * 0.85) * 0.75);
+    ink = std::max(ink, esAaStroke(d - r * 0.24, lw));
+    ink = std::max(ink, esAaStroke(d - r * 0.09, lw * 0.85) * 0.85);
+
+    // Subtle dashed pitch circle
+    const double dash = esSmoothstep(-0.1, 0.2, std::sin(a * tN * 2.0));
+    ink = std::max(ink, esAaStroke(d - rRoot, lw * 0.75) * dash * 0.45);
+
+    // Wireframe radial spokes between hub and inner rim
+    const double sN = std::floor(spokesIn + 0.5);
+    if (sN >= 1.0 && d >= r * 0.23 && d <= r * 0.72) {
+        const double seg = 6.283185307179586 / sN;
+        const double da = std::abs(esModPositive(a + seg * 0.5, seg) - seg * 0.5);
+        const double pPerp = d * std::sin(std::min(da, 1.57079632679));
+        const double tRad = std::clamp((d - r * 0.24) / std::max(r * 0.47, 1e-5), 0.0, 1.0);
+        const double spokeHw = r * (0.062 - 0.020 * tRad);
+        const double spokeMask = esSmoothstep(r * 0.23, r * 0.25, d) * (1.0 - esSmoothstep(r * 0.70, r * 0.72, d));
+        ink = std::max(ink, esAaStroke(pPerp - spokeHw, lw * 0.9) * spokeMask * 0.9);
+    }
+    return std::clamp(ink, 0.0, 1.0);
+}
+
+inline double evalAstrolabeRing(double x, double y, double rIn, double ticksIn, double bandWIn, double lwIn) noexcept {
+    const double r = std::max(rIn, 0.005);
+    const double bw = std::max(bandWIn, 0.001);
+    const double lw = std::max(lwIn, 0.0004);
+    const double d = std::hypot(x, y);
+    if (std::abs(d - r) > bw * 0.85 + lw * 3.0) return 0.0;
+
+    const double rOut = r + bw * 0.5;
+    const double rInner = std::max(0.001, r - bw * 0.5);
+    double ink = std::max(esAaStroke(d - rOut, lw), esAaStroke(d - rInner, lw));
+
+    const double tN = std::floor(ticksIn + 0.5);
+    if (tN >= 1.0 && d >= rInner - lw && d <= rOut + lw) {
+        const double a = std::atan2(y, x);
+        const double seg = 6.283185307179586 / tN;
+        const double da = std::abs(esModPositive(a + seg * 0.5, seg) - seg * 0.5);
+        const double pPerp = d * std::sin(std::min(da, 1.57079632679));
+        const double bandMask = esSmoothstep(rInner - lw * 0.5, rInner + lw * 0.5, d) *
+                                (1.0 - esSmoothstep(rOut - lw * 0.5, rOut + lw * 0.5, d));
+        ink = std::max(ink, esAaStroke(pPerp, lw * 0.8) * bandMask * 0.8);
+    }
+    return std::clamp(ink, 0.0, 1.0);
+}
+
+inline double evalCompassStar(double x, double y, double rIn, double pointsIn, double rot, double lwIn) noexcept {
+    const double r = std::max(rIn, 0.005);
+    const double lw = std::max(lwIn, 0.0004);
+    const double d = std::hypot(x, y);
+    if (d > r + lw * 3.0) return 0.0;
+
+    const double n = std::max(std::floor(pointsIn + 0.5), 3.0);
+    const double seg = 6.283185307179586 / n;
+    const double a = std::atan2(y, x) - rot;
+    const double da = std::abs(esModPositive(a + seg * 0.5, seg) - seg * 0.5);
+    const double lx = d * std::cos(da);
+    const double ly = d * std::sin(da);
+
+    // Tapered faceted needle edge from tip (r, 0) to valley (r*0.18*cos(seg/2), r*0.18*sin(seg/2))
+    const double bx = r * 0.18 * std::cos(seg * 0.5);
+    const double by = r * 0.18 * std::sin(seg * 0.5);
+    const double ex = bx - r;
+    const double ey = by;
+    const double px = lx - r;
+    const double py = ly;
+    const double denom = std::max(ex * ex + ey * ey, 1e-9);
+    const double h = std::clamp((px * ex + py * ey) / denom, 0.0, 1.0);
+    const double distEdge = std::hypot(px - ex * h, py - ey * h);
+
+    // Center spine of each needle
+    const double spineMask = 1.0 - esSmoothstep(r - lw, r + lw, lx);
+    const double distSpine = (lx >= 0.0) ? ly : d;
+
+    double ink = esAaStroke(distEdge, lw);
+    ink = std::max(ink, esAaStroke(distSpine, lw * 0.8) * spineMask * 0.72);
+    return std::clamp(ink, 0.0, 1.0);
+}
+
+inline double evalOrreryRays(double x, double y, double rInner, double rOuter, double countIn, double rot, double lwIn) noexcept {
+    const double lw = std::max(lwIn, 0.0004);
+    const double d = std::hypot(x, y);
+    if (d < rInner - lw * 2.0 || d > rOuter + lw * 2.0) return 0.0;
+
+    const double n = std::max(std::floor(countIn + 0.5), 1.0);
+    const double seg = 6.283185307179586 / n;
+    const double a = std::atan2(y, x) - rot;
+    const double da = std::abs(esModPositive(a + seg * 0.5, seg) - seg * 0.5);
+    const double pPerp = d * std::sin(std::min(da, 1.57079632679));
+    const double radMask = esSmoothstep(rInner - lw, rInner + lw, d) * (1.0 - esSmoothstep(rOuter - lw, rOuter + lw, d));
+    return std::clamp(esAaStroke(pPerp, lw) * radMask, 0.0, 1.0);
+}
+
 inline void sampleCanvasRgb(const ShaderPixelContext& ctx, double u, double v,
                             double& r, double& g, double& b) noexcept {
     if (!ctx.srcRgba || ctx.width <= 0 || ctx.heightPx <= 0) {
@@ -471,6 +597,10 @@ void VM::compileExpr(Expr* expr) {
             if (name == "mix" || name == "lerp") { emitArgs(3); processChunk_.emitOp(OpCode::MathMix); return true; }
             if (name == "smoothstep") { emitArgs(3); processChunk_.emitOp(OpCode::MathSmoothstep); return true; }
             if (name == "sdf_suit") { emitArgs(3); processChunk_.emitOp(OpCode::ShaderSdfSuit); return true; }
+            if (name == "gear_wire") { emitArgs(7); processChunk_.emitOp(OpCode::ShaderGearWire); return true; }
+            if (name == "astrolabe_ring") { emitArgs(6); processChunk_.emitOp(OpCode::ShaderAstrolabeRing); return true; }
+            if (name == "compass_star") { emitArgs(6); processChunk_.emitOp(OpCode::ShaderCompassStar); return true; }
+            if (name == "orrery_rays") { emitArgs(7); processChunk_.emitOp(OpCode::ShaderOrreryRays); return true; }
             return false;
         };
 
@@ -1214,6 +1344,56 @@ void VM::executePixelShader(const ShaderPixelContext& ctx,
                     double y = stk[--sp];
                     double x = stk[sp - 1];
                     stk[sp - 1] = evalSuitSdf(x, y, sInt);
+                }
+                break;
+            }
+            case OpCode::ShaderGearWire: {
+                if (sp >= 7) {
+                    double lw = stk[--sp];
+                    double rot = stk[--sp];
+                    double spokes = stk[--sp];
+                    double teeth = stk[--sp];
+                    double r = stk[--sp];
+                    double y = stk[--sp];
+                    double x = stk[sp - 1];
+                    stk[sp - 1] = evalGearWire(x, y, r, teeth, spokes, rot, lw);
+                }
+                break;
+            }
+            case OpCode::ShaderAstrolabeRing: {
+                if (sp >= 6) {
+                    double lw = stk[--sp];
+                    double bw = stk[--sp];
+                    double ticks = stk[--sp];
+                    double r = stk[--sp];
+                    double y = stk[--sp];
+                    double x = stk[sp - 1];
+                    stk[sp - 1] = evalAstrolabeRing(x, y, r, ticks, bw, lw);
+                }
+                break;
+            }
+            case OpCode::ShaderCompassStar: {
+                if (sp >= 6) {
+                    double lw = stk[--sp];
+                    double rot = stk[--sp];
+                    double pts = stk[--sp];
+                    double r = stk[--sp];
+                    double y = stk[--sp];
+                    double x = stk[sp - 1];
+                    stk[sp - 1] = evalCompassStar(x, y, r, pts, rot, lw);
+                }
+                break;
+            }
+            case OpCode::ShaderOrreryRays: {
+                if (sp >= 7) {
+                    double lw = stk[--sp];
+                    double rot = stk[--sp];
+                    double cnt = stk[--sp];
+                    double rOut = stk[--sp];
+                    double rIn = stk[--sp];
+                    double y = stk[--sp];
+                    double x = stk[sp - 1];
+                    stk[sp - 1] = evalOrreryRays(x, y, rIn, rOut, cnt, rot, lw);
                 }
                 break;
             }

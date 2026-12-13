@@ -52,7 +52,6 @@ add_library(solengine_core STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/webgl_batch_backend.cpp
     ${SOLENGINE_ROOT}/src/ui/svg_path.cpp
     ${SOLENGINE_ROOT}/src/ui/base64.cpp
-    ${SOLENGINE_ROOT}/src/ui/monospace_font_8x16.cpp
     ${SOLENGINE_ROOT}/src/ui/theme.cpp
     ${SOLENGINE_ROOT}/src/ui/glyph/vector_font.cpp
     ${SOLENGINE_ROOT}/src/ui/glyph/glyph_packs.cpp
@@ -113,7 +112,6 @@ add_library(solengine_render STATIC
 )
 target_include_directories(solengine_render PUBLIC
     ${SOLENGINE_ROOT}/include
-    ${SOLENGINE_ROOT}/third_party/nanosvg
     ${SOLENGINE_ROOT}/third_party/stb
     ${SOLENGINE_ROOT}/third_party/glfw/deps
 )
@@ -137,9 +135,13 @@ foreach(_asset_dir IN LISTS SOLENGINE_ASSET_DIRS)
     list(LENGTH _dir_eats _dir_count)
     set(_dir_bytes 0)
     foreach(_eats_file IN LISTS _dir_eats)
+        get_filename_component(_eats_name "${_eats_file}" NAME)
+        # Exclude bulky reference-only decks (classic.eats) and binary-embedded sol_classic.eats from web preload.
+        if(_asset_dir STREQUAL "decks" AND (_eats_name STREQUAL "classic.eats" OR _eats_name STREQUAL "sol_classic.eats"))
+            continue()
+        endif()
         file(SIZE "${_eats_file}" _file_bytes)
         math(EXPR _dir_bytes "${_dir_bytes} + ${_file_bytes}")
-        get_filename_component(_eats_name "${_eats_file}" NAME)
         list(APPEND SOLENGINE_PRELOAD_DEPS "${_eats_file}")
         list(APPEND SOLENGINE_PRELOAD_FLAGS "--preload-file \"${_eats_file}@/${_asset_dir}/${_eats_name}\"")
     endforeach()
