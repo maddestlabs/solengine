@@ -1,0 +1,138 @@
+# SolEngine Procedural Background Theme — Plush Carpet (Pure GPU Procedural Shader)
+# Fine residential cut-pile / frieze plush carpet:
+#   - Three overlapping constant-angle anisotropic micro-fiber layers (zero rotation distortion)
+#   - Crisp pixel-scale yarn tips & deep dark interstitial pile pinholes
+#   - Finite-difference raking micro-light across dense 2px yarn strands
+#   - Soft broad brushed-nap clouding & 8 rich carpet colorways
+
+sol.define_theme({
+    id: "carpet",
+    name: "Plush Carpet",
+    author: "Maddest Labs",
+    description: "Fine residential cut-pile plush carpet with dense overlapping yarn fibers, soft brushed nap, and deep interstitial pile texture",
+    version: 3,
+    procedural: true,
+    lacquer: 0.02,
+    relief_bump: 1.8,
+    option_label: "Carpet",
+    options: [
+        { id: "silver_mist",     name: "Silver Mist",     u: [0.63, 0.64, 0.66, 0.40] },
+        { id: "midnight_navy",   name: "Midnight Navy",   u: [0.22, 0.27, 0.35, 0.36] },
+        { id: "warm_oatmeal",    name: "Oatmeal Cream",   u: [0.71, 0.66, 0.58, 0.42] },
+        { id: "charcoal_saxony", name: "Charcoal Saxony", u: [0.24, 0.25, 0.27, 0.34] },
+        { id: "sage_meadow",     name: "Dusty Sage",      u: [0.38, 0.45, 0.39, 0.38] },
+        { id: "burgundy_parlor", name: "Burgundy Parlor", u: [0.42, 0.16, 0.19, 0.36] },
+        { id: "warm_taupe",      name: "Cashmere Taupe",  u: [0.53, 0.48, 0.43, 0.40] },
+        { id: "terracotta_rust", name: "Autumn Rust",     u: [0.52, 0.29, 0.19, 0.38] }
+    ]
+})
+
+def plush_carpet_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # 1. Normalized directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.32)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    # 2. Broad, soft residential carpet nap clouding (brushed / vacuumed pile patches)
+    nap_w = (fbm(nx * 2.2 + 3.1, ny * 2.2 + 7.4, 3) - 0.5) * 0.40
+    nap_cloud = fbm((nx + nap_w) * 4.2 + 5.7, (ny - nap_w) * 4.2 + 2.3, 3)
+    nap_med = fbm(nx * 11.0 + 13.4, ny * 11.0 + 6.8, 3)
+    nap_mod = 0.88 + nap_cloud * 0.18 + (nap_med - 0.5) * 0.08
+
+    # 3. Three overlapping constant-angle anisotropic micro-fiber layers (~1.8-2.5px strands)
+    # Bounded tiny curl (~1.6px) gives organic twisted yarn tips without any phase distortion
+    curl_x = (fbm(px * 0.11 + 2.7, py * 0.11 + 8.3, 2) - 0.5) * 3.2
+    curl_y = (fbm(px * 0.11 + 14.1, py * 0.11 + 4.9, 2) - 0.5) * 3.2
+
+    # Constant +/-28 deg rotated pixel coordinates for crisscrossed leaning yarn tips
+    c28 = 0.8829
+    s28 = 0.4695
+    rx1 = px * c28 - py * s28
+    ry1 = px * s28 + py * c28
+    rx2 = px * c28 + py * s28
+    ry2 = -px * s28 + py * c28
+
+    # Dense overlapping yarn tufts (slightly elongated along their lean axes)
+    fib_a = fbm((px + curl_x) * 0.58, (py + curl_y) * 0.29, 3)
+    fib_b = fbm((rx1 + curl_y * 0.8) * 0.56 + 11.3, (ry1 - curl_x * 0.8) * 0.28 + 4.7, 3)
+    fib_c = fbm((rx2 - curl_x * 0.8) * 0.56 + 23.1, (ry2 + curl_y * 0.8) * 0.28 + 9.2, 3)
+
+    # Blend the 3 crossing yarn layers softly by local nap so fibers naturally group in plush tufts
+    w_b = smoothstep(0.28, 0.72, nap_cloud)
+    w_c = smoothstep(0.28, 0.72, nap_med)
+    pile0 = fib_a * 0.40 + mix(fib_b, fib_c, w_b) * 0.36 + mix(fib_c, fib_b, w_c) * 0.24
+
+    # Finite-difference raking micro-light along the scene light vector (1.2px step)
+    fib_a1 = fbm((px + curl_x + ldx * 1.2) * 0.58, (py + curl_y + ldy * 1.2) * 0.29, 2)
+    rldx1 = ldx * c28 - ldy * s28
+    rldy1 = ldx * s28 + ldy * c28
+    fib_b1 = fbm((rx1 + curl_y * 0.8 + rldx1 * 1.2) * 0.56 + 11.3, (ry1 - curl_x * 0.8 + rldy1 * 1.2) * 0.28 + 4.7, 2)
+    pile1 = fib_a1 * 0.52 + fib_b1 * 0.48
+    fiber_slope = clamp((pile0 - pile1) * 3.8, -0.28, 0.32)
+
+    # 4. Crisp individual yarn-tip highlights & tiny dark interstitial pile pinholes
+    strand_tip = noise2d(px * 0.86 + curl_x * 0.45, py * 0.54 + curl_y * 0.45)
+    strand_gap = noise2d(px * 0.74 + 17.3 - curl_y * 0.35, py * 0.52 + 9.1 + curl_x * 0.35)
+    pixel_fuzz = hash2(px * 1.03, py * 1.03)
+
+    # Combine pile height + sharp strand tips + deep dark pinholes
+    h_tot = clamp(pile0 * 0.56 + strand_tip * 0.30 + (pixel_fuzz - 0.5) * 0.22 + fiber_slope * 0.52, 0.0, 1.0)
+    pinhole = (1.0 - smoothstep(0.14, 0.44, strand_gap)) * (1.0 - smoothstep(0.32, 0.62, pile0))
+    bright_tip = smoothstep(0.62, 0.92, h_tot)
+
+    # 5. Carpet colorway from uniforms (default Silver Mist)
+    br = 0.63
+    bg = 0.64
+    bb = 0.66
+    heather = 0.40
+    if (u0 + u1 + u2 > 0.01):
+        br = u0
+        bg = u1
+        bb = u2
+        heather = u3
+
+    # Deep dark shadow inside tiny interstitial pile pinholes
+    sh_r = br * 0.30
+    sh_g = bg * 0.30
+    sh_b = bb * 0.31
+
+    # Softly catching bright yarn tip (subtle cool-neutral fiber sheen like real nylon/wool pile)
+    luma = br * 0.30 + bg * 0.59 + bb * 0.11
+    tip_r = clamp(mix(br * 1.38 + 0.08, luma * 1.36 + 0.14, 0.32), 0.0, 1.0)
+    tip_g = clamp(mix(bg * 1.38 + 0.08, luma * 1.36 + 0.14, 0.32), 0.0, 1.0)
+    tip_b = clamp(mix(bb * 1.38 + 0.08, luma * 1.36 + 0.14, 0.32), 0.0, 1.0)
+
+    # Wide micro-contrast fibrous shading across each tiny yarn strand
+    body_t = smoothstep(0.16, 0.84, h_tot)
+    r = mix(sh_r, br * 1.14, body_t)
+    g = mix(sh_g, bg * 1.14, body_t)
+    b = mix(sh_b, bb * 1.14, body_t)
+
+    # Apply bright yarn tips, deep pinholes, and broad brushed nap clouding
+    tip_w = bright_tip * (0.48 + heather * 0.32)
+    r = mix(r, tip_r, tip_w) * (1.0 - pinhole * 0.52) * nap_mod
+    g = mix(g, tip_g, tip_w) * (1.0 - pinhole * 0.52) * nap_mod
+    b = mix(b, tip_b, tip_w) * (1.0 - pinhole * 0.52) * nap_mod
+
+    # Fine tactile yarn micro-speckle
+    micro = (hash2(px * 1.17 + 5.1, py * 1.17 + 11.3) - 0.5) * 0.055
+    r = r + micro
+    g = g + micro
+    b = b + micro
+
+    # 6. Soft elliptical tabletop framing vignette
+    d_vig = hypot((u - 0.5) * 1.26, (v - 0.5) * 1.26)
+    vig = 1.0 - smoothstep(0.46, 1.18, d_vig) * 0.16
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def on_draw_background(ctx, w, h):
+    ctx.set_lacquer(0.02, 1.8)
+    ctx.apply_shader("plush_carpet_shader", intensity=1.0)

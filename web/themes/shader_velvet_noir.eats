@@ -7,20 +7,38 @@ sol.define_theme({
     id: "shader_velvet_noir",
     name: "Velvet Noir",
     author: "SolEngine / Eatscript",
-    description: "Deep obsidian velvet table with procedural nap sheen and cinematic vignette post-processing",
-    version: 1,
+    description: "Deep noir velvet table with procedural nap sheen, moody shades, and cinematic vignette",
+    version: 2,
     lacquer: 2.0,
     relief_bump: 2.0,
-    procedural: true
+    procedural: true,
+    option_label: "Noir",
+    options: [
+        { id: "obsidian",        name: "Obsidian",        u: [0.071, 0.078, 0.090, 1.0] },
+        { id: "midnight_ink",    name: "Midnight Ink",    u: [0.055, 0.072, 0.118, 1.0] },
+        { id: "oxblood_noir",    name: "Oxblood Noir",    u: [0.125, 0.048, 0.058, 1.0] },
+        { id: "absinthe_shadow", name: "Absinthe Shadow", u: [0.048, 0.098, 0.078, 1.0] },
+        { id: "espresso_smoke",  name: "Espresso Smoke",  u: [0.108, 0.076, 0.056, 1.0] },
+        { id: "aubergine_dusk",  name: "Aubergine Dusk",  u: [0.098, 0.054, 0.112, 1.0] },
+        { id: "graphite_silver", name: "Graphite Silver", u: [0.135, 0.140, 0.152, 1.0] }
+    ]
 })
 
 def velvet_shader(u, v, nx, ny, in_r, in_g, in_b):
     # Centered optical distance with subtle horizontal stretch
     dist = hypot(nx * 0.95, ny)
 
+    # Selected noir base tone (fallback to classic #121417 obsidian)
+    base_r = mix(0.071, u0, u3)
+    base_g = mix(0.078, u1, u3)
+    base_b = mix(0.090, u2, u3)
+
     # Multi-octave velvet nap shimmer
     nap = (fbm(nx * 22.0, ny * 22.0) - 0.5) * 0.045
     sheen = exp(-dist * 1.75) * 0.08
+    sheen_r = sheen * (0.75 + base_r * 2.2)
+    sheen_g = sheen * (0.75 + base_g * 2.2)
+    sheen_b = sheen * (0.75 + base_b * 2.2)
 
     # Smooth non-linear photographic vignette
     vignette = smoothstep(1.35, 0.45, dist)
@@ -28,16 +46,19 @@ def velvet_shader(u, v, nx, ny, in_r, in_g, in_b):
     # Subtle analog grain
     grain = (random() - 0.5) * 0.02
 
-    # Apply tint, velvet sheen, and vignette over canvas
-    r = clamp((in_r + sheen + nap) * vignette + grain, 0.0, 1.0)
-    g = clamp((in_g + sheen + nap) * vignette + grain, 0.0, 1.0)
-    b = clamp((in_b + sheen + nap) * vignette + grain, 0.0, 1.0)
+    # Apply noir palette, velvet sheen, nap, and vignette
+    r = clamp((base_r + sheen_r + nap) * vignette + grain, 0.0, 1.0)
+    g = clamp((base_g + sheen_g + nap) * vignette + grain, 0.0, 1.0)
+    b = clamp((base_b + sheen_b + nap) * vignette + grain, 0.0, 1.0)
     return [r, g, b]
 
 def on_draw_background(ctx, w, h):
-    # 1. Base deep velvet charcoal
-    ctx.fill_rect(0, 0, w, h, "#121417")
+    # 1. Base deep noir velvet underlay
+    br = mix(0.071, u0, u3)
+    bg = mix(0.078, u1, u3)
+    bb = mix(0.090, u2, u3)
+    ctx.fill_rect(0, 0, w, h, [br, bg, bb])
 
-    # 3. Full-canvas post-process shader
+    # 2. Full-canvas post-process shader
     ctx.apply_shader("velvet_shader", intensity=1.0)
 

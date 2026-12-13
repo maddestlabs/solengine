@@ -75,7 +75,7 @@ def pa_layout(bw, bh):
         set_zone_fan(z, 0.0, 0.0)
         z = z + 1
 
-    dock_y = bh - pad_bot - ch
+    dock_y = layout_snap_dock(pad_top, pad_bot, bh)
     gap = max(12.0, cw * 0.22)
     set_zone_pose(stock_z, bw * 0.5 - cw - gap * 0.5, dock_y, 0.0, 60)
     set_zone_fan(stock_z, 0.0, 0.0)

@@ -1,0 +1,260 @@
+# SolEngine Procedural Background Theme — Clockwork Atelier / Chronometer
+# Distressed Victorian desk-blotter leather & slate tabletop etched with subtle
+# horological astrolabe rings, compass star, celestial meridian rays, and wireframe gears.
+
+sol.define_theme({
+    id: "chronometer",
+    name: "Clockwork Atelier",
+    author: "Maddest Labs",
+    description: "Victorian horological tabletop with distressed slate-leather grain and subtle etched brass chronology schematics",
+    version: 1,
+    procedural: true,
+    lacquer: 0.35,
+    relief_bump: 2.0,
+    option_label: "Finish",
+    options: [
+        { id: "obsidian_slate",            name: "Obsidian Slate",              u: [0.11, 0.14, 0.17, 0.0] },
+        { id: "living_orrery",             name: "Obsidian Slate (Living)",     u: [0.11, 0.14, 0.17, 0.0] },
+        { id: "oxblood_folio",             name: "Oxblood Folio",               u: [0.20, 0.09, 0.10, 0.0] },
+        { id: "oxblood_folio_living",      name: "Oxblood Folio (Living)",      u: [0.20, 0.09, 0.10, 0.0] },
+        { id: "verdigris_plate",           name: "Verdigris Plate",             u: [0.10, 0.18, 0.17, 0.0] },
+        { id: "verdigris_plate_living",    name: "Verdigris Plate (Living)",    u: [0.10, 0.18, 0.17, 0.0] },
+        { id: "prussian_blueprint",        name: "Prussian Blueprint",          u: [0.09, 0.16, 0.27, 1.0] },
+        { id: "prussian_blueprint_living", name: "Prussian Blueprint (Living)", u: [0.09, 0.16, 0.27, 1.0] },
+        { id: "atelier_vellum",            name: "Atelier Vellum",              u: [0.76, 0.69, 0.56, 2.0] },
+        { id: "atelier_vellum_living",     name: "Atelier Vellum (Living)",     u: [0.76, 0.69, 0.56, 2.0] }
+    ]
+})
+
+def chronometer_static_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # 1. Surface palette from option uniforms (default Obsidian Slate)
+    br = 0.11
+    bg = 0.14
+    bb = 0.17
+    style = 0.0
+    if (u0 + u1 + u2 > 0.01):
+        br = u0
+        bg = u1
+        bb = u2
+        style = u3
+
+    # Etched drafting ink palette: antique brass (default), chalk blueprint (style==1), sepia iron-gall (style==2)
+    ink_r = 0.72
+    ink_g = 0.60
+    ink_b = 0.38
+    ink_strength = 0.34
+    if (style > 0.5):
+        if (style < 1.5):
+            ink_r = 0.78
+            ink_g = 0.86
+            ink_b = 0.94
+            ink_strength = 0.30
+        else:
+            ink_r = 0.25
+            ink_g = 0.19
+            ink_b = 0.13
+            ink_strength = 0.28
+
+    # 2. Distressed Victorian desk-blotter leather & slate texture
+    wx = (fbm(nx * 2.1 + 4.3, ny * 2.1 + 1.7, 3) - 0.5) * 0.28
+    wy = (fbm(nx * 2.1 + 9.8, ny * 2.1 + 6.4, 3) - 0.5) * 0.28
+    patina = (fbm((nx + wx) * 3.0 + 1.5, (ny + wy) * 3.0 + 5.2, 4) - 0.5) * 0.14
+    mottle = (fbm(nx * 11.0 + 7.1, ny * 11.0 + 3.8, 3) - 0.5) * 0.055
+    pebble = (fbm(px * 0.18 + 2.3, py * 0.18 + 8.7, 3) - 0.5) * 0.032
+    micro = (hash2(px, py) - 0.5) * 0.016
+
+    # Subtle weathered handling crease / patina veins
+    cr_field = abs(fbm(nx * 4.2 + 15.1, ny * 4.2 + 7.3, 4) - 0.50)
+    crease = (1.0 - smoothstep(0.0, 0.011, cr_field)) * 0.045
+
+    # Gentle raking light over surface texture
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.35)
+    inv_l = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_l
+    ldy = lvy * inv_l
+    h0 = fbm(nx * 4.5 + 2.0, ny * 4.5 + 3.0, 3)
+    h1 = fbm((nx + ldx * 0.022) * 4.5 + 2.0, (ny + ldy * 0.022) * 4.5 + 3.0, 3)
+    rake = clamp((h0 - h1) * 2.2, -0.035, 0.040)
+
+    surf_mod = 1.0 + patina + mottle + pebble + rake - crease
+    sr = br * surf_mod + micro
+    sg = bg * surf_mod + micro
+    sb = bb * surf_mod + micro
+
+    # Soft studio vignette centered on playfield
+    dist = hypot(nx * 0.88, ny)
+    vignette = smoothstep(1.55, 0.25, dist)
+    vig_mul = mix(0.62, 1.04, vignette)
+    sr = sr * vig_mul
+    sg = sg * vig_mul
+    sb = sb * vig_mul
+
+    # 3. Etched Horological & Chronology Schematic (resolution-independent hairline width)
+    lw = max(texel_x * 2.1, 0.0016)
+    lw_fine = lw * 0.78
+
+    # Concentric astrolabe & celestial meridian rings
+    diag = astrolabe_ring(nx, ny, 0.195, 36.0, 0.018, lw)
+    diag = max(diag, astrolabe_ring(nx, ny, 0.315, 0.0, 0.012, lw_fine) * 0.82)
+    diag = max(diag, astrolabe_ring(nx, ny, 0.430, 72.0, 0.016, lw) * 0.90)
+
+    # Wide outer celestial circles (fainter hairlines)
+    d_c = hypot(nx, ny)
+    r_mid = 1.0 - smoothstep(lw_fine * 0.45, lw_fine * 1.45, abs(d_c - 0.64))
+    r_far = 1.0 - smoothstep(lw_fine * 0.45, lw_fine * 1.45, abs(d_c - 0.88))
+    diag = max(diag, r_mid * 0.58)
+    diag = max(diag, r_far * 0.45)
+
+    # Radiating chronology rays & cardinal meridian crosshairs
+    rays = orrery_rays(nx, ny, 0.195, 1.45, 16.0, 0.0, lw_fine) * 0.46
+    cardinals = orrery_rays(nx, ny, 0.04, 1.50, 4.0, 0.0, lw) * 0.62
+    diag = max(diag, max(rays, cardinals))
+
+    # Central chronometer compass star (primary 4-point + secondary diagonal 4-point)
+    star_main = compass_star(nx, ny, 0.235, 4.0, 0.0, lw)
+    star_sub = compass_star(nx, ny, 0.135, 4.0, 0.785398, lw_fine) * 0.68
+    diag = max(diag, max(star_main, star_sub))
+
+    # Orbital planetary node circles on cardinal & outer meridian intersections
+    n_top = astrolabe_ring(nx, ny + 0.315, 0.022, 0.0, 0.008, lw_fine)
+    n_bot = astrolabe_ring(nx, ny - 0.315, 0.022, 0.0, 0.008, lw_fine)
+    n_lft = astrolabe_ring(nx + 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70
+    n_rgt = astrolabe_ring(nx - 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70
+    n_l2  = astrolabe_ring(nx + 0.490, ny + 0.125, 0.024, 0.0, 0.007, lw_fine) * 0.65
+    diag = max(diag, max(max(n_top, n_bot), max(max(n_lft, n_rgt), n_l2)))
+
+    # Asymmetrically meshed wireframe gears (blueprint/horological composition)
+    g1 = gear_wire(nx - 0.285, ny + 0.245, 0.102, 28.0, 6.0, 0.22, lw) * 0.92
+    g2 = gear_wire(nx - 0.405, ny - 0.015, 0.112, 32.0, 5.0, 0.51, lw) * 0.90
+    g3 = gear_wire(nx - 0.245, ny - 0.225, 0.072, 20.0, 4.0, 0.15, lw) * 0.78
+    g4 = gear_wire(nx + 0.265, ny - 0.010, 0.084, 24.0, 5.0, 0.38, lw) * 0.85
+    g5 = gear_wire(nx + 0.335, ny - 0.305, 0.080, 22.0, 6.0, 0.12, lw) * 0.82
+    g6 = gear_wire(nx + 0.495, ny - 0.265, 0.068, 20.0, 4.0, 0.64, lw) * 0.74
+    g7 = gear_wire(nx + 0.175, ny + 0.165, 0.046, 14.0, 4.0, 0.30, lw_fine) * 0.75
+    gears = max(max(max(g1, g2), max(g3, g4)), max(max(g5, g6), g7))
+    diag = max(diag, gears)
+
+    # 4. Natural foil-wear & edge fade so etched lines feel embedded in the surface
+    wear = 0.70 + 0.30 * fbm(nx * 9.5 + 3.1, ny * 9.5 + 7.4, 3)
+    edge_fade = smoothstep(1.38, 0.45, dist)
+    foil_mask = clamp(diag * wear * edge_fade * ink_strength, 0.0, 1.0)
+
+    # Subtle directional glint on etched metallic foil
+    glint = clamp(0.92 + (ldx * 0.12 - ldy * 0.12), 0.82, 1.15)
+    r = clamp(mix(sr, ink_r * glint, foil_mask), 0.0, 1.0)
+    g = clamp(mix(sg, ink_g * glint, foil_mask), 0.0, 1.0)
+    b = clamp(mix(sb, ink_b * glint, foil_mask), 0.0, 1.0)
+    return [r, g, b]
+
+def chronometer_living_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Living Orrery variants: palette from option uniforms with glacially turning horological gear train
+    br = 0.11
+    bg = 0.14
+    bb = 0.17
+    style = 0.0
+    if (u0 + u1 + u2 > 0.01):
+        br = u0
+        bg = u1
+        bb = u2
+        style = u3
+
+    # Etched drafting ink palette: antique brass (default), chalk blueprint (style==1), sepia iron-gall (style==2)
+    ink_r = 0.74
+    ink_g = 0.62
+    ink_b = 0.40
+    ink_strength = 0.35
+    if (style > 0.5):
+        if (style < 1.5):
+            ink_r = 0.78
+            ink_g = 0.86
+            ink_b = 0.94
+            ink_strength = 0.31
+        else:
+            ink_r = 0.25
+            ink_g = 0.19
+            ink_b = 0.13
+            ink_strength = 0.29
+
+    wx = (fbm(nx * 2.1 + 4.3, ny * 2.1 + 1.7, 3) - 0.5) * 0.28
+    wy = (fbm(nx * 2.1 + 9.8, ny * 2.1 + 6.4, 3) - 0.5) * 0.28
+    patina = (fbm((nx + wx) * 3.0 + 1.5, (ny + wy) * 3.0 + 5.2, 4) - 0.5) * 0.14
+    mottle = (fbm(nx * 11.0 + 7.1, ny * 11.0 + 3.8, 3) - 0.5) * 0.055
+    pebble = (fbm(px * 0.18 + 2.3, py * 0.18 + 8.7, 3) - 0.5) * 0.030
+    micro = (hash2(px, py) - 0.5) * 0.015
+
+    surf_mod = 1.0 + patina + mottle + pebble
+    dist = hypot(nx * 0.88, ny)
+    vignette = smoothstep(1.55, 0.25, dist)
+    vig_mul = mix(0.62, 1.04, vignette)
+    sr = br * surf_mod * vig_mul + micro
+    sg = bg * surf_mod * vig_mul + micro
+    sb = bb * surf_mod * vig_mul + micro
+
+    lw = max(texel_x * 2.1, 0.0016)
+    lw_fine = lw * 0.78
+
+    # Gentle meshing angular velocities (calm, hypnotic, never distracting)
+    t_slow = time * 0.055
+
+    diag = astrolabe_ring(nx, ny, 0.195, 36.0, 0.018, lw)
+    diag = max(diag, astrolabe_ring(nx, ny, 0.315, 0.0, 0.012, lw_fine) * 0.82)
+    diag = max(diag, astrolabe_ring(nx, ny, 0.430, 72.0, 0.016, lw) * 0.90)
+
+    d_c = hypot(nx, ny)
+    diag = max(diag, (1.0 - smoothstep(lw_fine * 0.45, lw_fine * 1.45, abs(d_c - 0.64))) * 0.58)
+    diag = max(diag, (1.0 - smoothstep(lw_fine * 0.45, lw_fine * 1.45, abs(d_c - 0.88))) * 0.45)
+
+    rays = orrery_rays(nx, ny, 0.195, 1.45, 16.0, t_slow * 0.12, lw_fine) * 0.46
+    cardinals = orrery_rays(nx, ny, 0.04, 1.50, 4.0, 0.0, lw) * 0.62
+    diag = max(diag, max(rays, cardinals))
+
+    star_main = compass_star(nx, ny, 0.235, 4.0, 0.0, lw)
+    star_sub = compass_star(nx, ny, 0.135, 4.0, 0.785398 - t_slow * 0.25, lw_fine) * 0.68
+    diag = max(diag, max(star_main, star_sub))
+
+    # Orbital planetary node circles on cardinal & outer meridian intersections
+    n_top = astrolabe_ring(nx, ny + 0.315, 0.022, 0.0, 0.008, lw_fine)
+    n_bot = astrolabe_ring(nx, ny - 0.315, 0.022, 0.0, 0.008, lw_fine)
+    n_lft = astrolabe_ring(nx + 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70
+    n_rgt = astrolabe_ring(nx - 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70
+    n_l2  = astrolabe_ring(nx + 0.490, ny + 0.125, 0.024, 0.0, 0.007, lw_fine) * 0.65
+    diag = max(diag, max(max(n_top, n_bot), max(max(n_lft, n_rgt), n_l2)))
+
+    g1 = gear_wire(nx - 0.285, ny + 0.245, 0.102, 28.0, 6.0, 0.22 + t_slow, lw) * 0.92
+    g2 = gear_wire(nx - 0.405, ny - 0.015, 0.112, 32.0, 5.0, 0.51 - t_slow * 0.875, lw) * 0.90
+    g3 = gear_wire(nx - 0.245, ny - 0.225, 0.072, 20.0, 4.0, 0.15 + t_slow * 1.40, lw) * 0.78
+    g4 = gear_wire(nx + 0.265, ny - 0.010, 0.084, 24.0, 5.0, 0.38 - t_slow * 1.16, lw) * 0.85
+    g5 = gear_wire(nx + 0.335, ny - 0.305, 0.080, 22.0, 6.0, 0.12 + t_slow * 1.27, lw) * 0.82
+    g6 = gear_wire(nx + 0.495, ny - 0.265, 0.068, 20.0, 4.0, 0.64 - t_slow * 1.40, lw) * 0.74
+    g7 = gear_wire(nx + 0.175, ny + 0.165, 0.046, 14.0, 4.0, 0.30 - t_slow * 2.00, lw_fine) * 0.75
+    gears = max(max(max(g1, g2), max(g3, g4)), max(max(g5, g6), g7))
+    diag = max(diag, gears)
+
+    wear = 0.72 + 0.28 * fbm(nx * 9.5 + 3.1, ny * 9.5 + 7.4, 3)
+    edge_fade = smoothstep(1.38, 0.45, dist)
+    foil_mask = clamp(diag * wear * edge_fade * ink_strength, 0.0, 1.0)
+
+    r = clamp(mix(sr, ink_r, foil_mask), 0.0, 1.0)
+    g = clamp(mix(sg, ink_g, foil_mask), 0.0, 1.0)
+    b = clamp(mix(sb, ink_b, foil_mask), 0.0, 1.0)
+    return [r, g, b]
+
+def on_draw_background(ctx, w, h):
+    if (option_id == "atelier_vellum_living"):
+        ctx.set_lacquer(0.10, 1.4)
+        ctx.fill_rect(0, 0, w, h, "#c2b08f")
+        ctx.apply_shader("chronometer_living_shader", intensity=1.0)
+    elif (option_id == "living_orrery" or option_id == "oxblood_folio_living" or option_id == "verdigris_plate_living" or option_id == "prussian_blueprint_living"):
+        ctx.set_lacquer(0.42, 2.2)
+        ctx.fill_rect(0, 0, w, h, "#1c242b")
+        ctx.apply_shader("chronometer_living_shader", intensity=1.0)
+    elif (option_id == "atelier_vellum"):
+        ctx.set_lacquer(0.10, 1.4)
+        ctx.fill_rect(0, 0, w, h, "#c2b08f")
+        ctx.apply_shader("chronometer_static_shader", intensity=1.0)
+    else:
+        ctx.set_lacquer(0.35, 2.0)
+        ctx.fill_rect(0, 0, w, h, "#1c242b")
+        ctx.apply_shader("chronometer_static_shader", intensity=1.0)

@@ -413,7 +413,7 @@ def ge_layout(bw, bh):
             layout_gen_cosmos(lseed, counts, 1, -1, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
         cw = get_card_width()
         ch = get_card_height()
-        dock_y = bh - pad_bot - ch
+        dock_y = layout_snap_dock(pad_top, pad_bot, bh)
         gap = max(12.0, cw * 0.22)
         set_zone_pose(stock_z, bw * 0.5 - cw - gap * 0.5, dock_y, 0.0, 60)
         set_zone_fan(stock_z, 0.0, 0.0)
@@ -436,8 +436,8 @@ def ge_layout(bw, bh):
         set_zone_fan(z, 0.0, 0.0)
         z = z + 1
 
-    # Dock Stock (left) and Foundation (right) centered at bottom rail
-    dock_y = bh - pad_bot - ch
+    # Dock Stock (left) and Foundation (right) cohesively below tableau
+    dock_y = layout_snap_dock(pad_top, pad_bot, bh)
     gap = max(12.0, cw * 0.22)
     set_zone_pose(stock_z, bw * 0.5 - cw - gap * 0.5, dock_y, 0.0, 60)
     set_zone_fan(stock_z, 0.0, 0.0)
@@ -770,7 +770,7 @@ def bhi_layout(bw, bh):
         while z < found_z:
             set_zone_fan(z, 0.0, 0.0)
             z = z + 1
-        dock_y = bh - pad_bot - ch
+        dock_y = layout_snap_dock(pad_top, pad_bot, bh)
         set_zone_pose(found_z, bw * 0.5 - cw * 0.5, dock_y, 0.0, 60)
         set_zone_fan(found_z, 0.0, 0.0)
         return True

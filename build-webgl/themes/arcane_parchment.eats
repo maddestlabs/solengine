@@ -1,0 +1,119 @@
+# SolEngine Procedural Background Theme — Arcane Parchment (Pure GPU Procedural Shader)
+# Authentic stretched vellum & handmade rag parchment: domain-warped thickness mottling,
+# cross-laid fibrous cellulose pulp, subtle humidity cockling with raking light,
+# moisture tide-lines, organic rust-amber foxing, and tea-stained aged edges across 6 variants.
+
+sol.define_theme({
+    id: "shader_arcane_parchment",
+    name: "Arcane Parchment",
+    author: "Maddest Labs",
+    description: "Authentic stretched vellum and antique manuscript parchment with organic mottling, rag fibers, moisture tide-lines, and foxing",
+    version: 2,
+    procedural: true,
+    lacquer: 0.06,
+    relief_bump: 1.4,
+    option_label: "Vellum",
+    options: [
+        { id: "aged_vellum",       name: "Aged Vellum",       u: [0.87, 0.78, 0.62, 0.55] },
+        { id: "ivory_calfskin",    name: "Ivory Calfskin",    u: [0.93, 0.89, 0.80, 0.22] },
+        { id: "scorched_grimoire", name: "Scorched Grimoire", u: [0.76, 0.60, 0.41, 0.90] },
+        { id: "ashen_scroll",      name: "Ashen Scroll",      u: [0.78, 0.76, 0.70, 0.42] },
+        { id: "gilded_folio",      name: "Gilded Folio",      u: [0.88, 0.73, 0.47, 0.65] },
+        { id: "moonlit_vellum",    name: "Moonlit Vellum",    u: [0.34, 0.38, 0.46, 0.48] }
+    ]
+})
+
+def parchment_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # 1. Normalized directional light vector for subtle raking light over parchment cockling
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.30)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    # 2. Gentle parchment humidity cockling (soft broad undulations catching raking light)
+    c0 = fbm(nx * 2.3 + 3.1, ny * 2.3 + 7.2, 3)
+    c1 = fbm((nx + ldx * 0.028) * 2.3 + 3.1, (ny + ldy * 0.028) * 2.3 + 7.2, 3)
+    cockle_lit = clamp((c0 - c1) * 4.2, -0.055, 0.065)
+
+    # 3. Domain-warped animal-skin vellum density & translucency mottling
+    wx = (fbm(nx * 2.2 + 5.4, ny * 2.2 + 1.9, 3) - 0.5) * 0.42
+    wy = (fbm(nx * 2.2 + 11.8, ny * 2.2 + 8.3, 3) - 0.5) * 0.42
+    mottle_broad = fbm((nx + wx) * 3.2 + 2.1, (ny + wy) * 3.2 + 6.7, 4)
+    mottle_med = fbm((nx + wx * 0.6) * 9.5 + 9.3, (ny + wy * 0.6) * 9.5 + 3.4, 3)
+    vellum_var = (mottle_broad - 0.5) * 0.14 + (mottle_med - 0.5) * 0.06
+
+    # 4. Cross-laid handmade rag fibers & fine skin/pulp tooth
+    # Gentle stretched fibers along horizontal & diagonal weave axes
+    f_warp = (fbm(nx * 14.0 + wx * 2.0, ny * 72.0 + 4.1, 3) - 0.5) * 0.036
+    f_weft = (fbm(nx * 68.0 + 9.2, ny * 16.0 + wy * 2.0, 3) - 0.5) * 0.030
+    # Tiny organic follicle / pulp dimples
+    pulp = (fbm(px * 0.22 + 3.7, py * 0.22 + 11.1, 3) - 0.5) * 0.034
+    grain = (hash2(px, py) - 0.5) * 0.022
+    paper_tooth = f_warp + f_weft + pulp + grain
+
+    # 5. Base vellum palette & aging intensity from uniforms (default Aged Vellum)
+    br = 0.87
+    bg = 0.78
+    bb = 0.62
+    aging = 0.55
+    if (u0 + u1 + u2 > 0.01):
+        br = u0
+        bg = u1
+        bb = u2
+        aging = u3
+
+    # Warmth shift: thinner mottled areas glow slightly warmer amber, thicker areas stay chalkier
+    thin_warm = smoothstep(0.35, 0.72, mottle_broad) * 0.045
+    r = br + vellum_var + thin_warm * 0.5 + cockle_lit + paper_tooth
+    g = bg + vellum_var * 0.96 + cockle_lit * 0.96 + paper_tooth * 0.95
+    b = bb + vellum_var * 0.86 - thin_warm * 0.8 + cockle_lit * 0.90 + paper_tooth * 0.88
+
+    # 6. Authentic moisture stains with faint outer mineral tide-lines
+    stain_f = fbm((nx + wx * 0.5) * 2.6 + 13.7, (ny + wy * 0.5) * 2.6 + 4.9, 4)
+    stain_body = smoothstep(0.57, 0.76, stain_f) * (0.06 + aging * 0.14)
+    tide_ring = smoothstep(0.54, 0.59, stain_f) * (1.0 - smoothstep(0.59, 0.65, stain_f)) * (0.08 + aging * 0.16)
+
+    # 7. Organic antique rust-ochre foxing spots (multi-scale fungal/iron-oxide speckles)
+    fox_cluster = smoothstep(0.42, 0.78, fbm(nx * 4.2 + 7.1, ny * 4.2 + 15.3, 3))
+    fox1 = smoothstep(0.71, 0.82, fbm(nx * 16.0 + 3.2, ny * 16.0 + 8.7, 3)) * fox_cluster
+    fox2 = smoothstep(0.73, 0.84, fbm(nx * 36.0 + 11.4, ny * 36.0 + 2.9, 3)) * (0.45 + 0.55 * fox_cluster)
+    foxing = clamp(fox1 * 0.55 + fox2 * 0.45, 0.0, 1.0) * (0.10 + aging * 0.46)
+
+    # Subtle weathered handling crease
+    cr_field = abs(fbm(nx * 3.8 + 19.2, ny * 3.8 + 6.1, 4) - 0.50)
+    crease = (1.0 - smoothstep(0.0, 0.012, cr_field)) * smoothstep(0.45, 0.75, mottle_broad) * aging * 0.08
+
+    # Apply stain, tide-line, foxing, and crease with warm sepia-rust absorption
+    stain_tot = stain_body + tide_ring + crease
+    r = r * (1.0 - stain_tot * 0.52)
+    g = g * (1.0 - stain_tot * 0.70)
+    b = b * (1.0 - stain_tot * 0.92)
+
+    # Foxing shifts toward warm antique rust/ochre
+    fox_r = br * 0.56
+    fox_g = bg * 0.40
+    fox_b = bb * 0.25
+    r = mix(r, fox_r, foxing)
+    g = mix(g, fox_g, foxing)
+    b = mix(b, fox_b, foxing)
+
+    # 8. Organic tea-stained / weathered manuscript edge darkening
+    edge_warp = (fbm(nx * 3.6 + 5.2, ny * 3.6 + 9.4, 3) - 0.5) * 0.14
+    d_edge = hypot((u - 0.5) * 1.24, (v - 0.5) * 1.24) + edge_warp
+    edge_burn = smoothstep(0.44, 1.04, d_edge) * (0.20 + aging * 0.48)
+
+    r = r * (1.0 - edge_burn * 0.55)
+    g = g * (1.0 - edge_burn * 0.72)
+    b = b * (1.0 - edge_burn * 0.90)
+
+    return [
+        clamp(r, 0.0, 1.0),
+        clamp(g, 0.0, 1.0),
+        clamp(b, 0.0, 1.0)
+    ]
+
+def on_draw_background(ctx, w, h):
+    ctx.set_lacquer(0.06, 1.4)
+    ctx.apply_shader("parchment_shader", intensity=1.0)

@@ -1955,7 +1955,11 @@ public:
                             float cloudOpacity,
                             float rainIntensity = 0.0f,
                             float cardWidthPx = 96.0f,
-                            float snowIntensity = 0.0f) override {
+                            float snowIntensity = 0.0f,
+                            float /*goboOffsetX*/ = 0.0f,
+                            float /*goboOffsetY*/ = 0.0f,
+                            float /*goboScale*/ = 1.0f,
+                            float /*goboRotationDeg*/ = 0.0f) override {
         sceneAtmosphere_[0] = static_cast<float>(goboType);
         sceneAtmosphere_[1] = goboSoftness;
         sceneAtmosphere_[2] = std::clamp(rainIntensity, 0.0f, 1.0f);
