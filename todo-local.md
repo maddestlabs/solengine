@@ -13,7 +13,22 @@
 
 - to make the engine more useful, allow export of seeded layout + move list from auto-play/solver.
 
-- steampunk workship (ambience): subtle gear sounds, actual clock ticks based on real system time, very subtle soft high frequency noise to just color the scene a bit. any other ideas?
+card shaders:
+- bloom
+- silver liquid chrome
+- watercolor
+- oil paint
+
+### Auto-play
+
+Auto-play is reused across multiple contexts:
+- Show Me: Help tutorials.
+- History: Navigation through undo/redo history.
+- Solver Auto-play: to show user potential solution.
+- Screensaver: Minimal, highly aesthetic mode for sleepy time.
+- Auto-finish: we detect when a game is easily solved from player's end and commence with auto-finish fast play if player has enabled auto-finish
+
+How can we best allow configuration of all these use cases independently so that users changing settings for "Show Me" tutorials don't need to again reconfigure it for Screensaver?
 
 ## Language and Accessibility
 

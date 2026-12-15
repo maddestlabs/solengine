@@ -298,7 +298,7 @@ bool EatsPackageLoader::loadSource(const std::string& source,
     } else {
         (void)foley;
         for (const char* m : {"define_theme", "set_theme", "create_theme", "define_deck",
-                              "set_deck", "set_background", "set_corner_radius",
+                              "set_deck", "set_emsh_deck", "set_background", "set_corner_radius",
                               "define_ambience", "define_sound_pack", "define_postfx",
                               "set_postfx", "define_preset", "define_music", "define_playlist"}) {
             ev.registerMemberFunction("sol", m, noop);

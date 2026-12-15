@@ -3687,7 +3687,8 @@ public:
                              int dstX, int dstY, int dstW, int dstH,
                              float u0, float u1, float u2, float u3,
                              float baseR, float baseG, float baseB,
-                             float seed, bool intoBaseAtlas) override {
+                             float seed, bool intoBaseAtlas,
+                             float timeOverride) override {
         if (!device_ || !queue_ || !rgbaTextureView_ || wgslSource.empty()) return false;
         if (dstX < 0 || dstY < 0 || dstW <= 0 || dstH <= 0 || dstX + dstW > 4096 || dstY + dstH > 4096) return false;
         WGPUTextureView targetView = rgbaTextureView_;
@@ -3793,7 +3794,7 @@ public:
             baseR, baseG, baseB, seed,
             static_cast<float>(dstW), static_cast<float>(dstH),
             1.0f / static_cast<float>(dstW), 1.0f / static_cast<float>(dstH),
-            shaderTime_, 0.0f, 0.0f, 0.0f
+            (timeOverride >= 0.0f) ? timeOverride : shaderTime_, 0.0f, 0.0f, 0.0f
         };
         wgpuQueueWriteBuffer(queue_, bgBakeUniformBuffer_, 0, &ubo, sizeof(ubo));
 
@@ -3884,9 +3885,9 @@ public:
                     "    slot_w: f32,\n"
                     "    slot_h: f32,\n"
                     "    card_index: f32,\n"
-                    "    _pad0: f32,\n"
-                    "    _pad1: f32,\n"
-                    "    _pad2: f32,\n"
+                    "    light_dx: f32,\n"
+                    "    light_dy: f32,\n"
+                    "    light_dz: f32,\n"
                     "};";
                 wgsl.replace(uStart, (uEnd + 2) - uStart, kCardStyleUniforms);
             }
@@ -4210,20 +4211,41 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let pvcB = clamp(24.0 + beadDelta * 29.0 + beadSpark * 1.06, 10.0, 78.0);
         if (cardIdx < 54) {
             let foilRidge = 1.0 + sin((fx * 0.62 + fy * 0.44) + sin(fx * 0.13 - fy * 0.11) * 3.0) * 0.085;
-            let darkInk = 1.0 - clamp(lum / 225.0, 0.0, 1.0);
-            let sR = clamp(206.0 * foilRidge, 0.0, 255.0);
-            let sG = clamp(212.0 * foilRidge, 0.0, 255.0);
-            let sB = clamp(222.0 * foilRidge, 0.0, 255.0);
-            let neutR = mix(pvcR, sR, darkInk);
-            let neutG = mix(pvcG, sG, darkInk);
-            let neutB = mix(pvcB, sB, darkInk);
-            let pipAlpha = clamp((255.0 - cMin) / 165.0, 0.0, 1.0);
-            let chrR = mix(pvcR, clamp(r * 1.08 * foilRidge, 0.0, 255.0), pipAlpha);
-            let chrG = mix(pvcG, clamp(g * 1.08 * foilRidge, 0.0, 255.0), pipAlpha);
-            let chrB = mix(pvcB, clamp(b * 1.08 * foilRidge, 0.0, 255.0), pipAlpha);
-            r = mix(chrR, neutR, neutralMask);
-            g = mix(chrG, neutG, neutralMask);
-            b = mix(chrB, neutB, neutralMask);
+            let bm0 = sample_slot(w * 0.5, h * 0.025).rgb * 255.0;
+            let bm1 = sample_slot(w * 0.5, h * 0.975).rgb * 255.0;
+            let bm2 = sample_slot(w * 0.025, h * 0.5).rgb * 255.0;
+            let bm3 = sample_slot(w * 0.975, h * 0.5).rgb * 255.0;
+            let borderLum = dot(bm0 + bm1 + bm2 + bm3, vec3<f32>(0.299, 0.587, 0.114)) * 0.25;
+            if (borderLum < 110.0) {
+                // Already-dark substrate deck (e.g. Sol Classic Obsidian, SolPoly Dark, Baroque Noir):
+                // preserve positive polarity with bead-blasted matte black PVC + hot-stamped metallic foil ridges.
+                let silverInk = smoothstep(38.0, 128.0, lum);
+                let neutR = mix(pvcR, clamp(r * foilRidge, 0.0, 255.0), silverInk);
+                let neutG = mix(pvcG, clamp(g * foilRidge, 0.0, 255.0), silverInk);
+                let neutB = mix(pvcB, clamp(b * foilRidge, 0.0, 255.0), silverInk);
+                let chrInk = smoothstep(26.0, 88.0, cMax);
+                let chrR = mix(pvcR, clamp(r * 1.08 * foilRidge, 0.0, 255.0), chrInk);
+                let chrG = mix(pvcG, clamp(g * 1.08 * foilRidge, 0.0, 255.0), chrInk);
+                let chrB = mix(pvcB, clamp(b * 1.08 * foilRidge, 0.0, 255.0), chrInk);
+                r = mix(chrR, neutR, neutralMask);
+                g = mix(chrG, neutG, neutralMask);
+                b = mix(chrB, neutB, neutralMask);
+            } else {
+                let darkInk = 1.0 - clamp(lum / 225.0, 0.0, 1.0);
+                let sR = clamp(206.0 * foilRidge, 0.0, 255.0);
+                let sG = clamp(212.0 * foilRidge, 0.0, 255.0);
+                let sB = clamp(222.0 * foilRidge, 0.0, 255.0);
+                let neutR = mix(pvcR, sR, darkInk);
+                let neutG = mix(pvcG, sG, darkInk);
+                let neutB = mix(pvcB, sB, darkInk);
+                let pipAlpha = clamp((255.0 - cMin) / 165.0, 0.0, 1.0);
+                let chrR = mix(pvcR, clamp(r * 1.08 * foilRidge, 0.0, 255.0), pipAlpha);
+                let chrG = mix(pvcG, clamp(g * 1.08 * foilRidge, 0.0, 255.0), pipAlpha);
+                let chrB = mix(pvcB, clamp(b * 1.08 * foilRidge, 0.0, 255.0), pipAlpha);
+                r = mix(chrR, neutR, neutralMask);
+                g = mix(chrG, neutG, neutralMask);
+                b = mix(chrB, neutB, neutralMask);
+            }
         } else {
             let borderBlend = whiteMask * neutralMask * 0.96;
             if (borderBlend > 0.01) {
@@ -4655,7 +4677,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
                                 const std::string& wgslSource,
                                 float u0, float u1, float u2, float u3,
                                 float param1, float param2, float intensity,
-                                bool fromStyleScratch = false) override {
+                                bool fromStyleScratch = false,
+                                float timeSeconds = 0.0f) override {
         if (!device_ || !queue_ || !rgbaTextureView_ || !fontSampler_ || slots.empty() || wgslSource.empty()) return false;
         if (!ensureCardBaseAtlas()) return false;
         if (fromStyleScratch && !ensureCardStyleScratchAtlas()) return false;
@@ -4781,6 +4804,21 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             cardStylePipelines_[styleId] = pipeline;
         }
 
+        // Compute normalized 3D scene light direction from table center toward globalLight_
+        float ldx = globalLight_.x - static_cast<float>(width_) * 0.5f;
+        float ldy = globalLight_.y - static_cast<float>(height_) * 0.5f;
+        float ldz = std::max(globalLight_.z, 180.0f);
+        const float lLen = std::sqrt(ldx * ldx + ldy * ldy + ldz * ldz);
+        if (lLen > 1e-4f) {
+            ldx /= lLen;
+            ldy /= lLen;
+            ldz /= lLen;
+        } else {
+            ldx = -0.52f;
+            ldy = -0.58f;
+            ldz = 0.62f;
+        }
+
         std::vector<uint8_t> stagingUbo(kMaxSlots * kUniformStride, 0);
         for (size_t base = 0; base < slots.size(); base += kMaxSlots) {
             const size_t chunk = std::min(static_cast<size_t>(kMaxSlots), slots.size() - base);
@@ -4790,10 +4828,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
                 const float sh = std::max(1.0f, static_cast<float>(s.h));
                 const float vals[20] = {
                     u0, u1, u2, u3,
-                    intensity, param1, param2, 0.0f,
+                    intensity, param1, param2, timeSeconds,
                     sw, sh, 1.0f / sw, 1.0f / sh,
                     static_cast<float>(s.x), static_cast<float>(s.y), sw, sh,
-                    static_cast<float>(s.cardIndex), 0.0f, 0.0f, 0.0f
+                    static_cast<float>(s.cardIndex), ldx, ldy, ldz
                 };
                 std::memcpy(stagingUbo.data() + i * kUniformStride, vals, sizeof(vals));
             }

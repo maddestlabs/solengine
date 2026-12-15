@@ -156,7 +156,8 @@ public:
                                      int /*dstX*/, int /*dstY*/, int /*dstW*/, int /*dstH*/,
                                      float /*u0*/, float /*u1*/, float /*u2*/, float /*u3*/,
                                      float /*baseR*/, float /*baseG*/, float /*baseB*/,
-                                     float /*seed*/, bool /*intoBaseAtlas*/ = true) { return false; }
+                                     float /*seed*/, bool /*intoBaseAtlas*/ = true,
+                                     float /*timeOverride*/ = -1.0f) { return false; }
     virtual bool applyGpuCardConditioningBatch(const std::vector<CardAtlasBakeSlot>& /*slots*/,
                                                int /*wearLevel*/, int /*cardStock*/, int /*colorMode*/,
                                                bool /*intoStyleScratch*/ = false) { return false; }
@@ -165,7 +166,8 @@ public:
                                         const std::string& /*wgslSource*/,
                                         float /*u0*/, float /*u1*/, float /*u2*/, float /*u3*/,
                                         float /*param1*/, float /*param2*/, float /*intensity*/,
-                                        bool /*fromStyleScratch*/ = false) { return false; }
+                                        bool /*fromStyleScratch*/ = false,
+                                        float /*timeSeconds*/ = 0.0f) { return false; }
     virtual bool bakeVectorMeshToCardBaseAtlas(const void* /*vertices12B*/, size_t /*vertexCount*/,
                                                const uint32_t* /*indices*/, size_t /*indexCount*/,
                                                const std::vector<VectorMeshBakeCell>& /*cells*/) { return false; }
@@ -374,8 +376,9 @@ public:
                              int dstX, int dstY, int dstW, int dstH,
                              float u0, float u1, float u2, float u3,
                              float baseR, float baseG, float baseB,
-                             float seed = 0.0f, bool intoBaseAtlas = true) {
-        return backend_ ? backend_->bakeRgbaAtlasShader(wgslSource, dstX, dstY, dstW, dstH, u0, u1, u2, u3, baseR, baseG, baseB, seed, intoBaseAtlas) : false;
+                             float seed = 0.0f, bool intoBaseAtlas = true,
+                             float timeOverride = -1.0f) {
+        return backend_ ? backend_->bakeRgbaAtlasShader(wgslSource, dstX, dstY, dstW, dstH, u0, u1, u2, u3, baseR, baseG, baseB, seed, intoBaseAtlas, timeOverride) : false;
     }
     bool applyGpuCardConditioningBatch(const std::vector<IBatchRenderBackend::CardAtlasBakeSlot>& slots,
                                        int wearLevel, int cardStock, int colorMode,
@@ -387,8 +390,9 @@ public:
                                 const std::string& wgslSource,
                                 float u0, float u1, float u2, float u3,
                                 float param1, float param2, float intensity,
-                                bool fromStyleScratch = false) {
-        return backend_ ? backend_->applyGpuCardStyleBatch(slots, styleId, wgslSource, u0, u1, u2, u3, param1, param2, intensity, fromStyleScratch) : false;
+                                bool fromStyleScratch = false,
+                                float timeSeconds = 0.0f) {
+        return backend_ ? backend_->applyGpuCardStyleBatch(slots, styleId, wgslSource, u0, u1, u2, u3, param1, param2, intensity, fromStyleScratch, timeSeconds) : false;
     }
     bool bakeVectorMeshToCardBaseAtlas(const void* vertices12B, size_t vertexCount,
                                        const uint32_t* indices, size_t indexCount,

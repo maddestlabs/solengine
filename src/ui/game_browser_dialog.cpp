@@ -298,7 +298,7 @@ void GameBrowserDialog::render(
         struct FilterOpt { const char* label; const char* value; };
         static constexpr FilterOpt kMechOpts[] = {
             {"ALL", "ALL"}, {"BUILDING", "building"}, {"CLEARING", "clearing"},
-            {"PAIRING", "pairing"}, {"MATCHING", "matching"}, {"RPG", "rpg"}
+            {"PAIRING", "pairing"}, {"MATCHING", "matching"}, {"RPG", "rpg"}, {"SANDBOX", "sandbox"}
         };
         static constexpr FilterOpt kVisOpts[] = {
             {"ANY INFO", "ALL"}, {"OPEN", "open"}, {"HALF-OPEN", "half_open"}, {"CLOSED", "closed"}
@@ -911,7 +911,7 @@ bool GameBrowserDialog::handleMouseButton(
                 struct FilterOpt { const char* label; const char* value; };
                 static constexpr FilterOpt kMechOpts[] = {
                     {"ALL", "ALL"}, {"BUILDING", "building"}, {"CLEARING", "clearing"},
-                    {"PAIRING", "pairing"}, {"MATCHING", "matching"}, {"RPG", "rpg"}
+                    {"PAIRING", "pairing"}, {"MATCHING", "matching"}, {"RPG", "rpg"}, {"SANDBOX", "sandbox"}
                 };
                 static constexpr FilterOpt kVisOpts[] = {
                     {"ANY INFO", "ALL"}, {"OPEN", "open"}, {"HALF-OPEN", "half_open"}, {"CLOSED", "closed"}

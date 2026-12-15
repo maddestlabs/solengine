@@ -34,6 +34,7 @@ public:
     [[nodiscard]] bool isSpider() const noexcept { return isSpiderVariant(variant_) || activeDef_.family == "Spider" || activeDef_.id.find("spider") != std::string::npos; }
     [[nodiscard]] bool isSpiderette() const noexcept { return activeDef_.id == "spiderette" || activeDef_.name.find("Spiderette") != std::string::npos; }
     [[nodiscard]] bool isGolf() const noexcept { return isGolfVariant(variant_) || activeDef_.family == "Golf" || activeDef_.id == "golf"; }
+    [[nodiscard]] bool isSandbox() const noexcept { return activeDef_.mechanic == "sandbox" || activeDef_.layout == "sandbox" || activeDef_.id == "free_table"; }
     [[nodiscard]] uint32_t seed() const noexcept { return seed_; }
     [[nodiscard]] uint32_t layoutSeed() const noexcept { return layoutSeed_; }
     [[nodiscard]] uint32_t effectiveLayoutSeed() const noexcept { return layoutSeed_ != 0u ? layoutSeed_ : seed_; }
@@ -117,7 +118,7 @@ public:
     );
 
     // Layout calculation for responsive desktop & mobile aspect ratios
-    void computeLayout(float viewportWidth, float viewportHeight);
+    void computeLayout(float viewportWidth, float viewportHeight, bool snapRestingCards = false);
     void dealOrigin(float& outX, float& outY) const noexcept;
     void triggerDealAnimation() noexcept;
 
@@ -169,6 +170,34 @@ public:
     bool executePyramidPair(uint8_t pileA, uint8_t pileB, uint8_t foundationPile);
     void clearSelection() noexcept;
     [[nodiscard]] int selectedPile() const noexcept { return selectedPileIdx_; }
+
+    // Free Table / Tabletop Sandbox freeform manipulation primitives (all undoable)
+    void sandboxPushUndo();
+    [[nodiscard]] int32_t sandboxNextZIndex() const noexcept;
+    [[nodiscard]] int sandboxHitTestDropTarget(int excludePile, float dropCx, float dropCy, bool& outCascadeIntent) const noexcept;
+    int sandboxDropToNewPile(int fromPileIdx, int startCardIdx, float x, float y, bool fanVertical = false);
+    int sandboxDropOntoPile(int fromPileIdx, int startCardIdx, int toPileIdx, bool cascadeMode = false);
+    bool sandboxMovePiles(const std::vector<int>& pileIndices, float dx, float dy);
+    bool sandboxFlipCard(int pileIdx, int cardIdx);
+    bool sandboxFlipPiles(const std::vector<int>& pileIndices);
+    bool sandboxShufflePiles(const std::vector<int>& pileIndices);
+    bool sandboxCycleFan(const std::vector<int>& pileIndices);
+    int sandboxGatherPiles(const std::vector<int>& pileIndices);
+    enum class SandboxShape : uint8_t {
+        Line = 0,
+        Arc = 1,
+        Circle = 2,
+        Triangle = 3,
+        Grid = 4,
+        Scatter = 5
+    };
+    bool sandboxRotatePiles(const std::vector<int>& pileIndices, float deltaRad);
+    bool sandboxResetRotation(const std::vector<int>& pileIndices);
+    std::vector<int> sandboxArrangeShape(const std::vector<int>& pileIndices, SandboxShape shape);
+    int sandboxSpawnDeck(bool jokersOnly = false);
+    bool sandboxGatherAll(bool shuffleAfter = false);
+    bool sandboxLoadGameLayout(const SolitaireGameDef& templateDef, uint32_t layoutSeed);
+    void sandboxRefreshHud();
 
     [[nodiscard]] const std::vector<Pile>& piles() const noexcept { return piles_; }
     [[nodiscard]] std::vector<Pile>& piles() noexcept { return piles_; }
@@ -242,6 +271,11 @@ private:
     std::vector<MoveCommand> redoStack_;
     std::vector<TurnTransaction> txUndoStack_;
     std::vector<TurnTransaction> txRedoStack_;
+    std::vector<ScriptedSnapshot> sandboxUndoStack_;
+    std::vector<ScriptedSnapshot> sandboxRedoStack_;
+    bool sandboxLayoutInitialized_{false};
+    uint8_t sandboxNextCardId_{52};
+    std::string sandboxTemplateName_;
     BoardBlackboard blackboard_;
     mutable ScriptRuleEngine scriptEngine_;
     std::vector<PendingScriptAction> pendingActions_;

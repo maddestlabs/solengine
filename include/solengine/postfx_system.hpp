@@ -29,6 +29,7 @@ struct PostFxDef {
     float defaultParam1{0.0f};
     float defaultParam2{0.0f};
     std::string gpuCost{"Low"}; // "Low", "Med", "High"
+    bool supportsAnimation{false}; // True when shader references `time` for live animation
 };
 
 /**

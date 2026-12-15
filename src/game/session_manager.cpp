@@ -93,6 +93,8 @@ bool SessionManager::saveSession(const SolitaireBoard& board) {
     root["score"] = static_cast<double>(board.score());
     root["moveCount"] = static_cast<double>(board.moveCount());
     root["elapsedSeconds"] = static_cast<double>(board.elapsedSeconds());
+    root["viewportW"] = static_cast<double>(board.viewportWidth());
+    root["viewportH"] = static_cast<double>(board.viewportHeight());
 
     // Serialize piles
     json::Array pilesArr;
@@ -100,6 +102,20 @@ bool SessionManager::saveSession(const SolitaireBoard& board) {
         json::Object pObj;
         pObj["type"] = static_cast<int>(pile.type);
         pObj["index"] = static_cast<int>(pile.index);
+        if (board.isSandbox()) {
+            pObj["x"] = static_cast<double>(pile.x);
+            pObj["y"] = static_cast<double>(pile.y);
+            pObj["angle"] = static_cast<double>(pile.angle);
+            pObj["zIndex"] = static_cast<int>(pile.zIndex);
+            pObj["fanDirX"] = static_cast<double>(pile.fanDirX);
+            pObj["fanDirY"] = static_cast<double>(pile.fanDirY);
+            pObj["customFanStepDown"] = static_cast<double>(pile.customFanStepDown);
+            pObj["customFanStepUp"] = static_cast<double>(pile.customFanStepUp);
+            pObj["showSlot"] = pile.showSlot;
+            if (!pile.role.empty()) {
+                pObj["role"] = pile.role;
+            }
+        }
 
         json::Array cardsArr;
         for (const auto& c : pile.cards) {
@@ -314,6 +330,10 @@ bool SessionManager::loadSession(SolitaireBoard& board) {
         int32_t score = root["score"].asInt(0);
         uint32_t moveCount = root["moveCount"].asUInt(0u);
         float elapsedSeconds = root["elapsedSeconds"].asFloat(0.0f);
+        float savedVpW = root.contains("viewportW") ? root["viewportW"].asFloat(0.0f) : 0.0f;
+        float savedVpH = root.contains("viewportH") ? root["viewportH"].asFloat(0.0f) : 0.0f;
+        const float scaleX = (savedVpW > 100.0f && board.viewportWidth() > 100.0f) ? (board.viewportWidth() / savedVpW) : 1.0f;
+        const float scaleY = (savedVpH > 100.0f && board.viewportHeight() > 100.0f) ? (board.viewportHeight() / savedVpH) : 1.0f;
 
         std::vector<Pile> piles;
         const auto& pilesArr = root["piles"].asArray();
@@ -324,6 +344,16 @@ bool SessionManager::loadSession(SolitaireBoard& board) {
             Pile pile{};
             pile.type = static_cast<PileType>(pVal["type"].asInt(3));
             pile.index = static_cast<uint8_t>(pVal["index"].asInt(0));
+            if (pVal.contains("x")) pile.x = pVal["x"].asFloat(0.0f) * scaleX;
+            if (pVal.contains("y")) pile.y = pVal["y"].asFloat(0.0f) * scaleY;
+            if (pVal.contains("angle")) pile.angle = pVal["angle"].asFloat(0.0f);
+            if (pVal.contains("zIndex")) pile.zIndex = static_cast<int32_t>(pVal["zIndex"].asInt(0));
+            if (pVal.contains("fanDirX")) pile.fanDirX = pVal["fanDirX"].asFloat(0.0f);
+            if (pVal.contains("fanDirY")) pile.fanDirY = pVal["fanDirY"].asFloat(0.0f);
+            if (pVal.contains("customFanStepDown")) pile.customFanStepDown = pVal["customFanStepDown"].asFloat(0.0f);
+            if (pVal.contains("customFanStepUp")) pile.customFanStepUp = pVal["customFanStepUp"].asFloat(0.0f);
+            if (pVal.contains("showSlot")) pile.showSlot = pVal["showSlot"].asBool(false);
+            if (pVal.contains("role") && pVal["role"].isString()) pile.role = pVal["role"].asString();
 
             if (pVal.contains("cards") && pVal["cards"].isArray()) {
                 const auto& cardsArr = pVal["cards"].asArray();

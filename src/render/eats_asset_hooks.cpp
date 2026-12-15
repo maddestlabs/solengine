@@ -125,11 +125,14 @@ void attachRenderEatsAssetHooks(
             def.blobBase64 = d.get("blob").asString();
             if (def.blobBase64.empty()) def.blobBase64 = d.get("deck_blob").asString();
             def.cornerRadius = d.get("corner_radius", Value(-1.0)).asFloat(-1.0f);
+            def.supportsSeed = d.get("seeded", Value(false)).asBoolean() ||
+                               d.get("supports_seed", Value(false)).asBoolean();
             CardTextureCache::instance().registerDeck(def);
             outResult.deckIds.push_back(def.id);
             return Value(true);
         });
     ev.registerMemberFunction("sol", "set_deck", noop);
+    ev.registerMemberFunction("sol", "set_emsh_deck", noop);
     ev.registerMemberFunction("sol", "set_background", noop);
     ev.registerMemberFunction("sol", "set_corner_radius", noop);
 

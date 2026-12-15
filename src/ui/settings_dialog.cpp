@@ -261,6 +261,8 @@ void SettingsDialog::applyLivePreview(SolitaireBoard& board, AudioFoleyEngine& f
             cache.updatePreviewCard(s.deckTheme, s.cardWear, s.cardStock, s.cardColorMode);
         }
     }
+    cache.setAnimateCardBacks(s.animateCardBacks);
+    cache.setAnimateCardStyles(s.animateCardStyles);
     cache.setActiveCardBack(s.cardBackId);
 
     auto& bg = ProceduralBackgroundSystem::instance();
@@ -1284,19 +1286,21 @@ void SettingsDialog::render(
         drawStepper(backStr);
         curY += rowH + rowGap;
 
+        // 2a. Animate Card Back (opt-in toggle when the selected card back supports live GPU animation)
+        const bool showAnimateBack = CardTextureCache::instance().cardBackSupportsAnimation(tempSettings_.cardBackId);
+        if (showAnimateBack) {
+            std::string animStr = std::string("Animate Back: ") + (tempSettings_.animateCardBacks ? "On" : "Off");
+            drawStepper(animStr, false);
+            curY += rowH + rowGap;
+        }
+
         // 2b. Low-Poly Seed (when a low-poly deck or seeded card back is active)
-        const bool isLowPolyDeck = (tempSettings_.deckTheme == DeckThemeId::SolPolyWhite ||
-                                    tempSettings_.deckTheme == DeckThemeId::SolPolyDark ||
-                                    tempSettings_.deckTheme == DeckThemeId::ScoundrelLowPoly ||
-                                    tempSettings_.deckTheme == DeckThemeId::MemoryLowPoly ||
-                                    tempSettings_.deckTheme == DeckThemeId::SolPolyClassic ||
-                                    tempSettings_.deckTheme == DeckThemeId::SolPolyMobile ||
-                                    tempSettings_.deckTheme == DeckThemeId::LowPolyWar ||
-                                    tempSettings_.deckTheme == DeckThemeId::SolPolyJumbo);
-        const bool showSeedOption = isLowPolyDeck ||
+        const bool deckUsesSeed = CardTextureCache::instance().deckSupportsSeed(
+                                      tempSettings_.deckSlug, tempSettings_.deckTheme);
+        const bool showSeedOption = deckUsesSeed ||
                                     CardTextureCache::instance().cardBackSupportsSeed(tempSettings_.cardBackId);
         if (showSeedOption) {
-            std::string seedStr = "Low-Poly Seed: " + std::to_string(tempSettings_.lowPolySeed);
+            std::string seedStr = "Deck Seed: " + std::to_string(tempSettings_.lowPolySeed);
             drawStepper(seedStr, false);
             curY += rowH + rowGap;
         }
@@ -1320,6 +1324,14 @@ void SettingsDialog::render(
                 if (curStyleDef->options[i].id == tempSettings_.cardStyleOption) { optIdx = i; break; }
             }
             drawStepper(optLabel + ": " + curStyleDef->options[optIdx].name);
+            curY += rowH + rowGap;
+        }
+
+        // 2d. Animate Card Style (opt-in toggle when the selected card style supports live GPU animation)
+        const bool showAnimateStyle = curStyleDef && curStyleDef->supportsAnimation;
+        if (showAnimateStyle) {
+            std::string animStyleStr = std::string("Animate Style: ") + (tempSettings_.animateCardStyles ? "On" : "Off");
+            drawStepper(animStyleStr, false);
             curY += rowH + rowGap;
         }
 
@@ -3122,16 +3134,22 @@ bool SettingsDialog::handleMouseButton(
         }
         curY += rowH + rowGap;
 
-        // 2b. Low-Poly Seed (when a low-poly deck or seeded card back is active; stays stepper-only)
-        const bool isLowPolyDeck = (tempSettings_.deckTheme == DeckThemeId::SolPolyWhite ||
-                                    tempSettings_.deckTheme == DeckThemeId::SolPolyDark ||
-                                    tempSettings_.deckTheme == DeckThemeId::ScoundrelLowPoly ||
-                                    tempSettings_.deckTheme == DeckThemeId::MemoryLowPoly ||
-                                    tempSettings_.deckTheme == DeckThemeId::SolPolyClassic ||
-                                    tempSettings_.deckTheme == DeckThemeId::SolPolyMobile ||
-                                    tempSettings_.deckTheme == DeckThemeId::LowPolyWar ||
-                                    tempSettings_.deckTheme == DeckThemeId::SolPolyJumbo);
-        const bool showSeedOption = isLowPolyDeck ||
+        // 2a. Animate Card Back (opt-in toggle when the selected card back supports live GPU animation)
+        const bool showAnimateBack = CardTextureCache::instance().cardBackSupportsAnimation(tempSettings_.cardBackId);
+        if (showAnimateBack) {
+            if (testStepper(stepZone)) {
+                tempSettings_.animateCardBacks = !tempSettings_.animateCardBacks;
+                CardTextureCache::instance().setAnimateCardBacks(tempSettings_.animateCardBacks);
+                foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                return true;
+            }
+            curY += rowH + rowGap;
+        }
+
+        // 2b. Deck / Low-Poly Seed (when a seeded deck or seeded card back is active; stays stepper-only)
+        const bool deckUsesSeed = CardTextureCache::instance().deckSupportsSeed(
+                                      tempSettings_.deckSlug, tempSettings_.deckTheme);
+        const bool showSeedOption = deckUsesSeed ||
                                     CardTextureCache::instance().cardBackSupportsSeed(tempSettings_.cardBackId);
         if (showSeedOption) {
             if (testStepper(stepZone)) {
@@ -3142,8 +3160,13 @@ bool SettingsDialog::handleMouseButton(
                 tempSettings_.lowPolySeed = static_cast<uint32_t>(nextSeed);
                 auto& cache = CardTextureCache::instance();
                 cache.setLowPolySeed(tempSettings_.lowPolySeed);
-                if (isLowPolyDeck) {
-                    cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
+                if (deckUsesSeed) {
+                    const size_t dIdx = cache.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
+                    if (const auto* def = cache.getDeckDef(dIdx)) {
+                        cache.updatePreviewCardByDef(*def, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
+                    } else {
+                        cache.updatePreviewCard(tempSettings_.deckTheme, tempSettings_.cardWear, tempSettings_.cardStock, tempSettings_.cardColorMode);
+                    }
                 }
                 foley.triggerSound(FoleySound::CardSlide, 0.8f);
                 return true;
@@ -3237,6 +3260,17 @@ bool SettingsDialog::handleMouseButton(
                     tempSettings_.cardColorMode = CardColorMode::None;
                     CardTextureCache::instance().setPreviewCardStyle(tempSettings_.cardStyleId, tempSettings_.cardStyleOption);
                     foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                    return true;
+                }
+                curY += rowH + rowGap;
+            }
+
+            // 2d. Animate Card Style (opt-in toggle when the selected card style supports live GPU animation)
+            if (curStyleDef && curStyleDef->supportsAnimation) {
+                if (testStepper(stepZone)) {
+                    tempSettings_.animateCardStyles = !tempSettings_.animateCardStyles;
+                    CardTextureCache::instance().setAnimateCardStyles(tempSettings_.animateCardStyles);
+                    foley.triggerSound(FoleySound::WoodClick, 0.65f);
                     return true;
                 }
                 curY += rowH + rowGap;

@@ -23,7 +23,8 @@ struct CardBackDescriptor {
     std::string displayName;   // User-facing name (e.g. "SolEnshade Charcoal", "Classic Sapphire")
     std::string deckOrigin;    // "" for universal (available across all decks), or deck theme slug (e.g. "steampunk", "anime")
     CardBackType type{CardBackType::ProceduralDraw};
-    bool supportsSeed{false};  // True when generator responds to lowPolySeed randomization
+    bool supportsSeed{false};      // True when generator responds to lowPolySeed randomization
+    bool supportsAnimation{false}; // True when GPU shader responds to time uniform for live animation
     
     // Cached unconditioned master card back texture
     CardTexture baseTexture;

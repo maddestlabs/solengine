@@ -928,6 +928,7 @@ void CardBackRegistry::scanScriptBacks(const std::string& backsDir, int cardW, i
         std::string baseId = stem;
         std::string baseName = cleanNameFromId(stem);
         bool scriptSupportsSeed = false;
+        bool scriptSupportsAnimation = false;
         std::vector<ScriptBackOption> options;
 
         // Parse metadata & discover draw entrypoints without baking yet
@@ -959,6 +960,11 @@ void CardBackRegistry::scanScriptBacks(const std::string& backsDir, int cardW, i
                     scriptSupportsSeed = d.get("seeded").asBoolean();
                 } else if (d.hasKey("supports_seed")) {
                     scriptSupportsSeed = d.get("supports_seed").asBoolean();
+                }
+                if (d.hasKey("animated")) {
+                    scriptSupportsAnimation = d.get("animated").asBoolean();
+                } else if (d.hasKey("supports_animation")) {
+                    scriptSupportsAnimation = d.get("supports_animation").asBoolean();
                 }
                 if (d.hasKey("options") && d.get("options").isList()) {
                     const auto optsVal = d.get("options");
@@ -1067,9 +1073,10 @@ void CardBackRegistry::scanScriptBacks(const std::string& backsDir, int cardW, i
                 desc.deckOrigin = "";
                 desc.type = CardBackType::Eatscript;
                 desc.supportsSeed = scriptSupportsSeed;
+                desc.supportsAnimation = scriptSupportsAnimation && hasShaderEntry;
                 std::array<float, 4> uArr = {opt.u[0], opt.u[1], opt.u[2], opt.u[3]};
                 desc.generator = makeGenerator(source, entryFn, opt.id, opt.name, uArr);
-                if (entryFn.empty() && hasShaderEntry) {
+                if (hasShaderEntry) {
                     desc.gpuShaderSource = source;
                     desc.gpuShaderFuncName = "card_back_shader";
                     desc.gpuUniforms = uArr;
@@ -1089,7 +1096,12 @@ void CardBackRegistry::scanScriptBacks(const std::string& backsDir, int cardW, i
                 desc.deckOrigin = "";
                 desc.type = CardBackType::Eatscript;
                 desc.supportsSeed = scriptSupportsSeed;
+                desc.supportsAnimation = scriptSupportsAnimation && hasShaderEntry;
                 desc.generator = makeGenerator(source, fn, suffix, cleanNameFromId(suffix), {0.0f, 0.0f, 0.0f, 0.0f});
+                if (hasShaderEntry) {
+                    desc.gpuShaderSource = source;
+                    desc.gpuShaderFuncName = "card_back_shader";
+                }
                 registerUniversalBack(desc);
                 std::cout << "[SolEngine] Registered Eatscript card back: " << desc.displayName
                           << " (" << desc.id << ")\n";
@@ -1101,6 +1113,7 @@ void CardBackRegistry::scanScriptBacks(const std::string& backsDir, int cardW, i
             desc.deckOrigin = "";
             desc.type = CardBackType::Eatscript;
             desc.supportsSeed = scriptSupportsSeed;
+            desc.supportsAnimation = scriptSupportsAnimation;
             desc.generator = makeGenerator(source, "", "", "", {0.0f, 0.0f, 0.0f, 0.0f});
             desc.gpuShaderSource = source;
             desc.gpuShaderFuncName = "card_back_shader";

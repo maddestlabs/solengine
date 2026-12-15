@@ -164,6 +164,15 @@ public:
     [[nodiscard]] const std::string& cardStyleOption() const noexcept { return cardStyleOption_; }
     void setCardStyle(const std::string& styleId, const std::string& optionId = "");
     void setPreviewCardStyle(const std::string& styleId, const std::string& optionId = "");
+    [[nodiscard]] bool cardStyleSupportsAnimation(const std::string& styleId) const;
+    [[nodiscard]] bool animateCardStyles() const noexcept { return animateCardStyles_; }
+    void setAnimateCardStyles(bool enabled) noexcept;
+    [[nodiscard]] bool isActiveCardStyleAnimated() const;
+    [[nodiscard]] bool isPreviewCardStyleAnimated() const;
+    void updateAnimatedCardStyle(eatsbits::ui::BatchRenderer2D& renderer,
+                                 const std::vector<size_t>& visibleSlotIndices,
+                                 bool includePreviewSlot,
+                                 float timeSeconds);
 
     [[nodiscard]] float deckCornerRadius() const noexcept { return deckCornerRadius_; }
     void setDeckCornerRadius(float r) noexcept { deckCornerRadius_ = std::max(0.0f, r); }
@@ -200,6 +209,7 @@ public:
         std::string format;
         std::string blobBase64;
         float cornerRadius{-1.0f};
+        bool supportsSeed{false};
     };
 
     struct StagingDeck {
@@ -343,6 +353,12 @@ public:
     void setActiveCardBack(const std::string& backId, bool force = false);
     [[nodiscard]] std::string getCardBackDisplayName(const std::string& backId) const;
     [[nodiscard]] bool cardBackSupportsSeed(const std::string& backId) const;
+    [[nodiscard]] bool cardBackSupportsAnimation(const std::string& backId) const;
+    [[nodiscard]] bool animateCardBacks() const noexcept { return animateCardBacks_; }
+    void setAnimateCardBacks(bool enabled) noexcept;
+    [[nodiscard]] bool isActiveCardBackAnimated() const;
+    void updateAnimatedCardBack(eatsbits::ui::BatchRenderer2D& renderer, float timeSeconds);
+    [[nodiscard]] bool deckSupportsSeed(const std::string& deckId, DeckThemeId legacyId = DeckThemeId::Custom) const;
     void cycleCardBack(std::string& inOutId, int stepDelta);
 
     static inline size_t cardIndex(Suit s, Rank r) noexcept {
@@ -376,6 +392,12 @@ private:
     float deckCornerRadius_{24.0f};
     CardCornerStyle cornerStyle_{CardCornerStyle::Round};
     std::string activeCardBackId_{"classic_atelier"};
+    bool animateCardBacks_{false};
+    bool activeBackAnimated_{false};
+    float lastAnimatedBackTime_{-1.0f};
+    bool animateCardStyles_{false};
+    float lastAnimatedStyleTime_{-1.0f};
+    size_t animatedStyleCursor_{0};
     DeckThemeId previewDeckTheme_{DeckThemeId::Count};
     std::string previewDeckId_;
     CardWearLevel previewWear_{CardWearLevel::Count};

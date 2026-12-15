@@ -624,6 +624,7 @@ void ProcTexRuntime::registerBindings() {
     solMethods["define_theme"] = Value(solNoopFn);
     solMethods["create_theme"] = Value(solNoopFn);
     solMethods["set_deck"] = Value(solNoopFn);
+    solMethods["set_emsh_deck"] = Value(solNoopFn);
     solMethods["define_deck"] = Value(solNoopFn);
     solMethods["set_background"] = Value(solNoopFn);
     solMethods["set_corner_radius"] = Value(solNoopFn);
@@ -632,12 +633,14 @@ void ProcTexRuntime::registerBindings() {
     evaluator_.registerMemberFunction("sol", "define_theme", solNoopFn);
     evaluator_.registerMemberFunction("sol", "create_theme", solNoopFn);
     evaluator_.registerMemberFunction("sol", "set_deck", solNoopFn);
+    evaluator_.registerMemberFunction("sol", "set_emsh_deck", solNoopFn);
     evaluator_.registerMemberFunction("sol", "define_deck", solNoopFn);
     evaluator_.registerMemberFunction("sol", "set_background", solNoopFn);
     evaluator_.registerMemberFunction("sol", "set_corner_radius", solNoopFn);
     evaluator_.registerFunction("set_theme", solNoopFn);
     evaluator_.registerFunction("create_theme", solNoopFn);
     evaluator_.registerFunction("set_deck", solNoopFn);
+    evaluator_.registerFunction("set_emsh_deck", solNoopFn);
     evaluator_.registerFunction("set_background", solNoopFn);
     evaluator_.registerFunction("set_corner_radius", solNoopFn);
 

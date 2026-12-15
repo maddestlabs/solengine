@@ -45,11 +45,13 @@ struct GameSceneProfile {
     std::optional<std::string> deckSlug;
     std::optional<uint32_t> lowPolySeed;
     std::optional<std::string> cardBackId;
+    std::optional<bool> animateCardBacks;
     std::optional<CardWearLevel> cardWear;
     std::optional<CardStock> cardStock;
     std::optional<CardColorMode> cardColorMode;
     std::optional<std::string> cardStyleId;
     std::optional<std::string> cardStyleOption;
+    std::optional<bool> animateCardStyles;
     std::optional<CardCornerStyle> cardCorners;
     std::optional<float> cardDeviation;
 
@@ -125,12 +127,14 @@ struct AppSettings {
     std::string customDeckPath;
     uint32_t lowPolySeed{15};
     std::string cardBackId{"classic_atelier"};
+    bool animateCardBacks{false}; // Opt-in live GPU card back animation (default off for zero per-frame bake cost)
     GuiThemeStyle guiTheme{GuiThemeStyle::ClockworkEngine};
     CardWearLevel cardWear{CardWearLevel::Natural};
     CardStock cardStock{CardStock::SmoothParchment};
     CardColorMode cardColorMode{CardColorMode::None};
     std::string cardStyleId{"none"};
     std::string cardStyleOption{};
+    bool animateCardStyles{false}; // Opt-in live GPU card style animation (default off)
     CardCornerStyle cardCorners{CardCornerStyle::Round};
     float cardDeviation{0.50f}; // 0.0 = perfectly neat (0px, 0 deg), 0.25 = Subtle (+-2.5px, +-1.25 deg), 1.0 = maximum organic skew (+-10px, +-5 deg)
     float dragTrailSpeed{0.50f}; // 0.0 = dreamy wide snake trail, 0.5 = classic Hardwood Solitaire feel, 1.0 = snappy/tight follow

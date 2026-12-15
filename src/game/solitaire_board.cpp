@@ -139,7 +139,22 @@ bool SolitaireBoard::restoreSessionState(
     redoStack_ = redoStack;
     txUndoStack_.clear();
     txRedoStack_.clear();
+    sandboxUndoStack_.clear();
+    sandboxRedoStack_.clear();
+    sandboxLayoutInitialized_ = isSandbox();
     blackboard_ = restoredBlackboard ? *restoredBlackboard : BoardBlackboard{};
+    if (isSandbox()) {
+        sandboxTemplateName_ = blackboard_.getStr("sandbox_template", "");
+        uint8_t maxId = 51;
+        for (const auto& p : piles_) {
+            for (const auto& c : p.cards) {
+                if (c.id > maxId) maxId = c.id;
+            }
+        }
+        sandboxNextCardId_ = static_cast<uint8_t>(maxId + 1);
+    } else {
+        sandboxTemplateName_.clear();
+    }
     pendingEngineRequests_.clear();
     scriptEngine_.reset();
     if (!activeDef_.scriptSource.empty()) {
@@ -149,13 +164,16 @@ bool SolitaireBoard::restoreSessionState(
     }
     computeLayout(viewportW_, viewportH_);
     updateCardTargets();
+    if (isSandbox()) {
+        sandboxRefreshHud();
+    }
     for (auto& p : piles_) {
         for (auto& c : p.cards) {
             c.x = c.targetX;
             c.y = c.targetY;
             c.elevation = c.targetElevation;
             c.angle = c.targetAngle;
-            c.flipAngle = c.faceUp ? 0.0f : kLocalPi;
+            c.flipAngle = isSandbox() ? 0.0f : (c.faceUp ? 0.0f : kLocalPi);
             c.vx = 0.0f;
             c.vy = 0.0f;
         }
@@ -202,6 +220,11 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
     redoStack_.clear();
     txUndoStack_.clear();
     txRedoStack_.clear();
+    sandboxUndoStack_.clear();
+    sandboxRedoStack_.clear();
+    sandboxLayoutInitialized_ = false;
+    sandboxNextCardId_ = 52;
+    sandboxTemplateName_.clear();
     blackboard_ = {};
     pendingEngineRequests_.clear();
     scriptEngine_.reset();
@@ -579,6 +602,24 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
                 piles_[stockIdx].cards.push_back(c);
             }
         }
+    } else if (activeDef_.layout == "sandbox") {
+        // Free Table / Tabletop Sandbox: starts with one neat face-down 52-card deck pile.
+        Pile starter{};
+        starter.type = PileType::Tableau;
+        starter.index = 0;
+        starter.id = "sandbox_deck_0";
+        starter.role = "sandbox";
+        starter.showSlot = false;
+        starter.fanDirX = 0.0f;
+        starter.fanDirY = 0.0f;
+        starter.zIndex = 1;
+        for (auto& c : deck) {
+            c.faceUp = false;
+            c.flipAngle = 0.0f;
+            starter.cards.push_back(c);
+        }
+        piles_.push_back(std::move(starter));
+        sandboxNextCardId_ = static_cast<uint8_t>(std::min<size_t>(255, deck.size()));
     } else if (activeDef_.layout == "grid" || activeDef_.layout == "scatter") {
         // Grid Layout:
         // 0..numFound-1 = Foundation / Discard piles
@@ -1091,9 +1132,78 @@ void SolitaireBoard::setSafeAreaInsets(float top, float right, float bottom, flo
     safeLeft_ = std::max(0.0f, left);
 }
 
-void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight) {
+void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bool snapRestingCards) {
+    struct RestingSnapGuard {
+        std::vector<Pile>& piles;
+        std::vector<uint8_t> wasResting;
+        bool active{false};
+        ~RestingSnapGuard() {
+            if (!active) return;
+            size_t idx = 0;
+            for (auto& p : piles) {
+                for (auto& c : p.cards) {
+                    if (idx < wasResting.size() && wasResting[idx]) {
+                        c.x = c.targetX;
+                        c.y = c.targetY;
+                        c.angle = c.targetAngle;
+                        c.elevation = c.targetElevation;
+                    }
+                    ++idx;
+                }
+            }
+        }
+    };
+    RestingSnapGuard snapGuard{piles_, {}, snapRestingCards};
+    if (snapRestingCards) {
+        size_t totalCards = 0;
+        for (const auto& p : piles_) totalCards += p.cards.size();
+        snapGuard.wasResting.reserve(totalCards);
+        for (const auto& p : piles_) {
+            for (const auto& c : p.cards) {
+                const float dx = c.x - c.targetX;
+                const float dy = c.y - c.targetY;
+                const float da = c.angle - c.targetAngle;
+                const float de = c.elevation - c.targetElevation;
+                const bool resting = (c.animDelaySec <= 0.0f) &&
+                                     (dx * dx + dy * dy <= 0.25f) &&
+                                     (std::abs(da) <= 0.003f) &&
+                                     (std::abs(de) <= 0.15f) &&
+                                     (c.flipAngle <= 0.005f);
+                snapGuard.wasResting.push_back(resting ? 1u : 0u);
+            }
+        }
+    }
+
     viewportW_ = std::max(240.0f, viewportWidth);
     viewportH_ = std::max(240.0f, viewportHeight);
+
+    if (isSandbox()) {
+        const float cw = std::clamp(std::min(viewportW_ / 10.5f, viewportH_ / 6.6f), 64.0f, 122.0f);
+        cardW_ = std::round(cw);
+        cardH_ = std::round(cardW_ * 1.40f);
+        const float padLeft = std::max(24.0f, safeLeft_ + 20.0f);
+        const float padTop = std::max(24.0f, safeTop_ + 20.0f);
+        const float padRight = std::max(24.0f, safeRight_ + 20.0f);
+        const float padBottom = std::max(56.0f, safeBottom_ + 48.0f);
+        const float maxX = std::max(padLeft, viewportW_ - padRight - cardW_);
+        const float maxY = std::max(padTop, viewportH_ - padBottom - cardH_);
+        if (!sandboxLayoutInitialized_) {
+            for (size_t i = 0; i < piles_.size(); ++i) {
+                piles_[i].x = std::clamp(padLeft + static_cast<float>(i) * (cardW_ + 18.0f), padLeft, maxX);
+                piles_[i].y = std::clamp(padTop + 12.0f, padTop, maxY);
+                piles_[i].showSlot = false;
+            }
+            sandboxLayoutInitialized_ = true;
+            sandboxRefreshHud();
+        } else {
+            for (auto& p : piles_) {
+                p.x = std::clamp(p.x, padLeft * 0.5f, maxX);
+                p.y = std::clamp(p.y, padTop * 0.5f, maxY);
+            }
+        }
+        updateCardTargets();
+        return;
+    }
 
     uint32_t topCols = 0;
     if (activeDef_.freecells > 0) {
@@ -3308,6 +3418,20 @@ bool SolitaireBoard::undo() {
             c.dealSoundPending = false;
         }
     }
+    if (isSandbox()) {
+        if (sandboxUndoStack_.empty()) return false;
+        clearHint();
+        clearSelection();
+        sandboxRedoStack_.push_back(captureSnapshot());
+        if (sandboxRedoStack_.size() > 200) {
+            sandboxRedoStack_.erase(sandboxRedoStack_.begin());
+        }
+        restoreSnapshot(sandboxUndoStack_.back());
+        sandboxUndoStack_.pop_back();
+        updateCardTargets();
+        sandboxRefreshHud();
+        return true;
+    }
     if (!txUndoStack_.empty()) {
         clearHint();
         clearSelection();
@@ -3415,6 +3539,20 @@ bool SolitaireBoard::undo() {
 }
 
 bool SolitaireBoard::redo() {
+    if (isSandbox()) {
+        if (sandboxRedoStack_.empty()) return false;
+        clearHint();
+        clearSelection();
+        sandboxUndoStack_.push_back(captureSnapshot());
+        if (sandboxUndoStack_.size() > 200) {
+            sandboxUndoStack_.erase(sandboxUndoStack_.begin());
+        }
+        restoreSnapshot(sandboxRedoStack_.back());
+        sandboxRedoStack_.pop_back();
+        updateCardTargets();
+        sandboxRefreshHud();
+        return true;
+    }
     if (!txRedoStack_.empty()) {
         clearHint();
         clearSelection();
@@ -3543,7 +3681,7 @@ bool SolitaireBoard::hitTestCard(float px, float py, int& outPileIdx, int& outCa
                 if (p.type != PileType::Tableau && cIdx != static_cast<int>(p.cards.size()) - 1) {
                     continue;
                 }
-                if (!c.faceUp && !(scriptEngine_.hasOnCardClick() && cIdx == static_cast<int>(p.cards.size()) - 1)) {
+                if (!isSandbox() && !c.faceUp && !(scriptEngine_.hasOnCardClick() && cIdx == static_cast<int>(p.cards.size()) - 1)) {
                     return false;
                 }
                 outPileIdx = pIdx;
@@ -3676,6 +3814,7 @@ std::vector<std::string> SolitaireBoard::getScriptSolverActions() const {
 }
 
 GameStatus SolitaireBoard::gameStatus() const {
+    if (isSandbox()) return GameStatus::Playing;
     if (scriptEngine_.hasGetStatus()) {
         if (statusCacheDirty_) {
             auto ctx = makeConstScriptContext();
@@ -3737,6 +3876,7 @@ void SolitaireBoard::restoreSnapshot(const ScriptedSnapshot& snap) {
 }
 
 bool SolitaireBoard::isVictory() const noexcept {
+    if (isSandbox()) return false;
     if (scriptEngine_.hasGetStatus()) {
         return gameStatus() == GameStatus::Victory;
     }
@@ -3761,6 +3901,890 @@ bool SolitaireBoard::isVictory() const noexcept {
     }
     const uint32_t targetCount = (activeDef_.decks > 0 ? static_cast<uint32_t>(activeDef_.decks) : (isSpiderVariant(variant_) ? 2u : 1u)) * 52u;
     return foundationCards == targetCount;
+}
+
+// =============================================================================
+// Free Table / Tabletop Sandbox Freeform Manipulation Primitives
+// =============================================================================
+
+void SolitaireBoard::sandboxPushUndo() {
+    if (!isSandbox()) return;
+    sandboxUndoStack_.push_back(captureSnapshot());
+    if (sandboxUndoStack_.size() > 200) {
+        sandboxUndoStack_.erase(sandboxUndoStack_.begin());
+    }
+    sandboxRedoStack_.clear();
+    ++moveCount_;
+}
+
+int32_t SolitaireBoard::sandboxNextZIndex() const noexcept {
+    int32_t maxZ = 0;
+    for (const auto& p : piles_) {
+        if (p.zIndex > maxZ) maxZ = p.zIndex;
+    }
+    return maxZ + 1;
+}
+
+int SolitaireBoard::sandboxHitTestDropTarget(int excludePile, float dropCx, float dropCy, bool& outCascadeIntent) const noexcept {
+    outCascadeIntent = false;
+    int bestPile = -1;
+    int32_t bestZ = -1;
+    const float stackRadiusX = cardW_ * 0.58f;
+    const float stackRadiusY = cardH_ * 0.62f;
+
+    for (size_t i = 0; i < piles_.size(); ++i) {
+        if (static_cast<int>(i) == excludePile) continue;
+        const Pile& p = piles_[i];
+        const bool isSlotGuide = (p.role == "sandbox_slot" && p.showSlot);
+        if (p.cards.empty() && !isSlotGuide) continue;
+
+        const float topCx = (p.cards.empty() ? p.x : p.cards.back().targetX) + cardW_ * 0.5f;
+        const float topCy = (p.cards.empty() ? p.y : p.cards.back().targetY) + cardH_ * 0.5f;
+        const float dx = std::abs(dropCx - topCx);
+        const float dy = dropCy - topCy;
+
+        // Check stack center or cascade band (slightly below top card center)
+        const bool inStackZone = (dx <= stackRadiusX && std::abs(dy) <= stackRadiusY * 0.55f);
+        const bool inCascadeZone = (!p.cards.empty()) && (dx <= stackRadiusX && dy > stackRadiusY * 0.28f && dy <= cardH_ * 0.92f);
+        if (inStackZone || inCascadeZone) {
+            if (p.zIndex >= bestZ) {
+                bestZ = p.zIndex;
+                bestPile = static_cast<int>(i);
+                outCascadeIntent = inCascadeZone && !inStackZone;
+            }
+        }
+    }
+    return bestPile;
+}
+
+int SolitaireBoard::sandboxDropToNewPile(int fromPileIdx, int startCardIdx, float x, float y, bool fanVertical) {
+    if (!isSandbox()) return -1;
+    if (fromPileIdx < 0 || fromPileIdx >= static_cast<int>(piles_.size())) return -1;
+    Pile& src = piles_[static_cast<size_t>(fromPileIdx)];
+    if (startCardIdx < 0 || static_cast<size_t>(startCardIdx) >= src.cards.size()) return -1;
+
+    sandboxPushUndo();
+
+    const float padX = std::max(8.0f, safeLeft_ + 6.0f);
+    const float padY = std::max(8.0f, safeTop_ + 6.0f);
+    const float maxX = std::max(padX, viewportW_ - std::max(8.0f, safeRight_ + 6.0f) - cardW_);
+    const float maxY = std::max(padY, viewportH_ - std::max(48.0f, safeBottom_ + 42.0f) - cardH_);
+    const float clampedX = std::clamp(x, padX, maxX);
+    const float clampedY = std::clamp(y, padY, maxY);
+
+    // If moving the ENTIRE dynamic pile to open felt, just relocate it in place!
+    if (startCardIdx == 0 && src.role != "sandbox_slot") {
+        src.x = clampedX;
+        src.y = clampedY;
+        src.zIndex = sandboxNextZIndex();
+        updateCardTargets();
+        sandboxRefreshHud();
+        return fromPileIdx;
+    }
+
+    Pile np{};
+    np.type = PileType::Tableau;
+    np.index = static_cast<uint8_t>(std::min<size_t>(255, piles_.size()));
+    np.role = "sandbox";
+    np.showSlot = false;
+    np.x = clampedX;
+    np.y = clampedY;
+    np.angle = src.angle;
+    np.zIndex = sandboxNextZIndex();
+    if (fanVertical || (std::abs(src.fanDirX) > 0.01f || std::abs(src.fanDirY) > 0.01f)) {
+        const size_t movingCount = src.cards.size() - static_cast<size_t>(startCardIdx);
+        if (movingCount > 1) {
+            np.fanDirX = (std::abs(src.fanDirX) > 0.01f) ? src.fanDirX : 0.0f;
+            np.fanDirY = (std::abs(src.fanDirX) > 0.01f) ? 0.0f : 1.0f;
+        } else {
+            np.fanDirX = 0.0f;
+            np.fanDirY = 0.0f;
+        }
+    } else {
+        np.fanDirX = 0.0f;
+        np.fanDirY = 0.0f;
+    }
+
+    for (size_t i = static_cast<size_t>(startCardIdx); i < src.cards.size(); ++i) {
+        np.cards.push_back(src.cards[i]);
+    }
+    src.cards.erase(src.cards.begin() + startCardIdx, src.cards.end());
+
+    piles_.push_back(std::move(np));
+    int newIdx = static_cast<int>(piles_.size()) - 1;
+    if (piles_[static_cast<size_t>(fromPileIdx)].cards.empty() &&
+        piles_[static_cast<size_t>(fromPileIdx)].role != "sandbox_slot") {
+        piles_.erase(piles_.begin() + fromPileIdx);
+        if (newIdx > fromPileIdx) --newIdx;
+    }
+    updateCardTargets();
+    sandboxRefreshHud();
+    return newIdx;
+}
+
+int SolitaireBoard::sandboxDropOntoPile(int fromPileIdx, int startCardIdx, int toPileIdx, bool cascadeMode) {
+    if (!isSandbox()) return -1;
+    if (fromPileIdx < 0 || fromPileIdx >= static_cast<int>(piles_.size())) return -1;
+    if (toPileIdx < 0 || toPileIdx >= static_cast<int>(piles_.size()) || toPileIdx == fromPileIdx) return -1;
+    Pile& src = piles_[static_cast<size_t>(fromPileIdx)];
+    if (startCardIdx < 0 || static_cast<size_t>(startCardIdx) >= src.cards.size()) return -1;
+
+    sandboxPushUndo();
+
+    Pile& dst = piles_[static_cast<size_t>(toPileIdx)];
+    for (size_t i = static_cast<size_t>(startCardIdx); i < src.cards.size(); ++i) {
+        dst.cards.push_back(src.cards[i]);
+    }
+    src.cards.erase(src.cards.begin() + startCardIdx, src.cards.end());
+
+    if (cascadeMode && std::abs(dst.fanDirX) < 0.01f && std::abs(dst.fanDirY) < 0.01f) {
+        dst.fanDirX = 0.0f;
+        dst.fanDirY = 1.0f;
+    }
+    dst.zIndex = sandboxNextZIndex();
+
+    int resultIdx = toPileIdx;
+    if (piles_[static_cast<size_t>(fromPileIdx)].cards.empty() &&
+        piles_[static_cast<size_t>(fromPileIdx)].role != "sandbox_slot") {
+        piles_.erase(piles_.begin() + fromPileIdx);
+        if (resultIdx > fromPileIdx) --resultIdx;
+    }
+    updateCardTargets();
+    sandboxRefreshHud();
+    return resultIdx;
+}
+
+bool SolitaireBoard::sandboxMovePiles(const std::vector<int>& pileIndices, float dx, float dy) {
+    if (!isSandbox() || pileIndices.empty()) return false;
+    sandboxPushUndo();
+
+    const float padX = std::max(8.0f, safeLeft_ + 6.0f);
+    const float padY = std::max(8.0f, safeTop_ + 6.0f);
+    const float maxX = std::max(padX, viewportW_ - std::max(8.0f, safeRight_ + 6.0f) - cardW_);
+    const float maxY = std::max(padY, viewportH_ - std::max(48.0f, safeBottom_ + 42.0f) - cardH_);
+
+    int32_t nextZ = sandboxNextZIndex();
+    for (int idx : pileIndices) {
+        if (idx < 0 || idx >= static_cast<int>(piles_.size())) continue;
+        Pile& p = piles_[static_cast<size_t>(idx)];
+        const float prevX = p.x;
+        const float prevY = p.y;
+        p.x = std::clamp(p.x + dx, padX, maxX);
+        p.y = std::clamp(p.y + dy, padY, maxY);
+        const float actualDx = p.x - prevX;
+        const float actualDy = p.y - prevY;
+        for (auto& c : p.cards) {
+            c.x += actualDx;
+            c.y += actualDy;
+        }
+        p.zIndex = nextZ++;
+    }
+    updateCardTargets();
+    sandboxRefreshHud();
+    return true;
+}
+
+bool SolitaireBoard::sandboxFlipCard(int pileIdx, int cardIdx) {
+    if (!isSandbox()) return false;
+    if (pileIdx < 0 || pileIdx >= static_cast<int>(piles_.size())) return false;
+    Pile& p = piles_[static_cast<size_t>(pileIdx)];
+    if (cardIdx < 0 || static_cast<size_t>(cardIdx) >= p.cards.size()) return false;
+
+    sandboxPushUndo();
+    Card& c = p.cards[static_cast<size_t>(cardIdx)];
+    c.faceUp = !c.faceUp;
+    c.flipAngle = kPi * 0.85f;
+    c.elevation = 10.0f;
+    p.zIndex = sandboxNextZIndex();
+    updateCardTargets();
+    sandboxRefreshHud();
+    return true;
+}
+
+bool SolitaireBoard::sandboxFlipPiles(const std::vector<int>& pileIndices) {
+    if (!isSandbox() || pileIndices.empty()) return false;
+    sandboxPushUndo();
+
+    int32_t nextZ = sandboxNextZIndex();
+    for (int idx : pileIndices) {
+        if (idx < 0 || idx >= static_cast<int>(piles_.size())) continue;
+        Pile& p = piles_[static_cast<size_t>(idx)];
+        if (p.cards.empty()) continue;
+        if (p.cards.size() > 1 && std::abs(p.fanDirX) < 0.01f && std::abs(p.fanDirY) < 0.01f) {
+            // Turning over a physical stack reverses its order and flips every card
+            std::reverse(p.cards.begin(), p.cards.end());
+        }
+        for (auto& c : p.cards) {
+            c.faceUp = !c.faceUp;
+            c.flipAngle = kPi * 0.85f;
+            c.elevation = 9.0f;
+        }
+        p.zIndex = nextZ++;
+    }
+    updateCardTargets();
+    sandboxRefreshHud();
+    return true;
+}
+
+bool SolitaireBoard::sandboxShufflePiles(const std::vector<int>& pileIndices) {
+    if (!isSandbox() || pileIndices.empty()) return false;
+    bool anyShuffled = false;
+    for (int idx : pileIndices) {
+        if (idx >= 0 && idx < static_cast<int>(piles_.size()) && piles_[static_cast<size_t>(idx)].cards.size() > 1) {
+            anyShuffled = true;
+            break;
+        }
+    }
+    if (!anyShuffled) return false;
+
+    sandboxPushUndo();
+    for (int idx : pileIndices) {
+        if (idx < 0 || idx >= static_cast<int>(piles_.size())) continue;
+        Pile& p = piles_[static_cast<size_t>(idx)];
+        if (p.cards.size() < 2) continue;
+        for (size_t i = p.cards.size() - 1; i > 0; --i) {
+            const size_t j = nextRandom() % (i + 1);
+            std::swap(p.cards[i], p.cards[j]);
+        }
+        for (size_t i = 0; i < p.cards.size(); ++i) {
+            p.cards[i].elevation = 8.0f + static_cast<float>(i % 5) * 1.5f;
+            p.cards[i].x += ((i % 2 == 0) ? -14.0f : 14.0f);
+        }
+        p.zIndex = sandboxNextZIndex();
+    }
+    updateCardTargets();
+    sandboxRefreshHud();
+    return true;
+}
+
+bool SolitaireBoard::sandboxCycleFan(const std::vector<int>& pileIndices) {
+    if (!isSandbox() || pileIndices.empty()) return false;
+    sandboxPushUndo();
+
+    for (int idx : pileIndices) {
+        if (idx < 0 || idx >= static_cast<int>(piles_.size())) continue;
+        Pile& p = piles_[static_cast<size_t>(idx)];
+        const bool isStacked = (std::abs(p.fanDirX) < 0.01f && std::abs(p.fanDirY) < 0.01f);
+        const bool isVert = (std::abs(p.fanDirX) < 0.01f && p.fanDirY > 0.5f);
+        if (isStacked) {
+            p.fanDirX = 0.0f;
+            p.fanDirY = 1.0f;
+            p.customFanStepDown = 0.0f;
+            p.customFanStepUp = 0.0f;
+        } else if (isVert) {
+            p.fanDirX = 1.0f;
+            p.fanDirY = 0.0f;
+            p.customFanStepDown = std::round(cardW_ * 0.22f);
+            p.customFanStepUp = std::round(cardW_ * 0.30f);
+        } else {
+            p.fanDirX = 0.0f;
+            p.fanDirY = 0.0f;
+            p.customFanStepDown = 0.0f;
+            p.customFanStepUp = 0.0f;
+        }
+        p.zIndex = sandboxNextZIndex();
+    }
+    updateCardTargets();
+    sandboxRefreshHud();
+    return true;
+}
+
+int SolitaireBoard::sandboxGatherPiles(const std::vector<int>& pileIndices) {
+    if (!isSandbox() || pileIndices.empty()) return -1;
+    std::vector<int> valid;
+    for (int idx : pileIndices) {
+        if (idx >= 0 && idx < static_cast<int>(piles_.size()) && !piles_[static_cast<size_t>(idx)].cards.empty()) {
+            if (std::find(valid.begin(), valid.end(), idx) == valid.end()) {
+                valid.push_back(idx);
+            }
+        }
+    }
+    if (valid.empty()) return -1;
+
+    sandboxPushUndo();
+
+    // Sort by ascending zIndex so higher cards land on top of the gathered stack
+    std::sort(valid.begin(), valid.end(), [this](int a, int b) {
+        return piles_[static_cast<size_t>(a)].zIndex < piles_[static_cast<size_t>(b)].zIndex;
+    });
+
+    float sumX = 0.0f;
+    float sumY = 0.0f;
+    for (int idx : valid) {
+        sumX += piles_[static_cast<size_t>(idx)].x;
+        sumY += piles_[static_cast<size_t>(idx)].y;
+    }
+    const float cx = sumX / static_cast<float>(valid.size());
+    const float cy = sumY / static_cast<float>(valid.size());
+
+    const int dstIdx = valid.front();
+    Pile& dst = piles_[static_cast<size_t>(dstIdx)];
+    dst.x = cx;
+    dst.y = cy;
+    dst.angle = 0.0f;
+    dst.fanDirX = 0.0f;
+    dst.fanDirY = 0.0f;
+    dst.customFanStepDown = 0.0f;
+    dst.customFanStepUp = 0.0f;
+    dst.zIndex = sandboxNextZIndex();
+
+    for (size_t k = 1; k < valid.size(); ++k) {
+        Pile& src = piles_[static_cast<size_t>(valid[k])];
+        for (auto& c : src.cards) {
+            c.elevation = 10.0f;
+            dst.cards.push_back(c);
+        }
+        src.cards.clear();
+    }
+
+    // Prune emptied source piles in descending index order
+    std::vector<int> toErase(valid.begin() + 1, valid.end());
+    std::sort(toErase.begin(), toErase.end(), std::greater<int>());
+    int finalIdx = dstIdx;
+    for (int e : toErase) {
+        piles_.erase(piles_.begin() + e);
+        if (e < finalIdx) --finalIdx;
+    }
+
+    updateCardTargets();
+    sandboxRefreshHud();
+    return finalIdx;
+}
+
+bool SolitaireBoard::sandboxRotatePiles(const std::vector<int>& pileIndices, float deltaRad) {
+    if (!isSandbox() || pileIndices.empty()) return false;
+    std::vector<int> valid;
+    for (int idx : pileIndices) {
+        if (idx >= 0 && idx < static_cast<int>(piles_.size()) && !piles_[static_cast<size_t>(idx)].cards.empty()) {
+            if (std::find(valid.begin(), valid.end(), idx) == valid.end()) valid.push_back(idx);
+        }
+    }
+    if (valid.empty()) return false;
+
+    sandboxPushUndo();
+
+    if (valid.size() == 1) {
+        Pile& p = piles_[static_cast<size_t>(valid[0])];
+        p.angle += deltaRad;
+        while (p.angle > kPi) p.angle -= 2.0f * kPi;
+        while (p.angle < -kPi) p.angle += 2.0f * kPi;
+        if (std::abs(p.angle) < 0.03f) p.angle = 0.0f;
+        p.zIndex = sandboxNextZIndex();
+    } else {
+        // Orbit + rotate the whole group around its shared centroid
+        float sumX = 0.0f, sumY = 0.0f;
+        for (int idx : valid) {
+            sumX += piles_[static_cast<size_t>(idx)].x + cardW_ * 0.5f;
+            sumY += piles_[static_cast<size_t>(idx)].y + cardH_ * 0.5f;
+        }
+        const float pivotX = sumX / static_cast<float>(valid.size());
+        const float pivotY = sumY / static_cast<float>(valid.size());
+        const float cs = std::cos(deltaRad);
+        const float sn = std::sin(deltaRad);
+        const float padX = std::max(8.0f, safeLeft_ + 6.0f);
+        const float padY = std::max(8.0f, safeTop_ + 6.0f);
+        const float maxX = std::max(padX, viewportW_ - std::max(8.0f, safeRight_ + 6.0f) - cardW_);
+        const float maxY = std::max(padY, viewportH_ - std::max(48.0f, safeBottom_ + 42.0f) - cardH_);
+
+        for (int idx : valid) {
+            Pile& p = piles_[static_cast<size_t>(idx)];
+            const float cx = p.x + cardW_ * 0.5f - pivotX;
+            const float cy = p.y + cardH_ * 0.5f - pivotY;
+            const float rx = pivotX + cx * cs - cy * sn - cardW_ * 0.5f;
+            const float ry = pivotY + cx * sn + cy * cs - cardH_ * 0.5f;
+            p.x = std::clamp(rx, padX, maxX);
+            p.y = std::clamp(ry, padY, maxY);
+            p.angle += deltaRad;
+            while (p.angle > kPi) p.angle -= 2.0f * kPi;
+            while (p.angle < -kPi) p.angle += 2.0f * kPi;
+            if (std::abs(p.angle) < 0.03f) p.angle = 0.0f;
+        }
+    }
+    updateCardTargets();
+    sandboxRefreshHud();
+    return true;
+}
+
+bool SolitaireBoard::sandboxResetRotation(const std::vector<int>& pileIndices) {
+    if (!isSandbox() || pileIndices.empty()) return false;
+    bool anyNonZero = false;
+    for (int idx : pileIndices) {
+        if (idx >= 0 && idx < static_cast<int>(piles_.size()) && std::abs(piles_[static_cast<size_t>(idx)].angle) > 0.005f) {
+            anyNonZero = true;
+            break;
+        }
+    }
+    if (!anyNonZero) return false;
+    sandboxPushUndo();
+    for (int idx : pileIndices) {
+        if (idx >= 0 && idx < static_cast<int>(piles_.size())) {
+            piles_[static_cast<size_t>(idx)].angle = 0.0f;
+        }
+    }
+    updateCardTargets();
+    sandboxRefreshHud();
+    return true;
+}
+
+std::vector<int> SolitaireBoard::sandboxArrangeShape(const std::vector<int>& pileIndices, SandboxShape shape) {
+    if (!isSandbox() || pileIndices.empty()) return {};
+    std::vector<int> valid;
+    for (int idx : pileIndices) {
+        if (idx >= 0 && idx < static_cast<int>(piles_.size()) && !piles_[static_cast<size_t>(idx)].cards.empty()) {
+            if (std::find(valid.begin(), valid.end(), idx) == valid.end()) {
+                valid.push_back(idx);
+            }
+        }
+    }
+    if (valid.empty()) return {};
+
+    sandboxPushUndo();
+
+    // If a single multi-card stack is selected, deal/split its cards out into individual piles for the shape!
+    if (valid.size() == 1 && piles_[static_cast<size_t>(valid[0])].cards.size() > 1) {
+        const int srcIdx = valid[0];
+        const float originX = piles_[static_cast<size_t>(srcIdx)].x;
+        const float originY = piles_[static_cast<size_t>(srcIdx)].y;
+        std::vector<Card> splitCards = std::move(piles_[static_cast<size_t>(srcIdx)].cards);
+        piles_[static_cast<size_t>(srcIdx)].cards.clear();
+        piles_[static_cast<size_t>(srcIdx)].fanDirX = 0.0f;
+        piles_[static_cast<size_t>(srcIdx)].fanDirY = 0.0f;
+
+        valid.clear();
+        // Keep the first card in srcIdx (or create new piles if srcIdx is a template slot)
+        piles_[static_cast<size_t>(srcIdx)].cards.push_back(splitCards[0]);
+        valid.push_back(srcIdx);
+        for (size_t k = 1; k < splitCards.size(); ++k) {
+            Pile np{};
+            np.type = PileType::Tableau;
+            np.index = static_cast<uint8_t>(std::min<size_t>(255, piles_.size()));
+            np.role = "sandbox";
+            np.showSlot = false;
+            np.x = originX;
+            np.y = originY;
+            np.fanDirX = 0.0f;
+            np.fanDirY = 0.0f;
+            np.cards.push_back(splitCards[k]);
+            np.cards.back().x = originX;
+            np.cards.back().y = originY;
+            np.cards.back().elevation = 10.0f;
+            piles_.push_back(std::move(np));
+            valid.push_back(static_cast<int>(piles_.size()) - 1);
+        }
+    }
+
+    const size_t N = valid.size();
+    const float padLeft = std::max(28.0f, safeLeft_ + 24.0f);
+    const float padTop = std::max(44.0f, safeTop_ + 36.0f);
+    const float padRight = std::max(28.0f, safeRight_ + 24.0f);
+    const float padBottom = std::max(64.0f, safeBottom_ + 56.0f);
+    const float minX = padLeft;
+    const float maxX = std::max(minX + 20.0f, viewportW_ - padRight - cardW_);
+    const float minY = padTop;
+    const float maxY = std::max(minY + 20.0f, viewportH_ - padBottom - cardH_);
+    const float availW = std::max(cardW_, maxX - minX);
+    const float availH = std::max(cardH_, maxY - minY);
+
+    // Group centroid (nudged toward table center for large formations)
+    float sumX = 0.0f, sumY = 0.0f;
+    for (int idx : valid) {
+        sumX += piles_[static_cast<size_t>(idx)].x + cardW_ * 0.5f;
+        sumY += piles_[static_cast<size_t>(idx)].y + cardH_ * 0.5f;
+    }
+    const float tableCx = (minX + maxX + cardW_) * 0.5f;
+    const float tableCy = (minY + maxY + cardH_) * 0.5f;
+    const float blend = (N >= 10) ? 0.65f : 0.20f;
+    const float centerX = (sumX / static_cast<float>(N)) * (1.0f - blend) + tableCx * blend;
+    const float centerY = (sumY / static_cast<float>(N)) * (1.0f - blend) + tableCy * blend;
+
+    int32_t nextZ = sandboxNextZIndex();
+
+    if (shape == SandboxShape::Line) {
+        const float idealStep = cardW_ * 1.08f;
+        const float maxStep = (N > 1) ? (availW / static_cast<float>(N - 1)) : 0.0f;
+        const float stepX = (N > 1) ? std::max(cardW_ * 0.22f, std::min(idealStep, maxStep)) : 0.0f;
+        const float totalW = stepX * static_cast<float>(N > 0 ? N - 1 : 0);
+        const float startX = std::clamp(centerX - (totalW + cardW_) * 0.5f, minX, std::max(minX, maxX - totalW));
+        const float rowY = std::clamp(centerY - cardH_ * 0.5f, minY, maxY);
+        for (size_t i = 0; i < N; ++i) {
+            Pile& p = piles_[static_cast<size_t>(valid[i])];
+            p.x = std::clamp(startX + static_cast<float>(i) * stepX, minX, maxX);
+            p.y = rowY;
+            p.angle = 0.0f;
+            p.zIndex = nextZ++;
+        }
+    } else if (shape == SandboxShape::Arc) {
+        const float totalArc = (N > 1) ? std::clamp(static_cast<float>(N - 1) * 0.13f, 0.28f, kPi * 0.82f) : 0.0f;
+        const float perStep = (N > 1) ? (totalArc / static_cast<float>(N - 1)) : 1.0f;
+        const float maxR = std::min(availW * 0.48f, availH * 0.85f);
+        const float R = std::clamp((cardW_ * 0.62f) / std::max(0.08f, perStep), cardH_ * 1.1f, std::max(cardH_ * 1.2f, maxR));
+        const float arcSag = R * (1.0f - std::cos(totalArc * 0.5f));
+        const float pivotY = std::clamp(centerY, minY + cardH_ * 0.5f, maxY + cardH_ * 0.5f) + R - arcSag * 0.5f;
+        const float clampedCx = std::clamp(centerX, minX + R * std::sin(totalArc * 0.5f) + cardW_ * 0.5f,
+                                           std::max(minX + cardW_ * 0.5f, maxX - R * std::sin(totalArc * 0.5f) + cardW_ * 0.5f));
+        for (size_t i = 0; i < N; ++i) {
+            const float t = (N > 1) ? (static_cast<float>(i) / static_cast<float>(N - 1)) : 0.5f;
+            const float theta = -totalArc * 0.5f + t * totalArc;
+            Pile& p = piles_[static_cast<size_t>(valid[i])];
+            p.x = std::clamp(clampedCx + R * std::sin(theta) - cardW_ * 0.5f, minX, maxX);
+            p.y = std::clamp(pivotY - R * std::cos(theta) - cardH_ * 0.5f, minY, maxY);
+            p.angle = theta * 0.85f;
+            p.zIndex = nextZ++;
+        }
+    } else if (shape == SandboxShape::Circle) {
+        const float maxR = std::min(availW, availH) * 0.44f;
+        const float idealR = std::max(cardH_ * 0.90f, (static_cast<float>(N) * cardW_ * 0.62f) / (2.0f * kPi));
+        const float R = std::min(idealR, std::max(cardH_ * 0.85f, maxR));
+        const float cx = std::clamp(centerX, minX + R + cardW_ * 0.5f, std::max(minX + cardW_ * 0.5f, maxX - R + cardW_ * 0.5f));
+        const float cy = std::clamp(centerY, minY + R + cardH_ * 0.5f, std::max(minY + cardH_ * 0.5f, maxY - R + cardH_ * 0.5f));
+        for (size_t i = 0; i < N; ++i) {
+            const float theta = -kPi * 0.5f + (2.0f * kPi * static_cast<float>(i)) / static_cast<float>(N);
+            Pile& p = piles_[static_cast<size_t>(valid[i])];
+            p.x = std::clamp(cx + R * std::cos(theta) - cardW_ * 0.5f, minX, maxX);
+            p.y = std::clamp(cy + R * std::sin(theta) - cardH_ * 0.5f, minY, maxY);
+            float ang = theta + kPi * 0.5f;
+            while (ang > kPi) ang -= 2.0f * kPi;
+            while (ang < -kPi) ang += 2.0f * kPi;
+            p.angle = ang;
+            p.zIndex = nextZ++;
+        }
+    } else if (shape == SandboxShape::Triangle) {
+        size_t numRows = 0;
+        size_t placed = 0;
+        while (placed < N) {
+            ++numRows;
+            placed += numRows;
+        }
+        const float colStep = (numRows > 1) ? std::min(cardW_ * 1.08f, availW / static_cast<float>(numRows - 1)) : 0.0f;
+        const float rowStep = (numRows > 1) ? std::min(cardH_ * 0.46f, availH / static_cast<float>(numRows - 1)) : 0.0f;
+        const float totalH = rowStep * static_cast<float>(numRows > 0 ? numRows - 1 : 0);
+        const float startY = std::clamp(centerY - (totalH + cardH_) * 0.5f, minY, std::max(minY, maxY - totalH));
+        size_t idxCursor = 0;
+        for (size_t r = 0; r < numRows && idxCursor < N; ++r) {
+            const size_t rowCount = std::min(r + 1, N - idxCursor);
+            const float rowW = colStep * static_cast<float>(rowCount > 0 ? rowCount - 1 : 0);
+            const float rowStartX = std::clamp(centerX - (rowW + cardW_) * 0.5f, minX, std::max(minX, maxX - rowW));
+            for (size_t c = 0; c < rowCount; ++c) {
+                Pile& p = piles_[static_cast<size_t>(valid[idxCursor++])];
+                p.x = std::clamp(rowStartX + static_cast<float>(c) * colStep, minX, maxX);
+                p.y = std::clamp(startY + static_cast<float>(r) * rowStep, minY, maxY);
+                p.angle = 0.0f;
+                p.zIndex = nextZ++;
+            }
+        }
+    } else if (shape == SandboxShape::Grid) {
+        const float aspect = availW / std::max(1.0f, availH);
+        const size_t cols = std::clamp<size_t>(static_cast<size_t>(std::ceil(std::sqrt(static_cast<double>(N) * aspect * 0.85))), 1, N);
+        const size_t rows = (N + cols - 1) / cols;
+        const float colStep = (cols > 1) ? std::min(cardW_ * 1.10f, availW / static_cast<float>(cols - 1)) : 0.0f;
+        const float rowStep = (rows > 1) ? std::min(cardH_ * 1.08f, availH / static_cast<float>(rows - 1)) : 0.0f;
+        const float totalW = colStep * static_cast<float>(cols - 1);
+        const float totalH = rowStep * static_cast<float>(rows - 1);
+        const float startX = std::clamp(centerX - (totalW + cardW_) * 0.5f, minX, std::max(minX, maxX - totalW));
+        const float startY = std::clamp(centerY - (totalH + cardH_) * 0.5f, minY, std::max(minY, maxY - totalH));
+        for (size_t i = 0; i < N; ++i) {
+            const size_t r = i / cols;
+            const size_t c = i % cols;
+            Pile& p = piles_[static_cast<size_t>(valid[i])];
+            p.x = std::clamp(startX + static_cast<float>(c) * colStep, minX, maxX);
+            p.y = std::clamp(startY + static_cast<float>(r) * rowStep, minY, maxY);
+            p.angle = 0.0f;
+            p.zIndex = nextZ++;
+        }
+    } else { // Scatter
+        const float spreadX = availW * 0.38f;
+        const float spreadY = availH * 0.36f;
+        for (size_t i = 0; i < N; ++i) {
+            const float u1 = static_cast<float>(nextRandom() & 0xFFFFu) / 65535.0f;
+            const float u2 = static_cast<float>(nextRandom() & 0xFFFFu) / 65535.0f;
+            const float v1 = static_cast<float>(nextRandom() & 0xFFFFu) / 65535.0f;
+            const float v2 = static_cast<float>(nextRandom() & 0xFFFFu) / 65535.0f;
+            const float angU = static_cast<float>(nextRandom() & 0xFFFFu) / 65535.0f;
+            const float nx = (u1 + u2) - 1.0f;
+            const float ny = (v1 + v2) - 1.0f;
+            Pile& p = piles_[static_cast<size_t>(valid[i])];
+            p.x = std::clamp(centerX + nx * spreadX - cardW_ * 0.5f, minX, maxX);
+            p.y = std::clamp(centerY + ny * spreadY - cardH_ * 0.5f, minY, maxY);
+            p.angle = (angU * 2.0f - 1.0f) * kPi;
+            p.zIndex = nextZ++;
+        }
+    }
+
+    for (int idx : valid) {
+        Pile& p = piles_[static_cast<size_t>(idx)];
+        for (auto& c : p.cards) {
+            c.elevation = 9.0f;
+        }
+    }
+
+    updateCardTargets();
+    sandboxRefreshHud();
+    return valid;
+}
+
+int SolitaireBoard::sandboxSpawnDeck(bool jokersOnly) {
+    if (!isSandbox()) return -1;
+    size_t totalCards = 0;
+    for (const auto& p : piles_) totalCards += p.cards.size();
+    if (totalCards >= 260) return -1; // Soft safety cap (5 decks)
+
+    sandboxPushUndo();
+
+    const float padLeft = std::max(24.0f, safeLeft_ + 20.0f);
+    const float padTop = std::max(24.0f, safeTop_ + 20.0f);
+    const float maxX = std::max(padLeft, viewportW_ - std::max(24.0f, safeRight_ + 20.0f) - cardW_);
+    const float maxY = std::max(padTop, viewportH_ - std::max(56.0f, safeBottom_ + 48.0f) - cardH_);
+
+    // Find an open slot along the top shelf so newly added decks don't collide
+    float spawnX = padLeft;
+    float spawnY = padTop + 12.0f;
+    for (int slot = 0; slot < 8; ++slot) {
+        const float candX = std::clamp(padLeft + static_cast<float>(slot) * (cardW_ + 18.0f), padLeft, maxX);
+        const float candY = std::clamp(padTop + 12.0f, padTop, maxY);
+        bool occupied = false;
+        for (const auto& p : piles_) {
+            if (!p.cards.empty() && std::hypot(p.x - candX, p.y - candY) < cardW_ * 0.65f) {
+                occupied = true;
+                break;
+            }
+        }
+        if (!occupied) {
+            spawnX = candX;
+            spawnY = candY;
+            break;
+        }
+    }
+
+    Pile np{};
+    np.type = PileType::Tableau;
+    np.index = static_cast<uint8_t>(std::min<size_t>(255, piles_.size()));
+    np.role = "sandbox";
+    np.showSlot = false;
+    np.x = spawnX;
+    np.y = spawnY;
+    np.zIndex = sandboxNextZIndex();
+    np.fanDirX = 0.0f;
+    np.fanDirY = 0.0f;
+
+    if (jokersOnly) {
+        for (int j = 0; j < 2; ++j) {
+            Card c{};
+            c.id = sandboxNextCardId_++;
+            c.suit = (j == 0) ? Suit::Spades : Suit::Hearts;
+            c.rank = Rank::Ace;
+            c.faceUp = true;
+            c.flipAngle = kPi * 0.7f;
+            c.x = spawnX;
+            c.y = spawnY - 24.0f;
+            c.elevation = 16.0f;
+            c.addTag("joker");
+            np.cards.push_back(c);
+        }
+        np.fanDirX = 1.0f;
+        np.fanDirY = 0.0f;
+        np.customFanStepUp = std::round(cardW_ * 0.35f);
+    } else {
+        std::vector<Card> fresh;
+        fresh.reserve(52);
+        for (uint8_t s = 0; s < 4; ++s) {
+            for (uint8_t r = 1; r <= 13; ++r) {
+                Card c{};
+                c.id = sandboxNextCardId_++;
+                c.suit = static_cast<Suit>(s);
+                c.rank = static_cast<Rank>(r);
+                c.faceUp = false;
+                c.x = spawnX;
+                c.y = spawnY - 24.0f;
+                c.elevation = 14.0f;
+                fresh.push_back(c);
+            }
+        }
+        for (size_t i = fresh.size() - 1; i > 0; --i) {
+            const size_t j = nextRandom() % (i + 1);
+            std::swap(fresh[i], fresh[j]);
+        }
+        np.cards = std::move(fresh);
+    }
+
+    piles_.push_back(std::move(np));
+    updateCardTargets();
+    sandboxRefreshHud();
+    return static_cast<int>(piles_.size()) - 1;
+}
+
+bool SolitaireBoard::sandboxGatherAll(bool shuffleAfter) {
+    if (!isSandbox() || piles_.empty()) return false;
+    sandboxPushUndo();
+
+    const float padLeft = std::max(24.0f, safeLeft_ + 20.0f);
+    const float padTop = std::max(24.0f, safeTop_ + 20.0f);
+
+    Pile gathered{};
+    gathered.type = PileType::Tableau;
+    gathered.index = 0;
+    gathered.role = "sandbox";
+    gathered.showSlot = false;
+    gathered.x = padLeft;
+    gathered.y = padTop + 12.0f;
+    gathered.angle = 0.0f;
+    gathered.zIndex = 1;
+    gathered.fanDirX = 0.0f;
+    gathered.fanDirY = 0.0f;
+
+    for (auto& p : piles_) {
+        for (auto& c : p.cards) {
+            c.faceUp = false;
+            c.elevation = 10.0f;
+            gathered.cards.push_back(c);
+        }
+    }
+    if (shuffleAfter && gathered.cards.size() > 1) {
+        for (size_t i = gathered.cards.size() - 1; i > 0; --i) {
+            const size_t j = nextRandom() % (i + 1);
+            std::swap(gathered.cards[i], gathered.cards[j]);
+        }
+    }
+
+    piles_.clear();
+    if (!gathered.cards.empty()) {
+        piles_.push_back(std::move(gathered));
+    }
+    sandboxTemplateName_.clear();
+    blackboard_.setStr("sandbox_template", "");
+    updateCardTargets();
+    sandboxRefreshHud();
+    return true;
+}
+
+bool SolitaireBoard::sandboxLoadGameLayout(const SolitaireGameDef& templateDef, uint32_t layoutSeed) {
+    if (!isSandbox()) return false;
+    if (templateDef.id == "free_table" || templateDef.mechanic == "sandbox") {
+        // Loading Free Table itself resets to the clean starter deck
+        sandboxPushUndo();
+        sandboxTemplateName_.clear();
+        blackboard_.setStr("sandbox_template", "");
+        sandboxGatherAll(true);
+        return true;
+    }
+
+    SolitaireBoard temp;
+    temp.setLayoutMode(layoutMode_);
+    temp.setStockPosition(stockPosition_);
+    temp.setSafeAreaInsets(safeTop_, safeRight_, safeBottom_, safeLeft_);
+    temp.setCardDeviation(cardDeviation_);
+    temp.newDeal(layoutSeed, templateDef);
+    temp.computeLayout(viewportW_, viewportH_, true);
+
+    if (temp.piles().empty()) return false;
+
+    sandboxPushUndo();
+    piles_.clear();
+    cardW_ = temp.cardWidth();
+    cardH_ = temp.cardHeight();
+
+    uint8_t maxId = 51;
+    int32_t fallbackZ = 1;
+    for (const auto& tp : temp.piles()) {
+        const bool isSlot = tp.showSlot && (tp.type == PileType::Foundation || tp.type == PileType::FreeCell ||
+                                            tp.type == PileType::Stock || tp.type == PileType::Waste || tp.cards.empty());
+        if (tp.cards.empty() && !isSlot) continue;
+
+        Pile sp = tp;
+        sp.type = PileType::Tableau;
+        sp.allowPick = true;
+        sp.allowDrop = true;
+        sp.role = isSlot ? "sandbox_slot" : "sandbox";
+        sp.showSlot = isSlot;
+        if (sp.zIndex <= 0) sp.zIndex = fallbackZ;
+        ++fallbackZ;
+
+        // Convert Stock/Waste/Foundation non-fanned piles cleanly to tight stacks
+        if (tp.type == PileType::Stock || tp.type == PileType::Foundation || tp.type == PileType::FreeCell) {
+            sp.fanDirX = 0.0f;
+            sp.fanDirY = 0.0f;
+        }
+        for (auto& c : sp.cards) {
+            if (c.id > maxId) maxId = c.id;
+            c.flipAngle = 0.0f;
+            c.elevation = 8.0f;
+            c.animDelaySec = 0.0f;
+            c.dealSoundPending = false;
+        }
+        piles_.push_back(std::move(sp));
+    }
+
+    sandboxNextCardId_ = static_cast<uint8_t>(maxId + 1);
+    sandboxLayoutInitialized_ = true;
+    sandboxTemplateName_ = templateDef.name;
+    blackboard_.setStr("sandbox_template", sandboxTemplateName_);
+    updateCardTargets();
+    sandboxRefreshHud();
+    return true;
+}
+
+void SolitaireBoard::sandboxRefreshHud() {
+    if (!isSandbox()) return;
+    size_t totalCards = 0;
+    size_t faceUpCards = 0;
+    for (const auto& p : piles_) {
+        totalCards += p.cards.size();
+        for (const auto& c : p.cards) {
+            if (c.faceUp) ++faceUpCards;
+        }
+    }
+
+    BoardWidgetCard* card = nullptr;
+    for (auto& wc : blackboard_.widgetCards) {
+        if (wc.id == "free_table_tray") {
+            card = &wc;
+            break;
+        }
+    }
+    if (!card) {
+        BoardWidgetCard wc{};
+        wc.id = "free_table_tray";
+        wc.title = "FREE TABLE";
+        wc.anchor = "top_right";
+        blackboard_.widgetCards.push_back(std::move(wc));
+        card = &blackboard_.widgetCards.back();
+    }
+    card->title = "FREE TABLE";
+    card->anchor = "top_right";
+    card->rows.clear();
+
+    BoardCardRow rCards{};
+    rCards.kind = BoardCardRow::Kind::KeyValue;
+    rCards.label = "CARDS";
+    rCards.value = std::to_string(totalCards) + " (" + std::to_string(faceUpCards) + " UP)";
+    card->rows.push_back(rCards);
+
+    BoardCardRow rPiles{};
+    rPiles.kind = BoardCardRow::Kind::KeyValue;
+    rPiles.label = "STACKS";
+    rPiles.value = std::to_string(piles_.size());
+    card->rows.push_back(rPiles);
+
+    if (!sandboxTemplateName_.empty()) {
+        BoardCardRow rTpl{};
+        rTpl.kind = BoardCardRow::Kind::KeyValue;
+        rTpl.label = "LAYOUT";
+        rTpl.value = sandboxTemplateName_;
+        card->rows.push_back(rTpl);
+    }
+
+    auto addBtn = [&](const char* label, const char* actionId) {
+        BoardCardRow b{};
+        b.kind = BoardCardRow::Kind::Button;
+        b.label = label;
+        b.actionId = actionId;
+        card->rows.push_back(b);
+    };
+    addBtn("LOAD LAYOUT...", "sandbox:load_layout");
+    addBtn("+1 DECK (52)", "sandbox:add_deck");
+    addBtn("+2 JOKERS", "sandbox:add_jokers");
+    addBtn("GATHER ALL", "sandbox:gather_all");
+    addBtn("SHUFFLE ALL", "sandbox:shuffle_all");
+    addBtn("RESET TABLE", "sandbox:reset");
 }
 
 } // namespace solengine

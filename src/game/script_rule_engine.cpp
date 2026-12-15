@@ -306,7 +306,7 @@ bool ScriptRuleEngine::loadScriptForGame(const std::string& source, const std::s
             return Value(true);
         });
     for (const char* m : {"define_theme", "set_theme", "create_theme", "define_deck", "set_deck",
-                          "set_background", "set_corner_radius", "define_ambience", "define_sound_pack",
+                          "set_emsh_deck", "set_background", "set_corner_radius", "define_ambience", "define_sound_pack",
                           "define_postfx", "set_postfx", "define_preset", "define_series"}) {
         evaluator_.registerMemberFunction("sol", m, noopFn);
     }

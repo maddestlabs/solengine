@@ -22,8 +22,8 @@ namespace solengine {
 bool GameSceneProfile::empty() const noexcept {
     return !tableTheme && !tableThemeSlug && !tableThemeOption && !tableTint &&
            !postFxId && !postFxOption && !postFxIntensity && !postFxAffectUi && !showTableMarkings &&
-           !deckTheme && !deckSlug && !lowPolySeed && !cardBackId &&
-           !cardWear && !cardStock && !cardColorMode && !cardStyleId && !cardStyleOption && !cardCorners && !cardDeviation &&
+           !deckTheme && !deckSlug && !lowPolySeed && !cardBackId && !animateCardBacks &&
+           !cardWear && !cardStock && !cardColorMode && !cardStyleId && !cardStyleOption && !animateCardStyles && !cardCorners && !cardDeviation &&
            !lightingPreset && !lightAngle && !lightPosX && !lightPosY && !lightHeight &&
            !shadowGobo && !lightWaver && !lightWaverSpeed &&
            !lightFlicker && !goboSoftness && !goboOffsetX && !goboOffsetY && !goboScale && !goboRotation &&
@@ -197,6 +197,9 @@ bool SettingsManager::load() {
             settings_.customDeckPath = (a.contains("customDeckPath") && a["customDeckPath"].isString()) ? a["customDeckPath"].asString() : "";
             settings_.lowPolySeed = static_cast<uint32_t>(std::max(1, a["lowPolySeed"].asInt(15)));
             settings_.cardBackId = (a.contains("cardBackId") && a["cardBackId"].isString()) ? a["cardBackId"].asString() : "classic_atelier";
+            if (a.contains("animateCardBacks") && a["animateCardBacks"].isBool()) {
+                settings_.animateCardBacks = a["animateCardBacks"].asBool(false);
+            }
             settings_.guiTheme = GuiThemeStyle::ClockworkEngine;
             if (a.contains("dragTrailSpeed") && a["dragTrailSpeed"].isNumber()) {
                 settings_.dragTrailSpeed = std::clamp(a["dragTrailSpeed"].asFloat(0.50f), 0.0f, 1.0f);
@@ -215,6 +218,9 @@ bool SettingsManager::load() {
             }
             if (a.contains("cardStyleOption") && a["cardStyleOption"].isString()) {
                 settings_.cardStyleOption = a["cardStyleOption"].asString();
+            }
+            if (a.contains("animateCardStyles") && a["animateCardStyles"].isBool()) {
+                settings_.animateCardStyles = a["animateCardStyles"].asBool(false);
             }
             if (settings_.cardStyleId == "none" && settings_.cardColorMode != CardColorMode::None) {
                 static constexpr const char* kLegacyMap[] = {
@@ -413,6 +419,9 @@ bool SettingsManager::load() {
                     prof.lowPolySeed = static_cast<uint32_t>(std::max(1, pVal["lowPolySeed"].asInt(42)));
                 }
                 if (pVal.contains("cardBackId") && pVal["cardBackId"].isString()) prof.cardBackId = pVal["cardBackId"].asString();
+                if (pVal.contains("animateCardBacks") && pVal["animateCardBacks"].isBool()) {
+                    prof.animateCardBacks = pVal["animateCardBacks"].asBool(false);
+                }
                 if (pVal.contains("cardWear") && pVal["cardWear"].isNumber()) {
                     prof.cardWear = static_cast<CardWearLevel>(std::clamp(pVal["cardWear"].asInt(0), 0, static_cast<int>(CardWearLevel::Count) - 1));
                 }
@@ -427,6 +436,9 @@ bool SettingsManager::load() {
                 }
                 if (pVal.contains("cardStyleOption") && pVal["cardStyleOption"].isString()) {
                     prof.cardStyleOption = pVal["cardStyleOption"].asString();
+                }
+                if (pVal.contains("animateCardStyles") && pVal["animateCardStyles"].isBool()) {
+                    prof.animateCardStyles = pVal["animateCardStyles"].asBool(false);
                 }
                 if (pVal.contains("cardCorners") && pVal["cardCorners"].isNumber()) {
                     prof.cardCorners = static_cast<CardCornerStyle>(std::clamp(pVal["cardCorners"].asInt(0), 0, static_cast<int>(CardCornerStyle::Count) - 1));
@@ -572,6 +584,7 @@ bool SettingsManager::save() {
     }
     a["lowPolySeed"] = static_cast<int>(settings_.lowPolySeed);
     a["cardBackId"] = settings_.cardBackId;
+    a["animateCardBacks"] = settings_.animateCardBacks;
     a["guiTheme"] = static_cast<int>(settings_.guiTheme);
     a["dragTrailSpeed"] = static_cast<double>(settings_.dragTrailSpeed);
     a["helpFontScale"] = static_cast<double>(settings_.helpFontScale);
@@ -580,6 +593,7 @@ bool SettingsManager::save() {
     a["cardColorMode"] = static_cast<int>(settings_.cardColorMode);
     a["cardStyleId"] = settings_.cardStyleId;
     a["cardStyleOption"] = settings_.cardStyleOption;
+    a["animateCardStyles"] = settings_.animateCardStyles;
     a["cardCorners"] = static_cast<int>(settings_.cardCorners);
     a["cardDeviation"] = settings_.cardDeviation;
     a["layoutMode"] = static_cast<int>(settings_.layoutMode);
@@ -732,11 +746,13 @@ bool SettingsManager::save() {
             if (prof.deckSlug) p["deckSlug"] = *prof.deckSlug;
             if (prof.lowPolySeed) p["lowPolySeed"] = static_cast<int>(*prof.lowPolySeed);
             if (prof.cardBackId) p["cardBackId"] = *prof.cardBackId;
+            if (prof.animateCardBacks) p["animateCardBacks"] = *prof.animateCardBacks;
             if (prof.cardWear) p["cardWear"] = static_cast<int>(*prof.cardWear);
             if (prof.cardStock) p["cardStock"] = static_cast<int>(*prof.cardStock);
             if (prof.cardColorMode) p["cardColorMode"] = static_cast<int>(*prof.cardColorMode);
             if (prof.cardStyleId) p["cardStyleId"] = *prof.cardStyleId;
             if (prof.cardStyleOption) p["cardStyleOption"] = *prof.cardStyleOption;
+            if (prof.animateCardStyles) p["animateCardStyles"] = *prof.animateCardStyles;
             if (prof.cardCorners) p["cardCorners"] = static_cast<int>(*prof.cardCorners);
             if (prof.cardDeviation) p["cardDeviation"] = *prof.cardDeviation;
             if (prof.lightingPreset) p["lightingPreset"] = static_cast<int>(*prof.lightingPreset);
@@ -826,8 +842,10 @@ void SettingsManager::applyToGame(SolitaireBoard& board, AudioFoleyEngine& foley
     board.setStockPosition(eff.stockPosition);
     auto& cache = CardTextureCache::instance();
     cache.setCornerStyle(eff.cardCorners);
+    cache.setAnimateCardBacks(eff.animateCardBacks);
     cache.setActiveCardBack(eff.cardBackId);
     cache.setCardStyle(eff.cardStyleId, eff.cardStyleOption);
+    cache.setAnimateCardStyles(eff.animateCardStyles);
     if (applyTextures) {
         cache.setLowPolySeed(eff.lowPolySeed);
         if (!eff.customDeckPath.empty()) {
@@ -845,6 +863,7 @@ void SettingsManager::applyToGame(SolitaireBoard& board, AudioFoleyEngine& foley
         }
         cache.setActiveCardBack(eff.cardBackId);
         cache.setCardStyle(eff.cardStyleId, eff.cardStyleOption);
+    cache.setAnimateCardStyles(eff.animateCardStyles);
         cache.applyConditioningAndSync(eff.cardWear, eff.cardStock, eff.cardColorMode);
     }
 
@@ -894,11 +913,13 @@ void SettingsManager::syncFromGame(const SolitaireBoard& board, const AudioFoley
         settings_.customDeckPath = cache.customDeckPath();
     }
     settings_.cardBackId = cache.currentCardBackId();
+    settings_.animateCardBacks = cache.animateCardBacks();
     settings_.cardWear = cache.cardWearLevel();
     settings_.cardStock = cache.cardStock();
     settings_.cardColorMode = cache.cardColorMode();
     settings_.cardStyleId = cache.cardStyleId();
     settings_.cardStyleOption = cache.cardStyleOption();
+    settings_.animateCardStyles = cache.animateCardStyles();
     settings_.cardCorners = cache.cornerStyle();
 
     settings_.soundPackId = foley.getSoundPackId();
@@ -994,11 +1015,13 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
     }
     if (p.lowPolySeed) resolved.lowPolySeed = *p.lowPolySeed;
     if (p.cardBackId) resolved.cardBackId = *p.cardBackId;
+    if (p.animateCardBacks) resolved.animateCardBacks = *p.animateCardBacks;
     if (p.cardWear) resolved.cardWear = *p.cardWear;
     if (p.cardStock) resolved.cardStock = *p.cardStock;
     if (p.cardColorMode) resolved.cardColorMode = *p.cardColorMode;
     if (p.cardStyleId) resolved.cardStyleId = *p.cardStyleId;
     if (p.cardStyleOption) resolved.cardStyleOption = *p.cardStyleOption;
+    if (p.animateCardStyles) resolved.animateCardStyles = *p.animateCardStyles;
     if (p.cardCorners) resolved.cardCorners = *p.cardCorners;
     if (p.cardDeviation) resolved.cardDeviation = *p.cardDeviation;
 
@@ -1063,11 +1086,13 @@ GameSceneProfile SettingsManager::extractSceneProfile(const AppSettings& s) {
     p.deckSlug = s.deckSlug;
     p.lowPolySeed = s.lowPolySeed;
     p.cardBackId = s.cardBackId;
+    p.animateCardBacks = s.animateCardBacks;
     p.cardWear = s.cardWear;
     p.cardStock = s.cardStock;
     p.cardColorMode = s.cardColorMode;
     p.cardStyleId = s.cardStyleId;
     p.cardStyleOption = s.cardStyleOption;
+    p.animateCardStyles = s.animateCardStyles;
     p.cardCorners = s.cardCorners;
     p.cardDeviation = s.cardDeviation;
     p.lightingPreset = s.lightingPreset;
@@ -1164,11 +1189,13 @@ GameSceneProfile SettingsManager::diffFromGlobal(const AppSettings& global, cons
     if (effective.deckSlug != global.deckSlug) p.deckSlug = effective.deckSlug;
     if (effective.lowPolySeed != global.lowPolySeed) p.lowPolySeed = effective.lowPolySeed;
     if (effective.cardBackId != global.cardBackId) p.cardBackId = effective.cardBackId;
+    if (effective.animateCardBacks != global.animateCardBacks) p.animateCardBacks = effective.animateCardBacks;
     if (effective.cardWear != global.cardWear) p.cardWear = effective.cardWear;
     if (effective.cardStock != global.cardStock) p.cardStock = effective.cardStock;
     if (effective.cardColorMode != global.cardColorMode) p.cardColorMode = effective.cardColorMode;
     if (effective.cardStyleId != global.cardStyleId) p.cardStyleId = effective.cardStyleId;
     if (effective.cardStyleOption != global.cardStyleOption) p.cardStyleOption = effective.cardStyleOption;
+    if (effective.animateCardStyles != global.animateCardStyles) p.animateCardStyles = effective.animateCardStyles;
     if (effective.cardCorners != global.cardCorners) p.cardCorners = effective.cardCorners;
     if (diffF(effective.cardDeviation, global.cardDeviation)) p.cardDeviation = effective.cardDeviation;
 

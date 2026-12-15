@@ -181,6 +181,64 @@ struct VectorMesh {
     void rasterizeCellToRgba(size_t cellIndex, uint8_t* dstRgba, int dstW, int dstH) const;
 };
 
+struct VectorMeshSymbolVertex {
+    float x{0.0f};
+    float y{0.0f};
+    uint8_t colorIdx{0};
+};
+
+struct VectorMeshSymbol {
+    std::vector<VectorMeshSymbolVertex> verts;
+    std::vector<uint16_t> indices;
+};
+
+struct VectorMeshInstanceSpec {
+    uint16_t symIdx{0};
+    uint8_t colOverride{0xFF};
+    uint8_t instFlags{0}; // bit 0 = flipX, bit 1 = flipY, bit 2 = rot180
+    float tx{0.0f};
+    float ty{0.0f};
+    float sx{1.0f};
+    float sy{1.0f};
+    float rot{0.0f}; // radians
+};
+
+struct VectorMeshDynamicCell {
+    float minX{0.0f};
+    float minY{0.0f};
+    float maxX{360.0f};
+    float maxY{504.0f};
+    std::vector<VectorMeshInstanceSpec> instances;
+    // Optional per-cell sparse semantic palette overrides: (paletteSlot, 0xAABBGGRR)
+    std::vector<std::pair<uint8_t, uint32_t>> paletteOverrides;
+};
+
+/**
+ * Decoded EMSH v2/v3 symbol library (palette + quantized symbols, cellCount may be 0)
+ * for dynamic seed-driven assembly into a GPU-ready VectorMesh via EatScript.
+ */
+struct VectorMeshSymbolLibrary {
+    float width{0.0f};
+    float height{0.0f};
+    std::vector<uint32_t> palette;
+    std::vector<VectorMeshSymbol> symbols;
+
+    [[nodiscard]] bool empty() const noexcept { return symbols.empty(); }
+
+    static bool parse(const uint8_t* data, size_t size, VectorMeshSymbolLibrary& out);
+    static bool parseAuto(const uint8_t* data, size_t size, VectorMeshSymbolLibrary& out);
+
+    /**
+     * Assembles a GPU-ready VectorMesh from dynamic cell instance lists and optional
+     * deck-level and per-cell semantic palette overrides.
+     */
+    bool assemble(
+        const std::vector<VectorMeshDynamicCell>& dynCells,
+        VectorMesh& out,
+        const std::vector<std::pair<uint8_t, uint32_t>>& deckPaletteOverrides = {}
+    ) const;
+};
+
 } // namespace solengine
 
 #endif // SOLENGINE_VECTOR_BINARY_HPP

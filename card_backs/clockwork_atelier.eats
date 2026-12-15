@@ -8,8 +8,310 @@ sol.define_card_back({
     name: "Clockwork Atelier",
     author: "Maddest Labs",
     description: "Seed-randomized Victorian horological card backs with distressed leather grounds, embossed brass astrolabes, compass stars, and interlocking clockwork gears",
-    seeded: true
+    seeded: true,
+    animated: true
 })
+
+# Full GPU WGSL-transpilable shader for Clockwork Atelier (supports opt-in live cogwheel animation via `time`)
+def card_back_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    ax = abs(nx)
+    ay = abs(ny)
+    aa = 0.0055
+
+    # Deterministic multi-channel hash from card back seed
+    s1 = floor(abs(sin(seed * 12.9898 + 1.0) * 43758.5453))
+    s2 = floor(abs(sin(seed * 78.2330 + 2.0) * 24634.6345))
+    s3 = floor(abs(sin(seed * 37.7190 + 3.0) * 19381.2719))
+    s4 = floor(abs(sin(seed * 93.1370 + 4.0) * 31729.4183))
+    s5 = floor(abs(sin(seed * 51.4130 + 5.0) * 15823.7391))
+    s6 = floor(abs(sin(seed * 19.1930 + 6.0) * 28411.9137))
+
+    pal_idx    = mod(s1, 6.0)
+    foil_idx   = mod(s2, 4.0)
+    border_idx = mod(s3, 3.0)
+    med_idx    = mod(s4, 3.0)
+    gear_style = mod(s5, 3.0)
+    angle_rad  = mod(s6, 360.0) * 0.01745329
+
+    # 1. Ground leather / slate palette
+    gr = 0.105
+    gg = 0.135
+    gb = 0.165
+    bas_r = 0.055
+    bas_g = 0.078
+    bas_b = 0.102
+    if (pal_idx >= 0.5 and pal_idx < 1.5):
+        gr = 0.195
+        gg = 0.078
+        gb = 0.088
+        bas_r = 0.118
+        bas_g = 0.043
+        bas_b = 0.055
+    else:
+        if (pal_idx >= 1.5 and pal_idx < 2.5):
+            gr = 0.082
+            gg = 0.162
+            gb = 0.152
+            bas_r = 0.043
+            bas_g = 0.098
+            bas_b = 0.094
+        else:
+            if (pal_idx >= 2.5 and pal_idx < 3.5):
+                gr = 0.080
+                gg = 0.135
+                gb = 0.235
+                bas_r = 0.039
+                bas_g = 0.075
+                bas_b = 0.141
+            else:
+                if (pal_idx >= 3.5 and pal_idx < 4.5):
+                    gr = 0.168
+                    gg = 0.108
+                    gb = 0.072
+                    bas_r = 0.102
+                    bas_g = 0.063
+                    bas_b = 0.039
+                else:
+                    if (pal_idx >= 4.5):
+                        gr = 0.125
+                        gg = 0.130
+                        gb = 0.145
+                        bas_r = 0.067
+                        bas_g = 0.071
+                        bas_b = 0.086
+
+    # 2. Metallic foil alloy (base, highlight, dim)
+    fb_r = 0.788
+    fb_g = 0.643
+    fb_b = 0.333
+    fh_r = 0.929
+    fh_g = 0.831
+    fh_b = 0.549
+    fd_r = 0.549
+    fd_g = 0.439
+    fd_b = 0.220
+    if (foil_idx >= 0.5 and foil_idx < 1.5):
+        fb_r = 0.839
+        fb_g = 0.698
+        fb_b = 0.259
+        fh_r = 0.984
+        fh_g = 0.902
+        fh_b = 0.635
+        fd_r = 0.588
+        fd_g = 0.471
+        fd_b = 0.141
+    else:
+        if (foil_idx >= 1.5 and foil_idx < 2.5):
+            fb_r = 0.788
+            fb_g = 0.490
+            fb_b = 0.322
+            fh_r = 0.941
+            fh_g = 0.706
+            fh_b = 0.541
+            fd_r = 0.541
+            fd_g = 0.314
+            fd_b = 0.196
+        else:
+            if (foil_idx >= 2.5):
+                fb_r = 0.698
+                fb_g = 0.729
+                fb_b = 0.776
+                fh_r = 0.886
+                fh_g = 0.910
+                fh_b = 0.941
+                fd_r = 0.463
+                fd_g = 0.494
+                fd_b = 0.541
+
+    # Stage 1: Outer border stock + distressed leather / slate panel
+    grain = (fbm(px * 0.22, py * 0.22) - 0.5) * 0.024
+    weave = (sin(px * 1.55) * sin(py * 1.55)) * 0.009
+
+    bor_r = 0.915 + grain + weave
+    bor_g = 0.872 + grain + weave
+    bor_b = 0.784 + grain + weave * 0.85
+    if (border_idx >= 0.5 and border_idx < 1.5):
+        bor_r = 0.946 + grain + weave
+        bor_g = 0.922 + grain + weave
+        bor_b = 0.872 + grain + weave * 0.9
+    else:
+        if (border_idx >= 1.5):
+            bor_r = gr * 0.82 + grain * 0.5
+            bor_g = gg * 0.82 + grain * 0.5
+            bor_b = gb * 0.82 + grain * 0.5
+
+    qx = ax - 0.84
+    qy = ay - 1.24
+    d_panel = hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - 0.045
+    in_panel = 1.0 - smoothstep(-aa, aa, d_panel)
+
+    patina = (fbm(nx * 3.4 + 2.7, ny * 3.4 + 5.1) - 0.5) * 0.085
+    pebble = (fbm(px * 0.19 + 4.1, py * 0.19 + 7.3) - 0.5) * 0.032
+    dist = hypot(nx * 0.82, ny * 0.68)
+    vig = smoothstep(1.38, 0.18, dist)
+    vig_mul = mix(0.68, 1.08, vig)
+
+    pan_r = clamp((gr + patina * 0.45 + pebble * 0.35) * vig_mul, 0.0, 1.0)
+    pan_g = clamp((gg + patina * 0.45 + pebble * 0.35) * vig_mul, 0.0, 1.0)
+    pan_b = clamp((gb + patina * 0.45 + pebble * 0.35) * vig_mul, 0.0, 1.0)
+
+    bevel = smoothstep(-0.035, 0.0, d_panel) * 0.10
+    pan_r = max(0.0, pan_r - bevel)
+    pan_g = max(0.0, pan_g - bevel)
+    pan_b = max(0.0, pan_b - bevel)
+
+    # Faint embedded background celestial rays inside the panel
+    lw_bg = 0.0045
+    bg_rays = orrery_rays(nx, ny, 0.28, 1.28, 16.0, 0.0, lw_bg) * 0.24
+    bg_ring = astrolabe_ring(nx, ny, 0.68, 0.0, 0.018, lw_bg) * 0.22
+    bg_ink = max(bg_rays, bg_ring)
+    pan_r = mix(pan_r, fb_r, bg_ink * 0.32)
+    pan_g = mix(pan_g, fb_g, bg_ink * 0.32)
+    pan_b = mix(pan_b, fb_b, bg_ink * 0.32)
+
+    cur_r = mix(bor_r, pan_r, in_panel)
+    cur_g = mix(bor_g, pan_g, in_panel)
+    cur_b = mix(bor_b, pan_b, in_panel)
+
+    # Directional metallic luster across card surface (simulates overhead 135-deg key light)
+    sheen = clamp(0.76 + 0.30 * (0.5 - 0.35 * nx - 0.35 * ny), 0.55, 1.18)
+    lw_main = 0.0085
+    lw_fine = 0.0058
+
+    # Stage 2: Double-ruled border & 4-way corner horological sunbursts
+    b1x = ax - 0.812
+    b1y = ay - (aspect - 0.195)
+    d_b1 = hypot(max(b1x, 0.0), max(b1y, 0.0)) + min(max(b1x, b1y), 0.0) - 0.044
+    ink_b1 = 1.0 - smoothstep(lw_main * 0.45, lw_main * 1.35, abs(d_b1))
+
+    b2x = ax - 0.774
+    b2y = ay - (aspect - 0.235)
+    d_b2 = hypot(max(b2x, 0.0), max(b2y, 0.0)) + min(max(b2x, b2y), 0.0) - 0.032
+    ink_b2 = 1.0 - smoothstep(lw_fine * 0.45, lw_fine * 1.35, abs(d_b2))
+
+    # Corner sunbursts centered at exact card corners (ax=1.0, ay=aspect)
+    cnx = ax - 1.0
+    cny = ay - aspect
+    corner_r = 0.31 + mod(s6, 5.0) * 0.032
+    c_rays = orrery_rays(cnx, cny, corner_r * 0.36, corner_r, 16.0, 0.19635, lw_fine) * 0.78
+    c_dist = hypot(cnx, cny)
+    c_ring1 = (1.0 - smoothstep(lw_fine * 0.45, lw_fine * 1.35, abs(c_dist - corner_r * 0.62))) * 0.80
+    c_ring2 = (1.0 - smoothstep(lw_fine * 0.4, lw_fine * 1.2, abs(c_dist - corner_r * 0.36))) * 0.70
+    riv_d = hypot(ax - 0.78, ay - (aspect - 0.235))
+    c_rivet = 1.0 - smoothstep(0.020, 0.027, riv_d)
+
+    # Stage 3: Seeded 4-way symmetrical interlocking gear trains (animated with `time`)
+    # Meshed gears rotate in opposite directions using tooth-ratio angular velocities
+    t_spin = time * 0.32
+    g_op1 = 0.36 + mod(s4, 10.0) * 0.026
+    g_op2 = 0.30 + mod(s5, 10.0) * 0.024
+    g_op3 = 0.26 + mod(s6, 10.0) * 0.022
+
+    # Mirror into quadrant (ax, ay) for 4-way symmetry
+    g1 = 0.0
+    g2 = 0.0
+    g3 = 0.0
+    if (gear_style < 0.5):
+        # Upper/lower meshed quadrant pair + flank pinion
+        g1 = gear_wire(ax - 0.44, ay - aspect * 0.50, 0.29, 24.0, 6.0, angle_rad + t_spin, lw_fine) * g_op1
+        g2 = gear_wire(ax - 0.32, ay - aspect * 0.60, 0.21, 18.0, 5.0, -angle_rad * 1.333 - t_spin * (24.0 / 18.0), lw_fine) * g_op2
+        g3 = gear_wire(ax - 0.58, ay - aspect * 0.12, 0.176, 16.0, 4.0, angle_rad * 0.7 + t_spin * (24.0 / 16.0), lw_fine) * g_op3
+    else:
+        if (gear_style < 1.5):
+            # Diagonal cascading chronometer train
+            g1 = gear_wire(ax - 0.48, ay - aspect * 0.56, 0.31, 26.0, 5.0, angle_rad + t_spin, lw_fine) * g_op1
+            g2 = gear_wire(ax - 0.12, ay - aspect * 0.66, 0.19, 18.0, 4.0, -angle_rad * 1.444 - t_spin * (26.0 / 18.0), lw_fine) * g_op2
+            g3 = gear_wire(ax - 0.50, ay - aspect * 0.36, 0.23, 20.0, 6.0, angle_rad * 1.1 + t_spin * (26.0 / 20.0), lw_fine) * g_op3
+        else:
+            # Grand flanking escapement wheels + top astrolabe jewel
+            g1 = gear_wire(ax - 0.52, ay - aspect * 0.44, 0.27, 22.0, 6.0, angle_rad + t_spin, lw_fine) * g_op1
+            g2 = gear_wire(ax - 0.46, ay - aspect * 0.58, 0.25, 20.0, 5.0, -angle_rad * 1.1 - t_spin * (22.0 / 20.0), lw_fine) * g_op2
+            g3 = astrolabe_ring(ax, ay - aspect * 0.62, 0.136, 24.0, 0.032, lw_fine) * g_op3
+
+    # Composite background gears (clipped inside panel)
+    g_ink = max(g1, max(g2, g3)) * in_panel
+    cur_r = mix(cur_r, fb_r * sheen, g_ink)
+    cur_g = mix(cur_g, fb_g * sheen, g_ink)
+    cur_b = mix(cur_b, fb_b * sheen, g_ink)
+
+    # Composite double border and corner sunbursts
+    bor_ink = max(ink_b1, max(ink_b2 * 0.72, max(c_rays * 0.75, max(c_ring1, c_ring2))))
+    cur_r = mix(cur_r, fb_r * sheen, bor_ink)
+    cur_g = mix(cur_g, fb_g * sheen, bor_ink)
+    cur_b = mix(cur_b, fb_b * sheen, bor_ink)
+    cur_r = mix(cur_r, fh_r * sheen, c_rivet)
+    cur_g = mix(cur_g, fh_g * sheen, c_rivet)
+    cur_b = mix(cur_b, fh_b * sheen, c_rivet)
+
+    # Stage 4: Central Horological Medallion
+    d_ctr = hypot(nx, ny)
+    basin_mask = 1.0 - smoothstep(0.542, 0.556, d_ctr)
+    basin_shade = mix(0.72, 1.06, smoothstep(0.55, 0.12, d_ctr))
+    cur_r = mix(cur_r, bas_r * basin_shade, basin_mask)
+    cur_g = mix(cur_g, bas_g * basin_shade, basin_mask)
+    cur_b = mix(cur_b, bas_b * basin_shade, basin_mask)
+
+    # Outer graduated astrolabe ring
+    med_outer = astrolabe_ring(nx, ny, 0.536, 48.0, 0.052, lw_main)
+
+    # 3 seeded medallion archetypes
+    med_dim = 0.0
+    med_base = 0.0
+    med_hi = 0.0
+    if (med_idx < 0.5):
+        # Archetype 0: Grand Chronometer Compass (subtle slow orrery drift)
+        med_dim = max(orrery_rays(nx, ny, 0.19, 0.50, 16.0, time * 0.08, lw_fine),
+                      astrolabe_ring(nx, ny, 0.33, 24.0, 0.032, lw_fine))
+        med_hi = compass_star(nx, ny, 0.47, 4.0, 0.0, lw_main)
+        med_base = compass_star(nx, ny, 0.29, 4.0, 0.785398, lw_fine)
+    else:
+        if (med_idx < 1.5):
+            # Archetype 1: Master Escapement Wheel (smoothly rotating central gear!)
+            med_hi = gear_wire(nx, ny, 0.41, 28.0, 6.0, angle_rad * 0.5 - t_spin * 0.75, lw_main)
+            med_base = compass_star(nx, ny, 0.31, 4.0, 0.0, lw_main)
+        else:
+            # Archetype 2: Celestial Orrery (slowly revolving celestial rays)
+            med_base = astrolabe_ring(nx, ny, 0.39, 36.0, 0.036, lw_fine)
+            med_dim = max(astrolabe_ring(nx, ny, 0.23, 0.0, 0.028, lw_fine),
+                          orrery_rays(nx, ny, 0.23, 0.51, 12.0, angle_rad * 0.25 + time * 0.14, lw_fine))
+            med_hi = compass_star(nx, ny, 0.44, 8.0, 0.0, lw_fine * 1.15)
+
+    cur_r = mix(cur_r, fd_r * sheen, med_dim * 0.90)
+    cur_g = mix(cur_g, fd_g * sheen, med_dim * 0.90)
+    cur_b = mix(cur_b, fd_b * sheen, med_dim * 0.90)
+
+    med_b_all = max(med_outer, med_base)
+    cur_r = mix(cur_r, fb_r * sheen, med_b_all)
+    cur_g = mix(cur_g, fb_g * sheen, med_b_all)
+    cur_b = mix(cur_b, fb_b * sheen, med_b_all)
+
+    cur_r = mix(cur_r, fh_r * min(1.22, sheen * 1.08), med_hi)
+    cur_g = mix(cur_g, fh_g * min(1.22, sheen * 1.08), med_hi)
+    cur_b = mix(cur_b, fh_b * min(1.22, sheen * 1.08), med_hi)
+
+    # Central gilded boss
+    boss_fill = 1.0 - smoothstep(0.070, 0.080, d_ctr)
+    boss_ring = 1.0 - smoothstep(lw_main * 0.45, lw_main * 1.35, abs(d_ctr - 0.076))
+    boss_pin  = 1.0 - smoothstep(0.024, 0.032, d_ctr)
+    cur_r = mix(cur_r, bas_r, boss_fill)
+    cur_g = mix(cur_g, bas_g, boss_fill)
+    cur_b = mix(cur_b, bas_b, boss_fill)
+    cur_r = mix(cur_r, fh_r * sheen, max(boss_ring, boss_pin))
+    cur_g = mix(cur_g, fh_g * sheen, max(boss_ring, boss_pin))
+    cur_b = mix(cur_b, fh_b * sheen, max(boss_ring, boss_pin))
+
+    # Cardinal orbital nodes above and below medallion
+    orb_d = hypot(nx, ay - aspect * 0.55)
+    orb_ring = 1.0 - smoothstep(lw_fine * 0.45, lw_fine * 1.35, abs(orb_d - 0.060))
+    orb_pin  = 1.0 - smoothstep(0.017, 0.024, orb_d)
+    cur_r = mix(cur_r, fb_r * sheen, orb_ring)
+    cur_g = mix(cur_g, fb_g * sheen, orb_ring)
+    cur_b = mix(cur_b, fb_b * sheen, orb_ring)
+    cur_r = mix(cur_r, fh_r * sheen, orb_pin)
+    cur_g = mix(cur_g, fh_g * sheen, orb_pin)
+    cur_b = mix(cur_b, fh_b * sheen, orb_pin)
+
+    return [clamp(cur_r, 0.0, 1.0), clamp(cur_g, 0.0, 1.0), clamp(cur_b, 0.0, 1.0)]
 
 def clockwork_atelier_substrate(u, v, nx, ny, in_r, in_g, in_b, px, py):
     ax = abs(nx)
