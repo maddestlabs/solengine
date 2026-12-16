@@ -1,0 +1,842 @@
+# SolEngine Procedural Background Theme — Rain-Soaked (GPU Procedural Shader)
+# Rain-slicked ground surfaces in both animated (expanding raindrop impact ripples via `time`)
+# and still (zero per-frame cost cached wet surface) variants:
+#   - Paved Walkway / Paved Walkway (Still)       (card-scaled wet running-bond dark slate/charcoal pavers)
+#   - Wet Asphalt Road / Wet Asphalt Road (Still) (rain-drenched dark tarmac with aggregate & mirror puddles)
+#   - Wet Dirt & Mud / Wet Dirt & Mud (Still)     (rain-soaked dark earth with varied pebbles & puddles)
+
+sol.define_theme({
+    id: "rain_soaked",
+    name: "Rain-Soaked",
+    author: "Maddest Labs",
+    description: "Rain-drenched ground surfaces with optional animated raindrop ripples: card-scaled paved walkway, wet asphalt road, and wet dirt & mud",
+    version: 2,
+    procedural: true,
+    lacquer: 0.72,
+    relief_bump: 1.8,
+    option_label: "Surface",
+    options: [
+        { id: "paved_walkway",       name: "Paved Walkway",            u: [0.24, 0.25, 0.27, 0.0] },
+        { id: "paved_walkway_still", name: "Paved Walkway (Still)",    u: [0.24, 0.25, 0.27, 0.0] },
+        { id: "wet_asphalt",         name: "Wet Asphalt Road",         u: [0.16, 0.17, 0.19, 0.0] },
+        { id: "wet_asphalt_still",   name: "Wet Asphalt Road (Still)", u: [0.16, 0.17, 0.19, 0.0] },
+        { id: "muddy_dirt",          name: "Wet Dirt & Mud",           u: [0.22, 0.18, 0.14, 0.0] },
+        { id: "muddy_dirt_still",    name: "Wet Dirt & Mud (Still)",   u: [0.22, 0.18, 0.14, 0.0] }
+    ]
+})
+
+def paved_walkway_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Card-scaled wet running-bond dark slate/concrete paving bricks with damp sandy mortar joints,
+    # pitted wet stone micro-relief catching specular sheen, and expanding raindrop ripples.
+
+    # 1. Normalized directional light vector
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.28)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+    ldz = lvz * inv_llen
+
+    # 2. Running-bond brick grid zoomed to match card scale (~2.85:1 brick aspect ratio)
+    sy = ny * 2.85 + 4.0
+    row = floor(sy)
+    row_odd = row - floor(row * 0.5) * 2.0
+    sx = nx * 1.00 + row_odd * 0.50 + 3.0
+    col = floor(sx)
+    fx = fract(sx)
+    fy = fract(sy)
+
+    # Per-brick deterministic hashes for tonal & mineral variation
+    h1 = hash2(col * 1.37 + 12.1, row * 2.91 + 5.7)
+    h2 = hash2(col * 3.13 + 7.3, row * 1.73 + 19.4)
+    h3 = hash2(col * 5.27 + 21.9, row * 4.11 + 3.1)
+
+    # 3. Crisp recessed mortar joints with subtle natural concrete edge irregularity
+    edge_chip = (fbm(nx * 24.0 + h1 * 11.0, ny * 24.0 + h2 * 13.0, 2) - 0.5) * 0.007
+    ex = min(fx, 1.0 - fx) * 2.85
+    ey = min(fy, 1.0 - fy)
+    # Subtle corner rounding on molded concrete pavers
+    cx_r = max(0.036 - ex, 0.0)
+    cy_r = max(0.036 - ey, 0.0)
+    d_edge = min(ex, ey) - hypot(cx_r, cy_r) * 0.35 + edge_chip
+
+    mortar = 1.0 - smoothstep(0.012, 0.028, d_edge)
+    edge_ao = smoothstep(0.010, 0.072, d_edge)
+
+    # Subtle chamfer bevel along brick perimeter
+    bevel_band = smoothstep(0.018, 0.038, d_edge) * (1.0 - smoothstep(0.038, 0.080, d_edge))
+    near_x = step(ex, ey)
+    enx = mix(0.0, sign(fx - 0.5), near_x)
+    eny = mix(sign(fy - 0.5), 0.0, near_x)
+    bevel_lit = clamp(enx * ldx + eny * ldy, -1.0, 1.0) * bevel_band * 0.080
+
+    # 4. Pitted wet paver micro-relief (finite-difference normal for authentic glossy wet bump sheen)
+    bx_s = nx * 13.5 + h1 * 17.0
+    by_s = ny * 13.5 + h2 * 23.0
+    p0 = fbm(bx_s, by_s, 3) * 0.65 + fbm(px * 0.14 + h3 * 9.0, py * 0.14 + h1 * 7.0, 2) * 0.35
+    px1 = fbm(bx_s + 0.12, by_s, 3) * 0.65 + fbm((px + 1.4) * 0.14 + h3 * 9.0, py * 0.14 + h1 * 7.0, 2) * 0.35
+    py1 = fbm(bx_s, by_s + 0.12, 3) * 0.65 + fbm(px * 0.14 + h3 * 9.0, (py + 1.4) * 0.14 + h1 * 7.0, 2) * 0.35
+
+    gnx = (p0 - px1) * 4.4
+    gny = (p0 - py1) * 4.4
+    gnz = 1.0
+    inv_gn = 1.0 / max(hypot(hypot(gnx, gny), gnz), 0.001)
+    ndotl = clamp((gnx * ldx + gny * ldy + gnz * ldz) * inv_gn, 0.0, 1.0)
+
+    # Half-vector Blinn-Phong wet micro-specular (breaks up across bumpy brick faces like wet concrete)
+    hx = ldx * 0.5
+    hy = ldy * 0.5
+    hz = (ldz + 1.0) * 0.5
+    inv_hl = 1.0 / max(hypot(hypot(hx, hy), hz), 0.001)
+    ndoth = clamp((gnx * hx + gny * hy + gnz * hz) * inv_gn * inv_hl, 0.0, 1.0)
+    wet_micro_spec = pow(ndoth, 22.0)
+
+    # 5. Organic rainwater wetness & shallow puddle pooling across walkway
+    puddle_field = fbm(nx * 2.0 + 3.7, ny * 2.0 + 8.4, 3)
+    wet_patch = smoothstep(0.28, 0.72, puddle_field + (h3 - 0.5) * 0.16)
+    puddle = smoothstep(0.56, 0.78, puddle_field)
+    water_depth = clamp(wet_patch * 0.55 + puddle * 0.45, 0.25, 1.0)
+
+    # 6. Base wet charcoal / slate / weathered concrete paver palette
+    grain_fine = hash2(px * 0.91 + 3.1, py * 0.91 + 7.7)
+    pit = smoothstep(0.68, 0.92, fbm(px * 0.20 + h2 * 5.0, py * 0.20 + h3 * 11.0, 2))
+
+    # Each brick ranges from deep wet charcoal to mid slate grey with cool/warm mineral drift
+    brick_l = mix(0.155, 0.315, h1) + (p0 - 0.5) * 0.055
+    cool_warm = (h2 - 0.50) * 0.042
+    sr = brick_l + cool_warm * 0.55
+    sg = brick_l + cool_warm * 0.25
+    sb = brick_l - cool_warm * 0.65 + (h3 - 0.45) * 0.022
+
+    # Wet darkening (saturated stone absorbs more light where water pools)
+    wet_dark = 1.0 - wet_patch * 0.16 - puddle * 0.16
+    sr = (sr * mix(0.84, 1.14, ndotl) + bevel_lit - pit * 0.024 + (grain_fine - 0.5) * 0.020) * (0.76 + 0.24 * edge_ao) * wet_dark
+    sg = (sg * mix(0.84, 1.14, ndotl) + bevel_lit * 0.98 - pit * 0.024 + (grain_fine - 0.5) * 0.020) * (0.76 + 0.24 * edge_ao) * wet_dark
+    sb = (sb * mix(0.85, 1.15, ndotl) + bevel_lit * 1.02 - pit * 0.022 + (grain_fine - 0.5) * 0.020) * (0.76 + 0.24 * edge_ao) * wet_dark
+
+    # Glossy wet sheen on bumpy brick faces + smooth mirror glint on pooled water
+    sheen_amt = wet_micro_spec * mix(0.10, 0.30, wet_patch) * (1.0 - puddle * 0.65)
+    d_light = hypot(nx - light_nx, ny - light_ny)
+    puddle_sky = (0.045 + exp(-d_light * 1.9) * 0.10) * puddle
+    sr = sr + sheen_amt * 0.88 + puddle_sky * 0.84
+    sg = sg + sheen_amt * 0.94 + puddle_sky * 0.92
+    sb = sb + sheen_amt * 1.04 + puddle_sky * 1.04
+
+    # 7. Recessed damp dark sandy mortar joints
+    m_grit = (grain_fine - 0.5) * 0.032 + (fbm(px * 0.28, py * 0.28, 2) - 0.5) * 0.024
+    mr = 0.088 + m_grit
+    mg = 0.086 + m_grit
+    mb = 0.084 + m_grit
+    r = mix(sr, mr, mortar)
+    g = mix(sg, mg, mortar)
+    b = mix(sb, mb, mortar)
+
+    # 8. Animated expanding raindrop impact wavelets (3 staggered non-aligned layers)
+    r1x = nx * 4.4 + 2.3
+    r1y = ny * 4.4 + 5.1
+    c1x = floor(r1x)
+    c1y = floor(r1y)
+    ph1 = hash2(c1x * 1.37 + 11.1, c1y * 2.13 + 7.7)
+    ts1 = time * 0.72 + ph1
+    ep1 = floor(ts1)
+    lf1 = fract(ts1)
+    rh1a = hash2(c1x * 3.17 + ep1 * 17.3 + 4.1, c1y * 4.21 + ep1 * 23.7 + 9.3)
+    rh1b = hash2(c1x * 5.43 + ep1 * 31.1 + 13.7, c1y * 2.89 + ep1 * 19.9 + 2.5)
+    rh1c = hash2(c1x * 7.11 + ep1 * 11.7 + 1.9, c1y * 6.31 + ep1 * 29.3 + 15.1)
+    d1x = fract(r1x) - (0.28 + rh1a * 0.44)
+    d1y = fract(r1y) - (0.28 + rh1b * 0.44)
+    dist1 = hypot(d1x, d1y)
+    rad1 = pow(lf1 + 0.0001, 0.72) * (0.16 + rh1c * 0.08)
+    del1 = dist1 - rad1
+    w1 = 0.030 + lf1 * 0.022
+    env1 = exp(-(del1 * del1) / (w1 * w1))
+    fade1 = smoothstep(0.0, 0.08, lf1) * (1.0 - lf1) * (1.0 - lf1) * step(0.32, rh1c)
+    inv_d1 = 1.0 / max(dist1, 0.002)
+    dir1 = (d1x * ldx + d1y * ldy) * inv_d1
+    slope1 = -sin(del1 * 78.0) * env1 * fade1
+    crest1 = max(cos(del1 * 78.0), 0.0) * env1 * fade1
+    sp1 = exp(-(dist1 * dist1) / 0.00050) * (1.0 - smoothstep(0.0, 0.13, lf1)) * step(0.32, rh1c)
+
+    r2x = (nx * 0.891 - ny * 0.454) * 5.9 + 13.7
+    r2y = (nx * 0.454 + ny * 0.891) * 5.9 + 8.3
+    c2x = floor(r2x)
+    c2y = floor(r2y)
+    ph2 = hash2(c2x * 2.41 + 19.3, c2y * 1.63 + 4.9)
+    ts2 = time * 0.92 + ph2
+    ep2 = floor(ts2)
+    lf2 = fract(ts2)
+    rh2a = hash2(c2x * 4.31 + ep2 * 21.1 + 7.2, c2y * 3.59 + ep2 * 13.7 + 11.4)
+    rh2b = hash2(c2x * 2.77 + ep2 * 17.9 + 2.1, c2y * 5.83 + ep2 * 27.3 + 6.8)
+    rh2c = hash2(c2x * 6.19 + ep2 * 29.1 + 14.5, c2y * 4.71 + ep2 * 19.3 + 3.2)
+    d2x = fract(r2x) - (0.28 + rh2a * 0.44)
+    d2y = fract(r2y) - (0.28 + rh2b * 0.44)
+    dist2 = hypot(d2x, d2y)
+    rad2 = pow(lf2 + 0.0001, 0.72) * (0.15 + rh2c * 0.08)
+    del2 = dist2 - rad2
+    w2 = 0.032 + lf2 * 0.024
+    env2 = exp(-(del2 * del2) / (w2 * w2))
+    fade2 = smoothstep(0.0, 0.08, lf2) * (1.0 - lf2) * (1.0 - lf2) * step(0.36, rh2c)
+    inv_d2 = 1.0 / max(dist2, 0.002)
+    dir2 = ((d2x * 0.891 + d2y * 0.454) * ldx + (-d2x * 0.454 + d2y * 0.891) * ldy) * inv_d2
+    slope2 = -sin(del2 * 76.0) * env2 * fade2
+    crest2 = max(cos(del2 * 76.0), 0.0) * env2 * fade2
+    sp2 = exp(-(dist2 * dist2) / 0.00055) * (1.0 - smoothstep(0.0, 0.13, lf2)) * step(0.36, rh2c)
+
+    r3x = (nx * 0.829 + ny * 0.559) * 8.4 + 21.1
+    r3y = (-nx * 0.559 + ny * 0.829) * 8.4 + 14.6
+    c3x = floor(r3x)
+    c3y = floor(r3y)
+    ph3 = hash2(c3x * 3.11 + 6.7, c3y * 2.79 + 15.2)
+    ts3 = time * 1.25 + ph3
+    ep3 = floor(ts3)
+    lf3 = fract(ts3)
+    rh3a = hash2(c3x * 5.17 + ep3 * 13.3 + 9.4, c3y * 2.41 + ep3 * 31.7 + 5.1)
+    rh3b = hash2(c3x * 3.83 + ep3 * 27.1 + 1.8, c3y * 6.07 + ep3 * 17.3 + 12.6)
+    rh3c = hash2(c3x * 4.61 + ep3 * 19.7 + 8.3, c3y * 5.29 + ep3 * 23.1 + 4.4)
+    d3x = fract(r3x) - (0.28 + rh3a * 0.44)
+    d3y = fract(r3y) - (0.28 + rh3b * 0.44)
+    dist3 = hypot(d3x, d3y)
+    rad3 = pow(lf3 + 0.0001, 0.72) * (0.14 + rh3c * 0.07)
+    del3 = dist3 - rad3
+    w3 = 0.036 + lf3 * 0.024
+    env3 = exp(-(del3 * del3) / (w3 * w3))
+    fade3 = smoothstep(0.0, 0.08, lf3) * (1.0 - lf3) * (1.0 - lf3) * step(0.42, rh3c)
+    inv_d3 = 1.0 / max(dist3, 0.002)
+    dir3 = ((d3x * 0.829 - d3y * 0.559) * ldx + (d3x * 0.559 + d3y * 0.829) * ldy) * inv_d3
+    slope3 = -sin(del3 * 72.0) * env3 * fade3
+    crest3 = max(cos(del3 * 72.0), 0.0) * env3 * fade3
+    sp3 = exp(-(dist3 * dist3) / 0.00060) * (1.0 - smoothstep(0.0, 0.12, lf3)) * step(0.42, rh3c)
+
+    rip_vis = mix(0.42, 1.0, water_depth) * (1.0 - mortar * 0.38)
+    rip_shade = (slope1 * dir1 * 0.14 + slope2 * dir2 * 0.12 + slope3 * dir3 * 0.08) * rip_vis
+    rip_spec = (crest1 * 0.14 + crest2 * 0.12 + crest3 * 0.09) * rip_vis * (0.65 + 0.55 * exp(-d_light * 1.4))
+    rip_crown = (sp1 * 0.24 + sp2 * 0.20 + sp3 * 0.15) * rip_vis
+
+    r = r + rip_shade * 0.88 + rip_spec * 0.84 + rip_crown * 0.86
+    g = g + rip_shade * 0.94 + rip_spec * 0.92 + rip_crown * 0.94
+    b = b + rip_shade * 1.05 + rip_spec * 1.06 + rip_crown * 1.05
+
+    # 9. Gentle elliptical table vignette
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.46, 1.16, d_vig) * 0.22
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def paved_walkway_still_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Static (non-animated, zero per-frame cost) wet running-bond dark slate paving bricks.
+
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.28)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+    ldz = lvz * inv_llen
+
+    sy = ny * 2.85 + 4.0
+    row = floor(sy)
+    row_odd = row - floor(row * 0.5) * 2.0
+    sx = nx * 1.00 + row_odd * 0.50 + 3.0
+    col = floor(sx)
+    fx = fract(sx)
+    fy = fract(sy)
+
+    h1 = hash2(col * 1.37 + 12.1, row * 2.91 + 5.7)
+    h2 = hash2(col * 3.13 + 7.3, row * 1.73 + 19.4)
+    h3 = hash2(col * 5.27 + 21.9, row * 4.11 + 3.1)
+
+    edge_chip = (fbm(nx * 24.0 + h1 * 11.0, ny * 24.0 + h2 * 13.0, 2) - 0.5) * 0.007
+    ex = min(fx, 1.0 - fx) * 2.85
+    ey = min(fy, 1.0 - fy)
+    cx_r = max(0.036 - ex, 0.0)
+    cy_r = max(0.036 - ey, 0.0)
+    d_edge = min(ex, ey) - hypot(cx_r, cy_r) * 0.35 + edge_chip
+
+    mortar = 1.0 - smoothstep(0.012, 0.028, d_edge)
+    edge_ao = smoothstep(0.010, 0.072, d_edge)
+
+    bevel_band = smoothstep(0.018, 0.038, d_edge) * (1.0 - smoothstep(0.038, 0.080, d_edge))
+    near_x = step(ex, ey)
+    enx = mix(0.0, sign(fx - 0.5), near_x)
+    eny = mix(sign(fy - 0.5), 0.0, near_x)
+    bevel_lit = clamp(enx * ldx + eny * ldy, -1.0, 1.0) * bevel_band * 0.080
+
+    bx_s = nx * 13.5 + h1 * 17.0
+    by_s = ny * 13.5 + h2 * 23.0
+    p0 = fbm(bx_s, by_s, 3) * 0.65 + fbm(px * 0.14 + h3 * 9.0, py * 0.14 + h1 * 7.0, 2) * 0.35
+    px1 = fbm(bx_s + 0.12, by_s, 3) * 0.65 + fbm((px + 1.4) * 0.14 + h3 * 9.0, py * 0.14 + h1 * 7.0, 2) * 0.35
+    py1 = fbm(bx_s, by_s + 0.12, 3) * 0.65 + fbm(px * 0.14 + h3 * 9.0, (py + 1.4) * 0.14 + h1 * 7.0, 2) * 0.35
+
+    gnx = (p0 - px1) * 4.4
+    gny = (p0 - py1) * 4.4
+    gnz = 1.0
+    inv_gn = 1.0 / max(hypot(hypot(gnx, gny), gnz), 0.001)
+    ndotl = clamp((gnx * ldx + gny * ldy + gnz * ldz) * inv_gn, 0.0, 1.0)
+
+    hx = ldx * 0.5
+    hy = ldy * 0.5
+    hz = (ldz + 1.0) * 0.5
+    inv_hl = 1.0 / max(hypot(hypot(hx, hy), hz), 0.001)
+    ndoth = clamp((gnx * hx + gny * hy + gnz * hz) * inv_gn * inv_hl, 0.0, 1.0)
+    wet_micro_spec = pow(ndoth, 22.0)
+
+    puddle_field = fbm(nx * 2.0 + 3.7, ny * 2.0 + 8.4, 3)
+    wet_patch = smoothstep(0.28, 0.72, puddle_field + (h3 - 0.5) * 0.16)
+    puddle = smoothstep(0.56, 0.78, puddle_field)
+
+    grain_fine = hash2(px * 0.91 + 3.1, py * 0.91 + 7.7)
+    pit = smoothstep(0.68, 0.92, fbm(px * 0.20 + h2 * 5.0, py * 0.20 + h3 * 11.0, 2))
+
+    brick_l = mix(0.155, 0.315, h1) + (p0 - 0.5) * 0.055
+    cool_warm = (h2 - 0.50) * 0.042
+    sr = brick_l + cool_warm * 0.55
+    sg = brick_l + cool_warm * 0.25
+    sb = brick_l - cool_warm * 0.65 + (h3 - 0.45) * 0.022
+
+    wet_dark = 1.0 - wet_patch * 0.16 - puddle * 0.16
+    sr = (sr * mix(0.84, 1.14, ndotl) + bevel_lit - pit * 0.024 + (grain_fine - 0.5) * 0.020) * (0.76 + 0.24 * edge_ao) * wet_dark
+    sg = (sg * mix(0.84, 1.14, ndotl) + bevel_lit * 0.98 - pit * 0.024 + (grain_fine - 0.5) * 0.020) * (0.76 + 0.24 * edge_ao) * wet_dark
+    sb = (sb * mix(0.85, 1.15, ndotl) + bevel_lit * 1.02 - pit * 0.022 + (grain_fine - 0.5) * 0.020) * (0.76 + 0.24 * edge_ao) * wet_dark
+
+    sheen_amt = wet_micro_spec * mix(0.10, 0.30, wet_patch) * (1.0 - puddle * 0.65)
+    d_light = hypot(nx - light_nx, ny - light_ny)
+    puddle_sky = (0.045 + exp(-d_light * 1.9) * 0.10) * puddle
+    sr = sr + sheen_amt * 0.88 + puddle_sky * 0.84
+    sg = sg + sheen_amt * 0.94 + puddle_sky * 0.92
+    sb = sb + sheen_amt * 1.04 + puddle_sky * 1.04
+
+    m_grit = (grain_fine - 0.5) * 0.032 + (fbm(px * 0.28, py * 0.28, 2) - 0.5) * 0.024
+    mr = 0.088 + m_grit
+    mg = 0.086 + m_grit
+    mb = 0.084 + m_grit
+    r = mix(sr, mr, mortar)
+    g = mix(sg, mg, mortar)
+    b = mix(sb, mb, mortar)
+
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.46, 1.16, d_vig) * 0.22
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def wet_asphalt_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Rain-slicked dark asphalt road with dense crushed mineral aggregate, subtle surface wear,
+    # hairline tar seams, glossy mirror-like rainwater puddles, and animated raindrop ripples.
+
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.28)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+    ldz = lvz * inv_llen
+
+    h_macro = fbm(nx * 1.9 + 4.3, ny * 2.3 + 9.1, 3)
+    wear_band = sin(nx * 4.2 + fbm(nx * 1.5, ny * 1.5, 2) * 1.4) * 0.08
+    puddle_val = h_macro + wear_band
+    puddle = 1.0 - smoothstep(0.34, 0.50, puddle_val)
+    damp_rim = (1.0 - smoothstep(0.44, 0.58, puddle_val)) * (1.0 - puddle)
+
+    agg_med = fbm(px * 0.19 + 5.1, py * 0.19 + 11.4, 3)
+    agg_x = fbm((px + 1.2) * 0.19 + 5.1, py * 0.19 + 11.4, 2)
+    agg_y = fbm(px * 0.19 + 5.1, (py + 1.2) * 0.19 + 11.4, 2)
+    grain_fine = hash2(px * 0.97 + 1.7, py * 0.97 + 6.3)
+    quartz_fleck = smoothstep(0.955, 0.996, hash2(px * 0.63 + 19.1, py * 0.63 + 31.7))
+    basalt_dark = smoothstep(0.66, 0.90, fbm(px * 0.34 + 8.2, py * 0.34 + 3.9, 2))
+
+    gnx = (agg_med - agg_x) * 4.8 * (1.0 - puddle * 0.85)
+    gny = (agg_med - agg_y) * 4.8 * (1.0 - puddle * 0.85)
+    gnz = 1.0
+    inv_gn = 1.0 / max(hypot(hypot(gnx, gny), gnz), 0.001)
+    hx = ldx * 0.5
+    hy = ldy * 0.5
+    hz = (ldz + 1.0) * 0.5
+    inv_hl = 1.0 / max(hypot(hypot(hx, hy), hz), 0.001)
+    ndoth = clamp((gnx * hx + gny * hy + gnz * hz) * inv_gn * inv_hl, 0.0, 1.0)
+    tarmac_spec = pow(ndoth, 18.0) * mix(0.14, 0.28, damp_rim) * (1.0 - puddle * 0.7)
+
+    crack_f = abs(fbm(nx * 4.2 + 12.1, ny * 4.2 + 3.8, 4) - 0.50)
+    crack = (1.0 - smoothstep(0.0, 0.009, crack_f)) * smoothstep(0.45, 0.72, fbm(nx * 1.8, ny * 1.8, 2)) * 0.35
+
+    base_l = mix(0.125, 0.215, agg_med) + (grain_fine - 0.5) * 0.036 - basalt_dark * 0.030 + quartz_fleck * 0.065
+    wet_dark = 1.0 - damp_rim * 0.16 - puddle * 0.34
+    r = (base_l * 0.96) * wet_dark * (1.0 - crack) + tarmac_spec * 0.90
+    g = (base_l * 0.99) * wet_dark * (1.0 - crack) + tarmac_spec * 0.95
+    b = (base_l * 1.06) * wet_dark * (1.0 - crack) + tarmac_spec * 1.04
+
+    d_light = hypot(nx - light_nx, ny - light_ny)
+    sky_refl = (0.048 + exp(-d_light * 1.75) * 0.13) * puddle
+    r = r + sky_refl * 0.80
+    g = g + sky_refl * 0.90
+    b = b + sky_refl * 1.06
+
+    # Animated expanding raindrop impact wavelets (3 staggered layers)
+    r1x = nx * 4.1 + 3.1
+    r1y = ny * 4.1 + 6.7
+    c1x = floor(r1x)
+    c1y = floor(r1y)
+    ph1 = hash2(c1x * 1.53 + 9.4, c1y * 2.27 + 4.3)
+    ts1 = time * 0.70 + ph1
+    ep1 = floor(ts1)
+    lf1 = fract(ts1)
+    rh1a = hash2(c1x * 3.41 + ep1 * 19.1 + 2.3, c1y * 4.13 + ep1 * 23.3 + 8.7)
+    rh1b = hash2(c1x * 5.21 + ep1 * 29.7 + 11.2, c1y * 2.67 + ep1 * 17.1 + 4.9)
+    rh1c = hash2(c1x * 6.89 + ep1 * 13.7 + 5.6, c1y * 5.93 + ep1 * 31.3 + 12.1)
+    d1x = fract(r1x) - (0.28 + rh1a * 0.44)
+    d1y = fract(r1y) - (0.28 + rh1b * 0.44)
+    dist1 = hypot(d1x, d1y)
+    rad1 = pow(lf1 + 0.0001, 0.72) * (0.17 + rh1c * 0.08)
+    del1 = dist1 - rad1
+    w1 = 0.030 + lf1 * 0.022
+    env1 = exp(-(del1 * del1) / (w1 * w1))
+    fade1 = smoothstep(0.0, 0.08, lf1) * (1.0 - lf1) * (1.0 - lf1) * step(0.30, rh1c)
+    inv_d1 = 1.0 / max(dist1, 0.002)
+    dir1 = (d1x * ldx + d1y * ldy) * inv_d1
+    slope1 = -sin(del1 * 78.0) * env1 * fade1
+    crest1 = max(cos(del1 * 78.0), 0.0) * env1 * fade1
+    sp1 = exp(-(dist1 * dist1) / 0.00050) * (1.0 - smoothstep(0.0, 0.13, lf1)) * step(0.30, rh1c)
+
+    r2x = (nx * 0.883 - ny * 0.469) * 5.7 + 15.2
+    r2y = (nx * 0.469 + ny * 0.883) * 5.7 + 9.8
+    c2x = floor(r2x)
+    c2y = floor(r2y)
+    ph2 = hash2(c2x * 2.19 + 14.1, c2y * 1.87 + 7.2)
+    ts2 = time * 0.90 + ph2
+    ep2 = floor(ts2)
+    lf2 = fract(ts2)
+    rh2a = hash2(c2x * 4.07 + ep2 * 23.1 + 6.4, c2y * 3.71 + ep2 * 11.9 + 13.2)
+    rh2b = hash2(c2x * 2.93 + ep2 * 15.7 + 3.5, c2y * 5.47 + ep2 * 29.1 + 8.1)
+    rh2c = hash2(c2x * 6.43 + ep2 * 31.3 + 10.9, c2y * 4.39 + ep2 * 19.7 + 2.6)
+    d2x = fract(r2x) - (0.28 + rh2a * 0.44)
+    d2y = fract(r2y) - (0.28 + rh2b * 0.44)
+    dist2 = hypot(d2x, d2y)
+    rad2 = pow(lf2 + 0.0001, 0.72) * (0.16 + rh2c * 0.08)
+    del2 = dist2 - rad2
+    w2 = 0.032 + lf2 * 0.024
+    env2 = exp(-(del2 * del2) / (w2 * w2))
+    fade2 = smoothstep(0.0, 0.08, lf2) * (1.0 - lf2) * (1.0 - lf2) * step(0.34, rh2c)
+    inv_d2 = 1.0 / max(dist2, 0.002)
+    dir2 = ((d2x * 0.883 + d2y * 0.469) * ldx + (-d2x * 0.469 + d2y * 0.883) * ldy) * inv_d2
+    slope2 = -sin(del2 * 76.0) * env2 * fade2
+    crest2 = max(cos(del2 * 76.0), 0.0) * env2 * fade2
+    sp2 = exp(-(dist2 * dist2) / 0.00055) * (1.0 - smoothstep(0.0, 0.13, lf2)) * step(0.34, rh2c)
+
+    r3x = (nx * 0.819 + ny * 0.574) * 8.2 + 23.4
+    r3y = (-nx * 0.574 + ny * 0.819) * 8.2 + 12.1
+    c3x = floor(r3x)
+    c3y = floor(r3y)
+    ph3 = hash2(c3x * 3.31 + 5.2, c3y * 2.53 + 17.8)
+    ts3 = time * 1.22 + ph3
+    ep3 = floor(ts3)
+    lf3 = fract(ts3)
+    rh3a = hash2(c3x * 5.03 + ep3 * 17.3 + 8.1, c3y * 2.83 + ep3 * 27.7 + 4.6)
+    rh3b = hash2(c3x * 3.67 + ep3 * 23.9 + 2.9, c3y * 6.13 + ep3 * 15.1 + 11.3)
+    rh3c = hash2(c3x * 4.87 + ep3 * 19.1 + 7.4, c3y * 5.11 + ep3 * 29.3 + 6.2)
+    d3x = fract(r3x) - (0.28 + rh3a * 0.44)
+    d3y = fract(r3y) - (0.28 + rh3b * 0.44)
+    dist3 = hypot(d3x, d3y)
+    rad3 = pow(lf3 + 0.0001, 0.72) * (0.14 + rh3c * 0.07)
+    del3 = dist3 - rad3
+    w3 = 0.035 + lf3 * 0.024
+    env3 = exp(-(del3 * del3) / (w3 * w3))
+    fade3 = smoothstep(0.0, 0.08, lf3) * (1.0 - lf3) * (1.0 - lf3) * step(0.40, rh3c)
+    inv_d3 = 1.0 / max(dist3, 0.002)
+    dir3 = ((d3x * 0.819 - d3y * 0.574) * ldx + (d3x * 0.574 + d3y * 0.819) * ldy) * inv_d3
+    slope3 = -sin(del3 * 72.0) * env3 * fade3
+    crest3 = max(cos(del3 * 72.0), 0.0) * env3 * fade3
+    sp3 = exp(-(dist3 * dist3) / 0.00060) * (1.0 - smoothstep(0.0, 0.12, lf3)) * step(0.40, rh3c)
+
+    rip_vis = mix(0.36, 1.12, clamp(damp_rim * 0.35 + puddle, 0.0, 1.0))
+    rip_shade = (slope1 * dir1 * 0.15 + slope2 * dir2 * 0.13 + slope3 * dir3 * 0.08) * rip_vis
+    rip_spec = (crest1 * 0.16 + crest2 * 0.13 + crest3 * 0.09) * rip_vis * (0.65 + 0.60 * exp(-d_light * 1.4))
+    rip_crown = (sp1 * 0.26 + sp2 * 0.21 + sp3 * 0.16) * rip_vis
+
+    r = r + rip_shade * 0.86 + rip_spec * 0.82 + rip_crown * 0.86
+    g = g + rip_shade * 0.94 + rip_spec * 0.92 + rip_crown * 0.94
+    b = b + rip_shade * 1.08 + rip_spec * 1.08 + rip_crown * 1.06
+
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.45, 1.15, d_vig) * 0.22
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def wet_asphalt_still_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Static (non-animated, zero per-frame cost) rain-slicked dark asphalt road with puddles.
+
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.28)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+    ldz = lvz * inv_llen
+
+    h_macro = fbm(nx * 1.9 + 4.3, ny * 2.3 + 9.1, 3)
+    wear_band = sin(nx * 4.2 + fbm(nx * 1.5, ny * 1.5, 2) * 1.4) * 0.08
+    puddle_val = h_macro + wear_band
+    puddle = 1.0 - smoothstep(0.34, 0.50, puddle_val)
+    damp_rim = (1.0 - smoothstep(0.44, 0.58, puddle_val)) * (1.0 - puddle)
+
+    agg_med = fbm(px * 0.19 + 5.1, py * 0.19 + 11.4, 3)
+    agg_x = fbm((px + 1.2) * 0.19 + 5.1, py * 0.19 + 11.4, 2)
+    agg_y = fbm(px * 0.19 + 5.1, (py + 1.2) * 0.19 + 11.4, 2)
+    grain_fine = hash2(px * 0.97 + 1.7, py * 0.97 + 6.3)
+    quartz_fleck = smoothstep(0.955, 0.996, hash2(px * 0.63 + 19.1, py * 0.63 + 31.7))
+    basalt_dark = smoothstep(0.66, 0.90, fbm(px * 0.34 + 8.2, py * 0.34 + 3.9, 2))
+
+    gnx = (agg_med - agg_x) * 4.8 * (1.0 - puddle * 0.85)
+    gny = (agg_med - agg_y) * 4.8 * (1.0 - puddle * 0.85)
+    gnz = 1.0
+    inv_gn = 1.0 / max(hypot(hypot(gnx, gny), gnz), 0.001)
+    hx = ldx * 0.5
+    hy = ldy * 0.5
+    hz = (ldz + 1.0) * 0.5
+    inv_hl = 1.0 / max(hypot(hypot(hx, hy), hz), 0.001)
+    ndoth = clamp((gnx * hx + gny * hy + gnz * hz) * inv_gn * inv_hl, 0.0, 1.0)
+    tarmac_spec = pow(ndoth, 18.0) * mix(0.14, 0.28, damp_rim) * (1.0 - puddle * 0.7)
+
+    crack_f = abs(fbm(nx * 4.2 + 12.1, ny * 4.2 + 3.8, 4) - 0.50)
+    crack = (1.0 - smoothstep(0.0, 0.009, crack_f)) * smoothstep(0.45, 0.72, fbm(nx * 1.8, ny * 1.8, 2)) * 0.35
+
+    base_l = mix(0.125, 0.215, agg_med) + (grain_fine - 0.5) * 0.036 - basalt_dark * 0.030 + quartz_fleck * 0.065
+    wet_dark = 1.0 - damp_rim * 0.16 - puddle * 0.34
+    r = (base_l * 0.96) * wet_dark * (1.0 - crack) + tarmac_spec * 0.90
+    g = (base_l * 0.99) * wet_dark * (1.0 - crack) + tarmac_spec * 0.95
+    b = (base_l * 1.06) * wet_dark * (1.0 - crack) + tarmac_spec * 1.04
+
+    d_light = hypot(nx - light_nx, ny - light_ny)
+    sky_refl = (0.048 + exp(-d_light * 1.75) * 0.13) * puddle
+    r = r + sky_refl * 0.80
+    g = g + sky_refl * 0.90
+    b = b + sky_refl * 1.06
+
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.45, 1.15, d_vig) * 0.22
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def muddy_dirt_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Rain-soaked dark earth & muddy dirt trail with organic loam topography, fine soil grit,
+    # heavily size-varied embedded pebbles (smaller on average, occasional larger stones),
+    # glossy rainwater puddles in low hollows, and animated raindrop ripples.
+
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.28)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    h0 = fbm(nx * 2.1 + 3.4, ny * 2.1 + 7.1, 3)
+    h_detail = fbm(nx * 6.2 + h0 * 0.7, ny * 6.2 - h0 * 0.5, 3)
+    h_tot = h0 * 0.72 + h_detail * 0.28
+    h1 = fbm((nx + ldx * 0.020) * 2.1 + 3.4, (ny + ldy * 0.020) * 2.1 + 7.1, 3)
+    slope = clamp((h0 - h1) * 4.5, -0.22, 0.24)
+
+    puddle = 1.0 - smoothstep(0.33, 0.48, h0)
+    mud_rim = (1.0 - smoothstep(0.42, 0.56, h0)) * (1.0 - puddle)
+
+    grain_fine = hash2(px * 0.93 + 5.1, py * 0.93 + 11.7)
+    grain_med = fbm(px * 0.18 + 2.1, py * 0.18 + 6.4, 2)
+    dark_clump = smoothstep(0.64, 0.90, fbm(px * 0.32 + 13.7, py * 0.32 + 7.1, 2))
+    speck_sand = smoothstep(0.952, 0.995, hash2(px * 0.67 + 21.3, py * 0.67 + 9.8))
+
+    t_soil = clamp(h_tot * 0.78 + slope * 0.55 + (grain_med - 0.5) * 0.16, 0.0, 1.0)
+    r = mix(0.16, 0.28, t_soil)
+    g = mix(0.125, 0.22, t_soil)
+    b = mix(0.090, 0.16, t_soil)
+
+    micro = (grain_fine - 0.48) * 0.038 + (grain_med - 0.5) * 0.024 + speck_sand * 0.042
+    r = r + micro - dark_clump * 0.036
+    g = g + micro * 0.92 - dark_clump * 0.032
+    b = b + micro * 0.80 - dark_clump * 0.026
+
+    # 4a. Common fine gravel grit / tiny pebbles
+    gs_x = px * 0.155 + 11.4
+    gs_y = py * 0.155 + 7.2
+    cs_x = floor(gs_x)
+    cs_y = floor(gs_y)
+    hs1 = hash2(cs_x * 2.13 + 5.7, cs_y * 1.79 + 12.3)
+    hs2 = hash2(cs_x * 4.09 + 13.1, cs_y * 2.93 + 4.1)
+    hs3 = hash2(cs_x * 1.61 + 19.4, cs_y * 3.87 + 8.6)
+    angs = hs1 * 6.283185
+    sdx = fract(gs_x) - (0.24 + hs2 * 0.52)
+    sdy = fract(gs_y) - (0.24 + hs3 * 0.52)
+    ssz = 0.55 + 0.45 * (hs3 * hs3)
+    srx = (sdx * cos(angs) + sdy * sin(angs)) / ((0.12 + hs2 * 0.08) * ssz)
+    sry = (-sdx * sin(angs) + sdy * cos(angs)) / ((0.09 + hs1 * 0.06) * ssz)
+    sd = hypot(srx, sry)
+    s_peb = (1.0 - smoothstep(0.60, 1.00, sd)) * step(0.68, hs1) * (1.0 - puddle * 0.82)
+    s_lit = clamp(0.50 - (sdx * ldx + sdy * ldy) * 2.0, 0.0, 1.0)
+    s_tone = mix(0.19, 0.34, hs2) * mix(0.78, 1.15, s_lit)
+    r = mix(r, s_tone * 1.04, s_peb * 0.50)
+    g = mix(g, s_tone * 0.96, s_peb * 0.50)
+    b = mix(b, s_tone * 0.86, s_peb * 0.50)
+
+    # 4b. Heavily size-varied trail pebbles (cubic distribution: smaller on average, rare max size)
+    gp_x = px * 0.085 + 6.2
+    gp_y = py * 0.085 + 3.4
+    cp_x = floor(gp_x)
+    cp_y = floor(gp_y)
+    hp1 = hash2(cp_x * 1.73 + 8.1, cp_y * 2.51 + 4.3)
+    hp2 = hash2(cp_x * 3.47 + 14.6, cp_y * 1.93 + 9.7)
+    hp3 = hash2(cp_x * 5.21 + 2.9, cp_y * 4.37 + 16.2)
+    ang = hp1 * 6.283185
+    pdx = fract(gp_x) - (0.26 + hp2 * 0.48)
+    pdy = fract(gp_y) - (0.26 + hp3 * 0.48)
+    psz = 0.34 + 0.66 * (hp3 * hp3 * hp3)
+    prx = (pdx * cos(ang) + pdy * sin(ang)) / ((0.14 + hp2 * 0.10) * psz)
+    pry = (-pdx * sin(ang) + pdy * cos(ang)) / ((0.10 + hp1 * 0.08) * psz)
+    pd = hypot(prx, pry)
+    pebble = (1.0 - smoothstep(0.62, 1.00, pd)) * step(0.78, hp1) * (1.0 - puddle * 0.85)
+    peb_lit = clamp(0.50 - (pdx * ldx + pdy * ldy) * 2.0, 0.0, 1.0)
+    peb_tone = mix(0.20, 0.35, hp2) * mix(0.78, 1.15, peb_lit)
+    r = mix(r, peb_tone * 1.04, pebble * 0.55)
+    g = mix(g, peb_tone * 0.96, pebble * 0.55)
+    b = mix(b, peb_tone * 0.86, pebble * 0.55)
+
+    # 5. Wet mud sheen & pooled rainwater sky reflection
+    wet_dark = 1.0 - mud_rim * 0.18 - puddle * 0.34
+    r = r * wet_dark
+    g = g * wet_dark
+    b = b * wet_dark
+
+    d_light = hypot(nx - light_nx, ny - light_ny)
+    mud_sheen = exp(-d_light * 2.0) * mud_rim * 0.055
+    puddle_sky = (0.048 + exp(-d_light * 1.75) * 0.13) * puddle
+    r = r + mud_sheen * 0.90 + puddle_sky * 0.82
+    g = g + mud_sheen * 0.92 + puddle_sky * 0.90
+    b = b + mud_sheen * 0.98 + puddle_sky * 1.04
+
+    # 6. Animated expanding raindrop impact wavelets
+    r1x = nx * 4.2 + 2.8
+    r1y = ny * 4.2 + 6.1
+    c1x = floor(r1x)
+    c1y = floor(r1y)
+    ph1 = hash2(c1x * 1.43 + 10.2, c1y * 2.23 + 6.5)
+    ts1 = time * 0.70 + ph1
+    ep1 = floor(ts1)
+    lf1 = fract(ts1)
+    rh1a = hash2(c1x * 3.13 + ep1 * 17.7 + 3.9, c1y * 4.27 + ep1 * 23.1 + 8.2)
+    rh1b = hash2(c1x * 5.37 + ep1 * 29.9 + 12.1, c1y * 2.63 + ep1 * 19.3 + 4.4)
+    rh1c = hash2(c1x * 6.97 + ep1 * 13.3 + 5.7, c1y * 5.83 + ep1 * 31.7 + 13.6)
+    d1x = fract(r1x) - (0.28 + rh1a * 0.44)
+    d1y = fract(r1y) - (0.28 + rh1b * 0.44)
+    dist1 = hypot(d1x, d1y)
+    rad1 = pow(lf1 + 0.0001, 0.72) * (0.17 + rh1c * 0.08)
+    del1 = dist1 - rad1
+    w1 = 0.031 + lf1 * 0.022
+    env1 = exp(-(del1 * del1) / (w1 * w1))
+    fade1 = smoothstep(0.0, 0.08, lf1) * (1.0 - lf1) * (1.0 - lf1) * step(0.30, rh1c)
+    inv_d1 = 1.0 / max(dist1, 0.002)
+    dir1 = (d1x * ldx + d1y * ldy) * inv_d1
+    slope1 = -sin(del1 * 78.0) * env1 * fade1
+    crest1 = max(cos(del1 * 78.0), 0.0) * env1 * fade1
+    sp1 = exp(-(dist1 * dist1) / 0.00050) * (1.0 - smoothstep(0.0, 0.13, lf1)) * step(0.30, rh1c)
+
+    r2x = (nx * 0.891 - ny * 0.454) * 5.6 + 13.1
+    r2y = (nx * 0.454 + ny * 0.891) * 5.6 + 8.7
+    c2x = floor(r2x)
+    c2y = floor(r2y)
+    ph2 = hash2(c2x * 2.37 + 15.4, c2y * 1.69 + 4.6)
+    ts2 = time * 0.91 + ph2
+    ep2 = floor(ts2)
+    lf2 = fract(ts2)
+    rh2a = hash2(c2x * 4.23 + ep2 * 21.3 + 7.5, c2y * 3.51 + ep2 * 13.7 + 11.8)
+    rh2b = hash2(c2x * 2.71 + ep2 * 17.9 + 3.2, c2y * 5.67 + ep2 * 27.1 + 7.4)
+    rh2c = hash2(c2x * 6.13 + ep2 * 29.7 + 12.9, c2y * 4.61 + ep2 * 19.1 + 3.8)
+    d2x = fract(r2x) - (0.28 + rh2a * 0.44)
+    d2y = fract(r2y) - (0.28 + rh2b * 0.44)
+    dist2 = hypot(d2x, d2y)
+    rad2 = pow(lf2 + 0.0001, 0.72) * (0.16 + rh2c * 0.08)
+    del2 = dist2 - rad2
+    w2 = 0.033 + lf2 * 0.024
+    env2 = exp(-(del2 * del2) / (w2 * w2))
+    fade2 = smoothstep(0.0, 0.08, lf2) * (1.0 - lf2) * (1.0 - lf2) * step(0.34, rh2c)
+    inv_d2 = 1.0 / max(dist2, 0.002)
+    dir2 = ((d2x * 0.891 + d2y * 0.454) * ldx + (-d2x * 0.454 + d2y * 0.891) * ldy) * inv_d2
+    slope2 = -sin(del2 * 76.0) * env2 * fade2
+    crest2 = max(cos(del2 * 76.0), 0.0) * env2 * fade2
+    sp2 = exp(-(dist2 * dist2) / 0.00055) * (1.0 - smoothstep(0.0, 0.13, lf2)) * step(0.34, rh2c)
+
+    r3x = (nx * 0.829 + ny * 0.559) * 8.1 + 21.8
+    r3y = (-nx * 0.559 + ny * 0.829) * 8.1 + 14.1
+    c3x = floor(r3x)
+    c3y = floor(r3y)
+    ph3 = hash2(c3x * 3.13 + 6.1, c3y * 2.73 + 15.9)
+    ts3 = time * 1.24 + ph3
+    ep3 = floor(ts3)
+    lf3 = fract(ts3)
+    rh3a = hash2(c3x * 5.19 + ep3 * 15.7 + 8.6, c3y * 2.47 + ep3 * 31.1 + 4.3)
+    rh3b = hash2(c3x * 3.87 + ep3 * 27.3 + 2.1, c3y * 5.97 + ep3 * 17.3 + 12.2)
+    rh3c = hash2(c3x * 4.79 + ep3 * 19.7 + 7.9, c3y * 5.31 + ep3 * 23.9 + 5.1)
+    d3x = fract(r3x) - (0.28 + rh3a * 0.44)
+    d3y = fract(r3y) - (0.28 + rh3b * 0.44)
+    dist3 = hypot(d3x, d3y)
+    rad3 = pow(lf3 + 0.0001, 0.72) * (0.14 + rh3c * 0.07)
+    del3 = dist3 - rad3
+    w3 = 0.036 + lf3 * 0.024
+    env3 = exp(-(del3 * del3) / (w3 * w3))
+    fade3 = smoothstep(0.0, 0.08, lf3) * (1.0 - lf3) * (1.0 - lf3) * step(0.40, rh3c)
+    inv_d3 = 1.0 / max(dist3, 0.002)
+    dir3 = ((d3x * 0.829 - d3y * 0.559) * ldx + (d3x * 0.559 + d3y * 0.829) * ldy) * inv_d3
+    slope3 = -sin(del3 * 72.0) * env3 * fade3
+    crest3 = max(cos(del3 * 72.0), 0.0) * env3 * fade3
+    sp3 = exp(-(dist3 * dist3) / 0.00060) * (1.0 - smoothstep(0.0, 0.12, lf3)) * step(0.40, rh3c)
+
+    rip_vis = mix(0.24, 1.15, clamp(mud_rim * 0.35 + puddle, 0.0, 1.0))
+    rip_shade = (slope1 * dir1 * 0.15 + slope2 * dir2 * 0.13 + slope3 * dir3 * 0.08) * rip_vis
+    rip_spec = (crest1 * 0.16 + crest2 * 0.13 + crest3 * 0.09) * rip_vis * (0.65 + 0.58 * exp(-d_light * 1.4))
+    rip_crown = (sp1 * 0.25 + sp2 * 0.20 + sp3 * 0.15) * mix(0.32, 1.08, puddle)
+
+    r = r + rip_shade * 0.88 + rip_spec * 0.84 + rip_crown * 0.86
+    g = g + rip_shade * 0.94 + rip_spec * 0.92 + rip_crown * 0.94
+    b = b + rip_shade * 1.06 + rip_spec * 1.06 + rip_crown * 1.06
+
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.45, 1.15, d_vig) * 0.20
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def muddy_dirt_still_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    # Static (non-animated, zero per-frame cost) rain-soaked dark earth & muddy puddles.
+
+    lvx = light_nx - nx
+    lvy = light_ny - ny
+    lvz = max(light_nz, 0.28)
+    inv_llen = 1.0 / max(hypot(hypot(lvx, lvy), lvz), 0.001)
+    ldx = lvx * inv_llen
+    ldy = lvy * inv_llen
+
+    h0 = fbm(nx * 2.1 + 3.4, ny * 2.1 + 7.1, 3)
+    h_detail = fbm(nx * 6.2 + h0 * 0.7, ny * 6.2 - h0 * 0.5, 3)
+    h_tot = h0 * 0.72 + h_detail * 0.28
+    h1 = fbm((nx + ldx * 0.020) * 2.1 + 3.4, (ny + ldy * 0.020) * 2.1 + 7.1, 3)
+    slope = clamp((h0 - h1) * 4.5, -0.22, 0.24)
+
+    puddle = 1.0 - smoothstep(0.33, 0.48, h0)
+    mud_rim = (1.0 - smoothstep(0.42, 0.56, h0)) * (1.0 - puddle)
+
+    grain_fine = hash2(px * 0.93 + 5.1, py * 0.93 + 11.7)
+    grain_med = fbm(px * 0.18 + 2.1, py * 0.18 + 6.4, 2)
+    dark_clump = smoothstep(0.64, 0.90, fbm(px * 0.32 + 13.7, py * 0.32 + 7.1, 2))
+    speck_sand = smoothstep(0.952, 0.995, hash2(px * 0.67 + 21.3, py * 0.67 + 9.8))
+
+    t_soil = clamp(h_tot * 0.78 + slope * 0.55 + (grain_med - 0.5) * 0.16, 0.0, 1.0)
+    r = mix(0.16, 0.28, t_soil)
+    g = mix(0.125, 0.22, t_soil)
+    b = mix(0.090, 0.16, t_soil)
+
+    micro = (grain_fine - 0.48) * 0.038 + (grain_med - 0.5) * 0.024 + speck_sand * 0.042
+    r = r + micro - dark_clump * 0.036
+    g = g + micro * 0.92 - dark_clump * 0.032
+    b = b + micro * 0.80 - dark_clump * 0.026
+
+    gs_x = px * 0.155 + 11.4
+    gs_y = py * 0.155 + 7.2
+    cs_x = floor(gs_x)
+    cs_y = floor(gs_y)
+    hs1 = hash2(cs_x * 2.13 + 5.7, cs_y * 1.79 + 12.3)
+    hs2 = hash2(cs_x * 4.09 + 13.1, cs_y * 2.93 + 4.1)
+    hs3 = hash2(cs_x * 1.61 + 19.4, cs_y * 3.87 + 8.6)
+    angs = hs1 * 6.283185
+    sdx = fract(gs_x) - (0.24 + hs2 * 0.52)
+    sdy = fract(gs_y) - (0.24 + hs3 * 0.52)
+    ssz = 0.55 + 0.45 * (hs3 * hs3)
+    srx = (sdx * cos(angs) + sdy * sin(angs)) / ((0.12 + hs2 * 0.08) * ssz)
+    sry = (-sdx * sin(angs) + sdy * cos(angs)) / ((0.09 + hs1 * 0.06) * ssz)
+    sd = hypot(srx, sry)
+    s_peb = (1.0 - smoothstep(0.60, 1.00, sd)) * step(0.68, hs1) * (1.0 - puddle * 0.82)
+    s_lit = clamp(0.50 - (sdx * ldx + sdy * ldy) * 2.0, 0.0, 1.0)
+    s_tone = mix(0.19, 0.34, hs2) * mix(0.78, 1.15, s_lit)
+    r = mix(r, s_tone * 1.04, s_peb * 0.50)
+    g = mix(g, s_tone * 0.96, s_peb * 0.50)
+    b = mix(b, s_tone * 0.86, s_peb * 0.50)
+
+    gp_x = px * 0.085 + 6.2
+    gp_y = py * 0.085 + 3.4
+    cp_x = floor(gp_x)
+    cp_y = floor(gp_y)
+    hp1 = hash2(cp_x * 1.73 + 8.1, cp_y * 2.51 + 4.3)
+    hp2 = hash2(cp_x * 3.47 + 14.6, cp_y * 1.93 + 9.7)
+    hp3 = hash2(cp_x * 5.21 + 2.9, cp_y * 4.37 + 16.2)
+    ang = hp1 * 6.283185
+    pdx = fract(gp_x) - (0.26 + hp2 * 0.48)
+    pdy = fract(gp_y) - (0.26 + hp3 * 0.48)
+    psz = 0.34 + 0.66 * (hp3 * hp3 * hp3)
+    prx = (pdx * cos(ang) + pdy * sin(ang)) / ((0.14 + hp2 * 0.10) * psz)
+    pry = (-pdx * sin(ang) + pdy * cos(ang)) / ((0.10 + hp1 * 0.08) * psz)
+    pd = hypot(prx, pry)
+    pebble = (1.0 - smoothstep(0.62, 1.00, pd)) * step(0.78, hp1) * (1.0 - puddle * 0.85)
+    peb_lit = clamp(0.50 - (pdx * ldx + pdy * ldy) * 2.0, 0.0, 1.0)
+    peb_tone = mix(0.20, 0.35, hp2) * mix(0.78, 1.15, peb_lit)
+    r = mix(r, peb_tone * 1.04, pebble * 0.55)
+    g = mix(g, peb_tone * 0.96, pebble * 0.55)
+    b = mix(b, peb_tone * 0.86, pebble * 0.55)
+
+    wet_dark = 1.0 - mud_rim * 0.18 - puddle * 0.34
+    r = r * wet_dark
+    g = g * wet_dark
+    b = b * wet_dark
+
+    d_light = hypot(nx - light_nx, ny - light_ny)
+    mud_sheen = exp(-d_light * 2.0) * mud_rim * 0.055
+    puddle_sky = (0.048 + exp(-d_light * 1.75) * 0.13) * puddle
+    r = r + mud_sheen * 0.90 + puddle_sky * 0.82
+    g = g + mud_sheen * 0.92 + puddle_sky * 0.90
+    b = b + mud_sheen * 0.98 + puddle_sky * 1.04
+
+    d_vig = hypot((u - 0.5) * 1.28, (v - 0.5) * 1.28)
+    vig = 1.0 - smoothstep(0.45, 1.15, d_vig) * 0.20
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def on_draw_background(ctx, w, h):
+    if (option_id == "paved_walkway_still"):
+        ctx.set_lacquer(0.72, 1.8)
+        ctx.fill_rect(0, 0, w, h, "#24262a")
+        ctx.apply_shader("paved_walkway_still_shader", intensity=1.0)
+    elif (option_id == "wet_asphalt"):
+        ctx.set_lacquer(0.78, 1.4)
+        ctx.fill_rect(0, 0, w, h, "#191b1f")
+        ctx.apply_shader("wet_asphalt_shader", intensity=1.0)
+    elif (option_id == "wet_asphalt_still"):
+        ctx.set_lacquer(0.78, 1.4)
+        ctx.fill_rect(0, 0, w, h, "#191b1f")
+        ctx.apply_shader("wet_asphalt_still_shader", intensity=1.0)
+    elif (option_id == "muddy_dirt"):
+        ctx.set_lacquer(0.66, 1.6)
+        ctx.fill_rect(0, 0, w, h, "#221c16")
+        ctx.apply_shader("muddy_dirt_shader", intensity=1.0)
+    elif (option_id == "muddy_dirt_still"):
+        ctx.set_lacquer(0.66, 1.6)
+        ctx.fill_rect(0, 0, w, h, "#221c16")
+        ctx.apply_shader("muddy_dirt_still_shader", intensity=1.0)
+    else:
+        ctx.set_lacquer(0.72, 1.8)
+        ctx.fill_rect(0, 0, w, h, "#24262a")
+        ctx.apply_shader("paved_walkway_shader", intensity=1.0)

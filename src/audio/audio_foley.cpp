@@ -3638,6 +3638,31 @@ void AudioFoleyEngine::setAmbienceLayerGain(size_t layerIndex, float multiplier)
     ambienceLayerGains_[layerIndex].store(std::clamp(multiplier, 0.0f, kMaxAmbienceLayerGain), std::memory_order_relaxed);
 }
 
+int AudioFoleyEngine::findAmbienceLayerIndex(const std::string& layerNameOrId) const noexcept {
+    if (layerNameOrId.empty()) return -1;
+    std::string target = layerNameOrId;
+    std::transform(target.begin(), target.end(), target.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const auto& env = ambienceBanks_[activeAmbienceBankIdx_.load(std::memory_order_acquire)];
+    const size_t n = std::min(env.layers.size(), kMaxAmbienceLayers);
+    for (size_t i = 0; i < n; ++i) {
+        std::string lid = env.layers[i].id;
+        std::string lname = env.layers[i].name;
+        std::transform(lid.begin(), lid.end(), lid.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        std::transform(lname.begin(), lname.end(), lname.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (lid == target || lname == target) {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+bool AudioFoleyEngine::setAmbienceLayerGainByName(const std::string& layerNameOrId, float multiplier) noexcept {
+    const int idx = findAmbienceLayerIndex(layerNameOrId);
+    if (idx < 0) return false;
+    setAmbienceLayerGain(static_cast<size_t>(idx), multiplier);
+    return true;
+}
+
 float AudioFoleyEngine::getAmbienceLayerGain(size_t layerIndex) const noexcept {
     if (layerIndex >= kMaxAmbienceLayers) return 1.0f;
     return ambienceLayerGains_[layerIndex].load(std::memory_order_relaxed);
@@ -3647,6 +3672,7 @@ void AudioFoleyEngine::resetAmbienceLayerGains() noexcept {
     for (size_t i = 0; i < kMaxAmbienceLayers; ++i) {
         ambienceLayerGains_[i].store(1.0f, std::memory_order_relaxed);
     }
+    ambienceRateScale_.store(1.0f, std::memory_order_relaxed);
 }
 
 void AudioFoleyEngine::applyAmbienceLayerOverrides(const std::unordered_map<std::string, float>& overrides) {
@@ -4618,16 +4644,21 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                 const bool isControlTick = ((bed.subCounter++ & 31) == 0);
                 if (isControlTick) {
                     const float ctrlDt = 32.0f * dt;
+                    const float targetRateScale = ambienceRateScale_.load(std::memory_order_relaxed);
+                    ambienceSmoothedRateScale_ += (targetRateScale - ambienceSmoothedRateScale_) * std::min(1.0f, ctrlDt * 4.0f);
+                    const float rateScale = std::clamp(ambienceSmoothedRateScale_, 0.0f, 3.0f);
                     if (layer.lfoRate > 0.001f) {
-                        bed.lfoPhase1 += kTwoPi * layer.lfoRate * ctrlDt;
-                        bed.lfoPhase2 += kTwoPi * (layer.lfoRate * 0.618f) * ctrlDt;
+                        bed.lfoPhase1 += kTwoPi * layer.lfoRate * ctrlDt * std::max(0.15f, rateScale);
+                        bed.lfoPhase2 += kTwoPi * (layer.lfoRate * 0.618f) * ctrlDt * std::max(0.15f, rateScale);
                         if (bed.lfoPhase1 >= kTwoPi) bed.lfoPhase1 -= kTwoPi;
                         if (bed.lfoPhase2 >= kTwoPi) bed.lfoPhase2 -= kTwoPi;
                         const float targetLfo = 0.65f * std::sin(bed.lfoPhase1) + 0.35f * std::sin(bed.lfoPhase2);
                         bed.lfoStep = (targetLfo - bed.lfoVal) * (1.0f / 32.0f);
                     }
-                    bed.stepTimerSec -= ctrlDt;
-                    if (bed.stepTimerSec <= 0.0f) {
+                    if (rateScale > 0.03f) {
+                        bed.stepTimerSec -= ctrlDt * rateScale;
+                    }
+                    if (rateScale > 0.03f && bed.stepTimerSec <= 0.0f) {
                         // 8-step running-gear cycle: accented heavy strokes alternating with lighter return linkages
                         static constexpr float kChugAccent[8] = {1.00f, 0.48f, 0.84f, 0.42f, 0.94f, 0.46f, 0.78f, 0.54f};
                         static constexpr float kChugPitch[8]  = {0.93f, 1.14f, 0.99f, 1.18f, 0.95f, 1.15f, 1.02f, 1.09f};
@@ -4723,14 +4754,19 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                 }
                 if ((bed.subCounter++ & 31) == 0) {
                     const float ctrlDt = 32.0f * dt;
+                    const float targetRateScale = ambienceRateScale_.load(std::memory_order_relaxed);
+                    ambienceSmoothedRateScale_ += (targetRateScale - ambienceSmoothedRateScale_) * std::min(1.0f, ctrlDt * 4.0f);
+                    const float rateScale = std::clamp(ambienceSmoothedRateScale_, 0.0f, 3.0f);
                     if (layer.lfoRate > 0.001f) {
-                        bed.lfoPhase1 += kTwoPi * layer.lfoRate * ctrlDt;
-                        bed.lfoPhase2 += kTwoPi * (layer.lfoRate * 0.73f) * ctrlDt;
+                        bed.lfoPhase1 += kTwoPi * layer.lfoRate * ctrlDt * std::max(0.15f, rateScale);
+                        bed.lfoPhase2 += kTwoPi * (layer.lfoRate * 0.73f) * ctrlDt * std::max(0.15f, rateScale);
                         if (bed.lfoPhase1 >= kTwoPi) bed.lfoPhase1 -= kTwoPi;
                         if (bed.lfoPhase2 >= kTwoPi) bed.lfoPhase2 -= kTwoPi;
                     }
-                    bed.stepTimerSec -= ctrlDt;
-                    if (bed.stepTimerSec <= 0.0f) {
+                    if (rateScale > 0.03f) {
+                        bed.stepTimerSec -= ctrlDt * rateScale;
+                    }
+                    if (rateScale > 0.03f && bed.stepTimerSec <= 0.0f) {
                         const float toothRate = std::clamp(layer.rate, 1.0f, 40.0f);
                         bed.stepTimerSec = (1.0f / toothRate) * (0.74f + 0.52f * rand01());
 

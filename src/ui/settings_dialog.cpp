@@ -1808,7 +1808,7 @@ void SettingsDialog::render(
             "None (Open)", "Window Frame", "Venetian Blinds", "Tree Canopy",
             "Dungeon Grate", "Palm Fronds", "Rain on Glass", "Ceiling Fan",
             "Water Caustics", "Trellis Lattice", "Sheer Curtain", "Hanging Lamp",
-            "Cathedral Rose"
+            "Cathedral Rose", "Train Window"
         };
         constexpr int kGoboCount = static_cast<int>(ShadowGobo::Count);
         int goboIdx = std::clamp(static_cast<int>(tempSettings_.shadowGobo), 0, kGoboCount - 1);
@@ -3945,12 +3945,12 @@ bool SettingsDialog::handleMouseButton(
                         "None (Open)", "Window Frame", "Venetian Blinds", "Tree Canopy",
                         "Dungeon Grate", "Palm Fronds", "Rain on Glass", "Ceiling Fan",
                         "Water Caustics", "Trellis Lattice", "Sheer Curtain", "Hanging Lamp",
-                        "Cathedral Rose"
+                        "Cathedral Rose", "Train Window"
                     };
                     std::vector<OptionListItem> items;
                     items.reserve(kGoboCount);
                     for (int i = 0; i < kGoboCount; ++i) {
-                        items.push_back(OptionListItem{kGoboNames[i], ""});
+                        items.push_back(OptionListItem{kGoboNames[i] ? kGoboNames[i] : "", ""});
                     }
                     openOptionPicker(
                         "SELECT CAST SHADOWS",

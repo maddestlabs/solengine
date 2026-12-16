@@ -1,0 +1,985 @@
+# =============================================================================
+# SolEngine Procedural Campaign: London Express (.eats)
+# A 4-Leg Victorian Railway Solitaire Journey Across London
+#   Leg 1: Paddington -> Kew Gardens   (Sunlit Countryside & Trees)
+#   Leg 2: Kew Gardens -> Baker Street (Brick Viaducts & Metropolitan Tunnel)
+#   Leg 3: Baker Street -> King's Cross (Deep Underground & Rainy Arches)
+#   Leg 4: King's Cross -> Victoria    (Grand Glass-and-Iron Terminus)
+# =============================================================================
+
+# Zone 0       = Ticket Punch / Foundation (build +-1 rank, wrapping K <-> A)
+# Zones 1..N   = Procedural Layered Carriage Tableau (1 card per zone)
+# Zone N + 1   = Coal Tender / Stock
+
+def le_leg():
+    f = get_run_stat("LEG", 1)
+    if f < 1:
+        f = 1
+    if f > 4:
+        f = 4
+    return f
+
+def le_depart_name(f):
+    if f == 1:
+        return "PADDINGTON"
+    if f == 2:
+        return "KEW GARDENS"
+    if f == 3:
+        return "BAKER STREET"
+    return "KING'S CROSS"
+
+def le_dest_name(f):
+    if f == 1:
+        return "KEW GARDENS"
+    if f == 2:
+        return "BAKER STREET"
+    if f == 3:
+        return "KING'S CROSS"
+    return "VICTORIA TERMINUS"
+
+def le_leg_preset(f):
+    if f == 1:
+        return "le_leg1_paddington"
+    if f == 2:
+        return "le_leg2_baker_street"
+    if f == 3:
+        return "le_leg3_kings_cross"
+    return "le_leg4_victoria"
+
+def le_leg_biome(f):
+    if f == 1:
+        return 0.0
+    if f == 2:
+        return 1.0
+    if f == 3:
+        return 1.0
+    return 2.0
+
+def le_target_cards(f):
+    if f == 1:
+        return 20
+    if f == 2:
+        return 24
+    if f == 3:
+        return 26
+    return 28
+
+def le_target_layers(f):
+    if f == 1:
+        return 3
+    return 4
+
+def le_register_sfx():
+    if is_solver_sim():
+        return True
+    # Brass British steam whistle (warm sine/triangle with gentle vibrato)
+    define_sfx("train_whistle", "wave=triangle;attack=0.14;sustain=0.46;decay=0.42;freq=0.52;slide=-0.03;vib=0.16;vspeed=0.42;lpf=0.78;vol=0.55")
+    # Air brake pneumatic hiss (band-shaped noise with long soft decay)
+    define_sfx("brakes_hiss", "wave=noise;attack=0.08;sustain=0.38;decay=0.56;freq=0.62;slide=-0.12;hpf=0.28;lpf=0.68;vol=0.42")
+    # Brass platform bell chime
+    define_sfx("station_bell", "wave=sine;attack=0.01;sustain=0.14;decay=0.52;freq=0.68;arp=0.18;aspeed=0.35;vol=0.52")
+    # Boiler steam release chuff
+    define_sfx("steam_release", "wave=noise;attack=0.04;sustain=0.24;decay=0.46;freq=0.46;slide=-0.16;lpf=0.54;vol=0.46")
+    # Tunnel pressure whoosh
+    define_sfx("tunnel_whoosh", "wave=noise;attack=0.20;sustain=0.34;decay=0.48;freq=0.26;slide=0.06;lpf=0.36;vol=0.48")
+    # Viaduct brass horn
+    define_sfx("bridge_horn", "wave=sawtooth;attack=0.12;sustain=0.38;decay=0.40;freq=0.34;slide=-0.02;lpf=0.48;vol=0.44")
+    return True
+
+# =============================================================================
+# Timed Visual & Audio Choreography Callbacks (invoked via schedule_action)
+# =============================================================================
+
+def le_apply_idle_mix(ramp):
+    if is_solver_sim():
+        return True
+    f = le_leg()
+    rain_g = 0.55
+    if f == 3:
+        rain_g = 1.05
+    elif f == 4:
+        rain_g = 0.70
+    set_ambience_layer("Atelier Air Sheen", 0.85, ramp)
+    set_ambience_layer("Workshop Resonance", 0.42, ramp)
+    set_ambience_layer("Brass Gear Train", 0.00, ramp)
+    set_ambience_layer("Gear Mesh Grit", 0.00, ramp)
+    set_ambience_layer("Regulator Clock (Real Time)", 1.15, ramp)
+    set_ambience_layer("Distant Music Box", 0.00, ramp)
+    set_ambience_layer("Steam-Valve Sigh", 1.25, ramp)
+    set_ambience_layer("Rain on Leaded Glass", rain_g, ramp)
+    return True
+
+def le_depart_whistle():
+    if is_solver_sim():
+        return True
+    f = le_leg()
+    le_apply_idle_mix(0.35)
+    play_sfx("train_whistle", 1.0, volume=0.78)
+    show_toast("All aboard! Departing " + le_depart_name(f) + " for " + le_dest_name(f) + "...", 2.8)
+    return True
+
+def le_depart_accelerate():
+    if is_solver_sim():
+        return True
+    f = le_leg()
+    rain_g = 0.25
+    if f == 3:
+        rain_g = 0.95
+    elif f == 4:
+        rain_g = 0.45
+    play_sfx("steam_release", 0.95, volume=0.65)
+    # Accelerate window shadows and Clockwork Atelier mechanical rail cadence together
+    set_gobo_biome(le_leg_biome(f), 2.8)
+    set_gobo_tunnel(0.0, 1.5)
+    set_gobo_speed(1.15, 3.6)
+    set_ambience_tempo(1.0, 3.6)
+    # Crossfade Clockwork Atelier layers from idling depot to cruising express
+    set_ambience_layer("Atelier Air Sheen", 1.00, 3.0)
+    set_ambience_layer("Workshop Resonance", 1.25, 3.2)
+    set_ambience_layer("Brass Gear Train", 1.35, 3.2)
+    set_ambience_layer("Gear Mesh Grit", 0.55, 3.2)
+    set_ambience_layer("Regulator Clock (Real Time)", 0.72, 2.8)
+    set_ambience_layer("Distant Music Box", 0.00, 1.0)
+    set_ambience_layer("Steam-Valve Sigh", 0.45, 2.6)
+    set_ambience_layer("Rain on Leaded Glass", rain_g, 2.8)
+    return True
+
+def le_exit_tunnel():
+    if is_solver_sim():
+        return True
+    f = le_leg()
+    rain_g = 0.30
+    if f == 3:
+        rain_g = 0.95
+    set_gobo_tunnel(0.0, 1.6)
+    play_sfx("tunnel_whoosh", 1.18, volume=0.55)
+    set_ambience_layer("Workshop Resonance", 1.25, 1.8)
+    set_ambience_layer("Rain on Leaded Glass", rain_g, 1.8)
+    show_toast("Emerging into London daylight near " + le_dest_name(f) + "!", 2.4)
+    return True
+
+def le_depot_bell():
+    if is_solver_sim():
+        return True
+    play_sfx("station_bell", 1.0, volume=0.82)
+    return True
+
+def le_depot_stopped():
+    if is_solver_sim():
+        return True
+    f = le_leg()
+    play_sfx("steam_release", 0.85, volume=0.62)
+    if f < 4:
+        show_toast("Arrived at " + le_dest_name(f) + "! Choose a provision before departure.", 3.6)
+    else:
+        set_ambience_layer("Distant Music Box", 0.45, 2.5)
+        show_toast("Welcome to VICTORIA TERMINUS! Journey Complete!", 4.0)
+    return True
+
+def le_trigger_depot_arrival():
+    if is_solver_sim():
+        return True
+    cancel_action("le_exit_tunnel")
+    cancel_action("le_depart_whistle")
+    cancel_action("le_depart_accelerate")
+    # Smoothly brake window shadows & Brass Gear Train cadence to a full halt at the depot
+    play_sfx("brakes_hiss", 1.0, volume=0.82)
+    set_gobo_tunnel(0.0, 1.2)
+    set_gobo_biome(2.0, 2.2)
+    set_gobo_speed(0.0, 2.8)
+    set_ambience_tempo(0.0, 2.8)
+    # Crossfade Clockwork Atelier layers from moving train to idling London platform
+    le_apply_idle_mix(2.6)
+    schedule_action(1.5, "le_depot_bell", False)
+    schedule_action(2.8, "le_depot_stopped", False)
+    return True
+
+# =============================================================================
+# Board Layout & Gameplay Logic
+# =============================================================================
+
+def le_configure(lseed):
+    f = le_leg()
+    layout_gen_layered(lseed + f * 131, le_target_cards(f), le_target_layers(f), "cascade")
+    config_tableaus(layout_count(), 1)
+    config_all_face_up(False)
+    return True
+
+def le_layout(bw, bh):
+    lseed = get_layout_seed()
+    f = le_leg()
+    zc = zone_count()
+    stock_z = zc - 1
+
+    pad_top = max(24.0, get_safe_top() + 18.0)
+    pad_bot = max(48.0, get_safe_bottom() + 42.0)
+    pad_x = max(20.0, max(get_safe_left(), get_safe_right()) + 16.0)
+    est_dock = clamp(bh * 0.24, 110.0, 220.0)
+
+    layout_gen_layered(lseed + f * 131, le_target_cards(f), le_target_layers(f), "cascade")
+    layout_apply(1, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+    ch = get_card_height()
+    if ch + 20.0 > est_dock:
+        layout_apply(1, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
+    cw = get_card_width()
+    ch = get_card_height()
+
+    z = 1
+    while z < stock_z:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+
+    dock_y = layout_snap_dock(pad_top, pad_bot, bh)
+    gap = max(12.0, cw * 0.22)
+    set_zone_pose(stock_z, bw * 0.5 - cw - gap * 0.5, dock_y, 0.0, 60)
+    set_zone_fan(stock_z, 0.0, 0.0)
+    set_zone_pose(0, bw * 0.5 + gap * 0.5, dock_y, 0.0, 61)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
+def le_remaining_tableau():
+    zc = zone_count()
+    stock_z = zc - 1
+    rem = 0
+    z = 1
+    while z < stock_z:
+        rem = rem + zone_size(z)
+        z = z + 1
+    return rem
+
+def le_set_streak(s):
+    set_stat("STREAK", s)
+    if s > 0:
+        set_zone_badge(0, "top", "EXPRESS x" + str(s), s >= 3)
+        play_sound("streak", s)
+    else:
+        set_zone_badge(0, "top", "", False)
+    return True
+
+def le_unlock_all_luggage():
+    zc = zone_count()
+    stock_z = zc - 1
+    unlocked = 0
+    z = 1
+    while z < stock_z:
+        if zone_size(z) > 0 and card_has_tag(z, 0, "locked"):
+            remove_card_tag(z, 0, "locked")
+            unlocked = unlocked + 1
+        z = z + 1
+    if unlocked > 0:
+        play_sound("unlock")
+        show_toast("Conductor Key used! " + str(unlocked) + " sealed luggage unlocked!", 2.6)
+    else:
+        play_sound("magic")
+        show_toast("Conductor Key collected! +50 Bonus", 2.0)
+    add_score(50)
+    return True
+
+def le_clear_adjacent_fog(src_z):
+    if le_leg() < 2:
+        return True
+    zc = zone_count()
+    stock_z = zc - 1
+    cleared = 0
+    z = 1
+    while z < stock_z:
+        if z != src_z and zone_size(z) > 0 and card_has_tag(z, 0, "hazard"):
+            if cards_adjacent(src_z, 0, z, 0, 1.65):
+                remove_card_tag(z, 0, "hazard")
+                cleared = cleared + 1
+        z = z + 1
+    if cleared > 0:
+        play_sound("whisper")
+        show_toast("London Fog cleared ahead!", 2.2)
+        add_score(40 * cleared)
+    return True
+
+def le_refresh_hud():
+    if is_solver_sim():
+        return True
+    f = le_leg()
+    zc = zone_count()
+    stock_z = zc - 1
+    rem = le_remaining_tableau()
+    fares = get_run_stat("FARES", 0)
+    passes = get_stat("PASSES", get_run_stat("PASSES", 1))
+    wild_armed = get_stat("WILD_ARMED", 0)
+    best_leg = get_series_stat("BEST_LEG", 1)
+    trips_won = get_series_stat("TRIPS_WON", 0)
+
+    set_board_card("le_hud", "LONDON EXPRESS", "top_right")
+    clear_card_rows("le_hud")
+    add_card_row("le_hud", "LEG", str(f) + " / 4 (" + le_dest_name(f) + ")")
+    add_card_row("le_hud", "TRACK", str(rem) + " LEFT | COAL " + str(zone_size(stock_z)))
+    add_card_row("le_hud", "FARES", str(fares) + " GBP")
+    add_card_row("le_hud", "LOG", "LEG " + str(best_leg) + " | TRIPS " + str(trips_won))
+
+    if wild_armed != 0:
+        add_card_pill("le_hud", "PASS", "ACTIVE (ANY RANK)", True)
+    elif passes > 0:
+        add_card_button("le_hud", "EXPRESS PASS (" + str(passes) + ")", "use_pass", False, "pass")
+    else:
+        add_card_pill("le_hud", "PASS", "EMPTY", False)
+
+    add_card_button("le_hud", "NEW JOURNEY", "new_run", False)
+
+    # Centered Depot Stop Provision Card when Leg 1, 2, or 3 is cleared
+    if get_stat("LEG_CLEARED", 0) != 0 and f < 4:
+        set_board_card("le_depot", "ARRIVED: " + le_dest_name(f), "center")
+        clear_card_rows("le_depot")
+        add_card_row("le_depot", "NEXT STOP", le_dest_name(f + 1))
+        add_card_row("le_depot", "PLATFORM", "Take on 1 provision before departure:")
+        add_card_button("le_depot", "+1 EXPRESS PASS (WILD)", "reward_pass", True, "pass")
+        add_card_button("le_depot", "+25 GBP PASSENGER FARES", "reward_fares", False, "fares")
+        add_card_button("le_depot", "+3 EXTRA COAL (STOCK)", "reward_coal", False, "coal")
+    return True
+
+def le_deal():
+    f = le_leg()
+    zc = zone_count()
+    stock_z = zc - 1
+
+    if get_run_stat("RUN_INIT", 0) == 0:
+        set_run_stat("RUN_INIT", 1)
+        set_run_stat("LEG", 1)
+        set_run_stat("FARES", 0)
+        set_run_stat("PASSES", 1)
+        set_run_stat("CARRIED_SCORE", 0)
+        set_run_stat("BONUS_COAL", 0)
+        f = 1
+
+    carried_score = get_run_stat("CARRIED_SCORE", 0)
+    if carried_score > 0:
+        add_score(carried_score)
+
+    if f > get_series_stat("BEST_LEG", 1):
+        set_series_stat("BEST_LEG", f)
+
+    le_register_sfx()
+    apply_preset(le_leg_preset(f), "Leg " + str(f) + " - " + le_depart_name(f) + " to " + le_dest_name(f))
+
+    # Deal starter card onto Ticket Punch Foundation
+    if zone_size(0) == 0 and zone_size(stock_z) > 0:
+        top = zone_size(stock_z) - 1
+        move_cards(stock_z, top, 0)
+        flip_card(0, 0, True)
+
+    bonus_coal = get_run_stat("BONUS_COAL", 0)
+    max_stock = 21 - (f - 1) * 2 + bonus_coal
+    while zone_size(stock_z) > max_stock and zone_size(stock_z) > 8:
+        remove_card(stock_z, 0)
+
+    set_stat("PASSES", get_run_stat("PASSES", 1))
+    set_stat("TAGS_INIT", 0)
+    set_stat("WILD_ARMED", 0)
+    set_stat("LEG_CLEARED", 0)
+    set_stat("MID_EVENT_DONE", 0)
+    set_stat("APPROACH_DONE", 0)
+    le_set_streak(0)
+
+    # Start paused at departure platform, then whistle & accelerate out of the depot!
+    if not is_solver_sim():
+        cancel_action("")
+        set_gobo_biome(2.0, 0.0)
+        set_gobo_tunnel(0.0, 0.0)
+        set_gobo_speed(0.0, 0.0)
+        set_ambience_tempo(0.0, 0.0)
+        schedule_action(0.45, "le_depart_whistle", False)
+        schedule_action(1.25, "le_depart_accelerate", False)
+
+    le_refresh_hud()
+    return True
+
+def le_init_leg_tags():
+    f = le_leg()
+    zc = zone_count()
+    stock_z = zc - 1
+    s = get_seed() + f * 353
+    n_tab = stock_z - 1
+    if n_tab >= 8:
+        # 1 Conductor Key on an exposed front non-Joker card
+        key_z = -1
+        z = 1
+        while z < stock_z:
+            if zone_size(z) > 0 and card_face_up(z, 0) and not card_has_tag(z, 0, "joker") and key_z < 0:
+                key_z = z
+            z = z + 1
+        if key_z > 0:
+            add_card_tag(key_z, 0, "key")
+
+        # 1-2 Sealed Luggage cards on deeper positions
+        lock_z = 1 + seed_int(s, 11, 0, n_tab - 1)
+        if lock_z == key_z or card_has_tag(lock_z, 0, "joker"):
+            lock_z = 1 + ((lock_z) % n_tab)
+        if zone_size(lock_z) > 0 and not card_has_tag(lock_z, 0, "joker"):
+            add_card_tag(lock_z, 0, "locked")
+
+        if f >= 2:
+            lock_z2 = 1 + seed_int(s, 23, 0, n_tab - 1)
+            if lock_z2 != key_z and lock_z2 != lock_z and zone_size(lock_z2) > 0 and not card_has_tag(lock_z2, 0, "joker"):
+                add_card_tag(lock_z2, 0, "locked")
+
+        # 2 Passenger Fare / Mail Sack cards (loot)
+        l1 = 1 + seed_int(s, 37, 0, n_tab - 1)
+        if l1 != key_z and l1 != lock_z and zone_size(l1) > 0 and not card_has_tag(l1, 0, "joker"):
+            add_card_tag(l1, 0, "loot")
+        l2 = 1 + seed_int(s, 41, 0, n_tab - 1)
+        if l2 != key_z and l2 != lock_z and l2 != l1 and zone_size(l2) > 0 and not card_has_tag(l2, 0, "joker"):
+            add_card_tag(l2, 0, "loot")
+
+        # Fog / Signal Delay hazards on Legs 2-4
+        if f >= 2:
+            h_count = f - 1
+            hi = 0
+            while hi < h_count:
+                hz = 1 + seed_int(s, 61 + hi * 17, 0, n_tab - 1)
+                if hz != key_z and zone_size(hz) > 0 and not card_has_tag(hz, 0, "locked") and not card_has_tag(hz, 0, "joker"):
+                    add_card_tag(hz, 0, "hazard")
+                hi = hi + 1
+    return True
+
+def le_reveal_exposed():
+    zc = zone_count()
+    stock_z = zc - 1
+    z = 1
+    while z < stock_z:
+        if zone_size(z) > 0 and not card_face_up(z, 0):
+            if not card_blocked(z, 0):
+                flip_card(z, 0, True)
+        z = z + 1
+    if get_stat("TAGS_INIT", 0) == 0:
+        set_stat("TAGS_INIT", 1)
+        le_init_leg_tags()
+    return True
+
+def le_ranks_match(r1, r2):
+    if r1 == 0 or r2 == 0:
+        return True
+    diff = abs(r1 - r2)
+    return diff == 1 or diff == 12
+
+def le_can_play_card(z):
+    zc = zone_count()
+    stock_z = zc - 1
+    if z < 1 or z >= stock_z:
+        return False
+    if zone_size(z) == 0 or not card_face_up(z, 0):
+        return False
+    if card_blocked(z, 0):
+        return False
+    if get_stat("LEG_CLEARED", 0) != 0:
+        return False
+
+    wild_armed = get_stat("WILD_ARMED", 0) != 0
+    if card_has_tag(z, 0, "locked") and not wild_armed:
+        return False
+    if zone_size(0) == 0:
+        return True
+    if wild_armed:
+        return True
+
+    r_card = card_rank(z, 0)
+    r_top = card_rank(0, zone_size(0) - 1)
+    return le_ranks_match(r_card, r_top)
+
+def le_update_solar_arc():
+    if is_solver_sim():
+        return True
+    f = le_leg()
+    total = le_target_cards(f)
+    rem = le_remaining_tableau()
+    prog = clamp(float(total - rem) / float(max(1, total)), 0.0, 1.0)
+    # Continuous solar arc across the tabletop from Morning (East) -> Noon -> Golden Hour (West) -> Evening Lamp
+    if f == 1:
+        # Leg 1: Crisp Morning sun sweeping from left-east toward late morning
+        px = 0.24 + prog * 0.20
+        py = 0.28 - prog * 0.06
+        ph = int(460.0 + prog * 60.0)
+        set_light_pos(px, py, ph, 2.2)
+    elif f == 2:
+        # Leg 2: High Midday sun gliding into early afternoon
+        px = 0.44 + prog * 0.20
+        py = 0.22 + prog * 0.04
+        ph = int(520.0 - prog * 30.0)
+        set_light_pos(px, py, ph, 2.2)
+    elif f == 3:
+        # Leg 3: Warm Golden Hour sun raking from the west, gradually dipping
+        px = 0.64 + prog * 0.16
+        py = 0.26 + prog * 0.08
+        ph = int(480.0 - prog * 55.0)
+        set_light_pos(px, py, ph, 2.2)
+        set_scene_darkness(0.18 + prog * 0.06, 2.2)
+    else:
+        # Leg 4: Warm Evening carriage lantern settling overhead at Victoria Terminus
+        px = 0.56 - prog * 0.06
+        py = 0.30 + prog * 0.04
+        ph = int(460.0 + prog * 30.0)
+        set_light_pos(px, py, ph, 2.2)
+        set_scene_darkness(0.22 + prog * 0.06, 2.2)
+    return True
+
+def le_check_journey_milestones():
+    if is_solver_sim():
+        return True
+    le_update_solar_arc()
+    f = le_leg()
+    rem = le_remaining_tableau()
+    total = le_target_cards(f)
+
+    # Mid-leg landmark or London Underground tunnel passage!
+    if get_stat("MID_EVENT_DONE", 0) == 0 and rem <= (total / 2) and rem > 4:
+        set_stat("MID_EVENT_DONE", 1)
+        if f == 1:
+            set_gobo_biome(1.0, 2.6)
+            play_sfx("bridge_horn", 1.0, volume=0.72)
+            show_toast("Crossing the Thames Viaduct!", 2.6)
+        elif f == 2 or f == 3:
+            set_gobo_tunnel(0.95, 1.4)
+            play_sfx("tunnel_whoosh", 0.92, volume=0.75)
+            set_ambience_layer("Workshop Resonance", 1.45, 1.2)
+            set_ambience_layer("Rain on Leaded Glass", 0.00, 1.0)
+            show_toast("Entering London Underground Tunnel...", 2.6)
+            schedule_action(6.5, "le_exit_tunnel", False)
+        else:
+            set_gobo_biome(2.0, 2.2)
+            play_sfx("station_bell", 0.92, volume=0.65)
+            show_toast("Passing under Victoria Approach Arches!", 2.5)
+
+    # Approaching depot: start braking shadows & Brass Gear Train gently!
+    if get_stat("APPROACH_DONE", 0) == 0 and rem <= 4 and rem > 0:
+        set_stat("APPROACH_DONE", 1)
+        play_sfx("brakes_hiss", 1.08, volume=0.58)
+        set_gobo_tunnel(0.0, 1.2)
+        set_gobo_biome(2.0, 2.4)
+        set_gobo_speed(0.42, 2.4)
+        set_ambience_tempo(0.45, 2.4)
+        set_ambience_layer("Workshop Resonance", 0.80, 2.2)
+        set_ambience_layer("Steam-Valve Sigh", 0.85, 2.2)
+        show_toast("Approaching " + le_dest_name(f) + " — slowing for the platform!", 2.8)
+    return True
+
+def le_play_tableau_card(z):
+    f = le_leg()
+    is_key = card_has_tag(z, 0, "key")
+    is_loot = card_has_tag(z, 0, "loot")
+    is_hazard = card_has_tag(z, 0, "hazard")
+    was_wild = get_stat("WILD_ARMED", 0) != 0
+
+    move_cards(z, 0, 0)
+    if was_wild:
+        set_stat("WILD_ARMED", 0)
+        play_sound("magic")
+
+    streak = get_stat("STREAK", 0) + 1
+    le_set_streak(streak)
+    add_score(20 + streak * 10)
+
+    if is_key:
+        le_unlock_all_luggage()
+    if is_loot:
+        fares = get_run_stat("FARES", 0) + 15
+        set_run_stat("FARES", fares)
+        add_score(100)
+        play_sound("coin")
+        show_toast("Passenger Fares collected! +15 GBP", 2.0)
+    if is_hazard:
+        add_score(25)
+        show_toast("Pushed through the London Fog!", 1.8)
+
+    le_clear_adjacent_fog(z)
+    le_reveal_exposed()
+
+    # Check if this leg is cleared (arrived at depot!)
+    if le_remaining_tableau() == 0:
+        set_stat("LEG_CLEARED", 1)
+        add_score(300 * f)
+        set_run_stat("CARRIED_SCORE", get_score())
+        set_run_stat("PASSES", get_stat("PASSES", 0))
+        le_trigger_depot_arrival()
+        if f >= 4:
+            set_series_stat("TRIPS_WON", get_series_stat("TRIPS_WON", 0) + 1)
+            set_series_stat("BEST_LEG", 4)
+        else:
+            if f + 1 > get_series_stat("BEST_LEG", 1):
+                set_series_stat("BEST_LEG", f + 1)
+    else:
+        le_check_journey_milestones()
+
+    le_refresh_hud()
+    return True
+
+def le_can_pick(z, i):
+    return le_can_play_card(z)
+
+def le_can_drop(from_z, i, to_z):
+    if to_z != 0:
+        return False
+    return le_can_play_card(from_z)
+
+def le_on_drop(from_z, i, to_z):
+    if to_z == 0 and le_can_play_card(from_z):
+        return le_play_tableau_card(from_z)
+    return False
+
+def le_on_click(z, i):
+    if le_can_play_card(z):
+        return le_play_tableau_card(z)
+    zc = zone_count()
+    stock_z = zc - 1
+    if z >= 1 and z < stock_z and zone_size(z) > 0 and card_has_tag(z, 0, "locked") and not card_blocked(z, 0):
+        show_toast("Sealed Luggage! Clear the Conductor Key or use an Express Pass.", 2.4)
+    return False
+
+def le_on_stock():
+    zc = zone_count()
+    stock_z = zc - 1
+    if get_stat("LEG_CLEARED", 0) != 0:
+        return False
+    if zone_size(stock_z) == 0:
+        return False
+    top = zone_size(stock_z) - 1
+    move_cards(stock_z, top, 0)
+    flip_card(0, zone_size(0) - 1, True)
+    le_set_streak(0)
+    le_refresh_hud()
+    return True
+
+def le_on_turn_end():
+    le_reveal_exposed()
+    le_refresh_hud()
+    return True
+
+def le_card_action(action_id):
+    f = le_leg()
+    if action_id == "use_pass":
+        passes = get_stat("PASSES", 0)
+        if passes > 0 and get_stat("WILD_ARMED", 0) == 0 and get_stat("LEG_CLEARED", 0) == 0:
+            set_stat("PASSES", passes - 1)
+            set_run_stat("PASSES", passes - 1)
+            set_stat("WILD_ARMED", 1)
+            play_sfx("train_whistle", 1.25, volume=0.65)
+            show_toast("Express Pass stamped! Play any exposed card (even Sealed).", 2.4)
+            le_refresh_hud()
+            return True
+    elif action_id == "new_run":
+        cancel_action("")
+        request_new_run()
+        return True
+    elif action_id == "reward_pass":
+        if get_stat("LEG_CLEARED", 0) != 0 and f < 4:
+            set_run_stat("PASSES", get_stat("PASSES", 0) + 1)
+            set_run_stat("LEG", f + 1)
+            request_next_room()
+            return True
+    elif action_id == "reward_fares":
+        if get_stat("LEG_CLEARED", 0) != 0 and f < 4:
+            set_run_stat("FARES", get_run_stat("FARES", 0) + 25)
+            set_run_stat("CARRIED_SCORE", get_score() + 250)
+            set_run_stat("LEG", f + 1)
+            request_next_room()
+            return True
+    elif action_id == "reward_coal":
+        if get_stat("LEG_CLEARED", 0) != 0 and f < 4:
+            set_run_stat("BONUS_COAL", get_run_stat("BONUS_COAL", 0) + 3)
+            set_run_stat("LEG", f + 1)
+            request_next_room()
+            return True
+    return False
+
+def le_status():
+    if le_remaining_tableau() == 0:
+        if is_solver_sim():
+            return "victory"
+        if le_leg() >= 4:
+            return "victory"
+        return "playing"
+    zc = zone_count()
+    stock_z = zc - 1
+    if zone_size(stock_z) > 0:
+        return "playing"
+    if get_stat("PASSES", 0) > 0 or get_stat("WILD_ARMED", 0) != 0:
+        return "playing"
+    z = 1
+    while z < stock_z:
+        if le_can_play_card(z):
+            return "playing"
+        z = z + 1
+    return "defeat"
+
+def le_eval():
+    zc = zone_count()
+    stock_z = zc - 1
+    rem = 0
+    face_up = 0
+    locked_cnt = 0
+    z = 1
+    while z < stock_z:
+        if zone_size(z) > 0:
+            rem = rem + 1
+            if card_face_up(z, 0):
+                face_up = face_up + 1
+            if card_has_tag(z, 0, "locked"):
+                locked_cnt = locked_cnt + 1
+        z = z + 1
+    return (36 - rem) * 140 + face_up * 18 + zone_size(stock_z) * 35 - locked_cnt * 60 + get_stat("STREAK", 0) * 12
+
+# =============================================================================
+# Bundled Leg Atmosphere Presets (Chronometer Living Orrery + Dynamic Morning -> Evening)
+# =============================================================================
+
+sol.define_preset({
+    id: "le_leg1_paddington",
+    name: "Paddington to Kew (Morning Express)",
+    description: "Chronometer Living Orrery table illuminated by crisp morning sunlight sweeping across the carriage window.",
+    hidden: True,
+    deck: "classic",
+    low_poly_seed: 151,
+    card_back: "clockwork_atelier",
+    card_style_id: "graffiti_wall",
+    card_style_option: "arcane_parchment",
+    card_wear: 3,
+    card_stock: 2,
+    card_color_mode: 0,
+    card_corners: 2,
+    card_deviation: 0.45,
+    theme: "chronometer",
+    theme_option: "living_orrery",
+    postfx: "filmic_grade",
+    postfx_option: "kodak_2383",
+    postfx_intensity: 0.85,
+    show_table_markings: False,
+    sound_pack: "default",
+    ambience: "clockwork_atelier",
+    ambience_volume: 0.42,
+    music: "off",
+    music_volume: 0.25,
+    lighting: {
+        preset: 5,
+        angle: 4,
+        pos_x: 0.24,
+        pos_y: 0.28,
+        height: 460,
+        shadow_gobo: 13,
+        waver: 0.14,
+        waver_speed: 0.30,
+        flicker: 0.0,
+        gobo_softness: 0.34,
+        cloud_opacity: 0.18,
+        dust_motes: 0.42,
+        scene_darkness: 0.14,
+        light_strength: 1.75
+    }
+})
+
+sol.define_preset({
+    id: "le_leg2_baker_street",
+    name: "Kew to Baker Street (Midday Viaduct)",
+    description: "Bright midday light illuminating the Living Orrery with Victorian viaduct arches and an Underground tunnel passage.",
+    hidden: True,
+    deck: "classic",
+    low_poly_seed: 151,
+    card_back: "clockwork_atelier",
+    card_style_id: "graffiti_wall",
+    card_style_option: "arcane_parchment",
+    card_wear: 3,
+    card_stock: 2,
+    card_color_mode: 0,
+    card_corners: 2,
+    card_deviation: 0.50,
+    theme: "chronometer",
+    theme_option: "living_orrery",
+    postfx: "filmic_grade",
+    postfx_option: "kodak_2383",
+    postfx_intensity: 0.90,
+    show_table_markings: False,
+    sound_pack: "default",
+    ambience: "clockwork_atelier",
+    ambience_volume: 0.44,
+    music: "off",
+    music_volume: 0.25,
+    lighting: {
+        preset: 5,
+        angle: 4,
+        pos_x: 0.44,
+        pos_y: 0.22,
+        height: 520,
+        shadow_gobo: 13,
+        waver: 0.16,
+        waver_speed: 0.35,
+        flicker: 0.03,
+        gobo_softness: 0.36,
+        cloud_opacity: 0.22,
+        dust_motes: 0.48,
+        scene_darkness: 0.16,
+        light_strength: 1.80
+    }
+})
+
+sol.define_preset({
+    id: "le_leg3_kings_cross",
+    name: "Baker Street to King's Cross (Golden Hour Arches)",
+    description: "Warm late-afternoon golden-hour sun raking from the west with London rain on leaded glass and deep tunnel passages.",
+    hidden: True,
+    deck: "classic",
+    low_poly_seed: 151,
+    card_back: "clockwork_atelier",
+    card_style_id: "graffiti_wall",
+    card_style_option: "arcane_parchment",
+    card_wear: 3,
+    card_stock: 2,
+    card_color_mode: 0,
+    card_corners: 2,
+    card_deviation: 0.55,
+    theme: "chronometer",
+    theme_option: "living_orrery",
+    postfx: "filmic_grade",
+    postfx_option: "kodak_2383",
+    postfx_intensity: 0.95,
+    show_table_markings: False,
+    sound_pack: "default",
+    ambience: "clockwork_atelier",
+    ambience_volume: 0.46,
+    music: "off",
+    music_volume: 0.25,
+    lighting: {
+        preset: 6,
+        angle: 4,
+        pos_x: 0.64,
+        pos_y: 0.26,
+        height: 480,
+        shadow_gobo: 13,
+        waver: 0.22,
+        waver_speed: 0.42,
+        flicker: 0.08,
+        gobo_softness: 0.38,
+        cloud_opacity: 0.32,
+        dust_motes: 0.45,
+        rain_intensity: 0.30,
+        scene_darkness: 0.18,
+        light_strength: 1.85
+    }
+})
+
+sol.define_preset({
+    id: "le_leg4_victoria",
+    name: "King's Cross to Victoria (Evening Terminus)",
+    description: "Cozy warm evening carriage lantern glow illuminating the Living Orrery beneath Victoria Terminus glass-and-iron trusses.",
+    hidden: True,
+    deck: "classic",
+    low_poly_seed: 151,
+    card_back: "clockwork_atelier",
+    card_style_id: "graffiti_wall",
+    card_style_option: "arcane_parchment",
+    card_wear: 3,
+    card_stock: 2,
+    card_color_mode: 0,
+    card_corners: 2,
+    card_deviation: 0.50,
+    theme: "chronometer",
+    theme_option: "living_orrery",
+    postfx: "filmic_grade",
+    postfx_option: "kodak_2383",
+    postfx_intensity: 0.95,
+    show_table_markings: False,
+    sound_pack: "default",
+    ambience: "clockwork_atelier",
+    ambience_volume: 0.45,
+    music: "off",
+    music_volume: 0.25,
+    lighting: {
+        preset: 7,
+        angle: 4,
+        pos_x: 0.56,
+        pos_y: 0.30,
+        height: 460,
+        shadow_gobo: 13,
+        waver: 0.22,
+        waver_speed: 0.35,
+        flicker: 0.08,
+        gobo_softness: 0.32,
+        cloud_opacity: 0.18,
+        dust_motes: 0.58,
+        scene_darkness: 0.22,
+        light_strength: 1.90
+    }
+})
+
+# =============================================================================
+# Series & Game Registration
+# =============================================================================
+
+sol.define_series({
+    id: "london_express_campaign",
+    name: "London Express",
+    author: "SolEngine",
+    description: "A 4-leg Victorian railway solitaire journey across London — Paddington, Kew Gardens, Baker Street, King's Cross, and Victoria Terminus — with live scrolling carriage-window shadows and synchronized train audio.",
+    preset: "le_leg1_paddington",
+    games: ["london_express"]
+})
+
+sol.define_game({
+    id: "london_express",
+    name: "London Express",
+    family: "London Express",
+    series_id: "london_express_campaign",
+    series_name: "London Express",
+    series_order: 1,
+    category: "RPG",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["procedural", "rpg", "roguelite", "campaign", "wrapping", "single_deck", "train"],
+    layout: "grid",
+    wrap_ranks: True,
+    description: "Board a 4-leg Victorian train trip across London (Paddington -> Kew Gardens -> Baker Street -> King's Cross -> Victoria). Watch scrolling carriage-window shadows and hear the locomotive brake to a halt at each depot!",
+    decks: 1,
+    jokers: 2,
+    tableaus: 20,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    foundation_starter_card: True,
+    stock_deal_mode: "deal_to_foundation",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1863,
+    demo_seeds: [1863, 1884, 1901, 42, 77],
+    supports_solver: True,
+    dynamic_layout: False,
+    on_configure: le_configure,
+    on_layout: le_layout,
+    on_deal: le_deal,
+    can_pick: le_can_pick,
+    can_drop: le_can_drop,
+    on_drop: le_on_drop,
+    on_card_click: le_on_click,
+    on_stock_click: le_on_stock,
+    on_turn_end: le_on_turn_end,
+    on_card_action: le_card_action,
+    get_status: le_status,
+    eval_heuristic: le_eval,
+    doc: {
+        meta: [2, "Medium", 4, "Railway", 2, "Campaign"],
+        aliases: ["London Train Solitaire", "Victorian Express"],
+        goal: [
+            "Travel across 4 London rail legs (Paddington -> Kew Gardens -> Baker Street -> King's Cross -> Victoria Terminus) by clearing exposed cards +-1 rank (wrapping K <-> A).",
+            "Listen for the whistle, tunnel passages, and braking station stops — and take on provisions at each depot!"
+        ],
+        stats: [
+            { name: "LEG", desc: "Current rail leg (1 to 4) across London." },
+            { name: "FARES", desc: "Passenger fares (GBP) collected during your journey." },
+            { name: "PASS", desc: "Express Pass wild charges that let you play any exposed card (including Sealed Luggage)." }
+        ],
+        tags: [
+            { name: "KEY", desc: "Conductor Key — unlocks all Sealed Luggage cards on the current leg." },
+            { name: "LOCK", desc: "Sealed Luggage — locked until the Conductor Key is cleared or an Express Pass is stamped." },
+            { name: "JOKER", desc: "Natural Wild card — playable onto any rank, and any rank may follow it." },
+            { name: "CURSE", desc: "London Fog — cleared automatically for bonus points when an adjacent card is played." },
+            { name: "LOOT", desc: "Passenger Fares — grants +15 GBP and +100 bonus score." }
+        ],
+        zones: [
+            { index: 0, name: "Ticket Punch", desc: "Foundation pile: build +-1 in rank regardless of suit, wrapping King <-> Ace." },
+            { index: 1, name: "Carriage Tableau", desc: "Seeded layered cascade of cards representing the track ahead to the next London depot." }
+        ]
+    }
+})

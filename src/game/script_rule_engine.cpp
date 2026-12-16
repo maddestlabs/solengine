@@ -1294,11 +1294,27 @@ void ScriptRuleEngine::registerHostApi() {
 
     evaluator_.registerFunction("schedule_action", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
         if (args.size() < 2 || !boundCtx_ || !boundCtx_->pendingActions) return Value(false);
+        if (boundCtx_->isSolverSim || boundCtx_->suppressWidgets) return Value(true);
         float delaySec = static_cast<float>(std::max(0.0, args[0].asNumber(0.0)));
         std::string fnName = args[1].asString();
         if (fnName.empty()) return Value(false);
         bool lockInput = (args.size() >= 3) ? args[2].asBoolean(true) : true;
         boundCtx_->pendingActions->push_back(PendingScriptAction{delaySec, std::move(fnName), lockInput});
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("cancel_action", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->pendingActions) return Value(false);
+        if (boundCtx_->isSolverSim || boundCtx_->suppressWidgets) return Value(true);
+        if (args.empty() || args[0].asString().empty()) {
+            boundCtx_->pendingActions->clear();
+            return Value(true);
+        }
+        const std::string fnName = args[0].asString();
+        auto& vec = *boundCtx_->pendingActions;
+        vec.erase(std::remove_if(vec.begin(), vec.end(), [&](const PendingScriptAction& act) {
+            return act.fnName == fnName;
+        }), vec.end());
         return Value(true);
     });
 
@@ -1743,6 +1759,90 @@ void ScriptRuleEngine::registerHostApi() {
         if (auto it = kwargs.find("volume"); it != kwargs.end()) {
             req.fxParam2 = static_cast<float>(it->second.asNumber(1.0));
         }
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_gobo_speed", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "set_gobo_speed";
+        req.param = std::clamp(static_cast<float>(args[0].asNumber(1.0)), -4.0f, 4.0f);
+        req.durationSec = (args.size() >= 2) ? std::clamp(static_cast<float>(args[1].asNumber(1.5)), 0.0f, 15.0f) : 1.5f;
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_gobo_biome", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "set_gobo_biome";
+        req.param = std::clamp(static_cast<float>(args[0].asNumber(0.0)), 0.0f, 2.0f);
+        req.durationSec = (args.size() >= 2) ? std::clamp(static_cast<float>(args[1].asNumber(2.0)), 0.0f, 15.0f) : 2.0f;
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_gobo_tunnel", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "set_gobo_tunnel";
+        req.param = std::clamp(static_cast<float>(args[0].asNumber(0.0)), 0.0f, 1.0f);
+        req.durationSec = (args.size() >= 2) ? std::clamp(static_cast<float>(args[1].asNumber(1.0)), 0.0f, 15.0f) : 1.0f;
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_ambience_layer", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "set_ambience_layer";
+        if (args[0].isNumber()) {
+            req.fxZone = args[0].asInt(-1);
+        } else {
+            req.targetId = args[0].asString();
+        }
+        req.param = std::clamp(static_cast<float>(args[1].asNumber(1.0)), 0.0f, 1.5f);
+        req.durationSec = (args.size() >= 3) ? std::clamp(static_cast<float>(args[2].asNumber(1.2)), 0.0f, 15.0f) : 1.2f;
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_ambience_tempo", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "set_ambience_tempo";
+        req.param = std::clamp(static_cast<float>(args[0].asNumber(1.0)), 0.0f, 3.0f);
+        req.durationSec = (args.size() >= 2) ? std::clamp(static_cast<float>(args[1].asNumber(1.5)), 0.0f, 15.0f) : 1.5f;
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_light_pos", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "set_light_pos";
+        req.param = std::clamp(static_cast<float>(args[0].asNumber(0.5)), -0.4f, 1.4f);     // posX
+        req.fxParam2 = std::clamp(static_cast<float>(args[1].asNumber(0.28)), -0.4f, 1.4f); // posY
+        req.fxCount = (args.size() >= 3) ? std::clamp(args[2].asInt(480), 160, 700) : 480;  // height
+        req.durationSec = (args.size() >= 4) ? std::clamp(static_cast<float>(args[3].asNumber(2.0)), 0.0f, 15.0f) : 2.0f;
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_scene_darkness", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "set_scene_darkness";
+        req.param = std::clamp(static_cast<float>(args[0].asNumber(0.20)), 0.0f, 0.85f);
+        req.durationSec = (args.size() >= 2) ? std::clamp(static_cast<float>(args[1].asNumber(2.0)), 0.0f, 15.0f) : 2.0f;
         boundCtx_->pendingEngineRequests->push_back(std::move(req));
         return Value(true);
     });

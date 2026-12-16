@@ -7898,6 +7898,71 @@ struct InteractiveContext {
     std::unordered_map<std::string, bool> loadedGameBundles;
     std::string activeStagePresetId;
     std::string activeStagePresetGameId;
+
+    // Script-driven smooth atmosphere & ambience modulation (e.g. train speed, depot braking, tunnels)
+    struct SmoothRamp {
+        float value{0.0f};
+        float startVal{0.0f};
+        float targetVal{0.0f};
+        float elapsed{0.0f};
+        float duration{0.0f};
+        bool active{false};
+
+        void reset(float v) noexcept {
+            value = startVal = targetVal = v;
+            elapsed = duration = 0.0f;
+            active = false;
+        }
+        void rampTo(float target, float durSec) noexcept {
+            if (durSec <= 0.001f) {
+                reset(target);
+                return;
+            }
+            startVal = value;
+            targetVal = target;
+            elapsed = 0.0f;
+            duration = durSec;
+            active = true;
+        }
+        bool update(float dt) noexcept {
+            if (!active) return false;
+            elapsed += dt;
+            const float u = std::clamp(elapsed / std::max(duration, 0.001f), 0.0f, 1.0f);
+            const float s = u * u * (3.0f - 2.0f * u);
+            value = startVal + (targetVal - startVal) * s;
+            if (u >= 1.0f) {
+                value = targetVal;
+                active = false;
+            }
+            return true;
+        }
+    };
+    float goboMotionPhase = 0.0f;
+    SmoothRamp goboSpeedRamp{1.0f, 1.0f, 1.0f};
+    SmoothRamp goboBiomeRamp{0.0f, 0.0f, 0.0f};
+    SmoothRamp goboTunnelRamp{0.0f, 0.0f, 0.0f};
+    SmoothRamp ambienceTempoRamp{1.0f, 1.0f, 1.0f};
+    std::array<SmoothRamp, AudioFoleyEngine::kMaxAmbienceLayers> ambienceLayerRamps{};
+    bool dynamicLightPosActive = false;
+    SmoothRamp lightPosXRamp{0.50f, 0.50f, 0.50f};
+    SmoothRamp lightPosYRamp{0.28f, 0.28f, 0.28f};
+    SmoothRamp lightHeightRamp{480.0f, 480.0f, 480.0f};
+    bool dynamicSceneDarknessActive = false;
+    SmoothRamp sceneDarknessRamp{0.20f, 0.20f, 0.20f};
+    std::string lastDynamicModGameId;
+
+    void resetDynamicAtmosphereMods() {
+        goboSpeedRamp.reset(1.0f);
+        goboBiomeRamp.reset(0.0f);
+        goboTunnelRamp.reset(0.0f);
+        ambienceTempoRamp.reset(1.0f);
+        dynamicLightPosActive = false;
+        dynamicSceneDarknessActive = false;
+        foley.setAmbienceRateScale(1.0f);
+        for (auto& r : ambienceLayerRamps) {
+            r.reset(1.0f);
+        }
+    }
     float playMenuAnchorY = 0.0f;
 
     bool layoutFilterOpen = false;
@@ -9969,9 +10034,53 @@ struct InteractiveContext {
                 }
             } else if (req.action == "apply_preset") {
                 if (!req.targetId.empty()) {
+                    dynamicLightPosActive = false;
+                    dynamicSceneDarknessActive = false;
                     ensureGameBundleLoaded(board.activeGameDef());
                     const bool inSeries = !board.activeGameDef().seriesId.empty();
                     startAsyncPreset(req.targetId, false, activeGameId(), req.label, inSeries);
+                }
+            } else if (req.action == "set_light_pos") {
+                if (!dynamicLightPosActive) {
+                    lightPosXRamp.reset(lightController.getBaseXRatio());
+                    lightPosYRamp.reset(lightController.getBaseYRatio());
+                    lightHeightRamp.reset(lightController.getBaseElevation());
+                    dynamicLightPosActive = true;
+                }
+                lightPosXRamp.rampTo(req.param, req.durationSec);
+                lightPosYRamp.rampTo(req.fxParam2, req.durationSec);
+                lightHeightRamp.rampTo(static_cast<float>(req.fxCount), req.durationSec);
+            } else if (req.action == "set_scene_darkness") {
+                if (!dynamicSceneDarknessActive) {
+                    sceneDarknessRamp.reset(effectiveSettings_.sceneDarkness);
+                    dynamicSceneDarknessActive = true;
+                }
+                sceneDarknessRamp.rampTo(req.param, req.durationSec);
+            } else if (req.action == "set_gobo_speed") {
+                goboSpeedRamp.rampTo(req.param, req.durationSec);
+            } else if (req.action == "set_gobo_biome") {
+                goboBiomeRamp.rampTo(req.param, req.durationSec);
+            } else if (req.action == "set_gobo_tunnel") {
+                goboTunnelRamp.rampTo(req.param, req.durationSec);
+            } else if (req.action == "set_ambience_tempo") {
+                ambienceTempoRamp.rampTo(req.param, req.durationSec);
+                if (!ambienceTempoRamp.active) {
+                    foley.setAmbienceRateScale(ambienceTempoRamp.value);
+                }
+            } else if (req.action == "set_ambience_layer") {
+                int idx = req.fxZone;
+                if (idx < 0 && !req.targetId.empty()) {
+                    idx = foley.findAmbienceLayerIndex(req.targetId);
+                }
+                if (idx >= 0 && idx < static_cast<int>(AudioFoleyEngine::kMaxAmbienceLayers)) {
+                    auto& r = ambienceLayerRamps[static_cast<size_t>(idx)];
+                    if (!r.active) {
+                        r.value = foley.getAmbienceLayerGain(static_cast<size_t>(idx));
+                    }
+                    r.rampTo(req.param, req.durationSec);
+                    if (!r.active) {
+                        foley.setAmbienceLayerGain(static_cast<size_t>(idx), r.value);
+                    }
                 }
             } else if (req.action == "next_room") {
                 const SolitaireGameDef def = board.activeGameDef();
@@ -14551,23 +14660,57 @@ struct InteractiveContext {
             scriptToastRemaining = std::max(0.0f, scriptToastRemaining - dt);
         }
         processPendingEngineRequests();
+        {
+            const std::string curGid = activeGameId();
+            if (curGid != lastDynamicModGameId) {
+                lastDynamicModGameId = curGid;
+                resetDynamicAtmosphereMods();
+            }
+            goboSpeedRamp.update(dt);
+            goboBiomeRamp.update(dt);
+            goboTunnelRamp.update(dt);
+            goboMotionPhase += dt * goboSpeedRamp.value;
+            if (ambienceTempoRamp.update(dt)) {
+                foley.setAmbienceRateScale(ambienceTempoRamp.value);
+            }
+            for (size_t li = 0; li < ambienceLayerRamps.size(); ++li) {
+                if (ambienceLayerRamps[li].update(dt)) {
+                    foley.setAmbienceLayerGain(li, ambienceLayerRamps[li].value);
+                }
+            }
+            if (dynamicLightPosActive) {
+                lightPosXRamp.update(dt);
+                lightPosYRamp.update(dt);
+                lightHeightRamp.update(dt);
+            }
+            if (dynamicSceneDarknessActive) {
+                sceneDarknessRamp.update(dt);
+            }
+        }
         const AppSettings& activeCfg = settingsDialog.isOpen()
             ? settingsDialog.previewSettings()
             : effectiveSettings_;
         if (lightController.getPreset() != activeCfg.lightingPreset) {
             lightController.setPreset(activeCfg.lightingPreset);
         }
-        if (lightController.getAngle() != activeCfg.lightAngle) {
-            lightController.setAngle(activeCfg.lightAngle);
-            if (activeCfg.lightAngle != LightAngle::Custom) {
-                renderer.invalidateChromeCache();
+        if (dynamicLightPosActive && !settingsDialog.isOpen()) {
+            if (lightController.getAngle() != LightAngle::Custom) {
+                lightController.setAngle(LightAngle::Custom);
             }
-        }
-        if (activeCfg.lightAngle == LightAngle::Custom) {
-            if (std::abs(lightController.getBaseXRatio() - activeCfg.lightPosX) > 0.0005f ||
-                std::abs(lightController.getBaseYRatio() - activeCfg.lightPosY) > 0.0005f ||
-                std::abs(lightController.getBaseElevation() - activeCfg.lightHeight) > 0.25f) {
-                lightController.setBasePosition(activeCfg.lightPosX, activeCfg.lightPosY, activeCfg.lightHeight);
+            lightController.setBasePosition(lightPosXRamp.value, lightPosYRamp.value, lightHeightRamp.value);
+        } else {
+            if (lightController.getAngle() != activeCfg.lightAngle) {
+                lightController.setAngle(activeCfg.lightAngle);
+                if (activeCfg.lightAngle != LightAngle::Custom) {
+                    renderer.invalidateChromeCache();
+                }
+            }
+            if (activeCfg.lightAngle == LightAngle::Custom) {
+                if (std::abs(lightController.getBaseXRatio() - activeCfg.lightPosX) > 0.0005f ||
+                    std::abs(lightController.getBaseYRatio() - activeCfg.lightPosY) > 0.0005f ||
+                    std::abs(lightController.getBaseElevation() - activeCfg.lightHeight) > 0.25f) {
+                    lightController.setBasePosition(activeCfg.lightPosX, activeCfg.lightPosY, activeCfg.lightHeight);
+                }
             }
         }
         if (std::abs(lightController.getWaver() - activeCfg.lightWaver) > 0.001f) {
@@ -14682,8 +14825,11 @@ struct InteractiveContext {
 
             renderer.beginFrame(static_cast<float>(width), static_cast<float>(height));
             const eatsbits::ui::LightSource2D steadyLight = lightController.getSteadyLight(static_cast<float>(width), static_cast<float>(height));
+            const float effectiveDarkness = (dynamicSceneDarknessActive && !settingsDialog.isOpen())
+                ? sceneDarknessRamp.value
+                : activeCfg.sceneDarkness;
             renderer.setGlobalLight(dynamicLight, lCol[0], lCol[1], lCol[2], aCol[0], aCol[1], aCol[2],
-                                    activeCfg.sceneDarkness, activeCfg.lightStrength);
+                                    effectiveDarkness, activeCfg.lightStrength);
             renderer.setSceneAtmosphere(static_cast<uint8_t>(activeCfg.shadowGobo),
                                         activeCfg.goboSoftness,
                                         activeCfg.dustMotesIntensity,
@@ -14697,6 +14843,7 @@ struct InteractiveContext {
                                         activeCfg.goboOffsetY,
                                         activeCfg.goboScale,
                                         activeCfg.goboRotation);
+            renderer.setGoboMotion(goboMotionPhase, goboSpeedRamp.value, goboBiomeRamp.value, goboTunnelRamp.value);
             renderer.setTableOverlay(activeCfg.tableOverlayPattern,
                                      activeCfg.tableOverlayOpacity,
                                      activeCfg.tableOverlayFinish,

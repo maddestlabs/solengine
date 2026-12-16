@@ -420,8 +420,12 @@ public:
     static constexpr size_t kMaxAmbienceLayers = 12;
     static constexpr float kMaxAmbienceLayerGain = 1.5f;
     void setAmbienceLayerGain(size_t layerIndex, float multiplier) noexcept;
+    bool setAmbienceLayerGainByName(const std::string& layerNameOrId, float multiplier) noexcept;
+    [[nodiscard]] int findAmbienceLayerIndex(const std::string& layerNameOrId) const noexcept;
     [[nodiscard]] float getAmbienceLayerGain(size_t layerIndex) const noexcept;
     void resetAmbienceLayerGains() noexcept;
+    void setAmbienceRateScale(float scale) noexcept { ambienceRateScale_.store(std::clamp(scale, 0.0f, 3.0f), std::memory_order_relaxed); }
+    [[nodiscard]] float getAmbienceRateScale() const noexcept { return ambienceRateScale_.load(std::memory_order_relaxed); }
     void applyAmbienceLayerOverrides(const std::unordered_map<std::string, float>& overrides);
     [[nodiscard]] static const AmbienceEnvDef* findAmbience(const std::string& envId);
 
@@ -1047,6 +1051,8 @@ private:
     std::array<AmbienceGrain, kMaxAmbienceGrains> ambienceGrains_{};
     std::array<std::atomic<float>, kMaxAmbienceLayers> ambienceLayerGains_{};
     std::array<float, kMaxAmbienceLayers> ambienceLayerSmoothedGains_{};
+    std::atomic<float> ambienceRateScale_{1.0f};
+    float ambienceSmoothedRateScale_{1.0f};
 
     void mixAmbience(float* outInterleavedStereo, uint32_t frameCount, float sampleRate, float ambVol) noexcept;
     void mixMusic(float* outInterleavedStereo, uint32_t frameCount, float sampleRate, float musicVol) noexcept;

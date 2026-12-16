@@ -108,6 +108,7 @@ solengine::ShadowGobo parseGobo(const std::string& raw) {
     if (s == "curtain" || s == "sheer" || s == "lace" || s == "sheercurtain") return solengine::ShadowGobo::SheerCurtain;
     if (s == "lamp" || s == "pendant" || s == "hanginglamp" || s == "billiard") return solengine::ShadowGobo::HangingLamp;
     if (s == "rose" || s == "cathedral" || s == "cathedralrose" || s == "stainedglass") return solengine::ShadowGobo::CathedralRose;
+    if (s == "train" || s == "trainwindow" || s == "carriage") return solengine::ShadowGobo::TrainWindow;
     return solengine::ShadowGobo::VenetianBlinds;
 }
 

@@ -88,6 +88,7 @@ enum class ShadowGobo : uint8_t {
     SheerCurtain,   // Billowing translucent lace curtain along table edge
     HangingLamp,    // Focused overhead pendant lamp pool with gentle sway
     CathedralRose,  // Ornate radial stained-glass rose window tracery
+    TrainWindow,    // Railway carriage window with scrolling trees, poles, bridges & tunnels
     Count           // Sentinel for total gobo count
 };
 

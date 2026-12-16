@@ -3004,7 +3004,8 @@ public:
         float goboTransform[4];   // x=offsetX, y=offsetY, z=scale, w=rotationRad
         float tableOverlayParams[4];    // x=pattern (0..4), y=opacity (0..1), z=finish (0..5), w=surfaceBlend (0..1)
         float tableOverlayTransform[4]; // x=offsetX, y=offsetY, z=scale, w=rotationRad
-        float tableOverlayExtra[4];     // x=blur (0..1), y,z,w=reserved
+        float tableOverlayExtra[4];     // x=blur (0..1), y=clockSec12h, z,w=reserved
+        float goboMotion[4];            // x=integratedPhase, y=speed, z=biomeMode (0=trees,1=viaduct,2=station), w=tunnelDarkness (0..1)
     };
 
     void fillGpuUniforms(GpuUniforms& ubo, float w, float h) const noexcept {
@@ -3027,6 +3028,7 @@ public:
             ubo.tableOverlayParams[i] = tableOverlayParams_[i];
             ubo.tableOverlayTransform[i] = tableOverlayTransform_[i];
             ubo.tableOverlayExtra[i] = tableOverlayExtra_[i];
+            ubo.goboMotion[i] = goboMotion_[i];
         }
         // Populate real local wall-clock seconds in [0, 43200) for living Steampunk Clock overlay
         if (tableOverlayParams_[0] > 4.5f) {
@@ -5822,6 +5824,14 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         uniformsDirty_ = true;
     }
 
+    void setGoboMotion(float phase, float speed, float mode = 0.0f, float tunnel = 0.0f) override {
+        goboMotion_[0] = phase;
+        goboMotion_[1] = speed;
+        goboMotion_[2] = std::clamp(mode, 0.0f, 2.0f);
+        goboMotion_[3] = std::clamp(tunnel, 0.0f, 1.0f);
+        uniformsDirty_ = true;
+    }
+
     void setCameraTransform(float invZoom, float focusX, float focusY, float active) override {
         cameraTransform_[0] = invZoom;
         cameraTransform_[1] = focusX;
@@ -5858,6 +5868,7 @@ private:
                 tableOverlayParams: vec4<f32>,
                 tableOverlayTransform: vec4<f32>,
                 tableOverlayExtra: vec4<f32>,
+                goboMotion: vec4<f32>,
             };
             )") + R"(
             fn ov_mod(a: f32, b: f32) -> f32 {
@@ -6477,7 +6488,7 @@ private:
                     let pen = mix(0.04, 0.28, soft);
                     let pool = 1.0 - smoothstep(max(0.05, 0.46 - pen), 0.46 + pen, r);
                     goboMask = mix(0.12, 1.0, pool);
-                } else if (goboType >= 11.5) {
+                } else if (goboType >= 11.5 && goboType < 12.5) {
                     // 12: Cathedral Rose Window (ornate radial stained-glass tracery)
                     let rp0 = vec2<f32>((proj.x - 0.5) * aspect, proj.y - 0.5);
                     let r = length(rp0);
@@ -6495,6 +6506,79 @@ private:
                     let hubSpoke = abs(fract(ang * 6.0 / 6.2831853) - 0.5) * (6.2831853 / 6.0) * r;
                     let hubMask = mix(smoothstep(max(0.002, 0.009 - pen), 0.009 + pen, hubSpoke), 1.0, smoothstep(0.11, 0.14, r));
                     goboMask = clamp(outer * ring1 * ring2 * ring3 * spokes * petalRing * hubMask, 0.0, 1.0);
+                }
+        )" + R"(
+                else if (goboType >= 12.5) {
+                    // 13: Railway Carriage Window with speed-coupled scrolling exterior shadows
+                    let phase = uniforms.goboMotion.x;
+                    let spd = abs(uniforms.goboMotion.y);
+                    let biome = clamp(uniforms.goboMotion.z, 0.0, 2.0);
+                    let tunnel = clamp(uniforms.goboMotion.w, 0.0, 1.0);
+                    let motionAmt = clamp(spd, 0.0, 1.5);
+                    let pen = mix(0.012, 0.075, soft);
+                    let blurX = pen + motionAmt * 0.024;
+
+                    // Subtle carriage rail sway while moving; settles dead still at depot stop
+                    let joltX = sin(uniforms.time * 13.7) * 0.0022 * min(motionAmt, 1.0);
+                    let joltY = (sin(uniforms.time * 19.3) * 0.0028 + sin(uniforms.time * 6.4) * 0.0022) * min(motionAmt, 1.0);
+                    let cAng = cos(0.22);
+                    let sAng = sin(0.22);
+                    let p0 = proj - vec2<f32>(0.5 + joltX, 0.5 + joltY);
+                    let rp = vec2<f32>(p0.x * cAng - p0.y * sAng, p0.x * sAng + p0.y * cAng);
+
+                    // Stationary Victorian railway carriage window frame (rounded-corner arch + upper transom bar)
+                    // Keep warm ambient carriage fill outside the sunlit window so table textures stay legible
+                    let winHalf = vec2<f32>(0.46, 0.38);
+                    let cornerR = 0.085;
+                    let qWin = abs(rp) - (winHalf - vec2<f32>(cornerR, cornerR));
+                    let winSdf = length(max(qWin, vec2<f32>(0.0, 0.0))) + min(max(qWin.x, qWin.y), 0.0) - cornerR;
+                    let windowAperture = 1.0 - smoothstep(-pen, pen * 1.6, winSdf);
+                    let transomBar = smoothstep(0.018 - pen * 0.5, 0.018 + pen, abs(rp.y + 0.16));
+                    let sideMullion = smoothstep(0.014 - pen * 0.5, 0.014 + pen, abs(abs(rp.x) - 0.30));
+                    let carriageFill = mix(0.42, 1.0, windowAperture);
+                    let frameMask = clamp(carriageFill * mix(0.48, 1.0, transomBar) * mix(0.60, 1.0, sideMullion), 0.0, 1.0);
+
+                    // 1) Near-field telegraph poles / iron gantry posts whipping past
+                    let poleX = rp.x + phase * 1.35;
+                    let poleCell = abs(fract(poleX * 0.85) - 0.5);
+                    let poleBar = smoothstep(0.022 - blurX * 0.4, 0.022 + blurX * 1.1, poleCell);
+                    // Crossbar near top of telegraph pole
+                    let crossY = smoothstep(0.018, 0.045, abs(rp.y + 0.16));
+                    let crossX = smoothstep(0.085, 0.085 + blurX, poleCell);
+                    let poleShadow = min(poleBar, max(crossY, crossX));
+
+                    // 2) Countryside trees & hedgerows (biome 0)
+                    let treeX = rp.x + phase * 0.58;
+                    let canopyH = -0.02 + 0.18 * sin(treeX * 2.7) + 0.11 * sin(treeX * 6.3 + 1.1) + 0.06 * sin(treeX * 13.7 + 2.4);
+                    let dapple = 0.5 + 0.5 * sin(treeX * 17.0 + rp.y * 9.0) * cos(treeX * 11.0 - rp.y * 14.0);
+                    let treeEdge = smoothstep(canopyH - blurX * 1.8, canopyH + blurX * 1.8, rp.y);
+                    let treeMask = mix(mix(0.18, 0.48, dapple), 1.0, treeEdge);
+
+                    // 3) Victorian urban viaduct arches & chimney silhouettes (biome 1)
+                    let archX = rp.x + phase * 0.72;
+                    let archCell = fract(archX * 1.4) - 0.5;
+                    let archHeight = -0.10 + 0.24 * sqrt(max(0.0, 0.25 - archCell * archCell));
+                    let pillarMask = smoothstep(0.36 - blurX, 0.44 + blurX, abs(archCell));
+                    let archOpening = smoothstep(archHeight - blurX, archHeight + blurX, rp.y);
+                    let viaductMask = mix(0.20, 1.0, archOpening * (1.0 - pillarMask * 0.78));
+
+                    // 4) Station glass-and-iron roof trusses (biome 2)
+                    let trussX = rp.x + phase * 0.35;
+                    let girder = smoothstep(0.045 - pen, 0.045 + pen * 1.3, abs(fract(trussX * 2.2) - 0.5));
+                    let purlin = smoothstep(0.025 - pen, 0.025 + pen * 1.2, abs(fract(rp.y * 3.8 + 0.2) - 0.5));
+                    let stationMask = mix(0.28, 1.0, girder * purlin);
+
+                    // Blend exterior biome smoothly
+                    let b01 = mix(treeMask, viaductMask, clamp(biome, 0.0, 1.0));
+                    let exteriorMask = mix(b01, stationMask, clamp(biome - 1.0, 0.0, 1.0));
+                    let daylightMask = clamp(frameMask * mix(0.24, 1.0, poleShadow) * exteriorMask, 0.0, 1.0);
+
+                    // 5) Underground / Tunnel mode: darkens exterior & sweeps periodic warm tunnel wall lamps
+                    let lampCell = abs(fract((rp.x + phase * 1.65) * 0.65) - 0.5);
+                    let lampBeam = 1.0 - smoothstep(0.06, 0.22 + motionAmt * 0.06, lampCell);
+                    let tunnelMask = clamp(frameMask * (0.08 + 0.85 * lampBeam), 0.0, 1.0);
+
+                    goboMask = mix(daylightMask, tunnelMask, tunnel);
                 }
 
                 if (includeClouds && cloudOpacity > 0.005) {
@@ -6932,9 +7016,8 @@ private:
                         let bevelAmp = select(0.09, 0.22, isCoated);
 
                         // Surface normal: convex card arch + precomputed AA stock micro-normal + edge bevel
-                        let normX = -uCenter * (0.22 * camberScale) + cardMicroNorm.x + (bR - bL) * bevelAmp;
-                        let normY = -vCenter * (0.12 * camberScale) + cardMicroNorm.y + (bB - bT) * bevelAmp;
-                        let cardNorm = normalize(vec3<f32>(normX, normY, 1.0));
+                        var normX = -uCenter * (0.22 * camberScale) + cardMicroNorm.x + (bR - bL) * bevelAmp;
+                        var normY = -vCenter * (0.12 * camberScale) + cardMicroNorm.y + (bB - bT) * bevelAmp;
 
                         // 3D vector to dynamic light source + virtual perspective eye above table center
                         let vpSafe = max(uniforms.viewport.xy, vec2<f32>(1.0));
@@ -6943,6 +7026,90 @@ private:
                         let toLight = vec3<f32>(uniforms.lightPos.xy - in.worldPos, max(140.0, uniforms.lightPos.z));
                         let lightDir = normalize(toLight);
                         let halfDir = normalize(lightDir + viewDir);
+
+            )" + R"(
+                        // Animated Rain Droplets on Cards (zero cost when rainIntensity == 0; card-local UV + per-card seed)
+                        let cardRainLevel = clamp(uniforms.sceneAtmosphere.z, 0.0, 1.0);
+                        var dropMask: f32 = 0.0;
+                        var dropRim: f32 = 0.0;
+                        var dropShadow: f32 = 0.0;
+                        var dropSplash: f32 = 0.0;
+                        let dropCoatW = select(0.35, 1.0, isCoated);
+                        if (cardRainLevel > 0.004) {
+                            let cardSeed = f32((in.mode >> 24u) & 255u) * 0.371;
+                            let cardAspect = select(1.4, max(0.25, f32((in.mode >> 16u) & 255u) / 64.0), (in.mode & 32u) != 0u);
+                            let cUV = in.localUV * vec2<f32>(1.0, cardAspect);
+                            let dropDensity = cardRainLevel * (0.14 + 0.54 * cardRainLevel);
+                            let beadHeight = mix(0.48, 0.96, dropCoatW);
+                            let shOff = -lightDir.xy * 0.032;
+
+                            // 2 staggered non-aligned droplet layers (0 neighbor loops: each bead stays inside [0.24, 0.76])
+                            for (var dl = 0; dl < 2; dl = dl + 1) {
+                                let isFine = (dl == 1);
+                                let gridScale = select(3.8, 7.2, isFine);
+                                let rotUV = select(cUV, vec2<f32>(cUV.x * 0.866 - cUV.y * 0.500, cUV.x * 0.500 + cUV.y * 0.866), isFine);
+                                let gp = rotUV * gridScale + vec2<f32>(cardSeed * select(1.7, 2.9, isFine), cardSeed * select(2.3, 1.3, isFine));
+                                let cid = floor(gp);
+                                let fgp = fract(gp);
+                                let lOff = f32(dl) * 29.3 + cardSeed * 0.5;
+
+                                let h0 = rainHash3(vec3<f32>(cid, lOff + 1.0));
+                                let cellSpeed = select(0.16, 0.24, isFine) * (0.65 + 0.90 * h0.x);
+                                let cyc = uniforms.time * cellSpeed + h0.z * 11.73;
+                                let cycIdx = floor(cyc);
+                                let age = fract(cyc);
+                                let h1 = rainHash3(vec3<f32>(cid + vec2<f32>(cycIdx * 1.37, cycIdx * 2.19), lOff + 5.0));
+
+                                if (h1.z < dropDensity) {
+                                    let center = vec2<f32>(0.24, 0.24) + h1.xy * 0.52;
+                                    let diff = fgp - center;
+                                    let dist2 = dot(diff, diff);
+                                    let h2 = rainHash3(vec3<f32>(cid * 1.73 + vec2<f32>(cycIdx * 2.41, cycIdx * 0.89), lOff + 17.0));
+                                    let sizeBias = h2.x * h2.x;
+                                    let maxR = (0.055 + 0.135 * sizeBias) * select(1.0, 0.92, isFine);
+                                    let grow = smoothstep(0.0, 0.055, age);
+                                    let beadR = maxR * mix(0.48, 1.0, grow) * mix(1.0, 0.74, age);
+                                    let lifeFade = smoothstep(0.0, 0.025, age) * (1.0 - smoothstep(0.45 + 0.35 * sizeBias, 1.0, age));
+
+                                    // Brief pinpoint impact crown right as the raindrop lands on the card
+                                    let splashDur = 0.045 + 0.025 * sizeBias;
+                                    if (age < splashDur && dist2 < 0.048) {
+                                        let sT = age / splashDur;
+                                        let distS = sqrt(dist2);
+                                        let crownR = sT * (maxR * 1.35 + 0.03);
+                                        let dC = distS - crownR;
+                                        let ring = exp(-dC * dC * 520.0) * (1.0 - sT) * 0.65;
+                                        let pop = exp(-dist2 * 380.0) * (1.0 - sT);
+                                        dropSplash = dropSplash + (pop + ring) * (0.45 + 0.55 * sizeBias);
+                                    }
+
+                                    // Subtle cast contact shadow offset away from overhead light (makes droplets pop on white cards)
+                                    let sDiff = diff - shOff * (0.55 + 0.75 * sizeBias);
+                                    let sDist = length(sDiff);
+                                    if (sDist < beadR * 1.18) {
+                                        let sMask = (1.0 - smoothstep(beadR * 0.45, beadR * 1.18, sDist)) * lifeFade;
+                                        dropShadow = max(dropShadow, sMask * (0.55 + 0.45 * sizeBias));
+                                    }
+
+                                    // Hemispherical water bead normal & refraction rim
+                                    if (dist2 < beadR * beadR && lifeFade > 0.005) {
+                                        let dist = sqrt(dist2);
+                                        let uD = dist / max(beadR, 0.004);
+                                        let dome = sqrt(max(0.0, 1.0 - uD * uD));
+                                        let beadAlpha = (1.0 - smoothstep(0.74, 1.0, uD)) * lifeFade;
+                                        let gradLocal = (diff / max(beadR, 0.004)) / max(dome, 0.32);
+                                        let gradCard = select(gradLocal, vec2<f32>(gradLocal.x * 0.866 + gradLocal.y * 0.500, -gradLocal.x * 0.500 + gradLocal.y * 0.866), isFine);
+                                        normX = normX - gradCard.x * beadHeight * beadAlpha;
+                                        normY = normY - gradCard.y * beadHeight * beadAlpha;
+                                        dropMask = max(dropMask, beadAlpha);
+                                        let rim = smoothstep(0.56, 0.90, uD) * (1.0 - smoothstep(0.90, 1.0, uD)) * lifeFade;
+                                        dropRim = max(dropRim, rim);
+                                    }
+                                }
+                            }
+                        }
+
+                        let cardNorm = normalize(vec3<f32>(normX, normY, 1.0));
                         let nDotL = max(0.0, dot(cardNorm, lightDir));
                         let nDotH = max(0.0, dot(cardNorm, halfDir));
                         let nDotV = max(0.001, dot(cardNorm, viewDir));
@@ -7056,6 +7223,12 @@ private:
                             specTint = uniforms.lightColor.rgb * mix(pvcSilver, pipMetal, foilPip);
                         }
 
+                        if (dropMask > 0.002) {
+                            specPower = mix(specPower, mix(96.0, 195.0, dropCoatW), dropMask);
+                            specScale = mix(specScale, max(specScale, mix(0.45, 0.92, dropCoatW)), dropMask);
+                            specTint = mix(specTint, mix(vec3<f32>(0.90, 0.95, 1.0), uniforms.lightColor.rgb, 0.55), dropMask * 0.78);
+                        }
+
                         let specCrisp = pow(nDotH, specPower);
                         let specSatin = pow(nDotH, satinPower) * satinMix;
 
@@ -7068,6 +7241,16 @@ private:
                         let specIntensity = ((specCrisp * (0.85 + fresnel * fresnelBoost) + specSatin) * specScale + softbox)
                                           * wearGloss * strength * falloff;
                         specHighlight = specTint * specIntensity;
+
+                        if (dropMask > 0.002 || dropShadow > 0.002 || dropSplash > 0.002) {
+                            let dropDark = dropRim * mix(0.14, 0.22, dropCoatW)
+                                         + dropShadow * (1.0 - dropMask * 0.85) * mix(0.10, 0.16, dropCoatW)
+                                         + dropMask * (1.0 - dropCoatW) * 0.11;
+                            col = vec4<f32>(col.rgb * (1.0 - clamp(dropDark, 0.0, 0.32)), col.a);
+                            let dropGlintTint = mix(vec3<f32>(0.88, 0.94, 1.0), uniforms.lightColor.rgb, 0.50);
+                            let beadFresnel = fresnel * dropMask * mix(0.10, 0.22, dropCoatW) * (0.55 + 0.45 * falloff);
+                            specHighlight = specHighlight + dropGlintTint * (dropSplash * 0.36 + beadFresnel) * strength;
+                        }
 
                         // Modulate gain by physical curvature + stock micro-relief so ridges & edges shade naturally
                         gain = gain * mix(1.0 - reliefShade, 1.0 + reliefShade, nDotL);
@@ -8045,6 +8228,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     float tableOverlayParams_[4]{0.0f, 0.35f, 0.0f, 0.65f};
     float tableOverlayTransform_[4]{0.0f, 0.0f, 1.0f, 0.0f};
     float tableOverlayExtra_[4]{0.25f, 0.0f, 0.0f, 0.0f};
+    float goboMotion_[4]{0.0f, 1.0f, 0.0f, 0.0f};
     float shaderTime_{0.0f};
     float tableLacquer_{0.0f};
     float tableBump_{2.4f};
@@ -9666,6 +9850,12 @@ void BatchRenderer2D::setShaderTime(float timeSeconds) {
     }
 }
 
+void BatchRenderer2D::setGoboMotion(float phase, float speed, float mode, float tunnel) {
+    if (backend_) {
+        backend_->setGoboMotion(phase, speed, mode, tunnel);
+    }
+}
+
 bool BatchRenderer2D::setPostFxShader(const std::string& wgslSource) {
     return backend_ ? backend_->setPostFxShader(wgslSource) : false;
 }
@@ -10158,7 +10348,9 @@ void BatchRenderer2D::drawTexturedRoundedRectGpu(
     const float rad = std::clamp(radius, 0.0f, std::min(w, h) * 0.5f);
     const uint32_t rNorm8 = static_cast<uint32_t>(std::clamp(std::lround((rad / w) * 510.0f), 0l, 255l));
     const uint32_t aspect8 = static_cast<uint32_t>(std::clamp(std::lround((h / w) * 64.0f), 16l, 255l));
-    const uint32_t cardMode = VertexMode::RgbaTexture | 32u | (rNorm8 << 8u) | (aspect8 << 16u);
+    const uint32_t hSeed = static_cast<uint32_t>(std::lround(u0 * 131.0f + v0 * 257.0f)) * 73u + 19u;
+    const uint32_t seed8 = hSeed & 255u;
+    const uint32_t cardMode = VertexMode::RgbaTexture | 32u | (rNorm8 << 8u) | (aspect8 << 16u) | (seed8 << 24u);
 
     constexpr float kSkirtPx = 1.5f;
     const float padU = kSkirtPx / w;
