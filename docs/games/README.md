@@ -17,6 +17,7 @@ This directory is the **canonical, research-backed documentation** for every sol
 | `implemented` | Playable `.eats` definition exists in [games/](../../games/) (full doc pending) |
 | `solver-tuned` | Documented, implemented, and heuristic/solver validated against benchmarks |
 | `planned` | Researched or queued for future implementation |
+| `superseded` | Retired ID folded into a newer game (see `superseded_by` in `catalog.json`) |
 
 ---
 

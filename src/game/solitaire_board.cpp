@@ -780,7 +780,7 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
                 piles_[0].cards.push_back(c);
             }
         }
-    } else if (activeDef_.layout == "fan_grid" || activeDef_.family == "Fan" || (activeDef_.layout == "columns" && activeDef_.tableaus > 12)) {
+    } else if (activeDef_.layout == "fan_grid" || activeDef_.family == "Fan" || (activeDef_.layout == "columns" && activeDef_.tableaus > 12 && !hasScriptHooks())) {
         // 4 Foundations (0..3)
         for (uint8_t i = 0; i < 4; ++i) {
             Pile f{};
