@@ -2,6 +2,7 @@
 #define SOLENGINE_SETTINGS_MANAGER_HPP
 
 #include "solengine/solitaire_types.hpp"
+#include "solengine/auto_play_profile.hpp"
 #include "solengine/card_texture_cache.hpp"
 #include "solengine/table_renderer.hpp"
 #include "solengine/dynamic_light.hpp"
@@ -45,6 +46,7 @@ struct GameSceneProfile {
     std::optional<std::string> deckSlug;
     std::optional<uint32_t> lowPolySeed;
     std::optional<std::string> cardBackId;
+    std::optional<CustomCardBackConfig> customCardBack;
     std::optional<bool> animateCardBacks;
     std::optional<CardWearLevel> cardWear;
     std::optional<CardStock> cardStock;
@@ -64,6 +66,9 @@ struct GameSceneProfile {
     std::optional<float> lightWaver;
     std::optional<float> lightWaverSpeed;
     std::optional<float> lightFlicker;
+    std::optional<uint8_t> lightColorPreset;
+    std::optional<uint8_t> lightMotionMode;
+    std::optional<uint8_t> lightModulationMode;
     std::optional<float> goboSoftness;
     std::optional<float> goboOffsetX;
     std::optional<float> goboOffsetY;
@@ -127,6 +132,7 @@ struct AppSettings {
     std::string customDeckPath;
     uint32_t lowPolySeed{15};
     std::string cardBackId{"classic_atelier"};
+    CustomCardBackConfig customCardBack{};
     bool animateCardBacks{false}; // Opt-in live GPU card back animation (default off for zero per-frame bake cost)
     GuiThemeStyle guiTheme{GuiThemeStyle::ClockworkEngine};
     CardWearLevel cardWear{CardWearLevel::Natural};
@@ -157,6 +163,9 @@ struct AppSettings {
     float lightWaver{0.50f};          // 0.0 = steady, 1.0 = max sway travel along X/arc
     float lightWaverSpeed{0.35f};     // 0.0 = very slow drift (0.05 Hz), 1.0 = brisk sway (0.45 Hz)
     float lightFlicker{0.0f};        // 0.0 = steady, 1.0 = dynamic candle/draft flicker
+    uint8_t lightColorPreset{0};     // 0 = From Mood, 1..10 = curated color gels
+    uint8_t lightMotionMode{0};      // 0 = Pendulum Sway, 1 = Orbit, 2 = Organic Wander, 3 = Overhead Sweep
+    uint8_t lightModulationMode{0};  // 0 = Flicker, 1 = Pulse, 2 = Blink, 3 = Neon Glitch
     float goboSoftness{0.45f};       // 0.05 = crisp mullions, 1.0 = soft diffused penumbra
     float goboOffsetX{0.0f};         // -0.75..+0.75 normalized UV pan X
     float goboOffsetY{0.0f};         // -0.75..+0.75 normalized UV pan Y
@@ -193,12 +202,15 @@ struct AppSettings {
     int statCardMode{0}; // 0 = Expanded, 1 = Collapsed Pill, 2 = Hidden
     uint32_t lastSeed{2026u};
     bool autoFinish{true};
-    bool autoPlayFxEnabled{true};
-    bool autoPlayFxOutline{true};
-    bool autoPlayFxDim{true};
-    bool autoPlayFxParticles{true};
-    bool autoPlayFxZoomPan{true};
-    bool autoPlayFxRuleNotes{true};
+    std::array<AutoPlayProfile, kAutoPlayContextCount> autoPlayProfiles{makeDefaultAutoPlayProfiles()};
+    [[nodiscard]] const AutoPlayProfile& autoPlayProfile(AutoPlayContext ctx) const noexcept {
+        const size_t idx = static_cast<size_t>(ctx);
+        return autoPlayProfiles[idx < kAutoPlayContextCount ? idx : static_cast<size_t>(AutoPlayContext::Solver)];
+    }
+    [[nodiscard]] AutoPlayProfile& autoPlayProfile(AutoPlayContext ctx) noexcept {
+        const size_t idx = static_cast<size_t>(ctx);
+        return autoPlayProfiles[idx < kAutoPlayContextCount ? idx : static_cast<size_t>(AutoPlayContext::Solver)];
+    }
     bool showTableMarkings{true}; // true = guides/runes/wells, false = pure bare tabletop (cards only)
     VictoryAnimOverride victoryAnimOverride{VictoryAnimOverride::SpiralVortex};
     std::vector<std::string> favorites{

@@ -261,6 +261,7 @@ void SettingsDialog::applyLivePreview(SolitaireBoard& board, AudioFoleyEngine& f
             cache.updatePreviewCard(s.deckTheme, s.cardWear, s.cardStock, s.cardColorMode);
         }
     }
+    cache.setCustomCardBackConfig(s.customCardBack);
     cache.setAnimateCardBacks(s.animateCardBacks);
     cache.setAnimateCardStyles(s.animateCardStyles);
     cache.setActiveCardBack(s.cardBackId);
@@ -1153,8 +1154,144 @@ void SettingsDialog::render(
             int rows = static_cast<int>((favDefs.size() + 1) / 2);
             favEndY = curY + rows * (favBtnH + 8.0f);
         }
+        curY = favEndY + 10.0f;
+
+        // "AUTO-PLAY & AUTO-FINISH PROFILES" section
+        drawSectionHeader("AUTO-PLAY & AUTO-FINISH PROFILES");
+        {
+            const float rowX = contentX + 16.0f;
+            const float rowW = contentW - 36.0f;
+            const float cbSz = 18.0f;
+
+            // Global Auto-Finish toggle
+            r.drawRoundedRect(rowX, curY, cbSz, cbSz, 3.0f, 0.10f, 0.09f, 0.08f, 0.95f, 4);
+            r.drawRoundedRectOutline(rowX, curY, cbSz, cbSz, 3.0f,
+                                     isClockwork ? cpal.brassBrightR : pal.trimR,
+                                     isClockwork ? cpal.brassBrightG : pal.trimG,
+                                     isClockwork ? cpal.brassBrightB : pal.trimB, 0.80f, 1.2f, 4);
+            if (tempSettings_.autoFinish) {
+                eatsbits::ui::glyph::drawVectorText(r, "X", rowX + 5.0f, curY + 2.5f, 12.0f,
+                                                    isClockwork ? cpal.brassHighlightR : pal.accentR,
+                                                    isClockwork ? cpal.brassHighlightG : pal.accentG,
+                                                    isClockwork ? cpal.brassHighlightB : pal.accentB, 1.0f);
+            }
+            eatsbits::ui::glyph::drawVectorText(
+                r, "Auto-finish won hands automatically (tap anywhere to stop)",
+                rowX + 26.0f, curY + 4.0f, 11.2f, 0.92f, 0.90f, 0.85f, 1.0f
+            );
+            curY += 28.0f;
+
+            // 5-pill Context Selector bar
+            const float ctxGap = 5.0f;
+            const float ctxBtnH = 25.0f;
+            const float ctxBtnW = (rowW - ctxGap * 4.0f) / 5.0f;
+            for (size_t i = 0; i < kAutoPlayContextCount; ++i) {
+                const AutoPlayContext ctx = static_cast<AutoPlayContext>(i);
+                const float bx = rowX + static_cast<float>(i) * (ctxBtnW + ctxGap);
+                const bool isSel = (selectedAutoPlayCtx_ == ctx);
+                const bool bHov = mouseInContent && (mouseX >= bx && mouseX <= bx + ctxBtnW && mouseY >= curY && mouseY <= curY + ctxBtnH);
+                const char* lbl = autoPlayContextLabel(ctx);
+                if (isClockwork) {
+                    clockwork_ui::drawBrassButton(r, bx, curY, ctxBtnW, ctxBtnH, 4.0f, lbl, bHov, isSel, 8.8f);
+                } else {
+                    r.drawRoundedRect(bx, curY, ctxBtnW, ctxBtnH, 4.0f,
+                                      isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (bHov ? 0.06f : 0.0f)),
+                                      pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
+                    r.drawRoundedRectOutline(bx, curY, ctxBtnW, ctxBtnH, 4.0f,
+                                             isSel ? pal.accentR : pal.trimR,
+                                             isSel ? pal.accentG : pal.trimG,
+                                             isSel ? pal.accentB : pal.trimB,
+                                             isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
+                    float tw = eatsbits::ui::glyph::getVectorTextWidth(8.8f, lbl);
+                    eatsbits::ui::glyph::drawVectorText(r, lbl, bx + (ctxBtnW - tw) * 0.5f, curY + 7.5f, 8.8f,
+                                                        isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
+                }
+            }
+            curY += ctxBtnH + 8.0f;
+
+            const AutoPlayProfile& prof = tempSettings_.autoPlayProfile(selectedAutoPlayCtx_);
+
+            // Speed pills + Reset Context button
+            const float spdBtnH = 24.0f;
+            eatsbits::ui::glyph::drawVectorText(r, "SPEED:", rowX, curY + 6.5f, 10.0f, 0.84f, 0.80f, 0.72f, 0.95f);
+            const float spdStartX = rowX + 56.0f;
+            const float spdBtnW = 48.0f;
+            const float spdGap = 6.0f;
+            for (int si = 0; si < 4; ++si) {
+                const AutoPlaySpeed spVal = static_cast<AutoPlaySpeed>(si);
+                const float bx = spdStartX + static_cast<float>(si) * (spdBtnW + spdGap);
+                const bool isSel = (prof.speed == spVal);
+                const bool bHov = mouseInContent && (mouseX >= bx && mouseX <= bx + spdBtnW && mouseY >= curY && mouseY <= curY + spdBtnH);
+                const char* sLbl = autoPlaySpeedLabel(spVal);
+                if (isClockwork) {
+                    clockwork_ui::drawPewterButton(r, bx, curY, spdBtnW, spdBtnH, 4.0f, sLbl, bHov, isSel, 9.5f);
+                } else {
+                    r.drawRoundedRect(bx, curY, spdBtnW, spdBtnH, 4.0f,
+                                      isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (bHov ? 0.06f : 0.0f)),
+                                      pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
+                    r.drawRoundedRectOutline(bx, curY, spdBtnW, spdBtnH, 4.0f,
+                                             isSel ? pal.accentR : pal.trimR,
+                                             isSel ? pal.accentG : pal.trimG,
+                                             isSel ? pal.accentB : pal.trimB,
+                                             isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
+                    float tw = eatsbits::ui::glyph::getVectorTextWidth(9.5f, sLbl);
+                    eatsbits::ui::glyph::drawVectorText(r, sLbl, bx + (spdBtnW - tw) * 0.5f, curY + 6.5f, 9.5f,
+                                                        isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
+                }
+            }
+            const float resetW = 104.0f;
+            const float resetX = rowX + rowW - resetW;
+            const bool resetHov = mouseInContent && (mouseX >= resetX && mouseX <= resetX + resetW && mouseY >= curY && mouseY <= curY + spdBtnH);
+            if (isClockwork) {
+                clockwork_ui::drawPewterButton(r, resetX, curY, resetW, spdBtnH, 4.0f, "RESET CONTEXT", resetHov, false, 8.8f);
+            } else {
+                r.drawRoundedRect(resetX, curY, resetW, spdBtnH, 4.0f, pal.woodR0 + 0.05f + (resetHov ? 0.07f : 0.0f), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
+                r.drawRoundedRectOutline(resetX, curY, resetW, spdBtnH, 4.0f, resetHov ? pal.accentR : pal.trimR, resetHov ? pal.accentG : pal.trimG, resetHov ? pal.accentB : pal.trimB, 0.80f, 1.1f, 4);
+                float tw = eatsbits::ui::glyph::getVectorTextWidth(8.8f, "RESET CONTEXT");
+                eatsbits::ui::glyph::drawVectorText(r, "RESET CONTEXT", resetX + (resetW - tw) * 0.5f, curY + 6.8f, 8.8f, 0.90f, 0.86f, 0.78f, 1.0f);
+            }
+            curY += spdBtnH + 10.0f;
+
+            // 2-column grid of per-context FX & UI toggles (8 items = 4 rows)
+            struct ProfileToggleItem {
+                const char* label;
+                bool checked;
+                bool dimmed;
+            };
+            const ProfileToggleItem items[8] = {
+                { "Visual FX Enabled",  prof.fxEnabled,        false },
+                { "Camera Zoom / Pan",  prof.fxZoomPan,        !prof.fxEnabled },
+                { "Card Outline",       prof.fxOutline,        !prof.fxEnabled },
+                { "Rule Notes",         prof.fxRuleNotes,      !prof.fxEnabled },
+                { "Background Dim",     prof.fxDim,            !prof.fxEnabled },
+                { "Move Trails",        prof.showMoveTrails,   false },
+                { "Move Particles",     prof.fxParticles,      !prof.fxEnabled },
+                { "Transport Bar",      prof.showTransportBar, false }
+            };
+            const float colW = (rowW - 16.0f) * 0.5f;
+            const float itemStepY = 25.0f;
+            for (int i = 0; i < 8; ++i) {
+                const float ix = rowX + static_cast<float>(i % 2) * (colW + 16.0f);
+                const float iy = curY + static_cast<float>(i / 2) * itemStepY;
+                const float alpha = items[i].dimmed ? 0.45f : 1.0f;
+                r.drawRoundedRect(ix, iy, 16.0f, 16.0f, 3.0f, 0.10f, 0.09f, 0.08f, 0.95f * alpha, 4);
+                r.drawRoundedRectOutline(ix, iy, 16.0f, 16.0f, 3.0f,
+                                         isClockwork ? cpal.brassBrightR : pal.trimR,
+                                         isClockwork ? cpal.brassBrightG : pal.trimG,
+                                         isClockwork ? cpal.brassBrightB : pal.trimB, 0.80f * alpha, 1.1f, 4);
+                if (items[i].checked) {
+                    eatsbits::ui::glyph::drawVectorText(r, "X", ix + 4.2f, iy + 2.0f, 11.0f,
+                                                        isClockwork ? cpal.brassHighlightR : pal.accentR,
+                                                        isClockwork ? cpal.brassHighlightG : pal.accentG,
+                                                        isClockwork ? cpal.brassHighlightB : pal.accentB, alpha);
+                }
+                eatsbits::ui::glyph::drawVectorText(r, items[i].label, ix + 23.0f, iy + 3.0f, 10.6f,
+                                                    0.92f, 0.90f, 0.85f, alpha);
+            }
+            curY += 4.0f * itemStepY + 8.0f;
+        }
         const float scrollY = contentScroller_.offset();
-        const float totalBottom = favEndY + 12.0f + scrollY;
+        const float totalBottom = curY + 12.0f + scrollY;
         contentScroller_.setBounds(totalBottom - contentY, contentH);
         if (contentScroller_.maxOffset() > 1.0f) {
             const float sbTrackY = contentY + 8.0f;
@@ -1286,7 +1423,68 @@ void SettingsDialog::render(
         drawStepper(backStr);
         curY += rowH + rowGap;
 
-        // 2a. Animate Card Back (opt-in toggle when the selected card back supports live GPU animation)
+        // 2a. Custom Studio Card Back controls (Seed + Customize toggle shown by default; detailed layers expand on toggle)
+        if (tempSettings_.cardBackId == "custom_studio") {
+            const auto& cbCfg = tempSettings_.customCardBack;
+
+            // Seed + Randomize (always exposed)
+            drawStepper("Back Seed (Roll): #" + std::to_string(cbCfg.seed), false);
+            curY += rowH + rowGap;
+
+            // Expand/collapse toggle for detailed layer customization
+            drawStepper(std::string("Customize Back: ") + (showCustomBackDetails_ ? "On" : "Off"), false);
+            curY += rowH + rowGap;
+
+            if (showCustomBackDetails_) {
+                auto& bgSys = ProceduralBackgroundSystem::instance();
+                const auto& themes = bgSys.availableThemes();
+                const size_t bgIdx = bgSys.findThemeIndex(cbCfg.backgroundThemeId, TableThemeId::Count);
+                const TableThemeDef* bgDef = bgSys.getThemeDef(bgIdx);
+                if (!bgDef && !themes.empty()) bgDef = &themes[0];
+
+                // Background Theme
+                std::string bgName = bgDef ? bgDef->name : cbCfg.backgroundThemeId;
+                drawStepper("Back Theme: " + bgName);
+                curY += rowH + rowGap;
+
+                // Background Theme Sub-Option (if the selected theme defines options)
+                if (bgDef && !bgDef->options.empty()) {
+                    std::string optLabel = bgDef->optionLabel.empty() ? "Variant" : bgDef->optionLabel;
+                    size_t optIdx = 0;
+                    for (size_t i = 0; i < bgDef->options.size(); ++i) {
+                        if (bgDef->options[i].id == cbCfg.backgroundOptionId) { optIdx = i; break; }
+                    }
+                    drawStepper("Back " + optLabel + ": " + bgDef->options[optIdx].name);
+                    curY += rowH + rowGap;
+                }
+
+                // Fill Style (Framed / Full Bleed)
+                drawStepper(std::string("Back Fill: ") + customBackFillStyleName(cbCfg.fillStyle));
+                curY += rowH + rowGap;
+
+                // Frame Style
+                drawStepper(std::string("Back Frame: ") + customBackFrameStyleName(cbCfg.frameStyle));
+                curY += rowH + rowGap;
+
+                // Trim Finish
+                if (cbCfg.frameStyle != CustomBackFrameStyle::None || cbCfg.centerArt != CustomBackCenterArt::None) {
+                    drawStepper(std::string("Back Trim: ") + customBackTrimFinishName(cbCfg.trimFinish));
+                    curY += rowH + rowGap;
+                }
+
+                // Center Art
+                drawStepper(std::string("Center Art: ") + customBackCenterArtName(cbCfg.centerArt));
+                curY += rowH + rowGap;
+
+                // Center Art Mirrored (vertical mirror)
+                if (cbCfg.centerArt != CustomBackCenterArt::None) {
+                    drawStepper(std::string("Mirror Art: ") + (cbCfg.centerArtMirrored ? "On" : "Off"), false);
+                    curY += rowH + rowGap;
+                }
+            }
+        }
+
+        // 2b. Animate Card Back (opt-in toggle when the selected card back supports live GPU animation)
         const bool showAnimateBack = CardTextureCache::instance().cardBackSupportsAnimation(tempSettings_.cardBackId);
         if (showAnimateBack) {
             std::string animStr = std::string("Animate Back: ") + (tempSettings_.animateCardBacks ? "On" : "Off");
@@ -1723,24 +1921,34 @@ void SettingsDialog::render(
 
         // 2. Lighting
         drawSectionHeader("LIGHTING");
-        static const LightingPreset kMoodOrder[5] = {
+        static const LightingPreset kMoodOrder[6] = {
             LightingPreset::StudioSteady,
             LightingPreset::MorningWindow,
             LightingPreset::GoldenHour,
             LightingPreset::Evening,
-            LightingPreset::DarkNight
+            LightingPreset::DarkNight,
+            LightingPreset::CyberpunkNeon
         };
-        static const char* kMoodLabels[5] = {
-            "Studio Steady", "Morning Window", "Golden Hour", "Evening", "Dark Night"
+        static const char* kMoodLabels[6] = {
+            "Studio Steady", "Morning Window", "Golden Hour", "Evening", "Dark Night", "Cyberpunk Neon"
         };
         const char* curMoodName = "Studio Steady";
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < 6; ++i) {
             if (tempSettings_.lightingPreset == kMoodOrder[i]) {
                 curMoodName = kMoodLabels[i];
                 break;
             }
         }
         drawSceneStepper(std::string("Light Mood: ") + curMoodName);
+        curY += rowH + rowGap;
+
+        static const char* kLightColorNames[11] = {
+            "From Mood", "Warm Tungsten", "Candle Amber", "Cool Moonlight",
+            "Hot Pink", "Cyber Cyan", "Acid Green", "Electric Yellow",
+            "Crimson", "Electric Violet", "Pure White"
+        };
+        int colIdx = std::clamp(static_cast<int>(tempSettings_.lightColorPreset), 0, 10);
+        drawSceneStepper(std::string("Light Color: ") + kLightColorNames[colIdx]);
         curY += rowH + rowGap;
 
         static const char* kPosNames[5] = { "Overhead", "Top-Left Window", "Top-Right Window", "Low Left Sun", "Custom" };
@@ -1779,18 +1987,29 @@ void SettingsDialog::render(
         lightFlickerTrackY_ = curY + (stackH + stackGap) * 2.0f;
         lightFlickerTrackW_ = rightW;
         lightFlickerTrackH_ = stackH;
+        static const char* kModSliderLabels[4] = { "LIGHT FLICKER", "PULSE DEPTH", "BLINK DEPTH", "GLITCH LEVEL" };
+        int modIdx = std::clamp(static_cast<int>(tempSettings_.lightModulationMode), 0, 3);
         char flickerStr[48];
-        std::snprintf(flickerStr, sizeof(flickerStr), "LIGHT FLICKER: %d%%", static_cast<int>(std::round(tempSettings_.lightFlicker * 100.0f)));
+        std::snprintf(flickerStr, sizeof(flickerStr), "%s: %d%%", kModSliderLabels[modIdx], static_cast<int>(std::round(tempSettings_.lightFlicker * 100.0f)));
         drawSceneSlider(lightFlickerTrackX_, lightFlickerTrackY_, lightFlickerTrackW_, lightFlickerTrackH_, tempSettings_.lightFlicker, flickerStr);
         curY += padH + rowGap;
 
-        // Sway Range & Sway Speed side by side
+        static const char* kBehaviorNames[4] = { "Flicker", "Pulse (Breathing)", "Blink (Neon)", "Neon Glitch" };
+        drawSceneStepper(std::string("Light Behavior: ") + kBehaviorNames[modIdx]);
+        curY += rowH + rowGap;
+
+        static const char* kMotionNames[4] = { "Pendulum Sway", "Orbit", "Organic Wander", "Overhead Sweep" };
+        int motIdx = std::clamp(static_cast<int>(tempSettings_.lightMotionMode), 0, 3);
+        drawSceneStepper(std::string("Light Motion: ") + kMotionNames[motIdx]);
+        curY += rowH + rowGap;
+
+        // Motion/Sway Range & Speed side by side
         lightWaverTrackX_ = rowX;
         lightWaverTrackY_ = curY;
         lightWaverTrackW_ = halfW;
         lightWaverTrackH_ = 24.0f;
         char waverStr[48];
-        std::snprintf(waverStr, sizeof(waverStr), "SWAY RANGE: %d%%", static_cast<int>(std::round(tempSettings_.lightWaver * 100.0f)));
+        std::snprintf(waverStr, sizeof(waverStr), "%s: %d%%", motIdx == 0 ? "SWAY RANGE" : "MOTION RANGE", static_cast<int>(std::round(tempSettings_.lightWaver * 100.0f)));
         drawSceneSlider(lightWaverTrackX_, lightWaverTrackY_, lightWaverTrackW_, lightWaverTrackH_, tempSettings_.lightWaver, waverStr);
 
         lightWaverSpeedTrackX_ = rowX + halfW + sliderGap;
@@ -1798,7 +2017,7 @@ void SettingsDialog::render(
         lightWaverSpeedTrackW_ = halfW;
         lightWaverSpeedTrackH_ = 24.0f;
         char speedStr[48];
-        std::snprintf(speedStr, sizeof(speedStr), "SWAY SPEED: %d%%", static_cast<int>(std::round(tempSettings_.lightWaverSpeed * 100.0f)));
+        std::snprintf(speedStr, sizeof(speedStr), "%s: %d%%", motIdx == 0 ? "SWAY SPEED" : "MOTION SPEED", static_cast<int>(std::round(tempSettings_.lightWaverSpeed * 100.0f)));
         drawSceneSlider(lightWaverSpeedTrackX_, lightWaverSpeedTrackY_, lightWaverSpeedTrackW_, lightWaverSpeedTrackH_, tempSettings_.lightWaverSpeed, speedStr);
         curY += 24.0f + 8.0f;
 
@@ -1808,7 +2027,7 @@ void SettingsDialog::render(
             "None (Open)", "Window Frame", "Venetian Blinds", "Tree Canopy",
             "Dungeon Grate", "Palm Fronds", "Rain on Glass", "Ceiling Fan",
             "Water Caustics", "Trellis Lattice", "Sheer Curtain", "Hanging Lamp",
-            "Cathedral Rose", "Train Window"
+            "Cathedral Rose", "Train Window", "Neon Atelier", "Transit Gantry"
         };
         constexpr int kGoboCount = static_cast<int>(ShadowGobo::Count);
         int goboIdx = std::clamp(static_cast<int>(tempSettings_.shadowGobo), 0, kGoboCount - 1);
@@ -2977,6 +3196,98 @@ bool SettingsDialog::handleMouseButton(
                     }
                 }
             }
+            float favEndY = curY + 24.0f;
+            if (!favDefs.empty()) {
+                const float favBtnH = 30.0f;
+                int rows = static_cast<int>((favDefs.size() + 1) / 2);
+                favEndY = curY + rows * (favBtnH + 8.0f);
+            }
+            curY = favEndY + 10.0f + 24.0f; // + section header height
+
+            // Auto-Play & Auto-Finish Profiles hit-testing
+            {
+                const float rowX = contentX + 16.0f;
+                const float rowW = contentW - 36.0f;
+
+                // Global Auto-Finish toggle
+                if (mouseX >= rowX && mouseX <= rowX + rowW && mouseY >= curY && mouseY <= curY + 22.0f) {
+                    tempSettings_.autoFinish = !tempSettings_.autoFinish;
+                    foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                    return true;
+                }
+                curY += 28.0f;
+
+                // 5-pill Context Selector bar
+                const float ctxGap = 5.0f;
+                const float ctxBtnH = 25.0f;
+                const float ctxBtnW = (rowW - ctxGap * 4.0f) / 5.0f;
+                if (mouseY >= curY && mouseY <= curY + ctxBtnH) {
+                    for (size_t i = 0; i < kAutoPlayContextCount; ++i) {
+                        const float bx = rowX + static_cast<float>(i) * (ctxBtnW + ctxGap);
+                        if (mouseX >= bx && mouseX <= bx + ctxBtnW) {
+                            selectedAutoPlayCtx_ = static_cast<AutoPlayContext>(i);
+                            foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                            return true;
+                        }
+                    }
+                }
+                curY += ctxBtnH + 8.0f;
+
+                AutoPlayProfile& prof = tempSettings_.autoPlayProfile(selectedAutoPlayCtx_);
+
+                // Speed pills + Reset Context button
+                const float spdBtnH = 24.0f;
+                if (mouseY >= curY && mouseY <= curY + spdBtnH) {
+                    const float spdStartX = rowX + 56.0f;
+                    const float spdBtnW = 48.0f;
+                    const float spdGap = 6.0f;
+                    for (int si = 0; si < 4; ++si) {
+                        const float bx = spdStartX + static_cast<float>(si) * (spdBtnW + spdGap);
+                        if (mouseX >= bx && mouseX <= bx + spdBtnW) {
+                            prof.speed = static_cast<AutoPlaySpeed>(si);
+                            foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                            return true;
+                        }
+                    }
+                    const float resetW = 104.0f;
+                    const float resetX = rowX + rowW - resetW;
+                    if (mouseX >= resetX && mouseX <= resetX + resetW) {
+                        prof = defaultAutoPlayProfile(selectedAutoPlayCtx_);
+                        foley.triggerSound(FoleySound::WoodClick, 0.8f);
+                        return true;
+                    }
+                }
+                curY += spdBtnH + 10.0f;
+
+                // 2-column grid of per-context FX & UI toggles
+                bool* fields[8] = {
+                    &prof.fxEnabled,
+                    &prof.fxZoomPan,
+                    &prof.fxOutline,
+                    &prof.fxRuleNotes,
+                    &prof.fxDim,
+                    &prof.showMoveTrails,
+                    &prof.fxParticles,
+                    &prof.showTransportBar
+                };
+                const bool isFxChild[8] = { false, true, true, true, true, false, true, false };
+                const float colW = (rowW - 16.0f) * 0.5f;
+                const float itemStepY = 25.0f;
+                for (int i = 0; i < 8; ++i) {
+                    const float ix = rowX + static_cast<float>(i % 2) * (colW + 16.0f);
+                    const float iy = curY + static_cast<float>(i / 2) * itemStepY;
+                    if (mouseX >= ix && mouseX <= ix + colW && mouseY >= iy && mouseY <= iy + 20.0f) {
+                        if (isFxChild[i] && !prof.fxEnabled) {
+                            prof.fxEnabled = true;
+                            *fields[i] = true;
+                        } else {
+                            *fields[i] = !(*fields[i]);
+                        }
+                        foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                        return true;
+                    }
+                }
+            }
             if (contentScroller_.maxOffset() > 1.0f) {
                 contentScroller_.beginDrag(mouseX, mouseY);
                 return true;
@@ -3134,7 +3445,265 @@ bool SettingsDialog::handleMouseButton(
         }
         curY += rowH + rowGap;
 
-        // 2a. Animate Card Back (opt-in toggle when the selected card back supports live GPU animation)
+        // 2a. Custom Studio Card Back controls (Seed + Customize toggle shown by default; detailed layers expand on toggle)
+        if (tempSettings_.cardBackId == "custom_studio") {
+            auto& cbCfg = tempSettings_.customCardBack;
+            auto applyCustomBack = [&]() {
+                CardTextureCache::instance().setCustomCardBackConfig(tempSettings_.customCardBack);
+            };
+
+            // Back Seed (Roll) — always exposed; populates all individual controls deterministically so user can tweak after
+            if (testStepper(stepZone)) {
+                int nextSeed = static_cast<int>(cbCfg.seed) + (stepZone < 0 ? -1 : 1);
+                if (stepZone == 0) {
+                    nextSeed = static_cast<int>((cbCfg.seed * 1103515245u + 12345u) % 9999u) + 1;
+                }
+                if (nextSeed < 1) nextSeed = 9999;
+                if (nextSeed > 9999) nextSeed = 1;
+                randomizeCustomCardBackFromSeed(cbCfg, static_cast<uint32_t>(nextSeed));
+                applyCustomBack();
+                foley.triggerSound(FoleySound::CardSlide, 0.85f);
+                return true;
+            }
+            curY += rowH + rowGap;
+
+            // Expand/collapse toggle for detailed layer customization
+            if (testStepper(stepZone)) {
+                showCustomBackDetails_ = !showCustomBackDetails_;
+                foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                return true;
+            }
+            curY += rowH + rowGap;
+
+            if (showCustomBackDetails_) {
+                auto& bgSys = ProceduralBackgroundSystem::instance();
+                const auto& themes = bgSys.availableThemes();
+                size_t bgIdx = bgSys.findThemeIndex(cbCfg.backgroundThemeId, TableThemeId::Count);
+                const TableThemeDef* bgDef = bgSys.getThemeDef(bgIdx);
+                if (!bgDef && !themes.empty()) { bgIdx = 0; bgDef = &themes[0]; }
+
+                // Background Theme
+                if (testStepper(stepZone)) {
+                    if (!themes.empty()) {
+                        if (stepZone == 0) {
+                            std::vector<OptionListItem> items;
+                            items.reserve(themes.size());
+                            for (const auto& t : themes) {
+                                items.push_back(OptionListItem{t.name, ""});
+                            }
+                            openOptionPicker(
+                                "SELECT BACK THEME",
+                                std::move(items),
+                                static_cast<int>(bgIdx),
+                                [this](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                                    const auto& ts = ProceduralBackgroundSystem::instance().availableThemes();
+                                    if (idx >= 0 && idx < static_cast<int>(ts.size())) {
+                                        const auto& chosen = ts[static_cast<size_t>(idx)];
+                                        tempSettings_.customCardBack.backgroundThemeId = chosen.id;
+                                        tempSettings_.customCardBack.backgroundOptionId =
+                                            chosen.options.empty() ? "" : chosen.options.front().id;
+                                        CardTextureCache::instance().setCustomCardBackConfig(tempSettings_.customCardBack);
+                                        f.triggerSound(FoleySound::CardSlide, 0.8f);
+                                    }
+                                }
+                            );
+                            foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                            return true;
+                        }
+                        const int n = static_cast<int>(themes.size());
+                        const int nextIdx = (static_cast<int>(bgIdx) + (stepZone < 0 ? -1 : 1) + n) % n;
+                        const auto& chosen = themes[static_cast<size_t>(nextIdx)];
+                        cbCfg.backgroundThemeId = chosen.id;
+                        cbCfg.backgroundOptionId = chosen.options.empty() ? "" : chosen.options.front().id;
+                        applyCustomBack();
+                        foley.triggerSound(FoleySound::CardSlide, 0.8f);
+                    }
+                    return true;
+                }
+                curY += rowH + rowGap;
+
+                // Background Theme Sub-Option
+                if (bgDef && !bgDef->options.empty()) {
+                    size_t optIdx = 0;
+                    for (size_t i = 0; i < bgDef->options.size(); ++i) {
+                        if (bgDef->options[i].id == cbCfg.backgroundOptionId) { optIdx = i; break; }
+                    }
+                    if (testStepper(stepZone)) {
+                        if (stepZone == 0) {
+                            std::vector<OptionListItem> items;
+                            std::vector<std::string> optIds;
+                            items.reserve(bgDef->options.size());
+                            optIds.reserve(bgDef->options.size());
+                            for (const auto& o : bgDef->options) {
+                                items.push_back(OptionListItem{o.name, ""});
+                                optIds.push_back(o.id);
+                            }
+                            std::string title = "SELECT BACK " + (bgDef->optionLabel.empty() ? std::string("VARIANT") : bgDef->optionLabel);
+                            openOptionPicker(
+                                title,
+                                std::move(items),
+                                static_cast<int>(optIdx),
+                                [this, optIds = std::move(optIds)](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                                    if (idx >= 0 && idx < static_cast<int>(optIds.size())) {
+                                        tempSettings_.customCardBack.backgroundOptionId = optIds[static_cast<size_t>(idx)];
+                                        CardTextureCache::instance().setCustomCardBackConfig(tempSettings_.customCardBack);
+                                        f.triggerSound(FoleySound::CardSlide, 0.8f);
+                                    }
+                                }
+                            );
+                            foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                            return true;
+                        }
+                        const int n = static_cast<int>(bgDef->options.size());
+                        const int nextOpt = (static_cast<int>(optIdx) + (stepZone < 0 ? -1 : 1) + n) % n;
+                        cbCfg.backgroundOptionId = bgDef->options[static_cast<size_t>(nextOpt)].id;
+                        applyCustomBack();
+                        foley.triggerSound(FoleySound::CardSlide, 0.8f);
+                        return true;
+                    }
+                    curY += rowH + rowGap;
+                }
+
+                // Fill Style
+                if (testStepper(stepZone)) {
+                    constexpr int kCount = static_cast<int>(CustomBackFillStyle::Count);
+                    if (stepZone == 0) {
+                        std::vector<OptionListItem> items;
+                        for (int i = 0; i < kCount; ++i) {
+                            items.push_back(OptionListItem{customBackFillStyleName(static_cast<CustomBackFillStyle>(i)), ""});
+                        }
+                        openOptionPicker(
+                            "SELECT BACK FILL",
+                            std::move(items),
+                            static_cast<int>(cbCfg.fillStyle),
+                            [this](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                                if (idx >= 0 && idx < kCount) {
+                                    tempSettings_.customCardBack.fillStyle = static_cast<CustomBackFillStyle>(idx);
+                                    CardTextureCache::instance().setCustomCardBackConfig(tempSettings_.customCardBack);
+                                    f.triggerSound(FoleySound::CardSlide, 0.8f);
+                                }
+                            }
+                        );
+                        foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                        return true;
+                    }
+                    const int next = (static_cast<int>(cbCfg.fillStyle) + (stepZone < 0 ? -1 : 1) + kCount) % kCount;
+                    cbCfg.fillStyle = static_cast<CustomBackFillStyle>(next);
+                    applyCustomBack();
+                    foley.triggerSound(FoleySound::CardSlide, 0.8f);
+                    return true;
+                }
+                curY += rowH + rowGap;
+
+                // Frame Style
+                if (testStepper(stepZone)) {
+                    constexpr int kCount = static_cast<int>(CustomBackFrameStyle::Count);
+                    if (stepZone == 0) {
+                        std::vector<OptionListItem> items;
+                        for (int i = 0; i < kCount; ++i) {
+                            items.push_back(OptionListItem{customBackFrameStyleName(static_cast<CustomBackFrameStyle>(i)), ""});
+                        }
+                        openOptionPicker(
+                            "SELECT BACK FRAME",
+                            std::move(items),
+                            static_cast<int>(cbCfg.frameStyle),
+                            [this](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                                if (idx >= 0 && idx < kCount) {
+                                    tempSettings_.customCardBack.frameStyle = static_cast<CustomBackFrameStyle>(idx);
+                                    CardTextureCache::instance().setCustomCardBackConfig(tempSettings_.customCardBack);
+                                    f.triggerSound(FoleySound::CardSlide, 0.8f);
+                                }
+                            }
+                        );
+                        foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                        return true;
+                    }
+                    const int next = (static_cast<int>(cbCfg.frameStyle) + (stepZone < 0 ? -1 : 1) + kCount) % kCount;
+                    cbCfg.frameStyle = static_cast<CustomBackFrameStyle>(next);
+                    applyCustomBack();
+                    foley.triggerSound(FoleySound::CardSlide, 0.8f);
+                    return true;
+                }
+                curY += rowH + rowGap;
+
+                // Trim Finish
+                if (cbCfg.frameStyle != CustomBackFrameStyle::None || cbCfg.centerArt != CustomBackCenterArt::None) {
+                    if (testStepper(stepZone)) {
+                        constexpr int kCount = static_cast<int>(CustomBackTrimFinish::Count);
+                        if (stepZone == 0) {
+                            std::vector<OptionListItem> items;
+                            for (int i = 0; i < kCount; ++i) {
+                                items.push_back(OptionListItem{customBackTrimFinishName(static_cast<CustomBackTrimFinish>(i)), ""});
+                            }
+                            openOptionPicker(
+                                "SELECT BACK TRIM",
+                                std::move(items),
+                                static_cast<int>(cbCfg.trimFinish),
+                                [this](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                                    if (idx >= 0 && idx < kCount) {
+                                        tempSettings_.customCardBack.trimFinish = static_cast<CustomBackTrimFinish>(idx);
+                                        CardTextureCache::instance().setCustomCardBackConfig(tempSettings_.customCardBack);
+                                        f.triggerSound(FoleySound::CardSlide, 0.8f);
+                                    }
+                                }
+                            );
+                            foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                            return true;
+                        }
+                        const int next = (static_cast<int>(cbCfg.trimFinish) + (stepZone < 0 ? -1 : 1) + kCount) % kCount;
+                        cbCfg.trimFinish = static_cast<CustomBackTrimFinish>(next);
+                        applyCustomBack();
+                        foley.triggerSound(FoleySound::CardSlide, 0.8f);
+                        return true;
+                    }
+                    curY += rowH + rowGap;
+                }
+
+                // Center Art
+                if (testStepper(stepZone)) {
+                    constexpr int kCount = static_cast<int>(CustomBackCenterArt::Count);
+                    if (stepZone == 0) {
+                        std::vector<OptionListItem> items;
+                        for (int i = 0; i < kCount; ++i) {
+                            items.push_back(OptionListItem{customBackCenterArtName(static_cast<CustomBackCenterArt>(i)), ""});
+                        }
+                        openOptionPicker(
+                            "SELECT CENTER ART",
+                            std::move(items),
+                            static_cast<int>(cbCfg.centerArt),
+                            [this](int idx, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                                if (idx >= 0 && idx < kCount) {
+                                    tempSettings_.customCardBack.centerArt = static_cast<CustomBackCenterArt>(idx);
+                                    CardTextureCache::instance().setCustomCardBackConfig(tempSettings_.customCardBack);
+                                    f.triggerSound(FoleySound::CardSlide, 0.8f);
+                                }
+                            }
+                        );
+                        foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                        return true;
+                    }
+                    const int next = (static_cast<int>(cbCfg.centerArt) + (stepZone < 0 ? -1 : 1) + kCount) % kCount;
+                    cbCfg.centerArt = static_cast<CustomBackCenterArt>(next);
+                    applyCustomBack();
+                    foley.triggerSound(FoleySound::CardSlide, 0.8f);
+                    return true;
+                }
+                curY += rowH + rowGap;
+
+                // Center Art Mirrored
+                if (cbCfg.centerArt != CustomBackCenterArt::None) {
+                    if (testStepper(stepZone)) {
+                        cbCfg.centerArtMirrored = !cbCfg.centerArtMirrored;
+                        applyCustomBack();
+                        foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                        return true;
+                    }
+                    curY += rowH + rowGap;
+                }
+            }
+        }
+
+        // 2b. Animate Card Back (opt-in toggle when the selected card back supports live GPU animation)
         const bool showAnimateBack = CardTextureCache::instance().cardBackSupportsAnimation(tempSettings_.cardBackId);
         if (showAnimateBack) {
             if (testStepper(stepZone)) {
@@ -3853,24 +4422,25 @@ bool SettingsDialog::handleMouseButton(
 
             // Light Mood stepper
             if (testSceneStepper(stepZone)) {
-                static const LightingPreset kMoodOrder[5] = {
+                static const LightingPreset kMoodOrder[6] = {
                     LightingPreset::StudioSteady,
                     LightingPreset::MorningWindow,
                     LightingPreset::GoldenHour,
                     LightingPreset::Evening,
-                    LightingPreset::DarkNight
+                    LightingPreset::DarkNight,
+                    LightingPreset::CyberpunkNeon
                 };
-                static const char* kMoodLabels[5] = {
-                    "Studio Steady", "Morning Window", "Golden Hour", "Evening", "Dark Night"
+                static const char* kMoodLabels[6] = {
+                    "Studio Steady", "Morning Window", "Golden Hour", "Evening", "Dark Night", "Cyberpunk Neon"
                 };
                 int idx = 0;
-                for (int i = 0; i < 5; ++i) {
+                for (int i = 0; i < 6; ++i) {
                     if (tempSettings_.lightingPreset == kMoodOrder[i]) { idx = i; break; }
                 }
                 if (stepZone == 0) {
                     std::vector<OptionListItem> items;
-                    items.reserve(5);
-                    for (int i = 0; i < 5; ++i) {
+                    items.reserve(6);
+                    for (int i = 0; i < 6; ++i) {
                         items.push_back(OptionListItem{kMoodLabels[i], ""});
                     }
                     openOptionPicker(
@@ -3878,7 +4448,7 @@ bool SettingsDialog::handleMouseButton(
                         std::move(items),
                         idx,
                         [this](int chosen, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
-                            if (chosen >= 0 && chosen < 5) {
+                            if (chosen >= 0 && chosen < 6) {
                                 tempSettings_.lightingPreset = kMoodOrder[chosen];
                                 f.triggerSound(FoleySound::WoodClick, 0.75f);
                             }
@@ -3887,8 +4457,43 @@ bool SettingsDialog::handleMouseButton(
                     foley.triggerSound(FoleySound::WoodClick, 0.65f);
                     return true;
                 }
-                idx = (stepZone < 0) ? ((idx + 4) % 5) : ((idx + 1) % 5);
+                idx = (stepZone < 0) ? ((idx + 5) % 6) : ((idx + 1) % 6);
                 tempSettings_.lightingPreset = kMoodOrder[idx];
+                foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                return true;
+            }
+            curY += rowH + rowGap;
+
+            // Light Color stepper
+            if (testSceneStepper(stepZone)) {
+                static const char* kLightColorNames[11] = {
+                    "From Mood", "Warm Tungsten", "Candle Amber", "Cool Moonlight",
+                    "Hot Pink", "Cyber Cyan", "Acid Green", "Electric Yellow",
+                    "Crimson", "Electric Violet", "Pure White"
+                };
+                int cur = std::clamp(static_cast<int>(tempSettings_.lightColorPreset), 0, 10);
+                if (stepZone == 0) {
+                    std::vector<OptionListItem> items;
+                    items.reserve(11);
+                    for (int i = 0; i < 11; ++i) {
+                        items.push_back(OptionListItem{kLightColorNames[i], ""});
+                    }
+                    openOptionPicker(
+                        "SELECT LIGHT COLOR",
+                        std::move(items),
+                        cur,
+                        [this](int chosen, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                            if (chosen >= 0 && chosen < 11) {
+                                tempSettings_.lightColorPreset = static_cast<uint8_t>(chosen);
+                                f.triggerSound(FoleySound::WoodClick, 0.75f);
+                            }
+                        }
+                    );
+                    foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                    return true;
+                }
+                cur = (stepZone < 0) ? ((cur + 10) % 11) : ((cur + 1) % 11);
+                tempSettings_.lightColorPreset = static_cast<uint8_t>(cur);
                 foley.triggerSound(FoleySound::WoodClick, 0.75f);
                 return true;
             }
@@ -3933,7 +4538,82 @@ bool SettingsDialog::handleMouseButton(
             curY += rowH + rowGap;
 
             curY += 92.0f + rowGap; // Light XY pad + Height/Strength/Flicker block
-            curY += 24.0f + 8.0f;   // Sway Range / Sway Speed row + section gap
+
+            // Light Behavior stepper
+            if (testSceneStepper(stepZone)) {
+                static const char* kBehaviorNames[4] = { "Flicker", "Pulse (Breathing)", "Blink (Neon)", "Neon Glitch" };
+                int cur = std::clamp(static_cast<int>(tempSettings_.lightModulationMode), 0, 3);
+                if (stepZone == 0) {
+                    std::vector<OptionListItem> items;
+                    items.reserve(4);
+                    for (int i = 0; i < 4; ++i) {
+                        items.push_back(OptionListItem{kBehaviorNames[i], ""});
+                    }
+                    openOptionPicker(
+                        "SELECT LIGHT BEHAVIOR",
+                        std::move(items),
+                        cur,
+                        [this](int chosen, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                            if (chosen >= 0 && chosen < 4) {
+                                tempSettings_.lightModulationMode = static_cast<uint8_t>(chosen);
+                                if (chosen > 0 && tempSettings_.lightFlicker < 0.05f) {
+                                    tempSettings_.lightFlicker = 0.55f;
+                                }
+                                f.triggerSound(FoleySound::WoodClick, 0.75f);
+                            }
+                        }
+                    );
+                    foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                    return true;
+                }
+                cur = (stepZone < 0) ? ((cur + 3) % 4) : ((cur + 1) % 4);
+                tempSettings_.lightModulationMode = static_cast<uint8_t>(cur);
+                if (cur > 0 && tempSettings_.lightFlicker < 0.05f) {
+                    tempSettings_.lightFlicker = 0.55f;
+                }
+                foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                return true;
+            }
+            curY += rowH + rowGap;
+
+            // Light Motion stepper
+            if (testSceneStepper(stepZone)) {
+                static const char* kMotionNames[4] = { "Pendulum Sway", "Orbit", "Organic Wander", "Overhead Sweep" };
+                int cur = std::clamp(static_cast<int>(tempSettings_.lightMotionMode), 0, 3);
+                if (stepZone == 0) {
+                    std::vector<OptionListItem> items;
+                    items.reserve(4);
+                    for (int i = 0; i < 4; ++i) {
+                        items.push_back(OptionListItem{kMotionNames[i], ""});
+                    }
+                    openOptionPicker(
+                        "SELECT LIGHT MOTION",
+                        std::move(items),
+                        cur,
+                        [this](int chosen, SolitaireBoard& /*b*/, AudioFoleyEngine& f) {
+                            if (chosen >= 0 && chosen < 4) {
+                                tempSettings_.lightMotionMode = static_cast<uint8_t>(chosen);
+                                if (chosen > 0 && tempSettings_.lightWaver < 0.05f) {
+                                    tempSettings_.lightWaver = 0.55f;
+                                }
+                                f.triggerSound(FoleySound::WoodClick, 0.75f);
+                            }
+                        }
+                    );
+                    foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                    return true;
+                }
+                cur = (stepZone < 0) ? ((cur + 3) % 4) : ((cur + 1) % 4);
+                tempSettings_.lightMotionMode = static_cast<uint8_t>(cur);
+                if (cur > 0 && tempSettings_.lightWaver < 0.05f) {
+                    tempSettings_.lightWaver = 0.55f;
+                }
+                foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                return true;
+            }
+            curY += rowH + rowGap;
+
+            curY += 24.0f + 8.0f;   // Motion/Sway Range & Speed row + section gap
             curY += 24.0f;          // "ATMOSPHERE" section header
 
             // Shadow Gobo stepper
@@ -3945,7 +4625,7 @@ bool SettingsDialog::handleMouseButton(
                         "None (Open)", "Window Frame", "Venetian Blinds", "Tree Canopy",
                         "Dungeon Grate", "Palm Fronds", "Rain on Glass", "Ceiling Fan",
                         "Water Caustics", "Trellis Lattice", "Sheer Curtain", "Hanging Lamp",
-                        "Cathedral Rose", "Train Window"
+                        "Cathedral Rose", "Train Window", "Neon Atelier", "Transit Gantry"
                     };
                     std::vector<OptionListItem> items;
                     items.reserve(kGoboCount);
@@ -4638,12 +5318,8 @@ void SettingsDialog::commitSettings() {
         g.menuDisplayMode = tempSettings_.menuDisplayMode;
         g.toolbarScale = tempSettings_.toolbarScale;
         g.toolbarItems = tempSettings_.toolbarItems;
-        g.autoPlayFxEnabled = tempSettings_.autoPlayFxEnabled;
-        g.autoPlayFxOutline = tempSettings_.autoPlayFxOutline;
-        g.autoPlayFxDim = tempSettings_.autoPlayFxDim;
-        g.autoPlayFxParticles = tempSettings_.autoPlayFxParticles;
-        g.autoPlayFxZoomPan = tempSettings_.autoPlayFxZoomPan;
-        g.autoPlayFxRuleNotes = tempSettings_.autoPlayFxRuleNotes;
+        g.autoFinish = tempSettings_.autoFinish;
+        g.autoPlayProfiles = tempSettings_.autoPlayProfiles;
         g.muted = tempSettings_.muted;
         g.shuffleStyle = tempSettings_.shuffleStyle;
         g.tableThemeOptions = tempSettings_.tableThemeOptions;

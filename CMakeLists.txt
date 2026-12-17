@@ -66,6 +66,7 @@ add_library(solengine_game STATIC
     src/game/campaign_store.cpp
     src/game/session_manager.cpp
     src/game/replay_track.cpp
+    src/game/walkthrough_builder.cpp
     src/game/auto_play_controller.cpp
     src/game/command_registry.cpp
     src/game/move_command_parser.cpp
@@ -166,6 +167,7 @@ add_library(solengine_render STATIC
     src/ui/gist_import_dialog.cpp
     src/ui/loading_dialog.cpp
     src/ui/live_demo_stage.cpp
+    src/ui/onscreen_keypad.cpp
     src/ui/game_browser_dialog.cpp
     src/ui/command_palette_dialog.cpp
     src/ui/clockwork_theme.cpp

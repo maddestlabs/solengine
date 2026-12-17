@@ -4,6 +4,7 @@
 #include "solengine/game_definition.hpp"
 #include "solengine/ui/live_demo_stage.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
+#include "solengine/ui/onscreen_keypad.hpp"
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include <string>
 #include <vector>
@@ -77,6 +78,7 @@ private:
     };
 
     void updateFilter();
+    void rebuildValidCharMask();
     void ensureVisible(int index, bool animate = true);
     bool launchSelectedGame(AudioFoleyEngine& foley);
     void syncPreviewToSelection(bool forceNextSeed = false);
@@ -102,17 +104,29 @@ private:
     LiveDemoStage liveDemo_;
     bool previewCollapsedMobile_{false};
 
+    // In-engine QWERTY filter keypad (auto-shown on mobile, toggleable on desktop)
+    OnscreenKeypad keypad_;
+    OnscreenKeypad::ValidCharMask validCharMask_{};
+    bool keypadVisible_{false};
+    bool keypadUserToggled_{false};
+
     // Layout bounds cached during render
     bool isMobileLayout_{false};
     float dialogX_{0.0f};
     float dialogY_{0.0f};
     float dialogW_{0.0f};
     float dialogH_{0.0f};
+    float searchBoxY_{0.0f};
+    float chipRowY_{0.0f};
+    float subChipRowY_{0.0f};
     float listX_{0.0f};
     float listW_{0.0f};
     float cardsAreaY_{0.0f};
     float cardsAreaH_{0.0f};
     RectF collapseBtnRect_{};
+    RectF keypadToggleRect_{};
+    RectF clearBtnRect_{};
+    RectF keypadRect_{};
 };
 
 } // namespace solengine

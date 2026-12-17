@@ -105,6 +105,7 @@ private:
     bool isOpen_{false};
     bool livePreviewDirty_{false};
     int currentTab_{0}; // 0: Game, 1: Deck, 2: Scene, 3: Display, 4: Audio
+    AutoPlayContext selectedAutoPlayCtx_{AutoPlayContext::ShowMe};
     std::string activeGameId_;
     std::string activeGameName_;
     std::string selectedPresetId_;
@@ -112,6 +113,7 @@ private:
     AppSettings tempSettings_{};
     std::string seedText_{"2026"};
     bool editingSeed_{false};
+    bool showCustomBackDetails_{false};
 
     // Cached dialog bounds for hit testing
     float dialogX_{0.0f};

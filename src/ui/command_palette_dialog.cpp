@@ -51,6 +51,9 @@ void CommandPaletteDialog::open() {
     highlightedIndex_ = 0;
     scroller_.reset(0.0f);
     cursorBlinkTimer_ = 0.0f;
+    keypadVisible_ = false;
+    keypadUserToggled_ = false;
+    keypad_.clearHitRects();
     refreshFilter();
 }
 
@@ -58,13 +61,7 @@ void CommandPaletteDialog::close() noexcept {
     isOpen_ = false;
     draggingScrollbar_ = false;
     scroller_.cancelDrag();
-#if defined(__EMSCRIPTEN__)
-    EM_ASM({
-        if (window.closeMobileKeyboard) {
-            window.closeMobileKeyboard();
-        }
-    });
-#endif
+    keypad_.clearHitRects();
 }
 
 void CommandPaletteDialog::toggle() {
@@ -164,17 +161,21 @@ void CommandPaletteDialog::render(
     r.drawRect(0.0f, 0.0f, screenW, screenH, 0.0f, 0.0f, 0.0f, 0.22f);
 
     // 2. Responsive Spotlight / M-x chassis (slightly above vertical center on desktop)
-    const bool isMobile = (screenW < 640.0f) || (screenW < screenH);
+    isMobileLayout_ = (screenW < 640.0f) || (screenW < screenH);
+    const bool isMobile = isMobileLayout_;
+    if (!keypadUserToggled_) {
+        keypadVisible_ = isMobile;
+    }
     if (isMobile) {
         dialogX_ = 8.0f;
         dialogY_ = 12.0f;
         dialogW_ = std::max(280.0f, screenW - 16.0f);
-        dialogH_ = std::min(screenH - 24.0f, 520.0f);
+        dialogH_ = std::min(screenH - 24.0f, 560.0f);
     } else {
         dialogW_ = std::clamp(screenW * 0.50f, 480.0f, 650.0f);
-        dialogH_ = std::clamp(screenH * 0.58f, 340.0f, 480.0f);
+        dialogH_ = std::clamp(screenH * (keypadVisible_ ? 0.68f : 0.58f), keypadVisible_ ? 430.0f : 340.0f, keypadVisible_ ? 580.0f : 480.0f);
         dialogX_ = (screenW - dialogW_) * 0.5f;
-        dialogY_ = std::max(20.0f, (screenH - dialogH_) * 0.24f);
+        dialogY_ = std::max(20.0f, (screenH - dialogH_) * 0.22f);
     }
 
     eatsbits::ui::LightSource2D light{screenW * 0.5f, -200.0f, 1.0f};
@@ -230,11 +231,28 @@ void CommandPaletteDialog::render(
         pal.accentR, pal.accentG, pal.accentB, 0.95f
     );
 
+    // Right-aligned keypad toggle button inside search box
+    keypadToggleW_ = 28.0f;
+    keypadToggleH_ = 22.0f;
+    keypadToggleX_ = searchBoxX_ + searchBoxW_ - keypadToggleW_ - 6.0f;
+    keypadToggleY_ = searchBoxY_ + (searchBoxH_ - keypadToggleH_) * 0.5f;
+    const bool kbHov = (mouseX >= keypadToggleX_ && mouseX <= keypadToggleX_ + keypadToggleW_ &&
+                        mouseY >= keypadToggleY_ && mouseY <= keypadToggleY_ + keypadToggleH_);
+    OnscreenKeypad::drawToggleButton(
+        r, keypadToggleX_, keypadToggleY_, keypadToggleW_, keypadToggleH_,
+        keypadVisible_, kbHov, pal, false
+    );
+
+    clearBtnW_ = 0.0f;
+    clearBtnH_ = 0.0f;
     const float textStartX = searchBoxX_ + 26.0f;
     const bool showCursor = (static_cast<int>(cursorBlinkTimer_ * 2.0f) % 2 == 0);
     if (searchQuery_.empty()) {
+        const char* hint = isMobile
+            ? "Type a move (mjc, m10d), command, or game..."
+            : "Type a move (mjc, m10d, move jack of clubs), command, or game...";
         eatsbits::ui::glyph::drawVectorText(
-            r, "Type a move (mjc, m10d, move jack of clubs), command, or game...",
+            r, hint,
             textStartX + 4.0f, searchBoxY_ + 11.0f, 10.5f,
             0.55f, 0.52f, 0.48f, 0.88f
         );
@@ -253,24 +271,43 @@ void CommandPaletteDialog::render(
                        pal.accentR, pal.accentG, pal.accentB, 0.95f);
         }
 
-        // Clear [X] button inside search box
-        const float clearBtnSize = 20.0f;
-        const float clearBtnX = searchBoxX_ + searchBoxW_ - clearBtnSize - 7.0f;
-        const float clearBtnY = searchBoxY_ + 7.0f;
-        const bool clearHov = (mouseX >= clearBtnX && mouseX <= clearBtnX + clearBtnSize &&
-                               mouseY >= clearBtnY && mouseY <= clearBtnY + clearBtnSize);
+        // Clear [X] button inside search box (left of keypad toggle)
+        clearBtnW_ = 20.0f;
+        clearBtnH_ = 20.0f;
+        clearBtnX_ = keypadToggleX_ - clearBtnW_ - 6.0f;
+        clearBtnY_ = searchBoxY_ + 7.0f;
+        const bool clearHov = (mouseX >= clearBtnX_ && mouseX <= clearBtnX_ + clearBtnW_ &&
+                               mouseY >= clearBtnY_ && mouseY <= clearBtnY_ + clearBtnH_);
         if (clearHov) {
-            r.drawRoundedRect(clearBtnX, clearBtnY, clearBtnSize, clearBtnSize, 3.0f,
+            r.drawRoundedRect(clearBtnX_, clearBtnY_, clearBtnW_, clearBtnH_, 3.0f,
                               0.28f, 0.16f, 0.14f, 0.85f, 3);
         }
         eatsbits::ui::glyph::drawVectorText(
-            r, "X", clearBtnX + 6.0f, clearBtnY + 4.0f, 10.5f,
+            r, "X", clearBtnX_ + 6.0f, clearBtnY_ + 4.0f, 10.5f,
             0.88f, 0.82f, 0.76f, 1.0f
         );
     }
 
+    // 4b. In-engine QWERTY keypad (below search bar when visible)
+    curY += searchBoxH_ + 8.0f;
+    keypadW_ = 0.0f;
+    keypadH_ = 0.0f;
+    if (keypadVisible_) {
+        OnscreenKeypad::Config kpCfg{};
+        kpCfg.mode = OnscreenKeypad::Mode::FilterAlphaNum;
+        kpCfg.compact = !isMobile;
+        kpCfg.hasInput = !searchQuery_.empty();
+        keypadX_ = searchBoxX_;
+        keypadY_ = curY;
+        keypadW_ = searchBoxW_;
+        keypadH_ = OnscreenKeypad::computeHeight(searchBoxW_, kpCfg);
+        keypad_.render(r, keypadX_, keypadY_, keypadW_, keypadH_, mouseX, mouseY, pal, kpCfg);
+        curY += keypadH_ + 8.0f;
+    } else {
+        keypad_.clearHitRects();
+    }
+
     // 5. Category chips
-    curY += searchBoxH_ + 9.0f;
     chipRowY_ = curY;
     float chipX = dialogX_ + 16.0f;
     for (int ci = 0; ci < static_cast<int>(CommandCategory::Count); ++ci) {
@@ -506,27 +543,51 @@ bool CommandPaletteDialog::handleMouseButton(
             return true;
         }
 
-        // Search box & clear [X]
+        // Search box, keypad toggle & clear [X]
         if (mouseX >= searchBoxX_ && mouseX <= searchBoxX_ + searchBoxW_ &&
             mouseY >= searchBoxY_ && mouseY <= searchBoxY_ + searchBoxH_) {
-            if (!searchQuery_.empty()) {
-                const float clearBtnSize = 20.0f;
-                const float clearBtnX = searchBoxX_ + searchBoxW_ - clearBtnSize - 7.0f;
-                const float clearBtnY = searchBoxY_ + 7.0f;
-                if (mouseX >= clearBtnX && mouseX <= clearBtnX + clearBtnSize &&
-                    mouseY >= clearBtnY && mouseY <= clearBtnY + clearBtnSize) {
+            if (mouseX >= keypadToggleX_ && mouseX <= keypadToggleX_ + keypadToggleW_ &&
+                mouseY >= keypadToggleY_ && mouseY <= keypadToggleY_ + keypadToggleH_) {
+                keypadVisible_ = !keypadVisible_;
+                keypadUserToggled_ = true;
+                foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                return true;
+            }
+            if (!searchQuery_.empty() && clearBtnW_ > 0.5f &&
+                mouseX >= clearBtnX_ && mouseX <= clearBtnX_ + clearBtnW_ &&
+                mouseY >= clearBtnY_ && mouseY <= clearBtnY_ + clearBtnH_) {
+                setSearchQuery("");
+                foley.triggerSound(FoleySound::WoodClick, 0.55f);
+                return true;
+            }
+            if (isMobileLayout_ && !keypadVisible_) {
+                keypadVisible_ = true;
+                keypadUserToggled_ = true;
+                foley.triggerSound(FoleySound::WoodClick, 0.6f);
+            }
+            return true;
+        }
+
+        // In-engine QWERTY keypad
+        if (keypadVisible_ && keypadW_ > 0.5f &&
+            mouseX >= keypadX_ && mouseX <= keypadX_ + keypadW_ &&
+            mouseY >= keypadY_ && mouseY <= keypadY_ + keypadH_) {
+            const auto ev = keypad_.handleMouseButton(button, action, mouseX, mouseY, foley);
+            if (ev.type == OnscreenKeypad::EventType::Char) {
+                handleChar(static_cast<unsigned int>(static_cast<unsigned char>(ev.ch)));
+            } else if (ev.type == OnscreenKeypad::EventType::Backspace) {
+                if (!searchQuery_.empty()) {
+                    searchQuery_.pop_back();
+                    scroller_.reset(0.0f);
+                    highlightedIndex_ = 0;
+                    cursorBlinkTimer_ = 0.0f;
+                    refreshFilter();
+                }
+            } else if (ev.type == OnscreenKeypad::EventType::Clear) {
+                if (!searchQuery_.empty()) {
                     setSearchQuery("");
-                    foley.triggerSound(FoleySound::WoodClick, 0.55f);
-                    return true;
                 }
             }
-#if defined(__EMSCRIPTEN__)
-            EM_ASM({
-                if (window.openMobileKeyboard) {
-                    window.openMobileKeyboard(UTF8ToString($0));
-                }
-            }, searchQuery_.c_str());
-#endif
             return true;
         }
 

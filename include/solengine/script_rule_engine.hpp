@@ -2,6 +2,7 @@
 #define SOLENGINE_SCRIPT_RULE_ENGINE_HPP
 
 #include "solengine/solitaire_types.hpp"
+#include "solengine/dynamic_light.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 #include <cstdint>
 #include <string>
@@ -11,6 +12,10 @@
 namespace solengine {
 
 struct SolitaireGameDef;
+
+LightMotionConfig parseLightMotionFromValue(const eatsbits::eatscript::Value& v);
+LightModulationConfig parseLightModulationFromValue(const eatsbits::eatscript::Value& v);
+bool parseAccentLightFromValue(const eatsbits::eatscript::Value& v, AccentLightDef& out);
 
 struct PendingScriptAction {
     float remainingSec{0.0f};
@@ -33,6 +38,9 @@ struct PendingEngineRequest {
     int32_t fxCount{6};    // Optional particle / element count
     float fxParam2{1.0f};  // Optional secondary numeric param (e.g., volume/scale)
     std::string sfxJson;   // Optional serialized EatSfxr patch string
+    std::vector<AccentLightDef> accentLights; // Optional multi-light accent rig
+    LightMotionConfig keyMotion{};            // Optional key-light motion track
+    LightModulationConfig keyModulation{};    // Optional key-light modulation track
 };
 
 /**

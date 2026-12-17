@@ -1,5 +1,6 @@
 #include "solengine/card_back.hpp"
 #include "solengine/card_canvas.hpp"
+#include "solengine/procedural_background.hpp"
 #include "solengine/lowpoly_deck_generator.hpp"
 #include "solengine/vector_binary.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
@@ -668,32 +669,277 @@ void CardBackRegistry::initialize(int cardW, int cardH) {
         universalBacks_.push_back(std::move(d));
     }
 
-    // 5-8. Seed-Randomized Low-Poly SolPoly Card Backs (re-generate dynamically from lowPolySeed)
-    auto registerLowPolyBack = [&](const std::string& id, const std::string& displayName,
-                                   LowPolyStyle style, LowPolyBg bg) {
+    // 5. Unified Seed-Randomized SolPoly Card Back (spans Clockwork, Alabaster, Obsidian, Mobile, Jumbo, Scoundrel + Origami Sunburst, Twin Suits, Prism Chevron)
+    {
         CardBackDescriptor d;
-        d.id = id;
-        d.displayName = displayName;
+        d.id = "solpoly";
+        d.displayName = "SolPoly";
         d.deckOrigin = "";
         d.type = CardBackType::ProceduralDraw;
         d.supportsSeed = true;
         // Intentionally leave baseTexture empty so setActiveCardBack always invokes generator with current lowPolySeed
-        d.generator = [style, bg](CardTexture& tex, int w, int h) -> bool {
-            LowPolyDeckOptions opts{};
-            opts.style = style;
-            opts.bg = bg;
-            opts.seed = CardTextureCache::instance().lowPolySeed();
-            return LowPolyDeckGenerator::generateCardBackTexture(opts, w, h, tex);
+        d.generator = [](CardTexture& tex, int w, int h) -> bool {
+            return LowPolyDeckGenerator::generateSeededCardBackTexture(
+                CardTextureCache::instance().lowPolySeed(), w, h, tex
+            );
         };
         universalBacks_.push_back(std::move(d));
-    };
+    }
 
-    registerLowPolyBack("solpoly_classic", "SolPoly Classic", LowPolyStyle::Clockwork, LowPolyBg::White);
-    registerLowPolyBack("solpoly",         "SolPoly Alabaster", LowPolyStyle::Classic, LowPolyBg::White);
-    registerLowPolyBack("solpoly_dark",    "SolPoly Obsidian",  LowPolyStyle::Classic, LowPolyBg::Dark);
-    registerLowPolyBack("solpoly_mobile",  "SolPoly Mobile",    LowPolyStyle::Mobile,  LowPolyBg::White);
-    registerLowPolyBack("solpoly_jumbo",   "SolPoly Jumbo",     LowPolyStyle::Jumbo,   LowPolyBg::White);
-    registerLowPolyBack("scoundrel_prism", "Scoundrel Prism",   LowPolyStyle::Scoundrel, LowPolyBg::Dark);
+    // 9. Custom Studio (Fully customizable card back using any background theme + fill + frame + trim + center art + mirror + seed)
+    {
+        CardBackDescriptor d;
+        d.id = "custom_studio";
+        d.displayName = "Custom Studio";
+        d.deckOrigin = "";
+        d.type = CardBackType::ProceduralDraw;
+        d.supportsSeed = false; // Uses its own dedicated Seed + Randomize control in Settings
+        d.generator = [](CardTexture& tex, int w, int h) -> bool {
+            const CustomCardBackConfig cfg = CardTextureCache::instance().customCardBackConfig();
+            return CardBackRegistry::bakeCanvasBack(tex, w, h, [&cfg](CardCanvas& ctx, int cw, int ch) {
+                const float fw = static_cast<float>(cw);
+                const float fh = static_cast<float>(ch);
+                const float cx = fw * 0.5f;
+                const float cy = fh * 0.5f;
+
+                // 1. Render chosen background theme into an offscreen RGBA buffer
+                std::vector<uint8_t> bgRgba;
+                const bool hasBg = ProceduralBackgroundSystem::instance().renderThemeToRgba(
+                    cfg.backgroundThemeId, cfg.backgroundOptionId, cw, ch, bgRgba
+                );
+
+                auto& dst = ctx.rgba();
+                const bool isFramed = (cfg.fillStyle == CustomBackFillStyle::Framed);
+                const float pad = isFramed ? (fw * 0.068f) : (fw * 0.036f);
+                const float panelR = fw * 0.034f;
+                const float panelHalfW = fw * 0.5f - pad - panelR;
+                const float panelHalfH = fh * 0.5f - pad - panelR;
+
+                if (hasBg && bgRgba.size() == dst.size()) {
+                    for (int y = 0; y < ch; ++y) {
+                        const float fy = static_cast<float>(y) + 0.5f;
+                        const float dy = std::abs(fy - cy);
+                        for (int x = 0; x < cw; ++x) {
+                            const float fx = static_cast<float>(x) + 0.5f;
+                            const float dx = std::abs(fx - cx);
+                            const size_t idx = (static_cast<size_t>(y) * static_cast<size_t>(cw) + static_cast<size_t>(x)) * 4;
+
+                            // Subtle edge bevel darkening near outer card perimeter
+                            const float edgeDist = std::min(std::min(fx, fw - fx), std::min(fy, fh - fy));
+                            const float edgeShade = std::clamp(1.0f - edgeDist / (fw * 0.028f), 0.0f, 1.0f) * 0.11f;
+
+                            const float bgR = static_cast<float>(bgRgba[idx + 0]) / 255.0f;
+                            const float bgG = static_cast<float>(bgRgba[idx + 1]) / 255.0f;
+                            const float bgB = static_cast<float>(bgRgba[idx + 2]) / 255.0f;
+
+                            float outR = bgR;
+                            float outG = bgG;
+                            float outB = bgB;
+
+                            if (isFramed) {
+                                // Warm ivory card stock with fine paper grain
+                                const float grain = (static_cast<float>(((x * 73856093u) ^ (y * 19349663u)) & 0xFFu) / 255.0f - 0.5f) * 0.022f;
+                                const float ivR = 0.976f + grain;
+                                const float ivG = 0.960f + grain;
+                                const float ivB = 0.928f + grain;
+
+                                // Rounded-rect SDF for inner panel
+                                const float qx = dx - panelHalfW;
+                                const float qy = dy - panelHalfH;
+                                const float dPanel = std::hypot(std::max(qx, 0.0f), std::max(qy, 0.0f))
+                                                   + std::min(std::max(qx, qy), 0.0f) - panelR;
+                                const float inPanel = 1.0f - std::clamp((dPanel + 0.85f) / 1.70f, 0.0f, 1.0f);
+
+                                outR = ivR * (1.0f - inPanel) + bgR * inPanel;
+                                outG = ivG * (1.0f - inPanel) + bgG * inPanel;
+                                outB = ivB * (1.0f - inPanel) + bgB * inPanel;
+                            }
+
+                            outR = std::clamp(outR - edgeShade, 0.0f, 1.0f);
+                            outG = std::clamp(outG - edgeShade, 0.0f, 1.0f);
+                            outB = std::clamp(outB - edgeShade * 0.9f, 0.0f, 1.0f);
+
+                            dst[idx + 0] = static_cast<uint8_t>(outR * 255.0f + 0.5f);
+                            dst[idx + 1] = static_cast<uint8_t>(outG * 255.0f + 0.5f);
+                            dst[idx + 2] = static_cast<uint8_t>(outB * 255.0f + 0.5f);
+                            dst[idx + 3] = 255u;
+                        }
+                    }
+                } else {
+                    ctx.clear(0xFF143824);
+                }
+
+                // 2. Resolve trim finish palette & material
+                uint32_t trimCol = 0xFFD4AF37;
+                uint32_t accentCol = 0xFFFFF3D1;
+                uint32_t patinaCol = 0xFF0E1014;
+                uint32_t medallionBg = 0x8810141C;
+                std::string matName = "gold";
+                switch (cfg.trimFinish) {
+                    case CustomBackTrimFinish::Gold:
+                        trimCol = 0xFFD4AF37; accentCol = 0xFFFFF3D1; patinaCol = 0xFF141008; medallionBg = 0x8812141A; matName = "gold"; break;
+                    case CustomBackTrimFinish::Silver:
+                        trimCol = 0xFFCCD6E4; accentCol = 0xFFF5F9FF; patinaCol = 0xFF0E131B; medallionBg = 0x88101622; matName = "silver"; break;
+                    case CustomBackTrimFinish::RoseBronze:
+                        trimCol = 0xFFD69476; accentCol = 0xFFFFE5D8; patinaCol = 0xFF1A0E0A; medallionBg = 0x881A1010; matName = "gold"; break;
+                    case CustomBackTrimFinish::Ivory:
+                        trimCol = 0xFFF5EFE0; accentCol = 0xFFFFFFFF; patinaCol = 0xFF181410; medallionBg = 0x88141418; matName = "ivory"; break;
+                    case CustomBackTrimFinish::Obsidian:
+                        trimCol = 0xFF22262E; accentCol = 0xFF68707E; patinaCol = 0xFF080A0D; medallionBg = 0x99EDE7DA; matName = "obsidian"; break;
+                    default: break;
+                }
+
+                const bool hasDecor = (cfg.frameStyle != CustomBackFrameStyle::None) ||
+                                      (cfg.centerArt != CustomBackCenterArt::None);
+
+                // 3. Draw Frame Style
+                const float fPad = pad + (isFramed ? 3.5f : 6.0f);
+                const float fW = fw - fPad * 2.0f;
+                const float fH = fh - fPad * 2.0f;
+                const float fRad = std::max(4.0f, panelR * 0.75f);
+
+                if (cfg.frameStyle != CustomBackFrameStyle::None) {
+                    ctx.setMaterial(matName);
+                    ctx.setElevation(0.85f, 1.05f);
+
+                    switch (cfg.frameStyle) {
+                        case CustomBackFrameStyle::SimpleRule:
+                            ctx.strokeRoundedRect(fPad, fPad, fW, fH, fRad, trimCol, 2.4f);
+                            ctx.strokeRoundedRect(fPad + 5.5f, fPad + 5.5f, fW - 11.0f, fH - 11.0f, std::max(2.0f, fRad - 2.0f), accentCol, 1.0f);
+                            break;
+
+                        case CustomBackFrameStyle::DoubleBeaded:
+                            ctx.strokeRoundedRect(fPad, fPad, fW, fH, fRad, trimCol, 2.4f);
+                            ctx.repeatBeads(fPad + 8.5f, 2.2f, 9.0f, accentCol);
+                            ctx.strokeRoundedRect(fPad + 16.0f, fPad + 16.0f, fW - 32.0f, fH - 32.0f, std::max(2.0f, fRad - 3.0f), trimCol, 1.5f);
+                            break;
+
+                        case CustomBackFrameStyle::BaroqueCorners:
+                            ctx.strokeRoundedRect(fPad, fPad, fW, fH, fRad, trimCol, 2.2f);
+                            ctx.repeatBeads(fPad + 8.0f, 2.0f, 9.0f, trimCol);
+                            ctx.beginSymmetry(true, true);
+                            ctx.drawBaroqueCorner(fPad + 6.0f, fPad + 6.0f, fw * 0.16f, trimCol, accentCol);
+                            ctx.endSymmetry();
+                            break;
+
+                        case CustomBackFrameStyle::ArtDeco:
+                            ctx.strokeRoundedRect(fPad, fPad, fW, fH, 2.0f, trimCol, 2.5f);
+                            ctx.strokeRoundedRect(fPad + 8.0f, fPad + 8.0f, fW - 16.0f, fH - 16.0f, 1.5f, accentCol, 1.4f);
+                            ctx.beginSymmetry(true, true);
+                            // Stepped Art Deco corner brackets + sunburst lines
+                            ctx.drawLine(fPad + 8.0f, fPad + 34.0f, fPad + 34.0f, fPad + 8.0f, trimCol, 2.0f);
+                            ctx.drawLine(fPad + 8.0f, fPad + 46.0f, fPad + 46.0f, fPad + 8.0f, accentCol, 1.2f);
+                            ctx.fillCircle(fPad + 18.0f, fPad + 18.0f, 3.6f, accentCol);
+                            ctx.endSymmetry();
+                            break;
+
+                        case CustomBackFrameStyle::Clockwork:
+                            ctx.strokeRoundedRect(fPad, fPad, fW, fH, fRad, trimCol, 2.2f);
+                            ctx.strokeRoundedRect(fPad + 9.0f, fPad + 9.0f, fW - 18.0f, fH - 18.0f, std::max(2.0f, fRad - 2.0f), accentCol, 1.1f);
+                            ctx.beginSymmetry(true, true);
+                            ctx.drawGear(fPad + 20.0f, fPad + 20.0f, fw * 0.055f, 10, 4, 15.0f, trimCol, 1.3f, false);
+                            ctx.endSymmetry();
+                            break;
+
+                        case CustomBackFrameStyle::FiligreeCartouche:
+                            ctx.strokeRoundedRect(fPad, fPad, fW, fH, fRad, trimCol, 2.2f);
+                            ctx.repeatBeads(fPad + 8.0f, 1.9f, 9.5f, trimCol);
+                            ctx.beginSymmetry(true, true);
+                            ctx.drawBaroqueCorner(fPad + 5.0f, fPad + 5.0f, fw * 0.14f, trimCol, accentCol);
+                            ctx.endSymmetry();
+                            ctx.setElevation(0.95f, 1.12f);
+                            ctx.drawBaroqueArch(cx, cy, fw * 0.34f, fh * 0.37f, "ogee_spires", trimCol, accentCol, 2.2f);
+                            break;
+
+                        default:
+                            break;
+                    }
+                }
+
+                // 4. Draw Center Art (with optional vertical mirroring)
+                if (cfg.centerArt != CustomBackCenterArt::None) {
+                    ctx.setMaterial(matName);
+                    ctx.setElevation(1.0f, 1.16f);
+
+                    auto drawSingleArt = [&](float ex, float ey, float scaleMul, bool flipVert) {
+                        const float artSize = fw * 0.20f * scaleMul;
+                        ctx.push();
+                        ctx.translate(ex, ey);
+                        if (flipVert) {
+                            ctx.scale(1.0f, -1.0f);
+                        }
+
+                        switch (cfg.centerArt) {
+                            case CustomBackCenterArt::Spades:
+                                ctx.drawOrnateSuit(Suit::Spades, 0.0f, 0.0f, artSize, trimCol, accentCol);
+                                break;
+                            case CustomBackCenterArt::Hearts:
+                                ctx.drawOrnateSuit(Suit::Hearts, 0.0f, 0.0f, artSize, trimCol, accentCol);
+                                break;
+                            case CustomBackCenterArt::Diamonds:
+                                ctx.drawOrnateSuit(Suit::Diamonds, 0.0f, 0.0f, artSize, trimCol, accentCol);
+                                break;
+                            case CustomBackCenterArt::Clubs:
+                                ctx.drawOrnateSuit(Suit::Clubs, 0.0f, 0.0f, artSize, trimCol, accentCol);
+                                break;
+                            case CustomBackCenterArt::BaroqueCrest:
+                                ctx.drawBaroqueCrest(0.0f, 0.0f, 0.92f * scaleMul, trimCol, accentCol, false);
+                                break;
+                            case CustomBackCenterArt::CompassRose:
+                                ctx.drawCompassRose(0.0f, 0.0f, artSize * 1.15f, 8, 0.0f, trimCol, 1.7f);
+                                ctx.strokeCircle(0.0f, 0.0f, artSize * 0.42f, accentCol, 1.3f);
+                                break;
+                            case CustomBackCenterArt::ClockworkGear:
+                                ctx.drawGear(0.0f, 0.0f, artSize * 1.05f, 16, 5, 12.0f, trimCol, 1.7f, true);
+                                ctx.drawAstrolabeRing(0.0f, 0.0f, artSize * 0.56f, 24, 6.0f * scaleMul, accentCol, 1.1f);
+                                break;
+                            case CustomBackCenterArt::DiamondMedallion:
+                                ctx.drawBaroqueCartouche(0.0f, 0.0f, artSize * 1.05f, artSize * 1.25f, trimCol, accentCol, 2.1f);
+                                ctx.setMaterial("gem_faceted");
+                                ctx.setElevation(1.20f, 1.25f);
+                                ctx.drawGemPip(Suit::Diamonds, 0.0f, 0.0f, artSize * 0.85f, 0xFFC91428, trimCol, "faceted_gem");
+                                ctx.setMaterial(matName);
+                                break;
+                            case CustomBackCenterArt::OrnateSpade:
+                                ctx.drawBaroqueSpade(0.0f, 0.0f, artSize * 1.25f, trimCol, accentCol, accentCol);
+                                break;
+                            default:
+                                break;
+                        }
+                        ctx.pop();
+                    };
+
+                    if (!cfg.centerArtMirrored) {
+                        // Subtle translucent backing medallion for legibility over busy backgrounds
+                        ctx.fillOval(cx, cy, fw * 0.25f, fh * 0.20f, medallionBg);
+                        ctx.strokeOval(cx, cy, fw * 0.25f, fh * 0.20f, trimCol, 2.2f);
+                        ctx.strokeOval(cx, cy, fw * 0.21f, fh * 0.165f, accentCol, 1.1f);
+                        drawSingleArt(cx, cy, 1.0f, false);
+                    } else {
+                        // Vertically mirrored double-ended playing card layout
+                        const float offsetY = fh * 0.165f;
+                        ctx.fillOval(cx, cy, fw * 0.24f, fh * 0.34f, medallionBg);
+                        ctx.strokeOval(cx, cy, fw * 0.24f, fh * 0.34f, trimCol, 2.0f);
+                        ctx.strokeOval(cx, cy, fw * 0.205f, fh * 0.305f, accentCol, 1.0f);
+
+                        // Delicate center mirror axis ornament
+                        ctx.drawLine(cx - fw * 0.14f, cy, cx + fw * 0.14f, cy, accentCol, 1.2f);
+                        ctx.fillCircle(cx, cy, 3.2f, trimCol);
+
+                        drawSingleArt(cx, cy - offsetY, 0.78f, false);
+                        drawSingleArt(cx, cy + offsetY, 0.78f, true);
+                    }
+                }
+
+                ctx.resetMaterial();
+                ctx.resetElevation();
+                if (hasDecor) {
+                    ctx.applyFinish("relief", 135.0f, 48.0f, 1.10f, 2.2f, patinaCol, accentCol, 0.02f, 0.0f);
+                }
+            });
+        };
+        universalBacks_.push_back(std::move(d));
+    }
 }
 
 void CardBackRegistry::registerUniversalBack(const CardBackDescriptor& desc) {
@@ -800,18 +1046,10 @@ const CardBackDescriptor* CardBackRegistry::getDefaultBackForDeck(const std::str
     }
 
     // Map known deck themes to their signature card back
-    if (deckOrigin == "solpoly_classic") {
-        for (const auto& u : universalBacks_) if (u.id == "solpoly_classic") return &u;
-    } else if (deckOrigin == "solpoly") {
+    if (deckOrigin == "solpoly_classic" || deckOrigin == "solpoly" ||
+        deckOrigin == "solpoly_dark"    || deckOrigin == "solpoly_mobile" ||
+        deckOrigin == "solpoly_jumbo"   || deckOrigin == "scoundrel_lowpoly") {
         for (const auto& u : universalBacks_) if (u.id == "solpoly") return &u;
-    } else if (deckOrigin == "solpoly_dark") {
-        for (const auto& u : universalBacks_) if (u.id == "solpoly_dark") return &u;
-    } else if (deckOrigin == "solpoly_mobile") {
-        for (const auto& u : universalBacks_) if (u.id == "solpoly_mobile") return &u;
-    } else if (deckOrigin == "solpoly_jumbo") {
-        for (const auto& u : universalBacks_) if (u.id == "solpoly_jumbo") return &u;
-    } else if (deckOrigin == "scoundrel_lowpoly") {
-        for (const auto& u : universalBacks_) if (u.id == "scoundrel_prism") return &u;
     } else if (deckOrigin.find("baroque") != std::string::npos) {
         for (const auto& u : universalBacks_) if (u.id == "obsidian_baroque") return &u;
     } else if (deckOrigin == "classic") {

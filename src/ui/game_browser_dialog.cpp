@@ -7,6 +7,7 @@
 #include "solengine/ui/svg_icon_renderer.hpp"
 #include "eatsbits/ui/glyph/vector_font.hpp"
 #include <algorithm>
+#include <cctype>
 #include <random>
 #include <chrono>
 
@@ -37,6 +38,9 @@ void GameBrowserDialog::open(const std::string& activeGameId) {
     lastClickedIndex_ = -1;
     pendingScrollToHighlighted_ = false;
     cursorBlinkTimer_ = 0.0f;
+    keypadVisible_ = false;
+    keypadUserToggled_ = false;
+    keypad_.clearHitRects();
     liveDemo_.stop();
     liveDemo_.setPaused(false);
     updateFilter();
@@ -56,14 +60,8 @@ void GameBrowserDialog::close() noexcept {
     draggingScrollbar_ = false;
     pendingScrollToHighlighted_ = false;
     scroller_.cancelDrag();
+    keypad_.clearHitRects();
     liveDemo_.stop();
-#if defined(__EMSCRIPTEN__)
-    EM_ASM({
-        if (window.closeMobileKeyboard) {
-            window.closeMobileKeyboard();
-        }
-    });
-#endif
 }
 
 void GameBrowserDialog::syncPreviewToSelection(bool forceNextSeed) {
@@ -118,7 +116,47 @@ void GameBrowserDialog::updateFilter() {
     if (highlightedIndex_ >= static_cast<int>(filteredGames_.size())) {
         highlightedIndex_ = std::max(0, static_cast<int>(filteredGames_.size()) - 1);
     }
+    rebuildValidCharMask();
     syncPreviewToSelection(false);
+}
+
+void GameBrowserDialog::rebuildValidCharMask() {
+    validCharMask_.clear();
+    validCharMask_.active = true;
+
+    std::string q = searchQuery_;
+    for (char& c : q) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+
+    auto scanField = [&](const std::string& field) {
+        if (field.empty()) return;
+        if (q.empty()) {
+            for (char c : field) {
+                validCharMask_.allowChar(c);
+            }
+            return;
+        }
+        std::string low = field;
+        for (char& c : low) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        size_t pos = low.find(q, 0);
+        while (pos != std::string::npos) {
+            const size_t nextIdx = pos + q.size();
+            if (nextIdx < low.size()) {
+                validCharMask_.allowChar(low[nextIdx]);
+            }
+            pos = low.find(q, pos + 1);
+        }
+    };
+
+    for (const auto& g : filteredGames_) {
+        scanField(g.name);
+        scanField(g.family);
+        scanField(g.seriesName);
+        scanField(g.mechanic);
+        scanField(g.visibility);
+        scanField(g.description);
+        for (const auto& alt : g.alternateNames) scanField(alt);
+        for (const auto& tag : g.tags) scanField(tag);
+    }
 }
 
 void GameBrowserDialog::ensureVisible(int index, bool animate) {
@@ -170,6 +208,12 @@ void GameBrowserDialog::render(
     // 2. Responsive chassis sizing (Desktop split master-detail / Mobile pinned top stage)
     isMobileLayout_ = (screenW < 720.0f) || (screenW < screenH);
     const bool isMobile = isMobileLayout_;
+    if (!keypadUserToggled_) {
+        keypadVisible_ = isMobile;
+        if (isMobile) {
+            previewCollapsedMobile_ = true;
+        }
+    }
     if (isMobile) {
         dialogX_ = 0.0f;
         dialogY_ = 0.0f;
@@ -195,21 +239,20 @@ void GameBrowserDialog::render(
     );
     r.drawRoundedRectOutline(dialogX_, dialogY_, dialogW_, dialogH_, 10.0f, pal.trimR, pal.trimG, pal.trimB, 0.95f, 1.8f, 6);
 
-    // 3. Header title & subtitle
+    // 3. Header title
     float curY = dialogY_ + 14.0f;
     eatsbits::ui::glyph::drawVectorText(r, "SOLITAIRE GAME LIBRARY", dialogX_ + 20.0f, curY, 15.0f, pal.accentR, pal.accentG, pal.accentB, 1.0f);
-    curY += 20.0f;
-    eatsbits::ui::glyph::drawVectorText(r, "Searchable catalog of classical, tournament & imported patience variants", dialogX_ + 20.0f, curY, 10.0f, 0.85f, 0.82f, 0.75f, 0.90f);
 
     // Close [X] button top right (Clockwork circled X icon)
     const float closeBtnSize = 26.0f;
     const float closeBtnX = dialogX_ + dialogW_ - closeBtnSize - 16.0f;
-    const float closeBtnY = dialogY_ + 14.0f;
+    const float closeBtnY = dialogY_ + 12.0f;
     bool closeHov = (mouseX >= closeBtnX && mouseX <= closeBtnX + closeBtnSize && mouseY >= closeBtnY && mouseY <= closeBtnY + closeBtnSize);
     clockwork_ui::drawClockworkCloseButton(r, closeBtnX, closeBtnY, closeBtnSize, closeHov);
 
     // 4. Search bar
-    curY += 18.0f;
+    curY += 28.0f;
+    searchBoxY_ = curY;
     const float searchBoxX = dialogX_ + 20.0f;
     const float searchBoxW = dialogW_ - 40.0f;
     const float searchBoxH = 32.0f;
@@ -221,10 +264,26 @@ void GameBrowserDialog::render(
                              searchFocused_ ? 1.0f : 0.75f,
                              searchFocused_ ? 1.6f : 1.2f, 4);
 
+    // Right-aligned keypad toggle button inside search bar
+    const float kbBtnW = 28.0f;
+    const float kbBtnH = 22.0f;
+    keypadToggleRect_ = {searchBoxX + searchBoxW - kbBtnW - 6.0f, curY + (searchBoxH - kbBtnH) * 0.5f, kbBtnW, kbBtnH};
+    const bool kbHov = keypadToggleRect_.contains(mouseX, mouseY);
+    OnscreenKeypad::drawToggleButton(
+        r, keypadToggleRect_.x, keypadToggleRect_.y, keypadToggleRect_.w, keypadToggleRect_.h,
+        keypadVisible_, kbHov, pal, false
+    );
+
+    clearBtnRect_ = {};
+    float rightControlsX = keypadToggleRect_.x - 6.0f;
+
     const bool showCursor = searchFocused_ && (static_cast<int>(cursorBlinkTimer_ * 2.0f) % 2 == 0);
     if (searchQuery_.empty()) {
         // Place hint text at a fixed position so the cursor never pushes it
-        eatsbits::ui::glyph::drawVectorText(r, "Search by name, family, mechanic, visibility, or tag (e.g. open, clearing, radial)...", searchBoxX + 15.0f, curY + 9.5f, 11.0f, 0.55f, 0.52f, 0.48f, 0.85f);
+        const char* hint = isMobile
+            ? "Search name, family, mechanic, or tag..."
+            : "Search by name, family, mechanic, visibility, or tag (e.g. infinite, 52, open)...";
+        eatsbits::ui::glyph::drawVectorText(r, hint, searchBoxX + 15.0f, curY + 9.5f, 11.0f, 0.55f, 0.52f, 0.48f, 0.85f);
         if (showCursor) {
             r.drawRect(searchBoxX + 11.0f, curY + 7.5f, 1.5f, 17.0f, pal.accentR, pal.accentG, pal.accentB, 0.95f);
         }
@@ -235,19 +294,49 @@ void GameBrowserDialog::render(
             r.drawRect(searchBoxX + 14.0f + textW, curY + 7.5f, 1.5f, 17.0f, pal.accentR, pal.accentG, pal.accentB, 0.95f);
         }
 
-        // Clear [X] button inside search box
-        const float clearBtnW = 20.0f;
-        const float clearBtnX = searchBoxX + searchBoxW - clearBtnW - 8.0f;
-        const float clearBtnY = curY + 6.0f;
-        bool clearHov = (mouseX >= clearBtnX && mouseX <= clearBtnX + clearBtnW && mouseY >= clearBtnY && mouseY <= clearBtnY + clearBtnW);
+        // Clear [X] button inside search box (left of keypad toggle)
+        const float clearBtnW = 22.0f;
+        clearBtnRect_ = {rightControlsX - clearBtnW, curY + (searchBoxH - clearBtnW) * 0.5f, clearBtnW, clearBtnW};
+        const bool clearHov = clearBtnRect_.contains(mouseX, mouseY);
         if (clearHov) {
-            r.drawRoundedRect(clearBtnX, clearBtnY, clearBtnW, clearBtnW, 3.0f, 0.25f, 0.15f, 0.15f, 0.80f, 3);
+            r.drawRoundedRect(clearBtnRect_.x, clearBtnRect_.y, clearBtnRect_.w, clearBtnRect_.h, 3.0f, 0.25f, 0.15f, 0.15f, 0.85f, 3);
         }
-        eatsbits::ui::glyph::drawVectorText(r, "X", clearBtnX + 6.0f, clearBtnY + 4.0f, 11.0f, 0.85f, 0.80f, 0.75f, 1.0f);
+        eatsbits::ui::glyph::drawVectorText(r, "X", clearBtnRect_.x + 7.0f, clearBtnRect_.y + 5.0f, 11.0f, 0.85f, 0.80f, 0.75f, 1.0f);
+        rightControlsX = clearBtnRect_.x - 8.0f;
+
+        // Compact match count badge
+        std::string matchBadge = std::to_string(filteredGames_.size());
+        const float badgeW = eatsbits::ui::glyph::getVectorTextWidth(9.5f, matchBadge.c_str()) + 12.0f;
+        const float badgeH = 18.0f;
+        const float badgeX = rightControlsX - badgeW;
+        const float badgeY = curY + (searchBoxH - badgeH) * 0.5f;
+        if (badgeX > searchBoxX + 24.0f + textW) {
+            r.drawRoundedRect(badgeX, badgeY, badgeW, badgeH, 9.0f,
+                              pal.accentR * 0.22f + 0.08f, pal.accentG * 0.22f + 0.07f, pal.accentB * 0.22f + 0.06f, 0.88f, 3);
+            eatsbits::ui::glyph::drawVectorText(r, matchBadge.c_str(), badgeX + 6.0f, badgeY + 4.5f, 9.5f,
+                                                pal.accentR, pal.accentG, pal.accentB, 0.95f);
+        }
+    }
+
+    // 4b. In-engine QWERTY filter keypad (below search bar when visible)
+    curY += searchBoxH + 8.0f;
+    keypadRect_ = {};
+    if (keypadVisible_) {
+        OnscreenKeypad::Config kpCfg{};
+        kpCfg.mode = OnscreenKeypad::Mode::FilterAlphaNum;
+        kpCfg.compact = !isMobile;
+        kpCfg.hasInput = !searchQuery_.empty();
+        kpCfg.validMask = validCharMask_;
+        const float kpH = OnscreenKeypad::computeHeight(searchBoxW, kpCfg);
+        keypadRect_ = {searchBoxX, curY, searchBoxW, kpH};
+        keypad_.render(r, keypadRect_.x, keypadRect_.y, keypadRect_.w, keypadRect_.h, mouseX, mouseY, pal, kpCfg);
+        curY += kpH + 8.0f;
+    } else {
+        keypad_.clearHitRects();
     }
 
     // 5. Category filter chips
-    curY += searchBoxH + 10.0f;
+    chipRowY_ = curY;
     const auto categories = GameRegistry::instance().categories();
     float chipX = dialogX_ + 20.0f;
     const float chipH = 24.0f;
@@ -292,6 +381,7 @@ void GameBrowserDialog::render(
 
     // 5b. Secondary classification bar: Core Mechanic (left) + Visibility (right)
     curY += chipH + 6.0f;
+    subChipRowY_ = curY;
     const float subChipH = 20.0f;
     const float subChipPad = 9.0f;
     {
@@ -836,49 +926,79 @@ bool GameBrowserDialog::handleMouseButton(
         // 1. Check close button [X]
         const float closeBtnSize = 26.0f;
         const float closeBtnX = dialogX_ + dialogW_ - closeBtnSize - 16.0f;
-        const float closeBtnY = dialogY_ + 14.0f;
+        const float closeBtnY = dialogY_ + 12.0f;
         if (mouseX >= closeBtnX && mouseX <= closeBtnX + closeBtnSize && mouseY >= closeBtnY && mouseY <= closeBtnY + closeBtnSize) {
             close();
             foley.triggerSound(FoleySound::WoodClick, 0.7f);
             return true;
         }
 
-        // 2. Check search bar & clear button
+        // 2. Check search bar, keypad toggle & clear button
         const float searchBoxX = dialogX_ + 20.0f;
         const float searchBoxW = dialogW_ - 40.0f;
         const float searchBoxH = 32.0f;
-        const float searchBoxY = dialogY_ + 14.0f + 20.0f + 18.0f;
+        const float searchBoxY = searchBoxY_;
 
         if (mouseX >= searchBoxX && mouseX <= searchBoxX + searchBoxW && mouseY >= searchBoxY && mouseY <= searchBoxY + searchBoxH) {
             searchFocused_ = true;
             cursorBlinkTimer_ = 0.0f;
 
-#if defined(__EMSCRIPTEN__)
-            EM_ASM({
-                if (window.openMobileKeyboard) {
-                    window.openMobileKeyboard(UTF8ToString($0));
+            if (keypadToggleRect_.contains(mouseX, mouseY)) {
+                keypadVisible_ = !keypadVisible_;
+                keypadUserToggled_ = true;
+                if (keypadVisible_ && isMobileLayout_) {
+                    previewCollapsedMobile_ = true;
                 }
-            }, searchQuery_.c_str());
-#endif
+                foley.triggerSound(FoleySound::WoodClick, 0.7f);
+                return true;
+            }
 
-            if (!searchQuery_.empty()) {
-                const float clearBtnW = 20.0f;
-                const float clearBtnX = searchBoxX + searchBoxW - clearBtnW - 8.0f;
-                const float clearBtnY = searchBoxY + 6.0f;
-                if (mouseX >= clearBtnX && mouseX <= clearBtnX + clearBtnW && mouseY >= clearBtnY && mouseY <= clearBtnY + clearBtnW) {
+            if (!searchQuery_.empty() && clearBtnRect_.contains(mouseX, mouseY)) {
+                searchQuery_.clear();
+                scroller_.reset(0.0f);
+                highlightedIndex_ = 0;
+                updateFilter();
+                foley.triggerSound(FoleySound::WoodClick, 0.6f);
+                return true;
+            }
+
+            // Tapping the search box on mobile opens the in-engine keypad (no OS keyboard)
+            if (isMobileLayout_ && !keypadVisible_) {
+                keypadVisible_ = true;
+                keypadUserToggled_ = true;
+                previewCollapsedMobile_ = true;
+                foley.triggerSound(FoleySound::WoodClick, 0.6f);
+            }
+            return true;
+        }
+
+        // 2b. Check in-engine QWERTY keypad
+        if (keypadVisible_ && keypadRect_.contains(mouseX, mouseY)) {
+            const auto ev = keypad_.handleMouseButton(button, action, mouseX, mouseY, foley);
+            if (ev.type == OnscreenKeypad::EventType::Char) {
+                handleChar(static_cast<unsigned int>(static_cast<unsigned char>(ev.ch)));
+            } else if (ev.type == OnscreenKeypad::EventType::Backspace) {
+                if (!searchQuery_.empty()) {
+                    searchQuery_.pop_back();
+                    scroller_.reset(0.0f);
+                    highlightedIndex_ = 0;
+                    cursorBlinkTimer_ = 0.0f;
+                    updateFilter();
+                }
+            } else if (ev.type == OnscreenKeypad::EventType::Clear) {
+                if (!searchQuery_.empty()) {
                     searchQuery_.clear();
                     scroller_.reset(0.0f);
                     highlightedIndex_ = 0;
+                    cursorBlinkTimer_ = 0.0f;
                     updateFilter();
-                    foley.triggerSound(FoleySound::WoodClick, 0.6f);
-                    return true;
                 }
             }
             return true;
         }
 
         // 3. Check category filter chips
-        const float chipY = searchBoxY + searchBoxH + 10.0f;
+        const float chipY = chipRowY_;
         const float chipH = 24.0f;
         const float chipPad = 12.0f;
         const auto categories = GameRegistry::instance().categories();
@@ -904,7 +1024,7 @@ bool GameBrowserDialog::handleMouseButton(
 
         // 3b. Check secondary Mechanic & Visibility filter chips
         {
-            const float subChipY = chipY + chipH + 6.0f;
+            const float subChipY = subChipRowY_;
             const float subChipH = 20.0f;
             const float subChipPad = 9.0f;
             if (mouseY >= subChipY && mouseY <= subChipY + subChipH) {

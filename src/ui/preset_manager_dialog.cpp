@@ -46,6 +46,9 @@ void PresetManagerDialog::open(
     draggingScrollbar_ = false;
     pressedRow_ = -1;
     caretTime_ = 0.0f;
+    keypadVisible_ = false;
+    keypadUserToggled_ = false;
+    keypad_.clearHitRects();
     isOpen_ = true;
 }
 
@@ -60,6 +63,7 @@ void PresetManagerDialog::openCreatePrompt(
     if (createName_.size() > kMaxNameLen) {
         createName_.resize(kMaxNameLen);
     }
+    keypad_.syncAutoShift(createName_);
 }
 
 void PresetManagerDialog::close() noexcept {
@@ -68,6 +72,7 @@ void PresetManagerDialog::close() noexcept {
     renamingPresetId_.clear();
     confirmDeleteId_.clear();
     scroller_.cancelDrag();
+    keypad_.clearHitRects();
     draggingScrollbar_ = false;
     pressedRow_ = -1;
 }
@@ -212,8 +217,17 @@ void PresetManagerDialog::render(
     r.drawRect(0.0f, 0.0f, screenW, screenH, 0.0f, 0.0f, 0.0f, 0.56f);
 
     // 2. Responsive dimensions
+    isMobileLayout_ = (screenW < 640.0f) || (screenW < screenH);
+    const bool isEditingText = creatingNew_ || !renamingPresetId_.empty();
+    if (!isEditingText) {
+        keypadVisible_ = false;
+        keypadUserToggled_ = false;
+    } else if (!keypadUserToggled_) {
+        keypadVisible_ = isMobileLayout_;
+    }
+
     const float maxDialogW = std::max(280.0f, screenW - 24.0f);
-    const float desiredW = manageMode_ ? 460.0f : 400.0f;
+    const float desiredW = manageMode_ ? 460.0f : (keypadVisible_ ? 440.0f : 400.0f);
     dialogW_ = std::min(maxDialogW, std::clamp(screenW * 0.54f, 320.0f, desiredW));
 
     const float contentTotalH = kListPadTop + kListPadBottom
@@ -221,9 +235,21 @@ void PresetManagerDialog::render(
         + static_cast<float>(std::max(0, count - 1)) * kRowGap;
 
     const float createExtra = creatingNew_ ? (kCreateBarH + 8.0f) : 0.0f;
-    const float maxListH = std::max(120.0f, std::min(screenH * 0.54f, 340.0f));
-    listH_ = std::min(std::max(contentTotalH, 96.0f), maxListH);
-    dialogH_ = kHeaderH + 8.0f + createExtra + listH_ + kFooterH;
+
+    OnscreenKeypad::Config kpCfg{};
+    kpCfg.mode = OnscreenKeypad::Mode::TextEntry;
+    kpCfg.compact = !isMobileLayout_;
+    kpCfg.hasInput = creatingNew_ ? !createName_.empty() : !renameText_.empty();
+    kpCfg.isClockwork = isClockwork;
+    kpCfg.submitLabel = creatingNew_ ? "SAVE" : "OK";
+    const float kpW = dialogW_ - 2.0f * kOuterPadX;
+    const float kpH = (isEditingText && keypadVisible_) ? OnscreenKeypad::computeHeight(kpW, kpCfg) : 0.0f;
+    const float kpExtra = (kpH > 0.5f) ? (kpH + 8.0f) : 0.0f;
+
+    const float availForList = screenH - 24.0f - kHeaderH - 8.0f - createExtra - kpExtra - kFooterH;
+    const float maxListH = std::max(72.0f, std::min(std::min(screenH * 0.54f, 340.0f), availForList));
+    listH_ = std::min(std::max(contentTotalH, 72.0f), maxListH);
+    dialogH_ = kHeaderH + 8.0f + createExtra + listH_ + kpExtra + kFooterH;
     dialogX_ = (screenW - dialogW_) * 0.5f;
     dialogY_ = std::max(12.0f, (screenH - dialogH_) * 0.5f);
 
@@ -273,6 +299,21 @@ void PresetManagerDialog::render(
     const float closeBtnY = dialogY_ + (kHeaderH - closeBtnSize) * 0.5f;
     const bool closeHov = hitRect(mouseX, mouseY, closeBtnX, closeBtnY, closeBtnSize, closeBtnSize);
     clockwork_ui::drawClockworkCloseButton(r, closeBtnX, closeBtnY, closeBtnSize, closeHov, timeSec);
+
+    // Keypad toggle button in header while creating or renaming a preset
+    keypadToggleW_ = 0.0f;
+    keypadToggleH_ = 0.0f;
+    if (isEditingText) {
+        keypadToggleW_ = 28.0f;
+        keypadToggleH_ = 22.0f;
+        keypadToggleX_ = closeBtnX - keypadToggleW_ - 8.0f;
+        keypadToggleY_ = dialogY_ + (kHeaderH - keypadToggleH_) * 0.5f;
+        const bool kbHov = hitRect(mouseX, mouseY, keypadToggleX_, keypadToggleY_, keypadToggleW_, keypadToggleH_);
+        OnscreenKeypad::drawToggleButton(
+            r, keypadToggleX_, keypadToggleY_, keypadToggleW_, keypadToggleH_,
+            keypadVisible_, kbHov, pal, false
+        );
+    }
 
     const char* title = creatingNew_
         ? (isForkDefault_ ? "FORK PRESET" : "NEW PRESET")
@@ -548,9 +589,22 @@ void PresetManagerDialog::render(
         }
     }
 
+    // 6b. In-engine QWERTY Text Entry Keypad (below list when creating/renaming)
+    keypadW_ = 0.0f;
+    keypadH_ = 0.0f;
+    if (isEditingText && keypadVisible_ && kpH > 0.5f) {
+        keypadX_ = listX_;
+        keypadY_ = listY_ + listH_ + 8.0f;
+        keypadW_ = listW_;
+        keypadH_ = kpH;
+        keypad_.render(r, keypadX_, keypadY_, keypadW_, keypadH_, mouseX, mouseY, pal, kpCfg);
+    } else {
+        keypad_.clearHitRects();
+    }
+
     // 7. Footer Buttons: [ MANAGE ]  [ + NEW / FORK ]  [ DONE ]
     {
-        const float footY = listY_ + listH_ + 6.0f;
+        const float footY = listY_ + listH_ + kpExtra + 6.0f;
         const float btnH = 26.0f;
         const float gap = 8.0f;
         const float totalW = listW_;
@@ -672,6 +726,52 @@ bool PresetManagerDialog::handleMouseButton(
         return true;
     }
 
+    // Keypad toggle button (visible while creating or renaming)
+    const bool isEditingText = creatingNew_ || !renamingPresetId_.empty();
+    if (isEditingText && keypadToggleW_ > 0.5f &&
+        hitRect(mouseX, mouseY, keypadToggleX_, keypadToggleY_, keypadToggleW_, keypadToggleH_)) {
+        keypadVisible_ = !keypadVisible_;
+        keypadUserToggled_ = true;
+        foley.triggerSound(FoleySound::WoodClick, 0.7f);
+        return true;
+    }
+
+    // In-engine QWERTY keypad clicks
+    if (isEditingText && keypadVisible_ && keypadW_ > 0.5f &&
+        hitRect(mouseX, mouseY, keypadX_, keypadY_, keypadW_, keypadH_)) {
+        const auto ev = keypad_.handleMouseButton(button, action, mouseX, mouseY, foley);
+        if (ev.type == OnscreenKeypad::EventType::Char) {
+            handleChar(static_cast<unsigned int>(static_cast<unsigned char>(ev.ch)));
+        } else if (ev.type == OnscreenKeypad::EventType::Backspace) {
+            if (creatingNew_) {
+                if (!createName_.empty()) createName_.pop_back();
+                keypad_.syncAutoShift(createName_);
+                caretTime_ = 0.0f;
+            } else if (!renamingPresetId_.empty()) {
+                if (!renameText_.empty()) renameText_.pop_back();
+                keypad_.syncAutoShift(renameText_);
+                caretTime_ = 0.0f;
+            }
+        } else if (ev.type == OnscreenKeypad::EventType::Clear) {
+            if (creatingNew_) {
+                createName_.clear();
+                keypad_.syncAutoShift(createName_);
+                caretTime_ = 0.0f;
+            } else if (!renamingPresetId_.empty()) {
+                renameText_.clear();
+                keypad_.syncAutoShift(renameText_);
+                caretTime_ = 0.0f;
+            }
+        } else if (ev.type == OnscreenKeypad::EventType::Submit) {
+            if (creatingNew_) {
+                commitCreate(foley);
+            } else if (!renamingPresetId_.empty()) {
+                commitRename(foley);
+            }
+        }
+        return true;
+    }
+
     // Inline create bar buttons
     if (creatingNew_) {
         if (hitRect(mouseX, mouseY, createSaveX_, createSaveY_, createSaveW_, createSaveH_)) {
@@ -685,6 +785,11 @@ bool PresetManagerDialog::handleMouseButton(
             return true;
         }
         if (hitRect(mouseX, mouseY, listX_, createBarY_, listW_, kCreateBarH)) {
+            if (isMobileLayout_ && !keypadVisible_) {
+                keypadVisible_ = true;
+                keypadUserToggled_ = true;
+                foley.triggerSound(FoleySound::WoodClick, 0.6f);
+            }
             return true; // Focus stays in create text box
         }
     }
@@ -704,6 +809,8 @@ bool PresetManagerDialog::handleMouseButton(
         if (creatingNew_) {
             createName_ = defaultNewName_;
             if (createName_.size() > kMaxNameLen) createName_.resize(kMaxNameLen);
+            keypad_.syncAutoShift(createName_);
+            keypadUserToggled_ = false;
             caretTime_ = 0.0f;
         }
         foley.triggerSound(FoleySound::WoodClick, 0.7f);
@@ -782,6 +889,8 @@ bool PresetManagerDialog::handleMouseButton(
                     creatingNew_ = false;
                     renamingPresetId_ = pId;
                     renameText_ = pName;
+                    keypad_.syncAutoShift(renameText_);
+                    keypadUserToggled_ = false;
                     caretTime_ = 0.0f;
                     foley.triggerSound(FoleySound::WoodClick, 0.7f);
                     return true;

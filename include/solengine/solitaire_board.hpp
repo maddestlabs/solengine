@@ -119,6 +119,9 @@ public:
 
     // Layout calculation for responsive desktop & mobile aspect ratios
     void computeLayout(float viewportWidth, float viewportHeight, bool snapRestingCards = false);
+    void setPixelGrid(int gridW, int gridH, bool snapTiers = false) noexcept;
+    [[nodiscard]] int pixelArtBakeWidth() const noexcept { return pixelBakeW_; }
+    [[nodiscard]] int pixelArtBakeHeight() const noexcept { return pixelBakeH_; }
     void dealOrigin(float& outX, float& outY) const noexcept;
     void triggerDealAnimation() noexcept;
 
@@ -137,7 +140,13 @@ public:
     // Core interactions
     bool drawFromStock();
     bool executeDemoStep();
-    bool peekDemoStepTransaction(TurnTransaction& outTx, std::string& outRuleNote) const;
+    bool peekDemoStepTransaction(
+        TurnTransaction& outTx,
+        std::string& outRuleNote,
+        std::string* outRuleConcept = nullptr,
+        std::string* outHighlights = nullptr,
+        std::string* outDemoAction = nullptr
+    ) const;
     bool canMoveCards(uint8_t fromPileIdx, size_t startCardIdx, uint8_t toPileIdx) const;
     bool executeMove(uint8_t fromPileIdx, size_t startCardIdx, uint8_t toPileIdx, bool recordUndo = true);
     bool executeCardTarget(uint8_t fromPileIdx, size_t fromCardIdx, uint8_t toPileIdx, size_t toCardIdx, bool recordUndo = true);
@@ -146,6 +155,7 @@ public:
     bool smartMove(uint8_t fromPileIdx, size_t startCardIdx);
 
     // Auto-promote eligible top cards to Foundations
+    [[nodiscard]] bool findNextAutoFinishMove(uint8_t& outFromPile, size_t& outCardIdx, uint8_t& outToPile) const;
     bool stepAutoFoundation();
     bool collectCompletedSpiderRuns();
 
@@ -265,6 +275,11 @@ private:
     float cardW_{96.0f};
     float cardH_{136.0f};
     float cardDeviation_{0.25f};
+    int pixelGridW_{0};
+    int pixelGridH_{0};
+    bool pixelSnapTiers_{false};
+    int pixelBakeW_{0};
+    int pixelBakeH_{0};
 
     std::vector<Pile> piles_;
     std::vector<MoveCommand> undoStack_;

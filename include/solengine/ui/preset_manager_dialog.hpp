@@ -3,6 +3,7 @@
 
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
+#include "solengine/ui/onscreen_keypad.hpp"
 #include <string>
 #include <vector>
 
@@ -120,6 +121,14 @@ private:
     float manageBtnX_{0.0f}, manageBtnY_{0.0f}, manageBtnW_{0.0f}, manageBtnH_{0.0f};
     float newBtnX_{0.0f}, newBtnY_{0.0f}, newBtnW_{0.0f}, newBtnH_{0.0f};
     float doneBtnX_{0.0f}, doneBtnY_{0.0f}, doneBtnW_{0.0f}, doneBtnH_{0.0f};
+
+    // In-engine QWERTY text entry keypad (active while creating/renaming; auto-shown on mobile, toggleable on desktop)
+    OnscreenKeypad keypad_;
+    bool keypadVisible_{false};
+    bool keypadUserToggled_{false};
+    bool isMobileLayout_{false};
+    float keypadToggleX_{0.0f}, keypadToggleY_{0.0f}, keypadToggleW_{0.0f}, keypadToggleH_{0.0f};
+    float keypadX_{0.0f}, keypadY_{0.0f}, keypadW_{0.0f}, keypadH_{0.0f};
 
     KineticScroller scroller_{};
     bool draggingScrollbar_{false};

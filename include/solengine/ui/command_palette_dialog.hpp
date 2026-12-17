@@ -3,6 +3,7 @@
 
 #include "solengine/command_registry.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
+#include "solengine/ui/onscreen_keypad.hpp"
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include <functional>
 #include <string>
@@ -84,6 +85,12 @@ private:
 
     std::vector<CommandMatch> filteredMatches_;
 
+    // In-engine QWERTY keypad (auto-shown on mobile, toggleable on desktop)
+    OnscreenKeypad keypad_;
+    bool keypadVisible_{false};
+    bool keypadUserToggled_{false};
+    bool isMobileLayout_{false};
+
     // Layout bounds cached during render
     float dialogX_{0.0f};
     float dialogY_{0.0f};
@@ -93,6 +100,9 @@ private:
     float searchBoxY_{0.0f};
     float searchBoxW_{0.0f};
     float searchBoxH_{34.0f};
+    float keypadToggleX_{0.0f}, keypadToggleY_{0.0f}, keypadToggleW_{0.0f}, keypadToggleH_{0.0f};
+    float clearBtnX_{0.0f}, clearBtnY_{0.0f}, clearBtnW_{0.0f}, clearBtnH_{0.0f};
+    float keypadX_{0.0f}, keypadY_{0.0f}, keypadW_{0.0f}, keypadH_{0.0f};
     float chipRowY_{0.0f};
     float listAreaY_{0.0f};
     float listAreaH_{0.0f};

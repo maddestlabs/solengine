@@ -1,4 +1,5 @@
 #include "solengine/auto_play_controller.hpp"
+#include "solengine/walkthrough_builder.hpp"
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -146,15 +147,78 @@ AutoPlayController::~AutoPlayController() {
     stop();
 }
 
+void AutoPlayController::applyProfile(const AutoPlayProfile& profile) noexcept {
+    speed_ = profile.speed;
+    showMoveTrails_ = profile.showMoveTrails;
+}
+
 void AutoPlayController::startDemo(SolitaireBoard& board) {
+    if (board.hasScriptDemoStep()) {
+        ReplayTrack compiled;
+        if (WalkthroughBuilder::buildFromDemoSteps(board, compiled, 28)) {
+            startReplay(board, compiled, false);
+            context_ = AutoPlayContext::ShowMe;
+            return;
+        }
+    }
     start(board);
+    context_ = AutoPlayContext::ShowMe;
     demoFallbackToSeed_ = true;
     allowPartialDemo_ = true;
+}
+
+void AutoPlayController::startScreensaver(SolitaireBoard& board) {
+    start(board);
+    context_ = AutoPlayContext::Screensaver;
+    if (!isLiveDemoMode_) {
+        mode_ = TransportMode::Screensaver;
+    }
+}
+
+bool AutoPlayController::startAutoFinish(SolitaireBoard& board) {
+    if (!board.canAutoFinish()) {
+        return false;
+    }
+    stop();
+    mode_ = TransportMode::AutoFinish;
+    context_ = AutoPlayContext::AutoFinish;
+    demoFallbackToSeed_ = false;
+    allowPartialDemo_ = false;
+    isPartialDemo_ = false;
+    isReplayMode_ = false;
+    isLiveDemoMode_ = false;
+    guidedMode_ = false;
+    replayTitle_.clear();
+    replayNotes_.clear();
+    pausedForNoteIdx_ = static_cast<size_t>(-1);
+    branchMoveIdx_ = 0;
+    branchExtraMoves_ = 0;
+    nudgeText_.clear();
+    nudgeTimer_ = 0.0f;
+    currentDealSeed_ = board.seed();
+    moves_.clear();
+    currentMoveIdx_ = 0;
+    historyCount_ = 0;
+    historyTransactions_.clear();
+    pendingHistoryMoves_.clear();
+    pendingHistoryTxs_.clear();
+    moveTimer_ = 0.0f;
+    failReason_.clear();
+    hasResult_ = false;
+    state_ = AutoPlayState::Playing;
+    refreshAutoFinishPreview(board);
+    if (!hasAutoFinishPreview_) {
+        state_ = AutoPlayState::Inactive;
+        mode_ = TransportMode::None;
+        return false;
+    }
+    return true;
 }
 
 void AutoPlayController::startPreview(SolitaireBoard& board, uint32_t maxStates, float maxTimeMs) {
     stop();
     mode_ = TransportMode::Solver;
+    context_ = AutoPlayContext::ShowMe;
     demoFallbackToSeed_ = false;
     allowPartialDemo_ = true;
     isReplayMode_ = false;
@@ -251,6 +315,7 @@ void AutoPlayController::startPreview(SolitaireBoard& board, uint32_t maxStates,
 void AutoPlayController::startCachedMoves(const std::vector<SolverMove>& moves, uint32_t dealSeed) {
     stop();
     mode_ = TransportMode::Solver;
+    context_ = AutoPlayContext::Solver;
     demoFallbackToSeed_ = false;
     allowPartialDemo_ = true;
     isPartialDemo_ = false;
@@ -281,6 +346,7 @@ void AutoPlayController::startCachedMoves(const std::vector<SolverMove>& moves, 
 void AutoPlayController::start(SolitaireBoard& board) {
     stop();
     mode_ = TransportMode::Solver;
+    context_ = AutoPlayContext::Solver;
     demoFallbackToSeed_ = false;
     allowPartialDemo_ = false;
     isReplayMode_ = false;
@@ -392,6 +458,7 @@ void AutoPlayController::startReplay(SolitaireBoard& board, const ReplayTrack& t
     isLiveDemoMode_ = false;
     guidedMode_ = guidedOverride || track.isGuided();
     mode_ = guidedMode_ ? TransportMode::GuidedTutorial : TransportMode::Replay;
+    context_ = guidedMode_ ? AutoPlayContext::ShowMe : AutoPlayContext::Solver;
     replayTitle_ = track.title;
     currentDealSeed_ = board.seed();
     moves_ = track.moves;
@@ -443,6 +510,7 @@ bool AutoPlayController::startHistory(SolitaireBoard& board) {
 
     stop();
     mode_ = TransportMode::History;
+    context_ = AutoPlayContext::History;
     demoFallbackToSeed_ = false;
     allowPartialDemo_ = false;
     isPartialDemo_ = false;
@@ -488,6 +556,9 @@ void AutoPlayController::stop() {
     isLiveDemoMode_ = false;
     hasLiveDemoPreview_ = false;
     liveDemoRuleNote_.clear();
+    liveDemoRuleConcept_.clear();
+    liveDemoHighlights_.clear();
+    hasAutoFinishPreview_ = false;
     guidedMode_ = false;
     replayTitle_.clear();
     replayNotes_.clear();
@@ -505,6 +576,7 @@ void AutoPlayController::resetAutoRuleNoteSession(bool clearSeenHistory) {
     }
     activeRuleNoteMoveIdx_ = static_cast<size_t>(-1);
     activeRuleNoteText_.clear();
+    activeAutoHighlights_.clear();
     activeRuleNoteAge_ = 0.0f;
     hintHoldDuration_ = 0.0f;
     hintHoldElapsed_ = 0.0f;
@@ -537,6 +609,7 @@ void AutoPlayController::clearDirectorRuleHint() noexcept {
     directorHintActive_ = false;
     directorHintHasMove_ = false;
     activeRuleNoteText_.clear();
+    activeAutoHighlights_.clear();
     activeRuleNoteAge_ = 0.0f;
     hintHoldDuration_ = 0.0f;
     hintHoldElapsed_ = 0.0f;
@@ -609,13 +682,23 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
         return {};
     };
 
+    auto describeZoneByDoc = [&](uint8_t pileIdx) -> std::string {
+        if (const ZoneDoc* zd = board.docManifest().findZoneDoc(pileIdx); zd && !zd->description.empty()) {
+            const std::string title = zd->title.empty() ? "Zone" : zd->title;
+            return title + ": " + stripDocLinks(zd->description);
+        }
+        return {};
+    };
+
+    const bool isGolfStyle = board.isGolf() || def.family == "Golf" || def.family == "TriPeaks";
+
     if (mv.action == SolverMove::Action::DrawStock) {
-        if (def.stockDealMode == "none" && board.hasScriptStockClick()) {
-            for (const auto& zdoc : board.docManifest().zones) {
-                if (zdoc.zoneIndex == 0 && !zdoc.description.empty()) {
-                    const std::string title = zdoc.title.empty() ? "Stock" : zdoc.title;
-                    return title + ": " + stripDocLinks(zdoc.description);
-                }
+        if ((def.stockDealMode == "none" || def.stockDealMode == "custom") && board.hasScriptStockClick()) {
+            if (std::string zHint = describeZoneByDoc(mv.fromPile); !zHint.empty()) {
+                return zHint;
+            }
+            if (std::string zHint0 = describeZoneByDoc(0); !zHint0.empty()) {
+                return zHint0;
             }
         }
         if (!piles.empty() && piles[0].type == PileType::Stock && piles[0].cards.empty()) {
@@ -637,7 +720,13 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
         if (def.mechanic == "pairing" || def.family == "Mahjong") {
             return "Pair match: two exposed cards of equal rank clear together.";
         }
-        return "Pyramid pair: two exposed cards whose ranks total 13 clear together.";
+        if (board.isPyramidGame()) {
+            return "Pyramid pair: two exposed cards whose ranks total 13 clear together.";
+        }
+        if (std::string zHint = describeZoneByDoc(mv.fromPile); !zHint.empty()) {
+            return zHint;
+        }
+        return "Match: clear compatible cards together.";
     }
 
     if (mv.fromPile >= piles.size()) return {};
@@ -651,7 +740,7 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
         if (board.isPyramidGame() && lead.rank == Rank::King) {
             return "Pyramid King: an exposed King equals 13 and clears on its own.";
         }
-        if (def.mechanic == "clearing" || board.isGolf()) {
+        if (isGolfStyle) {
             if (def.wrapRanks) {
                 return "Clear: play any exposed card 1 rank higher or lower (K wraps to A).";
             }
@@ -662,6 +751,9 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
         }
         if (std::string apiHint = describeCardByApi(lead); !apiHint.empty()) {
             return apiHint;
+        }
+        if (std::string zHint = describeZoneByDoc(mv.fromPile); !zHint.empty()) {
+            return zHint;
         }
         return {};
     }
@@ -675,7 +767,7 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
         if (def.foundationMode == "completed_run" || board.isSpider()) {
             return "Foundation: completed King-to-Ace same-suit runs sweep off the board.";
         }
-        if (def.mechanic == "clearing" || board.isGolf()) {
+        if (isGolfStyle) {
             if (def.wrapRanks) {
                 return "Clear: play any exposed card 1 rank higher or lower (K wraps to A).";
             }
@@ -683,6 +775,14 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
                 return "Clear: play 1 rank higher or lower; Kings end a chain.";
             }
             return "Clear: play any exposed card 1 rank higher or lower.";
+        }
+        if (def.foundationMode == "none") {
+            if (std::string zHint = describeZoneByDoc(mv.fromPile); !zHint.empty()) {
+                return zHint;
+            }
+            if (std::string dHint = describeZoneByDoc(mv.toPile); !dHint.empty()) {
+                return dHint;
+            }
         }
         if (dp.cards.empty()) {
             if (def.foundationMode == "canfield_wrap") {
@@ -758,6 +858,7 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
 void AutoPlayController::evaluateAutoRuleNoteForCurrentMove(const SolitaireBoard& board) {
     activeRuleNoteMoveIdx_ = currentMoveIdx_;
     activeRuleNoteText_.clear();
+    activeAutoHighlights_.clear();
     activeRuleNoteAge_ = 0.0f;
     hintHoldDuration_ = 0.0f;
     hintHoldElapsed_ = 0.0f;
@@ -770,9 +871,17 @@ void AutoPlayController::evaluateAutoRuleNoteForCurrentMove(const SolitaireBoard
         return;
     }
 
+    if (isLiveDemoMode_ && !liveDemoHighlights_.empty()) {
+        activeAutoHighlights_ = liveDemoHighlights_;
+    }
+
     std::string candidate;
+    std::string conceptKey;
     if (isLiveDemoMode_ && !liveDemoRuleNote_.empty()) {
         candidate = liveDemoRuleNote_;
+        if (!liveDemoRuleConcept_.empty()) {
+            conceptKey = "concept:" + liveDemoRuleConcept_;
+        }
     } else if (const SolverMove* mv = peekCurrentOrNextMove()) {
         candidate = buildAutoRuleNote(board, *mv);
     }
@@ -780,13 +889,13 @@ void AutoPlayController::evaluateAutoRuleNoteForCurrentMove(const SolitaireBoard
         return;
     }
 
-    const std::string key = normalizeRuleNoteKey(candidate);
+    const std::string key = !conceptKey.empty() ? conceptKey : normalizeRuleNoteKey(candidate);
     if (key.empty() || !seenAutoRuleNotes_.insert(key).second) {
         return;
     }
 
     activeRuleNoteText_ = std::move(candidate);
-    const float baseHold = std::clamp(1.25f + 0.022f * static_cast<float>(activeRuleNoteText_.size()), 1.85f, 3.0f);
+    const float baseHold = std::clamp(1.40f + 0.024f * static_cast<float>(activeRuleNoteText_.size()), 2.0f, 3.6f);
     float speedScale = 1.0f;
     if (speed_ == AutoPlaySpeed::Fast) {
         speedScale = 0.85f;
@@ -964,31 +1073,49 @@ void AutoPlayController::pause() {
 void AutoPlayController::refreshLiveDemoPreview(const SolitaireBoard& board) {
     hasLiveDemoPreview_ = false;
     liveDemoRuleNote_.clear();
+    liveDemoRuleConcept_.clear();
+    liveDemoHighlights_.clear();
     if (!isLiveDemoMode_ || board.isVictory() || board.gameStatus() == GameStatus::Defeat) {
         return;
     }
     TurnTransaction tx;
     std::string note;
-    if (!board.peekDemoStepTransaction(tx, note)) {
+    std::string conceptId;
+    std::string highlightsStr;
+    if (!board.peekDemoStepTransaction(tx, note, &conceptId, &highlightsStr)) {
         return;
     }
 
+    liveDemoHighlights_ = WalkthroughBuilder::parseHighlights(highlightsStr);
+
+    const auto& def = board.activeGameDef();
     const auto& piles = board.piles();
+    const bool isPairGame = board.isPyramidGame() || def.mechanic == "pairing" || def.family == "Mahjong";
     std::vector<BoardOp> moveOps;
     bool hasFlip = false;
     BoardOp flipOp{};
+    bool hasTag = false;
+    BoardOp tagOp{};
+    std::string changedStatKey;
     for (const auto& op : tx.ops) {
         if (op.type == BoardOpType::MoveCards) {
             moveOps.push_back(op);
         } else if (op.type == BoardOpType::FlipCard && !hasFlip) {
             hasFlip = true;
             flipOp = op;
+        } else if (op.type == BoardOpType::AddCardTag && !hasTag) {
+            hasTag = true;
+            tagOp = op;
+        } else if (op.type == BoardOpType::SetGlobalStat && changedStatKey.empty() && op.prevInt != op.nextInt) {
+            if (board.docManifest().findStatDoc(op.key) != nullptr) {
+                changedStatKey = op.key;
+            }
         }
     }
 
     SolverMove mv{};
     bool valid = false;
-    if (moveOps.size() >= 2 && moveOps[0].toPile == moveOps[1].toPile &&
+    if (isPairGame && moveOps.size() >= 2 && moveOps[0].toPile == moveOps[1].toPile &&
         moveOps[0].fromPile != moveOps[1].fromPile) {
         // Pair-clearing move: spotlight & trail connect the two paired cards directly on the felt
         mv.action = SolverMove::Action::PairPyramid;
@@ -1005,23 +1132,105 @@ void AutoPlayController::refreshLiveDemoPreview(const SolitaireBoard& board) {
         mv.toPile = op.toPile;
         mv.cardIndex = static_cast<uint8_t>(std::min<uint32_t>(op.cardIdx, 255u));
         valid = true;
+    } else if (hasTag) {
+        mv.action = SolverMove::Action::ClickCard;
+        mv.fromPile = tagOp.fromPile;
+        mv.toPile = tagOp.fromPile;
+        mv.cardIndex = static_cast<uint8_t>(std::min<uint32_t>(tagOp.cardIdx, 255u));
+        valid = true;
     } else if (hasFlip) {
         mv.action = SolverMove::Action::ClickCard;
         mv.fromPile = flipOp.fromPile;
         mv.toPile = flipOp.fromPile;
         mv.cardIndex = static_cast<uint8_t>(std::min<uint32_t>(flipOp.cardIdx, 255u));
         valid = true;
+    } else if (!liveDemoHighlights_.empty()) {
+        mv.action = SolverMove::Action::ClickCard;
+        mv.fromPile = liveDemoHighlights_.front().pileIdx;
+        mv.toPile = liveDemoHighlights_.front().pileIdx;
+        mv.cardIndex = liveDemoHighlights_.front().startCard;
+        valid = true;
     }
 
-    if (valid) {
-        mv.notation = buildMoveNotation(board, mv);
+    // Auto-synthesize a doc-driven fallback note if the script didn't provide one
+    if (note.empty() && !changedStatKey.empty()) {
+        if (const StatDoc* sd = board.docManifest().findStatDoc(changedStatKey); sd && !sd->description.empty()) {
+            const std::string title = sd->title.empty() ? sd->key : sd->title;
+            note = title + ": " + sd->description;
+        }
+    }
+
+    if (valid || !note.empty()) {
+        mv.notation = valid ? buildMoveNotation(board, mv) : "";
         liveDemoPreviewMove_ = std::move(mv);
         liveDemoRuleNote_ = std::move(note);
+        liveDemoRuleConcept_ = std::move(conceptId);
         hasLiveDemoPreview_ = true;
     }
 }
 
+void AutoPlayController::refreshAutoFinishPreview(const SolitaireBoard& board) {
+    hasAutoFinishPreview_ = false;
+    uint8_t fromPile = 0;
+    size_t cardIdx = 0;
+    uint8_t toPile = 0;
+    if (board.findNextAutoFinishMove(fromPile, cardIdx, toPile)) {
+        SolverMove mv{};
+        mv.action = SolverMove::Action::MoveCards;
+        mv.fromPile = fromPile;
+        mv.cardIndex = static_cast<uint8_t>(std::min<size_t>(cardIdx, 255u));
+        mv.toPile = toPile;
+        mv.notation = buildMoveNotation(board, mv);
+        autoFinishPreviewMove_ = std::move(mv);
+        hasAutoFinishPreview_ = true;
+    }
+}
+
 bool AutoPlayController::stepForward(SolitaireBoard& board, AudioFoleyEngine* foley) {
+    if (mode_ == TransportMode::AutoFinish) {
+        if (board.isVictory()) {
+            state_ = AutoPlayState::Completed;
+            hasAutoFinishPreview_ = false;
+            return false;
+        }
+        uint8_t fromPile = 0;
+        size_t cardIdx = 0;
+        uint8_t toPile = 0;
+        if (!board.findNextAutoFinishMove(fromPile, cardIdx, toPile)) {
+            state_ = AutoPlayState::Completed;
+            hasAutoFinishPreview_ = false;
+            return false;
+        }
+        if (board.executeMove(fromPile, cardIdx, toPile, true)) {
+            ++currentMoveIdx_;
+            resetAutoRuleNoteSession(false);
+            if (foley) {
+                float pan = 0.0f;
+                if (static_cast<size_t>(toPile) < board.piles().size() && board.cardWidth() > 0.0f) {
+                    const auto& dstPile = board.piles()[static_cast<size_t>(toPile)];
+                    float boardW = std::max(600.0f, board.cardWidth() * 10.0f);
+                    pan = std::clamp((dstPile.x + board.cardWidth() * 0.5f) / boardW * 2.0f - 1.0f, -0.75f, 0.75f);
+                }
+                triggerFoley(foley, AutoPlaySound::Deal, 0.72f, pan);
+            }
+            if (board.isVictory()) {
+                state_ = AutoPlayState::Completed;
+                hasAutoFinishPreview_ = false;
+                if (foley) {
+                    triggerFoley(foley, AutoPlaySound::FoundationChime, 0.9f);
+                }
+            } else {
+                refreshAutoFinishPreview(board);
+                if (!hasAutoFinishPreview_) {
+                    state_ = AutoPlayState::Completed;
+                }
+            }
+            return true;
+        }
+        state_ = AutoPlayState::Completed;
+        hasAutoFinishPreview_ = false;
+        return false;
+    }
     if (isLiveDemoMode_) {
         if (board.isInputLocked()) {
             return true;
@@ -1030,6 +1239,8 @@ bool AutoPlayController::stepForward(SolitaireBoard& board, AudioFoleyEngine* fo
             state_ = AutoPlayState::Completed;
             hasLiveDemoPreview_ = false;
             liveDemoRuleNote_.clear();
+            liveDemoRuleConcept_.clear();
+            liveDemoHighlights_.clear();
             return false;
         }
         if (board.executeDemoStep()) {
@@ -1042,6 +1253,8 @@ bool AutoPlayController::stepForward(SolitaireBoard& board, AudioFoleyEngine* fo
                 state_ = AutoPlayState::Completed;
                 hasLiveDemoPreview_ = false;
                 liveDemoRuleNote_.clear();
+                liveDemoRuleConcept_.clear();
+                liveDemoHighlights_.clear();
                 if (foley && board.isVictory()) {
                     triggerFoley(foley, AutoPlaySound::FoundationChime, 0.9f);
                 }
@@ -1053,6 +1266,8 @@ bool AutoPlayController::stepForward(SolitaireBoard& board, AudioFoleyEngine* fo
         state_ = AutoPlayState::Completed;
         hasLiveDemoPreview_ = false;
         liveDemoRuleNote_.clear();
+        liveDemoRuleConcept_.clear();
+        liveDemoHighlights_.clear();
         return false;
     }
 
@@ -1241,28 +1456,25 @@ void AutoPlayController::jumpToEnd(SolitaireBoard& board, AudioFoleyEngine* fole
 
 void AutoPlayController::cycleSpeed() {
     switch (speed_) {
-        case AutoPlaySpeed::Normal: speed_ = AutoPlaySpeed::Fast; break;
-        case AutoPlaySpeed::Fast:   speed_ = AutoPlaySpeed::Hyper; break;
-        case AutoPlaySpeed::Hyper:  speed_ = AutoPlaySpeed::Normal; break;
+        case AutoPlaySpeed::Normal:  speed_ = AutoPlaySpeed::Fast; break;
+        case AutoPlaySpeed::Fast:    speed_ = AutoPlaySpeed::Hyper; break;
+        case AutoPlaySpeed::Hyper:   speed_ = AutoPlaySpeed::Cascade; break;
+        case AutoPlaySpeed::Cascade: speed_ = AutoPlaySpeed::Normal; break;
     }
 }
 
 float AutoPlayController::moveInterval() const noexcept {
     switch (speed_) {
-        case AutoPlaySpeed::Normal: return 1.50f;
-        case AutoPlaySpeed::Fast:   return 0.75f;
-        case AutoPlaySpeed::Hyper:  return 0.35f;
+        case AutoPlaySpeed::Normal:  return 1.50f;
+        case AutoPlaySpeed::Fast:    return 0.75f;
+        case AutoPlaySpeed::Hyper:   return 0.35f;
+        case AutoPlaySpeed::Cascade: return 0.12f;
     }
     return 1.50f;
 }
 
 const char* AutoPlayController::speedLabel() const noexcept {
-    switch (speed_) {
-        case AutoPlaySpeed::Normal: return "1x";
-        case AutoPlaySpeed::Fast:   return "2x";
-        case AutoPlaySpeed::Hyper:  return "4x";
-    }
-    return "1x";
+    return autoPlaySpeedLabel(speed_);
 }
 
 void AutoPlayController::update(float dt, SolitaireBoard& board, AudioFoleyEngine* foley, bool allowAutoRuleNotes) {
@@ -1316,10 +1528,27 @@ void AutoPlayController::update(float dt, SolitaireBoard& board, AudioFoleyEngin
                 moveTimer_ = 0.0f;
             };
 
-            if (res.solved && !res.moves.empty()) {
-                loadCombinedMoves(false, AutoPlayState::Playing);
+            auto startEnrichedShowMeIfEligible = [&](bool partialDemo) -> bool {
+                if (context_ != AutoPlayContext::ShowMe || !histMoves.empty() || res.moves.empty()) {
+                    return false;
+                }
+                ReplayTrack track;
+                WalkthroughBuilder::enrichSolverTrack(board, res.moves, track);
+                startReplay(board, track, false);
+                context_ = AutoPlayContext::ShowMe;
+                isPartialDemo_ = partialDemo;
                 if (foley) {
                     triggerFoley(foley, AutoPlaySound::Deal, 0.75f);
+                }
+                return true;
+            };
+
+            if (res.solved && !res.moves.empty()) {
+                if (!startEnrichedShowMeIfEligible(false)) {
+                    loadCombinedMoves(false, AutoPlayState::Playing);
+                    if (foley) {
+                        triggerFoley(foley, AutoPlaySound::Deal, 0.75f);
+                    }
                 }
             } else if (res.solved && res.moves.empty() && !histMoves.empty() && board.isVictory()) {
                 loadCombinedMoves(false, AutoPlayState::Completed);
@@ -1327,12 +1556,15 @@ void AutoPlayController::update(float dt, SolitaireBoard& board, AudioFoleyEngin
                        board.seed() != fallbackDemoSeed) {
                 board.newDeal(fallbackDemoSeed, board.activeGameDef());
                 start(board);
+                context_ = AutoPlayContext::ShowMe;
                 allowPartialDemo_ = true;
                 return;
             } else if (allowPartialDemo_ && res.isPartialDemo && !res.moves.empty()) {
-                loadCombinedMoves(true, AutoPlayState::Playing);
-                if (foley) {
-                    triggerFoley(foley, AutoPlaySound::Deal, 0.75f);
+                if (!startEnrichedShowMeIfEligible(true)) {
+                    loadCombinedMoves(true, AutoPlayState::Playing);
+                    if (foley) {
+                        triggerFoley(foley, AutoPlaySound::Deal, 0.75f);
+                    }
                 }
             } else {
                 demoFallbackToSeed_ = false;
@@ -1379,6 +1611,30 @@ void AutoPlayController::update(float dt, SolitaireBoard& board, AudioFoleyEngin
                 state_ = AutoPlayState::Paused;
                 return;
             }
+            if (note && !note->text.empty() && activeRuleNoteMoveIdx_ != currentMoveIdx_) {
+                activeRuleNoteMoveIdx_ = currentMoveIdx_;
+                const float baseHold = std::clamp(1.45f + 0.024f * static_cast<float>(note->text.size()), 2.1f, 3.8f);
+                float speedScale = 1.0f;
+                if (speed_ == AutoPlaySpeed::Fast) speedScale = 0.85f;
+                else if (speed_ == AutoPlaySpeed::Hyper) speedScale = 0.70f;
+                hintHoldDuration_ = baseHold * speedScale;
+                hintHoldElapsed_ = 0.0f;
+            }
+        }
+        if (mode_ == TransportMode::AutoFinish) {
+            if (!hasAutoFinishPreview_) {
+                refreshAutoFinishPreview(board);
+            }
+            if (board.isVictory() || !hasAutoFinishPreview_) {
+                state_ = AutoPlayState::Completed;
+                return;
+            }
+            moveTimer_ += dt;
+            if (moveTimer_ >= moveInterval()) {
+                moveTimer_ = 0.0f;
+                stepForward(board, foley);
+            }
+            return;
         }
         if (isLiveDemoMode_ && board.isInputLocked()) {
             return;
@@ -1414,6 +1670,9 @@ void AutoPlayController::update(float dt, SolitaireBoard& board, AudioFoleyEngin
 
 std::string AutoPlayController::getStatusText() const {
     const std::string prefix = !replayTitle_.empty() ? (replayTitle_ + " | ") : "";
+    if (mode_ == TransportMode::AutoFinish) {
+        return "Auto-Finishing (" + std::string(speedLabel()) + ") - " + std::to_string(currentMoveIdx_) + " cards";
+    }
     if (mode_ == TransportMode::History) {
         switch (state_) {
             case AutoPlayState::Playing:
@@ -1460,6 +1719,9 @@ std::string AutoPlayController::getStatusText() const {
 }
 
 std::string AutoPlayController::getCurrentMoveDescription() const {
+    if (mode_ == TransportMode::AutoFinish) {
+        return hasAutoFinishPreview_ ? autoFinishPreviewMove_.notation : "";
+    }
     if (mode_ == TransportMode::History) {
         if (state_ == AutoPlayState::Playing && currentMoveIdx_ < moves_.size()) {
             return moves_[currentMoveIdx_].notation;

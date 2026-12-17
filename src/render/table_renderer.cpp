@@ -604,6 +604,9 @@ int hitTestTransportButtons(
     float safeBottom = 0.0f
 ) {
     if (!controller.isActive()) return BtnNone;
+    if (!SettingsManager::instance().settings().autoPlayProfile(controller.activeContext()).showTransportBar) {
+        return BtnNone;
+    }
     auto btns = buildTransportButtons(width, height, controller, safeBottom);
     for (const auto& b : btns) {
         if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) {
@@ -1085,7 +1088,10 @@ void render3DCard(
             atlasUVs[i].x = slot.u0 + outerUV[i].x * (slot.u1 - slot.u0);
             atlasUVs[i].y = slot.v0 + outerUV[i].y * (slot.v1 - slot.v0);
         }
-        r.drawTexturedPolygon(pts.data(), atlasUVs.data(), 16, cardLight, cardLight, cardLight, 1.0f, scratchDistort, condParam, outerUV.data());
+        const float cardRainExposure = (c.flipAngle > 0.05f || (c.rainFaceInitialized && c.faceUp != c.rainLastFaceUp))
+            ? 0.0f
+            : c.rainExposureSec;
+        r.drawTexturedPolygon(pts.data(), atlasUVs.data(), 16, cardLight, cardLight, cardLight, 1.0f, scratchDistort, condParam, outerUV.data(), cardRainExposure);
     } else if (tex && (!tex->argb32.empty() || !tex->rgba.empty())) {
         int mipW = tex->width;
         int mipH = tex->height;
@@ -1356,7 +1362,7 @@ void drawPhysicalDeckRim(
             const float tint = std::clamp(shade, 0.0f, 1.0f);
             r.drawTexturedRoundedRectGpu(lx, ly, baseW, baseH, radius,
                                          slot.u0, slot.v0, slot.u1, slot.v1,
-                                         tint, tint, tint, 1.0f, scratchDistort, condParam);
+                                         tint, tint, tint, 1.0f, scratchDistort, condParam, 0.0f);
 
             // Crisp seam crease separating stacked sheets (or metallic/obsidian rim gleam for specialty stocks)
             if (isSpecialtyEdgeStock) {
@@ -1381,6 +1387,150 @@ void drawPhysicalDeckRim(
                                      seamAlpha, (k == 0) ? 1.1f : 0.75f, 4);
         }
     }
+}
+
+struct CardRainInertiaState {
+    float prevX{0.0f};
+    float prevY{0.0f};
+    float prevVx{0.0f};
+    float prevVy{0.0f};
+    float slipX{0.0f};
+    float slipY{0.0f};
+    float slipVx{0.0f};
+    float slipVy{0.0f};
+    float lastTime{-1.0f};
+    bool initialized{false};
+};
+
+inline void updateCardRainInertia(
+    uint8_t cardId,
+    float posX,
+    float posY,
+    float cardW,
+    float cardH,
+    float angleRad,
+    float nowSec,
+    float rainExposureSec,
+    float& outSlipX,
+    float& outSlipY
+) noexcept {
+    static std::array<CardRainInertiaState, 256> s_states{};
+    CardRainInertiaState& st = s_states[cardId];
+
+    if (rainExposureSec <= 0.001f) {
+        st.prevX = posX;
+        st.prevY = posY;
+        st.prevVx = 0.0f;
+        st.prevVy = 0.0f;
+        st.slipX = 0.0f;
+        st.slipY = 0.0f;
+        st.slipVx = 0.0f;
+        st.slipVy = 0.0f;
+        st.lastTime = nowSec;
+        st.initialized = true;
+        outSlipX = 0.0f;
+        outSlipY = 0.0f;
+        return;
+    }
+
+    if (!st.initialized) {
+        st.prevX = posX;
+        st.prevY = posY;
+        st.prevVx = 0.0f;
+        st.prevVy = 0.0f;
+        st.slipX = 0.0f;
+        st.slipY = 0.0f;
+        st.slipVx = 0.0f;
+        st.slipVy = 0.0f;
+        st.lastTime = nowSec;
+        st.initialized = true;
+        outSlipX = 0.0f;
+        outSlipY = 0.0f;
+        return;
+    }
+
+    const float dt = nowSec - st.lastTime;
+    if (dt <= 0.0005f) {
+        outSlipX = st.slipX;
+        outSlipY = st.slipY;
+        return;
+    }
+    st.lastTime = nowSec;
+
+    if (dt > 0.25f) {
+        st.prevX = posX;
+        st.prevY = posY;
+        st.prevVx = 0.0f;
+        st.prevVy = 0.0f;
+        st.slipVx = 0.0f;
+        st.slipVy = 0.0f;
+        outSlipX = st.slipX;
+        outSlipY = st.slipY;
+        return;
+    }
+
+    const float dx = posX - st.prevX;
+    const float dy = posY - st.prevY;
+    const float maxJump = std::max(cardW, 40.0f) * 6.0f;
+    if (dx * dx + dy * dy > maxJump * maxJump) {
+        st.prevX = posX;
+        st.prevY = posY;
+        st.prevVx = 0.0f;
+        st.prevVy = 0.0f;
+        outSlipX = st.slipX;
+        outSlipY = st.slipY;
+        return;
+    }
+
+    const float vx = dx / dt;
+    const float vy = dy / dt;
+    const float ax = (vx - st.prevVx) / dt;
+    const float ay = (vy - st.prevVy) / dt;
+    st.prevX = posX;
+    st.prevY = posY;
+    st.prevVx = vx;
+    st.prevVy = vy;
+
+    // Rotate card motion into card-local coordinates so droplets slide opposite world inertia
+    const float cosA = std::cos(angleRad);
+    const float sinA = std::sin(angleRad);
+    const float localVx =  vx * cosA + vy * sinA;
+    const float localVy = -vx * sinA + vy * cosA;
+    const float localAx =  ax * cosA + ay * sinA;
+    const float localAy = -ax * sinA + ay * cosA;
+
+    const float invW = 1.0f / std::max(cardW, 32.0f);
+    const float invH = 1.0f / std::max(cardH, 44.0f);
+
+    // Inertial kick when acceleration breaks surface tension
+    const float accelU = std::clamp(localAx * invW, -60.0f, 60.0f);
+    const float accelV = std::clamp(localAy * invH, -60.0f, 60.0f);
+    const float accelMag = std::hypot(accelU, accelV);
+    if (accelMag > 4.0f) {
+        const float stFactor = std::clamp((accelMag - 4.0f) / 14.0f, 0.0f, 1.0f);
+        st.slipVx += accelU * (0.045f * stFactor) * dt;
+        st.slipVy += accelV * (0.045f * stFactor) * dt;
+    }
+
+    // Gentle aerodynamic/glide drag during fast sustained drags or flights
+    const float velU = std::clamp(localVx * invW, -25.0f, 25.0f);
+    const float velV = std::clamp(localVy * invH, -25.0f, 25.0f);
+    const float velMag = std::hypot(velU, velV);
+    if (velMag > 1.6f) {
+        const float dragFactor = std::clamp((velMag - 1.6f) / 5.5f, 0.0f, 1.0f);
+        st.slipVx += velU * (0.42f * dragFactor) * dt;
+        st.slipVy += velV * (0.42f * dragFactor) * dt;
+    }
+
+    // Viscous surface-tension damping brings droplets smoothly to rest at their new positions
+    const float damp = std::exp(-6.5f * dt);
+    st.slipVx = std::clamp(st.slipVx * damp, -1.8f, 1.8f);
+    st.slipVy = std::clamp(st.slipVy * damp, -1.8f, 1.8f);
+    st.slipX = std::clamp(st.slipX + st.slipVx * dt, -0.49f, 0.49f);
+    st.slipY = std::clamp(st.slipY + st.slipVy * dt, -0.49f, 0.49f);
+
+    outSlipX = st.slipX;
+    outSlipY = st.slipY;
 }
 
 void drawProceduralCard(
@@ -1558,7 +1708,15 @@ void drawProceduralCard(
             : (isJokerCard
                 ? CardTextureCache::instance().getJokerAtlasSlot(isRedJoker)
                 : CardTextureCache::instance().getAtlasSlot(c.suit, c.rank));
-        r.drawTexturedRoundedRectGpu(x, y, w, h, radius, slot.u0, slot.v0, slot.u1, slot.v1, 1.0f, 1.0f, 1.0f, opacity, scratchDistort, condParam);
+        const float cardRainExposure = (c.flipAngle > 0.05f || (c.rainFaceInitialized && c.faceUp != c.rainLastFaceUp))
+            ? 0.0f
+            : c.rainExposureSec;
+        float rainSlipX = 0.0f;
+        float rainSlipY = 0.0f;
+        if (r.getRainIntensity() > 0.004f && opacity >= 0.99f) {
+            updateCardRainInertia(c.id, baseX, baseY, baseW, baseH, c.angle, r.getShaderTime(), cardRainExposure, rainSlipX, rainSlipY);
+        }
+        r.drawTexturedRoundedRectGpu(x, y, w, h, radius, slot.u0, slot.v0, slot.u1, slot.v1, 1.0f, 1.0f, 1.0f, opacity, scratchDistort, condParam, cardRainExposure, rainSlipX, rainSlipY);
 
         drawCardOverlays();
 
@@ -1984,15 +2142,15 @@ void drawTransportBar(
                              pal.trimR, pal.trimG, pal.trimB, 0.90f, 1.5f, 4);
 
     // 3. Draw Buttons
-    const auto& fxCfg = SettingsManager::instance().settings();
+    const auto& fxCfg = SettingsManager::instance().settings().autoPlayProfile(controller.activeContext());
     const int fxActiveCount =
-        (fxCfg.autoPlayFxOutline ? 1 : 0) +
-        (fxCfg.autoPlayFxDim ? 1 : 0) +
-        (fxCfg.autoPlayFxParticles ? 1 : 0) +
-        (fxCfg.autoPlayFxZoomPan ? 1 : 0) +
-        (fxCfg.autoPlayFxRuleNotes ? 1 : 0);
-    const bool fxAnyActive = fxCfg.autoPlayFxEnabled && (fxActiveCount > 0);
-    const bool fxPartial = fxCfg.autoPlayFxEnabled && (fxActiveCount > 0 && fxActiveCount < 5);
+        (fxCfg.fxOutline ? 1 : 0) +
+        (fxCfg.fxDim ? 1 : 0) +
+        (fxCfg.fxParticles ? 1 : 0) +
+        (fxCfg.fxZoomPan ? 1 : 0) +
+        (fxCfg.fxRuleNotes ? 1 : 0);
+    const bool fxAnyActive = fxCfg.fxEnabled && (fxActiveCount > 0);
+    const bool fxPartial = fxCfg.fxEnabled && (fxActiveCount > 0 && fxActiveCount < 5);
 
     for (const auto& b : buttons) {
         bool hov = (hoveredBtnId == b.id);
@@ -2066,8 +2224,8 @@ void drawReplayCommentaryCaption(
         controller.state() != AutoPlayState::Completed &&
         controller.state() != AutoPlayState::Solving &&
         controller.state() != AutoPlayState::Failed) {
-        const auto& fxCfg = SettingsManager::instance().settings();
-        if (fxCfg.autoPlayFxEnabled && fxCfg.autoPlayFxRuleNotes) {
+        const auto& fxCfg = SettingsManager::instance().settings().autoPlayProfile(controller.activeContext());
+        if (fxCfg.fxEnabled && fxCfg.fxRuleNotes) {
             autoRuleText = controller.activeAutoRuleNote();
         }
     }
@@ -2163,12 +2321,13 @@ void drawReplayCommentaryCaption(
     float boxY = height - 122.0f * s - board.safeBottom() - boxH;
 
     // Contextual Positioning:
-    // 1) If the note has explicit ReplayHighlight regions, anchor to their union bounding box.
+    // 1) If the note (or active auto-demo step) has explicit ReplayHighlight regions, anchor to their union bounding box.
     // 2) Otherwise, anchor to the midpoint of the active move's source -> destination arc.
     bool anchoredToHighlights = false;
-    if (!hasNudge && note && !note->highlights.empty()) {
+    const auto& captionHighlights = controller.activeHighlights();
+    if (!hasNudge && !captionHighlights.empty()) {
         float uMinX = 1e9f, uMinY = 1e9f, uMaxX = -1e9f, uMaxY = -1e9f;
-        for (const auto& h : note->highlights) {
+        for (const auto& h : captionHighlights) {
             float hx = 0.0f, hy = 0.0f, hw = 0.0f, hh = 0.0f;
             if (computeReplayHighlightBounds(board, h, hx, hy, hw, hh) && hw > 0.0f && hh > 0.0f) {
                 uMinX = std::min(uMinX, hx);
@@ -3121,7 +3280,21 @@ void computeZoneHighlightBounds(const SolitaireBoard& board, int zoneIdx,
         }
     };
 
-    if (groupByType) {
+    const ZoneDoc* explicitZoneDoc = nullptr;
+    for (const auto& zd : docZones) {
+        if (zd.zoneIndex == static_cast<uint8_t>(zoneIdx) && zd.zoneIndices.size() > 1) {
+            explicitZoneDoc = &zd;
+            break;
+        }
+    }
+
+    if (explicitZoneDoc) {
+        for (uint8_t zi : explicitZoneDoc->zoneIndices) {
+            if (zi < piles.size()) {
+                expandWithPile(piles[zi]);
+            }
+        }
+    } else if (groupByType) {
         for (const auto& p : piles) {
             if (p.type == target.type) {
                 expandWithPile(p);
@@ -3989,12 +4162,11 @@ void updateShowcaseCamera(
     }
 
     if (activeMove) {
-        const auto& apFx = SettingsManager::instance().settings();
+        const auto& apFx = SettingsManager::instance().settings().autoPlayProfile(autoPlay.activeContext());
         const bool isAutoPlayMove = (autoPlayMove != nullptr);
-        const bool calmHistory = isAutoPlayMove && autoPlay.isHistoryMode();
-        const bool fxOutline = !isAutoPlayMove || (calmHistory ? true : (apFx.autoPlayFxEnabled && apFx.autoPlayFxOutline));
-        const bool fxDim     = !isAutoPlayMove || (!calmHistory && apFx.autoPlayFxEnabled && apFx.autoPlayFxDim);
-        const bool fxZoomPan = !isAutoPlayMove || (!calmHistory && apFx.autoPlayFxEnabled && apFx.autoPlayFxZoomPan);
+        const bool fxOutline = !isAutoPlayMove || (apFx.fxEnabled && apFx.fxOutline);
+        const bool fxDim     = !isAutoPlayMove || (apFx.fxEnabled && apFx.fxDim);
+        const bool fxZoomPan = !isAutoPlayMove || (apFx.fxEnabled && apFx.fxZoomPan);
 
         const SolverMove* mv = activeMove;
         cam.hasFocusHighlight = (fxDim || fxOutline);
@@ -5913,11 +6085,11 @@ void TableRenderer::renderBoard(
         }
     }
     if (autoPlay && autoPlay->isActive()) {
-        const ReplayNote* activeReplayNote = autoPlay->activeNote();
-        if (activeReplayNote && !activeReplayNote->highlights.empty()) {
+        const auto& activeHls = autoPlay->activeHighlights();
+        if (!activeHls.empty()) {
             const float pulse = 0.80f + 0.20f * std::sin(sAnimTime * 4.2f);
-            for (size_t hi = 0; hi < activeReplayNote->highlights.size(); ++hi) {
-                const auto& h = activeReplayNote->highlights[hi];
+            for (size_t hi = 0; hi < activeHls.size(); ++hi) {
+                const auto& h = activeHls[hi];
                 float hx = 0.0f, hy = 0.0f, hw = 0.0f, hh = 0.0f;
                 if (!computeReplayHighlightBounds(board, h, hx, hy, hw, hh)) continue;
 
@@ -6295,32 +6467,13 @@ void TableRenderer::renderBoard(
         }
     }
 
-    // 9. Floating Auto-Play Transport Bar (hidden when hideHud is active)
-    if (autoPlay && autoPlay->isActive()) {
+    // 9. Floating Auto-Play Transport Bar (hidden when hideHud is active or disabled by context profile)
+    if (autoPlay && autoPlay->isActive() &&
+        SettingsManager::instance().settings().autoPlayProfile(autoPlay->activeContext()).showTransportBar) {
         auto tBtns = buildTransportButtons(width, height, *autoPlay, board.safeBottom());
         drawTransportBar(r, width, height, *autoPlay, tBtns, hoveredButtonId, pal, light,
                          s_transportUi.copyFeedbackActive, s_transportUi.scrubberHovered);
     }
-    } else if (screensaverMode) {
-        // Subtle animated SolEngine Clockwork Logo at bottom center (matched to Settings icon size)
-        const auto& ts = SettingsManager::instance().settings();
-        float orbSize = 38.0f;
-        if (ts.toolbarScale == ToolbarScale::Compact) {
-            orbSize = 30.0f;
-        } else if (ts.toolbarScale == ToolbarScale::Large) {
-            orbSize = 46.0f;
-        }
-        const float logoR = orbSize * 0.5f;
-        const float logoCx = width * 0.5f;
-        const float logoCy = height - 14.0f - board.safeBottom() - logoR;
-        clockwork_ui::ClockworkLogoConfig logoCfg;
-        logoCfg.animated = true;
-        logoCfg.showGauges = (logoR >= 22.0f);
-        logoCfg.showPipes = (logoR >= 18.0f);
-        logoCfg.showGlow = true;
-        logoCfg.useSceneLight = true;
-        logoCfg.alpha = 0.78f;
-        clockwork_ui::drawClockworkLogo(r, logoCx, logoCy, logoR, sAnimTime, logoCfg);
     }
 
     // 9b. Contextual Replay / Auto-Play / Director Rule-Hint Caption (renders even with --hide-hud)
@@ -7185,7 +7338,7 @@ void drawToolbarConfigMenu(
 struct AutoPlayFxMenuLayout {
     float menuX{0.0f};
     float menuY{0.0f};
-    float menuW{216.0f};
+    float menuW{232.0f};
     float menuH{0.0f};
     float pad{8.0f};
     float headerH{26.0f};
@@ -7194,6 +7347,7 @@ struct AutoPlayFxMenuLayout {
     float footerY{0.0f};
     float footerBtnH{22.0f};
     float allOnX{0.0f};
+    float resetX{0.0f};
     float allOffX{0.0f};
     float footerBtnW{0.0f};
 };
@@ -7212,9 +7366,10 @@ AutoPlayFxMenuLayout computeAutoPlayFxMenuLayout(
     l.menuY = std::clamp(anchorY - l.menuH - 10.0f, 8.0f, std::max(8.0f, screenH - l.menuH - 8.0f));
     l.itemsStartY = l.menuY + l.headerH + 6.0f;
     l.footerY = l.itemsStartY + static_cast<float>(kNumItems) * l.itemH + footerPadTop;
-    l.footerBtnW = (l.menuW - l.pad * 2.0f - 6.0f) * 0.5f;
+    l.footerBtnW = (l.menuW - l.pad * 2.0f - 10.0f) / 3.0f;
     l.allOnX = l.menuX + l.pad;
-    l.allOffX = l.allOnX + l.footerBtnW + 6.0f;
+    l.resetX = l.allOnX + l.footerBtnW + 5.0f;
+    l.allOffX = l.resetX + l.footerBtnW + 5.0f;
     return l;
 }
 
@@ -7226,7 +7381,8 @@ void drawAutoPlayFxMenu(
     float anchorY,
     float mouseX,
     float mouseY,
-    const AppSettings& s
+    AutoPlayContext ctx,
+    const AutoPlayProfile& p
 ) {
     const auto& cpal = clockwork_ui::palette();
     const AutoPlayFxMenuLayout l = computeAutoPlayFxMenuLayout(screenW, screenH, anchorX, anchorY);
@@ -7247,19 +7403,20 @@ void drawAutoPlayFxMenu(
         cpal.brassMidR, cpal.brassMidG, cpal.brassMidB, 0.95f, 1.4f, 6
     );
 
-    // 3. Header
+    // 3. Header (context-aware)
+    const std::string headerTitle = std::string(autoPlayContextLabel(ctx)) + " FX";
     eatsbits::ui::glyph::drawVectorText(
-        r, "AUTO-PLAY FX", l.menuX + 12.0f, l.menuY + 7.5f, 10.0f,
+        r, headerTitle.c_str(), l.menuX + 12.0f, l.menuY + 7.5f, 10.0f,
         cpal.furnaceAmberR, cpal.furnaceAmberG, cpal.furnaceAmberB, 0.95f
     );
-    const char* statusTag = s.autoPlayFxEnabled ? "ON" : "OFF";
+    const char* statusTag = p.fxEnabled ? "ON" : "OFF";
     const float tagW = eatsbits::ui::glyph::getVectorTextWidth(9.0f, statusTag);
     eatsbits::ui::glyph::drawVectorText(
         r, statusTag, l.menuX + l.menuW - l.pad - tagW - 4.0f, l.menuY + 8.0f, 9.0f,
-        s.autoPlayFxEnabled ? cpal.brassHighlightR : 0.62f,
-        s.autoPlayFxEnabled ? cpal.brassHighlightG : 0.58f,
-        s.autoPlayFxEnabled ? cpal.brassHighlightB : 0.52f,
-        s.autoPlayFxEnabled ? 0.95f : 0.75f
+        p.fxEnabled ? cpal.brassHighlightR : 0.62f,
+        p.fxEnabled ? cpal.brassHighlightG : 0.58f,
+        p.fxEnabled ? cpal.brassHighlightB : 0.52f,
+        p.fxEnabled ? 0.95f : 0.75f
     );
     r.drawLine(l.menuX + 10.0f, l.menuY + l.headerH, l.menuX + l.menuW - 10.0f, l.menuY + l.headerH,
                cpal.brassDarkR, cpal.brassDarkG, cpal.brassDarkB, 0.75f, 1.0f);
@@ -7270,18 +7427,18 @@ void drawAutoPlayFxMenu(
         bool checked;
     };
     const FxRowDef rows[5] = {
-        { "Card Outline",      s.autoPlayFxOutline },
-        { "Background Dim",    s.autoPlayFxDim },
-        { "Move Particles",    s.autoPlayFxParticles },
-        { "Camera Zoom / Pan", s.autoPlayFxZoomPan },
-        { "Rule Notes",        s.autoPlayFxRuleNotes }
+        { "Card Outline",      p.fxOutline },
+        { "Background Dim",    p.fxDim },
+        { "Move Particles",    p.fxParticles },
+        { "Camera Zoom / Pan", p.fxZoomPan },
+        { "Rule Notes",        p.fxRuleNotes }
     };
 
     float curY = l.itemsStartY;
     for (int i = 0; i < 5; ++i) {
         const bool hovered = (mouseX >= l.menuX + l.pad && mouseX <= l.menuX + l.menuW - l.pad &&
                               mouseY >= curY && mouseY <= curY + l.itemH);
-        const bool active = s.autoPlayFxEnabled && rows[i].checked;
+        const bool active = p.fxEnabled && rows[i].checked;
         if (hovered) {
             r.drawRoundedRect(
                 l.menuX + l.pad, curY, l.menuW - l.pad * 2.0f, l.itemH, 4.0f,
@@ -7300,10 +7457,10 @@ void drawAutoPlayFxMenu(
                           active ? 0.88f : 0.75f, 4);
         r.drawRoundedRectOutline(cbX, cbY, cbSize, cbSize, 3.0f,
                                  cpal.brassMidR, cpal.brassMidG, cpal.brassMidB,
-                                 s.autoPlayFxEnabled ? 0.92f : 0.45f, 1.0f, 4);
+                                 p.fxEnabled ? 0.92f : 0.45f, 1.0f, 4);
 
         if (rows[i].checked) {
-            const float checkAlpha = s.autoPlayFxEnabled ? 1.0f : 0.40f;
+            const float checkAlpha = p.fxEnabled ? 1.0f : 0.40f;
             eatsbits::ui::glyph::drawVectorText(
                 r, "x", cbX + 2.5f, cbY + 1.5f, 9.0f,
                 cpal.brassBrightR, cpal.brassBrightG, cpal.brassBrightB, checkAlpha
@@ -7321,7 +7478,7 @@ void drawAutoPlayFxMenu(
         curY += l.itemH;
     }
 
-    // 5. Divider + quick preset pills (All On / All Off)
+    // 5. Divider + quick preset pills (All On / Reset / All Off)
     r.drawLine(l.menuX + 10.0f, l.footerY - 4.0f, l.menuX + l.menuW - 10.0f, l.footerY - 4.0f,
                cpal.brassDarkR, cpal.brassDarkG, cpal.brassDarkB, 0.55f, 1.0f);
 
@@ -7342,9 +7499,9 @@ void drawAutoPlayFxMenu(
             hov ? cpal.brassHighlightB : cpal.brassMidB,
             0.85f, 1.0f, 4
         );
-        const float tw = eatsbits::ui::glyph::getVectorTextWidth(9.5f, txt);
+        const float tw = eatsbits::ui::glyph::getVectorTextWidth(9.0f, txt);
         eatsbits::ui::glyph::drawVectorText(
-            r, txt, px + (l.footerBtnW - tw) * 0.5f, l.footerY + 5.5f, 9.5f,
+            r, txt, px + (l.footerBtnW - tw) * 0.5f, l.footerY + 5.5f, 9.0f,
             hov ? cpal.brassHighlightR : 0.85f,
             hov ? cpal.brassHighlightG : 0.82f,
             hov ? cpal.brassHighlightB : 0.78f,
@@ -7353,6 +7510,7 @@ void drawAutoPlayFxMenu(
     };
 
     drawFooterPill(l.allOnX, "All On");
+    drawFooterPill(l.resetX, "Reset");
     drawFooterPill(l.allOffX, "All Off");
 }
 
@@ -8039,6 +8197,7 @@ struct InteractiveContext {
             autoPlayController.stop();
             foley.triggerSound(FoleySound::WoodClick, 0.72f);
         } else if (autoPlayController.startHistory(board)) {
+            syncAutoPlayProfile();
             foley.triggerSound(FoleySound::Flip, 0.82f);
         } else {
             foley.triggerSound(FoleySound::WoodClick, 0.55f);
@@ -8047,7 +8206,17 @@ struct InteractiveContext {
 
     bool autoCascadeActive = false;
     float autoCascadeTimer = 0.0f;
+    float autoFinishDelayTimer = 0.0f;
+    uint32_t autoFinishSuppressedSeed = 0u;
+    uint32_t autoFinishSuppressedMoveCount = UINT32_MAX;
+    bool prevAutoPlayActive = false;
+    AutoPlayContext prevAutoPlayContext = AutoPlayContext::Solver;
     bool screensaverActive = false;
+
+    void syncAutoPlayProfile() {
+        const auto& prof = SettingsManager::instance().settings().autoPlayProfile(autoPlayController.activeContext());
+        autoPlayController.applyProfile(prof);
+    }
     VictoryGatherState victoryGather;
     VictoryAudioDriver victoryAudio;
     bool pendingGatherDeal = false;
@@ -9694,7 +9863,6 @@ struct InteractiveContext {
         holdTriggered = false;
         autoCascadeActive = false;
         autoPlayController.stop();
-        autoPlayController.setSpeed(AutoPlaySpeed::Normal);
         screensaverActive = true;
         if (!asyncManager.isBusy.load()) {
             startAsyncSolvableDeal(board.activeGameDef(), 0, true);
@@ -10056,6 +10224,14 @@ struct InteractiveContext {
                     dynamicSceneDarknessActive = true;
                 }
                 sceneDarknessRamp.rampTo(req.param, req.durationSec);
+            } else if (req.action == "set_accent_lights") {
+                lightController.setCustomAccentRig(req.accentLights);
+            } else if (req.action == "clear_accent_lights") {
+                lightController.clearCustomAccentRig();
+            } else if (req.action == "set_light_motion") {
+                lightController.setKeyMotion(req.keyMotion);
+            } else if (req.action == "set_light_modulation") {
+                lightController.setKeyModulation(req.keyModulation);
             } else if (req.action == "set_gobo_speed") {
                 goboSpeedRamp.rampTo(req.param, req.durationSec);
             } else if (req.action == "set_gobo_biome") {
@@ -10146,8 +10322,8 @@ struct InteractiveContext {
             foley.triggerSound(FoleySound::Deal, 0.85f);
         }
         if (screensaverActive) {
-            autoPlayController.setSpeed(AutoPlaySpeed::Normal);
-            autoPlayController.start(board);
+            autoPlayController.startScreensaver(board);
+            syncAutoPlayProfile();
         }
     }
 
@@ -10565,7 +10741,10 @@ struct InteractiveContext {
             "P", "play pause transport", CommandCategory::Play, false, nullptr,
             [this](const std::string&) {
                 if (autoPlayController.isActive()) autoPlayController.togglePlayPause();
-                else autoPlayController.start(board);
+                else {
+                    autoPlayController.start(board);
+                    syncAutoPlayProfile();
+                }
             }
         });
         commandRegistry.registerCommand({
@@ -10906,6 +11085,7 @@ struct InteractiveContext {
         recordCurrentDealToSeedHistory();
         SessionManager::instance().clearSession();
         autoPlayController.startReplay(board, track, guidedOverride);
+        syncAutoPlayProfile();
         foley.triggerSound(FoleySound::Shuffle, 0.9f);
     }
 
@@ -12275,6 +12455,11 @@ struct InteractiveContext {
                 break;
             case BtnSpeedToggle:
                 autoPlayController.cycleSpeed();
+                if (autoPlayController.isActive()) {
+                    auto& prof = SettingsManager::instance().settings().autoPlayProfile(autoPlayController.activeContext());
+                    prof.speed = autoPlayController.speed();
+                    SettingsManager::instance().save();
+                }
                 foley.triggerSound(FoleySound::WoodClick, 0.7f);
                 break;
             case BtnGuidedToggle:
@@ -12286,17 +12471,18 @@ struct InteractiveContext {
                 break;
             case BtnAutoPlayFxToggle: {
                 auto& s = SettingsManager::instance().settings();
-                const bool anyOn = s.autoPlayFxOutline || s.autoPlayFxDim || s.autoPlayFxParticles || s.autoPlayFxZoomPan || s.autoPlayFxRuleNotes;
-                if (s.autoPlayFxEnabled && anyOn) {
-                    s.autoPlayFxEnabled = false;
+                auto& prof = s.autoPlayProfile(autoPlayController.activeContext());
+                const bool anyOn = prof.fxOutline || prof.fxDim || prof.fxParticles || prof.fxZoomPan || prof.fxRuleNotes;
+                if (prof.fxEnabled && anyOn) {
+                    prof.fxEnabled = false;
                 } else {
-                    s.autoPlayFxEnabled = true;
+                    prof.fxEnabled = true;
                     if (!anyOn) {
-                        s.autoPlayFxOutline = true;
-                        s.autoPlayFxDim = true;
-                        s.autoPlayFxParticles = true;
-                        s.autoPlayFxZoomPan = true;
-                        s.autoPlayFxRuleNotes = true;
+                        prof.fxOutline = true;
+                        prof.fxDim = true;
+                        prof.fxParticles = true;
+                        prof.fxZoomPan = true;
+                        prof.fxRuleNotes = true;
                     }
                 }
                 SettingsManager::instance().save();
@@ -12606,6 +12792,13 @@ struct InteractiveContext {
                     foley.setSurfaceMaterialFromTheme(asyncManager.targetThemeSlug);
                     renderer.invalidateBgTexture();
                     lightController.applyThemeDefault(asyncManager.targetTheme);
+                    if (!lightController.hasCustomAccentRig()) {
+                        const auto& bgSys = ProceduralBackgroundSystem::instance();
+                        const size_t tIdx = bgSys.findThemeIndex(asyncManager.targetThemeSlug, asyncManager.targetTheme);
+                        if (const auto* tDef = bgSys.getThemeDef(tIdx); tDef && !tDef->accentLights.empty()) {
+                            lightController.setAccentLights(tDef->accentLights);
+                        }
+                    }
                     if (!SettingsManager::instance().hasGameProfile(activeGameId())) {
                         SettingsManager::instance().settings().tableTheme = asyncManager.targetTheme;
                         SettingsManager::instance().settings().tableThemeSlug = asyncManager.targetThemeSlug;
@@ -12918,7 +13111,8 @@ struct InteractiveContext {
         s_transportUi.copyFeedbackActive = (copyMovesFeedbackTimer > 0.0f);
         s_transportUi.scrubberHovered = false;
         TransportScrubberRect activeScrubber{};
-        if (autoPlayController.isActive()) {
+        if (autoPlayController.isActive() &&
+            SettingsManager::instance().settings().autoPlayProfile(autoPlayController.activeContext()).showTransportBar) {
             auto tBtns = buildTransportButtons(static_cast<float>(width), static_cast<float>(height), autoPlayController, board.safeBottom());
             activeScrubber = computeTransportScrubberRect(tBtns, autoPlayController);
             if (activeScrubber.visible &&
@@ -12934,6 +13128,13 @@ struct InteractiveContext {
             if ((leftDown && !prevLeftDown) || (rightDown && !prevRightDown)) {
                 exitScreensaverMode(true);
             }
+        } else if (autoPlayController.isAutoFinishMode() && autoPlayController.isActive() &&
+                   ((leftDown && !prevLeftDown) || (rightDown && !prevRightDown))) {
+            autoPlayController.stop();
+            autoFinishSuppressedSeed = board.seed();
+            autoFinishSuppressedMoveCount = board.moveCount();
+            autoFinishDelayTimer = 0.0f;
+            foley.triggerSound(FoleySound::WoodClick, 0.65f);
         } else if (loadingDialog.isOpen() || asyncManager.isBusy.load()) {
             if (loadingDialog.isOpen()) {
                 if (leftDown && !prevLeftDown) {
@@ -13084,20 +13285,21 @@ struct InteractiveContext {
                     autoPlayFxMenuAnchorX, autoPlayFxMenuAnchorY
                 );
                 if (uiFmx >= l.menuX && uiFmx <= l.menuX + l.menuW && uiFmy >= l.menuY && uiFmy <= l.menuY + l.menuH) {
-                    auto& s = SettingsManager::instance().settings();
+                    const AutoPlayContext activeCtx = autoPlayController.activeContext();
+                    auto& prof = SettingsManager::instance().settings().autoPlayProfile(activeCtx);
                     bool* fields[5] = {
-                        &s.autoPlayFxOutline,
-                        &s.autoPlayFxDim,
-                        &s.autoPlayFxParticles,
-                        &s.autoPlayFxZoomPan,
-                        &s.autoPlayFxRuleNotes
+                        &prof.fxOutline,
+                        &prof.fxDim,
+                        &prof.fxParticles,
+                        &prof.fxZoomPan,
+                        &prof.fxRuleNotes
                     };
                     float curY = l.itemsStartY;
                     for (int i = 0; i < 5; ++i) {
                         if (uiFmx >= l.menuX + l.pad && uiFmx <= l.menuX + l.menuW - l.pad &&
                             uiFmy >= curY && uiFmy <= curY + l.itemH) {
-                            if (!s.autoPlayFxEnabled) {
-                                s.autoPlayFxEnabled = true;
+                            if (!prof.fxEnabled) {
+                                prof.fxEnabled = true;
                                 *fields[i] = true;
                             } else {
                                 *fields[i] = !(*fields[i]);
@@ -13110,16 +13312,21 @@ struct InteractiveContext {
                     }
                     if (uiFmy >= l.footerY && uiFmy <= l.footerY + l.footerBtnH) {
                         if (uiFmx >= l.allOnX && uiFmx <= l.allOnX + l.footerBtnW) {
-                            s.autoPlayFxEnabled = true;
-                            s.autoPlayFxOutline = true;
-                            s.autoPlayFxDim = true;
-                            s.autoPlayFxParticles = true;
-                            s.autoPlayFxZoomPan = true;
-                            s.autoPlayFxRuleNotes = true;
+                            prof.fxEnabled = true;
+                            prof.fxOutline = true;
+                            prof.fxDim = true;
+                            prof.fxParticles = true;
+                            prof.fxZoomPan = true;
+                            prof.fxRuleNotes = true;
+                            SettingsManager::instance().save();
+                            foley.triggerSound(FoleySound::WoodClick, 0.85f);
+                        } else if (uiFmx >= l.resetX && uiFmx <= l.resetX + l.footerBtnW) {
+                            prof = defaultAutoPlayProfile(activeCtx);
+                            syncAutoPlayProfile();
                             SettingsManager::instance().save();
                             foley.triggerSound(FoleySound::WoodClick, 0.85f);
                         } else if (uiFmx >= l.allOffX && uiFmx <= l.allOffX + l.footerBtnW) {
-                            s.autoPlayFxEnabled = false;
+                            prof.fxEnabled = false;
                             SettingsManager::instance().save();
                             foley.triggerSound(FoleySound::WoodClick, 0.85f);
                         }
@@ -14537,6 +14744,11 @@ struct InteractiveContext {
             }
             if (edgeKey(GLFW_KEY_F, prevKeyF)) {
                 autoPlayController.cycleSpeed();
+                if (autoPlayController.isActive()) {
+                    auto& prof = SettingsManager::instance().settings().autoPlayProfile(autoPlayController.activeContext());
+                    prof.speed = autoPlayController.speed();
+                    SettingsManager::instance().save();
+                }
             }
 
             // F11 or Alt+Enter: Fullscreen Toggle (matching Eatsbits standard)
@@ -14611,10 +14823,50 @@ struct InteractiveContext {
             }
         }
 
-        const auto& apRuleCfg = SettingsManager::instance().settings();
+        if (autoPlayController.isActive() &&
+            (!prevAutoPlayActive || prevAutoPlayContext != autoPlayController.activeContext())) {
+            syncAutoPlayProfile();
+        }
+        prevAutoPlayActive = autoPlayController.isActive();
+        prevAutoPlayContext = autoPlayController.activeContext();
+
+        const auto& apRuleCfg = SettingsManager::instance().settings().autoPlayProfile(autoPlayController.activeContext());
         const bool allowAutoRuleNotes = !directorState.active &&
-            apRuleCfg.autoPlayFxEnabled && apRuleCfg.autoPlayFxRuleNotes;
+            apRuleCfg.fxEnabled && apRuleCfg.fxRuleNotes;
         autoPlayController.update(dt, board, &foley, allowAutoRuleNotes);
+        if (autoPlayController.isAutoFinishMode() &&
+            (autoPlayController.state() == AutoPlayState::Completed ||
+             autoPlayController.state() == AutoPlayState::Failed)) {
+            autoPlayController.stop();
+            prevAutoPlayActive = false;
+        }
+        // Automatic Hardwood-style Auto-Finish trigger when board is trivially winnable
+        {
+            const bool autoFinishEnabled = SettingsManager::instance().settings().autoFinish;
+            const bool suppressed = (board.seed() == autoFinishSuppressedSeed &&
+                                     board.moveCount() == autoFinishSuppressedMoveCount);
+            const bool eligible =
+                autoFinishEnabled && !suppressed &&
+                !screensaverActive && !autoPlayController.isActive() &&
+                !directorState.active && !modalOpen &&
+                draggedPile < 0 && !autoDragActive &&
+                !board.isVictory() && board.gameStatus() == GameStatus::Playing &&
+                !board.isInputLocked() && !board.hasPendingFoundationSweep() &&
+                board.canAutoFinish();
+            if (eligible) {
+                autoFinishDelayTimer += dt;
+                if (autoFinishDelayTimer >= 0.28f) {
+                    autoFinishDelayTimer = 0.0f;
+                    if (autoPlayController.startAutoFinish(board)) {
+                        syncAutoPlayProfile();
+                        prevAutoPlayActive = true;
+                        prevAutoPlayContext = AutoPlayContext::AutoFinish;
+                    }
+                }
+            } else {
+                autoFinishDelayTimer = 0.0f;
+            }
+        }
         updateVictoryGather(dt);
         if (screensaverActive) {
             if (victoryGather.active) {
@@ -14722,6 +14974,15 @@ struct InteractiveContext {
         if (std::abs(lightController.getFlickerLevel() - activeCfg.lightFlicker) > 0.001f) {
             lightController.setFlickerLevel(activeCfg.lightFlicker);
         }
+        if (lightController.getColorPreset() != activeCfg.lightColorPreset) {
+            lightController.setColorPreset(activeCfg.lightColorPreset);
+        }
+        if (lightController.getMotionMode() != activeCfg.lightMotionMode) {
+            lightController.setMotionMode(activeCfg.lightMotionMode);
+        }
+        if (lightController.getModulationMode() != activeCfg.lightModulationMode) {
+            lightController.setModulationMode(activeCfg.lightModulationMode);
+        }
         lightController.update(dt);
         const eatsbits::ui::LightSource2D dynamicLight = lightController.getEffectiveLight(static_cast<float>(width), static_cast<float>(height));
         const auto lCol = lightController.getLightColor();
@@ -14796,6 +15057,29 @@ struct InteractiveContext {
             }
             renderer.setPixelArtMode(pixelArtMode);
             renderer.setInternalMaxResolution(maxRenderW, maxRenderH);
+            {
+                auto& cardCache = CardTextureCache::instance();
+                const bool isPixelDeck = cardCache.isPixelArtDeck();
+                renderer.setPixelArtCards(isPixelDeck);
+                const int wantGridW = (effectiveRes == RenderResolutionMode::Pixel360p) ? 640 : 0;
+                const int wantGridH = (effectiveRes == RenderResolutionMode::Pixel360p) ? 360 : 0;
+                const bool wantSnapTiers = (wantGridH == 360) && isPixelDeck;
+                static int sLastGridH = -1;
+                static bool sLastSnapTiers = false;
+                if (wantGridH != sLastGridH || wantSnapTiers != sLastSnapTiers) {
+                    board.setPixelGrid(wantGridW, wantGridH, wantSnapTiers);
+                    board.computeLayout(static_cast<float>(width), static_cast<float>(height), true);
+                    sLastGridH = wantGridH;
+                    sLastSnapTiers = wantSnapTiers;
+                }
+                if (isPixelDeck && cardCache.isResponsivePixelArtDeck()) {
+                    const int bakeW = (wantSnapTiers && board.pixelArtBakeWidth() > 0) ? board.pixelArtBakeWidth() : 70;
+                    const int bakeH = (wantSnapTiers && board.pixelArtBakeHeight() > 0) ? board.pixelArtBakeHeight() : 98;
+                    if (cardCache.ensurePixelArtTier(bakeW, bakeH) && cardCache.hasGpuAtlas()) {
+                        cardCache.buildGpuAtlas(renderer);
+                    }
+                }
+            }
             const int targetAa = directorState.active
                 ? 4
                 : (activeCfg.aaMode >= 4 ? 4 : 1);
@@ -14830,6 +15114,11 @@ struct InteractiveContext {
                 : activeCfg.sceneDarkness;
             renderer.setGlobalLight(dynamicLight, lCol[0], lCol[1], lCol[2], aCol[0], aCol[1], aCol[2],
                                     effectiveDarkness, activeCfg.lightStrength);
+            lightController.setAccentIntensityScale(activeCfg.lightStrength);
+            std::array<eatsbits::ui::AccentLight2D, eatsbits::ui::kMaxAccentLights> accentLightsGpu{};
+            const uint32_t accentLightCount = lightController.getEffectiveAccentLights(
+                static_cast<float>(width), static_cast<float>(height), accentLightsGpu);
+            renderer.setAccentLights(accentLightsGpu.data(), accentLightCount);
             renderer.setSceneAtmosphere(static_cast<uint8_t>(activeCfg.shadowGobo),
                                         activeCfg.goboSoftness,
                                         activeCfg.dustMotesIntensity,
@@ -14936,8 +15225,8 @@ struct InteractiveContext {
                     foley.triggerSound(FoleySound::MagicTine, 0.38f);
                 }
             }
-            const auto& apFxCfg = SettingsManager::instance().settings();
-            const bool allowAutoPlayParticles = apFxCfg.autoPlayFxEnabled && apFxCfg.autoPlayFxParticles;
+            const auto& apFxCfg = SettingsManager::instance().settings().autoPlayProfile(autoPlayController.activeContext());
+            const bool allowAutoPlayParticles = apFxCfg.fxEnabled && apFxCfg.fxParticles;
             if (!autoPlayController.isPlaying()) {
                 lastTrailedMoveIdx = SIZE_MAX;
             } else if (allowAutoPlayParticles &&
@@ -16054,9 +16343,10 @@ struct InteractiveContext {
                                       dummyScale, dummyToggle, dummyClose);
             }
             if (autoPlayFxMenuOpen && autoPlayController.isActive()) {
+                const AutoPlayContext activeCtx = autoPlayController.activeContext();
                 drawAutoPlayFxMenu(renderer, static_cast<float>(width), static_cast<float>(height),
                                    autoPlayFxMenuAnchorX, autoPlayFxMenuAnchorY, uiFmx, uiFmy,
-                                   SettingsManager::instance().settings());
+                                   activeCtx, SettingsManager::instance().settings().autoPlayProfile(activeCtx));
             }
             if (copyMovesMenuOpen && autoPlayController.isActive()) {
                 drawCopyMovesMenu(renderer, static_cast<float>(width), static_cast<float>(height),

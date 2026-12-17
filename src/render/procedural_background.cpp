@@ -2498,4 +2498,121 @@ void ProceduralBackgroundSystem::setActiveLacquer(float lacquer, float reliefBum
     }
 }
 
+bool ProceduralBackgroundSystem::renderThemeToRgba(
+    const std::string& themeId,
+    const std::string& optionId,
+    int width,
+    int height,
+    std::vector<uint8_t>& outRgba
+) {
+    if (!impl_ || width <= 0 || height <= 0) return false;
+
+    std::string scriptSrc;
+    TableThemeDef defCopy;
+    ThemeOptionChoice optCopy;
+    bool hasOpt = false;
+    bool foundDef = false;
+
+    {
+        std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
+        if (!impl_->themesScanned) {
+            scanThemesFolder("themes");
+        }
+        size_t idx = findThemeIndex(themeId, TableThemeId::Count);
+        const TableThemeDef* def = getThemeDef(idx);
+        if (!def && !impl_->scannedThemes.empty()) {
+            def = &impl_->scannedThemes.front();
+        }
+        if (def) {
+            defCopy = *def;
+            foundDef = true;
+            if (!def->options.empty()) {
+                const ThemeOptionChoice* chosen = &def->options.front();
+                if (!optionId.empty()) {
+                    for (const auto& o : def->options) {
+                        if (o.id == optionId) {
+                            chosen = &o;
+                            break;
+                        }
+                    }
+                }
+                optCopy = *chosen;
+                hasOpt = true;
+            }
+            auto it = impl_->themeSources.find(def->id);
+            if (it != impl_->themeSources.end() && !it->second.empty()) {
+                scriptSrc = it->second;
+            }
+        }
+    }
+
+    if (!foundDef) return false;
+
+    if (scriptSrc.empty() && !defCopy.filePath.empty()) {
+        std::ifstream ifs(defCopy.filePath, std::ios::in | std::ios::binary);
+        if (ifs.is_open()) {
+            std::ostringstream ss;
+            ss << ifs.rdbuf();
+            scriptSrc = ss.str();
+        }
+    }
+
+    if (!scriptSrc.empty() && hasCanvasBackground(scriptSrc)) {
+        eatsbits::ui::LightSource2D studioLight;
+        studioLight.x = static_cast<float>(width) * 0.25f;
+        studioLight.y = static_cast<float>(height) * 0.20f;
+        studioLight.z = static_cast<float>(std::max(width, height)) * 1.15f;
+        studioLight.intensity = 1.0f;
+
+        int outW = 0;
+        int outH = 0;
+        if (bakeCanvasSurface(
+                scriptSrc,
+                0.0f, 0.0f,
+                static_cast<float>(width),
+                static_cast<float>(height),
+                studioLight,
+                outRgba,
+                outW,
+                outH,
+                hasOpt ? &optCopy : nullptr,
+                TableTintPreset::Auto,
+                nullptr,
+                nullptr) &&
+            outW == width && outH == height &&
+            outRgba.size() == static_cast<size_t>(width) * static_cast<size_t>(height) * 4) {
+            return true;
+        }
+    }
+
+    // Fallback for built-in solid/pastel themes (e.g., "pastel") with no .eats script
+    float br = 0.22f, bg = 0.27f, bb = 0.35f;
+    if (hasOpt && (optCopy.u[0] + optCopy.u[1] + optCopy.u[2] > 0.01f)) {
+        br = optCopy.u[0];
+        bg = optCopy.u[1];
+        bb = optCopy.u[2];
+    } else if (defCopy.id == "pastel" || defCopy.id == "pastel_tan") {
+        br = 0.78f; bg = 0.73f; bb = 0.64f;
+    }
+
+    outRgba.resize(static_cast<size_t>(width) * static_cast<size_t>(height) * 4);
+    for (int y = 0; y < height; ++y) {
+        const float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(height);
+        for (int x = 0; x < width; ++x) {
+            const float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(width);
+            const float dx = (u - 0.5f) * 1.25f;
+            const float dy = (v - 0.5f) * 1.25f;
+            const float dist = std::sqrt(dx * dx + dy * dy);
+            const float vig = 1.0f - std::clamp((dist - 0.35f) / 0.85f, 0.0f, 1.0f) * 0.22f;
+            const float grain = (static_cast<float>(((x * 73856093u) ^ (y * 19349663u)) & 0xFFu) / 255.0f - 0.5f) * 0.025f;
+            const size_t idx = (static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)) * 4;
+            outRgba[idx + 0] = static_cast<uint8_t>(std::clamp((br * vig + grain) * 255.0f, 0.0f, 255.0f));
+            outRgba[idx + 1] = static_cast<uint8_t>(std::clamp((bg * vig + grain) * 255.0f, 0.0f, 255.0f));
+            outRgba[idx + 2] = static_cast<uint8_t>(std::clamp((bb * vig + grain) * 255.0f, 0.0f, 255.0f));
+            outRgba[idx + 3] = 255u;
+        }
+    }
+    return true;
+}
+
 } // namespace solengine

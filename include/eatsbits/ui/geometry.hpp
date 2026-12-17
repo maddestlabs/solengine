@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <vector>
 #include <cmath>
+#include <cstdint>
 #include <string_view>
 #include <cctype>
 
@@ -220,6 +221,29 @@ struct LightSource2D {
         if (len < 0.0001f) return {0.0f, -1.0f};
         return {dx / len, dy / len};
     }
+};
+
+static constexpr uint32_t kMaxAccentLights = 6u;
+
+/**
+ * GPU-ready colored accent light source (omnidirectional point light or directional spotlight).
+ * Evaluated additively in fragment shaders reusing already-computed surface normals.
+ */
+struct AccentLight2D {
+    float x{0.0f};
+    float y{0.0f};
+    float z{280.0f};
+    float radius{480.0f};      // Effective falloff radius in pixels (<= 0 disables light)
+
+    float r{1.0f};
+    float g{1.0f};
+    float b{1.0f};
+    float intensity{0.0f};     // Linear light strength
+
+    float spotDirX{0.0f};      // Normalized 2D aim direction X
+    float spotDirY{1.0f};      // Normalized 2D aim direction Y
+    float spotCosOuter{0.0f};  // Cosine of outer cone half-angle
+    float spotCosInner{0.0f};  // Cosine of inner cone half-angle (<= 0 => omnidirectional point light)
 };
 
 } // namespace eatsbits::ui

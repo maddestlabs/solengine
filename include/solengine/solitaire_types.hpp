@@ -253,6 +253,9 @@ struct Card {
     float targetAngle{0.0f};     // Target resting angle in radians
     float animDelaySec{0.0f};    // Staggered launch delay (e.g. Spider run-to-foundation cascade)
     bool dealSoundPending{false}; // Trigger FoleySound::Deal when animDelaySec reaches 0
+    float rainExposureSec{12.0f}; // Seconds exposed to rain since last flip (0 = freshly flipped dry face)
+    bool rainLastFaceUp{false};   // Tracks faceUp transitions so any flip starts dry
+    bool rainFaceInitialized{false};
 };
 
 /**
@@ -402,6 +405,15 @@ struct ZoneDoc {
     std::string description;
     std::vector<std::string> previewCards; // Optional mini-stack, e.g. {"AH","2H","3H"}
     std::vector<std::string> bullets;      // Optional multi-bullet rules with [[term]] links
+    std::vector<uint8_t> zoneIndices;      // Optional full set of piles covered (e.g. range [1..10])
+
+    [[nodiscard]] bool containsZone(uint8_t idx) const noexcept {
+        if (zoneIndices.empty()) return idx == zoneIndex;
+        for (uint8_t z : zoneIndices) {
+            if (z == idx) return true;
+        }
+        return false;
+    }
 };
 
 struct StatDoc {
@@ -446,6 +458,20 @@ struct GameDocManifest {
     std::vector<RuleDoc> rules;
     std::vector<StatDoc> stats;
     std::vector<TagDoc> tags;
+
+    [[nodiscard]] const ZoneDoc* findZoneDoc(uint8_t idx) const noexcept {
+        for (const auto& zd : zones) {
+            if (zd.containsZone(idx)) return &zd;
+        }
+        return nullptr;
+    }
+
+    [[nodiscard]] const StatDoc* findStatDoc(std::string_view key) const noexcept {
+        for (const auto& sd : stats) {
+            if (sd.key == key) return &sd;
+        }
+        return nullptr;
+    }
 
     void clear() noexcept {
         winGoal.clear();

@@ -24,7 +24,7 @@
     }
   },
   "stats": {
-    "implemented": 53,
+    "implemented": 74,
     "documented": 53,
     "planned_archetypes": 0
   },
@@ -1381,6 +1381,522 @@
         "KellerWorstSolitaire",
         "Parlett1979"
       ]
+    },
+    {
+      "id": "bowling_solitaire",
+      "name": "Bowling Solitaire",
+      "family": "Bowling",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "open",
+      "aliases": [
+        "Sackson Bowling",
+        "Ten-Pin Solitaire"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/bowling.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=bowling_solitaire",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "saratoga_canfield",
+      "name": "Saratoga Canfield",
+      "family": "Canfield",
+      "decks": 1,
+      "mechanic": "building",
+      "visibility": "half_open",
+      "aliases": [
+        "Casino Canfield",
+        "Canfield (1-Pass)"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/canfield.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=saratoga_canfield",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "cribbage_squares",
+      "name": "Cribbage Squares",
+      "family": "Cribbage Squares",
+      "decks": 1,
+      "mechanic": "grid_scoring",
+      "visibility": "half_open",
+      "aliases": [
+        "Cribbage Patience",
+        "Cribbage Solitaire"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/cribbage_squares.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=cribbage_squares",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "fifty_two_card_pickup",
+      "name": "52 Card Pickup",
+      "family": "52 Card Pickup",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "open",
+      "aliases": [
+        "52-Card Pickup",
+        "Fifty-Two Card Pickup",
+        "Card Pickup"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/fifty_two_card_pickup.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=fifty_two_card_pickup",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "solitaire_forge",
+      "name": "Solitaire Forge",
+      "family": "Forge",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "open",
+      "aliases": [
+        "Forge",
+        "Procedural Mechanics",
+        "Solitaire Lab"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/forge.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=solitaire_forge",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "free_table",
+      "name": "Free Table",
+      "family": "Sandbox",
+      "decks": 1,
+      "mechanic": "sandbox",
+      "visibility": "open",
+      "aliases": [],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/free_table.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=free_table",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "tri_peaks_infinite",
+      "name": "TriPeaks Infinite",
+      "family": "Golf",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "half_open",
+      "aliases": [
+        "Golf Infinite",
+        "Golf Engine",
+        "Procedural TriPeaks",
+        "Clockwork Dial"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/golf.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=tri_peaks_infinite",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "black_hole_infinite",
+      "name": "Black Hole Infinite",
+      "family": "Golf",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "open",
+      "aliases": [
+        "Procedural Black Hole",
+        "All in a Row Infinite",
+        "Quasar",
+        "Event Horizon"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/golf.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=black_hole_infinite",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "klondike_vegas",
+      "name": "Klondike (Vegas)",
+      "family": "Klondike",
+      "decks": 1,
+      "mechanic": "building",
+      "visibility": "half_open",
+      "aliases": [
+        "Vegas Solitaire",
+        "Las Vegas Klondike"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/klondike.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=klondike_vegas",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "london_express",
+      "name": "London Express",
+      "family": "London Express",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "half_open",
+      "aliases": [
+        "London Train Solitaire",
+        "Victorian Express"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/london_express.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=london_express",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "card_mahjong_infinite",
+      "name": "Card Mahjong Infinite",
+      "family": "Mahjong",
+      "decks": 1,
+      "mechanic": "pairing",
+      "visibility": "open",
+      "aliases": [
+        "Card Mahjong",
+        "Card Mahjong Engine",
+        "Shanghai Solitaire",
+        "Mahjong Infinite",
+        "Tile Pairs"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/mahjong.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=card_mahjong_infinite",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "memory_infinite",
+      "name": "Memory Infinite",
+      "family": "Memory",
+      "decks": 1,
+      "mechanic": "matching",
+      "visibility": "closed",
+      "aliases": [
+        "Memory Engine",
+        "Procedural Memory",
+        "Memory Procgen",
+        "Shaped Memory"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/memory.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=memory_infinite",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "buried_memory",
+      "name": "Buried Memory",
+      "family": "Memory",
+      "decks": 1,
+      "mechanic": "matching",
+      "visibility": "closed",
+      "aliases": [
+        "Pyramid Memory",
+        "Stacked Memory",
+        "Layered Memory"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/memory.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=buried_memory",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "buried_memory_infinite",
+      "name": "Buried Memory Infinite",
+      "family": "Memory",
+      "decks": 1,
+      "mechanic": "matching",
+      "visibility": "closed",
+      "aliases": [
+        "Pyramid Memory Infinite",
+        "Stacked Memory Infinite",
+        "Layered Memory Infinite"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/memory.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=buried_memory_infinite",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "peradventure",
+      "name": "Peradventure",
+      "family": "Peradventure",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "half_open",
+      "aliases": [
+        "Peradventure Solitaire",
+        "Fairytale Campaign"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/peradventure.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=peradventure",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "relaxed_pyramid",
+      "name": "Relaxed Pyramid",
+      "family": "Pyramid",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "half_open",
+      "aliases": [
+        "Easy Pyramid"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/pyramid.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=relaxed_pyramid",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "tuts_tomb",
+      "name": "Tut's Tomb",
+      "family": "Pyramid",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "half_open",
+      "aliases": [
+        "King Tut",
+        "Tutankhamen"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/pyramid.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=tuts_tomb",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "apophis",
+      "name": "Apophis",
+      "family": "Pyramid",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "half_open",
+      "aliases": [
+        "Apophis Pyramid",
+        "Three-Waste Pyramid"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/pyramid.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=apophis",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "triangle",
+      "name": "Triangle",
+      "family": "Pyramid",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "half_open",
+      "aliases": [
+        "Inverted Pyramid",
+        "Triangle Pyramid"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/pyramid.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=triangle",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "thirteens_infinite",
+      "name": "Thirteens Infinite",
+      "family": "Pyramid",
+      "decks": 1,
+      "mechanic": "clearing",
+      "visibility": "half_open",
+      "aliases": [
+        "Pyramid Infinite",
+        "Sum 13 Infinite",
+        "Giza Infinite"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/pyramid.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=thirteens_infinite",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "sir_tommy",
+      "name": "Sir Tommy",
+      "family": "Sir Tommy",
+      "decks": 1,
+      "mechanic": "building",
+      "visibility": "half_open",
+      "aliases": [
+        "Old Patience",
+        "Try Again",
+        "Strategy"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=sir_tommy",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "tam_o_shanter",
+      "name": "Tam O'Shanter",
+      "family": "Sir Tommy",
+      "decks": 1,
+      "mechanic": "building",
+      "visibility": "half_open",
+      "aliases": [
+        "Auld Lang Syne (Shuffled Aces)"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=tam_o_shanter",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "windmill",
+      "name": "Windmill",
+      "family": "Windmill",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
+      "aliases": [
+        "Propeller",
+        "Dutch Mill",
+        "Mill",
+        "Sails"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/windmill.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=windmill",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
+    },
+    {
+      "id": "napoleons_tomb",
+      "name": "Napoleon's Tomb",
+      "family": "Windmill",
+      "decks": 1,
+      "mechanic": "building",
+      "visibility": "half_open",
+      "aliases": [
+        "Napoleon's Grave",
+        "St. Helena"
+      ],
+      "solengine": {
+        "status": "implemented",
+        "eatscript": "games/windmill.eats",
+        "doc": null,
+        "play_url": "https://solitaireengine.org/?game=napoleons_tomb",
+        "video": null
+      },
+      "other_engines": {},
+      "references": []
     }
   ]
 }

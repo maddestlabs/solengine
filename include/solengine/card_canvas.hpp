@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <unordered_map>
 #include <memory>
 #include <functional>
 
@@ -216,6 +217,30 @@ public:
     void drawCardFace(const std::string& rank, Suit suit, float cardW, float cardH, uint32_t color = 0, const std::string& layout = "classic");
     void drawPixelSprite(const std::vector<std::string>& spriteLines, float cx, float cy, float pixelSize,
                          uint32_t color, char onChar = '#', bool flipY = false, bool flipX = false);
+
+    // Crisp Integer-Snapped Pixel-Art Deck API (for 360p & retro bitmap decks)
+    struct PixelRect {
+        int x{0};
+        int y{0};
+        int w{0};
+        int h{0};
+    };
+    void drawPixelCardBase(int w, int h, uint32_t bgColor, uint32_t borderColor = 0,
+                           int cornerPx = 0, uint32_t shadeColor = 0, uint32_t highlightColor = 0);
+    void drawPixelRank(const std::string& rank, int cx, int cy, int scale, uint32_t color,
+                       bool compact = false, bool flipY = false, bool flipX = false);
+    void drawPixelSuit(Suit suit, int cx, int cy, int sizePx, uint32_t color, bool flipY = false);
+    PixelRect drawPixelIndices(const std::string& rank, Suit suit, int cardW, int cardH,
+                               uint32_t color = 0, const std::string& style = "stacked");
+    void drawPixelPips(int rank, Suit suit, int cardW, int cardH, uint32_t color = 0);
+    void drawPixelSpritePalette(const std::vector<std::string>& spriteLines, int cx, int cy, int scale,
+                                const std::unordered_map<char, uint32_t>& palette,
+                                bool flipY = false, bool flipX = false);
+    void drawPixelBitmap(const std::string& b64Data, int cx, int cy, int scale = 1,
+                         int srcX = 0, int srcY = 0, int srcW = -1, int srcH = -1,
+                         bool flipX = false, bool flipY = false,
+                         const std::string& fit = "none", int boxW = 0, int boxH = 0,
+                         const std::unordered_map<uint32_t, uint32_t>* paletteRemap = nullptr);
 
     // Static Helpers
     static uint32_t parseColor(const std::string& colorStr);

@@ -1,6 +1,7 @@
 #define EATS_TUI_IMPLEMENTATION
 #include "eatsbits/tui/eats_tui.hpp"
 
+#include "solengine/auto_play_controller.hpp"
 #include "solengine/command_registry.hpp"
 #include "solengine/eats_package_loader.hpp"
 #include "solengine/game_definition.hpp"
@@ -242,8 +243,82 @@ public:
 
             const bool hadTimers = board_.isInputLocked() || board_.hasPendingFoundationSweep();
             const int prevSec = static_cast<int>(board_.elapsedSeconds());
+            const AutoPlayState prevApState = autoPlay_.state();
+            const size_t prevApIdx = autoPlay_.currentMoveIndex();
+            const std::string prevApNote = autoPlay_.activeAutoRuleNote();
+
+            if (autoPlay_.isActive() &&
+                (!prevAutoPlayActive_ || prevAutoPlayCtx_ != autoPlay_.activeContext())) {
+                syncAutoPlayProfile();
+            }
+            prevAutoPlayActive_ = autoPlay_.isActive();
+            prevAutoPlayCtx_ = autoPlay_.activeContext();
+
+            const AutoPlayProfile& apProf = activeAutoPlayProfile();
+            const bool allowRuleNotes = apProf.fxEnabled && apProf.fxRuleNotes;
+            autoPlay_.update(dt, board_, nullptr, allowRuleNotes);
+
+            if (autoPlay_.isAutoFinishMode() &&
+                (autoPlay_.state() == AutoPlayState::Completed ||
+                 autoPlay_.state() == AutoPlayState::Failed)) {
+                autoPlay_.stop();
+                prevAutoPlayActive_ = false;
+                dirty = true;
+            }
+
+            // Automatic Hardwood-style Auto-Finish when hand is trivially winnable
+            {
+                const bool suppressed = (board_.seed() == autoFinishSuppressedSeed_ &&
+                                         board_.moveCount() == autoFinishSuppressedMoveCount_);
+                const bool eligible =
+                    autoFinishEnabled_ && !suppressed &&
+                    !screensaverActive_ && !autoPlay_.isActive() &&
+                    overlay_ == OverlayMode::None && !dragging_ &&
+                    !board_.isVictory() && board_.gameStatus() == GameStatus::Playing &&
+                    !board_.isInputLocked() && !board_.hasPendingFoundationSweep() &&
+                    board_.canAutoFinish();
+                if (eligible) {
+                    autoFinishDelayTimer_ += dt;
+                    if (autoFinishDelayTimer_ >= 0.28f) {
+                        autoFinishDelayTimer_ = 0.0f;
+                        if (autoPlay_.startAutoFinish(board_)) {
+                            syncAutoPlayProfile();
+                            prevAutoPlayActive_ = true;
+                            prevAutoPlayCtx_ = AutoPlayContext::AutoFinish;
+                            statusMessage_ = "Auto-Finishing... (press any key or click to stop)";
+                            dirty = true;
+                        }
+                    }
+                } else {
+                    autoFinishDelayTimer_ = 0.0f;
+                }
+            }
+
+            // Screensaver continuous showcase loop
+            if (screensaverActive_) {
+                if (board_.isVictory()) {
+                    screensaverVictoryHold_ += dt;
+                    if (screensaverVictoryHold_ >= 3.5f) {
+                        screensaverVictoryHold_ = 0.0f;
+                        dealNextScreensaverHand();
+                        dirty = true;
+                    }
+                } else if (autoPlay_.state() == AutoPlayState::Completed ||
+                           autoPlay_.state() == AutoPlayState::Failed ||
+                           autoPlay_.state() == AutoPlayState::Inactive) {
+                    screensaverVictoryHold_ = 0.0f;
+                    dealNextScreensaverHand();
+                    dirty = true;
+                }
+            }
+
             board_.updateAnimations(dt);
-            if (hadTimers || static_cast<int>(board_.elapsedSeconds()) != prevSec) {
+            if (hadTimers ||
+                static_cast<int>(board_.elapsedSeconds()) != prevSec ||
+                autoPlay_.state() != prevApState ||
+                autoPlay_.currentMoveIndex() != prevApIdx ||
+                autoPlay_.activeAutoRuleNote() != prevApNote) {
+                clampCursorCard();
                 dirty = true;
             }
 
@@ -274,6 +349,10 @@ private:
     }
 
     void startGame(const SolitaireGameDef& def, uint32_t seed) {
+        autoPlay_.stop();
+        prevAutoPlayActive_ = false;
+        autoFinishDelayTimer_ = 0.0f;
+        autoFinishSuppressedMoveCount_ = UINT32_MAX;
         activeDef_ = def;
         board_.newDeal(seed, def);
         recomputeBoardLayoutForViewport();
@@ -282,6 +361,82 @@ private:
         cursorPile_ = findFirstInteractivePile();
         clampCursorCard();
         statusMessage_ = "Dealt " + def.name + " (Seed #" + std::to_string(seed) + ")";
+    }
+
+    AutoPlayProfile& autoPlayProfile(AutoPlayContext ctx) noexcept {
+        const size_t idx = static_cast<size_t>(ctx);
+        return autoPlayProfiles_[idx < kAutoPlayContextCount ? idx : static_cast<size_t>(AutoPlayContext::Solver)];
+    }
+
+    const AutoPlayProfile& activeAutoPlayProfile() const noexcept {
+        const size_t idx = static_cast<size_t>(autoPlay_.activeContext());
+        return autoPlayProfiles_[idx < kAutoPlayContextCount ? idx : static_cast<size_t>(AutoPlayContext::Solver)];
+    }
+
+    void syncAutoPlayProfile() noexcept {
+        autoPlay_.applyProfile(activeAutoPlayProfile());
+    }
+
+    void startSolverAutoPlay() {
+        clearSelection();
+        cancelDrag();
+        autoPlay_.start(board_);
+        syncAutoPlayProfile();
+        statusMessage_ = "Solver Auto-Play started.";
+    }
+
+    void startShowMeDemo() {
+        clearSelection();
+        cancelDrag();
+        autoPlay_.startDemo(board_);
+        syncAutoPlayProfile();
+        statusMessage_ = "Show Me tutorial started.";
+    }
+
+    void toggleHistoryMode() {
+        clearSelection();
+        cancelDrag();
+        if (autoPlay_.isHistoryMode()) {
+            autoPlay_.stop();
+            statusMessage_ = "Exited History mode.";
+        } else if (autoPlay_.startHistory(board_)) {
+            syncAutoPlayProfile();
+            statusMessage_ = "History scrubber active ([ / ] to step, Space to play).";
+        } else {
+            statusMessage_ = "No move history yet.";
+        }
+    }
+
+    void dealNextScreensaverHand() {
+        std::random_device rd;
+        uint32_t seed = (rd() % 899999u) + 100000u;
+        if (!activeDef_.demoSeeds.empty() && (rd() % 3 == 0)) {
+            seed = activeDef_.demoSeeds[rd() % activeDef_.demoSeeds.size()];
+        }
+        autoPlay_.stop();
+        board_.newDeal(seed, activeDef_);
+        recomputeBoardLayoutForViewport();
+        clearSelection();
+        cancelDrag();
+        autoPlay_.startScreensaver(board_);
+        syncAutoPlayProfile();
+    }
+
+    void enterScreensaver() {
+        overlay_ = OverlayMode::None;
+        screensaverActive_ = true;
+        screensaverVictoryHold_ = 0.0f;
+        clearSelection();
+        cancelDrag();
+        autoPlay_.startScreensaver(board_);
+        syncAutoPlayProfile();
+    }
+
+    void exitScreensaver() {
+        if (!screensaverActive_) return;
+        screensaverActive_ = false;
+        autoPlay_.stop();
+        statusMessage_ = "Exited Screensaver mode.";
     }
 
     int findFirstInteractivePile() const {
@@ -385,6 +540,31 @@ private:
             }
         }
 
+        // Screensaver: any key or mouse press exits cleanly
+        if (screensaverActive_) {
+            if (ev.key == KeyCode::MouseDown ||
+                (ev.key != KeyCode::None && ev.key != KeyCode::MouseMove &&
+                 ev.key != KeyCode::MouseUp && ev.key != KeyCode::Resize)) {
+                exitScreensaver();
+                return true;
+            }
+            return (ev.key == KeyCode::Resize);
+        }
+
+        // Auto-Finish: any key or mouse press stops immediately so player can take over
+        if (autoPlay_.isAutoFinishMode() && autoPlay_.isActive() &&
+            (ev.key == KeyCode::MouseDown ||
+             (ev.key != KeyCode::None && ev.key != KeyCode::MouseMove &&
+              ev.key != KeyCode::MouseUp && ev.key != KeyCode::Resize))) {
+            autoPlay_.stop();
+            prevAutoPlayActive_ = false;
+            autoFinishSuppressedSeed_ = board_.seed();
+            autoFinishSuppressedMoveCount_ = board_.moveCount();
+            autoFinishDelayTimer_ = 0.0f;
+            statusMessage_ = "Auto-Finish stopped.";
+            return true;
+        }
+
         if (overlay_ == OverlayMode::GameBrowser) {
             return handleBrowserEvent(ev);
         }
@@ -392,6 +572,11 @@ private:
             return handleCommandPaletteEvent(ev);
         }
         if (overlay_ == OverlayMode::Help) {
+            if (ev.key == KeyCode::Char && (ev.ch == 's' || ev.ch == 'S')) {
+                overlay_ = OverlayMode::None;
+                startShowMeDemo();
+                return true;
+            }
             if (ev.key == KeyCode::Escape || ev.key == KeyCode::Enter || ev.key == KeyCode::MouseDown ||
                 (ev.key == KeyCode::Char && (ev.ch == '?' || ev.ch == 'q' || ev.ch == ' '))) {
                 overlay_ = OverlayMode::None;
@@ -445,7 +630,11 @@ private:
                 activateCursor();
                 return true;
             case KeyCode::Escape:
-                if (dragging_ || dragPending_) {
+                if (autoPlay_.isActive()) {
+                    autoPlay_.stop();
+                    prevAutoPlayActive_ = false;
+                    statusMessage_ = "Auto-Play stopped.";
+                } else if (dragging_ || dragPending_) {
                     cancelDrag();
                     statusMessage_ = "Drag cancelled.";
                 } else if (selectedPile_ >= 0) {
@@ -732,6 +921,44 @@ private:
             openCommandPalette("");
         } else if (cmd == "ui_help") {
             overlay_ = OverlayMode::Help;
+        } else if (cmd == "ap_play_pause") {
+            if (autoPlay_.isActive()) {
+                autoPlay_.togglePlayPause(&board_);
+            }
+        } else if (cmd == "ap_restart") {
+            if (autoPlay_.isActive()) {
+                autoPlay_.restart(board_);
+            }
+        } else if (cmd == "ap_step_back") {
+            if (autoPlay_.isActive()) {
+                autoPlay_.stepBackward(board_);
+            }
+        } else if (cmd == "ap_step_fwd") {
+            if (autoPlay_.isActive()) {
+                autoPlay_.stepForward(board_);
+            }
+        } else if (cmd == "ap_jump_end") {
+            if (autoPlay_.isActive()) {
+                autoPlay_.jumpToEnd(board_);
+            }
+        } else if (cmd == "ap_speed") {
+            if (autoPlay_.isActive()) {
+                autoPlay_.cycleSpeed();
+                autoPlayProfile(autoPlay_.activeContext()).speed = autoPlay_.speed();
+                statusMessage_ = std::string(autoPlayContextLabel(autoPlay_.activeContext())) +
+                                 " speed: " + autoPlay_.speedLabel();
+            }
+        } else if (cmd == "ap_fx_toggle") {
+            if (autoPlay_.isActive()) {
+                auto& prof = autoPlayProfile(autoPlay_.activeContext());
+                prof.fxEnabled = !prof.fxEnabled;
+                statusMessage_ = std::string(autoPlayContextLabel(autoPlay_.activeContext())) +
+                                 " FX: " + (prof.fxEnabled ? "ON" : "OFF");
+            }
+        } else if (cmd == "ap_stop") {
+            autoPlay_.stop();
+            prevAutoPlayActive_ = false;
+            statusMessage_ = "Auto-Play stopped.";
         }
     }
 
@@ -788,7 +1015,6 @@ private:
                 }
                 return;
             case 'a':
-            case 'A':
                 clearSelection();
                 if (board_.stepAutoFoundation()) {
                     clampCursorCard();
@@ -796,6 +1022,39 @@ private:
                 } else {
                     statusMessage_ = "No auto-foundation moves available.";
                 }
+                return;
+            case 'A':
+                enterScreensaver();
+                return;
+            case 'p':
+            case 'P':
+                if (autoPlay_.isActive()) {
+                    autoPlay_.togglePlayPause(&board_);
+                } else {
+                    startSolverAutoPlay();
+                }
+                return;
+            case 'f':
+            case 'F':
+                if (autoPlay_.isActive()) {
+                    autoPlay_.cycleSpeed();
+                    autoPlayProfile(autoPlay_.activeContext()).speed = autoPlay_.speed();
+                    statusMessage_ = std::string(autoPlayContextLabel(autoPlay_.activeContext())) +
+                                     " speed: " + autoPlay_.speedLabel();
+                }
+                return;
+            case '[':
+                if (autoPlay_.isActive()) {
+                    autoPlay_.stepBackward(board_);
+                }
+                return;
+            case ']':
+                if (autoPlay_.isActive()) {
+                    autoPlay_.stepForward(board_);
+                }
+                return;
+            case 'H':
+                toggleHistoryMode();
                 return;
             case 'z':
             case 'Z':
@@ -1034,9 +1293,53 @@ private:
             [this](const std::string&) { handleCharKey('t'); }
         });
         commandRegistry_.registerCommand({
-            "play.auto_foundation", "Auto-Foundation Step", "Promote eligible card to Foundation", "A", "auto foundation promote",
+            "play.auto_foundation", "Auto-Foundation Step", "Promote eligible card to Foundation", "a", "auto foundation promote",
             CommandCategory::Play, false, nullptr,
             [this](const std::string&) { handleCharKey('a'); }
+        });
+        commandRegistry_.registerCommand({
+            "play.autoplay", "Auto-Play (Solver)", "Run Solver Auto-Play showcase (no tutorial notes)", "P", "autoplay solver bot demo play",
+            CommandCategory::Play, false,
+            [this]() { return autoPlay_.isActive() ? autoPlayContextLabel(autoPlay_.activeContext()) : "Off"; },
+            [this](const std::string&) { handleCharKey('p'); }
+        });
+        commandRegistry_.registerCommand({
+            "play.show_me", "Show Me Tutorial", "Guided demo with highlights and rule notes", "", "show me tutorial demo guide learn",
+            CommandCategory::Play, false, nullptr,
+            [this](const std::string&) { startShowMeDemo(); }
+        });
+        commandRegistry_.registerCommand({
+            "play.history", "History Timeline Scrubber", "Step backward and forward through undo/redo history", "Shift+H", "history undo redo timeline scrub",
+            CommandCategory::Play, false, nullptr,
+            [this](const std::string&) { toggleHistoryMode(); }
+        });
+        commandRegistry_.registerCommand({
+            "play.screensaver", "Enter Screensaver Mode", "Minimal full-terminal tabletop showcase", "Shift+A", "screensaver idle ambient watch",
+            CommandCategory::Play, false, nullptr,
+            [this](const std::string&) { enterScreensaver(); }
+        });
+        commandRegistry_.registerCommand({
+            "play.auto_finish_toggle", "Toggle Auto-Finish", "Automatically finish won hands (any key/click stops)", "", "auto finish cascade toggle",
+            CommandCategory::Play, false,
+            [this]() { return autoFinishEnabled_ ? "ON" : "OFF"; },
+            [this](const std::string&) {
+                autoFinishEnabled_ = !autoFinishEnabled_;
+                statusMessage_ = std::string("Auto-Finish: ") + (autoFinishEnabled_ ? "ON" : "OFF");
+            }
+        });
+        commandRegistry_.registerCommand({
+            "play.autoplay_speed", "Cycle Auto-Play Speed", "Cycle playback speed (1x / 2x / 4x / MAX) for active context", "F", "speed fast hyper cascade",
+            CommandCategory::Play, false, nullptr,
+            [this](const std::string&) { handleCharKey('f'); }
+        });
+        commandRegistry_.registerCommand({
+            "play.autoplay_stop", "Stop Auto-Play", "Stop active Auto-Play and resume manual control", "Esc", "stop autoplay cancel",
+            CommandCategory::Play, false, nullptr,
+            [this](const std::string&) {
+                autoPlay_.stop();
+                prevAutoPlayActive_ = false;
+                statusMessage_ = "Auto-Play stopped.";
+            }
         });
         commandRegistry_.registerCommand({
             "play.new_deal", "New Deal", "Deal a fresh random seed of the current game", "N", "new deal shuffle",
@@ -1465,13 +1768,15 @@ private:
         const int H = screen_.height();
         screen_.clear(pal_.feltBg, pal_.textPrimary);
 
-        renderTopBar(W);
+        if (!screensaverActive_) {
+            renderTopBar(W);
+        }
 
-        const bool hasSidebar = hasSidebarVisible();
+        const bool hasSidebar = !screensaverActive_ && hasSidebarVisible();
         const int sidebarW = hasSidebar ? 26 : 0;
         const int boardW = W - sidebarW;
-        const int boardY = 2;
-        const int boardH = std::max(8, H - 4);
+        const int boardY = screensaverActive_ ? 0 : 2;
+        const int boardH = screensaverActive_ ? std::max(8, H) : std::max(8, H - 4);
 
         if (useProjected2DLayout()) {
             renderProjectedBoard(1, boardY, boardW - 2, boardH);
@@ -1488,7 +1793,9 @@ private:
             renderDraggedStack();
         }
 
-        renderBottomBar(W, H);
+        if (!screensaverActive_) {
+            renderBottomBar(W, H);
+        }
 
         if (overlay_ == OverlayMode::GameBrowser) {
             renderGameBrowser(W, H);
@@ -1549,17 +1856,69 @@ private:
     }
 
     void renderBottomBar(int W, int H) {
+        const AutoPlayProfile& apProf = activeAutoPlayProfile();
+        const bool showApBar = autoPlay_.isActive() && apProf.showTransportBar;
+
         screen_.fillRect(0, H - 2, W, 1, U' ', pal_.textMuted, pal_.feltAccent);
-        screen_.drawText(1, H - 2, statusMessage_, pal_.textPrimary, pal_.feltAccent, 0, W - 2);
+        std::string statusLine = statusMessage_;
+        if (autoPlay_.isActive()) {
+            const std::string& ruleNote = autoPlay_.activeAutoRuleNote();
+            if (apProf.fxEnabled && apProf.fxRuleNotes && !ruleNote.empty()) {
+                statusLine = std::string(autoPlayContextLabel(autoPlay_.activeContext())) + " │ " + ruleNote;
+            } else {
+                statusLine = autoPlay_.getStatusText();
+                if (autoPlay_.isAutoFinishMode()) {
+                    statusLine += "  (any key or click to stop)";
+                }
+            }
+        }
+        screen_.drawText(1, H - 2, statusLine, pal_.textPrimary, pal_.feltAccent, 0, W - 2);
 
         screen_.fillRect(0, H - 1, W, 1, U' ', pal_.textMuted, pal_.barBg);
-        std::string keys = " [m] Move Palette (e.g. mjc, m10d) │ [Ctrl+K/:] Cmd │ [z/y] Undo/Redo │ [s] Smart │ [d] Draw │ [g] Games │ [?] Help │ [q] Quit";
-        screen_.drawText(0, H - 1, keys, pal_.textMuted, pal_.barBg, 0, W);
+        if (showApBar) {
+            int bx = 1;
+            const std::string ctxTag = std::string(autoPlayContextLabel(autoPlay_.activeContext())) + ":";
+            screen_.drawText(bx, H - 1, ctxTag, pal_.selectBorder, pal_.barBg, static_cast<uint8_t>(TextAttr::Bold));
+            bx += static_cast<int>(ctxTag.size()) + 1;
+            addToolbarButton(bx, H - 1, autoPlay_.isPlaying() ? "Pause" : "Play", "ap_play_pause", W - 1);
+            addToolbarButton(bx, H - 1, "|<", "ap_restart", W - 1);
+            addToolbarButton(bx, H - 1, "<", "ap_step_back", W - 1);
+            addToolbarButton(bx, H - 1, ">", "ap_step_fwd", W - 1);
+            addToolbarButton(bx, H - 1, ">|", "ap_jump_end", W - 1);
+            addToolbarButton(bx, H - 1, std::string("Spd:") + autoPlay_.speedLabel(), "ap_speed", W - 1);
+            addToolbarButton(bx, H - 1, apProf.fxEnabled ? "FX:ON" : "FX:OFF", "ap_fx_toggle", W - 1);
+            addToolbarButton(bx, H - 1, "Stop", "ap_stop", W - 1);
+        } else {
+            std::string keys = " [p] Auto-Play │ [Shift+H] History │ [Shift+A] Screensaver │ [Ctrl+K/:] Cmd │ [z/y] Undo/Redo │ [s] Smart │ [g] Games │ [?] Help";
+            screen_.drawText(0, H - 1, keys, pal_.textMuted, pal_.barBg, 0, W);
+        }
+    }
+
+    bool isAutoPlayFocusCard(int pileIdx, int cardIdx, bool isTop) const noexcept {
+        if (!autoPlay_.isActive()) return false;
+        const auto& prof = activeAutoPlayProfile();
+        if (!prof.fxEnabled || !prof.fxOutline) return false;
+        const SolverMove* mv = autoPlay_.peekNextMove();
+        if (!mv) return false;
+        if (mv->fromPile == pileIdx && (cardIdx < 0 || cardIdx >= static_cast<int>(mv->cardIndex))) return true;
+        if (mv->toPile == pileIdx && (cardIdx < 0 || isTop)) return true;
+        return false;
+    }
+
+    bool isAutoPlayDimmedCard(int pileIdx, int cardIdx, bool isTop) const noexcept {
+        if (!autoPlay_.isActive()) return false;
+        const auto& prof = activeAutoPlayProfile();
+        if (!prof.fxEnabled || !prof.fxDim) return false;
+        const SolverMove* mv = autoPlay_.peekNextMove();
+        if (!mv) return false;
+        return !isAutoPlayFocusCard(pileIdx, cardIdx, isTop);
     }
 
     void drawCardFull(int x, int y, const Card& c, int pileIdx, int cardIdx, int zOrder,
                       bool isCursor, bool isHover, bool isSelected, bool isDropOk, bool isHint, bool isBlocked,
                       bool recordHitbox = true) {
+        if (isAutoPlayFocusCard(pileIdx, cardIdx, true)) isHint = true;
+        if (isAutoPlayDimmedCard(pileIdx, cardIdx, true)) isBlocked = true;
         const int cw = cardWidth();
         const int ch = cardHeight();
 
@@ -1615,6 +1974,8 @@ private:
     void drawCardHeaderStrip(int x, int y, const Card& c, int pileIdx, int cardIdx, int zOrder,
                              bool isCursor, bool isHover, bool isSelected, bool isHint, bool isBlocked,
                              bool recordHitbox = true) {
+        if (isAutoPlayFocusCard(pileIdx, cardIdx, false)) isHint = true;
+        if (isAutoPlayDimmedCard(pileIdx, cardIdx, false)) isBlocked = true;
         const int cw = cardWidth();
         Color border = pal_.cardBorder;
         if (isSelected) border = pal_.selectBorder;
@@ -1660,6 +2021,7 @@ private:
         const int ch = cardHeight();
         Color border = pal_.emptySlotFg;
         bool dbl = false;
+        if (isAutoPlayFocusCard(pileIdx, -1, true)) isHint = true;
         if (isDropOk) { border = pal_.dropOkBorder; dbl = true; }
         else if (isHover) { border = pal_.hoverBorder; dbl = true; }
         else if (isCursor) { border = pal_.cursorBorder; dbl = true; }
@@ -2052,7 +2414,10 @@ private:
             "Arrows / h j k l   : Move keyboard cursor across piles & card depth",
             "Enter / Space      : Pick card/stack, drop onto target, or draw Stock",
             "s / d / a          : Smart-Move / Draw Stock / Step Auto-Foundation",
-            "m / Ctrl+K / :     : Command & Move Palette (mjc, m10d, 'move jack of clubs')",
+            "p / [ ] / f        : Solver Auto-Play / Step Back-Fwd / Cycle Speed",
+            "Shift+H / Shift+A  : History Scrubber / Screensaver Mode",
+            "Press [S] here     : Launch 'Show Me' Guided Demo with Rule Notes",
+            "m / Ctrl+K / :     : Command & Move Palette (mjc, m10d, Auto-Finish toggle)",
             "z / y (or u / r)   : Undo / Redo (also Ctrl+Z / Ctrl+Y)",
             "t                  : Highlight best Hint",
             "v                  : Toggle Box-Drawing vs Unicode Cards (🂡)",
@@ -2121,6 +2486,18 @@ private:
 
     std::string statusMessage_;
     bool running_{true};
+
+    // Unified Auto-Play & Per-Context Profiles
+    AutoPlayController autoPlay_;
+    std::array<AutoPlayProfile, kAutoPlayContextCount> autoPlayProfiles_{makeDefaultAutoPlayProfiles()};
+    bool autoFinishEnabled_{true};
+    float autoFinishDelayTimer_{0.0f};
+    uint32_t autoFinishSuppressedSeed_{0u};
+    uint32_t autoFinishSuppressedMoveCount_{UINT32_MAX};
+    bool screensaverActive_{false};
+    float screensaverVictoryHold_{0.0f};
+    bool prevAutoPlayActive_{false};
+    AutoPlayContext prevAutoPlayCtx_{AutoPlayContext::Solver};
 };
 
 } // namespace

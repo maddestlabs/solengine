@@ -432,7 +432,36 @@ bool ScriptRuleEngine::loadScriptForGame(const std::string& source, const std::s
                     for (const auto& z : zv.asList()) {
                         if (!z.isDict()) continue;
                         ZoneDoc zd{};
-                        zd.zoneIndex = static_cast<uint8_t>(std::clamp(z.get("index").asInt(0), 0, 255));
+                        if (z.hasKey("index")) {
+                            zd.zoneIndex = static_cast<uint8_t>(std::clamp(z.get("index").asInt(0), 0, 255));
+                        }
+                        if (z.hasKey("range")) {
+                            const Value rv = z.get("range");
+                            if (rv.isList() && rv.asList().size() >= 2) {
+                                int a = std::clamp(rv.asList()[0].asInt(0), 0, 255);
+                                int b = std::clamp(rv.asList()[1].asInt(a), 0, 255);
+                                if (a > b) std::swap(a, b);
+                                for (int idx = a; idx <= b; ++idx) {
+                                    zd.zoneIndices.push_back(static_cast<uint8_t>(idx));
+                                }
+                                if (!z.hasKey("index") && !zd.zoneIndices.empty()) {
+                                    zd.zoneIndex = zd.zoneIndices.front();
+                                }
+                            }
+                        } else if (z.hasKey("zones")) {
+                            const Value zlv = z.get("zones");
+                            if (zlv.isList()) {
+                                for (const auto& zi : zlv.asList()) {
+                                    zd.zoneIndices.push_back(static_cast<uint8_t>(std::clamp(zi.asInt(0), 0, 255)));
+                                }
+                                if (!z.hasKey("index") && !zd.zoneIndices.empty()) {
+                                    zd.zoneIndex = zd.zoneIndices.front();
+                                }
+                            }
+                        }
+                        if (zd.zoneIndices.empty()) {
+                            zd.zoneIndices.push_back(zd.zoneIndex);
+                        }
                         zd.title = z.get("name").asString();
                         zd.description = z.get("desc").asString();
                         if (z.hasKey("examples")) {
@@ -765,6 +794,78 @@ void ScriptRuleEngine::registerHostApi() {
         return Value(true);
     });
 
+    evaluator_.registerFunction("set_demo_note", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->blackboard) return Value(false);
+        boundCtx_->blackboard->setStr("AUTO_RULE_NOTE", args[0].asString());
+        if (args.size() >= 2) {
+            boundCtx_->blackboard->setStr("AUTO_RULE_CONCEPT", args[1].asString());
+        } else {
+            boundCtx_->blackboard->setStr("AUTO_RULE_CONCEPT", "");
+        }
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("clear_demo_highlights", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->blackboard) return Value(false);
+        boundCtx_->blackboard->setStr("AUTO_DEMO_HIGHLIGHTS", "");
+        boundCtx_->blackboard->setStr("AUTO_DEMO_ACTION", "");
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_demo_action", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->blackboard) return Value(false);
+        std::string act = args[0].asString();
+        for (char& ch : act) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        const int fromP = (args.size() >= 2) ? std::clamp(args[1].asInt(0), 0, 255) : 0;
+        const int toP = (args.size() >= 3) ? std::clamp(args[2].asInt(fromP), 0, 255) : fromP;
+        const int cardI = (args.size() >= 4) ? std::clamp(args[3].asInt(0), 0, 255) : 0;
+        boundCtx_->blackboard->setStr(
+            "AUTO_DEMO_ACTION",
+            act + "," + std::to_string(fromP) + "," + std::to_string(toP) + "," + std::to_string(cardI)
+        );
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("add_demo_highlight", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->blackboard) return Value(false);
+        const int pileIdx = std::clamp(args[0].asInt(0), 0, 255);
+        int style = 0; // Primary
+        if (args.size() >= 2) {
+            if (args[1].isString()) {
+                std::string s = args[1].asString();
+                for (char& ch : s) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                if (s == "accent" || s == "teal" || s == "cyan") style = 1;
+                else if (s == "caution" || s == "coral" || s == "red" || s == "warn") style = 2;
+                else style = 0;
+            } else {
+                style = std::clamp(args[1].asInt(0), 0, 2);
+            }
+        }
+        int kind = 0; // Pile
+        if (args.size() >= 3) {
+            if (args[2].isString()) {
+                std::string k = args[2].asString();
+                for (char& ch : k) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                if (k == "zone_group" || k == "group") kind = 1;
+                else if (k == "card_span" || k == "card") kind = 2;
+                else if (k == "pile_span" || k == "span") kind = 3;
+                else kind = 0;
+            } else {
+                kind = std::clamp(args[2].asInt(0), 0, 3);
+            }
+        }
+        const int startCard = (args.size() >= 4) ? std::clamp(args[3].asInt(0), 0, 255) : 0;
+        const int count = (args.size() >= 5) ? std::clamp(args[4].asInt(1), 0, 255) : 1;
+
+        std::string cur = boundCtx_->blackboard->getStr("AUTO_DEMO_HIGHLIGHTS", "");
+        if (!cur.empty()) cur.push_back(';');
+        cur += std::to_string(kind) + "," + std::to_string(style) + "," +
+               std::to_string(pileIdx) + "," + std::to_string(startCard) + "," +
+               std::to_string(count);
+        boundCtx_->blackboard->setStr("AUTO_DEMO_HIGHLIGHTS", cur);
+        return Value(true);
+    });
+
     evaluator_.registerFunction("add_score", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
         if (args.empty() || !boundCtx_ || !boundCtx_->score) return Value(false);
         BoardOp op{};
@@ -1088,7 +1189,15 @@ void ScriptRuleEngine::registerHostApi() {
     evaluator_.registerFunction("doc_zone", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
         if (args.size() < 3) return Value(false);
         ZoneDoc zd{};
-        zd.zoneIndex = static_cast<uint8_t>(std::max(0, args[0].asInt(0)));
+        if (args[0].isList() && !args[0].asList().empty()) {
+            for (const auto& zi : args[0].asList()) {
+                zd.zoneIndices.push_back(static_cast<uint8_t>(std::clamp(zi.asInt(0), 0, 255)));
+            }
+            zd.zoneIndex = zd.zoneIndices.front();
+        } else {
+            zd.zoneIndex = static_cast<uint8_t>(std::max(0, args[0].asInt(0)));
+            zd.zoneIndices.push_back(zd.zoneIndex);
+        }
         zd.title = args[1].asString();
         zd.description = args[2].asString();
         if (args.size() >= 4 && args[3].isList()) {
@@ -1843,6 +1952,58 @@ void ScriptRuleEngine::registerHostApi() {
         req.action = "set_scene_darkness";
         req.param = std::clamp(static_cast<float>(args[0].asNumber(0.20)), 0.0f, 0.85f);
         req.durationSec = (args.size() >= 2) ? std::clamp(static_cast<float>(args[1].asNumber(2.0)), 0.0f, 15.0f) : 2.0f;
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_accent_lights", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "set_accent_lights";
+        if (args[0].isList()) {
+            for (const auto& item : args[0].asList()) {
+                if (req.accentLights.size() >= eatsbits::ui::kMaxAccentLights) break;
+                AccentLightDef def{};
+                if (parseAccentLightFromValue(item, def)) {
+                    req.accentLights.push_back(std::move(def));
+                }
+            }
+        } else if (args[0].isDict()) {
+            AccentLightDef def{};
+            if (parseAccentLightFromValue(args[0], def)) {
+                req.accentLights.push_back(std::move(def));
+            }
+        }
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("clear_accent_lights", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "clear_accent_lights";
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_light_motion", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "set_light_motion";
+        req.keyMotion = parseLightMotionFromValue(args[0]);
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_light_modulation", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "set_light_modulation";
+        req.keyModulation = parseLightModulationFromValue(args[0]);
         boundCtx_->pendingEngineRequests->push_back(std::move(req));
         return Value(true);
     });
@@ -4507,6 +4668,162 @@ bool ScriptRuleEngine::isCardBlocked(const std::vector<Pile>& piles, size_t pile
         }
     }
     return false;
+}
+
+namespace {
+
+bool parseRgbColorValue(const eatsbits::eatscript::Value& v, float& outR, float& outG, float& outB) {
+    if (v.isList()) {
+        const auto& l = v.asList();
+        if (l.size() >= 3) {
+            outR = l[0].asFloat(1.0f);
+            outG = l[1].asFloat(1.0f);
+            outB = l[2].asFloat(1.0f);
+            if (outR > 1.5f || outG > 1.5f || outB > 1.5f) {
+                outR /= 255.0f;
+                outG /= 255.0f;
+                outB /= 255.0f;
+            }
+            return true;
+        }
+    } else if (v.isString()) {
+        std::string s = v.asString();
+        if (!s.empty() && s[0] == '#') s.erase(0, 1);
+        if (s.size() == 6) {
+            auto hexByte = [&](size_t off) -> float {
+                auto hexNibble = [](char c) -> int {
+                    if (c >= '0' && c <= '9') return c - '0';
+                    if (c >= 'a' && c <= 'f') return 10 + (c - 'a');
+                    if (c >= 'A' && c <= 'F') return 10 + (c - 'A');
+                    return 0;
+                };
+                return static_cast<float>((hexNibble(s[off]) << 4) | hexNibble(s[off + 1])) / 255.0f;
+            };
+            outR = hexByte(0);
+            outG = hexByte(2);
+            outB = hexByte(4);
+            return true;
+        }
+    }
+    return false;
+}
+
+std::string toLowerLightKey(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+} // namespace
+
+LightMotionConfig parseLightMotionFromValue(const eatsbits::eatscript::Value& v) {
+    LightMotionConfig m{};
+    if (!v.isDict()) return m;
+    const std::string t = toLowerLightKey(v.get("type").asString());
+    if (t == "sway" || t == "lissajous" || t == "lissajous_sway") m.type = LightMotionType::LissajousSway;
+    else if (t == "orbit" || t == "beacon") m.type = LightMotionType::Orbit;
+    else if (t == "sweep" || t == "linear_sweep") m.type = LightMotionType::LinearSweep;
+    else if (t == "path" || t == "waypoints" || t == "spline") m.type = LightMotionType::WaypointPath;
+    else if (t == "wander" || t == "noise" || t == "drift") m.type = LightMotionType::WanderNoise;
+    else m.type = LightMotionType::Static;
+
+    if (v.hasKey("amp_x")) m.ampX = v.get("amp_x").asFloat(0.0f);
+    if (v.hasKey("amp_y")) m.ampY = v.get("amp_y").asFloat(0.0f);
+    if (v.hasKey("amp_z")) m.ampZ = v.get("amp_z").asFloat(0.0f);
+    if (v.hasKey("freq_x")) m.freqX = v.get("freq_x").asFloat(0.45f);
+    if (v.hasKey("freq_y")) m.freqY = v.get("freq_y").asFloat(0.73f);
+    if (v.hasKey("freq_z")) m.freqZ = v.get("freq_z").asFloat(0.31f);
+    if (v.hasKey("phase")) m.phaseOffset = v.get("phase").asFloat(0.0f);
+    if (v.hasKey("gust")) m.gustAmount = std::clamp(v.get("gust").asFloat(0.25f), 0.0f, 1.0f);
+    if (v.hasKey("duration")) m.sweepDuration = std::max(0.15f, v.get("duration").asFloat(2.4f));
+    if (v.hasKey("cooldown")) m.sweepCooldown = std::max(0.0f, v.get("cooldown").asFloat(5.5f));
+    if (v.hasKey("ping_pong")) m.pingPong = v.get("ping_pong").asBoolean(false);
+    if (v.hasKey("speed")) m.speed = std::max(0.0f, v.get("speed").asFloat(1.0f));
+
+    if (v.hasKey("start") && v.get("start").isList()) {
+        const auto& sl = v.get("start").asList();
+        if (sl.size() >= 2) {
+            m.startX = sl[0].asFloat(-0.25f);
+            m.startY = sl[1].asFloat(0.20f);
+        }
+    }
+    if (v.hasKey("end") && v.get("end").isList()) {
+        const auto& el = v.get("end").asList();
+        if (el.size() >= 2) {
+            m.endX = el[0].asFloat(1.25f);
+            m.endY = el[1].asFloat(0.75f);
+        }
+    }
+    if (v.hasKey("waypoints") && v.get("waypoints").isList()) {
+        for (const auto& wp : v.get("waypoints").asList()) {
+            if (!wp.isList()) continue;
+            const auto& wl = wp.asList();
+            if (wl.size() >= 2) {
+                float wz = (wl.size() >= 3) ? wl[2].asFloat(260.0f) : 260.0f;
+                m.waypoints.push_back({wl[0].asFloat(0.5f), wl[1].asFloat(0.5f), wz});
+            }
+        }
+    }
+    return m;
+}
+
+LightModulationConfig parseLightModulationFromValue(const eatsbits::eatscript::Value& v) {
+    LightModulationConfig mod{};
+    if (!v.isDict()) return mod;
+    const std::string t = toLowerLightKey(v.get("type").asString());
+    if (t == "pulse" || t == "sine" || t == "sine_pulse") mod.type = LightModulationType::SinePulse;
+    else if (t == "blink" || t == "square" || t == "strobe") mod.type = LightModulationType::SquareBlink;
+    else if (t == "pattern" || t == "sequence" || t == "morse") mod.type = LightModulationType::PatternSequence;
+    else if (t == "color_cycle" || t == "palette" || t == "cycle") mod.type = LightModulationType::ColorCycle;
+    else mod.type = LightModulationType::Steady;
+
+    if (v.hasKey("period")) mod.period = std::max(0.08f, v.get("period").asFloat(2.0f));
+    if (v.hasKey("duty")) mod.dutyCycle = std::clamp(v.get("duty").asFloat(0.5f), 0.02f, 0.98f);
+    if (v.hasKey("min")) mod.minIntensity = std::clamp(v.get("min").asFloat(0.0f), 0.0f, 2.0f);
+    if (v.hasKey("max")) mod.maxIntensity = std::clamp(v.get("max").asFloat(1.0f), 0.0f, 2.0f);
+    if (v.hasKey("slew")) mod.slewSec = std::max(0.0f, v.get("slew").asFloat(0.04f));
+    if (v.hasKey("phase")) mod.phaseOffset = v.get("phase").asFloat(0.0f);
+    if (v.hasKey("pattern")) mod.pattern = v.get("pattern").asString();
+    if (v.hasKey("stepped")) mod.steppedColor = v.get("stepped").asBoolean(false);
+    if (v.hasKey("glitch")) mod.glitchAmount = std::clamp(v.get("glitch").asFloat(0.0f), 0.0f, 1.0f);
+
+    if (v.hasKey("palette") && v.get("palette").isList()) {
+        for (const auto& cVal : v.get("palette").asList()) {
+            float cr = 1.0f, cg = 1.0f, cb = 1.0f;
+            if (parseRgbColorValue(cVal, cr, cg, cb)) {
+                mod.colorPalette.push_back({cr, cg, cb});
+            }
+        }
+    }
+    return mod;
+}
+
+bool parseAccentLightFromValue(const eatsbits::eatscript::Value& v, AccentLightDef& out) {
+    if (!v.isDict()) return false;
+    out = AccentLightDef{};
+    out.enabled = v.get("enabled", eatsbits::eatscript::Value(true)).asBoolean(true);
+    out.baseXRatio = v.get("x", eatsbits::eatscript::Value(0.5)).asFloat(0.5f);
+    out.baseYRatio = v.get("y", eatsbits::eatscript::Value(0.5)).asFloat(0.5f);
+    out.baseZ = std::max(60.0f, v.get("z", eatsbits::eatscript::Value(260.0)).asFloat(260.0f));
+    out.radiusRatio = std::clamp(v.get("radius", eatsbits::eatscript::Value(0.58)).asFloat(0.58f), 0.05f, 3.0f);
+    out.intensity = std::clamp(v.get("intensity", eatsbits::eatscript::Value(0.85)).asFloat(0.85f), 0.0f, 3.0f);
+
+    if (v.hasKey("color")) {
+        parseRgbColorValue(v.get("color"), out.colorR, out.colorG, out.colorB);
+    }
+    out.isSpotlight = v.get("spot", eatsbits::eatscript::Value(false)).asBoolean(false);
+    out.aimAlongMotion = v.get("aim_along_motion", eatsbits::eatscript::Value(false)).asBoolean(false);
+    if (v.hasKey("dir") && v.get("dir").isList()) {
+        const auto& dl = v.get("dir").asList();
+        if (dl.size() >= 2) {
+            out.spotDirX = dl[0].asFloat(0.0f);
+            out.spotDirY = dl[1].asFloat(1.0f);
+        }
+    }
+    if (v.hasKey("inner_deg")) out.spotInnerDeg = v.get("inner_deg").asFloat(18.0f);
+    if (v.hasKey("outer_deg")) out.spotOuterDeg = v.get("outer_deg").asFloat(38.0f);
+    if (v.hasKey("motion")) out.motion = parseLightMotionFromValue(v.get("motion"));
+    if (v.hasKey("modulation")) out.modulation = parseLightModulationFromValue(v.get("modulation"));
+    return true;
 }
 
 } // namespace solengine

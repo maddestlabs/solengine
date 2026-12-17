@@ -5236,7 +5236,7 @@ void CardCanvas::drawCourt(const std::string& rank, Suit suit, float x, float y,
 }
 
 void CardCanvas::drawCardFace(const std::string& rank, Suit suit, float cardW, float cardH, uint32_t color, const std::string& layout) {
-    float r = cornerRadius_;
+    float r = (cornerRadius_ <= 0.0f) ? 0.0f : cornerRadius_ * (cardW / 360.0f);
     fillRoundedRect(0, 0, cardW, cardH, r, 0xFFFFFFFF);
     strokeRoundedRect(0, 0, cardW, cardH, r, 0xFFE0DACF, 1.0f);
 
@@ -5316,6 +5316,728 @@ void CardCanvas::drawPixelSprite(
                     }
                 }
             }
+        }
+    }
+}
+
+namespace {
+
+inline void blendPixelRgba(std::vector<uint8_t>& rgba, int width, int height,
+                           int x, int y, uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca) noexcept {
+    if (x < 0 || y < 0 || x >= width || y >= height || ca == 0) return;
+    uint8_t* dst = &rgba[static_cast<size_t>(y * width + x) * 4];
+    if (ca == 255 || dst[3] == 0) {
+        dst[0] = cr;
+        dst[1] = cg;
+        dst[2] = cb;
+        dst[3] = ca;
+        return;
+    }
+    const uint32_t a = ca;
+    const uint32_t invA = 255u - a;
+    const uint32_t outA = a + ((static_cast<uint32_t>(dst[3]) * invA + 127u) / 255u);
+    if (outA == 0) return;
+    dst[0] = static_cast<uint8_t>((cr * a + dst[0] * (dst[3] * invA / 255u)) / outA);
+    dst[1] = static_cast<uint8_t>((cg * a + dst[1] * (dst[3] * invA / 255u)) / outA);
+    dst[2] = static_cast<uint8_t>((cb * a + dst[2] * (dst[3] * invA / 255u)) / outA);
+    dst[3] = static_cast<uint8_t>(std::min<uint32_t>(255u, outA));
+}
+
+inline void unpackArgb(uint32_t color, uint8_t& r, uint8_t& g, uint8_t& b, uint8_t& a) noexcept {
+    r = static_cast<uint8_t>((color >> 16) & 0xFF);
+    g = static_cast<uint8_t>((color >> 8) & 0xFF);
+    b = static_cast<uint8_t>(color & 0xFF);
+    a = static_cast<uint8_t>((color >> 24) & 0xFF);
+    if (a == 0 && (r != 0 || g != 0 || b != 0)) a = 255;
+}
+
+inline void blitBitmask(std::vector<uint8_t>& rgba, int canvasW, int canvasH,
+                        const char* const* rows, int h, int cx, int cy, int scale,
+                        uint32_t color, bool flipY = false, bool flipX = false) noexcept {
+    if (!rows || h <= 0 || scale <= 0) return;
+    int w = 0;
+    for (int i = 0; i < h; ++i) {
+        w = std::max(w, static_cast<int>(std::strlen(rows[i])));
+    }
+    if (w <= 0) return;
+    uint8_t cr, cg, cb, ca;
+    unpackArgb(color, cr, cg, cb, ca);
+    const int x0 = cx - (w * scale) / 2;
+    const int y0 = cy - (h * scale) / 2;
+    for (int y = 0; y < h; ++y) {
+        const char* row = rows[flipY ? (h - 1 - y) : y];
+        const int rlen = static_cast<int>(std::strlen(row));
+        for (int x = 0; x < w; ++x) {
+            const int sx = flipX ? (w - 1 - x) : x;
+            if (sx < rlen && row[sx] == '#') {
+                for (int sy = 0; sy < scale; ++sy) {
+                    for (int sxx = 0; sxx < scale; ++sxx) {
+                        blendPixelRgba(rgba, canvasW, canvasH, x0 + x * scale + sxx, y0 + y * scale + sy, cr, cg, cb, ca);
+                    }
+                }
+            }
+        }
+    }
+}
+
+inline void blitBitmaskTopLeft(std::vector<uint8_t>& rgba, int canvasW, int canvasH,
+                               const char* const* rows, int h, int x0, int y0, int scale,
+                               uint32_t color, bool flipY = false, bool flipX = false) noexcept {
+    if (!rows || h <= 0 || scale <= 0) return;
+    int w = 0;
+    for (int i = 0; i < h; ++i) {
+        w = std::max(w, static_cast<int>(std::strlen(rows[i])));
+    }
+    if (w <= 0) return;
+    uint8_t cr, cg, cb, ca;
+    unpackArgb(color, cr, cg, cb, ca);
+    for (int y = 0; y < h; ++y) {
+        const char* row = rows[flipY ? (h - 1 - y) : y];
+        const int rlen = static_cast<int>(std::strlen(row));
+        for (int x = 0; x < w; ++x) {
+            const int sx = flipX ? (w - 1 - x) : x;
+            if (sx < rlen && row[sx] == '#') {
+                for (int sy = 0; sy < scale; ++sy) {
+                    for (int sxx = 0; sxx < scale; ++sxx) {
+                        blendPixelRgba(rgba, canvasW, canvasH, x0 + x * scale + sxx, y0 + y * scale + sy, cr, cg, cb, ca);
+                    }
+                }
+            }
+        }
+    }
+}
+
+void getCompactRankGlyph(const std::string& rank, const char* const*& outRows, int& outW, int& outH) noexcept {
+    outH = 5;
+    static const char* kA[]  = { " # ", "# #", "###", "# #", "# #" };
+    static const char* k2[]  = { "## ", "  #", " # ", "#  ", "###" };
+    static const char* k3[]  = { "## ", "  #", " # ", "  #", "## " };
+    static const char* k4[]  = { "# #", "# #", "###", "  #", "  #" };
+    static const char* k5[]  = { "###", "#  ", "## ", "  #", "## " };
+    static const char* k6[]  = { " ##", "#  ", "###", "# #", "###" };
+    static const char* k7[]  = { "###", "  #", " # ", " # ", " # " };
+    static const char* k8[]  = { "###", "# #", "###", "# #", "###" };
+    static const char* k9[]  = { "###", "# #", "###", "  #", "## " };
+    static const char* k10[] = { "# ###", "# # #", "# # #", "# # #", "# ###" };
+    static const char* kJ[]  = { "  #", "  #", "  #", "# #", " # " };
+    static const char* kQ[]  = { " ## ", "#  #", "#  #", "# ##", " ###" };
+    static const char* kK[]  = { "# # ", "# # ", "##  ", "# # ", "#  #" };
+    if (rank == "A" || rank == "1") { outRows = kA;  outW = 3; return; }
+    if (rank == "2")                { outRows = k2;  outW = 3; return; }
+    if (rank == "3")                { outRows = k3;  outW = 3; return; }
+    if (rank == "4")                { outRows = k4;  outW = 3; return; }
+    if (rank == "5")                { outRows = k5;  outW = 3; return; }
+    if (rank == "6")                { outRows = k6;  outW = 3; return; }
+    if (rank == "7")                { outRows = k7;  outW = 3; return; }
+    if (rank == "8")                { outRows = k8;  outW = 3; return; }
+    if (rank == "9")                { outRows = k9;  outW = 3; return; }
+    if (rank == "10")               { outRows = k10; outW = 5; return; }
+    if (rank == "J")                { outRows = kJ;  outW = 3; return; }
+    if (rank == "Q")                { outRows = kQ;  outW = 4; return; }
+    if (rank == "K")                { outRows = kK;  outW = 4; return; }
+    outRows = kA; outW = 3;
+}
+
+void getStdRankGlyph(const std::string& rank, const char* const*& outRows, int& outW, int& outH) noexcept {
+    outH = 7;
+    static const char* kA[]  = { "  #  ", " ### ", "#   #", "#   #", "#####", "#   #", "#   #" };
+    static const char* k2[]  = { " ### ", "#   #", "    #", "  ## ", " #   ", "#    ", "#####" };
+    static const char* k3[]  = { "#### ", "    #", "    #", " ### ", "    #", "    #", "#### " };
+    static const char* k4[]  = { "#   #", "#   #", "#   #", "#####", "    #", "    #", "    #" };
+    static const char* k5[]  = { "#####", "#    ", "#### ", "    #", "    #", "#   #", " ### " };
+    static const char* k6[]  = { " ### ", "#    ", "#### ", "#   #", "#   #", "#   #", " ### " };
+    static const char* k7[]  = { "#####", "    #", "   # ", "  #  ", " #   ", " #   ", " #   " };
+    static const char* k8[]  = { " ### ", "#   #", "#   #", " ### ", "#   #", "#   #", " ### " };
+    static const char* k9[]  = { " ### ", "#   #", "#   #", " ####", "    #", "   # ", " ##  " };
+    static const char* k10[] = { " #  ## ", "## #  #", " # #  #", " # #  #", " # #  #", " # #  #", "### ## " };
+    static const char* kJ[]  = { "  ###", "   # ", "   # ", "   # ", "#  # ", "#  # ", " ##  " };
+    static const char* kQ[]  = { " ### ", "#   #", "#   #", "#   #", "# # #", "#  # ", " ## #" };
+    static const char* kK[]  = { "#   #", "#  # ", "# #  ", "##   ", "# #  ", "#  # ", "#   #" };
+    if (rank == "A" || rank == "1") { outRows = kA;  outW = 5; return; }
+    if (rank == "2")                { outRows = k2;  outW = 5; return; }
+    if (rank == "3")                { outRows = k3;  outW = 5; return; }
+    if (rank == "4")                { outRows = k4;  outW = 5; return; }
+    if (rank == "5")                { outRows = k5;  outW = 5; return; }
+    if (rank == "6")                { outRows = k6;  outW = 5; return; }
+    if (rank == "7")                { outRows = k7;  outW = 5; return; }
+    if (rank == "8")                { outRows = k8;  outW = 5; return; }
+    if (rank == "9")                { outRows = k9;  outW = 5; return; }
+    if (rank == "10")               { outRows = k10; outW = 7; return; }
+    if (rank == "J")                { outRows = kJ;  outW = 5; return; }
+    if (rank == "Q")                { outRows = kQ;  outW = 5; return; }
+    if (rank == "K")                { outRows = kK;  outW = 5; return; }
+    outRows = kA; outW = 5;
+}
+
+void getSuitGlyph(Suit suit, int sizePx, const char* const*& outRows, int& outDim) noexcept {
+    static const char* kSpade5[] = {
+        "  #  ",
+        " ### ",
+        "#####",
+        "#####",
+        "  #  "
+    };
+    static const char* kHeart5[] = {
+        " # # ",
+        "#####",
+        "#####",
+        " ### ",
+        "  #  "
+    };
+    static const char* kDiam5[] = {
+        "  #  ",
+        " ### ",
+        "#####",
+        " ### ",
+        "  #  "
+    };
+    static const char* kClub5[] = {
+        " ### ",
+        "  #  ",
+        "#####",
+        "# # #",
+        " ### "
+    };
+
+    static const char* kSpade7[] = {
+        "   #   ",
+        "  ###  ",
+        " ##### ",
+        "#######",
+        "#######",
+        " ## ## ",
+        "  ###  "
+    };
+    static const char* kHeart7[] = {
+        " ## ## ",
+        "#######",
+        "#######",
+        " ##### ",
+        "  ###  ",
+        "   #   ",
+        "       "
+    };
+    static const char* kDiam7[] = {
+        "   #   ",
+        "  ###  ",
+        " ##### ",
+        "#######",
+        " ##### ",
+        "  ###  ",
+        "   #   "
+    };
+    static const char* kClub7[] = {
+        "  ###  ",
+        "  ###  ",
+        "## # ##",
+        "#######",
+        "## # ##",
+        "   #   ",
+        "  ###  "
+    };
+
+    static const char* kSpade9[] = {
+        "    #    ",
+        "   ###   ",
+        "  #####  ",
+        " ####### ",
+        "#########",
+        "#########",
+        "#### ####",
+        "  # # #  ",
+        "  #####  "
+    };
+    static const char* kHeart9[] = {
+        " ### ### ",
+        "#########",
+        "#########",
+        "#########",
+        " ####### ",
+        "  #####  ",
+        "   ###   ",
+        "    #    ",
+        "         "
+    };
+    static const char* kDiam9[] = {
+        "    #    ",
+        "   ###   ",
+        "  #####  ",
+        " ####### ",
+        "#########",
+        " ####### ",
+        "  #####  ",
+        "   ###   ",
+        "    #    "
+    };
+    static const char* kClub9[] = {
+        "   ###   ",
+        "  #####  ",
+        "  #####  ",
+        " ## # ## ",
+        "#########",
+        "#########",
+        " ## # ## ",
+        "    #    ",
+        "  #####  "
+    };
+
+    static const char* kSpade13[] = {
+        "      #      ",
+        "     ###     ",
+        "    #####    ",
+        "   #######   ",
+        "  #########  ",
+        " ########### ",
+        "#############",
+        "#############",
+        "#############",
+        " ##### ##### ",
+        "  ##  #  ##  ",
+        "     ###     ",
+        "   #######   "
+    };
+    static const char* kHeart13[] = {
+        "  #### ####  ",
+        " ########### ",
+        "#############",
+        "#############",
+        "#############",
+        " ########### ",
+        "  #########  ",
+        "   #######   ",
+        "    #####    ",
+        "     ###     ",
+        "      #      ",
+        "             ",
+        "             "
+    };
+    static const char* kDiam13[] = {
+        "      #      ",
+        "     ###     ",
+        "    #####    ",
+        "   #######   ",
+        "  #########  ",
+        " ########### ",
+        "#############",
+        " ########### ",
+        "  #########  ",
+        "   #######   ",
+        "    #####    ",
+        "     ###     ",
+        "      #      "
+    };
+    static const char* kClub13[] = {
+        "    #####    ",
+        "   #######   ",
+        "   #######   ",
+        "    #####    ",
+        "  ### # ###  ",
+        " ########### ",
+        "#############",
+        "#############",
+        " ###  #  ### ",
+        "      #      ",
+        "     ###     ",
+        "    #####    ",
+        "   #######   "
+    };
+
+    if (sizePx >= 12) {
+        outDim = 13;
+        switch (suit) {
+            case Suit::Spades:   outRows = kSpade13; return;
+            case Suit::Hearts:   outRows = kHeart13; return;
+            case Suit::Diamonds: outRows = kDiam13;  return;
+            case Suit::Clubs:    outRows = kClub13;  return;
+        }
+    } else if (sizePx >= 8) {
+        outDim = 9;
+        switch (suit) {
+            case Suit::Spades:   outRows = kSpade9; return;
+            case Suit::Hearts:   outRows = kHeart9; return;
+            case Suit::Diamonds: outRows = kDiam9;  return;
+            case Suit::Clubs:    outRows = kClub9;  return;
+        }
+    } else if (sizePx >= 6) {
+        outDim = 7;
+        switch (suit) {
+            case Suit::Spades:   outRows = kSpade7; return;
+            case Suit::Hearts:   outRows = kHeart7; return;
+            case Suit::Diamonds: outRows = kDiam7;  return;
+            case Suit::Clubs:    outRows = kClub7;  return;
+        }
+    }
+    outDim = 5;
+    switch (suit) {
+        case Suit::Spades:   outRows = kSpade5; return;
+        case Suit::Hearts:   outRows = kHeart5; return;
+        case Suit::Diamonds: outRows = kDiam5;  return;
+        case Suit::Clubs:    outRows = kClub5;  return;
+    }
+    outRows = kSpade5;
+}
+
+struct CachedPixelBitmap {
+    int width{0};
+    int height{0};
+    std::vector<uint8_t> rgba;
+};
+
+uint64_t fnv1a64(const std::string& s) noexcept {
+    uint64_t h = 14695981039346656037ull;
+    for (unsigned char c : s) {
+        h ^= c;
+        h *= 1099511628211ull;
+    }
+    return h;
+}
+
+std::shared_ptr<CachedPixelBitmap> getOrDecodePixelBitmap(const std::string& b64Data) {
+    static std::mutex sMutex;
+    static std::unordered_map<uint64_t, std::shared_ptr<CachedPixelBitmap>> sCache;
+    const uint64_t key = fnv1a64(b64Data) ^ (static_cast<uint64_t>(b64Data.size()) * 0x9e3779b97f4a7c15ull);
+    {
+        std::lock_guard<std::mutex> lock(sMutex);
+        auto it = sCache.find(key);
+        if (it != sCache.end()) return it->second;
+    }
+    std::vector<uint8_t> raw = decodeBase64(b64Data);
+    if (raw.empty()) return nullptr;
+    int imgW = 0, imgH = 0, comp = 0;
+    stbi_uc* pixels = stbi_load_from_memory(raw.data(), static_cast<int>(raw.size()), &imgW, &imgH, &comp, 4);
+    if (!pixels || imgW <= 0 || imgH <= 0 || imgW > 2048 || imgH > 2048) {
+        if (pixels) stbi_image_free(pixels);
+        return nullptr;
+    }
+    auto bmp = std::make_shared<CachedPixelBitmap>();
+    bmp->width = imgW;
+    bmp->height = imgH;
+    bmp->rgba.assign(pixels, pixels + static_cast<size_t>(imgW) * imgH * 4);
+    stbi_image_free(pixels);
+    {
+        std::lock_guard<std::mutex> lock(sMutex);
+        if (sCache.size() >= 64) sCache.clear();
+        sCache[key] = bmp;
+    }
+    return bmp;
+}
+
+} // namespace
+
+void CardCanvas::drawPixelCardBase(int w, int h, uint32_t bgColor, uint32_t borderColor,
+                                   int cornerPx, uint32_t shadeColor, uint32_t highlightColor) {
+    if (w <= 0) w = width_;
+    if (h <= 0) h = height_;
+    cornerPx = std::clamp(cornerPx, 0, std::min(w, h) / 4);
+
+    auto inside = [&](int x, int y) noexcept -> bool {
+        if (x < 0 || y < 0 || x >= w || y >= h) return false;
+        const int dx = std::min(x, w - 1 - x);
+        const int dy = std::min(y, h - 1 - y);
+        if (cornerPx <= 0) return true;
+        if (cornerPx == 1) return !(dx == 0 && dy == 0);
+        if (cornerPx == 2) return (dx + dy) >= 2;
+        return (dx + dy) >= cornerPx;
+    };
+
+    uint8_t bgr, bgg, bgb, bga;
+    uint8_t bdr, bdg, bdb, bda;
+    uint8_t shr, shg, shb, sha;
+    uint8_t hlr, hlg, hlb, hla;
+    unpackArgb(bgColor, bgr, bgg, bgb, bga);
+    unpackArgb(borderColor, bdr, bdg, bdb, bda);
+    unpackArgb(shadeColor, shr, shg, shb, sha);
+    unpackArgb(highlightColor, hlr, hlg, hlb, hla);
+
+    const bool hasShade = (shadeColor != 0 && sha > 0);
+    const bool hasHi = (highlightColor != 0 && hla > 0);
+    const bool hasBorder = (borderColor != 0 && bda > 0);
+
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            if (!inside(x, y)) continue;
+            const bool isEdge = !inside(x - 1, y) || !inside(x + 1, y) ||
+                                !inside(x, y - 1) || !inside(x, y + 1);
+            if (isEdge && hasBorder) {
+                blendPixelRgba(rgba_, width_, height_, x, y, bdr, bdg, bdb, bda);
+                continue;
+            }
+            blendPixelRgba(rgba_, width_, height_, x, y, bgr, bgg, bgb, bga);
+            if (hasHi && (!inside(x, y - 2) || !inside(x - 2, y))) {
+                blendPixelRgba(rgba_, width_, height_, x, y, hlr, hlg, hlb, hla);
+            } else if (hasShade && (!inside(x, y + 2) || !inside(x + 2, y))) {
+                blendPixelRgba(rgba_, width_, height_, x, y, shr, shg, shb, sha);
+            }
+        }
+    }
+}
+
+void CardCanvas::drawPixelRank(const std::string& rank, int cx, int cy, int scale, uint32_t color,
+                               bool compact, bool flipY, bool flipX) {
+    const char* const* rows = nullptr;
+    int gw = 0, gh = 0;
+    if (compact) getCompactRankGlyph(rank, rows, gw, gh);
+    else getStdRankGlyph(rank, rows, gw, gh);
+    blitBitmask(rgba_, width_, height_, rows, gh, cx, cy, std::max(1, scale), color, flipY, flipX);
+}
+
+void CardCanvas::drawPixelSuit(Suit suit, int cx, int cy, int sizePx, uint32_t color, bool flipY) {
+    const char* const* rows = nullptr;
+    int dim = 0;
+    getSuitGlyph(suit, sizePx, rows, dim);
+    const int scale = (sizePx >= 24) ? 2 : 1;
+    blitBitmask(rgba_, width_, height_, rows, dim, cx, cy, scale, color, flipY, false);
+}
+
+CardCanvas::PixelRect CardCanvas::drawPixelIndices(const std::string& rank, Suit suit, int cardW, int cardH,
+                                                   uint32_t color, const std::string& style) {
+    if (cardW <= 0) cardW = width_;
+    if (cardH <= 0) cardH = height_;
+    if (color == 0) {
+        const bool isRed = (suit == Suit::Hearts || suit == Suit::Diamonds);
+        color = isRed ? 0xFFD62828u : 0xFF1C1917u;
+    }
+
+    const bool compact = (cardW < 55);
+    const int scale = (cardW >= 140) ? 2 : 1;
+    const char* const* rankRows = nullptr;
+    int rw = 0, rh = 0;
+    if (compact) getCompactRankGlyph(rank, rankRows, rw, rh);
+    else getStdRankGlyph(rank, rankRows, rw, rh);
+
+    const int pipSize = (cardW < 55) ? 5 : 7;
+    const char* const* pipRows = nullptr;
+    int pd = 0;
+    getSuitGlyph(suit, pipSize, pipRows, pd);
+
+    const int padX = (cardW < 45) ? 2 : 3;
+    const int padY = (cardH < 63) ? 2 : 3;
+    const bool isInline = (style == "inline");
+
+    if (isInline) {
+        // Top-left: rank + mini-suit side by side (fits in a single tight cascade strip)
+        const int rx0 = padX;
+        const int ry0 = padY;
+        const int px0 = rx0 + rw * scale + 1;
+        const int py0 = ry0 + ((rh - pd) * scale) / 2;
+        blitBitmaskTopLeft(rgba_, width_, height_, rankRows, rh, rx0, ry0, scale, color, false, false);
+        blitBitmaskTopLeft(rgba_, width_, height_, pipRows, pd, px0, py0, scale, color, false, false);
+
+        // Bottom-right: rotated 180
+        const int brx0 = cardW - padX - rw * scale;
+        const int bry0 = cardH - padY - rh * scale;
+        const int bpx0 = brx0 - 1 - pd * scale;
+        const int bpy0 = bry0 + ((rh - pd) * scale) / 2;
+        blitBitmaskTopLeft(rgba_, width_, height_, rankRows, rh, brx0, bry0, scale, color, true, true);
+        blitBitmaskTopLeft(rgba_, width_, height_, pipRows, pd, bpx0, bpy0, scale, color, true, true);
+
+        const int insetX = std::max(padX + 2, (cardW >= 65) ? 8 : 5);
+        const int insetY = padY + std::max(rh, pd) * scale + 2;
+        return PixelRect{ insetX, insetY, std::max(4, cardW - insetX * 2), std::max(4, cardH - insetY * 2) };
+    }
+
+    // Standard stacked top-left / rotated bottom-right
+    const int colW = std::max(rw, pd) * scale;
+    const int rx0 = padX + (colW - rw * scale) / 2;
+    const int ry0 = padY;
+    const int px0 = padX + (colW - pd * scale) / 2;
+    const int py0 = ry0 + rh * scale + 1;
+    blitBitmaskTopLeft(rgba_, width_, height_, rankRows, rh, rx0, ry0, scale, color, false, false);
+    blitBitmaskTopLeft(rgba_, width_, height_, pipRows, pd, px0, py0, scale, color, false, false);
+
+    const int brColX = cardW - padX - colW;
+    const int brx0 = brColX + (colW - rw * scale) / 2;
+    const int bry0 = cardH - padY - rh * scale;
+    const int bpx0 = brColX + (colW - pd * scale) / 2;
+    const int bpy0 = bry0 - 1 - pd * scale;
+    blitBitmaskTopLeft(rgba_, width_, height_, rankRows, rh, brx0, bry0, scale, color, true, true);
+    blitBitmaskTopLeft(rgba_, width_, height_, pipRows, pd, bpx0, bpy0, scale, color, true, true);
+
+    const int insetX = padX + colW + ((cardW >= 65) ? 2 : 1);
+    const int insetY = padY + ((cardH >= 91) ? 4 : 3);
+    return PixelRect{ insetX, insetY, std::max(4, cardW - insetX * 2), std::max(4, cardH - insetY * 2) };
+}
+
+void CardCanvas::drawPixelPips(int rank, Suit suit, int cardW, int cardH, uint32_t color) {
+    if (cardW <= 0) cardW = width_;
+    if (cardH <= 0) cardH = height_;
+    if (color == 0) {
+        const bool isRed = (suit == Suit::Hearts || suit == Suit::Diamonds);
+        color = isRed ? 0xFFD62828u : 0xFF1C1917u;
+    }
+    const int cx = cardW / 2;
+    const int cy = cardH / 2;
+    if (rank == 1) {
+        const int aceSize = (cardW >= 55) ? 13 : ((cardW >= 45) ? 9 : 7);
+        drawPixelSuit(suit, cx, cy, aceSize, color, false);
+        return;
+    }
+    if (rank < 2 || rank > 10) return;
+
+    const int pipSize = (cardW >= 65) ? 9 : ((cardW >= 45) ? 7 : 5);
+    const int sidePad = (cardW >= 65) ? 19 : ((cardW >= 55) ? 15 : ((cardW >= 45) ? 12 : 10));
+    const int topPad  = (cardH >= 91) ? 16 : ((cardH >= 77) ? 13 : ((cardH >= 63) ? 10 : 9));
+
+    const int lx = sidePad;
+    const int rx = cardW - 1 - sidePad;
+    const int ty = topPad;
+    const int by = cardH - 1 - topPad;
+    const int my = cy;
+    const int q1y = ty + (by - ty) / 3;
+    const int q2y = by - (by - ty) / 3;
+    const int u1y = ty + (my - ty) / 2;
+    const int l1y = by - (by - my) / 2;
+
+    auto pip = [&](int x, int y, bool flip) {
+        drawPixelSuit(suit, x, y, pipSize, color, flip);
+    };
+
+    switch (rank) {
+        case 2:
+            pip(cx, ty, false); pip(cx, by, true);
+            break;
+        case 3:
+            pip(cx, ty, false); pip(cx, my, false); pip(cx, by, true);
+            break;
+        case 4:
+            pip(lx, ty, false); pip(rx, ty, false);
+            pip(lx, by, true);  pip(rx, by, true);
+            break;
+        case 5:
+            pip(lx, ty, false); pip(rx, ty, false);
+            pip(cx, my, false);
+            pip(lx, by, true);  pip(rx, by, true);
+            break;
+        case 6:
+            pip(lx, ty, false); pip(rx, ty, false);
+            pip(lx, my, false); pip(rx, my, false);
+            pip(lx, by, true);  pip(rx, by, true);
+            break;
+        case 7:
+            pip(lx, ty, false); pip(rx, ty, false);
+            pip(cx, u1y, false);
+            pip(lx, my, false); pip(rx, my, false);
+            pip(lx, by, true);  pip(rx, by, true);
+            break;
+        case 8:
+            pip(lx, ty, false); pip(rx, ty, false);
+            pip(cx, u1y, false);
+            pip(lx, my, false); pip(rx, my, false);
+            pip(cx, l1y, true);
+            pip(lx, by, true);  pip(rx, by, true);
+            break;
+        case 9:
+            pip(lx, ty, false);  pip(rx, ty, false);
+            pip(lx, q1y, false); pip(rx, q1y, false);
+            pip(cx, my, false);
+            pip(lx, q2y, true);  pip(rx, q2y, true);
+            pip(lx, by, true);   pip(rx, by, true);
+            break;
+        case 10:
+            pip(lx, ty, false);  pip(rx, ty, false);
+            pip(cx, u1y - 1, false);
+            pip(lx, q1y, false); pip(rx, q1y, false);
+            pip(lx, q2y, true);  pip(rx, q2y, true);
+            pip(cx, l1y + 1, true);
+            pip(lx, by, true);   pip(rx, by, true);
+            break;
+        default:
+            break;
+    }
+}
+
+void CardCanvas::drawPixelSpritePalette(const std::vector<std::string>& spriteLines, int cx, int cy, int scale,
+                                        const std::unordered_map<char, uint32_t>& palette,
+                                        bool flipY, bool flipX) {
+    if (spriteLines.empty() || scale <= 0) return;
+    const int h = static_cast<int>(spriteLines.size());
+    int w = 0;
+    for (const auto& line : spriteLines) {
+        w = std::max(w, static_cast<int>(line.size()));
+    }
+    if (w <= 0) return;
+    const int x0 = cx - (w * scale) / 2;
+    const int y0 = cy - (h * scale) / 2;
+    for (int y = 0; y < h; ++y) {
+        const auto& line = spriteLines[flipY ? (h - 1 - y) : y];
+        const int rlen = static_cast<int>(line.size());
+        for (int x = 0; x < w; ++x) {
+            const int sx = flipX ? (w - 1 - x) : x;
+            if (sx >= rlen) continue;
+            const char ch = line[sx];
+            if (ch == ' ' || ch == '.') {
+                if (palette.find(ch) == palette.end()) continue;
+            }
+            auto it = palette.find(ch);
+            if (it == palette.end()) continue;
+            uint8_t cr, cg, cb, ca;
+            unpackArgb(it->second, cr, cg, cb, ca);
+            for (int sy = 0; sy < scale; ++sy) {
+                for (int sxx = 0; sxx < scale; ++sxx) {
+                    blendPixelRgba(rgba_, width_, height_, x0 + x * scale + sxx, y0 + y * scale + sy, cr, cg, cb, ca);
+                }
+            }
+        }
+    }
+}
+
+void CardCanvas::drawPixelBitmap(const std::string& b64Data, int cx, int cy, int scale,
+                                 int srcX, int srcY, int srcW, int srcH,
+                                 bool flipX, bool flipY,
+                                 const std::string& fit, int boxW, int boxH,
+                                 const std::unordered_map<uint32_t, uint32_t>* paletteRemap) {
+    auto bmp = getOrDecodePixelBitmap(b64Data);
+    if (!bmp) return;
+    scale = std::max(1, scale);
+    srcX = std::clamp(srcX, 0, bmp->width - 1);
+    srcY = std::clamp(srcY, 0, bmp->height - 1);
+    if (srcW <= 0) srcW = bmp->width - srcX;
+    if (srcH <= 0) srcH = bmp->height - srcY;
+    srcW = std::min(srcW, bmp->width - srcX);
+    srcH = std::min(srcH, bmp->height - srcY);
+    if (srcW <= 0 || srcH <= 0) return;
+
+    int dstW = srcW * scale;
+    int dstH = srcH * scale;
+    int clipX0 = 0, clipY0 = 0, clipX1 = width_, clipY1 = height_;
+
+    if (fit == "scale" && boxW > 0 && boxH > 0) {
+        const float sx = static_cast<float>(boxW) / static_cast<float>(srcW);
+        const float sy = static_cast<float>(boxH) / static_cast<float>(srcH);
+        const float s = std::min(sx, sy);
+        dstW = std::max(1, static_cast<int>(std::round(srcW * s)));
+        dstH = std::max(1, static_cast<int>(std::round(srcH * s)));
+    } else if (fit == "crop" && boxW > 0 && boxH > 0) {
+        clipX0 = std::max(0, cx - boxW / 2);
+        clipY0 = std::max(0, cy - boxH / 2);
+        clipX1 = std::min(width_, clipX0 + boxW);
+        clipY1 = std::min(height_, clipY0 + boxH);
+    }
+
+    const int dstX0 = cx - dstW / 2;
+    const int dstY0 = cy - dstH / 2;
+
+    for (int dy = 0; dy < dstH; ++dy) {
+        const int py = dstY0 + dy;
+        if (py < clipY0 || py >= clipY1) continue;
+        const int ry = (dy * srcH) / dstH;
+        const int sy = srcY + (flipY ? (srcH - 1 - ry) : ry);
+        for (int dx = 0; dx < dstW; ++dx) {
+            const int px = dstX0 + dx;
+            if (px < clipX0 || px >= clipX1) continue;
+            const int rx = (dx * srcW) / dstW;
+            const int sx = srcX + (flipX ? (srcW - 1 - rx) : rx);
+            const uint8_t* sp = &bmp->rgba[static_cast<size_t>(sy * bmp->width + sx) * 4];
+            uint8_t cr = sp[0], cg = sp[1], cb = sp[2], ca = sp[3];
+            if (ca == 0) continue;
+            if (paletteRemap && !paletteRemap->empty()) {
+                const uint32_t rgb = (static_cast<uint32_t>(cr) << 16) | (static_cast<uint32_t>(cg) << 8) | cb;
+                auto it = paletteRemap->find(rgb);
+                if (it != paletteRemap->end()) {
+                    unpackArgb(it->second, cr, cg, cb, ca);
+                }
+            }
+            blendPixelRgba(rgba_, width_, height_, px, py, cr, cg, cb, ca);
         }
     }
 }
@@ -5704,7 +6426,135 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         bool flipY = eatsbits::eatscript::resolveArg(args, kwargs, 6, "flip_y", eatsbits::eatscript::Value(false)).asBoolean(false);
         bool flipX = eatsbits::eatscript::resolveArg(args, kwargs, 7, "flip_x", eatsbits::eatscript::Value(false)).asBoolean(false);
 
+        if (colVal.isDict() || (kwargs.find("palette") != kwargs.end() && kwargs.at("palette").isDict())) {
+            const auto& palVal = colVal.isDict() ? colVal : kwargs.at("palette");
+            std::unordered_map<char, uint32_t> pal;
+            for (const auto& kv : palVal.asDict()) {
+                if (!kv.first.empty()) {
+                    uint32_t c = kv.second.isString() ? CardCanvas::parseColor(kv.second.asString())
+                                                      : static_cast<uint32_t>(kv.second.asInt(0));
+                    pal[kv.first[0]] = c;
+                }
+            }
+            bool fy = eatsbits::eatscript::resolveArg(args, kwargs, 5, "flip_y", eatsbits::eatscript::Value(flipY)).asBoolean(flipY);
+            bool fx = eatsbits::eatscript::resolveArg(args, kwargs, 6, "flip_x", eatsbits::eatscript::Value(flipX)).asBoolean(flipX);
+            canvas->drawPixelSpritePalette(lines, static_cast<int>(std::round(cx)), static_cast<int>(std::round(cy)),
+                                           std::max(1, static_cast<int>(std::round(pSize))), pal, fy, fx);
+            return eatsbits::eatscript::Value(true);
+        }
         canvas->drawPixelSprite(lines, cx, cy, pSize, col, onChar, flipY, flipX);
+        return eatsbits::eatscript::Value(true);
+    };
+
+    auto parseColorArg = [](const eatsbits::eatscript::Value& v, uint32_t defVal) -> uint32_t {
+        if (v.isString()) {
+            const std::string s = v.asString();
+            return s.empty() ? defVal : CardCanvas::parseColor(s);
+        }
+        if (v.isNumber()) return static_cast<uint32_t>(v.asInt(static_cast<int>(defVal)));
+        return defVal;
+    };
+
+    auto drawPixelCardBaseFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
+                                                       const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        if (!canvas) return eatsbits::eatscript::Value(false);
+        int w = eatsbits::eatscript::resolveArg(args, kwargs, 0, "w", eatsbits::eatscript::Value(canvas->width())).asInt(canvas->width());
+        int h = eatsbits::eatscript::resolveArg(args, kwargs, 1, "h", eatsbits::eatscript::Value(canvas->height())).asInt(canvas->height());
+        uint32_t bg = parseColorArg(eatsbits::eatscript::resolveArg(args, kwargs, 2, "bg", eatsbits::eatscript::Value("#f6f2e8")), 0xFFF6F2E8u);
+        uint32_t border = parseColorArg(eatsbits::eatscript::resolveArg(args, kwargs, 3, "border", eatsbits::eatscript::Value("")), 0u);
+        int corner = eatsbits::eatscript::resolveArg(args, kwargs, 4, "corner", eatsbits::eatscript::Value(0)).asInt(0);
+        uint32_t shade = parseColorArg(eatsbits::eatscript::resolveArg(args, kwargs, 5, "shade", eatsbits::eatscript::Value("")), 0u);
+        uint32_t hi = parseColorArg(eatsbits::eatscript::resolveArg(args, kwargs, 6, "highlight", eatsbits::eatscript::Value("")), 0u);
+        canvas->drawPixelCardBase(w, h, bg, border, corner, shade, hi);
+        return eatsbits::eatscript::Value(true);
+    };
+
+    auto drawPixelRankFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
+                                                   const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        if (!canvas || args.empty()) return eatsbits::eatscript::Value(false);
+        std::string rank = args[0].asString();
+        int cx = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cx", eatsbits::eatscript::Value(0)).asInt(0);
+        int cy = eatsbits::eatscript::resolveArg(args, kwargs, 2, "cy", eatsbits::eatscript::Value(0)).asInt(0);
+        int sc = eatsbits::eatscript::resolveArg(args, kwargs, 3, "scale", eatsbits::eatscript::Value(1)).asInt(1);
+        uint32_t col = parseColorArg(eatsbits::eatscript::resolveArg(args, kwargs, 4, "color", eatsbits::eatscript::Value("#1c1917")), 0xFF1C1917u);
+        bool compact = eatsbits::eatscript::resolveArg(args, kwargs, 5, "compact", eatsbits::eatscript::Value(false)).asBoolean(false);
+        bool fy = eatsbits::eatscript::resolveArg(args, kwargs, 6, "flip_y", eatsbits::eatscript::Value(false)).asBoolean(false);
+        bool fx = eatsbits::eatscript::resolveArg(args, kwargs, 7, "flip_x", eatsbits::eatscript::Value(false)).asBoolean(false);
+        canvas->drawPixelRank(rank, cx, cy, sc, col, compact, fy, fx);
+        return eatsbits::eatscript::Value(true);
+    };
+
+    auto drawPixelSuitFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
+                                                   const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        if (!canvas || args.empty()) return eatsbits::eatscript::Value(false);
+        Suit suit = CardCanvas::parseSuit(args[0].asString());
+        int cx = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cx", eatsbits::eatscript::Value(0)).asInt(0);
+        int cy = eatsbits::eatscript::resolveArg(args, kwargs, 2, "cy", eatsbits::eatscript::Value(0)).asInt(0);
+        int sz = eatsbits::eatscript::resolveArg(args, kwargs, 3, "size", eatsbits::eatscript::Value(7)).asInt(7);
+        uint32_t col = parseColorArg(eatsbits::eatscript::resolveArg(args, kwargs, 4, "color", eatsbits::eatscript::Value("#1c1917")), 0xFF1C1917u);
+        bool fy = eatsbits::eatscript::resolveArg(args, kwargs, 5, "flip_y", eatsbits::eatscript::Value(false)).asBoolean(false);
+        canvas->drawPixelSuit(suit, cx, cy, sz, col, fy);
+        return eatsbits::eatscript::Value(true);
+    };
+
+    auto drawPixelIndicesFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
+                                                      const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        if (!canvas || args.size() < 2) return eatsbits::eatscript::Value(false);
+        std::string rank = args[0].asString();
+        Suit suit = CardCanvas::parseSuit(args[1].asString());
+        int w = eatsbits::eatscript::resolveArg(args, kwargs, 2, "w", eatsbits::eatscript::Value(canvas->width())).asInt(canvas->width());
+        int h = eatsbits::eatscript::resolveArg(args, kwargs, 3, "h", eatsbits::eatscript::Value(canvas->height())).asInt(canvas->height());
+        uint32_t col = parseColorArg(eatsbits::eatscript::resolveArg(args, kwargs, 4, "color", eatsbits::eatscript::Value("")), 0u);
+        std::string style = eatsbits::eatscript::resolveArg(args, kwargs, 5, "style", eatsbits::eatscript::Value("stacked")).asString();
+        auto r = canvas->drawPixelIndices(rank, suit, w, h, col, style);
+        std::map<std::string, eatsbits::eatscript::Value> out;
+        out["x"] = eatsbits::eatscript::Value(static_cast<double>(r.x));
+        out["y"] = eatsbits::eatscript::Value(static_cast<double>(r.y));
+        out["w"] = eatsbits::eatscript::Value(static_cast<double>(r.w));
+        out["h"] = eatsbits::eatscript::Value(static_cast<double>(r.h));
+        out["cx"] = eatsbits::eatscript::Value(static_cast<double>(r.x + r.w / 2));
+        out["cy"] = eatsbits::eatscript::Value(static_cast<double>(r.y + r.h / 2));
+        return eatsbits::eatscript::Value(out);
+    };
+
+    auto drawPixelPipsFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
+                                                   const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        if (!canvas || args.size() < 2) return eatsbits::eatscript::Value(false);
+        int rank = args[0].isNumber() ? args[0].asInt(1) : CardCanvas::parseRank(args[0].asString());
+        Suit suit = CardCanvas::parseSuit(args[1].asString());
+        int w = eatsbits::eatscript::resolveArg(args, kwargs, 2, "w", eatsbits::eatscript::Value(canvas->width())).asInt(canvas->width());
+        int h = eatsbits::eatscript::resolveArg(args, kwargs, 3, "h", eatsbits::eatscript::Value(canvas->height())).asInt(canvas->height());
+        uint32_t col = parseColorArg(eatsbits::eatscript::resolveArg(args, kwargs, 4, "color", eatsbits::eatscript::Value("")), 0u);
+        canvas->drawPixelPips(rank, suit, w, h, col);
+        return eatsbits::eatscript::Value(true);
+    };
+
+    auto drawPixelBitmapFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
+                                                     const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        if (!canvas || args.empty() || !args[0].isString()) return eatsbits::eatscript::Value(false);
+        int cx = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cx", eatsbits::eatscript::Value(canvas->width() / 2)).asInt(canvas->width() / 2);
+        int cy = eatsbits::eatscript::resolveArg(args, kwargs, 2, "cy", eatsbits::eatscript::Value(canvas->height() / 2)).asInt(canvas->height() / 2);
+        int sc = eatsbits::eatscript::resolveArg(args, kwargs, 3, "scale", eatsbits::eatscript::Value(1)).asInt(1);
+        int srcX = eatsbits::eatscript::resolveArg(args, kwargs, 4, "src_x", eatsbits::eatscript::Value(0)).asInt(0);
+        int srcY = eatsbits::eatscript::resolveArg(args, kwargs, 5, "src_y", eatsbits::eatscript::Value(0)).asInt(0);
+        int srcW = eatsbits::eatscript::resolveArg(args, kwargs, 6, "src_w", eatsbits::eatscript::Value(-1)).asInt(-1);
+        int srcH = eatsbits::eatscript::resolveArg(args, kwargs, 7, "src_h", eatsbits::eatscript::Value(-1)).asInt(-1);
+        bool fx = eatsbits::eatscript::resolveArg(args, kwargs, 8, "flip_x", eatsbits::eatscript::Value(false)).asBoolean(false);
+        bool fy = eatsbits::eatscript::resolveArg(args, kwargs, 9, "flip_y", eatsbits::eatscript::Value(false)).asBoolean(false);
+        std::string fit = eatsbits::eatscript::resolveArg(args, kwargs, 10, "fit", eatsbits::eatscript::Value("none")).asString();
+        int boxW = eatsbits::eatscript::resolveArg(args, kwargs, 11, "box_w", eatsbits::eatscript::Value(0)).asInt(0);
+        int boxH = eatsbits::eatscript::resolveArg(args, kwargs, 12, "box_h", eatsbits::eatscript::Value(0)).asInt(0);
+        std::unordered_map<uint32_t, uint32_t> remap;
+        auto palIt = kwargs.find("palette");
+        if (palIt != kwargs.end() && palIt->second.isDict()) {
+            for (const auto& kv : palIt->second.asDict()) {
+                uint32_t fromC = CardCanvas::parseColor(kv.first) & 0x00FFFFFFu;
+                uint32_t toC = parseColorArg(kv.second, 0u);
+                remap[fromC] = toC;
+            }
+        }
+        canvas->drawPixelBitmap(args[0].asString(), cx, cy, sc, srcX, srcY, srcW, srcH, fx, fy, fit, boxW, boxH,
+                                remap.empty() ? nullptr : &remap);
         return eatsbits::eatscript::Value(true);
     };
 
@@ -5717,6 +6567,12 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
     eval.registerMemberFunction("classic_deck", "draw_rank", drawRankFn);
     eval.registerMemberFunction("classic_deck", "draw_text", drawTextFn);
     eval.registerMemberFunction("classic_deck", "draw_pixel_sprite", drawPixelSpriteFn);
+    eval.registerMemberFunction("classic_deck", "draw_pixel_card_base", drawPixelCardBaseFn);
+    eval.registerMemberFunction("classic_deck", "draw_pixel_rank", drawPixelRankFn);
+    eval.registerMemberFunction("classic_deck", "draw_pixel_suit", drawPixelSuitFn);
+    eval.registerMemberFunction("classic_deck", "draw_pixel_indices", drawPixelIndicesFn);
+    eval.registerMemberFunction("classic_deck", "draw_pixel_pips", drawPixelPipsFn);
+    eval.registerMemberFunction("classic_deck", "draw_pixel_bitmap", drawPixelBitmapFn);
 
     eval.registerMemberFunction("ctx", "draw_suit", drawSuitFn);
     eval.registerMemberFunction("ctx", "draw_corner_indices", drawCornerIndicesFn);
@@ -5726,6 +6582,12 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
     eval.registerMemberFunction("ctx", "draw_rank", drawRankFn);
     eval.registerMemberFunction("ctx", "draw_text", drawTextFn);
     eval.registerMemberFunction("ctx", "draw_pixel_sprite", drawPixelSpriteFn);
+    eval.registerMemberFunction("ctx", "draw_pixel_card_base", drawPixelCardBaseFn);
+    eval.registerMemberFunction("ctx", "draw_pixel_rank", drawPixelRankFn);
+    eval.registerMemberFunction("ctx", "draw_pixel_suit", drawPixelSuitFn);
+    eval.registerMemberFunction("ctx", "draw_pixel_indices", drawPixelIndicesFn);
+    eval.registerMemberFunction("ctx", "draw_pixel_pips", drawPixelPipsFn);
+    eval.registerMemberFunction("ctx", "draw_pixel_bitmap", drawPixelBitmapFn);
 
     // 12. Ovals
     eval.registerMemberFunction("ctx", "fill_oval", [canvas](const auto& args, const auto& kwargs) {

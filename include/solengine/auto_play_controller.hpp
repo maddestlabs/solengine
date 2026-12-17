@@ -2,6 +2,7 @@
 #define SOLENGINE_AUTO_PLAY_CONTROLLER_HPP
 
 #include "solengine/solitaire_types.hpp"
+#include "solengine/auto_play_profile.hpp"
 #include "solengine/solitaire_board.hpp"
 #include "solengine/solitaire_solver.hpp"
 #include "solengine/replay_track.hpp"
@@ -24,7 +25,9 @@ enum class TransportMode : uint8_t {
     LiveDemo,
     Replay,
     GuidedTutorial,
-    History
+    History,
+    Screensaver,
+    AutoFinish
 };
 
 enum class AutoPlayState : uint8_t {
@@ -36,12 +39,6 @@ enum class AutoPlayState : uint8_t {
     Branched,       // Guided tutorial soft-branch: player exploring off-script with 1-click rewind
     Completed,
     Failed
-};
-
-enum class AutoPlaySpeed : uint8_t {
-    Normal = 0, // ~1.50s per move (relaxed learner pace)
-    Fast   = 1, // ~0.75s per move
-    Hyper  = 2  // ~0.35s per move
 };
 
 enum class AutoPlaySound : uint8_t {
@@ -68,8 +65,13 @@ public:
     // Start auto-play demonstration on the current board
     void start(SolitaireBoard& board);
     void startDemo(SolitaireBoard& board);
+    void startScreensaver(SolitaireBoard& board);
+    bool startAutoFinish(SolitaireBoard& board);
     void startPreview(SolitaireBoard& board, uint32_t maxStates = 12000u, float maxTimeMs = 450.0f);
     void startCachedMoves(const std::vector<SolverMove>& moves, uint32_t dealSeed);
+
+    // Apply per-context profile preferences (speed, move trails)
+    void applyProfile(const AutoPlayProfile& profile) noexcept;
 
     // Start playback of an annotated replay or interactive guided tutorial track
     void startReplay(SolitaireBoard& board, const ReplayTrack& track, bool guidedOverride = false);
@@ -115,6 +117,9 @@ public:
     }
 
     [[nodiscard]] TransportMode mode() const noexcept { return mode_; }
+    [[nodiscard]] AutoPlayContext activeContext() const noexcept { return context_; }
+    [[nodiscard]] bool isAutoFinishMode() const noexcept { return mode_ == TransportMode::AutoFinish; }
+    [[nodiscard]] bool isScreensaverMode() const noexcept { return context_ == AutoPlayContext::Screensaver; }
     [[nodiscard]] AutoPlayState state() const noexcept { return state_; }
     [[nodiscard]] bool isActive() const noexcept { return state_ != AutoPlayState::Inactive; }
     [[nodiscard]] bool isPlaying() const noexcept { return state_ == AutoPlayState::Playing; }
@@ -151,6 +156,9 @@ public:
     }
     [[nodiscard]] const SolverMove* peekNextMove() const noexcept {
         if (state_ == AutoPlayState::Playing || state_ == AutoPlayState::WaitingForMove) {
+            if (mode_ == TransportMode::AutoFinish) {
+                return hasAutoFinishPreview_ ? &autoFinishPreviewMove_ : nullptr;
+            }
             if (isLiveDemoMode_) {
                 return hasLiveDemoPreview_ ? &liveDemoPreviewMove_ : nullptr;
             }
@@ -163,6 +171,9 @@ public:
     [[nodiscard]] const SolverMove* peekCurrentOrNextMove() const noexcept {
         if (state_ == AutoPlayState::Playing || state_ == AutoPlayState::Paused ||
             state_ == AutoPlayState::WaitingForMove) {
+            if (mode_ == TransportMode::AutoFinish) {
+                return hasAutoFinishPreview_ ? &autoFinishPreviewMove_ : nullptr;
+            }
             if (isLiveDemoMode_) {
                 return hasLiveDemoPreview_ ? &liveDemoPreviewMove_ : nullptr;
             }
@@ -174,9 +185,18 @@ public:
     }
     [[nodiscard]] const std::string& liveDemoRuleNote() const noexcept { return liveDemoRuleNote_; }
     [[nodiscard]] const std::string& activeAutoRuleNote() const noexcept { return activeRuleNoteText_; }
+    [[nodiscard]] const std::vector<ReplayHighlight>& activeHighlights() const noexcept {
+        if (const ReplayNote* note = activeNote(); note && !note->highlights.empty()) {
+            return note->highlights;
+        }
+        return activeAutoHighlights_;
+    }
     [[nodiscard]] float activeAutoRuleNoteAge() const noexcept { return activeRuleNoteAge_; }
     [[nodiscard]] bool isHintHolding() const noexcept {
-        return !activeRuleNoteText_.empty() && hintHoldDuration_ > 0.001f && hintHoldElapsed_ < hintHoldDuration_;
+        if (hintHoldDuration_ <= 0.001f || hintHoldElapsed_ >= hintHoldDuration_) return false;
+        if (!activeRuleNoteText_.empty()) return true;
+        const ReplayNote* note = activeNote();
+        return note != nullptr && !note->text.empty();
     }
     [[nodiscard]] float hintHoldProgress() const noexcept {
         if (hintHoldDuration_ <= 0.001f) return 1.0f;
@@ -205,6 +225,7 @@ public:
 
 private:
     TransportMode mode_{TransportMode::None};
+    AutoPlayContext context_{AutoPlayContext::Solver};
     AutoPlayState state_{AutoPlayState::Inactive};
     AutoPlaySpeed speed_{AutoPlaySpeed::Normal};
 
@@ -222,8 +243,13 @@ private:
     bool hasLiveDemoPreview_{false};
     SolverMove liveDemoPreviewMove_{};
     std::string liveDemoRuleNote_;
+    std::string liveDemoRuleConcept_;
+    std::vector<ReplayHighlight> liveDemoHighlights_;
+    bool hasAutoFinishPreview_{false};
+    SolverMove autoFinishPreviewMove_{};
 
     void refreshLiveDemoPreview(const SolitaireBoard& board);
+    void refreshAutoFinishPreview(const SolitaireBoard& board);
     void resetAutoRuleNoteSession(bool clearSeenHistory);
     void evaluateAutoRuleNoteForCurrentMove(const SolitaireBoard& board);
 
@@ -231,6 +257,7 @@ private:
     std::unordered_set<std::string> seenAutoRuleNotes_;
     size_t activeRuleNoteMoveIdx_{static_cast<size_t>(-1)};
     std::string activeRuleNoteText_;
+    std::vector<ReplayHighlight> activeAutoHighlights_;
     float activeRuleNoteAge_{0.0f};
     float hintHoldDuration_{0.0f};
     float hintHoldElapsed_{0.0f};

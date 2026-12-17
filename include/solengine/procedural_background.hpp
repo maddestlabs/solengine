@@ -2,6 +2,7 @@
 #define SOLENGINE_PROCEDURAL_BACKGROUND_HPP
 
 #include "solengine/solitaire_types.hpp"
+#include "solengine/dynamic_light.hpp"
 #include "solengine/proctex_api.hpp"
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include "eatsbits/ui/geometry.hpp"
@@ -29,6 +30,7 @@ struct TableThemeDef {
     float reliefBump{2.4f}; // micro-relief normal bump intensity
     std::string optionLabel; // e.g. "Color", "Wash", "Leather", "Species" (defaults to "Option" if empty)
     std::vector<ThemeOptionChoice> options; // Author-defined theme sub-options
+    std::vector<AccentLightDef> accentLights; // Optional theme-authored colored multi-light rig
 };
 
 /**
@@ -250,6 +252,18 @@ public:
      * Check if a custom theme is currently loaded and active.
      */
     [[nodiscard]] bool hasCustomEatsTheme() const noexcept;
+
+    /**
+     * Render any discovered background theme (plus optional sub-option/variant)
+     * directly into an offscreen RGBA buffer (e.g. for custom card back substrates).
+     */
+    bool renderThemeToRgba(
+        const std::string& themeId,
+        const std::string& optionId,
+        int width,
+        int height,
+        std::vector<uint8_t>& outRgba
+    );
 
 private:
     struct Impl;

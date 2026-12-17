@@ -97,6 +97,10 @@ layout(std140) uniform Uniforms {
     vec4 uSteadyLight;
     vec4 uCameraTransform;
     vec4 uCloudParams;
+    vec4 uAccentMeta;
+    vec4 uAccentPosRadius[6];
+    vec4 uAccentColorPower[6];
+    vec4 uAccentSpotParams[6];
 };
 
 layout(location = 0) in vec2 aPos;
@@ -153,6 +157,10 @@ layout(std140) uniform Uniforms {
     vec4 uSteadyLight;
     vec4 uCameraTransform;
     vec4 uCloudParams;
+    vec4 uAccentMeta;
+    vec4 uAccentPosRadius[6];
+    vec4 uAccentColorPower[6];
+    vec4 uAccentSpotParams[6];
 };
 
 uniform sampler2D uFontTexture;
@@ -224,6 +232,78 @@ float evalCloudMaskAtProj(vec2 proj) {
     return 1.0 - cloudShadow * mix(0.38, 0.88, cloudOpacity);
 }
 
+float goboHash11(float p) {
+    return fract(sin(p * 127.1 + 311.7) * 43758.5453);
+}
+
+vec2 goboRainRunner(vec2 uv, float aspect, float cols, float rows, float speed, float t, float soft) {
+    float gx = uv.x * cols * aspect;
+    float colId = floor(gx);
+    float h1 = goboHash11(colId * 13.7 + cols);
+    float h2 = goboHash11(colId * 29.3 + cols * 2.1);
+    float h3 = goboHash11(colId * 47.9 + rows * 3.3);
+    float spd = speed * (0.55 + 0.85 * h1);
+    float rawT = t * spd + h2 * 23.0;
+    float slip = floor(rawT) + smoothstep(0.30, 0.92, fract(rawT));
+    float yScroll = uv.y * rows - slip * 0.48 + h3 * 11.0;
+    float rowId = floor(yScroll);
+    float fy = fract(yScroll);
+    float dropActive = (goboHash11(colId * 17.3 + rowId * 53.1 + cols * 3.7) >= 0.44) ? 1.0 : 0.0;
+    float jitterX = (goboHash11(colId * 31.7 + rowId * 19.1) - 0.5) * 0.34;
+    float wiggle = sin(uv.y * 26.0 + h1 * 6.2831853 + rowId * 2.3) * 0.11
+                 + sin(uv.y * 57.0 + h2 * 6.2831853) * 0.045;
+    float fx = fract(gx) - 0.5 - jitterX + wiggle;
+    float sizeVar = 0.75 + 0.55 * goboHash11(colId * 41.3 + rowId * 11.7);
+    float cellRatio = (cols * aspect) / max(rows, 0.5);
+    float dyHead = (fy - 0.78) * cellRatio;
+    float dHead = length(vec2(fx, dyHead * 0.74));
+    float rainSoft = clamp(0.32 + soft * 0.68, 0.32, 1.0);
+    float rDrop = (0.16 + 0.09 * rainSoft) * sizeVar;
+    float pen = mix(0.14, 0.36, rainSoft);
+    float outerM = 1.0 - smoothstep(max(0.001, rDrop - pen * 0.55), rDrop + pen, dHead);
+    float innerH = smoothstep(rDrop * 0.15, rDrop * 0.92, dHead);
+    float headRing = outerM * mix(0.28, 0.85, innerH);
+    float dCaustic = length(vec2(fx, dyHead - rDrop * 0.24)) / max(rDrop * mix(0.85, 1.45, rainSoft), 0.02);
+    float headCaustic = exp(-dCaustic * dCaustic * 2.2) * mix(0.82, 0.32, rainSoft);
+    float wakeEnv = smoothstep(0.12, 0.72, fy) * (1.0 - smoothstep(0.73, 0.82, fy));
+    float wakeCell = fract(fy * 6.5 + h3 * 7.0) - 0.5;
+    float wakeD = length(vec2(fx * 2.0, wakeCell * 0.88));
+    float wakeRing = (1.0 - smoothstep(0.05, 0.24 + pen * 0.65, wakeD)) * wakeEnv * 0.40;
+    float wakeCaustic = exp(-wakeD * wakeD * mix(28.0, 10.0, rainSoft)) * wakeEnv * mix(0.38, 0.16, rainSoft);
+    return vec2(max(headRing, wakeRing), max(headCaustic, wakeCaustic)) * dropActive;
+}
+
+vec2 goboStaticMicroDrops(vec2 uv, float aspect, float scale, float t, float soft) {
+    vec2 p = vec2(uv.x * scale * aspect, uv.y * scale);
+    vec2 id = floor(p);
+    vec2 f = fract(p);
+    float h1 = goboHash11(id.x * 19.3 + id.y * 47.1 + scale);
+    float h2 = goboHash11(id.x * 37.7 + id.y * 13.9 + scale * 1.7);
+    float h3 = goboHash11(id.x * 61.1 + id.y * 29.3);
+    float isDrop = (h1 >= 0.50) ? 1.0 : 0.0;
+    vec2 center = vec2(0.22 + 0.56 * h2, 0.22 + 0.56 * h3);
+    vec2 dVec = f - center;
+    float d = length(dVec);
+    float life = 0.55 + 0.45 * sin(t * (0.14 + 0.22 * h1) + h2 * 6.2831853);
+    float rainSoft = clamp(0.36 + soft * 0.64, 0.36, 1.0);
+    float r = (0.11 + 0.14 * h3) * mix(0.85, 1.30, rainSoft) * mix(0.75, 1.0, life);
+    float pen = mix(0.16, 0.40, rainSoft);
+    float ring = (1.0 - smoothstep(max(0.001, r - pen * 0.5), r + pen, d)) * mix(0.35, 0.80, smoothstep(r * 0.15, r * 0.90, d));
+    float dC = length(dVec - vec2(0.0, r * 0.18)) / max(r * mix(0.95, 1.55, rainSoft), 0.02);
+    float caustic = exp(-dC * dC * 2.4) * mix(0.68, 0.22, rainSoft);
+    float defocusFade = mix(0.85, 0.38, soft);
+    return vec2(ring, caustic) * isDrop * life * defocusFade;
+}
+
+float goboRainGlassMod(vec2 uv, float aspect, float t, float soft) {
+    vec2 r1 = goboRainRunner(uv, aspect, 30.0, 5.2, 0.62, t, soft);
+    vec2 r2 = goboRainRunner(uv + vec2(0.37, 0.19), aspect, 48.0, 8.2, 0.44, t, soft);
+    vec2 m1 = goboStaticMicroDrops(uv + vec2(0.13, 0.29), aspect, 44.0, t, soft);
+    float shadow = clamp(max(r1.x, max(r2.x * 0.72, m1.x * 0.52)), 0.0, 1.0);
+    float caustic = clamp(max(r1.y, max(r2.y * 0.68, m1.y * 0.48)), 0.0, 1.0);
+    return clamp(1.0 - shadow * mix(0.38, 0.18, soft) + caustic * mix(0.30, 0.12, soft), 0.55, 1.32);
+}
+
 float evalGoboMaskBoard(vec2 boardPos, float zOffset, bool includeClouds) {
     float goboType = uSceneAtmosphere.x;
     float cloudOpacity = clamp(uCloudParams.x, 0.0, 1.0);
@@ -255,6 +335,92 @@ float evalGoboMaskBoard(vec2 boardPos, float zOffset, bool includeClouds) {
         float slatCoord = dot(p, vec2(0.42, 0.91)) * 8.5;
         float slat = abs(fract(slatCoord) - 0.5);
         goboMask = smoothstep(0.18 - pen, 0.18 + pen, slat);
+    } else if (goboType >= 13.5 && goboType < 14.5) {
+        // 14: Neon Atelier Window
+        float t = uTime;
+        float aspect = max(0.5, uViewport.x / max(uViewport.y, 1.0));
+        float pen = mix(0.008, 0.055, soft);
+        float cA = cos(0.14);
+        float sA = sin(0.14);
+        vec2 p0 = proj - vec2(0.50);
+        vec2 rp = vec2(p0.x * cA - p0.y * sA, p0.x * sA + p0.y * cA);
+        vec2 ap = vec2(rp.x * aspect, rp.y);
+
+        float halfW = 0.44 * aspect;
+        float archSpringY = -0.10;
+        float inRect = (1.0 - smoothstep(halfW - pen, halfW + pen, abs(ap.x)))
+                     * (1.0 - smoothstep(0.46 - pen, 0.46 + pen, ap.y));
+        float archDist = length(vec2(ap.x, min(ap.y - archSpringY, 0.0))) - halfW;
+        float inArch = 1.0 - smoothstep(-pen, pen * 1.4, archDist);
+        float winOpen = clamp(min(inRect, inArch), 0.0, 1.0);
+
+        float mulV1 = smoothstep(max(0.002, 0.015 - pen * 0.5), 0.015 + pen, abs(abs(ap.x) - halfW * 0.36));
+        float mulH1 = smoothstep(max(0.002, 0.017 - pen * 0.5), 0.017 + pen, abs(ap.y - archSpringY));
+        float mulH2 = smoothstep(max(0.002, 0.013 - pen * 0.5), 0.013 + pen, abs(ap.y - 0.18));
+        float frameIron = mulV1 * mulH1 * mulH2;
+
+        vec2 stP = vec2(ap.x * 3.8 + sin(ap.y * 5.0 - t * 0.9) * 0.35, ap.y * 2.6 + t * 0.28);
+        float steamRaw = (0.5 + 0.5 * sin(stP.x * 2.1 + stP.y * 1.4)) * (0.5 + 0.5 * cos(stP.x * 3.4 - stP.y * 2.3 + t * 0.5));
+        float steamOcc = smoothstep(0.32, 0.86, steamRaw) * smoothstep(-0.12, 0.38, ap.y) * 0.34;
+
+        float carPos = fract((ap.x + t * 0.26) * 0.34) - 0.5;
+        float carBody = (1.0 - smoothstep(0.08, 0.14 + pen * 2.0, abs(carPos))) * smoothstep(0.05, 0.14, ap.y) * (1.0 - smoothstep(0.24, 0.36, ap.y));
+        float pedPos = fract((ap.x - t * 0.09) * 0.95) - 0.5;
+        float pedSil = (1.0 - smoothstep(0.04, 0.09 + pen * 2.0, abs(pedPos))) * smoothstep(0.20, 0.30, ap.y) * 0.55;
+        float streetOcc = clamp(max(carBody * 0.52, pedSil), 0.0, 0.62);
+
+        float rainMod = goboRainGlassMod(rp + vec2(0.5), aspect, t, soft);
+        goboMask = clamp(mix(0.24, 1.0, winOpen) * mix(0.22, 1.0, frameIron) * rainMod * (1.0 - steamOcc) * (1.0 - streetOcc), 0.0, 1.38);
+    } else if (goboType >= 14.5) {
+        // 15: Transit Gantry
+        float t = uTime;
+        float aspect = max(0.5, uViewport.x / max(uViewport.y, 1.0));
+        float pen = mix(0.008, 0.052, soft);
+        float cG = cos(-0.24);
+        float sG = sin(-0.24);
+        vec2 p0 = proj - vec2(0.50);
+        vec2 rp = vec2(p0.x * cG - p0.y * sG, p0.x * sG + p0.y * cG);
+
+        float bandY = abs(rp.y);
+        float chordTop = smoothstep(max(0.002, 0.024 - pen * 0.5), 0.024 + pen, abs(bandY - 0.24));
+        float chordBot = smoothstep(max(0.002, 0.018 - pen * 0.5), 0.018 + pen, abs(bandY - 0.05));
+        float inTruss = smoothstep(0.04, 0.06, bandY) * (1.0 - smoothstep(0.23, 0.25, bandY));
+        float tx = fract(rp.x * 4.2) - 0.5;
+        float ty = (bandY - 0.145) / 0.19;
+        float diag1 = smoothstep(max(0.002, 0.042 - pen), 0.042 + pen * 1.5, abs(tx - ty));
+        float diag2 = smoothstep(max(0.002, 0.042 - pen), 0.042 + pen * 1.5, abs(tx + ty));
+        float trussX = mix(1.0, min(diag1, diag2), inTruss);
+
+        float pipe1 = smoothstep(max(0.002, 0.014 - pen * 0.5), 0.014 + pen, abs(rp.y + 0.34));
+        float pipe2 = smoothstep(max(0.002, 0.011 - pen * 0.5), 0.011 + pen, abs(rp.y + 0.38));
+        vec2 valveP = vec2((rp.x - 0.22) * aspect, rp.y + 0.36);
+        float vR = length(valveP);
+        float vRim = smoothstep(max(0.002, 0.010 - pen * 0.4), 0.010 + pen, abs(vR - 0.058));
+        float vSpoke = mix(smoothstep(max(0.002, 0.008 - pen * 0.4), 0.008 + pen, abs(sin(atan(valveP.y, valveP.x) * 2.0)) * max(vR, 0.001)), 1.0, smoothstep(0.055, 0.065, vR));
+        float pipesMask = pipe1 * pipe2 * vRim * vSpoke;
+
+        float canopyRib = mix(0.84, 1.0, smoothstep(0.012, 0.032 + pen, abs(fract(rp.x * 6.5) - 0.5)));
+        float trainCycle = fract(t / 28.0);
+        float passWindow = 0.08;
+        float trainOcc = 0.0;
+        if (trainCycle < passWindow) {
+            float passU = trainCycle / passWindow;
+            float trainHeadX = mix(-1.25, 2.35, passU);
+            float relX = rp.x - trainHeadX;
+            float inTrainLen = step(-1.15, relX) * step(relX, 0.0);
+            float inTrackY = 1.0 - smoothstep(0.11, 0.15 + pen * 1.6, abs(rp.y - 0.02));
+            float carSeg = fract(-relX * 3.4);
+            float couplerGap = smoothstep(0.02, 0.10, carSeg) * (1.0 - smoothstep(0.90, 0.98, carSeg));
+            float winSlotX = smoothstep(0.12, 0.22, carSeg) * (1.0 - smoothstep(0.78, 0.88, carSeg));
+            float winSlotY = 1.0 - smoothstep(0.026, 0.044 + pen, abs(rp.y - 0.02));
+            trainOcc = inTrainLen * inTrackY * couplerGap * (1.0 - winSlotX * winSlotY * 0.74) * 0.78;
+        }
+
+        float ventMask = 1.0 - smoothstep(0.10, 0.52, abs(rp.x + 0.34));
+        float stWave = (0.5 + 0.5 * sin(rp.x * 11.0 + rp.y * 7.0 + t * 1.3)) * (0.5 + 0.5 * cos(rp.x * 6.5 - rp.y * 9.5 - t * 0.9));
+        float steamOcc = ventMask * smoothstep(0.28, 0.85, stWave) * 0.36;
+
+        goboMask = clamp(mix(0.20, 1.0, chordTop * chordBot * trussX * pipesMask) * canopyRib * (1.0 - trainOcc) * (1.0 - steamOcc), 0.0, 1.0);
     } else if (goboType >= 2.5) {
         // 3: Animated Tree Canopy (2-layer swaying branches & dappled foliage)
         float t = uTime;
@@ -612,6 +778,9 @@ void main() {
         float rawGain = clamp((baseAmb + lightPool) * cloudDim, 0.06, 1.45);
         float gain = rawGain;
         vec3 specHighlight = vec3(0.0);
+        int accentCount = int(clamp(uAccentMeta.x + 0.5, 0.0, 6.0));
+        vec3 accentDiffuse = vec3(0.0);
+        vec3 accentSpec = vec3(0.0);
 
         if (baseMode == 3u) {
             gain = mix(1.0, rawGain, 0.65);
@@ -761,8 +930,45 @@ void main() {
             specHighlight = specTint * specIntensity;
 
             gain *= mix(1.0 - reliefShade, 1.0 + reliefShade, nDotL);
+
+            if (accentCount > 0) {
+                vec3 safeLightRGB = max(uLightColor.rgb, vec3(0.08));
+                vec3 cardSpecBase = clamp(specTint / safeLightRGB, vec3(0.25), vec3(1.45));
+                for (int ai = 0; ai < 6; ++ai) {
+                    if (ai >= accentCount) break;
+                    vec4 aPosR = uAccentPosRadius[ai];
+                    vec4 aColP = uAccentColorPower[ai];
+                    if (aPosR.w > 0.0 && aColP.w > 0.001) {
+                        vec2 dxyA = litBoardPos - aPosR.xy;
+                        float d2 = dot(dxyA, dxyA) * aPosR.w;
+                        float att = (1.0 / (1.0 + 1.45 * d2)) * smoothstep(3.8, 0.20, d2);
+                        vec4 aSpot = uAccentSpotParams[ai];
+                        if (aSpot.w > 0.001) {
+                            vec3 rayFromL = normalize(vec3(dxyA, -max(80.0, aPosR.z)));
+                            vec3 spotAim3D = normalize(vec3(aSpot.xy * 0.65, -1.0));
+                            float cone = smoothstep(aSpot.z, aSpot.w, dot(rayFromL, spotAim3D));
+                            att *= cone * cone;
+                        }
+                        float aPow = aColP.w * att;
+                        if (aPow > 0.002) {
+                            vec3 lDirA = normalize(vec3(aPosR.xy - vWorldPos, max(80.0, aPosR.z)));
+                            vec3 hDirA = normalize(lDirA + viewDir);
+                            float nDotLA = max(0.0, dot(cardNorm, lDirA));
+                            float nDotHA = max(0.0, dot(cardNorm, hDirA));
+                            accentDiffuse += aColP.rgb * (aPow * (0.38 + 0.62 * nDotLA) * 0.36);
+                            float sCrispA = pow(nDotHA, specPower);
+                            float sSatinA = pow(nDotHA, satinPower) * satinMix;
+                            float sIntA = (sCrispA * (0.85 + fresnel * fresnelBoost) + sSatinA) * specScale * wearGloss * aPow * 0.90;
+                            accentSpec += (aColP.rgb * cardSpecBase) * sIntA;
+                        }
+                    }
+                }
+            }
         } else if (baseMode == 6u) {
             float lacquerLevel = vLocalPos.x;
+            vec3 tableAccentNorm = vec3(0.0, 0.0, 1.0);
+            float tableAccentSpecPow = 28.0;
+            float tableAccentSpecScale = 0.06;
             if (lacquerLevel > 0.001) {
                 vec3 toLight = vec3(uLightPos.xy - vWorldPos, max(120.0, uLightPos.z));
                 vec3 lightDir = normalize(toLight);
@@ -786,6 +992,8 @@ void main() {
                     float stoneSheen = (specCrisp * (0.95 + fresnel * 1.8) + specHalo) * 0.42 * strength * falloff * lacquerLevel
                                      + softbox * strength * lacquerLevel;
                     specHighlight = uLightColor.rgb * stoneSheen;
+                    tableAccentSpecPow = 140.0;
+                    tableAccentSpecScale = 0.42 * lacquerLevel;
                 } else {
                     vec2 stepUV = vec2(1.0 / 2048.0, 1.0 / 2048.0);
                     vec3 sR = textureLod(uBgTexture, vUV + vec2(stepUV.x, 0.0), 0.0).rgb;
@@ -803,6 +1011,9 @@ void main() {
                     float dY = hD - hU;
                     float bumpStrength = vLocalPos.y;
                     vec3 bgNormal = normalize(vec3(-dX * bumpStrength, -dY * bumpStrength, 1.0));
+                    tableAccentNorm = bgNormal;
+                    tableAccentSpecPow = 36.0;
+                    tableAccentSpecScale = 0.28 * lacquerLevel;
 
                     float nDotL = max(0.0, dot(bgNormal, lightDir));
                     float nDotH = max(0.0, dot(bgNormal, halfDir));
@@ -934,14 +1145,60 @@ void main() {
                     float impactPop = splashGlint * mix(0.16, 0.26, 1.0 - absorbentW * 0.5);
                     vec3 wetTint = mix(vec3(0.84, 0.91, 1.0), uLightColor.rgb, 0.55);
                     specHighlight += wetTint * (ripSpec + ripRim + impactPop) * (0.45 + 0.55 * falloff) * strength;
+                    tableAccentNorm = normalize(mix(tableAccentNorm, wetNorm, clamp(ripMag * 1.4, 0.0, 0.85)));
+                    tableAccentSpecPow = max(tableAccentSpecPow, 72.0);
+                    tableAccentSpecScale = max(tableAccentSpecScale, 0.42 * (0.35 + 0.65 * glossFilmW + 0.45 * beadW));
+                }
+            }
+            if (accentCount > 0) {
+                vec3 viewDirT = vec3(0.0, 0.0, 1.0);
+                for (int ai = 0; ai < 6; ++ai) {
+                    if (ai >= accentCount) break;
+                    vec4 aPosR = uAccentPosRadius[ai];
+                    vec4 aColP = uAccentColorPower[ai];
+                    if (aPosR.w > 0.0 && aColP.w > 0.001) {
+                        vec2 dxyA = litBoardPos - aPosR.xy;
+                        float d2 = dot(dxyA, dxyA) * aPosR.w;
+                        float att = (1.0 / (1.0 + 1.35 * d2)) * smoothstep(3.8, 0.20, d2);
+                        vec4 aSpot = uAccentSpotParams[ai];
+                        if (aSpot.w > 0.001) {
+                            vec3 rayFromL = normalize(vec3(dxyA, -max(80.0, aPosR.z)));
+                            vec3 spotAim3D = normalize(vec3(aSpot.xy * 0.65, -1.0));
+                            float cone = smoothstep(aSpot.z, aSpot.w, dot(rayFromL, spotAim3D));
+                            att *= cone * cone;
+                        }
+                        float aPow = aColP.w * att;
+                        if (aPow > 0.002) {
+                            vec3 lDirA = normalize(vec3(aPosR.xy - litBoardPos, max(80.0, aPosR.z)));
+                            vec3 hDirA = normalize(lDirA + viewDirT);
+                            float nDotLA = max(0.0, dot(tableAccentNorm, lDirA));
+                            float nDotHA = max(0.0, dot(tableAccentNorm, hDirA));
+                            accentDiffuse += aColP.rgb * (aPow * (0.42 + 0.58 * nDotLA) * 0.62);
+                            float sA = (pow(nDotHA, tableAccentSpecPow) * 0.72 + pow(nDotHA, 12.0) * 0.28) * tableAccentSpecScale * aPow;
+                            accentSpec += aColP.rgb * sA;
+                        }
+                    }
                 }
             }
         }
 
         vec3 ambTint = mix(vec3(1.0), uAmbientLight.rgb * 2.1, clamp(darkness * 0.65 * (1.0 - effFalloff), 0.0, 0.65));
         vec3 cloudCoolTint = mix(vec3(1.0), vec3(0.90, 0.95, 1.04), cloudShade * 0.65);
-        vec3 tint = mix(ambTint, uLightColor.rgb, clamp(effFalloff * 0.45 * strength, 0.0, 1.0)) * cloudCoolTint;
-        col = vec4(clamp(col.rgb * gain * tint + specHighlight * gobo, vec3(0.0), vec3(1.0)), col.a);
+        float lChroma = max(uLightColor.r, max(uLightColor.g, uLightColor.b))
+                      - min(uLightColor.r, min(uLightColor.g, uLightColor.b));
+        float tintWeight = mix(0.45, 0.72, smoothstep(0.18, 0.75, lChroma));
+        vec3 tint = mix(ambTint, uLightColor.rgb, clamp(effFalloff * tintWeight * strength, 0.0, 1.0)) * cloudCoolTint;
+        if (accentCount > 0) {
+            vec3 baseLit = col.rgb * gain * tint + specHighlight * gobo;
+            float accentGoboDiff = mix(0.16, 1.0, gobo);
+            vec3 neonLit = col.rgb * (accentDiffuse * accentGoboDiff) + accentSpec * gobo;
+            vec3 combined = baseLit + neonLit;
+            vec3 excess = max(combined - vec3(0.85), vec3(0.0));
+            vec3 mapped = combined / (vec3(1.0) + excess * 0.62);
+            col = vec4(clamp(mapped, vec3(0.0), vec3(1.0)), col.a);
+        } else {
+            col = vec4(clamp(col.rgb * gain * tint + specHighlight * gobo, vec3(0.0), vec3(1.0)), col.a);
+        }
     }
 
     if (uGamma > 1.05) {
@@ -1948,6 +2205,38 @@ public:
         uniformsDirty_ = true;
     }
 
+    void setAccentLights(const AccentLight2D* lights, uint32_t count) override {
+        const uint32_t clamped = lights ? std::min(count, kMaxAccentLights) : 0u;
+        accentMeta_[0] = static_cast<float>(clamped);
+        accentMeta_[1] = 0.0f;
+        accentMeta_[2] = 0.0f;
+        accentMeta_[3] = 0.0f;
+        for (uint32_t i = 0; i < kMaxAccentLights; ++i) {
+            if (i < clamped && lights[i].radius > 1.0f && lights[i].intensity > 0.001f) {
+                const float invR2 = 1.0f / (lights[i].radius * lights[i].radius);
+                accentPosRadius_[i][0] = lights[i].x;
+                accentPosRadius_[i][1] = lights[i].y;
+                accentPosRadius_[i][2] = lights[i].z;
+                accentPosRadius_[i][3] = invR2;
+                accentColorPower_[i][0] = lights[i].r;
+                accentColorPower_[i][1] = lights[i].g;
+                accentColorPower_[i][2] = lights[i].b;
+                accentColorPower_[i][3] = lights[i].intensity;
+                accentSpotParams_[i][0] = lights[i].spotDirX;
+                accentSpotParams_[i][1] = lights[i].spotDirY;
+                accentSpotParams_[i][2] = lights[i].spotCosOuter;
+                accentSpotParams_[i][3] = lights[i].spotCosInner;
+            } else {
+                for (int c = 0; c < 4; ++c) {
+                    accentPosRadius_[i][c] = 0.0f;
+                    accentColorPower_[i][c] = 0.0f;
+                    accentSpotParams_[i][c] = 0.0f;
+                }
+            }
+        }
+        uniformsDirty_ = true;
+    }
+
     void setSceneAtmosphere(uint8_t goboType, float goboSoftness,
                             float dustMotesIntensity,
                             float steadyX, float steadyY,
@@ -2147,6 +2436,10 @@ private:
         float steadyLight[4];
         float cameraTransform[4];
         float cloudParams[4];
+        float accentMeta[4];
+        float accentPosRadius[6][4];
+        float accentColorPower[6][4];
+        float accentSpotParams[6][4];
     };
 
     bool initPrograms() {
@@ -2658,6 +2951,14 @@ private:
             ubo.steadyLight[i] = steadyLight_[i];
             ubo.cameraTransform[i] = cameraTransform_[i];
             ubo.cloudParams[i] = cloudParams_[i];
+            ubo.accentMeta[i] = accentMeta_[i];
+        }
+        for (uint32_t k = 0; k < kMaxAccentLights; ++k) {
+            for (int i = 0; i < 4; ++i) {
+                ubo.accentPosRadius[k][i] = accentPosRadius_[k][i];
+                ubo.accentColorPower[k][i] = accentColorPower_[k][i];
+                ubo.accentSpotParams[k][i] = accentSpotParams_[k][i];
+            }
         }
         glBindBuffer(GL_UNIFORM_BUFFER, ubo_);
         glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(GpuUniforms), &ubo);
@@ -2798,6 +3099,10 @@ private:
     float steadyLight_[4]{640.0f, 200.0f, 550.0f, 0.0f};
     float cameraTransform_[4]{1.0f, 0.0f, 0.0f, 0.0f};
     float cloudParams_[4]{0.0f, 0.0f, 0.0f, 0.0f};
+    float accentMeta_[4]{0.0f, 0.0f, 0.0f, 0.0f};
+    float accentPosRadius_[kMaxAccentLights][4]{};
+    float accentColorPower_[kMaxAccentLights][4]{};
+    float accentSpotParams_[kMaxAccentLights][4]{};
     float shaderTime_{0.0f};
     float tableLacquer_{0.0f};
     float tableBump_{2.4f};

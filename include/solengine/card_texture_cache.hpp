@@ -120,6 +120,77 @@ enum class CardCornerStyle : uint8_t {
     Count   = 4
 };
 
+enum class CustomBackFillStyle : uint8_t {
+    Framed    = 0, // Classic ivory/parchment outer border around background panel
+    FullBleed = 1, // Edge-to-edge background across entire card
+    Count     = 2
+};
+
+enum class CustomBackFrameStyle : uint8_t {
+    None              = 0,
+    SimpleRule        = 1,
+    DoubleBeaded      = 2,
+    BaroqueCorners    = 3,
+    ArtDeco           = 4,
+    Clockwork         = 5,
+    FiligreeCartouche = 6,
+    Count             = 7
+};
+
+enum class CustomBackTrimFinish : uint8_t {
+    Gold       = 0,
+    Silver     = 1,
+    RoseBronze = 2,
+    Ivory      = 3,
+    Obsidian   = 4,
+    Count      = 5
+};
+
+enum class CustomBackCenterArt : uint8_t {
+    None             = 0,
+    Spades           = 1,
+    Hearts           = 2,
+    Diamonds         = 3,
+    Clubs            = 4,
+    BaroqueCrest     = 5,
+    CompassRose      = 6,
+    ClockworkGear    = 7,
+    DiamondMedallion = 8,
+    OrnateSpade      = 9,
+    Count            = 10
+};
+
+struct CustomCardBackConfig {
+    std::string backgroundThemeId{"classic_patterns"};
+    std::string backgroundOptionId{"emerald_felt"};
+    CustomBackFillStyle fillStyle{CustomBackFillStyle::Framed};
+    CustomBackFrameStyle frameStyle{CustomBackFrameStyle::DoubleBeaded};
+    CustomBackTrimFinish trimFinish{CustomBackTrimFinish::Gold};
+    CustomBackCenterArt centerArt{CustomBackCenterArt::Spades};
+    bool centerArtMirrored{false};
+    uint32_t seed{1};
+
+    [[nodiscard]] bool operator==(const CustomCardBackConfig& o) const noexcept {
+        return backgroundThemeId == o.backgroundThemeId &&
+               backgroundOptionId == o.backgroundOptionId &&
+               fillStyle == o.fillStyle &&
+               frameStyle == o.frameStyle &&
+               trimFinish == o.trimFinish &&
+               centerArt == o.centerArt &&
+               centerArtMirrored == o.centerArtMirrored &&
+               seed == o.seed;
+    }
+    [[nodiscard]] bool operator!=(const CustomCardBackConfig& o) const noexcept {
+        return !(*this == o);
+    }
+};
+
+[[nodiscard]] const char* customBackFillStyleName(CustomBackFillStyle style) noexcept;
+[[nodiscard]] const char* customBackFrameStyleName(CustomBackFrameStyle style) noexcept;
+[[nodiscard]] const char* customBackTrimFinishName(CustomBackTrimFinish finish) noexcept;
+[[nodiscard]] const char* customBackCenterArtName(CustomBackCenterArt art) noexcept;
+void randomizeCustomCardBackFromSeed(CustomCardBackConfig& cfg, uint32_t seed);
+
 class CardTextureCache {
 public:
     static CardTextureCache& instance();
@@ -210,6 +281,8 @@ public:
         std::string blobBase64;
         float cornerRadius{-1.0f};
         bool supportsSeed{false};
+        bool pixelArt{false};
+        bool responsivePixelArt{false};
     };
 
     struct StagingDeck {
@@ -226,6 +299,8 @@ public:
         int cardH{kDefaultCardH};
         float cornerRadius{-1.0f};
         bool hasNewBase{false};
+        bool pixelArt{false};
+        bool responsivePixelArt{false};
     };
 
     using ProgressCallback = std::function<bool(float progress, const std::string& status)>;
@@ -324,6 +399,9 @@ public:
     [[nodiscard]] uint32_t loadedLowPolySeed() const noexcept { return loadedLowPolySeed_; }
     [[nodiscard]] int cardWidth() const noexcept { return cardW_; }
     [[nodiscard]] int cardHeight() const noexcept { return cardH_; }
+    [[nodiscard]] bool isPixelArtDeck() const noexcept { return pixelArtDeck_; }
+    [[nodiscard]] bool isResponsivePixelArtDeck() const noexcept { return responsivePixelArt_; }
+    bool ensurePixelArtTier(int targetW, int targetH);
     void scanDecksFolder(const std::string& decksDir = "decks");
     void registerDeck(const DeckDef& def);
     [[nodiscard]] const std::vector<DeckDef>& availableDecks();
@@ -351,6 +429,8 @@ public:
 
     [[nodiscard]] const std::string& currentCardBackId() const noexcept { return activeCardBackId_; }
     void setActiveCardBack(const std::string& backId, bool force = false);
+    [[nodiscard]] const CustomCardBackConfig& customCardBackConfig() const noexcept { return customCardBackConfig_; }
+    void setCustomCardBackConfig(const CustomCardBackConfig& config, bool forceRebake = false);
     [[nodiscard]] std::string getCardBackDisplayName(const std::string& backId) const;
     [[nodiscard]] bool cardBackSupportsSeed(const std::string& backId) const;
     [[nodiscard]] bool cardBackSupportsAnimation(const std::string& backId) const;
@@ -391,7 +471,17 @@ private:
     std::string cardStyleOption_{};
     float deckCornerRadius_{24.0f};
     CardCornerStyle cornerStyle_{CardCornerStyle::Round};
+    bool pixelArtDeck_{false};
+    bool responsivePixelArt_{false};
+    std::string activeEatsDeckPath_;
+    struct PixelTierEntry {
+        int w{0};
+        int h{0};
+        std::array<CardTexture, kTotalTextures> baseTextures;
+    };
+    std::unordered_map<uint32_t, PixelTierEntry> pixelTierCache_{};
     std::string activeCardBackId_{"classic_atelier"};
+    CustomCardBackConfig customCardBackConfig_{};
     bool animateCardBacks_{false};
     bool activeBackAnimated_{false};
     float lastAnimatedBackTime_{-1.0f};

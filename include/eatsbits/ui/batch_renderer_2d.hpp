@@ -103,6 +103,7 @@ public:
                                 float /*colR*/ = 1.04f, float /*colG*/ = 1.00f, float /*colB*/ = 0.94f,
                                 float /*ambR*/ = 0.35f, float /*ambG*/ = 0.35f, float /*ambB*/ = 0.35f,
                                 float /*sceneDarkness*/ = 0.0f, float /*lightStrength*/ = 1.0f) {}
+    virtual void setAccentLights(const AccentLight2D* /*lights*/, uint32_t /*count*/) {}
     virtual void setSceneAtmosphere(uint8_t /*goboType*/, float /*goboSoftness*/,
                                       float /*dustMotesIntensity*/,
                                       float /*steadyX*/ = 640.0f, float /*steadyY*/ = 200.0f,
@@ -321,6 +322,8 @@ public:
     void applyPostFxPass();
     void setInternalMaxResolution(uint32_t maxW, uint32_t maxH);
     void setPixelArtMode(bool enabled);
+    void setPixelArtCards(bool enabled) noexcept { pixelArtCards_ = enabled; }
+    [[nodiscard]] bool isPixelArtCards() const noexcept { return pixelArtCards_; }
     [[nodiscard]] bool isLowCapabilityHardware() const;
 
     // --- Blend Modes & Unified Shadow Layer ---
@@ -334,6 +337,7 @@ public:
                         float colR = 1.04f, float colG = 1.00f, float colB = 0.94f,
                         float ambR = 0.35f, float ambG = 0.35f, float ambB = 0.35f,
                         float sceneDarkness = 0.0f, float lightStrength = 1.0f);
+    void setAccentLights(const AccentLight2D* lights, uint32_t count);
     [[nodiscard]] bool hasGlobalLight() const noexcept { return hasGlobalLight_; }
     [[nodiscard]] const LightSource2D& getGlobalLight() const noexcept { return globalLight_; }
     [[nodiscard]] float getGlobalLightColorR() const noexcept { return globalLightColR_; }
@@ -417,6 +421,8 @@ public:
     void setSceneLightingActive(bool active) noexcept;
     [[nodiscard]] bool isSceneLightingActive() const noexcept { return sceneLightingActive_; }
     void setShaderTime(float timeSeconds);
+    [[nodiscard]] float getShaderTime() const noexcept { return shaderTime_; }
+    [[nodiscard]] float getRainIntensity() const noexcept { return rainIntensity_; }
     void setGoboMotion(float phase, float speed, float mode = 0.0f, float tunnel = 0.0f);
 
     // --- Vector Primitives ---
@@ -429,7 +435,10 @@ public:
                              float r = 1.0f, float g = 1.0f, float b = 1.0f, float a = 1.0f,
                              float scratchDistortion = 0.0f,
                              float conditioningParam = 0.0f,
-                             const Point2D* localUVs = nullptr);
+                             const Point2D* localUVs = nullptr,
+                             float rainExposureSec = 12.0f,
+                             float rainSlipX = 0.0f,
+                             float rainSlipY = 0.0f);
     void drawConvexPolygon(const Point2D* points, size_t count, float r, float g, float b, float a = 1.0f);
     void drawConvexPolygonGradient(const Point2D* points, size_t count,
                                    float r0, float g0, float b0,
@@ -461,7 +470,10 @@ public:
         float u0, float v0, float u1, float v1,
         float r = 1.0f, float g = 1.0f, float b = 1.0f, float a = 1.0f,
         float scratchDistortion = 0.0f,
-        float conditioningParam = 0.0f
+        float conditioningParam = 0.0f,
+        float rainExposureSec = 12.0f,
+        float rainSlipX = 0.0f,
+        float rainSlipY = 0.0f
     );
     void drawQuadTextured3D(
         float x0, float y0, float u0, float v0,
@@ -848,6 +860,7 @@ private:
     std::vector<uint32_t> chromeCachePixels_{};
     uint64_t chromeDrawCallsAvoided_{0};
     uint32_t fontAtlasVersion_{0};
+    bool pixelArtCards_{false};
 
     // In-Memory GPU/Software Texture Store
     struct ImageTexture {

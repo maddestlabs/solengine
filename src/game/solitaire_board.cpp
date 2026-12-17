@@ -1132,6 +1132,16 @@ void SolitaireBoard::setSafeAreaInsets(float top, float right, float bottom, flo
     safeLeft_ = std::max(0.0f, left);
 }
 
+void SolitaireBoard::setPixelGrid(int gridW, int gridH, bool snapTiers) noexcept {
+    pixelGridW_ = std::max(0, gridW);
+    pixelGridH_ = std::max(0, gridH);
+    pixelSnapTiers_ = snapTiers;
+    if (pixelGridW_ <= 0 || pixelGridH_ <= 0) {
+        pixelBakeW_ = 0;
+        pixelBakeH_ = 0;
+    }
+}
+
 void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bool snapRestingCards) {
     struct RestingSnapGuard {
         std::vector<Pile>& piles;
@@ -1272,14 +1282,23 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
     const float playfieldH = std::max(120.0f, viewportH_ - bottomReserved);
     const float availH = std::max(120.0f, playfieldH - marginY);
 
+    const bool isLowResPixelGrid = (pixelGridW_ > 0 && pixelGridH_ > 0 && pixelGridH_ <= 480);
+    const float pxScale = isLowResPixelGrid
+        ? std::max(1.0f, std::max(viewportW_ / static_cast<float>(pixelGridW_), viewportH_ / static_cast<float>(pixelGridH_)))
+        : 1.0f;
+    auto snapPx = [&](float v) noexcept -> float {
+        return isLowResPixelGrid ? (std::round(v / pxScale) * pxScale) : std::round(v);
+    };
+
     // Canonical proportions in units of Card Width (w):
     // Card aspect ratio: 1.40 (height = 1.40 * width)
     constexpr float kCardAspect = 1.40f;
-    // On mobile portrait, squeeze column gap ratio down to 4%..8% so cards stay as large as possible
+    // On mobile portrait, squeeze column gap ratio down to 4%..8% so cards stay as large as possible.
+    // In 360p pixel-art mode, tighten desktop gaps slightly so 7-13 column games gain crisp card pixels.
     const float kGapXRatio = isMobile
         ? std::clamp(viewportW_ * 0.00015f, 0.04f, 0.08f)
-        : 0.15f;
-    const float kGapYRatio = isMobile ? 0.10f : 0.16f;
+        : (isLowResPixelGrid ? 0.08f : 0.15f);
+    const float kGapYRatio = isMobile ? 0.10f : (isLowResPixelGrid ? 0.09f : 0.16f);
 
     if (isPyramidGame()) {
         const bool isGiza = (activeDef_.id == "giza");
@@ -1767,13 +1786,48 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
     const float minCardW = std::min(36.0f, maxW_fromWidth);
     cardW_ = std::clamp(optimalCardW, minCardW, 320.0f);
     cardH_ = std::round(cardW_ * kCardAspect);
+    pixelBakeW_ = 0;
+    pixelBakeH_ = 0;
 
-    const float colGap = std::max(2.0f, std::round(cardW_ * kGapXRatio));
-    const float rowGap = std::max(4.0f, std::round(cardH_ * kGapYRatio));
+    if (isLowResPixelGrid) {
+        const float gridCardW = cardW_ / pxScale;
+        if (pixelSnapTiers_) {
+            struct PixelTier { int dispW; int dispH; int bakeW; int bakeH; };
+            static constexpr PixelTier kTiers[] = {
+                { 110, 154, 55, 77 },
+                {  90, 126, 45, 63 },
+                {  80, 112, 40, 56 },
+                {  70,  98, 70, 98 },
+                {  65,  91, 65, 91 },
+                {  55,  77, 55, 77 },
+                {  45,  63, 45, 63 },
+                {  40,  56, 40, 56 },
+                {  35,  49, 35, 49 },
+            };
+            PixelTier chosen = kTiers[sizeof(kTiers) / sizeof(kTiers[0]) - 1];
+            for (const auto& t : kTiers) {
+                if (static_cast<float>(t.dispW) <= gridCardW + 0.5f) {
+                    chosen = t;
+                    break;
+                }
+            }
+            cardW_ = static_cast<float>(chosen.dispW) * pxScale;
+            cardH_ = static_cast<float>(chosen.dispH) * pxScale;
+            pixelBakeW_ = chosen.bakeW;
+            pixelBakeH_ = chosen.bakeH;
+        } else {
+            const float snappedW = std::max(28.0f, std::floor(gridCardW));
+            cardW_ = snappedW * pxScale;
+            cardH_ = std::round(snappedW * kCardAspect) * pxScale;
+        }
+    }
+
+    const float colGap = std::max(isLowResPixelGrid ? pxScale * 2.0f : 2.0f, snapPx(cardW_ * kGapXRatio));
+    const float rowGap = std::max(isLowResPixelGrid ? pxScale * 2.0f : 4.0f, snapPx(cardH_ * kGapYRatio));
 
     // 2D Centering: Center the entire board both horizontally and vertically
     const float totalGridW = static_cast<float>(numCols) * cardW_ + static_cast<float>(numCols - 1) * colGap;
-    const float startX = std::round((viewportW_ - totalGridW) * 0.5f);
+    const float startX = snapPx((viewportW_ - totalGridW) * 0.5f);
 
     const float nominalGridH = cardH_ * (hasBottomStock ? 3.0f : 2.0f) + rowGap * (hasBottomStock ? 2.0f : 1.0f) + std::round(cardH_ * cascadeBudgetRatio);
     float topRowY = marginY;
@@ -1901,8 +1955,19 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
         piles_[1].y = topRowY;
         // Right-align foundations when extra top-row columns exist (e.g. 7-column Klondike variants)
         // so fanned Draw-3 waste piles have generous clearance before Foundation 0.
-        const uint32_t foundStartCol = (numCols > static_cast<uint32_t>(numF) + 2u)
-            ? (numCols - static_cast<uint32_t>(numF))
+        // Keep the rightmost top-row slot open when a `top_right_slot` board card (e.g. Scoundrel STATUS) occupies it.
+        bool hasTopRightSlotCard = isScoundrelBoard;
+        if (!hasTopRightSlotCard) {
+            for (const auto& wc : blackboard_.widgetCards) {
+                if (wc.anchor == "top_right_slot" && (!wc.rows.empty() || !wc.title.empty())) {
+                    hasTopRightSlotCard = true;
+                    break;
+                }
+            }
+        }
+        const uint32_t rightReservedCols = hasTopRightSlotCard ? 1u : 0u;
+        const uint32_t foundStartCol = (numCols > static_cast<uint32_t>(numF) + 2u + rightReservedCols)
+            ? (numCols - static_cast<uint32_t>(numF) - rightReservedCols)
             : 2u;
         for (uint8_t i = 0; i < numF && (2 + i) < piles_.size(); ++i) {
             piles_[2 + i].x = startX + static_cast<float>(foundStartCol + i) * (cardW_ + colGap);
@@ -1994,11 +2059,20 @@ void SolitaireBoard::updateCardTargets() {
     // 14px safety clearance above bottom molding bar (or clearance above bottom stock)
     const float maxTableauBottom = bottomStockActive ? bottomRailStockY : (viewportH_ - 56.0f);
 
+    const bool isLowResPixelGrid = (pixelGridW_ > 0 && pixelGridH_ > 0 && pixelGridH_ <= 480);
+    const float pxScale = isLowResPixelGrid
+        ? std::max(1.0f, std::max(viewportW_ / static_cast<float>(pixelGridW_), viewportH_ / static_cast<float>(pixelGridH_)))
+        : 1.0f;
+    auto snapPx = [&](float v) noexcept -> float {
+        return isLowResPixelGrid ? (std::round(v / pxScale) * pxScale) : std::round(v);
+    };
+
     // Vector-proportional deviation: 0% = 0px, 0 deg; 100% = up to +-10px, +-5 deg
     // Stacked piles (Stock, Waste, Foundation) use 50% of the deviation setting so they stay tidy.
+    // In 360p pixel-art mode, lock resting cards to the pixel grid with zero micro-jitter.
     const float cardScale = cardW_ / 96.0f;
-    const float maxPosDev = 10.0f * cardScale * cardDeviation_;
-    const float maxAngleRad = (5.0f * (kPi / 180.0f)) * cardDeviation_;
+    const float maxPosDev = isLowResPixelGrid ? 0.0f : (10.0f * cardScale * cardDeviation_);
+    const float maxAngleRad = isLowResPixelGrid ? 0.0f : ((5.0f * (kPi / 180.0f)) * cardDeviation_);
     const float stackPosDev = maxPosDev * 0.50f;
     const float stackAngleRad = maxAngleRad * 0.50f;
 
@@ -2016,8 +2090,8 @@ void SolitaireBoard::updateCardTargets() {
             continue;
         }
         if (p.type == PileType::Tableau) {
-            float downStep = std::round(cardH_ * 0.14f);
-            float upStep = std::round(cardH_ * 0.24f);
+            float downStep = snapPx(cardH_ * 0.14f);
+            float upStep = snapPx(cardH_ * 0.24f);
 
             const bool isStandardVerticalFan = (std::abs(p.fanDirX) < 0.001f && p.fanDirY > 0.999f);
             if (isStandardVerticalFan) {
@@ -2036,11 +2110,16 @@ void SolitaireBoard::updateCardTargets() {
                     const float scale = availableSpan / std::max(1.0f, neededSpan);
 
                     // Minimum step bounds proportional to card scale so indices/ranks are always clearly legible
-                    const float minDownStep = std::max(6.0f, std::round(cardH_ * 0.06f));
-                    const float minUpStep = std::max(14.0f, std::round(cardH_ * 0.12f));
+                    const float minDownStep = isLowResPixelGrid
+                        ? std::max(3.0f * pxScale, snapPx(cardH_ * 0.06f))
+                        : std::max(6.0f, std::round(cardH_ * 0.06f));
+                    const float pixelMinUp = ((cardW_ / pxScale >= 55.0f) ? 12.0f : 10.0f) * pxScale;
+                    const float minUpStep = isLowResPixelGrid
+                        ? std::max(pixelMinUp, snapPx(cardH_ * 0.14f))
+                        : std::max(14.0f, std::round(cardH_ * 0.12f));
 
-                    downStep = std::max(minDownStep, std::floor(downStep * scale));
-                    upStep = std::max(minUpStep, std::floor(upStep * scale));
+                    downStep = std::max(minDownStep, snapPx(downStep * scale));
+                    upStep = std::max(minUpStep, snapPx(upStep * scale));
                 }
             } else {
                 downStep = std::round(cardH_ * 0.08f);
@@ -2247,6 +2326,22 @@ void SolitaireBoard::updateAnimations(float dt) {
     const bool isScatterLayout = (activeDef_.layout == "scatter");
     for (auto& p : piles_) {
         for (auto& c : p.cards) {
+            if (!c.rainFaceInitialized) {
+                c.rainLastFaceUp = c.faceUp;
+                c.rainFaceInitialized = true;
+                if (c.flipAngle > 0.05f) {
+                    c.rainExposureSec = 0.0f;
+                }
+            } else if (c.faceUp != c.rainLastFaceUp) {
+                c.rainLastFaceUp = c.faceUp;
+                c.rainExposureSec = 0.0f;
+            }
+            if (c.flipAngle > 0.05f) {
+                c.rainExposureSec = 0.0f;
+            } else if (c.rainExposureSec < 12.0f) {
+                c.rainExposureSec = std::min(12.0f, c.rainExposureSec + clampedDt);
+            }
+
             if (c.animDelaySec > 0.0f) {
                 c.animDelaySec -= clampedDt;
                 if (c.animDelaySec > 0.0f) {
@@ -2332,10 +2427,19 @@ bool SolitaireBoard::executeDemoStep() {
     return true;
 }
 
-bool SolitaireBoard::peekDemoStepTransaction(TurnTransaction& outTx, std::string& outRuleNote) const {
+bool SolitaireBoard::peekDemoStepTransaction(
+    TurnTransaction& outTx,
+    std::string& outRuleNote,
+    std::string* outRuleConcept,
+    std::string* outHighlights,
+    std::string* outDemoAction
+) const {
     if (!scriptEngine_.hasOnDemoStep()) return false;
     SolitaireBoard sim = *this;
     sim.blackboard_.setStr("AUTO_RULE_NOTE", "");
+    sim.blackboard_.setStr("AUTO_RULE_CONCEPT", "");
+    sim.blackboard_.setStr("AUTO_DEMO_HIGHLIGHTS", "");
+    sim.blackboard_.setStr("AUTO_DEMO_ACTION", "");
     TurnTransaction tx;
     auto ctx = sim.makeScriptContext(&tx);
     ctx.isSolverSim = true;
@@ -2344,6 +2448,15 @@ bool SolitaireBoard::peekDemoStepTransaction(TurnTransaction& outTx, std::string
     }
     outTx = std::move(tx);
     outRuleNote = sim.blackboard_.getStr("AUTO_RULE_NOTE", "");
+    if (outRuleConcept) {
+        *outRuleConcept = sim.blackboard_.getStr("AUTO_RULE_CONCEPT", "");
+    }
+    if (outHighlights) {
+        *outHighlights = sim.blackboard_.getStr("AUTO_DEMO_HIGHLIGHTS", "");
+    }
+    if (outDemoAction) {
+        *outDemoAction = sim.blackboard_.getStr("AUTO_DEMO_ACTION", "");
+    }
     return true;
 }
 
@@ -2569,13 +2682,16 @@ bool SolitaireBoard::canMoveCards(uint8_t fromPileIdx, size_t startCardIdx, uint
     }
 
     const Card& lead = src.cards[startCardIdx];
-    if (scriptEngine_.hasCanPick() || scriptEngine_.hasCanDrop()) {
+    if (scriptEngine_.hasCanPick() || scriptEngine_.hasCanDrop() || scriptEngine_.hasCanTarget()) {
         auto ctx = makeConstScriptContext();
         if (scriptEngine_.hasCanPick() && !scriptEngine_.invokeCanPick(ctx, fromPileIdx, startCardIdx)) {
             return false;
         }
         if (scriptEngine_.hasCanDrop()) {
             return scriptEngine_.invokeCanDrop(ctx, fromPileIdx, startCardIdx, toPileIdx);
+        }
+        if (scriptEngine_.hasCanTarget()) {
+            return false;
         }
     }
     if (!lead.faceUp) {
@@ -3202,13 +3318,16 @@ bool SolitaireBoard::smartMove(uint8_t fromPileIdx, size_t startCardIdx) {
     return false;
 }
 
-bool SolitaireBoard::stepAutoFoundation() {
-    if (isSpider()) {
-        return collectCompletedSpiderRuns();
-    }
-    if (isGolf()) {
+bool SolitaireBoard::findNextAutoFinishMove(uint8_t& outFromPile, size_t& outCardIdx, uint8_t& outToPile) const {
+    if (isSpider() || isGolf() || isPyramidGame()) {
         return false;
     }
+    bool found = false;
+    int bestRank = 999;
+    uint8_t bestFrom = 0;
+    size_t bestCardIdx = 0;
+    uint8_t bestTo = 0;
+
     for (size_t s = 0; s < piles_.size(); ++s) {
         const Pile& src = piles_[s];
         if (src.type == PileType::Foundation || src.type == PileType::Stock || src.cards.empty()) {
@@ -3216,21 +3335,58 @@ bool SolitaireBoard::stepAutoFoundation() {
         }
         const size_t topIdx = src.cards.size() - 1;
         const Card& lead = src.cards[topIdx];
+        if (!lead.faceUp) {
+            continue;
+        }
+        const int rankVal = static_cast<int>(lead.rank);
+        if (found && rankVal >= bestRank) {
+            continue;
+        }
+
+        // Prefer matching suit slot for Aces first
         if (lead.rank == Rank::Ace) {
             for (size_t d = 0; d < piles_.size(); ++d) {
                 if (piles_[d].type == PileType::Foundation &&
                     (piles_[d].index % 4) == static_cast<uint8_t>(lead.suit) &&
                     canMoveCards(static_cast<uint8_t>(s), topIdx, static_cast<uint8_t>(d))) {
-                    return executeMove(static_cast<uint8_t>(s), topIdx, static_cast<uint8_t>(d));
+                    outFromPile = static_cast<uint8_t>(s);
+                    outCardIdx = topIdx;
+                    outToPile = static_cast<uint8_t>(d);
+                    return true;
                 }
             }
         }
         for (size_t d = 0; d < piles_.size(); ++d) {
             if (piles_[d].type == PileType::Foundation &&
                 canMoveCards(static_cast<uint8_t>(s), topIdx, static_cast<uint8_t>(d))) {
-                return executeMove(static_cast<uint8_t>(s), topIdx, static_cast<uint8_t>(d));
+                found = true;
+                bestRank = rankVal;
+                bestFrom = static_cast<uint8_t>(s);
+                bestCardIdx = topIdx;
+                bestTo = static_cast<uint8_t>(d);
+                break;
             }
         }
+    }
+
+    if (found) {
+        outFromPile = bestFrom;
+        outCardIdx = bestCardIdx;
+        outToPile = bestTo;
+        return true;
+    }
+    return false;
+}
+
+bool SolitaireBoard::stepAutoFoundation() {
+    if (isSpider()) {
+        return collectCompletedSpiderRuns();
+    }
+    uint8_t fromPile = 0;
+    size_t cardIdx = 0;
+    uint8_t toPile = 0;
+    if (findNextAutoFinishMove(fromPile, cardIdx, toPile)) {
+        return executeMove(fromPile, cardIdx, toPile);
     }
     return false;
 }
@@ -3238,23 +3394,97 @@ bool SolitaireBoard::stepAutoFoundation() {
 bool SolitaireBoard::canAutoFinish() const noexcept {
     if (!activeDef_.supportsSolver) return false;
     if (isVictory()) return false;
-    if (isGolf() || isSpider()) return false;
+    if (isGolf() || isSpider() || isPyramidGame()) return false;
+
+    bool hasFoundation = false;
+    bool hasRemainingCard = false;
+
     for (const auto& p : piles_) {
-        if (p.type == PileType::Stock || p.type == PileType::Waste) {
+        if (p.type == PileType::Foundation) {
+            hasFoundation = true;
+        } else if (p.type == PileType::Stock) {
             if (!p.cards.empty()) return false;
+        } else if (p.type == PileType::Waste) {
+            // More than 1 card in Waste means buried cards could still be blocked
+            if (p.cards.size() > 1) return false;
+            if (!p.cards.empty()) {
+                if (!p.cards[0].faceUp) return false;
+                hasRemainingCard = true;
+            }
         } else if (p.type == PileType::Tableau) {
+            for (size_t i = 0; i < p.cards.size(); ++i) {
+                if (!p.cards[i].faceUp) return false;
+                // Tableau must be monotonic descending so no lower-rank card is trapped
+                if (i > 0 && static_cast<int>(p.cards[i].rank) > static_cast<int>(p.cards[i - 1].rank)) {
+                    return false;
+                }
+                hasRemainingCard = true;
+            }
+        } else if (p.type == PileType::FreeCell) {
+            if (p.cards.size() > 1) return false;
             for (const auto& c : p.cards) {
                 if (!c.faceUp) return false;
+                hasRemainingCard = true;
             }
         }
     }
-    return true;
+
+    if (!hasFoundation || !hasRemainingCard) return false;
+
+    uint8_t fromPile = 0;
+    size_t cardIdx = 0;
+    uint8_t toPile = 0;
+    return findNextAutoFinishMove(fromPile, cardIdx, toPile);
 }
 
 HintMove SolitaireBoard::findBestHint() {
     const HintMove prevHint = activeHint_;
     clearHint();
-    if (!activeDef_.supportsSolver) return activeHint_;
+    if (!activeDef_.supportsSolver) {
+        if (!scriptEngine_.hasOnDemoStep()) {
+            return activeHint_;
+        }
+        TurnTransaction tx;
+        std::string note;
+        if (!peekDemoStepTransaction(tx, note)) {
+            return activeHint_;
+        }
+        std::vector<BoardOp> moveOps;
+        bool hasTag = false;
+        BoardOp tagOp{};
+        bool hasFlip = false;
+        BoardOp flipOp{};
+        for (const auto& op : tx.ops) {
+            if (op.type == BoardOpType::MoveCards) {
+                moveOps.push_back(op);
+            } else if (op.type == BoardOpType::AddCardTag && !hasTag) {
+                hasTag = true;
+                tagOp = op;
+            } else if (op.type == BoardOpType::FlipCard && !hasFlip) {
+                hasFlip = true;
+                flipOp = op;
+            }
+        }
+        if (hasTag && moveOps.empty()) {
+            activeHint_ = {true, tagOp.fromPile, static_cast<uint8_t>(std::min<uint32_t>(tagOp.cardIdx, 255u)), tagOp.fromPile};
+        } else if (!moveOps.empty()) {
+            // Prefer the last non-discard source (e.g. the Ball card in Bowling) if multiple cards move to discard
+            const BoardOp& primary = moveOps.back();
+            activeHint_ = {true, primary.fromPile, static_cast<uint8_t>(std::min<uint32_t>(primary.cardIdx, 255u)), primary.toPile};
+            for (const auto& mop : moveOps) {
+                if (mop.fromPile < piles_.size() && mop.cardIdx < piles_[mop.fromPile].cards.size()) {
+                    piles_[mop.fromPile].cards[mop.cardIdx].enshadedGlow = true;
+                }
+            }
+        } else if (hasFlip) {
+            activeHint_ = {true, flipOp.fromPile, static_cast<uint8_t>(std::min<uint32_t>(flipOp.cardIdx, 255u)), flipOp.fromPile};
+        }
+        if (activeHint_.valid && activeHint_.fromPile < piles_.size() &&
+            activeHint_.cardIndex < piles_[activeHint_.fromPile].cards.size()) {
+            piles_[activeHint_.fromPile].cards[activeHint_.cardIndex].enshadedGlow = true;
+        }
+        return activeHint_;
+    }
 
     std::vector<HintMove> candidates;
     auto pushUnique = [&](const HintMove& hm) {
@@ -3694,6 +3924,9 @@ bool SolitaireBoard::hitTestCard(float px, float py, int& outPileIdx, int& outCa
 }
 
 int SolitaireBoard::findBestDropPile(uint8_t fromPileIdx, size_t startCardIdx, float dropCenterX, float dropCenterY) const noexcept {
+    if (fromPileIdx >= piles_.size() || startCardIdx >= piles_[fromPileIdx].cards.size()) {
+        return -1;
+    }
     int bestPile = -1;
     const float maxDist = std::max(cardW_ * 1.15f, 54.0f); // Generous Hardwood 3.0 magnetic snap radius
     float bestDistSq = maxDist * maxDist;
@@ -3715,7 +3948,15 @@ int SolitaireBoard::findBestDropPile(uint8_t fromPileIdx, size_t startCardIdx, f
         const float distSq = dx * dx + dy * dy;
         if (distSq >= bestDistSq) continue;
 
-        if (!canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(d))) continue;
+        bool legal = false;
+        if (scriptEngine_.hasCanTarget() && !dst.cards.empty()) {
+            auto ctx = makeConstScriptContext();
+            legal = scriptEngine_.invokeCanTarget(ctx, fromPileIdx, startCardIdx, static_cast<uint8_t>(d), dst.cards.size() - 1);
+        }
+        if (!legal) {
+            legal = canMoveCards(fromPileIdx, startCardIdx, static_cast<uint8_t>(d));
+        }
+        if (!legal) continue;
 
         bestDistSq = distSq;
         bestPile = static_cast<int>(d);

@@ -4,6 +4,7 @@
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include "solengine/replay_track.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
+#include "solengine/ui/onscreen_keypad.hpp"
 #include <functional>
 #include <string>
 #include <vector>
@@ -116,6 +117,14 @@ private:
     float histViewH_{0.0f};
     int pressedHistoryIdx_{-1};
     bool pressedHistoryPlay_{false};
+
+    // In-engine numeric keypad (auto-shown on mobile, toggleable on desktop)
+    OnscreenKeypad keypad_;
+    bool keypadVisible_{false};
+    bool keypadUserToggled_{false};
+    bool isMobileLayout_{false};
+    float keypadToggleX_{0.0f}, keypadToggleY_{0.0f}, keypadToggleW_{0.0f}, keypadToggleH_{0.0f};
+    float keypadX_{0.0f}, keypadY_{0.0f}, keypadW_{0.0f}, keypadH_{0.0f};
 
     // Dialog layout bounds
     float dialogX_{0.0f};

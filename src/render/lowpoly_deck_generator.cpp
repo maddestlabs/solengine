@@ -2816,6 +2816,143 @@ bool LowPolyDeckGenerator::generateCardBackTexture(
     return !outTex.rgba.empty();
 }
 
+bool LowPolyDeckGenerator::generateSeededCardBackTexture(
+    uint32_t seed,
+    int cardW,
+    int cardH,
+    CardTexture& outTex
+) {
+    if (cardW <= 0 || cardH <= 0) return false;
+
+    const uint32_t normSeed = (seed == 0u) ? 1u : seed;
+    // Spread adjacent seeds cleanly across all 10 low-poly archetypes
+    uint32_t h = normSeed * 2654435761u;
+    h ^= h >> 16;
+    const uint32_t archetype = (normSeed - 1u) % 10u;
+    const uint32_t subSeed = (h ^ (normSeed * 0x9E3779B9u)) | 1u;
+
+    if (archetype < 7u) {
+        LowPolyDeckOptions opts{};
+        opts.seed = subSeed;
+        switch (archetype) {
+            case 0u: opts.style = LowPolyStyle::Clockwork; opts.bg = LowPolyBg::White; break;
+            case 1u: opts.style = LowPolyStyle::Classic;   opts.bg = LowPolyBg::White; break;
+            case 2u: opts.style = LowPolyStyle::Classic;   opts.bg = LowPolyBg::Dark;  break;
+            case 3u: opts.style = LowPolyStyle::Mobile;    opts.bg = LowPolyBg::White; break;
+            case 4u: opts.style = LowPolyStyle::Jumbo;     opts.bg = LowPolyBg::White; break;
+            case 5u: opts.style = LowPolyStyle::Scoundrel; opts.bg = LowPolyBg::Dark;  break;
+            case 6u: opts.style = LowPolyStyle::War;       opts.bg = LowPolyBg::Dark;  break;
+            default: break;
+        }
+        return generateCardBackTexture(opts, cardW, cardH, outTex);
+    }
+
+    // Extended unified SolPoly archetypes (7: Origami Sunburst, 8: Twin Suits Mosaic, 9: Prism Chevron)
+    VectorImage img{};
+    img.width = 100.0f;
+    img.height = 140.0f;
+    DeterministicRng rng(subSeed ^ 0x5A17C3E1u);
+
+    static const Ramp4 kPalettes[6] = {
+        {0xFF1E3A8Au, 0xFF2563EBu, 0xFF60A5FAu, 0xFFDBEAFEu}, // Sapphire Prism
+        {0xFF7F1D1Du, 0xFFDC2626u, 0xFFF87171u, 0xFFFEE2E2u}, // Crimson Ruby
+        {0xFF065F46u, 0xFF059669u, 0xFF34D399u, 0xFFA7F3D0u}, // Emerald Jade
+        {0xFF581C87u, 0xFF7C3AEDu, 0xFFA78BFAu, 0xFFEDE9FEu}, // Amethyst Quartz
+        {0xFF92400Eu, 0xFFD97706u, 0xFFFBBF24u, 0xFFFEF3C7u}, // Solar Amber
+        {0xFF1E293Bu, 0xFF334155u, 0xFF64748Bu, 0xFFCBD5E1u}  // Steel Slate
+    };
+    const int palIdx = randInt(rng, 0, 5);
+    const Ramp4& pal = kPalettes[palIdx];
+    const bool darkFrame = (randInt(rng, 0, 1) == 1);
+    const uint32_t outerBg = darkFrame ? 0xFF11151Eu : 0xFFF6F4EEu;
+    const uint32_t trimCol = darkFrame ? pal[2] : pal[0];
+    const uint32_t hiCol   = darkFrame ? 0xFFE2E8F0u : 0xFFFFFFFFu;
+
+    addPolyShape(img, {{0, 0}, {100, 0}, {100, 140}, {0, 140}}, outerBg);
+
+    if (archetype == 7u) {
+        // 6. Origami Sunburst: radial faceted prism rays + central 3D crystal core
+        addPolyShape(img, {{6.5f, 6.5f}, {93.5f, 6.5f}, {93.5f, 133.5f}, {6.5f, 133.5f}}, pal[0]);
+
+        const int rayCount = randInt(rng, 12, 18);
+        const float cx = 50.0f;
+        const float cy = 70.0f;
+        const float maxR = 80.0f;
+        const float rotOff = randRange(rng, 0.0f, kPi / static_cast<float>(rayCount));
+        for (int i = 0; i < rayCount; ++i) {
+            const float a0 = rotOff + (static_cast<float>(i) / static_cast<float>(rayCount)) * (2.0f * kPi);
+            const float a1 = rotOff + (static_cast<float>(i + 1) / static_cast<float>(rayCount)) * (2.0f * kPi);
+            const float x1 = std::clamp(cx + std::cos(a0) * maxR, 6.5f, 93.5f);
+            const float y1 = std::clamp(cy + std::sin(a0) * maxR, 6.5f, 133.5f);
+            const float x2 = std::clamp(cx + std::cos(a1) * maxR, 6.5f, 93.5f);
+            const float y2 = std::clamp(cy + std::sin(a1) * maxR, 6.5f, 133.5f);
+            const uint32_t c = pal[static_cast<size_t>((i & 1) ? 1 : 2)];
+            addPolyShape(img, {{cx, cy}, {x1, y1}, {x2, y2}}, c);
+        }
+
+        // Inner faceted octagon halo + 3D crystal core
+        const Ramp4& corePal = kPalettes[(palIdx + 3) % 6];
+        addPolyEx(img, {{50.0f, 38.0f}, {72.0f, 70.0f}, {50.0f, 102.0f}, {28.0f, 70.0f}}, outerBg, trimCol, 1.0f);
+        emitFacetedCrystalMedallion(img, 50.0f, 70.0f, 16.0f, 24.0f, randInt(rng, 5, 7),
+                                    randRange(rng, -24.0f, 24.0f), randRange(rng, -16.0f, 16.0f), corePal);
+
+        // Faceted corner triangles
+        for (float sx : {-1.0f, 1.0f}) {
+            for (float sy : {-1.0f, 1.0f}) {
+                const float x0 = 50.0f + sx * 43.5f;
+                const float y0 = 70.0f + sy * 63.5f;
+                addPolyEx(img, {{x0, y0}, {x0 - sx * 16.0f, y0}, {x0, y0 - sy * 16.0f}}, pal[3], trimCol, 0.6f);
+            }
+        }
+    } else if (archetype == 8u) {
+        // 7. Twin Suits Mosaic: 4-way mirrored mosaic + double-ended mirrored faceted suit emblems
+        const int cols = randInt(rng, 3, 4);
+        const int rows = randInt(rng, 4, 6);
+        emitMirroredLowPolyMosaic(img, 6.5f, 6.5f, 93.5f, 133.5f, cols, rows, pal, rng);
+
+        const Suit suit = static_cast<Suit>(randInt(rng, 0, 3));
+        const uint32_t badgeBg = darkFrame ? 0xFF0E131Cu : 0xFFFAF8F4u;
+        // Double-ended central elongated hexagon medallion
+        addPolyEx(img, {
+            {50.0f, 22.0f}, {70.0f, 44.0f}, {70.0f, 96.0f},
+            {50.0f, 118.0f}, {30.0f, 96.0f}, {30.0f, 44.0f}
+        }, badgeBg, trimCol, 1.0f);
+
+        // Center divider diamond
+        addPolyEx(img, {{50.0f, 64.0f}, {62.0f, 70.0f}, {50.0f, 76.0f}, {38.0f, 70.0f}}, pal[2], trimCol, 0.7f);
+
+        // Top upright suit + bottom 180-deg inverted suit
+        addClassicSuitShape(img, suit, 50.0f, 46.0f, 15.5f, 0.0f, pal[1]);
+        addClassicSuitShape(img, suit, 50.0f, 94.0f, 15.5f, 180.0f, pal[1]);
+    } else {
+        // 8. Prism Chevron: bold geometric low-poly chevron/diamond bands + faceted centerpiece crystal
+        addPolyShape(img, {{6.5f, 6.5f}, {93.5f, 6.5f}, {93.5f, 133.5f}, {6.5f, 133.5f}}, pal[0]);
+
+        const int bands = randInt(rng, 5, 7);
+        const float bandH = 127.0f / static_cast<float>(bands);
+        for (int i = 0; i < bands; ++i) {
+            const float yTop = 6.5f + static_cast<float>(i) * bandH;
+            const float yMid = yTop + bandH * 0.5f;
+            const float yBot = std::min(133.5f, yTop + bandH);
+            const uint32_t cLeft  = pal[static_cast<size_t>((i + 1) % 4)];
+            const uint32_t cRight = pal[static_cast<size_t>((i + 2) % 4)];
+            addPolyShape(img, {{6.5f, yTop}, {50.0f, yMid}, {50.0f, yBot}, {6.5f, yMid}}, cLeft);
+            addPolyShape(img, {{93.5f, yTop}, {50.0f, yMid}, {50.0f, yBot}, {93.5f, yMid}}, cRight);
+        }
+
+        const Ramp4& gemPal = kPalettes[(palIdx + 2) % 6];
+        addPolyEx(img, {{50.0f, 40.0f}, {72.0f, 70.0f}, {50.0f, 100.0f}, {28.0f, 70.0f}}, outerBg, hiCol, 1.0f);
+        emitFacetedCrystalMedallion(img, 50.0f, 70.0f, 15.0f, 22.0f, randInt(rng, 4, 6),
+                                    randRange(rng, -26.0f, 26.0f), randRange(rng, -16.0f, 16.0f), gemPal);
+    }
+
+    addStrokeRectShape(img, 6.5f, 6.5f, 87.0f, 127.0f, trimCol, 1.0f);
+    addStrokeRectShape(img, 10.0f, 10.0f, 80.0f, 120.0f, hiCol, 0.55f);
+
+    rasterizeVectorIntoTexture(img, cardW, cardH, outTex);
+    return !outTex.rgba.empty();
+}
+
 bool LowPolyDeckGenerator::drawRpgIcon(
     eatsbits::ui::BatchRenderer2D& r,
     std::string_view iconName,

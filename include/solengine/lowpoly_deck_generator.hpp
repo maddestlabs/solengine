@@ -59,6 +59,15 @@ public:
         CardTexture& outTex
     );
 
+    /// Rasterize a unified seed-driven SolPoly card back spanning all low-poly archetypes
+    /// (Clockwork, Alabaster, Obsidian, Mobile, Jumbo, Scoundrel, Origami Sunburst, Twin Suits, Prism Chevron).
+    static bool generateSeededCardBackTexture(
+        uint32_t seed,
+        int cardW,
+        int cardH,
+        CardTexture& outTex
+    );
+
     /// Draw a faceted 3D low-poly RPG icon ("torch", "wild", "key", "lock", "curse",
     /// "hazard", "gem", "loot", "treasure", "gold", "coin", "stock", "cards") or any
     /// deck element directly into BatchRenderer2D inside the square (x, y, size, size).

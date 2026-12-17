@@ -1,4 +1,5 @@
 #include "solengine/card_texture_cache.hpp"
+#include "solengine/procedural_background.hpp"
 #include "solengine/postfx_system.hpp"
 #include "solengine/lowpoly_deck_generator.hpp"
 #include "solengine/card_canvas.hpp"
@@ -2253,6 +2254,99 @@ void CardTextureCache::setActiveCardBack(const std::string& backId, bool force) 
     }
 }
 
+const char* customBackFillStyleName(CustomBackFillStyle style) noexcept {
+    switch (style) {
+        case CustomBackFillStyle::Framed:    return "Framed";
+        case CustomBackFillStyle::FullBleed: return "Full Bleed";
+        default:                             return "Framed";
+    }
+}
+
+const char* customBackFrameStyleName(CustomBackFrameStyle style) noexcept {
+    switch (style) {
+        case CustomBackFrameStyle::None:              return "None";
+        case CustomBackFrameStyle::SimpleRule:        return "Simple Rule";
+        case CustomBackFrameStyle::DoubleBeaded:      return "Double Beaded";
+        case CustomBackFrameStyle::BaroqueCorners:    return "Baroque Corners";
+        case CustomBackFrameStyle::ArtDeco:           return "Art Deco";
+        case CustomBackFrameStyle::Clockwork:         return "Clockwork";
+        case CustomBackFrameStyle::FiligreeCartouche: return "Filigree Cartouche";
+        default:                                      return "Double Beaded";
+    }
+}
+
+const char* customBackTrimFinishName(CustomBackTrimFinish finish) noexcept {
+    switch (finish) {
+        case CustomBackTrimFinish::Gold:       return "Gold";
+        case CustomBackTrimFinish::Silver:     return "Silver";
+        case CustomBackTrimFinish::RoseBronze: return "Rose Bronze";
+        case CustomBackTrimFinish::Ivory:      return "Ivory";
+        case CustomBackTrimFinish::Obsidian:   return "Obsidian";
+        default:                               return "Gold";
+    }
+}
+
+const char* customBackCenterArtName(CustomBackCenterArt art) noexcept {
+    switch (art) {
+        case CustomBackCenterArt::None:             return "None";
+        case CustomBackCenterArt::Spades:           return "Spades";
+        case CustomBackCenterArt::Hearts:           return "Hearts";
+        case CustomBackCenterArt::Diamonds:         return "Diamonds";
+        case CustomBackCenterArt::Clubs:            return "Clubs";
+        case CustomBackCenterArt::BaroqueCrest:     return "Baroque Crest";
+        case CustomBackCenterArt::CompassRose:      return "Compass Rose";
+        case CustomBackCenterArt::ClockworkGear:    return "Clockwork Gear";
+        case CustomBackCenterArt::DiamondMedallion: return "Diamond Medallion";
+        case CustomBackCenterArt::OrnateSpade:      return "Ornate Spade";
+        default:                                    return "Spades";
+    }
+}
+
+void randomizeCustomCardBackFromSeed(CustomCardBackConfig& cfg, uint32_t seed) {
+    uint32_t s = (seed == 0u) ? 1u : seed;
+    cfg.seed = s;
+    auto nextRand = [&s]() -> uint32_t {
+        s ^= s << 13;
+        s ^= s >> 17;
+        s ^= s << 5;
+        return s;
+    };
+    // Warm up hash state so adjacent seeds diverge cleanly
+    (void)nextRand();
+    (void)nextRand();
+
+    auto& bgSys = ProceduralBackgroundSystem::instance();
+    const auto& themes = bgSys.availableThemes();
+    if (!themes.empty()) {
+        const auto& chosenTheme = themes[nextRand() % themes.size()];
+        cfg.backgroundThemeId = chosenTheme.id;
+        if (!chosenTheme.options.empty()) {
+            cfg.backgroundOptionId = chosenTheme.options[nextRand() % chosenTheme.options.size()].id;
+        } else {
+            cfg.backgroundOptionId.clear();
+        }
+    } else {
+        cfg.backgroundThemeId = "classic_patterns";
+        cfg.backgroundOptionId = "emerald_felt";
+    }
+
+    cfg.fillStyle = static_cast<CustomBackFillStyle>(nextRand() % static_cast<uint32_t>(CustomBackFillStyle::Count));
+    cfg.frameStyle = static_cast<CustomBackFrameStyle>(nextRand() % static_cast<uint32_t>(CustomBackFrameStyle::Count));
+    cfg.trimFinish = static_cast<CustomBackTrimFinish>(nextRand() % static_cast<uint32_t>(CustomBackTrimFinish::Count));
+    cfg.centerArt = static_cast<CustomBackCenterArt>(nextRand() % static_cast<uint32_t>(CustomBackCenterArt::Count));
+    cfg.centerArtMirrored = ((nextRand() & 1u) != 0u);
+}
+
+void CardTextureCache::setCustomCardBackConfig(const CustomCardBackConfig& config, bool forceRebake) {
+    if (!forceRebake && config == customCardBackConfig_) {
+        return;
+    }
+    customCardBackConfig_ = config;
+    if (isLoaded_ && activeCardBackId_ == "custom_studio") {
+        setActiveCardBack("custom_studio", true);
+    }
+}
+
 void CardTextureCache::updateSampledEdgeColors() noexcept {
     float r = 0.86f, g = 0.84f, b = 0.80f;
     if (sampleTextureEdgeColor(textures_[cardIndex(Suit::Spades, Rank::Ace)], r, g, b)) {
@@ -2431,6 +2525,10 @@ void CardTextureCache::applyCardStyleToColor(float& r, float& g, float& b) const
 }
 
 void CardTextureCache::applyConditioningAndSync(CardWearLevel wear, CardStock stock, CardColorMode colorMode) {
+    if (pixelArtDeck_) {
+        wear = CardWearLevel::Pristine;
+        stock = CardStock::None;
+    }
     wearLevel_ = wear;
     cardStock_ = stock;
     colorMode_ = colorMode;
@@ -3249,10 +3347,16 @@ static bool loadBaseFromEats(
     std::array<CardTexture, CardTextureCache::kTotalTextures>& outBase,
     const CardTextureCache::ProgressCallback& onProgress = nullptr,
     std::vector<CardTexture>* outEmbeddedBacks = nullptr,
-    int singleCardIndex = -1
+    int singleCardIndex = -1,
+    bool* outPixelArt = nullptr,
+    bool* outResponsivePixelArt = nullptr
 ) {
     int cardW = inOutCardW;
     int cardH = inOutCardH;
+    int definedCardW = 0;
+    int definedCardH = 0;
+    bool isPixelArt = false;
+    bool isResponsivePixelArt = false;
 
     if (eatsFilePath.find("solengine") != std::string::npos || eatsFilePath.find("solenshade") != std::string::npos) {
         outTheme = DeckThemeId::SolEngineClassic;
@@ -3292,7 +3396,20 @@ static bool loadBaseFromEats(
         binPath += ".bin";
     }
 
-    if (tryLoadBinaryCache(binPath, eatsFilePath, cardW, cardH, outBase)) {
+    bool skipBinCache = (singleCardIndex >= 0);
+    if (!skipBinCache) {
+        std::ifstream hdrFile(eatsFilePath, std::ios::binary);
+        if (hdrFile.is_open()) {
+            std::string hdr(2048, '\0');
+            hdrFile.read(&hdr[0], 2048);
+            hdr.resize(static_cast<size_t>(hdrFile.gcount()));
+            if (hdr.find("pixel_art") != std::string::npos) {
+                skipBinCache = true;
+            }
+        }
+    }
+
+    if (!skipBinCache && tryLoadBinaryCache(binPath, eatsFilePath, cardW, cardH, outBase)) {
         CardTextureCache::instance().setActiveGpuVectorMesh(nullptr);
         if (onProgress && !onProgress(1.0f, "Loaded cached deck artwork.")) return false;
         return true;
@@ -3382,6 +3499,22 @@ static bool loadBaseFromEats(
         apiCardW = getOptInt("card_w", apiCardW);
         apiCardH = getOptInt("card_h", apiCardH);
 
+        auto getOptBool = [&](const std::string& key, bool defVal) {
+            if (kwargs.find(key) != kwargs.end()) return kwargs.at(key).asBoolean(defVal);
+            if (optsDict && optsDict->hasKey(key)) return optsDict->get(key).asBoolean(defVal);
+            return defVal;
+        };
+        if (getOptBool("pixel_art", false)) {
+            isPixelArt = true;
+        }
+        if (getOptBool("responsive", false) ||
+            (optsDict && optsDict->hasKey("tiers") && optsDict->get("tiers").isList() && !optsDict->get("tiers").asList().empty())) {
+            isResponsivePixelArt = true;
+        }
+        int dw = getOptInt("card_w", 0);
+        int dh = getOptInt("card_h", 0);
+        if (dw > 0) definedCardW = dw;
+        if (dh > 0) definedCardH = dh;
         float cr = getOptFloat("corner_radius", -1.0f);
         if (cr >= 0.0f) {
             outCornerRadius = cr;
@@ -3459,6 +3592,27 @@ static bool loadBaseFromEats(
             else if (themeId == "shader_watercolor_sketch") outTheme = DeckThemeId::WatercolorSketch;
             else if (themeId == "baroque_noir" || themeId == "baroque_relief" || themeId == "baroque_arches" || themeId == "baroque") outTheme = DeckThemeId::BaroqueNoir;
         }
+        auto getOptInt = [&](const std::string& key, int defVal) {
+            if (kwargs.find(key) != kwargs.end()) return kwargs.at(key).asInt(defVal);
+            if (optsDict && optsDict->hasKey(key)) return optsDict->get(key).asInt(defVal);
+            return defVal;
+        };
+        auto getOptBool = [&](const std::string& key, bool defVal) {
+            if (kwargs.find(key) != kwargs.end()) return kwargs.at(key).asBoolean(defVal);
+            if (optsDict && optsDict->hasKey(key)) return optsDict->get(key).asBoolean(defVal);
+            return defVal;
+        };
+        if (getOptBool("pixel_art", false)) {
+            isPixelArt = true;
+        }
+        if (getOptBool("responsive", false) ||
+            (optsDict && optsDict->hasKey("tiers") && optsDict->get("tiers").isList() && !optsDict->get("tiers").asList().empty())) {
+            isResponsivePixelArt = true;
+        }
+        int dw = getOptInt("card_w", 0);
+        int dh = getOptInt("card_h", 0);
+        if (dw > 0) definedCardW = dw;
+        if (dh > 0) definedCardH = dh;
         float cr = getOptFloat("corner_radius", -1.0f);
         if (cr >= 0.0f) {
             outCornerRadius = cr;
@@ -3716,8 +3870,25 @@ static bool loadBaseFromEats(
                   << "              " << evaluator.getLastError() << "\n";
     }
 
+    if (outPixelArt) *outPixelArt = isPixelArt;
+    if (outResponsivePixelArt) *outResponsivePixelArt = isResponsivePixelArt;
+
     if (evaluator.hasFunction("on_draw_card_face") || evaluator.hasFunction("on_draw_card_back")) {
-        std::cout << "[SolEngine] Generating procedural card deck via Eatscript drawing API...\n";
+        const bool callerUsedDefault = (inOutCardW == CardTextureCache::kDefaultCardW && inOutCardH == CardTextureCache::kDefaultCardH);
+        if (callerUsedDefault) {
+            if (definedCardW > 0 && definedCardH > 0) {
+                cardW = definedCardW;
+                cardH = definedCardH;
+            } else if (definedCardW > 0) {
+                cardW = definedCardW;
+                cardH = static_cast<int>(std::round(static_cast<float>(definedCardW) * 1.40f));
+            } else if (isPixelArt) {
+                cardW = 70;
+                cardH = 98;
+            }
+        }
+        std::cout << "[SolEngine] Generating procedural card deck via Eatscript drawing API ("
+                  << cardW << "x" << cardH << (isPixelArt ? ", pixel-art" : "") << ")...\n";
 
         const Suit suits[4] = { Suit::Spades, Suit::Hearts, Suit::Diamonds, Suit::Clubs };
         const char* suitNames[4] = { "spades", "hearts", "diamonds", "clubs" };
@@ -3879,7 +4050,7 @@ static bool loadBaseFromEats(
         if (onProgress && !onProgress(0.97f, "Saving compressed deck cache...")) {
             return false;
         }
-        if (!binPath.empty()) {
+        if (!isPixelArt && !binPath.empty()) {
             saveBinaryCache(binPath, cardW, cardH, outBase);
         }
         if (onProgress && !onProgress(1.0f, "Procedural deck synthesis complete.")) {
@@ -4013,7 +4184,7 @@ static bool loadBaseFromEats(
                 tex.rgba = wmCanvas.rgba();
             }
         }
-        if (!binPath.empty()) {
+        if (!isPixelArt && !binPath.empty()) {
             saveBinaryCache(binPath, cardW, cardH, outBase);
         }
     }
@@ -4389,9 +4560,11 @@ bool CardTextureCache::bakeStagedConditioning(
         staging.theme = currentTheme_;
         staging.cardW = cardW_;
         staging.cardH = cardH_;
+        staging.pixelArt = pixelArtDeck_;
+        staging.responsivePixelArt = responsivePixelArt_;
     }
-    staging.wearLevel = wear;
-    staging.cardStock = stock;
+    staging.wearLevel = staging.pixelArt ? CardWearLevel::Pristine : wear;
+    staging.cardStock = staging.pixelArt ? CardStock::None : stock;
     staging.cardColorMode = colorMode;
 
     const bool hasMeshBase = (activeGpuVectorMesh_ != nullptr && !activeGpuVectorMesh_->empty());
@@ -4462,14 +4635,16 @@ bool CardTextureCache::loadStagedDeckTheme(
     }
 
     staging.theme = theme;
-    staging.wearLevel = wear;
-    staging.cardStock = stock;
+    staging.wearLevel = staging.pixelArt ? CardWearLevel::Pristine : wear;
+    staging.cardStock = staging.pixelArt ? CardStock::None : stock;
     staging.cardColorMode = colorMode;
     staging.cardW = cardW;
     staging.cardH = cardH;
     staging.hasNewBase = false;
     staging.cornerRadius = -1.0f;
     staging.hasNewBase = false;
+    staging.pixelArt = false;
+    staging.responsivePixelArt = false;
 
     auto baseProgress = [&onProgress](float p, const std::string& msg) -> bool {
         if (!onProgress) return true;
@@ -4508,13 +4683,15 @@ bool CardTextureCache::loadStagedFileDeck(
         staging.deckId = "custom";
     }
     staging.customFilePath = filePath;
-    staging.wearLevel = wear;
-    staging.cardStock = stock;
+    staging.wearLevel = staging.pixelArt ? CardWearLevel::Pristine : wear;
+    staging.cardStock = staging.pixelArt ? CardStock::None : stock;
     staging.cardColorMode = colorMode;
     staging.cardW = cardW;
     staging.cardH = cardH;
     staging.cornerRadius = -1.0f;
     staging.hasNewBase = false;
+    staging.pixelArt = false;
+    staging.responsivePixelArt = false;
 
     std::string ext;
     size_t dot = filePath.rfind('.');
@@ -4531,13 +4708,13 @@ bool CardTextureCache::loadStagedFileDeck(
     staging.embeddedBacks.clear();
     bool loaded = false;
     if (ext == ".eats") {
-        loaded = loadBaseFromEats(filePath, staging.cardW, staging.cardH, staging.theme, staging.cornerRadius, staging.baseTextures, baseProgress, &staging.embeddedBacks);
+        loaded = loadBaseFromEats(filePath, staging.cardW, staging.cardH, staging.theme, staging.cornerRadius, staging.baseTextures, baseProgress, &staging.embeddedBacks, -1, &staging.pixelArt, &staging.responsivePixelArt);
     } else if (ext == ".png" || ext == ".jpg" || ext == ".jpeg") {
         loaded = loadBaseFromBitmap(filePath, staging.cardW, staging.cardH, staging.theme, staging.baseTextures, baseProgress, &staging.embeddedBacks);
     } else if (ext == ".svg") {
         loaded = loadBaseFromSvg(filePath, staging.cardW, staging.cardH, staging.theme, staging.baseTextures, baseProgress);
     } else {
-        loaded = loadBaseFromEats(filePath, staging.cardW, staging.cardH, staging.theme, staging.cornerRadius, staging.baseTextures, baseProgress, &staging.embeddedBacks);
+        loaded = loadBaseFromEats(filePath, staging.cardW, staging.cardH, staging.theme, staging.cornerRadius, staging.baseTextures, baseProgress, &staging.embeddedBacks, -1, &staging.pixelArt, &staging.responsivePixelArt);
     }
 
     if (!loaded) {
@@ -4572,8 +4749,8 @@ bool CardTextureCache::loadStagedMemoryDeck(
     }
 
     staging.theme = theme;
-    staging.wearLevel = wear;
-    staging.cardStock = stock;
+    staging.wearLevel = staging.pixelArt ? CardWearLevel::Pristine : wear;
+    staging.cardStock = staging.pixelArt ? CardStock::None : stock;
     staging.cardColorMode = colorMode;
     staging.cardW = cardW;
     staging.cardH = cardH;
@@ -4640,6 +4817,16 @@ void CardTextureCache::commitStagedDeck(StagingDeck&& staging) {
     colorMode_ = staging.cardColorMode;
     cardW_ = staging.cardW;
     cardH_ = staging.cardH;
+    if (staging.hasNewBase) {
+        pixelArtDeck_ = staging.pixelArt;
+        responsivePixelArt_ = staging.responsivePixelArt;
+        activeEatsDeckPath_ = staging.customFilePath;
+        pixelTierCache_.clear();
+        if (pixelArtDeck_ && responsivePixelArt_ && cardW_ > 0 && cardH_ > 0) {
+            const uint32_t key = (static_cast<uint32_t>(cardW_) << 16u) | static_cast<uint32_t>(cardH_);
+            pixelTierCache_[key] = PixelTierEntry{ cardW_, cardH_, baseTextures_ };
+        }
+    }
     if (staging.cornerRadius >= 0.0f) {
         setDeckCornerRadius(staging.cornerRadius);
     }
@@ -4702,9 +4889,11 @@ bool CardTextureCache::loadEatsDeck(const std::string& eatsFilePath, int cardW, 
     int targetW = cardW;
     int targetH = cardH;
     std::vector<CardTexture> embeddedBacks;
-    if (!loadBaseFromEats(eatsFilePath, targetW, targetH, theme, cornerRadius, baseTextures_, nullptr, &embeddedBacks)) {
+    if (!loadBaseFromEats(eatsFilePath, targetW, targetH, theme, cornerRadius, baseTextures_, nullptr, &embeddedBacks, -1, &pixelArtDeck_, &responsivePixelArt_)) {
         return false;
     }
+    activeEatsDeckPath_ = eatsFilePath;
+    pixelTierCache_.clear();
     currentTheme_ = theme;
     if (theme != DeckThemeId::Custom) {
         currentDeckId_ = currentDeckSlug();
@@ -4717,8 +4906,60 @@ bool CardTextureCache::loadEatsDeck(const std::string& eatsFilePath, int cardW, 
     if (!embeddedBacks.empty()) {
         registerEmbeddedDeckBacks(currentDeckSlug(), embeddedBacks);
     }
-    applyConditioningAndSync(wearLevel_, cardStock_, colorMode_);
+    if (pixelArtDeck_ && responsivePixelArt_ && cardW_ > 0 && cardH_ > 0) {
+        const uint32_t key = (static_cast<uint32_t>(cardW_) << 16u) | static_cast<uint32_t>(cardH_);
+        pixelTierCache_[key] = PixelTierEntry{ cardW_, cardH_, baseTextures_ };
+    }
+    applyConditioningAndSync(pixelArtDeck_ ? CardWearLevel::Pristine : wearLevel_,
+                             pixelArtDeck_ ? CardStock::None : cardStock_,
+                             colorMode_);
     isLoaded_ = true;
+    return true;
+}
+
+bool CardTextureCache::ensurePixelArtTier(int targetW, int targetH) {
+    if (!pixelArtDeck_ || !responsivePixelArt_ || activeEatsDeckPath_.empty()) {
+        return false;
+    }
+    targetW = std::clamp(targetW, 25, 280);
+    targetH = std::clamp(targetH, 35, 392);
+    if (cardW_ == targetW && cardH_ == targetH) {
+        return false;
+    }
+    const uint32_t key = (static_cast<uint32_t>(targetW) << 16u) | static_cast<uint32_t>(targetH);
+    auto it = pixelTierCache_.find(key);
+    if (it != pixelTierCache_.end() && it->second.w == targetW && it->second.h == targetH) {
+        baseTextures_ = it->second.baseTextures;
+    } else {
+        std::array<CardTexture, kTotalTextures> newBase{};
+        DeckThemeId theme = currentTheme_;
+        float cornerRadius = deckCornerRadius_;
+        int w = targetW;
+        int h = targetH;
+        std::vector<CardTexture> embeddedBacks;
+        bool isPx = pixelArtDeck_;
+        bool isResp = responsivePixelArt_;
+        if (!loadBaseFromEats(activeEatsDeckPath_, w, h, theme, cornerRadius, newBase, nullptr, &embeddedBacks, -1, &isPx, &isResp)) {
+            return false;
+        }
+        targetW = w;
+        targetH = h;
+        const uint32_t actualKey = (static_cast<uint32_t>(targetW) << 16u) | static_cast<uint32_t>(targetH);
+        if (pixelTierCache_.size() >= 6) {
+            pixelTierCache_.clear();
+        }
+        pixelTierCache_[actualKey] = PixelTierEntry{ targetW, targetH, newBase };
+        baseTextures_ = std::move(newBase);
+    }
+    cardW_ = targetW;
+    cardH_ = targetH;
+    applyConditioningAndSync(CardWearLevel::Pristine, CardStock::None, colorMode_);
+    if (!gpuCardPipelineActive_) {
+        previewFaceTexture_ = textures_[cardIndex(Suit::Spades, Rank::Queen)];
+    } else {
+        previewFaceTexture_ = baseTextures_[cardIndex(Suit::Spades, Rank::Queen)];
+    }
+    atlasDirty_ = true;
     return true;
 }
 
@@ -4811,10 +5052,11 @@ bool CardTextureCache::buildGpuAtlas(eatsbits::ui::BatchRenderer2D& renderer) {
     };
 
     auto setSlotUvs = [&](int slotX, int slotY, int srcW, int srcH, CardAtlasSlot& outSlot) {
-        outSlot.u0 = (static_cast<float>(slotX) + 0.5f) / static_cast<float>(kAtlasDim);
-        outSlot.v0 = (static_cast<float>(slotY) + 0.5f) / static_cast<float>(kAtlasDim);
-        outSlot.u1 = (static_cast<float>(slotX + srcW) - 0.5f) / static_cast<float>(kAtlasDim);
-        outSlot.v1 = (static_cast<float>(slotY + srcH) - 0.5f) / static_cast<float>(kAtlasDim);
+        const float inset = pixelArtDeck_ ? 0.001f : 0.5f;
+        outSlot.u0 = (static_cast<float>(slotX) + inset) / static_cast<float>(kAtlasDim);
+        outSlot.v0 = (static_cast<float>(slotY) + inset) / static_cast<float>(kAtlasDim);
+        outSlot.u1 = (static_cast<float>(slotX + srcW) - inset) / static_cast<float>(kAtlasDim);
+        outSlot.v1 = (static_cast<float>(slotY + srcH) - inset) / static_cast<float>(kAtlasDim);
         outSlot.width = srcW;
         outSlot.height = srcH;
     };
@@ -5125,10 +5367,11 @@ bool CardTextureCache::buildGpuAtlas(eatsbits::ui::BatchRenderer2D& renderer) {
 
         renderer.updateRgbaTexture(slotX, slotY, srcW, srcH, rgbaPtr, srcW, srcH);
 
-        outSlot.u0 = (static_cast<float>(slotX) + 0.5f) / static_cast<float>(kAtlasDim);
-        outSlot.v0 = (static_cast<float>(slotY) + 0.5f) / static_cast<float>(kAtlasDim);
-        outSlot.u1 = (static_cast<float>(slotX + srcW) - 0.5f) / static_cast<float>(kAtlasDim);
-        outSlot.v1 = (static_cast<float>(slotY + srcH) - 0.5f) / static_cast<float>(kAtlasDim);
+        const float inset = pixelArtDeck_ ? 0.001f : 0.5f;
+        outSlot.u0 = (static_cast<float>(slotX) + inset) / static_cast<float>(kAtlasDim);
+        outSlot.v0 = (static_cast<float>(slotY) + inset) / static_cast<float>(kAtlasDim);
+        outSlot.u1 = (static_cast<float>(slotX + srcW) - inset) / static_cast<float>(kAtlasDim);
+        outSlot.v1 = (static_cast<float>(slotY + srcH) - inset) / static_cast<float>(kAtlasDim);
         outSlot.width = srcW;
         outSlot.height = srcH;
         return true;
@@ -5658,6 +5901,9 @@ void CardTextureCache::scanDecksFolder(const std::string& decksDir) {
             def.legacyId = mapDeckSlugToLegacyId(def.id);
             def.supportsSeed = extractEatsBoolMetaField(header, "seeded") ||
                                extractEatsBoolMetaField(header, "supports_seed");
+            def.pixelArt = extractEatsBoolMetaField(header, "pixel_art");
+            def.responsivePixelArt = extractEatsBoolMetaField(header, "responsive") ||
+                                     (header.find("tiers") != std::string::npos);
             discovered.push_back(std::move(def));
         }
 
@@ -5899,8 +6145,10 @@ void CardTextureCache::updatePreviewCardByDef(const DeckDef& def, CardWearLevel 
         return;
     }
 
-    WearParams wp = getWearParams(wear, stock);
-    conditionSingleCard(*pristineSrc, previewFaceTexture_, qIdx, wear, stock, wp, colorMode);
+    const CardWearLevel effPreviewWear = def.pixelArt ? CardWearLevel::Pristine : wear;
+    const CardStock effPreviewStock = def.pixelArt ? CardStock::None : stock;
+    WearParams wp = getWearParams(effPreviewWear, effPreviewStock);
+    conditionSingleCard(*pristineSrc, previewFaceTexture_, qIdx, effPreviewWear, effPreviewStock, wp, colorMode);
     syncArgb32AndMipsSingle(previewFaceTexture_);
 
     if (hasGpuAtlas_) {

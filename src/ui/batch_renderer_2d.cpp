@@ -3006,6 +3006,10 @@ public:
         float tableOverlayTransform[4]; // x=offsetX, y=offsetY, z=scale, w=rotationRad
         float tableOverlayExtra[4];     // x=blur (0..1), y=clockSec12h, z,w=reserved
         float goboMotion[4];            // x=integratedPhase, y=speed, z=biomeMode (0=trees,1=viaduct,2=station), w=tunnelDarkness (0..1)
+        float accentMeta[4];            // x=activeCount (0..6), yzw=reserved
+        float accentPosRadius[6][4];    // xyz=worldPos, w=invRadiusSq
+        float accentColorPower[6][4];   // rgb=linearColor, w=intensity
+        float accentSpotParams[6][4];   // xy=aimDir, z=cosOuter, w=cosInner (<= 0 => point light)
     };
 
     void fillGpuUniforms(GpuUniforms& ubo, float w, float h) const noexcept {
@@ -3029,6 +3033,14 @@ public:
             ubo.tableOverlayTransform[i] = tableOverlayTransform_[i];
             ubo.tableOverlayExtra[i] = tableOverlayExtra_[i];
             ubo.goboMotion[i] = goboMotion_[i];
+            ubo.accentMeta[i] = accentMeta_[i];
+        }
+        for (uint32_t k = 0; k < kMaxAccentLights; ++k) {
+            for (int i = 0; i < 4; ++i) {
+                ubo.accentPosRadius[k][i] = accentPosRadius_[k][i];
+                ubo.accentColorPower[k][i] = accentColorPower_[k][i];
+                ubo.accentSpotParams[k][i] = accentSpotParams_[k][i];
+            }
         }
         // Populate real local wall-clock seconds in [0, 43200) for living Steampunk Clock overlay
         if (tableOverlayParams_[0] > 4.5f) {
@@ -5769,6 +5781,38 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         uniformsDirty_ = true;
     }
 
+    void setAccentLights(const AccentLight2D* lights, uint32_t count) override {
+        const uint32_t clamped = lights ? std::min(count, kMaxAccentLights) : 0u;
+        accentMeta_[0] = static_cast<float>(clamped);
+        accentMeta_[1] = 0.0f;
+        accentMeta_[2] = 0.0f;
+        accentMeta_[3] = 0.0f;
+        for (uint32_t i = 0; i < kMaxAccentLights; ++i) {
+            if (i < clamped && lights[i].radius > 1.0f && lights[i].intensity > 0.001f) {
+                const float invR2 = 1.0f / (lights[i].radius * lights[i].radius);
+                accentPosRadius_[i][0] = lights[i].x;
+                accentPosRadius_[i][1] = lights[i].y;
+                accentPosRadius_[i][2] = lights[i].z;
+                accentPosRadius_[i][3] = invR2;
+                accentColorPower_[i][0] = lights[i].r;
+                accentColorPower_[i][1] = lights[i].g;
+                accentColorPower_[i][2] = lights[i].b;
+                accentColorPower_[i][3] = lights[i].intensity;
+                accentSpotParams_[i][0] = lights[i].spotDirX;
+                accentSpotParams_[i][1] = lights[i].spotDirY;
+                accentSpotParams_[i][2] = lights[i].spotCosOuter;
+                accentSpotParams_[i][3] = lights[i].spotCosInner;
+            } else {
+                for (int c = 0; c < 4; ++c) {
+                    accentPosRadius_[i][c] = 0.0f;
+                    accentColorPower_[i][c] = 0.0f;
+                    accentSpotParams_[i][c] = 0.0f;
+                }
+            }
+        }
+        uniformsDirty_ = true;
+    }
+
     void setSceneAtmosphere(uint8_t goboType, float goboSoftness,
                             float dustMotesIntensity,
                             float steadyX, float steadyY,
@@ -5869,6 +5913,10 @@ private:
                 tableOverlayTransform: vec4<f32>,
                 tableOverlayExtra: vec4<f32>,
                 goboMotion: vec4<f32>,
+                accentMeta: vec4<f32>,
+                accentPosRadius: array<vec4<f32>, 6>,
+                accentColorPower: array<vec4<f32>, 6>,
+                accentSpotParams: array<vec4<f32>, 6>,
             };
             )") + R"(
             fn ov_mod(a: f32, b: f32) -> f32 {
@@ -6262,26 +6310,84 @@ private:
                 let leafOcc = (1.0 - smoothstep(max(0.001, bladeW - pen), bladeW + pen, blade)) * inEnv * inLen;
                 return 1.0 - clamp(max(leafOcc, stemOcc), 0.0, 1.0);
             }
-
-            fn goboRainLayer(uv: vec2<f32>, cols: f32, speed: f32, t: f32, soft: f32) -> f32 {
-                let gx = uv.x * cols;
+        )" + R"(
+            fn goboRainRunner(uv: vec2<f32>, aspect: f32, cols: f32, rows: f32, speed: f32, t: f32, soft: f32) -> vec2<f32> {
+                let gx = uv.x * cols * aspect;
                 let colId = floor(gx);
                 let h1 = goboHash11(colId * 13.7 + cols);
                 let h2 = goboHash11(colId * 29.3 + cols * 2.1);
-                let spd = speed * (0.65 + 0.75 * h1);
-                let yScroll = uv.y * 2.6 - t * spd + h2 * 10.0;
+                let h3 = goboHash11(colId * 47.9 + rows * 3.3);
+                // Stick-slip gravity: beads cling via surface tension, then release and slide
+                let spd = speed * (0.55 + 0.85 * h1);
+                let rawT = t * spd + h2 * 23.0;
+                let slip = floor(rawT) + smoothstep(0.30, 0.92, fract(rawT));
+                let yScroll = uv.y * rows - slip * 0.48 + h3 * 11.0;
                 let rowId = floor(yScroll);
                 let fy = fract(yScroll);
-                let dropActive = select(0.0, 1.0, goboHash11(colId * 17.3 + rowId * 53.1) >= 0.32);
-                let wiggle = sin(uv.y * 14.0 + h1 * 6.2831853 + rowId * 2.1) * 0.16;
-                let fx = fract(gx) - 0.5 + wiggle;
-                let headDist = length(vec2<f32>(fx * 1.45, (fy - 0.78) * 4.2));
-                let beadPen = mix(0.08, 0.30, soft);
-                let bead = 1.0 - smoothstep(0.14, 0.14 + beadPen, headDist);
-                let trailMask = smoothstep(0.12, 0.76, fy) * (1.0 - smoothstep(0.76, 0.83, fy));
-                let trailW = mix(0.03, 0.085, smoothstep(0.12, 0.76, fy));
-                let trail = (1.0 - smoothstep(trailW, trailW + mix(0.04, 0.18, soft), abs(fx))) * trailMask * 0.58;
-                return max(bead, trail) * dropActive;
+                let cellH = goboHash11(colId * 17.3 + rowId * 53.1 + cols * 3.7);
+                let dropActive = select(0.0, 1.0, cellH >= 0.44);
+                let jitterX = (goboHash11(colId * 31.7 + rowId * 19.1) - 0.5) * 0.34;
+                let wiggle = sin(uv.y * 26.0 + h1 * 6.2831853 + rowId * 2.3) * 0.11
+                           + sin(uv.y * 57.0 + h2 * 6.2831853) * 0.045;
+                let fx = fract(gx) - 0.5 - jitterX + wiggle;
+
+                let sizeVar = 0.75 + 0.55 * goboHash11(colId * 41.3 + rowId * 11.7);
+                let cellRatio = (cols * aspect) / max(rows, 0.5);
+                let dyHead = (fy - 0.78) * cellRatio;
+                let dHead = length(vec2<f32>(fx, dyHead * 0.74));
+                // Distant window droplets are smaller than the light source angular diameter,
+                // so they project with a natural optical defocus floor + strong softness blur
+                let rainSoft = clamp(0.32 + soft * 0.68, 0.32, 1.0);
+                let rDrop = (0.16 + 0.09 * rainSoft) * sizeVar;
+                let pen = mix(0.14, 0.36, rainSoft);
+
+                // Soft defocused refractive meniscus shadow + smooth Gaussian caustic bloom
+                let outerM = 1.0 - smoothstep(max(0.001, rDrop - pen * 0.55), rDrop + pen, dHead);
+                let innerH = smoothstep(rDrop * 0.15, rDrop * 0.92, dHead);
+                let headRing = outerM * mix(0.28, 0.85, innerH);
+                let dCaustic = length(vec2<f32>(fx, dyHead - rDrop * 0.24)) / max(rDrop * mix(0.85, 1.45, rainSoft), 0.02);
+                let headCaustic = exp(-dCaustic * dCaustic * 2.2) * mix(0.82, 0.32, rainSoft);
+
+                // Softly blurred beaded wake trail behind the sliding drop
+                let wakeEnv = smoothstep(0.12, 0.72, fy) * (1.0 - smoothstep(0.73, 0.82, fy));
+                let wakeCell = fract(fy * 6.5 + h3 * 7.0) - 0.5;
+                let wakeD = length(vec2<f32>(fx * 2.0, wakeCell * 0.88));
+                let wakeRing = (1.0 - smoothstep(0.05, 0.24 + pen * 0.65, wakeD)) * wakeEnv * 0.40;
+                let wakeCaustic = exp(-wakeD * wakeD * mix(28.0, 10.0, rainSoft)) * wakeEnv * mix(0.38, 0.16, rainSoft);
+
+                return vec2<f32>(max(headRing, wakeRing), max(headCaustic, wakeCaustic)) * dropActive;
+            }
+
+            fn goboStaticMicroDrops(uv: vec2<f32>, aspect: f32, scale: f32, t: f32, soft: f32) -> vec2<f32> {
+                let p = vec2<f32>(uv.x * scale * aspect, uv.y * scale);
+                let id = floor(p);
+                let f = fract(p);
+                let h1 = goboHash11(id.x * 19.3 + id.y * 47.1 + scale);
+                let h2 = goboHash11(id.x * 37.7 + id.y * 13.9 + scale * 1.7);
+                let h3 = goboHash11(id.x * 61.1 + id.y * 29.3);
+                let isDrop = select(0.0, 1.0, h1 >= 0.50);
+                let center = vec2<f32>(0.22 + 0.56 * h2, 0.22 + 0.56 * h3);
+                let dVec = f - center;
+                let d = length(dVec);
+                let life = 0.55 + 0.45 * sin(t * (0.14 + 0.22 * h1) + h2 * 6.2831853);
+                // Tiny static beads optically melt into gentle bokeh as shadow softness increases
+                let rainSoft = clamp(0.36 + soft * 0.64, 0.36, 1.0);
+                let r = (0.11 + 0.14 * h3) * mix(0.85, 1.30, rainSoft) * mix(0.75, 1.0, life);
+                let pen = mix(0.16, 0.40, rainSoft);
+                let ring = (1.0 - smoothstep(max(0.001, r - pen * 0.5), r + pen, d)) * mix(0.35, 0.80, smoothstep(r * 0.15, r * 0.90, d));
+                let dC = length(dVec - vec2<f32>(0.0, r * 0.18)) / max(r * mix(0.95, 1.55, rainSoft), 0.02);
+                let caustic = exp(-dC * dC * 2.4) * mix(0.68, 0.22, rainSoft);
+                let defocusFade = mix(0.85, 0.38, soft);
+                return vec2<f32>(ring, caustic) * isDrop * life * defocusFade;
+            }
+
+            fn goboRainGlassMod(uv: vec2<f32>, aspect: f32, t: f32, soft: f32) -> f32 {
+                let r1 = goboRainRunner(uv, aspect, 30.0, 5.2, 0.62, t, soft);
+                let r2 = goboRainRunner(uv + vec2<f32>(0.37, 0.19), aspect, 48.0, 8.2, 0.44, t, soft);
+                let m1 = goboStaticMicroDrops(uv + vec2<f32>(0.13, 0.29), aspect, 44.0, t, soft);
+                let shadow = clamp(max(r1.x, max(r2.x * 0.72, m1.x * 0.52)), 0.0, 1.0);
+                let caustic = clamp(max(r1.y, max(r2.y * 0.68, m1.y * 0.48)), 0.0, 1.0);
+                return clamp(1.0 - shadow * mix(0.38, 0.18, soft) + caustic * mix(0.30, 0.12, soft), 0.55, 1.32);
             }
 
             fn goboCausticLayer(uv: vec2<f32>, t: f32) -> f32 {
@@ -6409,22 +6515,20 @@ private:
                     let f3 = goboPalmFrond(ap, vec2<f32>(-0.04 * aspect, 0.62), -0.26, 0.92, 0.15, 4.3, t, soft);
                     goboMask = min(f1, min(f2, f3));
                 } else if (goboType >= 5.5 && goboType < 6.5) {
-                    // 6: Rain on Glass (stormy window with running raindrop rivulets)
+                    // 6: Rain on Glass (refractive lens caustics, stick-slip rivulets & static condensation beads)
                     let t = uniforms.time;
                     let c = cos(0.18);
                     let s = sin(0.18);
                     let p = proj - vec2<f32>(0.5, 0.5);
                     let rp = vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c) + vec2<f32>(0.5, 0.5);
-                    let r1 = goboRainLayer(rp, 16.0, 0.34, t, soft);
-                    let r2 = goboRainLayer(rp + vec2<f32>(0.37, 0.19), 26.0, 0.22, t, soft);
-                    let dropOcc = clamp(max(r1, r2 * 0.72), 0.0, 1.0);
+                    let rainMod = goboRainGlassMod(rp, aspect, t, soft);
                     // Subtle window frame mullion behind the rain
                     let pen = mix(0.020, 0.10, soft);
                     let barX = abs(fract(rp.x * 1.85 + 0.15) - 0.5);
                     let barY = abs(fract(rp.y * 1.35 + 0.22) - 0.5);
                     let frame = mix(0.35, 1.0, smoothstep(max(0.002, 0.045 - pen), 0.045 + pen, barX) *
                                                smoothstep(max(0.002, 0.040 - pen), 0.040 + pen, barY));
-                    goboMask = clamp(frame * (1.0 - dropOcc * mix(0.62, 0.40, soft)), 0.0, 1.0);
+                    goboMask = clamp(frame * rainMod, 0.0, 1.38);
                 } else if (goboType >= 6.5 && goboType < 7.5) {
                     // 7: Overhead Ceiling Fan (slowly rotating 5-blade paddle sweep)
                     let hubPos = vec2<f32>(0.53, 0.44);
@@ -6508,7 +6612,7 @@ private:
                     goboMask = clamp(outer * ring1 * ring2 * ring3 * spokes * petalRing * hubMask, 0.0, 1.0);
                 }
         )" + R"(
-                else if (goboType >= 12.5) {
+                else if (goboType >= 12.5 && goboType < 13.5) {
                     // 13: Railway Carriage Window with speed-coupled scrolling exterior shadows
                     let phase = uniforms.goboMotion.x;
                     let spd = abs(uniforms.goboMotion.y);
@@ -6579,6 +6683,118 @@ private:
                     let tunnelMask = clamp(frameMask * (0.08 + 0.85 * lampBeam), 0.0, 1.0);
 
                     goboMask = mix(daylightMask, tunnelMask, tunnel);
+                }
+        )" + R"(
+                else if (goboType >= 13.5 && goboType < 14.5) {
+                    // 14: Neon Atelier Window (Neo-Victorian arched iron casement + brass fan rosette + rain rivulets + steam + street bustle)
+                    let t = uniforms.time;
+                    let pen = mix(0.008, 0.055, soft);
+                    let cA = cos(0.14);
+                    let sA = sin(0.14);
+                    let p0 = proj - vec2<f32>(0.50, 0.50);
+                    let rp = vec2<f32>(p0.x * cA - p0.y * sA, p0.x * sA + p0.y * cA);
+                    let ap = vec2<f32>(rp.x * aspect, rp.y);
+
+                    // 1) Tall Arched Victorian Industrial Window Aperture
+                    let halfW = 0.44 * aspect;
+                    let archSpringY = -0.10;
+                    let archR = halfW;
+                    let inRect = (1.0 - smoothstep(halfW - pen, halfW + pen, abs(ap.x)))
+                               * (1.0 - smoothstep(0.46 - pen, 0.46 + pen, ap.y));
+                    let archDist = length(vec2<f32>(ap.x, min(ap.y - archSpringY, 0.0))) - archR;
+                    let inArch = 1.0 - smoothstep(-pen, pen * 1.4, archDist);
+                    let winOpen = clamp(min(inRect, inArch), 0.0, 1.0);
+
+                    // 2) Riveted Wrought-Iron Mullions & Transoms
+                    let mulV1 = smoothstep(max(0.002, 0.015 - pen * 0.5), 0.015 + pen, abs(abs(ap.x) - halfW * 0.36));
+                    let mulH1 = smoothstep(max(0.002, 0.017 - pen * 0.5), 0.017 + pen, abs(ap.y - archSpringY));
+                    let mulH2 = smoothstep(max(0.002, 0.013 - pen * 0.5), 0.013 + pen, abs(ap.y - 0.18));
+                    let frameIron = mulV1 * mulH1 * mulH2;
+
+                    // 3) Refractive Raindrop Caustics & Stick-Slip Rivulets on the exterior glass
+                    let rainUV = rp + vec2<f32>(0.5, 0.5);
+                    let rainMod = goboRainGlassMod(rainUV, aspect, t, soft);
+
+                    // 4) Rising Humid Street Steam Wisps across lower panes
+                    let stP = vec2<f32>(ap.x * 3.8 + sin(ap.y * 5.0 - t * 0.9) * 0.35, ap.y * 2.6 + t * 0.28);
+                    let steamRaw = (0.5 + 0.5 * sin(stP.x * 2.1 + stP.y * 1.4)) * (0.5 + 0.5 * cos(stP.x * 3.4 - stP.y * 2.3 + t * 0.5));
+                    let steamHeight = smoothstep(-0.12, 0.38, ap.y);
+                    let steamOcc = smoothstep(0.32, 0.86, steamRaw) * steamHeight * 0.34;
+
+                    // 5) Bustling Street Silhouettes (passing elevated traffic & pedestrians outside)
+                    let carPos = fract((ap.x + t * 0.26) * 0.34) - 0.5;
+                    let carY = smoothstep(0.05, 0.14, ap.y) * (1.0 - smoothstep(0.24, 0.36, ap.y));
+                    let carBody = (1.0 - smoothstep(0.08, 0.14 + pen * 2.0, abs(carPos))) * carY;
+                    let pedPos = fract((ap.x - t * 0.09) * 0.95) - 0.5;
+                    let pedY = smoothstep(0.20, 0.30, ap.y);
+                    let pedSil = (1.0 - smoothstep(0.04, 0.09 + pen * 2.0, abs(pedPos))) * pedY * 0.55;
+                    let streetOcc = clamp(max(carBody * 0.52, pedSil), 0.0, 0.62);
+
+                    let wallFill = mix(0.24, 1.0, winOpen);
+                    let ironMask = mix(0.22, 1.0, frameIron);
+                    let glassEffects = rainMod * (1.0 - steamOcc) * (1.0 - streetOcc);
+                    goboMask = clamp(wallFill * ironMask * glassEffects, 0.0, 1.38);
+                } else if (goboType >= 14.5) {
+                    // 15: Transit Gantry (Overhead riveted iron trusswork, steam pipes, rain canopy & passing elevated monorail)
+                    let t = uniforms.time;
+                    let pen = mix(0.008, 0.052, soft);
+                    let cG = cos(-0.24);
+                    let sG = sin(-0.24);
+                    let p0 = proj - vec2<f32>(0.50, 0.50);
+                    let rp = vec2<f32>(p0.x * cG - p0.y * sG, p0.x * sG + p0.y * cG);
+
+                    // 1) Primary Overhead Box Girders & X-Braced Riveted Iron Trusswork
+                    let bandY = abs(rp.y);
+                    let chordTop = smoothstep(max(0.002, 0.024 - pen * 0.5), 0.024 + pen, abs(bandY - 0.24));
+                    let chordBot = smoothstep(max(0.002, 0.018 - pen * 0.5), 0.018 + pen, abs(bandY - 0.05));
+                    // X-bracing inside the truss corridor (0.05 < |y| < 0.24)
+                    let inTruss = smoothstep(0.04, 0.06, bandY) * (1.0 - smoothstep(0.23, 0.25, bandY));
+                    let tx = fract(rp.x * 4.2) - 0.5;
+                    let ty = (bandY - 0.145) / 0.19;
+                    let diag1 = smoothstep(max(0.002, 0.042 - pen), 0.042 + pen * 1.5, abs(tx - ty));
+                    let diag2 = smoothstep(max(0.002, 0.042 - pen), 0.042 + pen * 1.5, abs(tx + ty));
+                    let trussX = mix(1.0, min(diag1, diag2), inTruss);
+
+                    // 2) Parallel Steampunk Steam Pipes & Valve Wheel Silhouette
+                    let pipe1 = smoothstep(max(0.002, 0.014 - pen * 0.5), 0.014 + pen, abs(rp.y + 0.34));
+                    let pipe2 = smoothstep(max(0.002, 0.011 - pen * 0.5), 0.011 + pen, abs(rp.y + 0.38));
+                    let valveP = vec2<f32>((rp.x - 0.22) * aspect, rp.y + 0.36);
+                    let vR = length(valveP);
+                    let vRim = smoothstep(max(0.002, 0.010 - pen * 0.4), 0.010 + pen, abs(vR - 0.058));
+                    let vAng = atan2(valveP.y, valveP.x);
+                    let vSpoke = mix(smoothstep(max(0.002, 0.008 - pen * 0.4), 0.008 + pen, abs(sin(vAng * 2.0)) * max(vR, 0.001)), 1.0, smoothstep(0.055, 0.065, vR));
+                    let pipesMask = pipe1 * pipe2 * vRim * vSpoke;
+
+                    // 3) Corrugated Glass Canopy Ribs
+                    let canopyRib = mix(0.84, 1.0, smoothstep(0.012, 0.032 + pen, abs(fract(rp.x * 6.5) - 0.5)));
+
+                    // 4) Brisk Overhead Elevated Monorail / Air-Tram Pass (~2.2s whoosh every ~28s)
+                    let trainCycle = fract(t / 28.0);
+                    let passWindow = 0.08; // ~2.24s active pass, ~25.76s quiet delay between trains
+                    var trainOcc = 0.0;
+                    if (trainCycle < passWindow) {
+                        let passU = trainCycle / passWindow;
+                        let trainHeadX = mix(-1.25, 2.35, passU);
+                        let relX = rp.x - trainHeadX;
+                        let inTrainLen = step(-1.15, relX) * step(relX, 0.0);
+                        let inTrackY = 1.0 - smoothstep(0.11, 0.15 + pen * 1.6, abs(rp.y - 0.02));
+                        let carSeg = fract(-relX * 3.4);
+                        // Motion-blurred coupler gap + lit passenger window strip
+                        let couplerGap = smoothstep(0.02, 0.10, carSeg) * (1.0 - smoothstep(0.90, 0.98, carSeg));
+                        let winSlotX = smoothstep(0.12, 0.22, carSeg) * (1.0 - smoothstep(0.78, 0.88, carSeg));
+                        let winSlotY = 1.0 - smoothstep(0.026, 0.044 + pen, abs(rp.y - 0.02));
+                        let litWindow = winSlotX * winSlotY * 0.74;
+                        trainOcc = inTrainLen * inTrackY * couplerGap * (1.0 - litWindow) * 0.78;
+                    }
+
+                    // 5) Rising Street Steam Vent Plume on left side
+                    let ventMask = 1.0 - smoothstep(0.10, 0.52, abs(rp.x + 0.34));
+                    let stWave = (0.5 + 0.5 * sin(rp.x * 11.0 + rp.y * 7.0 + t * 1.3))
+                               * (0.5 + 0.5 * cos(rp.x * 6.5 - rp.y * 9.5 - t * 0.9));
+                    let steamOcc = ventMask * smoothstep(0.28, 0.85, stWave) * 0.36;
+
+                    let steelMask = mix(0.20, 1.0, chordTop * chordBot * trussX * pipesMask);
+                    goboMask = clamp(steelMask * canopyRib * (1.0 - trainOcc) * (1.0 - steamOcc), 0.0, 1.0);
                 }
 
                 if (includeClouds && cloudOpacity > 0.005) {
@@ -6664,7 +6880,9 @@ private:
                     col = vec4<f32>(shadowRgb, finalAlpha);
                 } else if (baseMode == 3u) {
                     var sampleUV = in.uv;
-                    let distortAmt = in.localPos.x;
+                    let rawPadX = in.localPos.x;
+                    let dryCentis = floor(rawPadX + 0.5);
+                    let distortAmt = max(0.0, rawPadX - dryCentis);
                     if (distortAmt > 0.0001) {
                         let p = in.uv * 120.0;
                         let sVal = sin(p.x * 2.1 + p.y * 3.7) * cos(p.x * 1.3 - p.y * 2.9);
@@ -6675,10 +6893,21 @@ private:
                             sampleUV = sampleUV + gradDir * dFade;
                         }
                     }
-                    let tex = textureSampleLevel(rgbaTexture, fontSampler, sampleUV, 0.0);
+                    let isPixelCard = (in.mode & 64u) != 0u;
+                    var tex: vec4<f32>;
+                    if (isPixelCard) {
+                        let ts = vec2<f32>(textureDimensions(rgbaTexture, 0));
+                        let coord = vec2<i32>(clamp(floor(sampleUV * ts), vec2<f32>(0.0), ts - vec2<f32>(1.0)));
+                        tex = textureLoad(rgbaTexture, coord, 0);
+                        if (tex.a <= 0.01) {
+                            discard;
+                        }
+                    } else {
+                        tex = textureSampleLevel(rgbaTexture, fontSampler, sampleUV, 0.0);
+                    }
                     col = tex * in.color;
 
-                    // Analytical subpixel-AA rounded card silhouette (replaces hard 16-vert polygon edge)
+                    // Analytical subpixel-AA rounded card silhouette (shared with all decks)
                     if ((in.mode & 32u) != 0u) {
                         let ru = f32((in.mode >> 8u) & 255u) / 510.0;
                         let aspect = max(0.25, f32((in.mode >> 16u) & 255u) / 64.0);
@@ -6694,9 +6923,10 @@ private:
                         col = vec4<f32>(col.rgb, col.a * edgeAlpha);
                     }
 
-                    // Procedural GPU Card Stock & Wear Conditioning
-                    let cond = in.localPos.y;
-                    if (cond > 0.05) {
+                    // Procedural GPU Card Stock & Wear Conditioning (bypassed for pixel-art decks)
+                    let rawCond0 = floor(in.localPos.y + 0.5);
+                    let cond = select(rawCond0, (rawCond0 - 100.0) - floor((rawCond0 - 100.0) / 100.0) * 100.0, rawCond0 >= 100.0);
+                    if (cond > 0.05 && !isPixelCard) {
                         let stockIdx = floor(cond / 10.0);
                         let wearLvl = cond - stockIdx * 10.0;
 
@@ -6960,12 +7190,28 @@ private:
                     let goboRain = goboOnlyCached * evalCloudMaskAtProj(projectGoboUVBoard(boardPos, 48.0));
                     let lightVis = mix(0.40, 1.0, clamp(lFall * mix(0.35, 1.0, goboRain), 0.0, 1.0));
                     let rainRgb = mix(vec3<f32>(0.78, 0.87, 0.97), uniforms.lightColor.rgb, 0.42);
+                    var rainCol = rainRgb;
+                    let rainAccentN = u32(clamp(uniforms.accentMeta.x + 0.5, 0.0, 6.0));
+                    if (rainAccentN > 0u) {
+                        var rainAccentSum = vec3<f32>(0.0);
+                        for (var ai: u32 = 0u; ai < rainAccentN; ai = ai + 1u) {
+                            let aPosR = uniforms.accentPosRadius[ai];
+                            let aColP = uniforms.accentColorPower[ai];
+                            if (aPosR.w > 0.0 && aColP.w > 0.001) {
+                                let dA = boardPos - aPosR.xy;
+                                let d2 = dot(dA, dA) * aPosR.w;
+                                let att = (1.0 / (1.0 + 1.35 * d2)) * smoothstep(3.6, 0.25, d2);
+                                rainAccentSum = rainAccentSum + aColP.rgb * (aColP.w * att);
+                            }
+                        }
+                        rainCol = clamp(rainCol * 0.72 + rainAccentSum * (0.68 * mix(0.28, 1.0, goboRain)), vec3<f32>(0.0), vec3<f32>(1.35));
+                    }
                     let visScale = mix(0.11, 0.30, sqrt(rainLevel)) * smoothstep(0.0, 0.04, rainLevel);
                     let alpha = clamp(streakSum * centerFade * lightVis * visScale, 0.0, 0.38);
                     if (alpha <= 0.002) {
                         discard;
                     }
-                    col = vec4<f32>(rainRgb, alpha);
+                    col = vec4<f32>(rainCol, alpha);
                 }
             )" + R"(
                 if (isSceneLit && !(baseMode == 2u && in.uv.y > 0.5)) {
@@ -6988,6 +7234,9 @@ private:
                     let rawGain = clamp((baseAmb + lightPool) * cloudDim, 0.06, 1.45);
                     var gain = rawGain;
                     var specHighlight = vec3<f32>(0.0);
+                    let accentCount = u32(clamp(uniforms.accentMeta.x + 0.5, 0.0, 6.0));
+                    var accentDiffuse = vec3<f32>(0.0);
+                    var accentSpec = vec3<f32>(0.0);
                     if (baseMode == 3u) {
                         gain = mix(1.0, rawGain, 0.65);
 
@@ -6996,7 +7245,17 @@ private:
                         let vCenter = in.localUV.y - 0.5;
 
                         // Camber scale driven by card wear setting (plastic stays flatter than paper)
-                        let cond = in.localPos.y;
+                        let rawCond1 = floor(in.localPos.y + 0.5);
+                        var cond = rawCond1;
+                        var cardRainSlip = vec2<f32>(0.0, 0.0);
+                        if (rawCond1 >= 100.0) {
+                            let packedCond = rawCond1 - 100.0;
+                            let slipCode = floor(packedCond / 100.0);
+                            cond = packedCond - slipCode * 100.0;
+                            let syQ = floor(slipCode / 400.0);
+                            let sxQ = slipCode - syQ * 400.0;
+                            cardRainSlip = vec2<f32>(sxQ / 399.0 - 0.5, syQ / 399.0 - 0.5);
+                        }
                         let stockIdx = floor(cond / 10.0);
                         let wearVal = cond - stockIdx * 10.0;
                         let isPlastic = (stockIdx >= 4.9 && stockIdx < 5.9);
@@ -7030,12 +7289,14 @@ private:
             )" + R"(
                         // Animated Rain Droplets on Cards (zero cost when rainIntensity == 0; card-local UV + per-card seed)
                         let cardRainLevel = clamp(uniforms.sceneAtmosphere.z, 0.0, 1.0);
+                        let cardDryCentis = floor(in.localPos.x + 0.5);
+                        let cardRainExposure = max(0.0, 12.0 - cardDryCentis * 0.01);
                         var dropMask: f32 = 0.0;
                         var dropRim: f32 = 0.0;
                         var dropShadow: f32 = 0.0;
                         var dropSplash: f32 = 0.0;
                         let dropCoatW = select(0.35, 1.0, isCoated);
-                        if (cardRainLevel > 0.004) {
+                        if (cardRainLevel > 0.004 && cardRainExposure > 0.001) {
                             let cardSeed = f32((in.mode >> 24u) & 255u) * 0.371;
                             let cardAspect = select(1.4, max(0.25, f32((in.mode >> 16u) & 255u) / 64.0), (in.mode & 32u) != 0u);
                             let cUV = in.localUV * vec2<f32>(1.0, cardAspect);
@@ -7047,7 +7308,9 @@ private:
                             for (var dl = 0; dl < 2; dl = dl + 1) {
                                 let isFine = (dl == 1);
                                 let gridScale = select(3.8, 7.2, isFine);
-                                let rotUV = select(cUV, vec2<f32>(cUV.x * 0.866 - cUV.y * 0.500, cUV.x * 0.500 + cUV.y * 0.866), isFine);
+                                let slipW = select(1.0, 0.45, isFine);
+                                let sUV = cUV + cardRainSlip * vec2<f32>(slipW, slipW * cardAspect);
+                                let rotUV = select(sUV, vec2<f32>(sUV.x * 0.866 - sUV.y * 0.500, sUV.x * 0.500 + sUV.y * 0.866), isFine);
                                 let gp = rotUV * gridScale + vec2<f32>(cardSeed * select(1.7, 2.9, isFine), cardSeed * select(2.3, 1.3, isFine));
                                 let cid = floor(gp);
                                 let fgp = fract(gp);
@@ -7060,7 +7323,8 @@ private:
                                 let age = fract(cyc);
                                 let h1 = rainHash3(vec3<f32>(cid + vec2<f32>(cycIdx * 1.37, cycIdx * 2.19), lOff + 5.0));
 
-                                if (h1.z < dropDensity) {
+                                let dropAgeSec = age / cellSpeed;
+                                if (h1.z < dropDensity && dropAgeSec <= cardRainExposure) {
                                     let center = vec2<f32>(0.24, 0.24) + h1.xy * 0.52;
                                     let diff = fgp - center;
                                     let dist2 = dot(diff, diff);
@@ -7108,7 +7372,7 @@ private:
                                 }
                             }
                         }
-
+            )" + R"(
                         let cardNorm = normalize(vec3<f32>(normX, normY, 1.0));
                         let nDotL = max(0.0, dot(cardNorm, lightDir));
                         let nDotH = max(0.0, dot(cardNorm, halfDir));
@@ -7254,9 +7518,48 @@ private:
 
                         // Modulate gain by physical curvature + stock micro-relief so ridges & edges shade naturally
                         gain = gain * mix(1.0 - reliefShade, 1.0 + reliefShade, nDotL);
+
+                        // Multi-source colored accent lights on cards (reuses cardNorm, viewDir, fresnel, stock material)
+            )" + R"(
+                        if (accentCount > 0u) {
+                            let safeLightRGB = max(uniforms.lightColor.rgb, vec3<f32>(0.08));
+                            let cardSpecBase = clamp(specTint / safeLightRGB, vec3<f32>(0.25), vec3<f32>(1.45));
+                            for (var ai: u32 = 0u; ai < accentCount; ai = ai + 1u) {
+                                let aPosR = uniforms.accentPosRadius[ai];
+                                let aColP = uniforms.accentColorPower[ai];
+                                if (aPosR.w > 0.0 && aColP.w > 0.001) {
+                                    let dxyA = litBoardPos - aPosR.xy;
+                                    let d2 = dot(dxyA, dxyA) * aPosR.w;
+                                    var att = (1.0 / (1.0 + 1.45 * d2)) * smoothstep(3.8, 0.20, d2);
+                                    let aSpot = uniforms.accentSpotParams[ai];
+                                    if (aSpot.w > 0.001) {
+                                        let rayFromL = normalize(vec3<f32>(dxyA, -max(80.0, aPosR.z)));
+                                        let spotAim3D = normalize(vec3<f32>(aSpot.xy * 0.65, -1.0));
+                                        let cone = smoothstep(aSpot.z, aSpot.w, dot(rayFromL, spotAim3D));
+                                        att = att * cone * cone;
+                                    }
+                                    let aPow = aColP.w * att;
+                                    if (aPow > 0.002) {
+                                        let toA = vec3<f32>(aPosR.xy - in.worldPos, max(80.0, aPosR.z));
+                                        let lDirA = normalize(toA);
+                                        let hDirA = normalize(lDirA + viewDir);
+                                        let nDotLA = max(0.0, dot(cardNorm, lDirA));
+                                        let nDotHA = max(0.0, dot(cardNorm, hDirA));
+                                        accentDiffuse = accentDiffuse + aColP.rgb * (aPow * (0.38 + 0.62 * nDotLA) * 0.36);
+                                        let sCrispA = pow(nDotHA, specPower);
+                                        let sSatinA = pow(nDotHA, satinPower) * satinMix;
+                                        let sIntA = (sCrispA * (0.85 + fresnel * fresnelBoost) + sSatinA) * specScale * wearGloss * aPow * 0.90;
+                                        accentSpec = accentSpec + (aColP.rgb * cardSpecBase) * sIntA;
+                                    }
+                                }
+                            }
+                        }
             )" + R"(
                     } else if (baseMode == 6u) {
                         let lacquerLevel = in.localPos.x;
+                        var tableAccentNorm = vec3<f32>(0.0, 0.0, 1.0);
+                        var tableAccentSpecPow = 28.0;
+                        var tableAccentSpecScale = 0.06;
                         if (lacquerLevel > 0.001) {
                             // 3D vector from table surface point to dynamic overhead light
                             let toLight = vec3<f32>(uniforms.lightPos.xy - in.worldPos, max(120.0, uniforms.lightPos.z));
@@ -7277,6 +7580,9 @@ private:
                                 let hU = dot(textureSampleLevel(bgTexture, fontSampler, in.uv - vec2<f32>(0.0, texStep.y), 0.0).rgb, lumaW);
                                 let microGrad = vec2<f32>(hR - hL, hD - hU);
                                 let stoneNormal = normalize(vec3<f32>(-microGrad.x * 0.14, -microGrad.y * 0.14, 1.0));
+                                tableAccentNorm = stoneNormal;
+                                tableAccentSpecPow = 140.0;
+                                tableAccentSpecScale = 0.42 * lacquerLevel;
 
                                 let nDotH = max(0.0, dot(stoneNormal, halfDir));
                                 let luma = dot(col.rgb, lumaW);
@@ -7333,6 +7639,9 @@ private:
                                 // Reconstructed tangent-space normal on tabletop plane (+Z normal)
                                 let bumpStrength = in.localPos.y;
                                 let bgNormal = normalize(vec3<f32>(-dX * bumpStrength, -dY * bumpStrength, 1.0));
+                                tableAccentNorm = bgNormal;
+                                tableAccentSpecPow = 36.0;
+                                tableAccentSpecScale = 0.28 * lacquerLevel;
 
                                 let nDotL = max(0.0, dot(bgNormal, lightDir));
                                 let nDotH = max(0.0, dot(bgNormal, halfDir));
@@ -7403,13 +7712,61 @@ private:
                                 let impactPop = splashGlint * mix(0.16, 0.26, 1.0 - absorbentW * 0.5);
                                 let wetTint = mix(vec3<f32>(0.84, 0.91, 1.0), uniforms.lightColor.rgb, 0.55);
                                 specHighlight = specHighlight + wetTint * (ripSpec + ripRim + impactPop) * (0.45 + 0.55 * falloff) * strength;
+                                tableAccentNorm = normalize(mix(tableAccentNorm, wetNorm, clamp(gradMag * 1.4, 0.0, 0.85)));
+                                tableAccentSpecPow = max(tableAccentSpecPow, 72.0);
+                                tableAccentSpecScale = max(tableAccentSpecScale, 0.42 * (0.35 + 0.65 * glossFilmW + 0.45 * beadW));
+                            }
+                        }
+                        // Multi-source colored accent lights on tabletop (reuses stone/lacquer/wet normals)
+            )" + R"(
+                        if (accentCount > 0u) {
+                            let viewDirT = vec3<f32>(0.0, 0.0, 1.0);
+                            for (var ai: u32 = 0u; ai < accentCount; ai = ai + 1u) {
+                                let aPosR = uniforms.accentPosRadius[ai];
+                                let aColP = uniforms.accentColorPower[ai];
+                                if (aPosR.w > 0.0 && aColP.w > 0.001) {
+                                    let dxyA = litBoardPos - aPosR.xy;
+                                    let d2 = dot(dxyA, dxyA) * aPosR.w;
+                                    var att = (1.0 / (1.0 + 1.35 * d2)) * smoothstep(3.8, 0.20, d2);
+                                    let aSpot = uniforms.accentSpotParams[ai];
+                                    if (aSpot.w > 0.001) {
+                                        let rayFromL = normalize(vec3<f32>(dxyA, -max(80.0, aPosR.z)));
+                                        let spotAim3D = normalize(vec3<f32>(aSpot.xy * 0.65, -1.0));
+                                        let cone = smoothstep(aSpot.z, aSpot.w, dot(rayFromL, spotAim3D));
+                                        att = att * cone * cone;
+                                    }
+                                    let aPow = aColP.w * att;
+                                    if (aPow > 0.002) {
+                                        let toA = vec3<f32>(aPosR.xy - litBoardPos, max(80.0, aPosR.z));
+                                        let lDirA = normalize(toA);
+                                        let hDirA = normalize(lDirA + viewDirT);
+                                        let nDotLA = max(0.0, dot(tableAccentNorm, lDirA));
+                                        let nDotHA = max(0.0, dot(tableAccentNorm, hDirA));
+                                        accentDiffuse = accentDiffuse + aColP.rgb * (aPow * (0.42 + 0.58 * nDotLA) * 0.62);
+                                        let sA = (pow(nDotHA, tableAccentSpecPow) * 0.72 + pow(nDotHA, 12.0) * 0.28) * tableAccentSpecScale * aPow;
+                                        accentSpec = accentSpec + aColP.rgb * sA;
+                                    }
+                                }
                             }
                         }
                     }
                     let ambTint = mix(vec3<f32>(1.0), uniforms.ambientLight.rgb * 2.1, clamp(darkness * 0.65 * (1.0 - effFalloff), 0.0, 0.65));
                     let cloudCoolTint = mix(vec3<f32>(1.0), vec3<f32>(0.90, 0.95, 1.04), cloudShade * 0.65);
-                    let tint = mix(ambTint, uniforms.lightColor.rgb, clamp(effFalloff * 0.45 * strength, 0.0, 1.0)) * cloudCoolTint;
-                    col = vec4<f32>(clamp(col.rgb * gain * tint + specHighlight * gobo, vec3<f32>(0.0), vec3<f32>(1.0)), col.a);
+                    let lChroma = max(uniforms.lightColor.r, max(uniforms.lightColor.g, uniforms.lightColor.b))
+                                - min(uniforms.lightColor.r, min(uniforms.lightColor.g, uniforms.lightColor.b));
+                    let tintWeight = mix(0.45, 0.72, smoothstep(0.18, 0.75, lChroma));
+                    let tint = mix(ambTint, uniforms.lightColor.rgb, clamp(effFalloff * tintWeight * strength, 0.0, 1.0)) * cloudCoolTint;
+                    if (accentCount > 0u) {
+                        let baseLit = col.rgb * gain * tint + specHighlight * gobo;
+                        let accentGoboDiff = mix(0.16, 1.0, gobo);
+                        let neonLit = col.rgb * (accentDiffuse * accentGoboDiff) + accentSpec * gobo;
+                        let combined = baseLit + neonLit;
+                        let excess = max(combined - vec3<f32>(0.85), vec3<f32>(0.0));
+                        let mapped = combined / (vec3<f32>(1.0) + excess * 0.62);
+                        col = vec4<f32>(clamp(mapped, vec3<f32>(0.0), vec3<f32>(1.0)), col.a);
+                    } else {
+                        col = vec4<f32>(clamp(col.rgb * gain * tint + specHighlight * gobo, vec3<f32>(0.0), vec3<f32>(1.0)), col.a);
+                    }
                 }
                 if (uniforms.gamma > 1.05) {
                     return vec4<f32>(pow(col.rgb, vec3<f32>(uniforms.gamma)), col.a);
@@ -8229,6 +8586,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     float tableOverlayTransform_[4]{0.0f, 0.0f, 1.0f, 0.0f};
     float tableOverlayExtra_[4]{0.25f, 0.0f, 0.0f, 0.0f};
     float goboMotion_[4]{0.0f, 1.0f, 0.0f, 0.0f};
+    float accentMeta_[4]{0.0f, 0.0f, 0.0f, 0.0f};
+    float accentPosRadius_[kMaxAccentLights][4]{};
+    float accentColorPower_[kMaxAccentLights][4]{};
+    float accentSpotParams_[kMaxAccentLights][4]{};
     float shaderTime_{0.0f};
     float tableLacquer_{0.0f};
     float tableBump_{2.4f};
@@ -9181,6 +9542,12 @@ void BatchRenderer2D::setGlobalLight(const LightSource2D& light,
     }
 }
 
+void BatchRenderer2D::setAccentLights(const AccentLight2D* lights, uint32_t count) {
+    if (backend_) {
+        backend_->setAccentLights(lights, count);
+    }
+}
+
 void BatchRenderer2D::setSceneAtmosphere(uint8_t goboType, float goboSoftness,
                                          float dustMotesIntensity,
                                          float steadyX, float steadyY,
@@ -9200,7 +9567,7 @@ void BatchRenderer2D::setSceneAtmosphere(uint8_t goboType, float goboSoftness,
     steadyLightY_ = steadyY;
     if (backend_) {
         backend_->setSceneAtmosphere(goboType, goboSoftness, dustMotesIntensity,
-                                     steadyX, steadyY, steadyZ, lightAngle, cloudOpacity, rainIntensity_, cardWidthPx, snowIntensity_,
+                                     steadyX, steadyY, steadyZ, lightAngle, cloudOpacity, rainIntensity_, cardWidthPx * renderScaleX_, snowIntensity_,
                                      goboOffsetX, goboOffsetY, goboScale, goboRotationDeg);
     }
 }
@@ -9508,11 +9875,11 @@ void BatchRenderer2D::drawSceneAtmospherePass(float width, float height) {
         for (int i = 0; i < dropCount; ++i) {
             const uint32_t ui = static_cast<uint32_t>(i);
             const int layer = i % 3; // 0 = near/fast, 1 = mid, 2 = far/fine
-            const float speed = (layer == 0) ? 2.15f : ((layer == 1) ? 1.65f : 1.20f);
+            const float speed = (layer == 0) ? 1.35f : ((layer == 1) ? 1.02f : 0.74f);
             const float phase = hashU(ui * 7919u + 17u);
             const float cyc = shaderTime_ * speed + phase * 11.3f;
             const uint32_t cycIdx = static_cast<uint32_t>(std::floor(cyc));
-            const float prog = cyc - std::floor(cyc); // 0..1 outward radial progress
+            const float prog = cyc - std::floor(cyc); // 0..1 inward top-down fall progress (sky -> table)
 
             const float hAng = hashU(ui * 3571u ^ (cycIdx * 2654435761u));
             const float hVar = hashU(ui * 9973u ^ (cycIdx * 2246822519u));
@@ -9522,24 +9889,33 @@ void BatchRenderer2D::drawSceneAtmospherePass(float width, float height) {
             const float tx = -dy;
             const float ty = dx;
 
-            const float rHead = minR * std::exp(prog * logSpan);
-            const float streakLen = rHead * ((layer == 0) ? 0.14f : ((layer == 1) ? 0.11f : 0.08f)) * (0.75f + 0.50f * hVar);
-            const float rTail = std::max(minR * 0.65f, rHead - streakLen);
+            const float rHead = maxR * std::exp(-prog * logSpan);
+            const float streakLen = rHead * ((layer == 0) ? 0.12f : ((layer == 1) ? 0.095f : 0.07f)) * (0.75f + 0.50f * hVar);
+            const float rTail = rHead + streakLen;
 
             const float xHead = vx + dx * rHead;
             const float yHead = vy + dy * rHead;
             const float xTail = vx + dx * rTail;
             const float yTail = vy + dy * rTail;
 
-            // Quick offscreen cull
-            if ((xHead < -32.0f && xTail < -32.0f) || (xHead > width + 32.0f && xTail > width + 32.0f) ||
-                (yHead < -32.0f && yTail < -32.0f) || (yHead > height + 32.0f && yTail > height + 32.0f)) {
+            const float zoom = cameraActive_ ? cameraZoom_ : 1.0f;
+            float sxHead = xHead;
+            float syHead = yHead;
+            float sxTail = xTail;
+            float syTail = yTail;
+            applyTransform(sxHead, syHead);
+            applyTransform(sxTail, syTail);
+
+            // Quick offscreen cull in screen space
+            const float cullMargin = 32.0f * zoom;
+            if ((sxHead < -cullMargin && sxTail < -cullMargin) || (sxHead > width + cullMargin && sxTail > width + cullMargin) ||
+                (syHead < -cullMargin && syTail < -cullMargin) || (syHead > height + cullMargin && syTail > height + cullMargin)) {
                 continue;
             }
 
-            const float halfW = ((layer == 0) ? 1.35f : ((layer == 1) ? 0.95f : 0.65f)) * cardScale * (0.75f + 0.45f * hVar);
+            const float halfW = ((layer == 0) ? 1.35f : ((layer == 1) ? 0.95f : 0.65f)) * cardScale * (0.75f + 0.45f * hVar) * zoom;
             const float centerFade = std::clamp((rHead - minR) / (maxR * 0.35f), 0.0f, 1.0f);
-            const float edgeFade = 1.0f - std::clamp((prog - 0.85f) / 0.15f, 0.0f, 1.0f);
+            const float edgeFade = std::clamp(prog / 0.15f, 0.0f, 1.0f);
 
             const float ldx = xHead - globalLight_.x;
             const float ldy = yHead - globalLight_.y;
@@ -9554,10 +9930,10 @@ void BatchRenderer2D::drawSceneAtmospherePass(float width, float height) {
             const uint32_t colTail = packColor(tintR, tintG, tintB, alphaHead * 0.08f);
 
             const float tailW = halfW * 0.35f;
-            Vertex2D q0{ xHead - tx * halfW, yHead - ty * halfW, 0.0f, 0.0f, colHead, 0u, {0.0f, 0.0f} };
-            Vertex2D q1{ xHead + tx * halfW, yHead + ty * halfW, 0.0f, 0.0f, colHead, 0u, {0.0f, 0.0f} };
-            Vertex2D q2{ xTail + tx * tailW, yTail + ty * tailW, 0.0f, 0.0f, colTail, 0u, {0.0f, 0.0f} };
-            Vertex2D q3{ xTail - tx * tailW, yTail - ty * tailW, 0.0f, 0.0f, colTail, 0u, {0.0f, 0.0f} };
+            Vertex2D q0{ sxHead - tx * halfW, syHead - ty * halfW, 0.0f, 0.0f, colHead, 0u, {0.0f, 0.0f} };
+            Vertex2D q1{ sxHead + tx * halfW, syHead + ty * halfW, 0.0f, 0.0f, colHead, 0u, {0.0f, 0.0f} };
+            Vertex2D q2{ sxTail + tx * tailW, syTail + ty * tailW, 0.0f, 0.0f, colTail, 0u, {0.0f, 0.0f} };
+            Vertex2D q3{ sxTail - tx * tailW, syTail - ty * tailW, 0.0f, 0.0f, colTail, 0u, {0.0f, 0.0f} };
             vertices_.push_back(q0);
             vertices_.push_back(q1);
             vertices_.push_back(q2);
@@ -10172,9 +10548,21 @@ void BatchRenderer2D::drawTexturedPolygon(const Point2D* points, const Point2D* 
                                          float r, float g, float b, float a,
                                          float scratchDistortion,
                                          float conditioningParam,
-                                         const Point2D* localUVs) {
+                                         const Point2D* localUVs,
+                                         float rainExposureSec,
+                                         float rainSlipX,
+                                         float rainSlipY) {
     if (!points || !uvs || count < 3) return;
     uint32_t col = packColor(r, g, b, a);
+    const float remDry = std::clamp(12.0f - rainExposureSec, 0.0f, 12.0f);
+    const float packedPad0 = std::clamp(scratchDistortion, 0.0f, 0.05f) + std::floor(remDry * 100.0f + 0.5f);
+    float packedPad1 = conditioningParam;
+    if (std::abs(rainSlipX) > 0.0005f || std::abs(rainSlipY) > 0.0005f) {
+        const long condInt = std::clamp(std::lround(conditioningParam), 0l, 99l);
+        const long sx = std::clamp(std::lround((std::clamp(rainSlipX, -0.5f, 0.5f) + 0.5f) * 399.0f), 0l, 399l);
+        const long sy = std::clamp(std::lround((std::clamp(rainSlipY, -0.5f, 0.5f) + 0.5f) * 399.0f), 0l, 399l);
+        packedPad1 = static_cast<float>(100l + condInt + 100l * (sx + 400l * sy));
+    }
     auto makeVert = [&](size_t i) -> Vertex2D {
         float px = points[i].x;
         float py = points[i].y;
@@ -10185,9 +10573,9 @@ void BatchRenderer2D::drawTexturedPolygon(const Point2D* points, const Point2D* 
         vert.u = uvs[i].x;
         vert.v = uvs[i].y;
         vert.color = col;
-        vert.mode = VertexMode::RgbaTexture;
-        vert.pad[0] = scratchDistortion;
-        vert.pad[1] = conditioningParam;
+        vert.mode = VertexMode::RgbaTexture | (pixelArtCards_ ? 64u : 0u);
+        vert.pad[0] = packedPad0;
+        vert.pad[1] = packedPad1;
         if (localUVs) {
             vert.localUV[0] = localUVs[i].x;
             vert.localUV[1] = localUVs[i].y;
@@ -10338,10 +10726,22 @@ void BatchRenderer2D::drawTexturedRoundedRectGpu(
     float u0, float v0, float u1, float v1,
     float r, float g, float b, float a,
     float scratchDistortion,
-    float conditioningParam
+    float conditioningParam,
+    float rainExposureSec,
+    float rainSlipX,
+    float rainSlipY
 ) {
     if (w <= 0.0f || h <= 0.0f) return;
     uint32_t col = packColor(r, g, b, a);
+    const float remDry = std::clamp(12.0f - rainExposureSec, 0.0f, 12.0f);
+    const float packedPad0 = std::clamp(scratchDistortion, 0.0f, 0.05f) + std::floor(remDry * 100.0f + 0.5f);
+    float packedPad1 = conditioningParam;
+    if (std::abs(rainSlipX) > 0.0005f || std::abs(rainSlipY) > 0.0005f) {
+        const long condInt = std::clamp(std::lround(conditioningParam), 0l, 99l);
+        const long sx = std::clamp(std::lround((std::clamp(rainSlipX, -0.5f, 0.5f) + 0.5f) * 399.0f), 0l, 399l);
+        const long sy = std::clamp(std::lround((std::clamp(rainSlipY, -0.5f, 0.5f) + 0.5f) * 399.0f), 0l, 399l);
+        packedPad1 = static_cast<float>(100l + condInt + 100l * (sx + 400l * sy));
+    }
 
     // Emit a single 2-triangle quad expanded by a 1.5px AA skirt and let the fragment shader
     // evaluate an exact analytical rounded-box SDF with subpixel fwidth AA at any rotation/zoom.
@@ -10350,7 +10750,7 @@ void BatchRenderer2D::drawTexturedRoundedRectGpu(
     const uint32_t aspect8 = static_cast<uint32_t>(std::clamp(std::lround((h / w) * 64.0f), 16l, 255l));
     const uint32_t hSeed = static_cast<uint32_t>(std::lround(u0 * 131.0f + v0 * 257.0f)) * 73u + 19u;
     const uint32_t seed8 = hSeed & 255u;
-    const uint32_t cardMode = VertexMode::RgbaTexture | 32u | (rNorm8 << 8u) | (aspect8 << 16u) | (seed8 << 24u);
+    const uint32_t cardMode = VertexMode::RgbaTexture | 32u | (pixelArtCards_ ? 64u : 0u) | (rNorm8 << 8u) | (aspect8 << 16u) | (seed8 << 24u);
 
     constexpr float kSkirtPx = 1.5f;
     const float padU = kSkirtPx / w;
@@ -10372,8 +10772,8 @@ void BatchRenderer2D::drawTexturedRoundedRectGpu(
         v[i].v = tv[i];
         v[i].color = col;
         v[i].mode = cardMode;
-        v[i].pad[0] = scratchDistortion;
-        v[i].pad[1] = conditioningParam;
+        v[i].pad[0] = packedPad0;
+        v[i].pad[1] = packedPad1;
         v[i].localUV[0] = lu[i];
         v[i].localUV[1] = lv[i];
     }

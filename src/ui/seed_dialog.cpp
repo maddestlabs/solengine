@@ -102,6 +102,9 @@ void SeedDialog::open(uint32_t currentSeed, const std::string& variantName, cons
     historyScroller_.reset(0.0f);
     pressedHistoryIdx_ = -1;
     pressedHistoryPlay_ = false;
+    keypadVisible_ = false;
+    keypadUserToggled_ = false;
+    keypad_.clearHitRects();
 
     // Ensure the currently active deal is present in history without reordering existing entries
     bool found = false;
@@ -120,6 +123,7 @@ void SeedDialog::close() noexcept {
     isOpen_ = false;
     editingSeed_ = false;
     historyScroller_.cancelDrag();
+    keypad_.clearHitRects();
     pressedHistoryIdx_ = -1;
     pressedHistoryPlay_ = false;
 }
@@ -244,7 +248,10 @@ void SeedDialog::commitHistoryReplay(
 
 int SeedDialog::computeVisibleHistoryRows(float screenH) const noexcept {
     if (history_.empty()) return 0;
-    const int maxRows = (screenH < 520.0f) ? 3 : 4;
+    int maxRows = (screenH < 520.0f) ? 3 : 4;
+    if (keypadVisible_ && screenH < 720.0f) {
+        maxRows = std::min(maxRows, 2);
+    }
     return std::min<int>(maxRows, static_cast<int>(history_.size()));
 }
 
@@ -274,7 +281,7 @@ void SeedDialog::render(
     float screenH,
     float mouseX,
     float mouseY,
-    const ThemePalette& /*pal*/,
+    const ThemePalette& pal,
     float timeSec,
     void* /*nativeWindow*/
 ) {
@@ -291,11 +298,27 @@ void SeedDialog::render(
     }
 
     const auto& cPal = clockwork_ui::palette();
+    isMobileLayout_ = (screenW < 640.0f) || (screenW < screenH);
+    if (!keypadUserToggled_) {
+        keypadVisible_ = isMobileLayout_;
+    }
 
     // 1. Semi-translucent atmospheric backdrop darkening
     r.drawRect(0.0f, 0.0f, screenW, screenH, 0.02f, 0.02f, 0.02f, 0.72f);
 
     // 2. Dialog Placement
+    dialogW_ = std::min(500.0f, screenW - 24.0f);
+    const float contentW = dialogW_ - 48.0f;
+
+    OnscreenKeypad::Config kpCfg{};
+    kpCfg.mode = OnscreenKeypad::Mode::Numeric;
+    kpCfg.compact = !isMobileLayout_;
+    kpCfg.showColon = supportsLayoutLock_;
+    kpCfg.hasInput = !seedText_.empty();
+    kpCfg.isClockwork = true;
+    const float kpH = keypadVisible_ ? OnscreenKeypad::computeHeight(contentW, kpCfg) : 0.0f;
+    const float kpExtraH = keypadVisible_ ? (kpH + 10.0f) : 0.0f;
+
     visibleHistoryRows_ = computeVisibleHistoryRows(screenH);
     clampHistoryScroll();
 
@@ -318,8 +341,7 @@ void SeedDialog::render(
         histSectionH = 8.0f;
     }
 
-    dialogW_ = std::min(500.0f, screenW - 24.0f);
-    dialogH_ = headerH + 20.0f + 18.0f + inputH + 14.0f + btnRowH + lockRowGap + lockRowH + 16.0f + histSectionH + btmH + 18.0f;
+    dialogH_ = headerH + 20.0f + 18.0f + inputH + kpExtraH + 14.0f + btnRowH + lockRowGap + lockRowH + 16.0f + histSectionH + btmH + 18.0f;
     dialogX_ = (screenW - dialogW_) * 0.5f;
     dialogY_ = std::max(12.0f, (screenH - dialogH_) * 0.5f);
 
@@ -379,7 +401,6 @@ void SeedDialog::render(
     // 4. Content Area
     float curY = dialogY_ + headerH + 20.0f;
     const float contentX = dialogX_ + 24.0f;
-    const float contentW = dialogW_ - 48.0f;
 
     // Label above Seed Input
     const char* seedLabel = supportsLayoutLock_
@@ -419,6 +440,18 @@ void SeedDialog::render(
         cPal.brassHighlightR, cPal.brassHighlightG, cPal.brassHighlightB, 1.0f
     );
 
+    // Numeric keypad toggle button [123] inside right edge of input box
+    keypadToggleW_ = 34.0f;
+    keypadToggleH_ = 24.0f;
+    keypadToggleX_ = contentX + inputW - keypadToggleW_ - 6.0f;
+    keypadToggleY_ = curY + (inputH - keypadToggleH_) * 0.5f;
+    const bool kpBtnHov = (mouseX >= keypadToggleX_ && mouseX <= keypadToggleX_ + keypadToggleW_ &&
+                           mouseY >= keypadToggleY_ && mouseY <= keypadToggleY_ + keypadToggleH_);
+    OnscreenKeypad::drawToggleButton(
+        r, keypadToggleX_, keypadToggleY_, keypadToggleW_, keypadToggleH_,
+        keypadVisible_, kpBtnHov, pal, true
+    );
+
     // [-] Step Button
     const float decX = contentX + inputW + stepBtnGap;
     const bool decHov = (mouseX >= decX && mouseX <= decX + stepBtnW && mouseY >= curY && mouseY <= curY + inputH);
@@ -429,7 +462,24 @@ void SeedDialog::render(
     const bool incHov = (mouseX >= incX && mouseX <= incX + stepBtnW && mouseY >= curY && mouseY <= curY + inputH);
     clockwork_ui::drawPewterButton(r, incX, curY, stepBtnW, inputH, 4.0f, "+", incHov, false, 16.0f);
 
-    curY += inputH + 14.0f;
+    curY += inputH;
+
+    // --- In-engine Numeric Keypad (when visible) ---
+    keypadW_ = 0.0f;
+    keypadH_ = 0.0f;
+    if (keypadVisible_) {
+        curY += 10.0f;
+        keypadX_ = contentX;
+        keypadY_ = curY;
+        keypadW_ = contentW;
+        keypadH_ = kpH;
+        keypad_.render(r, keypadX_, keypadY_, keypadW_, keypadH_, mouseX, mouseY, pal, kpCfg);
+        curY += keypadH_;
+    } else {
+        keypad_.clearHitRects();
+    }
+
+    curY += 14.0f;
 
     // --- Action Button Row (COPY, REPLAY, PASTE, RANDOM) ---
     const float btnGap = 6.0f;
@@ -726,10 +776,22 @@ bool SeedDialog::handleMouseButton(
     const float stepBtnGap = 6.0f;
     const float inputW = contentW - (stepBtnW * 2.0f + stepBtnGap * 2.0f);
 
-    // Input box focus
+    // Input box & numeric keypad toggle button
     if (mouseX >= contentX && mouseX <= contentX + inputW &&
         mouseY >= curY && mouseY <= curY + inputH) {
         editingSeed_ = true;
+        if (mouseX >= keypadToggleX_ && mouseX <= keypadToggleX_ + keypadToggleW_ &&
+            mouseY >= keypadToggleY_ && mouseY <= keypadToggleY_ + keypadToggleH_) {
+            keypadVisible_ = !keypadVisible_;
+            keypadUserToggled_ = true;
+            foley.triggerSound(FoleySound::WoodClick, 0.7f);
+            return true;
+        }
+        if (isMobileLayout_ && !keypadVisible_) {
+            keypadVisible_ = true;
+            keypadUserToggled_ = true;
+            foley.triggerSound(FoleySound::WoodClick, 0.6f);
+        }
         return true;
     }
 
@@ -753,7 +815,35 @@ bool SeedDialog::handleMouseButton(
         return true;
     }
 
-    curY += inputH + 14.0f;
+    curY += inputH;
+    if (keypadVisible_ && keypadW_ > 0.5f && keypadH_ > 0.5f) {
+        curY += 10.0f;
+        if (mouseX >= keypadX_ && mouseX <= keypadX_ + keypadW_ &&
+            mouseY >= keypadY_ && mouseY <= keypadY_ + keypadH_) {
+            editingSeed_ = true;
+            const auto ev = keypad_.handleMouseButton(button, action, mouseX, mouseY, foley);
+            if (ev.type == OnscreenKeypad::EventType::Char) {
+                handleChar(static_cast<unsigned int>(static_cast<unsigned char>(ev.ch)));
+            } else if (ev.type == OnscreenKeypad::EventType::Backspace) {
+                if (!seedText_.empty()) {
+                    seedText_.pop_back();
+                    uint32_t parsedS = seed_, parsedL = layoutSeed_;
+                    if (parseSeedText(seedText_, parsedS, parsedL)) {
+                        seed_ = parsedS;
+                        layoutSeed_ = parsedL;
+                    }
+                }
+            } else if (ev.type == OnscreenKeypad::EventType::Clear) {
+                seedText_.clear();
+            } else if (ev.type == OnscreenKeypad::EventType::Submit) {
+                commitDeal(board, foley);
+            }
+            return true;
+        }
+        curY += keypadH_;
+    }
+
+    curY += 14.0f;
     const float btnRowH = 34.0f;
     const float btnGap = 6.0f;
     const float copyW = (contentW - btnGap * 3.0f) * 0.25f;

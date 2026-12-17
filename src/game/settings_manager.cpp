@@ -19,14 +19,65 @@
 
 namespace solengine {
 
+namespace {
+
+CustomCardBackConfig parseCustomCardBackJson(const json::Value& j) {
+    CustomCardBackConfig cfg;
+    if (!j.isObject()) return cfg;
+    if (j.contains("backgroundThemeId") && j["backgroundThemeId"].isString()) {
+        cfg.backgroundThemeId = j["backgroundThemeId"].asString();
+    }
+    if (j.contains("backgroundOptionId") && j["backgroundOptionId"].isString()) {
+        cfg.backgroundOptionId = j["backgroundOptionId"].asString();
+    }
+    if (j.contains("fillStyle") && j["fillStyle"].isNumber()) {
+        cfg.fillStyle = static_cast<CustomBackFillStyle>(
+            std::clamp(j["fillStyle"].asInt(0), 0, static_cast<int>(CustomBackFillStyle::Count) - 1));
+    }
+    if (j.contains("frameStyle") && j["frameStyle"].isNumber()) {
+        cfg.frameStyle = static_cast<CustomBackFrameStyle>(
+            std::clamp(j["frameStyle"].asInt(2), 0, static_cast<int>(CustomBackFrameStyle::Count) - 1));
+    }
+    if (j.contains("trimFinish") && j["trimFinish"].isNumber()) {
+        cfg.trimFinish = static_cast<CustomBackTrimFinish>(
+            std::clamp(j["trimFinish"].asInt(0), 0, static_cast<int>(CustomBackTrimFinish::Count) - 1));
+    }
+    if (j.contains("centerArt") && j["centerArt"].isNumber()) {
+        cfg.centerArt = static_cast<CustomBackCenterArt>(
+            std::clamp(j["centerArt"].asInt(1), 0, static_cast<int>(CustomBackCenterArt::Count) - 1));
+    }
+    if (j.contains("centerArtMirrored") && j["centerArtMirrored"].isBool()) {
+        cfg.centerArtMirrored = j["centerArtMirrored"].asBool(false);
+    }
+    if (j.contains("seed") && j["seed"].isNumber()) {
+        cfg.seed = static_cast<uint32_t>(std::max(1, j["seed"].asInt(1)));
+    }
+    return cfg;
+}
+
+json::Object serializeCustomCardBackJson(const CustomCardBackConfig& cfg) {
+    json::Object j;
+    j["backgroundThemeId"] = cfg.backgroundThemeId;
+    j["backgroundOptionId"] = cfg.backgroundOptionId;
+    j["fillStyle"] = static_cast<int>(cfg.fillStyle);
+    j["frameStyle"] = static_cast<int>(cfg.frameStyle);
+    j["trimFinish"] = static_cast<int>(cfg.trimFinish);
+    j["centerArt"] = static_cast<int>(cfg.centerArt);
+    j["centerArtMirrored"] = cfg.centerArtMirrored;
+    j["seed"] = static_cast<int>(cfg.seed);
+    return j;
+}
+
+} // namespace
+
 bool GameSceneProfile::empty() const noexcept {
     return !tableTheme && !tableThemeSlug && !tableThemeOption && !tableTint &&
            !postFxId && !postFxOption && !postFxIntensity && !postFxAffectUi && !showTableMarkings &&
-           !deckTheme && !deckSlug && !lowPolySeed && !cardBackId && !animateCardBacks &&
+           !deckTheme && !deckSlug && !lowPolySeed && !cardBackId && !customCardBack && !animateCardBacks &&
            !cardWear && !cardStock && !cardColorMode && !cardStyleId && !cardStyleOption && !animateCardStyles && !cardCorners && !cardDeviation &&
            !lightingPreset && !lightAngle && !lightPosX && !lightPosY && !lightHeight &&
            !shadowGobo && !lightWaver && !lightWaverSpeed &&
-           !lightFlicker && !goboSoftness && !goboOffsetX && !goboOffsetY && !goboScale && !goboRotation &&
+           !lightFlicker && !lightColorPreset && !lightMotionMode && !lightModulationMode && !goboSoftness && !goboOffsetX && !goboOffsetY && !goboScale && !goboRotation &&
            !tableOverlayPattern && !tableOverlayFinish && !tableOverlayOpacity &&
            !tableOverlayOffsetX && !tableOverlayOffsetY && !tableOverlayScale && !tableOverlayRotation && !tableOverlaySurfaceBlend && !tableOverlayBlur &&
            !cloudOpacity && !dustMotesIntensity && !rainIntensity && !snowIntensity &&
@@ -124,12 +175,41 @@ bool SettingsManager::load() {
             settings_.statCardMode = std::clamp(g["statCardMode"].asInt(0), 0, 2);
             settings_.lastSeed = g["lastSeed"].asUInt(2026u);
             settings_.autoFinish = g["autoFinish"].asBool(true);
-            settings_.autoPlayFxEnabled = g["autoPlayFxEnabled"].asBool(true);
-            settings_.autoPlayFxOutline = g["autoPlayFxOutline"].asBool(true);
-            settings_.autoPlayFxDim = g["autoPlayFxDim"].asBool(true);
-            settings_.autoPlayFxParticles = g["autoPlayFxParticles"].asBool(true);
-            settings_.autoPlayFxZoomPan = g["autoPlayFxZoomPan"].asBool(true);
-            settings_.autoPlayFxRuleNotes = g["autoPlayFxRuleNotes"].asBool(true);
+            settings_.autoPlayProfiles = makeDefaultAutoPlayProfiles();
+            if (g.contains("autoPlayProfiles") && g["autoPlayProfiles"].isObject()) {
+                const auto& apObj = g["autoPlayProfiles"];
+                for (size_t i = 0; i < kAutoPlayContextCount; ++i) {
+                    const AutoPlayContext ctx = static_cast<AutoPlayContext>(i);
+                    const char* key = autoPlayContextKey(ctx);
+                    if (apObj.contains(key) && apObj[key].isObject()) {
+                        const auto& po = apObj[key];
+                        AutoPlayProfile& p = settings_.autoPlayProfiles[i];
+                        const AutoPlayProfile def = defaultAutoPlayProfile(ctx);
+                        p.speed = static_cast<AutoPlaySpeed>(std::clamp(
+                            po["speed"].asInt(static_cast<int>(def.speed)),
+                            0,
+                            static_cast<int>(AutoPlaySpeed::Cascade)
+                        ));
+                        p.fxEnabled = po["fxEnabled"].asBool(def.fxEnabled);
+                        p.fxOutline = po["fxOutline"].asBool(def.fxOutline);
+                        p.fxDim = po["fxDim"].asBool(def.fxDim);
+                        p.fxParticles = po["fxParticles"].asBool(def.fxParticles);
+                        p.fxZoomPan = po["fxZoomPan"].asBool(def.fxZoomPan);
+                        p.fxRuleNotes = po["fxRuleNotes"].asBool(def.fxRuleNotes);
+                        p.showMoveTrails = po["showMoveTrails"].asBool(def.showMoveTrails);
+                        p.showTransportBar = po["showTransportBar"].asBool(def.showTransportBar);
+                    }
+                }
+            } else if (g.contains("autoPlayFxEnabled")) {
+                // One-time migration from legacy global Auto-Play FX flags into the Show Me profile
+                AutoPlayProfile& showMe = settings_.autoPlayProfile(AutoPlayContext::ShowMe);
+                showMe.fxEnabled = g["autoPlayFxEnabled"].asBool(true);
+                showMe.fxOutline = g["autoPlayFxOutline"].asBool(true);
+                showMe.fxDim = g["autoPlayFxDim"].asBool(true);
+                showMe.fxParticles = g["autoPlayFxParticles"].asBool(true);
+                showMe.fxZoomPan = g["autoPlayFxZoomPan"].asBool(true);
+                showMe.fxRuleNotes = g["autoPlayFxRuleNotes"].asBool(true);
+            }
             settings_.victoryAnimOverride = static_cast<VictoryAnimOverride>(
                 std::clamp(g["victoryAnimOverride"].asInt(static_cast<int>(VictoryAnimOverride::SpiralVortex)), 0, static_cast<int>(VictoryAnimOverride::Fireworks)));
         }
@@ -197,6 +277,9 @@ bool SettingsManager::load() {
             settings_.customDeckPath = (a.contains("customDeckPath") && a["customDeckPath"].isString()) ? a["customDeckPath"].asString() : "";
             settings_.lowPolySeed = static_cast<uint32_t>(std::max(1, a["lowPolySeed"].asInt(15)));
             settings_.cardBackId = (a.contains("cardBackId") && a["cardBackId"].isString()) ? a["cardBackId"].asString() : "classic_atelier";
+            if (a.contains("customCardBack") && a["customCardBack"].isObject()) {
+                settings_.customCardBack = parseCustomCardBackJson(a["customCardBack"]);
+            }
             if (a.contains("animateCardBacks") && a["animateCardBacks"].isBool()) {
                 settings_.animateCardBacks = a["animateCardBacks"].asBool(false);
             }
@@ -255,6 +338,15 @@ bool SettingsManager::load() {
             settings_.lightWaver = std::clamp(a["lightWaver"].asFloat(0.0f), 0.0f, 1.0f);
             settings_.lightWaverSpeed = std::clamp(a["lightWaverSpeed"].asFloat(0.35f), 0.0f, 1.0f);
             settings_.lightFlicker = std::clamp(a["lightFlicker"].asFloat(0.0f), 0.0f, 1.0f);
+            if (a.contains("lightColorPreset") && a["lightColorPreset"].isNumber()) {
+                settings_.lightColorPreset = static_cast<uint8_t>(std::clamp(a["lightColorPreset"].asInt(0), 0, 10));
+            }
+            if (a.contains("lightMotionMode") && a["lightMotionMode"].isNumber()) {
+                settings_.lightMotionMode = static_cast<uint8_t>(std::clamp(a["lightMotionMode"].asInt(0), 0, 3));
+            }
+            if (a.contains("lightModulationMode") && a["lightModulationMode"].isNumber()) {
+                settings_.lightModulationMode = static_cast<uint8_t>(std::clamp(a["lightModulationMode"].asInt(0), 0, 3));
+            }
             settings_.goboSoftness = std::clamp(a["goboSoftness"].asFloat(0.45f), 0.05f, 1.0f);
             settings_.goboOffsetX = std::clamp(a["goboOffsetX"].asFloat(0.0f), -0.75f, 0.75f);
             settings_.goboOffsetY = std::clamp(a["goboOffsetY"].asFloat(0.0f), -0.75f, 0.75f);
@@ -419,6 +511,9 @@ bool SettingsManager::load() {
                     prof.lowPolySeed = static_cast<uint32_t>(std::max(1, pVal["lowPolySeed"].asInt(42)));
                 }
                 if (pVal.contains("cardBackId") && pVal["cardBackId"].isString()) prof.cardBackId = pVal["cardBackId"].asString();
+                if (pVal.contains("customCardBack") && pVal["customCardBack"].isObject()) {
+                    prof.customCardBack = parseCustomCardBackJson(pVal["customCardBack"]);
+                }
                 if (pVal.contains("animateCardBacks") && pVal["animateCardBacks"].isBool()) {
                     prof.animateCardBacks = pVal["animateCardBacks"].asBool(false);
                 }
@@ -461,6 +556,9 @@ bool SettingsManager::load() {
                 if (pVal.contains("lightWaver") && pVal["lightWaver"].isNumber()) prof.lightWaver = std::clamp(pVal["lightWaver"].asFloat(0.5f), 0.0f, 1.0f);
                 if (pVal.contains("lightWaverSpeed") && pVal["lightWaverSpeed"].isNumber()) prof.lightWaverSpeed = std::clamp(pVal["lightWaverSpeed"].asFloat(0.35f), 0.0f, 1.0f);
                 if (pVal.contains("lightFlicker") && pVal["lightFlicker"].isNumber()) prof.lightFlicker = std::clamp(pVal["lightFlicker"].asFloat(0.0f), 0.0f, 1.0f);
+                if (pVal.contains("lightColorPreset") && pVal["lightColorPreset"].isNumber()) prof.lightColorPreset = static_cast<uint8_t>(std::clamp(pVal["lightColorPreset"].asInt(0), 0, 10));
+                if (pVal.contains("lightMotionMode") && pVal["lightMotionMode"].isNumber()) prof.lightMotionMode = static_cast<uint8_t>(std::clamp(pVal["lightMotionMode"].asInt(0), 0, 3));
+                if (pVal.contains("lightModulationMode") && pVal["lightModulationMode"].isNumber()) prof.lightModulationMode = static_cast<uint8_t>(std::clamp(pVal["lightModulationMode"].asInt(0), 0, 3));
                 if (pVal.contains("goboSoftness") && pVal["goboSoftness"].isNumber()) prof.goboSoftness = std::clamp(pVal["goboSoftness"].asFloat(0.45f), 0.05f, 1.0f);
                 if (pVal.contains("goboOffsetX") && pVal["goboOffsetX"].isNumber()) prof.goboOffsetX = std::clamp(pVal["goboOffsetX"].asFloat(0.0f), -0.75f, 0.75f);
                 if (pVal.contains("goboOffsetY") && pVal["goboOffsetY"].isNumber()) prof.goboOffsetY = std::clamp(pVal["goboOffsetY"].asFloat(0.0f), -0.75f, 0.75f);
@@ -519,12 +617,25 @@ bool SettingsManager::save() {
     g["statCardMode"] = settings_.statCardMode;
     g["lastSeed"] = static_cast<double>(settings_.lastSeed);
     g["autoFinish"] = settings_.autoFinish;
-    g["autoPlayFxEnabled"] = settings_.autoPlayFxEnabled;
-    g["autoPlayFxOutline"] = settings_.autoPlayFxOutline;
-    g["autoPlayFxDim"] = settings_.autoPlayFxDim;
-    g["autoPlayFxParticles"] = settings_.autoPlayFxParticles;
-    g["autoPlayFxZoomPan"] = settings_.autoPlayFxZoomPan;
-    g["autoPlayFxRuleNotes"] = settings_.autoPlayFxRuleNotes;
+    {
+        json::Object apObj;
+        for (size_t i = 0; i < kAutoPlayContextCount; ++i) {
+            const AutoPlayContext ctx = static_cast<AutoPlayContext>(i);
+            const AutoPlayProfile& p = settings_.autoPlayProfiles[i];
+            json::Object po;
+            po["speed"] = static_cast<int>(p.speed);
+            po["fxEnabled"] = p.fxEnabled;
+            po["fxOutline"] = p.fxOutline;
+            po["fxDim"] = p.fxDim;
+            po["fxParticles"] = p.fxParticles;
+            po["fxZoomPan"] = p.fxZoomPan;
+            po["fxRuleNotes"] = p.fxRuleNotes;
+            po["showMoveTrails"] = p.showMoveTrails;
+            po["showTransportBar"] = p.showTransportBar;
+            apObj[autoPlayContextKey(ctx)] = po;
+        }
+        g["autoPlayProfiles"] = apObj;
+    }
     g["victoryAnimOverride"] = static_cast<int>(settings_.victoryAnimOverride);
     root["game"] = g;
 
@@ -584,6 +695,7 @@ bool SettingsManager::save() {
     }
     a["lowPolySeed"] = static_cast<int>(settings_.lowPolySeed);
     a["cardBackId"] = settings_.cardBackId;
+    a["customCardBack"] = serializeCustomCardBackJson(settings_.customCardBack);
     a["animateCardBacks"] = settings_.animateCardBacks;
     a["guiTheme"] = static_cast<int>(settings_.guiTheme);
     a["dragTrailSpeed"] = static_cast<double>(settings_.dragTrailSpeed);
@@ -609,6 +721,9 @@ bool SettingsManager::save() {
     a["lightWaver"] = settings_.lightWaver;
     a["lightWaverSpeed"] = settings_.lightWaverSpeed;
     a["lightFlicker"] = settings_.lightFlicker;
+    a["lightColorPreset"] = static_cast<int>(settings_.lightColorPreset);
+    a["lightMotionMode"] = static_cast<int>(settings_.lightMotionMode);
+    a["lightModulationMode"] = static_cast<int>(settings_.lightModulationMode);
     a["goboSoftness"] = settings_.goboSoftness;
     a["goboOffsetX"] = settings_.goboOffsetX;
     a["goboOffsetY"] = settings_.goboOffsetY;
@@ -746,6 +861,7 @@ bool SettingsManager::save() {
             if (prof.deckSlug) p["deckSlug"] = *prof.deckSlug;
             if (prof.lowPolySeed) p["lowPolySeed"] = static_cast<int>(*prof.lowPolySeed);
             if (prof.cardBackId) p["cardBackId"] = *prof.cardBackId;
+            if (prof.customCardBack) p["customCardBack"] = serializeCustomCardBackJson(*prof.customCardBack);
             if (prof.animateCardBacks) p["animateCardBacks"] = *prof.animateCardBacks;
             if (prof.cardWear) p["cardWear"] = static_cast<int>(*prof.cardWear);
             if (prof.cardStock) p["cardStock"] = static_cast<int>(*prof.cardStock);
@@ -764,6 +880,9 @@ bool SettingsManager::save() {
             if (prof.lightWaver) p["lightWaver"] = *prof.lightWaver;
             if (prof.lightWaverSpeed) p["lightWaverSpeed"] = *prof.lightWaverSpeed;
             if (prof.lightFlicker) p["lightFlicker"] = *prof.lightFlicker;
+            if (prof.lightColorPreset) p["lightColorPreset"] = static_cast<int>(*prof.lightColorPreset);
+            if (prof.lightMotionMode) p["lightMotionMode"] = static_cast<int>(*prof.lightMotionMode);
+            if (prof.lightModulationMode) p["lightModulationMode"] = static_cast<int>(*prof.lightModulationMode);
             if (prof.goboSoftness) p["goboSoftness"] = *prof.goboSoftness;
             if (prof.goboOffsetX) p["goboOffsetX"] = *prof.goboOffsetX;
             if (prof.goboOffsetY) p["goboOffsetY"] = *prof.goboOffsetY;
@@ -842,6 +961,7 @@ void SettingsManager::applyToGame(SolitaireBoard& board, AudioFoleyEngine& foley
     board.setStockPosition(eff.stockPosition);
     auto& cache = CardTextureCache::instance();
     cache.setCornerStyle(eff.cardCorners);
+    cache.setCustomCardBackConfig(eff.customCardBack);
     cache.setAnimateCardBacks(eff.animateCardBacks);
     cache.setActiveCardBack(eff.cardBackId);
     cache.setCardStyle(eff.cardStyleId, eff.cardStyleOption);
@@ -913,6 +1033,7 @@ void SettingsManager::syncFromGame(const SolitaireBoard& board, const AudioFoley
         settings_.customDeckPath = cache.customDeckPath();
     }
     settings_.cardBackId = cache.currentCardBackId();
+    settings_.customCardBack = cache.customCardBackConfig();
     settings_.animateCardBacks = cache.animateCardBacks();
     settings_.cardWear = cache.cardWearLevel();
     settings_.cardStock = cache.cardStock();
@@ -1015,6 +1136,7 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
     }
     if (p.lowPolySeed) resolved.lowPolySeed = *p.lowPolySeed;
     if (p.cardBackId) resolved.cardBackId = *p.cardBackId;
+    if (p.customCardBack) resolved.customCardBack = *p.customCardBack;
     if (p.animateCardBacks) resolved.animateCardBacks = *p.animateCardBacks;
     if (p.cardWear) resolved.cardWear = *p.cardWear;
     if (p.cardStock) resolved.cardStock = *p.cardStock;
@@ -1039,6 +1161,9 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
     if (p.lightWaver) resolved.lightWaver = *p.lightWaver;
     if (p.lightWaverSpeed) resolved.lightWaverSpeed = *p.lightWaverSpeed;
     if (p.lightFlicker) resolved.lightFlicker = *p.lightFlicker;
+    if (p.lightColorPreset) resolved.lightColorPreset = *p.lightColorPreset;
+    if (p.lightMotionMode) resolved.lightMotionMode = *p.lightMotionMode;
+    if (p.lightModulationMode) resolved.lightModulationMode = *p.lightModulationMode;
     if (p.goboSoftness) resolved.goboSoftness = *p.goboSoftness;
     if (p.goboOffsetX) resolved.goboOffsetX = *p.goboOffsetX;
     if (p.goboOffsetY) resolved.goboOffsetY = *p.goboOffsetY;
@@ -1086,6 +1211,7 @@ GameSceneProfile SettingsManager::extractSceneProfile(const AppSettings& s) {
     p.deckSlug = s.deckSlug;
     p.lowPolySeed = s.lowPolySeed;
     p.cardBackId = s.cardBackId;
+    p.customCardBack = s.customCardBack;
     p.animateCardBacks = s.animateCardBacks;
     p.cardWear = s.cardWear;
     p.cardStock = s.cardStock;
@@ -1104,6 +1230,9 @@ GameSceneProfile SettingsManager::extractSceneProfile(const AppSettings& s) {
     p.lightWaver = s.lightWaver;
     p.lightWaverSpeed = s.lightWaverSpeed;
     p.lightFlicker = s.lightFlicker;
+    p.lightColorPreset = s.lightColorPreset;
+    p.lightMotionMode = s.lightMotionMode;
+    p.lightModulationMode = s.lightModulationMode;
     p.goboSoftness = s.goboSoftness;
     p.goboOffsetX = s.goboOffsetX;
     p.goboOffsetY = s.goboOffsetY;
@@ -1189,6 +1318,7 @@ GameSceneProfile SettingsManager::diffFromGlobal(const AppSettings& global, cons
     if (effective.deckSlug != global.deckSlug) p.deckSlug = effective.deckSlug;
     if (effective.lowPolySeed != global.lowPolySeed) p.lowPolySeed = effective.lowPolySeed;
     if (effective.cardBackId != global.cardBackId) p.cardBackId = effective.cardBackId;
+    if (effective.customCardBack != global.customCardBack) p.customCardBack = effective.customCardBack;
     if (effective.animateCardBacks != global.animateCardBacks) p.animateCardBacks = effective.animateCardBacks;
     if (effective.cardWear != global.cardWear) p.cardWear = effective.cardWear;
     if (effective.cardStock != global.cardStock) p.cardStock = effective.cardStock;
@@ -1208,6 +1338,9 @@ GameSceneProfile SettingsManager::diffFromGlobal(const AppSettings& global, cons
     if (diffF(effective.lightWaver, global.lightWaver)) p.lightWaver = effective.lightWaver;
     if (diffF(effective.lightWaverSpeed, global.lightWaverSpeed)) p.lightWaverSpeed = effective.lightWaverSpeed;
     if (diffF(effective.lightFlicker, global.lightFlicker)) p.lightFlicker = effective.lightFlicker;
+    if (effective.lightColorPreset != global.lightColorPreset) p.lightColorPreset = effective.lightColorPreset;
+    if (effective.lightMotionMode != global.lightMotionMode) p.lightMotionMode = effective.lightMotionMode;
+    if (effective.lightModulationMode != global.lightModulationMode) p.lightModulationMode = effective.lightModulationMode;
     if (diffF(effective.goboSoftness, global.goboSoftness)) p.goboSoftness = effective.goboSoftness;
     if (diffF(effective.goboOffsetX, global.goboOffsetX)) p.goboOffsetX = effective.goboOffsetX;
     if (diffF(effective.goboOffsetY, global.goboOffsetY)) p.goboOffsetY = effective.goboOffsetY;
@@ -1309,6 +1442,9 @@ bool parsePresetEatsFile(const std::string& filePath, bool isBuiltin, ScenePrese
             else if (key == "light_waver") out.profile.lightWaver = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "light_waver_speed") out.profile.lightWaverSpeed = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "light_flicker") out.profile.lightFlicker = std::clamp(std::stof(val), 0.0f, 1.0f);
+            else if (key == "light_color") out.profile.lightColorPreset = static_cast<uint8_t>(std::clamp(std::stoi(val), 0, 10));
+            else if (key == "light_motion") out.profile.lightMotionMode = static_cast<uint8_t>(std::clamp(std::stoi(val), 0, 3));
+            else if (key == "light_modulation") out.profile.lightModulationMode = static_cast<uint8_t>(std::clamp(std::stoi(val), 0, 3));
             else if (key == "gobo_softness") out.profile.goboSoftness = std::clamp(std::stof(val), 0.05f, 1.0f);
             else if (key == "gobo_offset_x") out.profile.goboOffsetX = std::clamp(std::stof(val), -0.75f, 0.75f);
             else if (key == "gobo_offset_y") out.profile.goboOffsetY = std::clamp(std::stof(val), -0.75f, 0.75f);
@@ -1491,6 +1627,9 @@ void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp)
     if (profile.lightWaver) ofs << ",\n        waver: " << *profile.lightWaver;
     if (profile.lightWaverSpeed) ofs << ",\n        waver_speed: " << *profile.lightWaverSpeed;
     if (profile.lightFlicker) ofs << ",\n        flicker: " << *profile.lightFlicker;
+    if (profile.lightColorPreset) ofs << ",\n        light_color: " << static_cast<int>(*profile.lightColorPreset);
+    if (profile.lightMotionMode) ofs << ",\n        light_motion: " << static_cast<int>(*profile.lightMotionMode);
+    if (profile.lightModulationMode) ofs << ",\n        light_modulation: " << static_cast<int>(*profile.lightModulationMode);
     if (profile.goboSoftness) ofs << ",\n        gobo_softness: " << *profile.goboSoftness;
     if (profile.goboOffsetX) ofs << ",\n        gobo_offset_x: " << *profile.goboOffsetX;
     if (profile.goboOffsetY) ofs << ",\n        gobo_offset_y: " << *profile.goboOffsetY;

@@ -4,6 +4,7 @@
 #include "solengine/card_texture_cache.hpp"
 #include "solengine/postfx_system.hpp"
 #include "solengine/procedural_background.hpp"
+#include "solengine/script_rule_engine.hpp"
 #include "solengine/settings_manager.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 #include "eatsbits/eatscript/wgsl_transpiler.hpp"
@@ -102,6 +103,18 @@ void attachRenderEatsAssetHooks(
                 }
             }
         }
+        if (d.hasKey("accent_lights")) {
+            const Value alVal = d.get("accent_lights");
+            if (alVal.isList()) {
+                for (const auto& item : alVal.asList()) {
+                    if (def.accentLights.size() >= eatsbits::ui::kMaxAccentLights) break;
+                    AccentLightDef al{};
+                    if (parseAccentLightFromValue(item, al)) {
+                        def.accentLights.push_back(std::move(al));
+                    }
+                }
+            }
+        }
         ProceduralBackgroundSystem::instance().registerTheme(def, source);
         outResult.themeIds.push_back(def.id);
         return Value(true);
@@ -127,6 +140,9 @@ void attachRenderEatsAssetHooks(
             def.cornerRadius = d.get("corner_radius", Value(-1.0)).asFloat(-1.0f);
             def.supportsSeed = d.get("seeded", Value(false)).asBoolean() ||
                                d.get("supports_seed", Value(false)).asBoolean();
+            def.pixelArt = d.get("pixel_art", Value(false)).asBoolean();
+            def.responsivePixelArt = d.get("responsive", Value(false)).asBoolean() ||
+                                     (d.hasKey("tiers") && d.get("tiers").isList() && !d.get("tiers").asList().empty());
             CardTextureCache::instance().registerDeck(def);
             outResult.deckIds.push_back(def.id);
             return Value(true);
