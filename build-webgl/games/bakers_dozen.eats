@@ -78,6 +78,98 @@ def bd_status():
 # Variant Definitions
 # =============================================================================
 
+
+def bd_drop_ex(alt_color, empty_mode, t_start, t_end, from_z, i, to_z):
+    # fan_grid: f=0..3, t=t_start..t_end; columns (good_measure): handled separately
+    if from_z == to_z or zone_size(from_z) == 0 or i != zone_size(from_z) - 1:
+        return False
+    r = card_rank(from_z, i)
+    s = card_suit(from_z, i)
+    if to_z >= 0 and to_z <= 3:
+        fsz = zone_size(to_z)
+        if fsz == 0:
+            return r == 1
+        return card_suit(to_z, fsz - 1) == s and r == card_rank(to_z, fsz - 1) + 1
+    if to_z >= t_start and to_z <= t_end:
+        tsz = zone_size(to_z)
+        if tsz == 0:
+            if empty_mode == "any":
+                return True
+            if empty_mode == "king":
+                return r == 13
+            return False
+        if card_rank(to_z, tsz - 1) != r + 1:
+            return False
+        if alt_color:
+            return card_is_red(to_z, tsz - 1) != card_is_red(from_z, i)
+        return True
+    return False
+
+def sp_pat_drop(fz, i, tz):
+    return bd_drop_ex(False, "any", 4, 16, fz, i, tz)
+def cis_drop(fz, i, tz):
+    return bd_drop_ex(True, "any", 4, 16, fz, i, tz)
+def port_drop(fz, i, tz):
+    return bd_drop_ex(False, "king", 4, 16, fz, i, tz)
+
+def gm_deal():
+    # Good Measure (columns: 0 Stock, 1 Waste, 2..5 Fnd, 6..15 10x5, tdc=[0]*10)
+    f = 2
+    i = zone_size(0) - 1
+    while i >= 0 and f <= 3:
+        if card_rank(0, i) == 1:
+            extract_card(0, i, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        i = i - 1
+    z = 6
+    while z <= 15 and zone_size(0) > 0:
+        k = 0
+        while k < 5 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    # Sink Kings to bottom of each column using temporary empty fnd 4 and 5
+    z = 6
+    while z <= 15:
+        while zone_size(z) > 0:
+            top = zone_size(z) - 1
+            if card_rank(z, top) == 13:
+                move_cards(z, top, 5)
+            else:
+                move_cards(z, top, 4)
+        while zone_size(5) > 0:
+            move_cards(5, zone_size(5) - 1, z)
+        while zone_size(4) > 0:
+            move_cards(4, zone_size(4) - 1, z)
+        z = z + 1
+    return True
+def gm_eval():
+    return (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 150
+def gm_pick(z, i):
+    return z >= 6 and z <= 15 and zone_size(z) > 0 and i == zone_size(z) - 1
+def gm_drop(fz, i, tz):
+    if fz == tz or zone_size(fz) == 0 or i != zone_size(fz) - 1:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        return card_rank(tz, tsz - 1) == r + 1
+    return False
+def gm_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 52:
+        return "victory"
+    return "playing"
+
 sol.define_game({
     id: "bakers_dozen",
     name: "Baker's Dozen",
@@ -118,3 +210,162 @@ sol.define_game({
         ]
     }
 })
+
+sol.define_game({
+    id: "spanish_patience",
+    name: "Spanish Patience",
+    family: "Baker's Dozen",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "any_suit", "single_deck", "relaxed"],
+    layout: "fan_grid",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Baker's Dozen where empty spaces CAN be filled with any card. 13 open columns of 4; Kings sink to bottom; build down regardless of suit.",
+    decks: 1,
+    tableaus: 13,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: bd_eval,
+    on_deal: bd_on_deal,
+    can_pick: bd_can_pick,
+    can_drop: sp_pat_drop,
+    get_status: bd_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 4, name: "Tableau (1-13)", desc: "Build down regardless of suit; Kings sink to bottom; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "castles_in_spain",
+    name: "Castles in Spain",
+    family: "Baker's Dozen",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "alt_color", "single_deck"],
+    layout: "fan_grid",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Baker's Dozen built down in ALTERNATING COLORS. 13 open columns of 4; Kings stay where dealt; any card fills empty spaces.",
+    decks: 1,
+    tableaus: 13,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: bd_eval,
+    can_pick: bd_can_pick,
+    can_drop: cis_drop,
+    get_status: bd_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 4, name: "Tableau (1-13)", desc: "Build down in alternating colors; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "portuguese_solitaire",
+    name: "Portuguese Solitaire",
+    family: "Baker's Dozen",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "any_suit", "single_deck"],
+    layout: "fan_grid",
+    tableau_build: "any_suit",
+    empty_tableau: "king",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Baker's Dozen where Kings stay where dealt (NOT sunk to bottom) and ONLY Kings may fill empty spaces.",
+    decks: 1,
+    tableaus: 13,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 25,
+    demo_seeds: [25],
+    eval_heuristic: bd_eval,
+    can_pick: bd_can_pick,
+    can_drop: port_drop,
+    get_status: bd_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 4, name: "Tableau (1-13)", desc: "Build down regardless of suit; Kings stay where dealt; Kings only fill empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "good_measure",
+    name: "Good Measure",
+    family: "Baker's Dozen",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "any_suit", "single_deck", "master"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Tight Baker's Dozen. 2 Aces start on Foundations; 10 open columns of 5; Kings sink to bottom; empty spaces cannot be refilled.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 19,
+    demo_seeds: [19],
+    eval_heuristic: gm_eval,
+    on_deal: gm_deal,
+    can_pick: gm_pick,
+    can_drop: gm_drop,
+    get_status: gm_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 5, "Master"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "First 2 Aces start here; build up in suit to King." },
+            { index: 6, name: "Tableau (1-10)", desc: "10 columns of 5; Kings sink to bottom; build down regardless of suit; spaces stay empty." }
+        ]
+    }
+})
+

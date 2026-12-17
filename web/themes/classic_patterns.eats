@@ -1,0 +1,272 @@
+# SolEngine Procedural Background Theme — Classic Patterns (Pure GPU/CPU Procedural Shader)
+# Essential heritage tabletop & playing-card back patterns:
+#   - Casino Baize Felt (Emerald, Royal Navy, Burgundy, Charcoal)
+#   - Square Checkerboard (Classic Ivory/Obsidian, Crimson, Sapphire)
+#   - Diagonal Checkerboard / Harlequin (Classic, Royal Gold, Emerald)
+#   - Regency Pinstripe (Navy, Crimson)
+#   - Casino Diamond Lattice (Navy, Crimson)
+#   - Herringbone Twill (Slate)
+
+sol.define_theme({
+    id: "classic_patterns",
+    name: "Classic Patterns",
+    author: "Maddest Labs",
+    description: "Classic baize felt, square & diagonal checkerboards, regency pinstripes, casino diamond lattice, and herringbone twill",
+    version: 1,
+    procedural: true,
+    lacquer: 0.03,
+    relief_bump: 1.4,
+    option_label: "Pattern",
+    options: [
+        { id: "emerald_felt",            name: "Emerald Felt",            u: [0.08, 0.34, 0.20, 0.0] },
+        { id: "royal_navy_felt",         name: "Royal Navy Felt",         u: [0.09, 0.17, 0.34, 0.0] },
+        { id: "burgundy_felt",           name: "Burgundy Felt",           u: [0.40, 0.09, 0.13, 0.0] },
+        { id: "charcoal_felt",           name: "Charcoal Felt",           u: [0.16, 0.17, 0.19, 0.0] },
+        { id: "classic_checker",         name: "Checkerboard Classic",    u: [0.12, 0.13, 0.15, 0.0] },
+        { id: "crimson_checker",         name: "Checkerboard Crimson",    u: [0.56, 0.10, 0.13, 0.0] },
+        { id: "sapphire_checker",        name: "Checkerboard Sapphire",   u: [0.10, 0.21, 0.44, 0.0] },
+        { id: "harlequin_classic",       name: "Diagonal Check Classic",  u: [0.13, 0.14, 0.17, 0.0] },
+        { id: "harlequin_gold",          name: "Diagonal Check Gold",     u: [0.64, 0.47, 0.18, 0.0] },
+        { id: "harlequin_emerald",       name: "Diagonal Check Emerald",  u: [0.09, 0.36, 0.22, 0.0] },
+        { id: "pinstripe_navy",          name: "Pinstripe Navy",          u: [0.09, 0.16, 0.32, 0.0] },
+        { id: "pinstripe_crimson",       name: "Pinstripe Crimson",       u: [0.44, 0.09, 0.12, 0.0] },
+        { id: "diamond_lattice_navy",    name: "Diamond Lattice Navy",    u: [0.08, 0.16, 0.34, 0.0] },
+        { id: "diamond_lattice_crimson", name: "Diamond Lattice Crimson", u: [0.48, 0.09, 0.12, 0.0] },
+        { id: "herringbone_slate",       name: "Herringbone Slate",       u: [0.22, 0.25, 0.30, 0.0] }
+    ]
+})
+
+def felt_baize_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    br = 0.08
+    bg = 0.34
+    bb = 0.20
+    if (u0 + u1 + u2 > 0.01):
+        br = u0
+        bg = u1
+        bb = u2
+
+    # Broad brushed felt nap clouding + fine wool felted fibers
+    nap_broad = fbm(nx * 3.8 + 1.7, ny * 3.8 + 4.3, 3)
+    nap_fine = fbm(px * 0.28 + 7.1, py * 0.28 + 2.9, 3)
+    fiber_a = fbm(px * 0.65 + 11.2, py * 0.32 + 5.4, 2)
+    fiber_b = fbm(px * 0.32 + 3.8, py * 0.65 + 14.6, 2)
+    speck = (hash2(px * 1.07, py * 1.07) - 0.5) * 0.045
+
+    felt_mod = 0.86 + nap_broad * 0.16 + (nap_fine - 0.5) * 0.14 + (fiber_a + fiber_b - 1.0) * 0.08
+    d_vig = hypot((u - 0.5) * 1.25, (v - 0.5) * 1.25)
+    vig = 1.0 - smoothstep(0.40, 1.18, d_vig) * 0.28
+
+    r = clamp((br * felt_mod + speck * 0.5) * vig, 0.0, 1.0)
+    g = clamp((bg * felt_mod + speck * 0.5) * vig, 0.0, 1.0)
+    b = clamp((bb * felt_mod + speck * 0.5) * vig, 0.0, 1.0)
+    return [r, g, b]
+
+def square_checker_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    dr = 0.12
+    dg = 0.13
+    db = 0.15
+    if (u0 + u1 + u2 > 0.01):
+        dr = u0
+        dg = u1
+        db = u2
+
+    # Warm ivory light square
+    lr = 0.93
+    lg = 0.90
+    lb = 0.84
+
+    # Anti-aliased square checkerboard using smooth sine product
+    freq = 14.0
+    sx = sin(nx * freq)
+    sy = sin(ny * freq)
+    check = smoothstep(-0.08, 0.08, sx * sy)
+
+    # Subtle woven linen / card-stock grain so checks feel tactile
+    linen = (sin(px * 1.35) * sin(py * 1.35)) * 0.016
+    grain = (fbm(px * 0.22 + 3.1, py * 0.22 + 8.4, 2) - 0.5) * 0.04
+
+    r = mix(dr, lr, check) + linen + grain
+    g = mix(dg, lg, check) + linen + grain
+    b = mix(db, lb, check) + linen + grain
+
+    d_vig = hypot((u - 0.5) * 1.22, (v - 0.5) * 1.22)
+    vig = 1.0 - smoothstep(0.45, 1.20, d_vig) * 0.22
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def diagonal_checker_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    dr = 0.13
+    dg = 0.14
+    db = 0.17
+    if (u0 + u1 + u2 > 0.01):
+        dr = u0
+        dg = u1
+        db = u2
+
+    # Warm cream/ivory contrasting diamond
+    lr = 0.94
+    lg = 0.90
+    lb = 0.82
+
+    # 45-degree rotated coordinates for classic harlequin / diagonal checkerboard
+    freq = 11.5
+    rx = (nx + ny) * 0.7071
+    ry = (nx - ny) * 0.7071
+    check = smoothstep(-0.08, 0.08, sin(rx * freq) * sin(ry * freq))
+
+    # Subtle seam accent & fine linen weave
+    seam_a = 1.0 - smoothstep(0.0, 0.07, abs(sin(rx * freq)))
+    seam_b = 1.0 - smoothstep(0.0, 0.07, abs(sin(ry * freq)))
+    seam = max(seam_a, seam_b) * 0.10
+
+    linen = (sin(px * 1.35) * sin(py * 1.35)) * 0.015
+    grain = (fbm(px * 0.24 + 5.2, py * 0.24 + 1.9, 2) - 0.5) * 0.038
+
+    r = mix(dr, lr, check) * (1.0 - seam) + linen + grain
+    g = mix(dg, lg, check) * (1.0 - seam) + linen + grain
+    b = mix(db, lb, check) * (1.0 - seam) + linen + grain
+
+    d_vig = hypot((u - 0.5) * 1.22, (v - 0.5) * 1.22)
+    vig = 1.0 - smoothstep(0.45, 1.20, d_vig) * 0.24
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def pinstripe_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    br = 0.09
+    bg = 0.16
+    bb = 0.32
+    if (u0 + u1 + u2 > 0.01):
+        br = u0
+        bg = u1
+        bb = u2
+
+    # Crisp double-rule regency vertical pinstripes
+    w1 = abs(sin(nx * 24.0))
+    w2 = abs(sin(nx * 24.0 + 0.32))
+    main_stripe = 1.0 - smoothstep(0.0, 0.12, w1)
+    fine_stripe = 1.0 - smoothstep(0.0, 0.055, w2)
+    satin = 0.5 + 0.5 * sin(nx * 24.0)
+
+    # Warm gold-ivory pinstripe thread
+    sr = 0.90
+    sg = 0.84
+    sb = 0.68
+
+    linen = (sin((px + py) * 0.95)) * 0.012
+    grain = (fbm(px * 0.20 + 2.4, py * 0.20 + 6.7, 2) - 0.5) * 0.032
+
+    base_r = br * (0.90 + satin * 0.16) + linen + grain
+    base_g = bg * (0.90 + satin * 0.16) + linen + grain
+    base_b = bb * (0.90 + satin * 0.16) + linen + grain
+
+    stripe_w = clamp(main_stripe * 0.65 + fine_stripe * 0.35, 0.0, 1.0)
+    r = mix(base_r, sr, stripe_w)
+    g = mix(base_g, sg, stripe_w)
+    b = mix(base_b, sb, stripe_w)
+
+    d_vig = hypot((u - 0.5) * 1.24, (v - 0.5) * 1.24)
+    vig = 1.0 - smoothstep(0.42, 1.18, d_vig) * 0.26
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def diamond_lattice_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    br = 0.08
+    bg = 0.16
+    bb = 0.34
+    if (u0 + u1 + u2 > 0.01):
+        br = u0
+        bg = u1
+        bb = u2
+
+    # Classic Bee-style diagonal diamond lattice with center micro-diamonds
+    ud = fract((nx + ny) * 4.4) - 0.5
+    vd = fract((nx - ny) * 4.4) - 0.5
+    line_a = 1.0 - smoothstep(0.025, 0.055, abs(ud))
+    line_b = 1.0 - smoothstep(0.025, 0.055, abs(vd))
+    diamond = 1.0 - smoothstep(0.14, 0.20, abs(ud) + abs(vd))
+    inner_dot = 1.0 - smoothstep(0.05, 0.09, abs(ud) + abs(vd))
+
+    pat = clamp(max(max(line_a, line_b) * 0.72, (diamond - inner_dot * 0.65) * 0.85), 0.0, 1.0)
+
+    # Ivory-white ink on colored casino stock
+    ir = 0.94
+    ig = 0.92
+    ib = 0.87
+
+    grain = (fbm(px * 0.22 + 4.1, py * 0.22 + 9.2, 2) - 0.5) * 0.032
+    r = mix(br, ir, pat) + grain
+    g = mix(bg, ig, pat) + grain
+    b = mix(bb, ib, pat) + grain
+
+    d_vig = hypot((u - 0.5) * 1.22, (v - 0.5) * 1.22)
+    vig = 1.0 - smoothstep(0.44, 1.18, d_vig) * 0.24
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def herringbone_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
+    br = 0.22
+    bg = 0.25
+    bb = 0.30
+    if (u0 + u1 + u2 > 0.01):
+        br = u0
+        bg = u1
+        bb = u2
+
+    # Classic woven herringbone chevron twill
+    col = fract(nx * 6.0)
+    dir_sign = mix(-1.0, 1.0, step(0.5, col))
+    twill = 0.5 + 0.5 * sin((ny * 38.0 + col * dir_sign * 24.0))
+    seam = 1.0 - smoothstep(0.0, 0.05, min(col, 1.0 - col))
+    mid_seam = 1.0 - smoothstep(0.0, 0.04, abs(col - 0.5))
+
+    grain = (hash2(px * 1.05, py * 1.05) - 0.5) * 0.038
+    shade = 0.76 + twill * 0.42 - max(seam, mid_seam) * 0.14
+
+    r = br * shade + grain
+    g = bg * shade + grain
+    b = bb * shade + grain
+
+    d_vig = hypot((u - 0.5) * 1.24, (v - 0.5) * 1.24)
+    vig = 1.0 - smoothstep(0.42, 1.18, d_vig) * 0.26
+
+    return [
+        clamp(r * vig, 0.0, 1.0),
+        clamp(g * vig, 0.0, 1.0),
+        clamp(b * vig, 0.0, 1.0)
+    ]
+
+def on_draw_background(ctx, w, h):
+    if (option_id == "classic_checker" or option_id == "crimson_checker" or option_id == "sapphire_checker"):
+        ctx.set_lacquer(0.04, 1.2)
+        ctx.apply_shader("square_checker_shader", intensity=1.0)
+    elif (option_id == "harlequin_classic" or option_id == "harlequin_gold" or option_id == "harlequin_emerald"):
+        ctx.set_lacquer(0.04, 1.2)
+        ctx.apply_shader("diagonal_checker_shader", intensity=1.0)
+    elif (option_id == "pinstripe_navy" or option_id == "pinstripe_crimson"):
+        ctx.set_lacquer(0.05, 1.3)
+        ctx.apply_shader("pinstripe_shader", intensity=1.0)
+    elif (option_id == "diamond_lattice_navy" or option_id == "diamond_lattice_crimson"):
+        ctx.set_lacquer(0.04, 1.2)
+        ctx.apply_shader("diamond_lattice_shader", intensity=1.0)
+    elif (option_id == "herringbone_slate"):
+        ctx.set_lacquer(0.03, 1.5)
+        ctx.apply_shader("herringbone_shader", intensity=1.0)
+    else:
+        ctx.set_lacquer(0.02, 1.6)
+        ctx.apply_shader("felt_baize_shader", intensity=1.0)

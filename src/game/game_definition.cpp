@@ -663,7 +663,7 @@ void GameRegistry::scanDirectory(const std::string& gamesDir) {
                         const std::string famLow = toLowerAsciiLocal(def.family);
                         if (id == "spiderette" || nameLow == "spiderette") def.nativeVariant = GameVariant::Spider1Suit;
                         else if (id == "golf" || nameLow == "golf") def.nativeVariant = GameVariant::Golf;
-                        else if (nameLow.find("spider") != std::string::npos || famLow == "spider") {
+                        else if (id == "spider_1_suit" || id == "spider_2_suits" || id == "spider_3_suits" || id == "spider_4_suits") {
                             if (nameLow.find("1") != std::string::npos || id.find("_1") != std::string::npos) def.nativeVariant = GameVariant::Spider1Suit;
                             else if (nameLow.find("2") != std::string::npos || id.find("_2") != std::string::npos) def.nativeVariant = GameVariant::Spider2Suits;
                             else if (nameLow.find("3") != std::string::npos || id.find("_3") != std::string::npos) def.nativeVariant = GameVariant::Spider3Suits;
@@ -940,7 +940,7 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
     }
     if (nameLower.find("golf") != std::string::npos || famLower.find("golf") != std::string::npos) {
         outDef.nativeVariant = GameVariant::Golf;
-    } else if (nameLower.find("spider") != std::string::npos) {
+    } else if (outDef.id == "spider_1_suit" || outDef.id == "spider_2_suits" || outDef.id == "spider_3_suits" || outDef.id == "spider_4_suits") {
         if (nameLower.find("1") != std::string::npos) outDef.nativeVariant = GameVariant::Spider1Suit;
         else if (nameLower.find("2") != std::string::npos) outDef.nativeVariant = GameVariant::Spider2Suits;
         else if (nameLower.find("3") != std::string::npos) outDef.nativeVariant = GameVariant::Spider3Suits;

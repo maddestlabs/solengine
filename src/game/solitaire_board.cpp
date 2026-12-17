@@ -372,7 +372,7 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
         }
     }
 
-    if (activeDef_.family == "Yukon") {
+    if (activeDef_.family == "Yukon" && activeDef_.stockDealMode == "none") {
         // Yukon Layout: 0..3 = Foundations, 4..10 = 7 Tableau columns
         for (uint8_t i = 0; i < 4; ++i) {
             Pile f{};
@@ -780,7 +780,7 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
                 piles_[0].cards.push_back(c);
             }
         }
-    } else if (activeDef_.layout == "fan_grid" || activeDef_.family == "Fan" || (activeDef_.layout == "columns" && activeDef_.tableaus > 12 && !hasScriptHooks())) {
+    } else if (activeDef_.layout == "fan_grid" || (activeDef_.layout == "columns" && activeDef_.tableaus > 12 && !hasScriptHooks())) {
         // 4 Foundations (0..3)
         for (uint8_t i = 0; i < 4; ++i) {
             Pile f{};
@@ -806,7 +806,7 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
                 piles_[4 + col].cards.push_back(c);
             }
         }
-    } else if (activeDef_.layout == "canfield" || activeDef_.family == "Canfield") {
+    } else if (activeDef_.layout == "canfield") {
         // 0 = Stock, 1 = Waste, 2..5 = 4 Foundations, 6 = Reserve (13 cards), 7..10 = 4 Tableaus
         Pile stock{};
         stock.type = PileType::Stock;
@@ -1580,7 +1580,7 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
         return;
     }
 
-    if (activeDef_.layout == "fan_grid" || activeDef_.family == "Fan" || (activeDef_.layout == "columns" && activeDef_.tableaus > 12)) {
+    if (activeDef_.layout == "fan_grid" || (activeDef_.layout == "columns" && activeDef_.tableaus > 12 && !hasScriptHooks())) {
         const float spanWPerCard = 6.0f + 5.0f * kGapXRatio;
         const float spanHPerCard = kCardAspect * (4.0f + 3.0f * kGapYRatio + 0.35f);
         const float maxW_fromWidth = availW / spanWPerCard;
@@ -1613,7 +1613,7 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
         return;
     }
 
-    if (activeDef_.layout == "canfield" || activeDef_.family == "Canfield") {
+    if (activeDef_.layout == "canfield") {
         const float spanWPerCard = 5.2f + 4.0f * kGapXRatio;
         const float spanHPerCard = kCardAspect * (2.0f + kGapYRatio + 1.45f);
         const float maxW_fromWidth = availW / spanWPerCard;
@@ -1842,7 +1842,7 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
     }
     const float tableauY = topRowY + cardH_ + rowGap;
 
-    if (activeDef_.family == "Yukon") {
+    if (activeDef_.family == "Yukon" && activeDef_.stockDealMode == "none") {
         for (uint8_t i = 0; i < 4; ++i) {
             piles_[i].x = startX + static_cast<float>(3 + i) * (cardW_ + colGap);
             piles_[i].y = topRowY;
@@ -2736,7 +2736,7 @@ bool SolitaireBoard::canMoveCards(uint8_t fromPileIdx, size_t startCardIdx, uint
         return (movingRank == topRank + 1) || (movingRank == topRank - 1);
     }
 
-    if (activeDef_.family == "Yukon") {
+    if (activeDef_.family == "Yukon" && activeDef_.stockDealMode == "none") {
         if (dst.type == PileType::Foundation) {
             if (moveCount != 1) return false;
             if (dst.cards.empty()) return lead.rank == Rank::Ace;
@@ -2747,6 +2747,10 @@ bool SolitaireBoard::canMoveCards(uint8_t fromPileIdx, size_t startCardIdx, uint
             if (dst.cards.empty()) return lead.rank == Rank::King;
             const Card& top = dst.cards.back();
             if (!top.faceUp) return false;
+            if (activeDef_.tableauBuild == "same_suit_updown") {
+                const int d = static_cast<int>(lead.rank) - static_cast<int>(top.rank);
+                return (lead.suit == top.suit) && (d == 1 || d == -1);
+            }
             if (activeDef_.tableauBuild == "same_suit") {
                 return (lead.suit == top.suit) && (static_cast<int>(top.rank) == static_cast<int>(lead.rank) + 1);
             }

@@ -1,0 +1,631 @@
+# =============================================================================
+# SolEngine Game Family: Beleaguered Castle (.eats)
+# Consolidated variants:
+#   - Beleaguered Castle, Streets and Alleys, Citadel, Fortress,
+#   - Chessboard, Martha, Raglan, Stonewall
+# =============================================================================
+
+# --- Shared Parameterized Castle Helpers ---
+# Custom scripted "columns" layout (freecells == 0):
+#   0 = Stock (empty), 1 = Waste (unused), 2..5 = 4 Foundations, 6.. = Tableaus
+# FreeCell layout (Stonewall, freecells == 16):
+#   0..15 = Open Reserve, 16..19 = 4 Foundations, 20..25 = 6 Tableaus
+
+def bc_base_rank(f_start, f_end):
+    f = f_start
+    while f <= f_end:
+        if zone_size(f) > 0:
+            return card_rank(f, 0)
+        f = f + 1
+    return 0
+
+def bc_rank_up(top_r, r, wrap):
+    if wrap:
+        return r == (top_r % 13) + 1
+    return r == top_r + 1
+
+def bc_rank_down(top_r, r, wrap):
+    if wrap:
+        return top_r == (r % 13) + 1
+    return top_r == r + 1
+
+def bc_eval(f_start, f_end, t_start, t_end, hidden_pen):
+    score = 0
+    z = f_start
+    while z <= f_end:
+        score = score + zone_size(z) * 200
+        z = z + 1
+    z = t_start
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 80
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - hidden_pen
+            i = i + 1
+        z = z + 1
+    return score
+
+def bc_status(f_start, f_end):
+    tot = 0
+    z = f_start
+    while z <= f_end:
+        tot = tot + zone_size(z)
+        z = z + 1
+    if tot == 52:
+        return "victory"
+    return "playing"
+
+def bc_try_auto_fnd(from_z, f_start, f_end):
+    # Moves top card of from_z onto a matching foundation if eligible; returns True if moved.
+    sz = zone_size(from_z)
+    if sz == 0:
+        return False
+    top = sz - 1
+    r = card_rank(from_z, top)
+    s = card_suit(from_z, top)
+    f = f_start
+    while f <= f_end:
+        fsz = zone_size(f)
+        if fsz > 0 and card_suit(f, fsz - 1) == s and r == card_rank(f, fsz - 1) + 1:
+            move_cards(from_z, top, f)
+            flip_card(f, zone_size(f) - 1, True)
+            return True
+        f = f + 1
+    return False
+
+def bc_deal_aces_grid(f_start, f_end, t_start, t_end, per_col, alt_flip, citadel_mode):
+    # Requires tableau_deal_counts = all 0s (all 52 cards start in Stock 0).
+    f = f_start
+    while zone_size(0) > 0:
+        top = zone_size(0) - 1
+        if f <= f_end and card_rank(0, top) == 1:
+            move_cards(0, top, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        else:
+            move_cards(0, top, 1)
+    row = 0
+    while row < per_col:
+        t = t_start
+        while t <= t_end and zone_size(1) > 0:
+            if citadel_mode and bc_try_auto_fnd(1, f_start, f_end):
+                t = t
+            else:
+                move_cards(1, zone_size(1) - 1, t)
+                up = True
+                if alt_flip and (row % 2 == 0):
+                    up = False
+                flip_card(t, zone_size(t) - 1, up)
+                t = t + 1
+        row = row + 1
+    # Flush any remaining cards into tableaus (if citadel skipped some)
+    t = t_start
+    while zone_size(1) > 0:
+        if citadel_mode and bc_try_auto_fnd(1, f_start, f_end):
+            t = t
+        else:
+            move_cards(1, zone_size(1) - 1, t)
+            flip_card(t, zone_size(t) - 1, True)
+            t = t + 1
+            if t > t_end:
+                t = t_start
+    return True
+
+def bc_can_pick_single(t_start, t_end, z, i):
+    sz = zone_size(z)
+    if z < t_start or z > t_end or sz == 0:
+        return False
+    return i == sz - 1 and card_face_up(z, i)
+
+def bc_can_pick_alt(t_start, t_end, z, i):
+    sz = zone_size(z)
+    if z < t_start or z > t_end or sz == 0 or i < 0 or i >= sz:
+        return False
+    if not card_face_up(z, i):
+        return False
+    k = i
+    while k < sz - 1:
+        if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
+def bc_can_drop(f_start, f_end, t_start, t_end, mode, wrap, dyn_base, empty_single, from_z, i, to_z):
+    # mode: "any_down", "alt_down", "suit_updown"
+    if from_z == to_z or zone_size(from_z) == 0:
+        return False
+    sz = zone_size(from_z)
+    r = card_rank(from_z, i)
+    s = card_suit(from_z, i)
+
+    if to_z >= f_start and to_z <= f_end:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(to_z)
+        if fsz == 0:
+            if dyn_base:
+                br = bc_base_rank(f_start, f_end)
+                if br == 0:
+                    return True
+                return r == br
+            return r == 1
+        return card_suit(to_z, fsz - 1) == s and bc_rank_up(card_rank(to_z, fsz - 1), r, wrap)
+
+    if to_z >= t_start and to_z <= t_end:
+        tsz = zone_size(to_z)
+        if tsz == 0:
+            if empty_single and i != sz - 1:
+                return False
+            return True
+        if not card_face_up(to_z, tsz - 1):
+            return False
+        tr = card_rank(to_z, tsz - 1)
+        if mode == "any_down":
+            return bc_rank_down(tr, r, wrap)
+        if mode == "alt_down":
+            return card_is_red(to_z, tsz - 1) != card_is_red(from_z, i) and bc_rank_down(tr, r, wrap)
+        if mode == "suit_updown":
+            if card_suit(to_z, tsz - 1) != s:
+                return False
+            return bc_rank_down(tr, r, wrap) or bc_rank_up(tr, r, wrap)
+    return False
+
+def bc_flip_tops(t_start, t_end):
+    z = t_start
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+# --- Beleaguered Castle / Streets and Alleys / Citadel (4F 2..5, 8T 6..13) ---
+def bc8_eval():
+    return bc_eval(2, 5, 6, 13, 0)
+def bc8_pick(z, i):
+    return bc_can_pick_single(6, 13, z, i)
+def bc8_drop(fz, i, tz):
+    return bc_can_drop(2, 5, 6, 13, "any_down", False, False, False, fz, i, tz)
+def bc_std_status():
+    return bc_status(2, 5)
+def bc_deal_castle():
+    return bc_deal_aces_grid(2, 5, 6, 13, 6, False, False)
+def bc_deal_citadel():
+    return bc_deal_aces_grid(2, 5, 6, 13, 6, False, True)
+
+# --- Fortress / Chessboard (4F 2..5, 10T 6..15) ---
+def bc10_eval():
+    return bc_eval(2, 5, 6, 15, 0)
+def bc10_pick(z, i):
+    return bc_can_pick_single(6, 15, z, i)
+def fort_drop(fz, i, tz):
+    return bc_can_drop(2, 5, 6, 15, "suit_updown", False, False, False, fz, i, tz)
+def chess_drop(fz, i, tz):
+    return bc_can_drop(2, 5, 6, 15, "suit_updown", True, True, False, fz, i, tz)
+
+# --- Martha (4F 2..5 Aces, 12T 6..17 alt down/up, alt-color, runs, single-only empty) ---
+def mar_deal():
+    return bc_deal_aces_grid(2, 5, 6, 17, 4, True, False)
+def mar_eval():
+    return bc_eval(2, 5, 6, 17, 30)
+def mar_pick(z, i):
+    return bc_can_pick_alt(6, 17, z, i)
+def mar_drop(fz, i, tz):
+    return bc_can_drop(2, 5, 6, 17, "alt_down", False, False, True, fz, i, tz)
+def mar_te():
+    return bc_flip_tops(6, 17)
+
+# --- Raglan (4F 2..5 Aces, 9T 6..14 [7,7,7,6,5,4,3,2,1]=42, Res 15 (6 up), alt-color, single) ---
+def rag_deal():
+    f = 2
+    while zone_size(0) > 0:
+        top = zone_size(0) - 1
+        if f <= 5 and card_rank(0, top) == 1:
+            move_cards(0, top, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        else:
+            move_cards(0, top, 1)
+    # Deal [7,7,7,6,5,4,3,2,1] = 42 cards
+    col = 0
+    while col < 9:
+        cnt = 7
+        if col >= 3:
+            cnt = 9 - col
+        k = 0
+        while k < cnt and zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 6 + col)
+            flip_card(6 + col, zone_size(6 + col) - 1, True)
+            k = k + 1
+        col = col + 1
+    while zone_size(1) > 0:
+        move_cards(1, zone_size(1) - 1, 15)
+        flip_card(15, zone_size(15) - 1, True)
+    if not is_solver_sim():
+        set_zone_badge(15, "top", "RES: " + str(zone_size(15)), zone_size(15) == 0)
+    return True
+def rag_eval():
+    return bc_eval(2, 5, 6, 14, 0) - zone_size(15) * 20
+def rag_pick(z, i):
+    if z == 15:
+        sz = zone_size(15)
+        return sz > 0 and i == sz - 1
+    return bc_can_pick_single(6, 14, z, i)
+def rag_drop(fz, i, tz):
+    if tz == 15:
+        return False
+    return bc_can_drop(2, 5, 6, 14, "alt_down", False, False, False, fz, i, tz)
+def rag_te():
+    if not is_solver_sim():
+        set_zone_badge(15, "top", "RES: " + str(zone_size(15)), zone_size(15) == 0)
+    return True
+
+# --- Stonewall (FreeCell layout: 0..15 Open Reserve, 16..19 Fnd, 20..25 6x6 alt down/up) ---
+def swl_deal():
+    z = 20
+    while z <= 25:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            flip_card(z, i, (i % 2 == 1))
+            i = i + 1
+        z = z + 1
+    return True
+def swl_eval():
+    return bc_eval(16, 19, 20, 25, 30)
+def swl_pick(z, i):
+    if z >= 0 and z <= 15:
+        sz = zone_size(z)
+        return sz > 0 and i == sz - 1
+    return bc_can_pick_alt(20, 25, z, i)
+def swl_drop(fz, i, tz):
+    if tz >= 0 and tz <= 15:
+        return False
+    return bc_can_drop(16, 19, 20, 25, "alt_down", False, False, False, fz, i, tz)
+def swl_te():
+    return bc_flip_tops(20, 25)
+def swl_status():
+    return bc_status(16, 19)
+
+# --- Variant Definitions ---
+
+sol.define_game({
+    id: "beleaguered_castle",
+    name: "Beleaguered Castle",
+    family: "Beleaguered Castle",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "any_suit", "single_card", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "The legendary Victorian open patience. All 4 Aces start on Foundations; 48 cards dealt face-up into 8 columns of 6; build down regardless of suit, single card at a time.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 42,
+    demo_seeds: [42],
+    eval_heuristic: bc8_eval,
+    on_deal: bc_deal_castle,
+    can_pick: bc8_pick,
+    can_drop: bc8_drop,
+    get_status: bc_std_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 4, "Strategic"],
+        aliases: ["Laying Siege", "Sham Battle", "Stronghold"],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "All 4 Aces start here; build up in suit to King." },
+            { index: 6, name: "Tableau (1-8)", desc: "8 open rows of 6; build down regardless of suit; single-card moves; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "streets_and_alleys",
+    name: "Streets and Alleys",
+    family: "Beleaguered Castle",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "any_suit", "single_card", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Beleaguered Castle with Aces shuffled into the tableau (four 7s and four 6s). Dig out the Aces to build Foundations up in suit.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 6,
+    demo_seeds: [6],
+    eval_heuristic: bc8_eval,
+    can_pick: bc8_pick,
+    can_drop: bc8_drop,
+    get_status: bc_std_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 5, "Master"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Start empty; move Aces here and build up in suit to King." },
+            { index: 6, name: "Tableau (1-8)", desc: "All 52 cards open (7×4, 6×4); build down regardless of suit; single-card moves; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "citadel",
+    name: "Citadel",
+    family: "Beleaguered Castle",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "any_suit", "single_card", "single_deck", "relaxed"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Forgiving Beleaguered Castle. All 4 Aces start on Foundations, and any eligible next card dealt during setup immediately jumps to its Foundation.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: bc8_eval,
+    on_deal: bc_deal_citadel,
+    can_pick: bc8_pick,
+    can_drop: bc8_drop,
+    get_status: bc_std_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Aces and any immediately eligible cards dealt during setup start here." },
+            { index: 6, name: "Tableau (1-8)", desc: "Build down regardless of suit; single-card moves; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "fortress",
+    name: "Fortress",
+    family: "Beleaguered Castle",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "same_suit", "single_card", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "10 open columns (two 6s, eight 5s). Build UP or DOWN in the same suit (no wrapping); single-card moves; any card fills empty spaces.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [6, 6, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 37,
+    demo_seeds: [37],
+    eval_heuristic: bc10_eval,
+    can_pick: bc10_pick,
+    can_drop: fort_drop,
+    get_status: bc_std_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (1-10)", desc: "All 52 cards open; build UP or DOWN in the SAME SUIT; single-card moves; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "chessboard",
+    name: "Chessboard",
+    family: "Beleaguered Castle",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "same_suit", "wrapping", "single_card", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "canfield_wrap",
+    description: "Fortress with player-chosen Foundation base and wrapping! The first card played to a Foundation sets the base rank; build UP or DOWN in suit wrapping K to A.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [6, 6, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: bc10_eval,
+    can_pick: bc10_pick,
+    can_drop: chess_drop,
+    get_status: bc_std_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit (wrapping K to A) from your chosen base rank.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "First card played sets the base rank for all 4 Foundations; wrap K to A." },
+            { index: 6, name: "Tableau (1-10)", desc: "All 52 cards open; build UP or DOWN in suit wrapping K to A; single-card moves; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "martha",
+    name: "Martha",
+    family: "Beleaguered Castle",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "no_stock", "alt_color", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "All 4 Aces start on Foundations; 12 columns of 4 dealt alternating down/up/down/up. Build down alternating colors; empty columns accept a SINGLE card only.",
+    decks: 1,
+    tableaus: 12,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: mar_eval,
+    on_deal: mar_deal,
+    can_pick: mar_pick,
+    can_drop: mar_drop,
+    on_turn_end: mar_te,
+    get_status: bc_std_status,
+    doc: {
+        meta: [2, "Quick", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "All 4 Aces start here; build up in suit to King." },
+            { index: 6, name: "Tableau (1-12)", desc: "12 columns of 4 (down/up/down/up); build down alternating; runs move together; empty spaces take a SINGLE card only." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "raglan",
+    name: "Raglan",
+    family: "Beleaguered Castle",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "alt_color", "reserve", "single_card", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "King Albert's generous cousin. All 4 Aces start on Foundations; 9 open columns (7,7,7,6,5,4,3,2,1 = 42) plus a 6-card face-up Reserve; alt-color, single card.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 7,
+    demo_seeds: [7],
+    eval_heuristic: rag_eval,
+    on_deal: rag_deal,
+    can_pick: rag_pick,
+    can_drop: rag_drop,
+    on_turn_end: rag_te,
+    get_status: bc_std_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "All 4 Aces start here; build up in suit to King." },
+            { index: 6, name: "Tableau (1-9)", desc: "9 open columns (42 cards); build down alternating; single-card moves; any card fills empty spaces." },
+            { index: 15, name: "Reserve (6)", desc: "6 face-up cards; top card playable; cannot be refilled." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "stonewall",
+    name: "Stonewall",
+    family: "Beleaguered Castle",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "no_stock", "alt_color", "reserve", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Flower Garden meets a brick wall. 6 columns of 6 dealt alternating down/up/down/up/down/up plus 16 open reserve cards; build down alternating; runs move together.",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 16,
+    tableau_deal_counts: [6, 6, 6, 6, 6, 6],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 42,
+    demo_seeds: [42],
+    eval_heuristic: swl_eval,
+    on_deal: swl_deal,
+    can_pick: swl_pick,
+    can_drop: swl_drop,
+    on_turn_end: swl_te,
+    get_status: swl_status,
+    doc: {
+        meta: [3, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Reserve (1-16)", desc: "16 open reserve cards, all playable at any time; cannot be refilled." },
+            { index: 16, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 20, name: "Tableau (1-6)", desc: "6 columns of 6 (alternating down/up); build down alternating; runs move together; any card fills empty spaces." }
+        ]
+    }
+})

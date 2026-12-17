@@ -169,6 +169,56 @@ def seahaven_drop(fz, i, tz):
 # Variant Definitions
 # =============================================================================
 
+
+# --- Stalactites (0..1 FC (2), 2..5 Fnd (4), 6..13 Tab (8x6); NO tableau building!) ---
+def stl_deal():
+    # Move 2 initial cards from FC 0..1 to start Foundations 2..3, wait: 8*6=48, 2 go to FC, 2 left?
+    # Use tdc=[6,6,6,6,6,6,6,6]=48; solitaire_board puts 2 in FC 0..1, drops remaining 2.
+    # So use tdc=[0]*8 with columns layout instead!
+    return True
+def stl_col_deal():
+    # columns: 0 Stock, 1 Waste, 2..5 Fnd, 6..13 Tab (8x6=48), 14..15 2 Reserve Cells
+    f = 2
+    while f <= 5 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, f)
+        flip_card(f, 0, True)
+        f = f + 1
+    z = 6
+    while z <= 13:
+        k = 0
+        while k < 6 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    if not is_solver_sim():
+        set_zone_badge(14, "top", "CELL 1", True)
+        set_zone_badge(15, "top", "CELL 2", True)
+    return True
+def stl_eval():
+    return (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 200
+def stl_pick(z, i):
+    if z >= 6 and z <= 15:
+        return zone_size(z) > 0 and i == zone_size(z) - 1
+    return False
+def stl_drop(fz, i, tz):
+    if fz == tz or not stl_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz == 14 or tz == 15:
+        return zone_size(tz) == 0
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0 or fsz >= 13:
+            return False
+        top_r = card_rank(tz, fsz - 1)
+        return r == (top_r % 13) + 1
+    return False
+def stl_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 52:
+        return "victory"
+    return "playing"
+
 sol.define_game({
     id: "freecell",
     name: "FreeCell",
@@ -538,3 +588,45 @@ sol.define_game({
         ]
     }
 })
+
+sol.define_game({
+    id: "stalactites",
+    name: "Stalactites",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "cells", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "any_suit_wrap",
+    description: "4 starter cards seed the suitless wrapping Foundations (up to 13 each); 8 open columns of 6 with NO tableau building; only 2 free cells to maneuver!",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026, 7, 13, 21, 42],
+    eval_heuristic: stl_eval,
+    on_deal: stl_col_deal,
+    can_pick: stl_pick,
+    can_drop: stl_drop,
+    get_status: stl_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up regardless of suit (wrapping K to A) to 13 cards each.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up regardless of suit, wrapping K to A, up to 13 cards each." },
+            { index: 6, name: "Tableau (1-8)", desc: "8 open columns of 6; NO building on tableau." },
+            { index: 14, name: "Free Cells (1-2)", desc: "2 single-card temporary holding cells." }
+        ]
+    }
+})
+

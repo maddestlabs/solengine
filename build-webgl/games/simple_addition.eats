@@ -244,6 +244,195 @@ def f14_deal():
 # Variant Definitions
 # =============================================================================
 
+
+# --- Generalized Simple Addition Helpers (Baroness, Tens, Fifteens, Eighteens, Exit) ---
+
+def sa_clear_quad(max_z, stock_z, rank):
+    cnt = 0
+    z = 1
+    while z <= max_z:
+        if zone_size(z) > 0 and card_rank(z, 0) == rank:
+            cnt = cnt + 1
+        z = z + 1
+    if cnt < 4:
+        return False
+    z = 1
+    while z <= max_z:
+        if zone_size(z) > 0 and card_rank(z, 0) == rank:
+            move_cards(z, 0, 0)
+        z = z + 1
+    if stock_z > 0:
+        sa_refill(max_z, stock_z)
+    add_score(40)
+    return True
+
+def sa_clear_selected(max_z, stock_z):
+    z = 1
+    while z <= max_z:
+        if zone_size(z) > 0 and has_card_tag(z, 0, "SEL"):
+            remove_card_tag(z, 0, "SEL")
+            move_cards(z, 0, 0)
+        z = z + 1
+    if stock_z > 0:
+        sa_refill(max_z, stock_z)
+    return True
+
+# --- Baroness (1..5 piles, Stock 6; sum to 13 or solo King; click Stock deals 5) ---
+def bar_pick(z, i):
+    return sa_can_pick(5, z, i)
+def bar_can_target(fz, fi, tz, ti):
+    if fz == tz or not bar_pick(fz, fi) or not bar_pick(tz, ti):
+        return False
+    return card_rank(fz, fi) + card_rank(tz, ti) == 13
+def bar_on_target(fz, fi, tz, ti):
+    if not bar_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 0)
+    move_cards(tz, ti, 0)
+    add_score(20)
+    return True
+def bar_click(z, i):
+    if bar_pick(z, i) and card_rank(z, i) == 13:
+        move_cards(z, i, 0)
+        add_score(10)
+        return True
+    return False
+def bar_stock():
+    if zone_size(6) == 0:
+        return False
+    z = 1
+    while z <= 5 and zone_size(6) > 0:
+        move_cards(6, zone_size(6) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+# --- Tens (1..13 grid, Stock 14; A-9 sum to 10; 10/J/Q/K clear as 4-of-a-kind) ---
+def ten_pick(z, i):
+    return sa_can_pick(13, z, i)
+def ten_can_target(fz, fi, tz, ti):
+    if fz == tz or not ten_pick(fz, fi) or not ten_pick(tz, ti):
+        return False
+    r1 = card_rank(fz, fi)
+    r2 = card_rank(tz, ti)
+    return r1 <= 9 and r2 <= 9 and (r1 + r2 == 10)
+def ten_on_target(fz, fi, tz, ti):
+    if not ten_can_target(fz, fi, tz, ti):
+        return False
+    return sa_clear_pair(fz, fi, tz, ti, 13, 14)
+def ten_click(z, i):
+    if ten_pick(z, i):
+        r = card_rank(z, i)
+        if r >= 10:
+            return sa_clear_quad(13, 14, r)
+    return False
+def ten_te():
+    return sa_refill(13, 14)
+
+# --- Fifteens (1..16 grid, Stock 17; subset of A-9 summing to 15; 10/J/Q/K quads) ---
+def fif_pick(z, i):
+    return sa_can_pick(16, z, i)
+def fif_can_target(fz, fi, tz, ti):
+    if fz == tz or not fif_pick(fz, fi) or not fif_pick(tz, ti):
+        return False
+    r1 = card_rank(fz, fi)
+    r2 = card_rank(tz, ti)
+    return r1 <= 9 and r2 <= 9 and (r1 + r2 == 15)
+def fif_on_target(fz, fi, tz, ti):
+    if not fif_can_target(fz, fi, tz, ti):
+        return False
+    return sa_clear_pair(fz, fi, tz, ti, 16, 17)
+def fif_click(z, i):
+    if not fif_pick(z, i):
+        return False
+    r = card_rank(z, i)
+    if r >= 10:
+        return sa_clear_quad(16, 17, r)
+    if has_card_tag(z, 0, "SEL"):
+        remove_card_tag(z, 0, "SEL")
+    else:
+        add_card_tag(z, 0, "SEL")
+    total = 0
+    k = 1
+    while k <= 16:
+        if zone_size(k) > 0 and has_card_tag(k, 0, "SEL"):
+            total = total + card_rank(k, 0)
+        k = k + 1
+    if total == 15:
+        sa_clear_selected(16, 17)
+        add_score(30)
+    return True
+def fif_te():
+    return sa_refill(16, 17)
+
+# --- Eighteens (1..12 grid, Stock 13; solo Aces; 1 J/Q/K + 3 distinct 2..10 summing to 18) ---
+def eig_pick(z, i):
+    return sa_can_pick(12, z, i)
+def eig_click(z, i):
+    if not eig_pick(z, i):
+        return False
+    r = card_rank(z, i)
+    if r == 1:
+        move_cards(z, 0, 0)
+        sa_refill(12, 13)
+        add_score(10)
+        return True
+    if has_card_tag(z, 0, "SEL"):
+        remove_card_tag(z, 0, "SEL")
+    else:
+        add_card_tag(z, 0, "SEL")
+    faces = 0
+    nums = 0
+    nsum = 0
+    dup = False
+    r_a = 0
+    r_b = 0
+    k = 1
+    while k <= 12:
+        if zone_size(k) > 0 and has_card_tag(k, 0, "SEL"):
+            rk = card_rank(k, 0)
+            if rk >= 11:
+                faces = faces + 1
+            elif rk >= 2 and rk <= 10:
+                if rk == r_a or rk == r_b:
+                    dup = True
+                if nums == 0:
+                    r_a = rk
+                elif nums == 1:
+                    r_b = rk
+                nums = nums + 1
+                nsum = nsum + rk
+        k = k + 1
+    if faces == 1 and nums == 3 and (not dup) and nsum == 18:
+        sa_clear_selected(12, 13)
+        add_score(40)
+    return True
+def eig_te():
+    return sa_refill(12, 13)
+
+# --- Exit / Gay Gordons (1..10 piles of 5 + 11 reserve of 2; pairs=11, J+J, K+Q diff suit) ---
+def ex_pick(z, i):
+    return sa_can_pick(11, z, i)
+def ex_can_target(fz, fi, tz, ti):
+    if fz == tz or not ex_pick(fz, fi) or not ex_pick(tz, ti):
+        return False
+    r1 = card_rank(fz, fi)
+    r2 = card_rank(tz, ti)
+    if r1 <= 10 and r2 <= 10:
+        return r1 + r2 == 11
+    if r1 == 11 and r2 == 11:
+        return True
+    if (r1 == 12 and r2 == 13) or (r1 == 13 and r2 == 12):
+        return card_suit(fz, fi) != card_suit(tz, ti)
+    return False
+def ex_on_target(fz, fi, tz, ti):
+    if not ex_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 0)
+    move_cards(tz, ti, 0)
+    add_score(20)
+    return True
+
 sol.define_game({
     id: "block_ten",
     name: "Block Ten",
@@ -416,3 +605,212 @@ sol.define_game({
         ]
     }
 })
+
+sol.define_game({
+    id: "baroness",
+    name: "Baroness",
+    family: "Simple Addition",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "pairing", "single_deck"],
+    layout: "grid",
+    description: "5 piles fed from Stock. Pair exposed top cards summing to 13 (or click solo Kings); click Stock to deal 5 more (no empty refill).",
+    decks: 1,
+    grid_cols: 5,
+    tableaus: 5,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    stock_deal_mode: "custom",
+    stock_deal_count: 5,
+    max_redeals: 0,
+    demo_seed: 13,
+    demo_seeds: [13],
+    eval_heuristic: sa_eval,
+    can_pick: bar_pick,
+    can_drop: sa_no_drop,
+    can_target: bar_can_target,
+    on_target: bar_on_target,
+    on_card_click: bar_click,
+    on_stock_click: bar_stock,
+    get_status: sa_status_52,
+    doc: {
+        meta: [1, "Quick", 4, "High Luck", 2, "Casual"],
+        aliases: [],
+        goal: ["Discard all 52 cards in pairs totaling 13 (or solo Kings).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared pairs and Kings." },
+            { index: 1, name: "Piles (1-5)", desc: "Pair top cards summing to 13; click Kings alone." },
+            { index: 6, name: "Stock", desc: "Click to deal 1 card onto each of the 5 piles." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "tens",
+    name: "Tens",
+    family: "Simple Addition",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "pairing", "grid", "auto_refill", "single_deck"],
+    layout: "grid",
+    description: "13-card open layout. Pair A-9 totaling 10 (A+9..5+5), or click any 10/J/Q/K when all 4 of that rank are visible to clear the quartet.",
+    decks: 1,
+    grid_cols: 5,
+    tableaus: 13,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026, 7, 13, 21, 42],
+    eval_heuristic: sa_eval,
+    can_pick: ten_pick,
+    can_drop: sa_no_drop,
+    can_target: ten_can_target,
+    on_target: ten_on_target,
+    on_card_click: ten_click,
+    on_turn_end: ten_te,
+    get_status: sa_status_52,
+    doc: {
+        meta: [1, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Take Ten"],
+        goal: ["Clear all 52 cards via sum-to-10 pairs and 10/J/Q/K quartets.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared cards." },
+            { index: 1, name: "Grid (1-13)", desc: "Pair cards summing to 10; click a 10/J/Q/K when all 4 are present. Auto-refills." },
+            { index: 14, name: "Stock", desc: "Automatically refills empty grid slots." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "fifteens",
+    name: "Fifteens",
+    family: "Simple Addition",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "grid", "auto_refill", "single_deck"],
+    layout: "grid",
+    description: "4x4 grid. Click-select any subset of A-9 summing to 15 (auto-clears at 15), or click a 10/J/Q/K when all 4 of that rank are visible.",
+    decks: 1,
+    grid_cols: 4,
+    tableaus: 16,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    supports_solver: False,
+    demo_seed: 2026,
+    demo_seeds: [2026, 7, 13, 21, 42],
+    eval_heuristic: sa_eval,
+    can_pick: fif_pick,
+    can_drop: sa_no_drop,
+    can_target: fif_can_target,
+    on_target: fif_on_target,
+    on_card_click: fif_click,
+    on_turn_end: fif_te,
+    get_status: sa_status_52,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Clear all 52 cards via A-9 subsets summing to 15 and 10/J/Q/K quartets.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared cards." },
+            { index: 1, name: "Grid (1-16)", desc: "Click A-9 to toggle selection (auto-clears at sum 15); click 10/J/Q/K for quartets." },
+            { index: 17, name: "Stock", desc: "Automatically refills empty grid slots." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "eighteens",
+    name: "Eighteens",
+    family: "Simple Addition",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "grid", "auto_refill", "single_deck"],
+    layout: "grid",
+    description: "4x3 grid. Click solo Aces to discard; click-select 1 face card (J/Q/K) plus 3 distinct-rank number cards (2-10) whose sum is 18.",
+    decks: 1,
+    grid_cols: 4,
+    tableaus: 12,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    supports_solver: False,
+    demo_seed: 2026,
+    demo_seeds: [2026, 7, 13, 21, 42],
+    eval_heuristic: sa_eval,
+    can_pick: eig_pick,
+    can_drop: sa_no_drop,
+    on_card_click: eig_click,
+    on_turn_end: eig_te,
+    get_status: sa_status_52,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Clear all 52 cards via solo Aces and (1 face card + 3 distinct 2-10 summing to 18) sets.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared cards." },
+            { index: 1, name: "Grid (1-12)", desc: "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18." },
+            { index: 13, name: "Stock", desc: "Automatically refills empty grid slots." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "exit",
+    name: "Exit",
+    family: "Simple Addition",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "open",
+    tags: ["classic", "open", "adding", "pairing", "no_stock", "single_deck"],
+    layout: "grid",
+    description: "Also known as Gay Gordons. 10 open piles of 5 plus a 2-card reserve. Pair A-10 summing to 11, J+J, or K+Q of different suits.",
+    decks: 1,
+    grid_cols: 6,
+    tableaus: 11,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 2],
+    tableau_all_face_up: True,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 13,
+    demo_seeds: [13],
+    eval_heuristic: sa_eval,
+    can_pick: ex_pick,
+    can_drop: sa_no_drop,
+    can_target: ex_can_target,
+    on_target: ex_on_target,
+    get_status: sa_status_52,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 3, "Tactical"],
+        aliases: ["Gay Gordons"],
+        goal: ["Clear all 52 cards via sum-to-11 pairs, J+J, and mismatched-suit K+Q pairs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared pairs." },
+            { index: 1, name: "Piles (1-10)", desc: "10 open piles of 5; pair top cards." },
+            { index: 11, name: "Reserve (2)", desc: "2-card reserve pile; top card playable." }
+        ]
+    }
+})
+

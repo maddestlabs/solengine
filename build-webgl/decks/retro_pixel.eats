@@ -1,0 +1,257 @@
+# SolEngine Retro Pixel Deck — Balatro-Inspired Crisp Bitmap Cards
+# Built 100% with the public ctx.draw_pixel_* Eatscript API.
+#
+# Modding tip: Replace draw_court_portrait() below with an embedded base64 PNG
+# sprite sheet if you want custom illustrated court art while keeping crisp
+# engine-drawn pips and corner indices:
+#
+#   COURTS_PNG = "iVBORw0KGgo..."
+#   ctx.draw_pixel_bitmap(COURTS_PNG, inner["cx"], inner["cy"], scale=1,
+#                         src_x=col * 44, src_y=row * 66, src_w=44, src_h=66,
+#                         fit="crop", box_w=inner["w"], box_h=inner["h"])
+
+sol.define_deck({
+    id: "retro_pixel",
+    name: "Retro Pixel",
+    author: "SolEngine",
+    description: "Crisp Balatro-inspired bitmap playing cards that snap cleanly to 360p pixel tiers and scale razor-sharp at any resolution.",
+    pixel_art: true,
+    responsive: true,
+    card_w: 70,
+    card_h: 98,
+    version: 1
+})
+
+# Multi-color reversible TOP-HALF court sprites (19x21 px).
+# Mirrored vertically & horizontally for the bottom half.
+# Palette keys:
+#   k = outline ink, g = gold, y = bright gold highlight, s = skin,
+#   d = skin shadow, w = white/ermine, r = suit primary, b = accent robe,
+#   c = cheek/gem, h = hair/shadow
+COURT_JACK = [
+    ".......kkkkk.......",
+    "......krrrrykk.....",
+    ".....krrrrrrrrk....",
+    "....kggggggggggk...",
+    "....khhhhhhhhhhk...",
+    "...khksssssssskhk..",
+    "...k.kskksskksk.k..",
+    ".....kssssssssk....",
+    ".....ksssdssssk....",
+    "......kssssssk.....",
+    ".....kwwkggkwwk....",
+    "....kwwwggggwwwk...",
+    "...krkwwkggkwwkrk..",
+    "..krrrkbbbbbbkrrrk.",
+    "..krrrkbbggbbkrrrk.",
+    ".krrrrkbbccbbkrrrrk",
+    ".krrrrkbbbbbbkrrrrk",
+    ".krrrgkggggggkgrrrk",
+    ".krrggggbbbbggggrrk",
+    ".kggggkrrrrrrkggggk",
+    ".kkkkkkkkkkkkkkkkkk"
+]
+
+COURT_QUEEN = [
+    "....k....k....k....",
+    "...kyk..kyk..kyk...",
+    "...kgykkgygkkgyk...",
+    "...kggccgggccggk...",
+    "...kgggggggggggk...",
+    "..khhksssssssskhhk.",
+    "..khhkskksskkskhhk.",
+    "..kh.kscssssscsk.hk",
+    "..kh.ksssdsssssk.hk",
+    "..kh..ksssssssk..hk",
+    "..kwwkwwkggkwwkwwk.",
+    "..kwwwwggccggwwwwk.",
+    "..krrkwwwggwwwkrrk.",
+    ".krrrrkbbbbbbkrrrrk",
+    ".krrggkbbggbbkggrrk",
+    ".krrggkbbccbbkggrrk",
+    ".krrrrkbbbbbbkrrrrk",
+    ".krrgkkggggggkkgrrk",
+    ".krrggkrrrrrrkggrrk",
+    ".kggggkbbbbbbkggggk",
+    ".kkkkkkkkkkkkkkkkkk"
+]
+
+COURT_KING = [
+    "........kkk........",
+    ".........k.........",
+    "..k..k..kyk..k..k..",
+    "..kykykkgygkkgyyk..",
+    "..kggcgggggggcggk..",
+    "..kgggggggggggggk..",
+    "..khhksssssssskhhk.",
+    "..khhkskksskkskhhk.",
+    "..kh.kssssssssk.hk.",
+    "..kh.ksswwwwssk.hk.",
+    "..khhkwwwwwwwwkhhk.",
+    "..kwwwkwwggwwkwwwk.",
+    ".kwwwwwggggggwwwwwk",
+    ".krrkwwkggggkwwkrrk",
+    ".krrrkbbbbbbbbkrrrk",
+    ".krrrkbbbccbbbkrrrk",
+    ".krrgkbbbggbbbKgrrk",
+    ".krrggkggggggkggrrk",
+    ".krrggggkrrkggggrrk",
+    ".kgggggkrccrkgggggk",
+    ".kkkkkkkkkkkkkkkkkk"
+]
+
+def draw_pixel_frame(ctx, x, y, w, h, border_col, fill_col):
+    ctx.fill_rect(x, y, w, h, border_col)
+    if w > 2 and h > 2:
+        ctx.fill_rect(x + 1, y + 1, w - 2, h - 2, fill_col)
+
+def draw_court_portrait(ctx, rank, suit, inner, suit_col, is_red):
+    ix = inner["x"]
+    iy = inner["y"]
+    iw = inner["w"]
+    ih = inner["h"]
+    cx = inner["cx"]
+    cy = inner["cy"]
+
+    ink = "#18181b"
+    frame_bg = "#efe8d8"
+    if iw >= 24 and ih >= 40:
+        draw_pixel_frame(ctx, ix, iy, iw, ih, ink, frame_bg)
+        # Inner gold trim line on Classic/Jumbo tiers
+        if iw >= 34 and ih >= 62:
+            ctx.stroke_rect(ix + 1, iy + 1, iw - 2, ih - 2, "#d4a017", 1)
+
+    accent = "#b91c1c"
+    gem = "#fb7185"
+    hair = "#334155"
+    if is_red:
+        accent = "#1d4ed8"
+        gem = "#38bdf8"
+        hair = "#78350f"
+    pal = {
+        "k": ink,
+        "K": ink,
+        "g": "#eab308",
+        "y": "#fef08a",
+        "s": "#fcd5b4",
+        "d": "#e0a980",
+        "w": "#ffffff",
+        "r": suit_col,
+        "b": accent,
+        "c": gem,
+        "h": hair
+    }
+
+    sprite = COURT_JACK
+    if rank == "Q":
+        sprite = COURT_QUEEN
+    elif rank == "K":
+        sprite = COURT_KING
+
+    if iw >= 21 and ih >= 44:
+        # Full reversible 19x21 half-court portraits
+        scale = 1
+        if iw >= 42 and ih >= 88:
+            scale = 2
+        half_h = 21 * scale
+        top_cy = cy - (half_h / 2)
+        bot_cy = cy + (half_h / 2)
+        ctx.draw_pixel_sprite(sprite, cx, top_cy, scale, pal, False, False)
+        ctx.draw_pixel_sprite(sprite, cx, bot_cy, scale, pal, True, True)
+        # Small corner suit emblems inside the portrait frame on roomy cards
+        if iw >= 38 and ih >= 70:
+            ctx.draw_pixel_suit(suit, ix + 5, iy + 5, 5, suit_col, False)
+            ctx.draw_pixel_suit(suit, ix + iw - 6, iy + ih - 6, 5, suit_col, True)
+    else:
+        # Compact tier (e.g. 40x56 or 45x63 on 12-13 column games): bold crown + suit emblem
+        crown = [
+            "k..k..k",
+            "kykykyk",
+            "kgggggk",
+            "kkkkkkk"
+        ]
+        ctx.draw_pixel_sprite(crown, cx, cy - 8, 1, pal, False, False)
+        ctx.draw_pixel_suit(suit, cx, cy + 2, 9, suit_col, False)
+        ctx.draw_pixel_sprite(crown, cx, cy + 12, 1, pal, True, True)
+
+def on_draw_card_face(ctx, rank, suit, w, h):
+    ctx.draw_pixel_card_base(w, h,
+                             bg="#f7f3e8",
+                             border="",
+                             corner=0,
+                             shade="#dcd4c0",
+                             highlight="#ffffff")
+
+    is_red = (suit == "hearts" or suit == "diamonds")
+    suit_col = "#18181b"
+    if is_red:
+        suit_col = "#e11d48"
+
+    inner = ctx.draw_pixel_indices(rank, suit, w, h, suit_col, "stacked")
+
+    if rank == "J" or rank == "Q" or rank == "K":
+        draw_court_portrait(ctx, rank, suit, inner, suit_col, is_red)
+    elif rank == "A":
+        # Hero Ace with crisp center emblem and optional subtle double pip frame
+        cx = w / 2
+        cy = h / 2
+        ace_sz = 9
+        if w >= 50:
+            ace_sz = 13
+        ctx.draw_pixel_suit(suit, cx, cy, ace_sz, suit_col, False)
+        if w >= 65 and suit == "spades":
+            # Classic subtle gold highlight dot inside Ace of Spades
+            ctx.draw_pixel_sprite(["y"], cx, cy - 1, 1, {"y": "#fde047"}, False, False)
+    else:
+        ctx.draw_pixel_pips(rank, suit, w, h, suit_col)
+
+def draw_retro_back(ctx, w, h, primary, dark, trim, diamond):
+    ctx.draw_pixel_card_base(w, h,
+                             bg="#f7f3e8",
+                             border="",
+                             corner=0,
+                             shade="#dcd4c0",
+                             highlight="#ffffff")
+    pad = 2
+    if w >= 55:
+        pad = 3
+    iw = w - pad * 2
+    ih = h - pad * 2
+    draw_pixel_frame(ctx, pad, pad, iw, ih, "#18181b", primary)
+    if iw >= 16 and ih >= 24:
+        # Inner trim frame
+        draw_pixel_frame(ctx, pad + 2, pad + 2, iw - 4, ih - 4, trim, primary)
+        # Checkerboard/diamond quilting using a tiny repeatable pixel sprite
+        tile = [
+            ".d.",
+            "d.d",
+            ".d."
+        ]
+        pal = {"d": dark}
+        y = pad + 5
+        while y < pad + ih - 5:
+            x = pad + 5
+            while x < pad + iw - 5:
+                ctx.draw_pixel_sprite(tile, x, y, 1, pal, False, False)
+                x = x + 4
+            y = y + 4
+        # Center emblem medallion
+        medallion = [
+            "....k....",
+            "...ktk...",
+            "..ktdtk..",
+            ".ktdydtk.",
+            "ktdykydtk",
+            ".ktdydtk.",
+            "..ktdtk..",
+            "...ktk...",
+            "....k...."
+        ]
+        mpal = {"k": "#18181b", "t": trim, "d": diamond, "y": "#ffffff"}
+        ctx.draw_pixel_sprite(medallion, w / 2, h / 2, 1, mpal, False, False)
+
+def on_draw_card_back(ctx, w, h):
+    draw_retro_back(ctx, w, h, "#b91c1c", "#7f1d1d", "#f59e0b", "#fde047")
+
+def on_draw_card_back_cobalt(ctx, w, h):
+    draw_retro_back(ctx, w, h, "#1d4ed8", "#1e3a8a", "#f59e0b", "#fde047")

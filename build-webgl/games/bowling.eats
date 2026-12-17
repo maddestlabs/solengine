@@ -401,10 +401,56 @@ def bowl_on_drop(from_z, i, to_z):
 def bowl_on_stock_click():
     return bowl_advance_ball_or_frame()
 
-def bowl_on_demo_step():
-    if get_stat("FRAME", 1) > 10:
-        return False
-    # 1. Try any 2-pin adjacent knockdown first (maximizes pins per ball!)
+def bowl_val_label(r):
+    if r == 1:
+        return "A(1)"
+    if r == 10:
+        return "10(0)"
+    return str(r)
+
+def bowl_find_combo_extending(a, b, cnt):
+    # Find a valid 2- or 3-pin combo that includes the currently selected pin(s)
+    bz = 11
+    while bz <= 13:
+        if zone_size(bz) > 0:
+            bval = bowl_val(card_rank(bz, zone_size(bz) - 1))
+            if cnt == 1 and a >= 1 and zone_size(a) > 0:
+                va = bowl_val(card_rank(a, 0))
+                # Try 3-pin first
+                p2 = 1
+                while p2 <= 10:
+                    if p2 != a and zone_size(p2) > 0:
+                        v2 = bowl_val(card_rank(p2, 0))
+                        p3 = p2 + 1
+                        while p3 <= 10:
+                            if p3 != a and zone_size(p3) > 0 and bowl_sel_connected(3, a, p2, p3):
+                                if (va + v2 + bowl_val(card_rank(p3, 0))) % 10 == bval:
+                                    next_p = p2
+                                    if not bowl_pins_adjacent(a, p2):
+                                        next_p = p3
+                                    return [bz, 3, a, next_p, p2 + p3 - next_p]
+                            p3 = p3 + 1
+                    p2 = p2 + 1
+                # Try 2-pin
+                p2 = 1
+                while p2 <= 10:
+                    if p2 != a and zone_size(p2) > 0 and bowl_pins_adjacent(a, p2):
+                        if (va + bowl_val(card_rank(p2, 0))) % 10 == bval:
+                            return [bz, 2, a, p2, 0]
+                    p2 = p2 + 1
+            elif cnt == 2 and a >= 1 and b >= 1 and zone_size(a) > 0 and zone_size(b) > 0:
+                vab = bowl_val(card_rank(a, 0)) + bowl_val(card_rank(b, 0))
+                p3 = 1
+                while p3 <= 10:
+                    if p3 != a and p3 != b and zone_size(p3) > 0 and bowl_sel_connected(3, a, b, p3):
+                        if (vab + bowl_val(card_rank(p3, 0))) % 10 == bval:
+                            return [bz, 3, a, b, p3]
+                    p3 = p3 + 1
+        bz = bz + 1
+    return []
+
+def bowl_find_best_combo():
+    # 1. Try 3-pin connected combos first (highest pin efficiency!)
     bz = 11
     while bz <= 13:
         if zone_size(bz) > 0:
@@ -412,23 +458,38 @@ def bowl_on_demo_step():
             p1 = 1
             while p1 <= 10:
                 if zone_size(p1) > 0:
+                    v1 = bowl_val(card_rank(p1, 0))
                     p2 = p1 + 1
                     while p2 <= 10:
-                        if zone_size(p2) > 0 and bowl_pins_adjacent(p1, p2):
-                            if (bowl_val(card_rank(p1, 0)) + bowl_val(card_rank(p2, 0))) % 10 == bval:
-                                bowl_clear_selection()
-                                move_cards(p1, 0, 0)
-                                move_cards(p2, 0, 0)
-                                move_cards(bz, zone_size(bz) - 1, 0)
-                                if bowl_pins_standing() == 0:
-                                    bowl_advance_ball_or_frame()
-                                else:
-                                    bowl_refresh_widgets()
-                                return True
+                        if zone_size(p2) > 0:
+                            v2 = bowl_val(card_rank(p2, 0))
+                            p3 = p2 + 1
+                            while p3 <= 10:
+                                if zone_size(p3) > 0 and bowl_sel_connected(3, p1, p2, p3):
+                                    if (v1 + v2 + bowl_val(card_rank(p3, 0))) % 10 == bval:
+                                        return [bz, 3, p1, p2, p3]
+                                p3 = p3 + 1
                         p2 = p2 + 1
                 p1 = p1 + 1
         bz = bz + 1
-    # 2. Try single-pin exact match
+    # 2. Try 2-pin adjacent combos
+    bz = 11
+    while bz <= 13:
+        if zone_size(bz) > 0:
+            bval = bowl_val(card_rank(bz, zone_size(bz) - 1))
+            p1 = 1
+            while p1 <= 10:
+                if zone_size(p1) > 0:
+                    v1 = bowl_val(card_rank(p1, 0))
+                    p2 = p1 + 1
+                    while p2 <= 10:
+                        if zone_size(p2) > 0 and bowl_pins_adjacent(p1, p2):
+                            if (v1 + bowl_val(card_rank(p2, 0))) % 10 == bval:
+                                return [bz, 2, p1, p2, 0]
+                        p2 = p2 + 1
+                p1 = p1 + 1
+        bz = bz + 1
+    # 3. Try 1-pin exact match
     bz = 11
     while bz <= 13:
         if zone_size(bz) > 0:
@@ -436,17 +497,190 @@ def bowl_on_demo_step():
             p1 = 1
             while p1 <= 10:
                 if zone_size(p1) > 0 and bowl_val(card_rank(p1, 0)) == bval:
-                    bowl_clear_selection()
-                    move_cards(p1, 0, 0)
-                    move_cards(bz, zone_size(bz) - 1, 0)
-                    if bowl_pins_standing() == 0:
-                        bowl_advance_ball_or_frame()
-                    else:
-                        bowl_refresh_widgets()
-                    return True
+                    return [bz, 1, p1, 0, 0]
                 p1 = p1 + 1
         bz = bz + 1
-    # 3. Otherwise advance to Ball 2 / Next Frame
+    return []
+
+def bowl_on_demo_step():
+    if get_stat("FRAME", 1) > 10:
+        return False
+
+    clear_demo_highlights()
+    cnt = get_stat("SEL_CNT", 0)
+    a = get_stat("SEL_A", 0)
+    b = get_stat("SEL_B", 0)
+    c = get_stat("SEL_C", 0)
+
+    # A. If pins are already selected, try completing the knockdown or selecting the next pin in a combo
+    if cnt > 0:
+        need = bowl_sel_sum()
+        match_bz = 0
+        bz = 11
+        while bz <= 13:
+            if zone_size(bz) > 0 and bowl_val(card_rank(bz, zone_size(bz) - 1)) == need:
+                match_bz = bz
+                break
+            bz = bz + 1
+
+        # Prefer extending to a 3-pin combo if 2 pins are selected and a 3rd pin completes one
+        if cnt < 3:
+            ext = bowl_find_combo_extending(a, b, cnt)
+            if len(ext) == 5 and (match_bz == 0 or ext[1] > cnt):
+                next_p = ext[3]
+                if cnt == 2:
+                    next_p = ext[4]
+                add_demo_highlight(a, "accent")
+                if cnt == 2:
+                    add_demo_highlight(b, "accent")
+                add_demo_highlight(next_p, "accent")
+                add_demo_highlight(ext[0], "primary")
+                br = card_rank(ext[0], zone_size(ext[0]) - 1)
+                set_demo_note(
+                    "Add Adjacent Pin " + bowl_val_label(card_rank(next_p, 0)) + ": combine up to 3 connected pins to match Ball " + bowl_val_label(br) + " (sum mod 10).",
+                    "select_next_pin"
+                )
+                set_demo_action("click", next_p, next_p, 0)
+                return bowl_toggle_pin(next_p)
+
+        if match_bz > 0:
+            br = card_rank(match_bz, zone_size(match_bz) - 1)
+            bl = bowl_val_label(br)
+            standing = bowl_pins_standing()
+            ball = get_stat("BALL", 1)
+
+            add_demo_highlight(match_bz, "primary")
+            if cnt >= 1 and a >= 1:
+                add_demo_highlight(a, "accent")
+            if cnt >= 2 and b >= 1:
+                add_demo_highlight(b, "accent")
+            if cnt >= 3 and c >= 1:
+                add_demo_highlight(c, "accent")
+
+            if standing == cnt and ball == 1:
+                set_demo_note(
+                    "STRIKE! Clearing the final pin(s) on Ball 1 with Ball " + bl + " scores 10 plus your next 2 rolls!",
+                    "strike"
+                )
+            elif standing == cnt and ball == 2:
+                set_demo_note(
+                    "SPARE! Clearing all 10 pins on Ball 2 with Ball " + bl + " scores 10 plus your next roll!",
+                    "spare"
+                )
+            elif cnt == 3:
+                r1 = card_rank(a, 0)
+                r2 = card_rank(b, 0)
+                r3 = card_rank(c, 0)
+                raw = bowl_val(r1) + bowl_val(r2) + bowl_val(r3)
+                set_demo_note(
+                    "3-Pin Combo! " + bowl_val_label(r1) + " + " + bowl_val_label(r2) + " + " + bowl_val_label(r3) + " = " + str(raw) + " (mod 10 = " + str(need) + "). Click Ball " + bl + " to knock all 3 down!",
+                    "combo_3"
+                )
+            elif cnt == 2:
+                r1 = card_rank(a, 0)
+                r2 = card_rank(b, 0)
+                raw = bowl_val(r1) + bowl_val(r2)
+                if r1 == 10 or r2 == 10:
+                    set_demo_note(
+                        "10 Counts as 0! Pins " + bowl_val_label(r1) + " + " + bowl_val_label(r2) + " = " + str(need) + ". Click Ball " + bl + " to clear both pins!",
+                        "ten_zero"
+                    )
+                elif raw >= 10:
+                    set_demo_note(
+                        "Mod-10 Wrap! Pins " + bowl_val_label(r1) + " + " + bowl_val_label(r2) + " = " + str(raw) + " — keep the last digit (" + str(need) + ") and click Ball " + bl + "!",
+                        "combo_2_wrap"
+                    )
+                else:
+                    set_demo_note(
+                        "2-Pin Combo! Adjacent pins " + bowl_val_label(r1) + " + " + bowl_val_label(r2) + " = " + str(need) + ". Click Ball " + bl + " to knock both down!",
+                        "combo_2"
+                    )
+            else:
+                r1 = card_rank(a, 0)
+                set_demo_note(
+                    "Exact Match! Pin " + bowl_val_label(r1) + " matches Ball " + bl + " — click Ball " + bl + " to knock it down.",
+                    "single_match"
+                )
+            set_demo_action("click", match_bz, match_bz, zone_size(match_bz) - 1)
+            return bowl_try_knockdown(match_bz)
+
+        bowl_clear_selection()
+
+    # B. Pick the best new combo (3-pin -> 2-pin -> 1-pin)
+    combo = bowl_find_best_combo()
+    if len(combo) == 5:
+        bz = combo[0]
+        ccnt = combo[1]
+        p1 = combo[2]
+        p2 = combo[3]
+        p3 = combo[4]
+        br = card_rank(bz, zone_size(bz) - 1)
+        bl = bowl_val_label(br)
+
+        if ccnt == 1:
+            add_demo_highlight(bz, "primary")
+            add_demo_highlight(p1, "accent")
+            r1 = card_rank(p1, 0)
+            if bowl_pins_standing() == 1 and get_stat("BALL", 1) == 1:
+                set_demo_note(
+                    "STRIKE! Drag Ball " + bl + " onto the final Pin " + bowl_val_label(r1) + " to clear all 10 pins on Ball 1!",
+                    "strike"
+                )
+            elif bowl_pins_standing() == 1 and get_stat("BALL", 1) == 2:
+                set_demo_note(
+                    "SPARE! Drag Ball " + bl + " onto the final Pin " + bowl_val_label(r1) + " to finish the frame!",
+                    "spare"
+                )
+            elif r1 == 10:
+                set_demo_note(
+                    "10 Equals 0: Drag Ball 10(0) directly onto Pin 10(0) (or click the pin, then the ball).",
+                    "ten_single"
+                )
+            else:
+                set_demo_note(
+                    "Single-Pin Knockdown: Drag Ball " + bl + " directly onto matching Pin " + bowl_val_label(r1) + " (or click pin then ball).",
+                    "single_drag"
+                )
+            set_demo_action("move", bz, p1, zone_size(bz) - 1)
+            return bowl_on_drop(bz, zone_size(bz) - 1, p1)
+
+        # Multi-pin combo: select first pin step-by-step so the player sees the selection mechanic
+        add_demo_highlight(p1, "accent")
+        add_demo_highlight(p2, "accent")
+        if ccnt == 3:
+            add_demo_highlight(p3, "accent")
+        add_demo_highlight(bz, "primary")
+        set_demo_note(
+            "Start a " + str(ccnt) + "-Pin Combo: Click Pin " + bowl_val_label(card_rank(p1, 0)) + " first, then its adjacent neighbor(s), to sum mod 10 to Ball " + bl + "!",
+            "select_first_pin"
+        )
+        set_demo_action("click", p1, p1, 0)
+        return bowl_toggle_pin(p1)
+
+    # C. No knockdowns available -> advance to Ball 2 or Next Frame
+    ball = get_stat("BALL", 1)
+    frame = get_stat("FRAME", 1)
+    standing = bowl_pins_standing()
+    down = 10 - standing
+    add_demo_highlight(14, "primary")
+    if ball == 1 and standing > 0:
+        best_z = 11
+        if zone_size(12) > zone_size(best_z):
+            best_z = 12
+        if zone_size(13) > zone_size(best_z):
+            best_z = 13
+        if zone_size(best_z) > 0:
+            add_demo_highlight(best_z, "caution")
+        set_demo_note(
+            "End Ball 1 (" + str(down) + " pins down): No matches left — click Next Ball. The tallest Ball pile discards 1 card as Ball 2 begins!",
+            "ball_2"
+        )
+    else:
+        set_demo_note(
+            "Frame " + str(frame) + " Complete (" + str(down) + "/10 pins): Click Next Frame to reshuffle all 20 cards and rack 10 fresh pins.",
+            "next_frame"
+        )
+    set_demo_action("stock", 14, 14, 0)
     return bowl_advance_ball_or_frame()
 
 def bowl_status():
@@ -565,13 +799,20 @@ sol.define_game({
         aliases: ["Sackson Bowling", "Ten-Pin Solitaire"],
         goal: ["Score 100 or more points across 10 frames of bowling (Strikes and Spares earn standard bowling bonus rolls!).", "Finish Frame 10 with fewer than 100 points."],
         zones: [
-            { index: 1, name: "10 Bowling Pins", desc: "Click 1 to 3 adjacent pins to select them (Ace=1..9, 10=0), then click a Ball card matching their sum mod 10." },
-            { index: 11, name: "Ball Rack (3 Piles)", desc: "Top card of each pile is playable; click after selecting pins, or drag directly onto a single matching pin." },
-            { index: 14, name: "Next Ball / Next Frame", desc: "Click when no more knockdowns are possible to advance from Ball 1 to Ball 2, or to deal the next frame." }
+            { index: 1, range: [1, 10], name: "10 Bowling Pins", desc: "Click 1 to 3 adjacent connected pins to select them (Ace=1..9, 10=0), then click a Ball card matching their sum mod 10.", bullets: ["20-card deck: Aces through 10s of two suits (no J/Q/K).", "Adjacent pins share a side or diagonal neighbor in the 4-3-2-1 triangle.", "Selecting 3 pins requires them to form a connected group."] },
+            { index: 11, range: [11, 13], name: "Ball Rack (3 Piles)", desc: "Dealt 5, 3, and 2 cards face-up; the top card of each pile is playable.", bullets: ["Click a Ball card after selecting 1–3 pins whose sum mod 10 matches it.", "Shortcut: drag a Ball card directly onto a single matching pin.", "Ending Ball 1 discards 1 top card from the tallest Ball pile before Ball 2."] },
+            { index: 14, name: "Next Ball / Next Frame", desc: "Click when no more knockdowns are possible to advance from Ball 1 to Ball 2, or to reshuffle for the next frame." },
+            { index: 0, name: "Gutter / Knocked Pins", desc: "Collects knocked-down pins and spent Ball cards during the current frame." }
+        ],
+        rules: [
+            { title: "Pin Arithmetic (Mod 10)", bullets: ["Ace = 1, 2–9 = face value, and 10 = 0.", "Add the values of 1 to 3 connected pins and keep only the last digit (e.g., 6 + 8 = 14 → 4; 10 + 5 = 5)."] },
+            { title: "Strikes, Spares & Scoring", bullets: ["Clear all 10 pins on Ball 1 for a STRIKE (next 2 rolls count double).", "Clear all 10 pins on Ball 2 for a SPARE (next 1 roll counts double).", "Score 100+ across 10 frames to win."] }
         ],
         stats: [
             { key: "TOTAL_SCORE", name: "Bowling Score", desc: "Cumulative 10-frame bowling score including Strike and Spare bonuses (100+ wins)." },
-            { key: "FRAME", name: "Current Frame", desc: "Active frame from 1 to 10." }
+            { key: "FRAME", name: "Current Frame", desc: "Active frame from 1 to 10." },
+            { key: "STRIKES", name: "Strikes", desc: "Frames where all 10 pins were cleared on Ball 1 (+next 2 rolls bonus)." },
+            { key: "SPARES", name: "Spares", desc: "Frames where all 10 pins were cleared on Ball 2 (+next 1 roll bonus)." }
         ]
     }
 })

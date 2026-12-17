@@ -233,7 +233,7 @@ bool EatsPackageLoader::loadSource(const std::string& source,
                 def.nativeVariant = GameVariant::Spider1Suit;
             } else if (idLow == "golf" || nameLow == "golf") {
                 def.nativeVariant = GameVariant::Golf;
-            } else if (nameLow.find("spider") != std::string::npos || famLow == "spider") {
+            } else if (idLow == "spider_1_suit" || idLow == "spider_2_suits" || idLow == "spider_3_suits" || idLow == "spider_4_suits") {
                 if (nameLow.find("1") != std::string::npos || idLow.find("_1") != std::string::npos) {
                     def.nativeVariant = GameVariant::Spider1Suit;
                 } else if (nameLow.find("2") != std::string::npos || idLow.find("_2") != std::string::npos) {

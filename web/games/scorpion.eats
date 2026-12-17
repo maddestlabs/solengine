@@ -124,6 +124,86 @@ def wasp_drop(fz, i, tz):
 # Variant Definitions
 # =============================================================================
 
+
+# --- Three Blind Mice (columns: 0 Stock (2 reserve), 1 Waste, 2..5 Fnd, 6..15 10x5) ---
+def tbm_deal():
+    # First 7 cols (6..12): 5 face-up; last 3 cols (13..15): 3 face-down + 2 face-up
+    z = 13
+    while z <= 15:
+        flip_card(z, 0, False)
+        flip_card(z, 1, False)
+        flip_card(z, 2, False)
+        flip_card(z, 3, True)
+        flip_card(z, 4, True)
+        z = z + 1
+    if not is_solver_sim():
+        set_zone_badge(0, "top", "2 RES", zone_size(0) == 0)
+    return True
+def tbm_eval():
+    s = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 120
+    z = 6
+    while z <= 15:
+        sz = zone_size(z)
+        if sz == 0:
+            s = s + 60
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                s = s - 80
+            i = i + 1
+        z = z + 1
+    return s
+def tbm_pick(z, i):
+    if z < 6 or z > 15 or zone_size(z) == 0 or i < 0 or i >= zone_size(z):
+        return False
+    return card_face_up(z, i)
+def tbm_drop(fz, i, tz):
+    if fz == tz or fz < 6 or fz > 15 or tz < 6 or tz > 15 or zone_size(fz) == 0:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return card_rank(fz, i) == 13
+    return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+def tbm_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 6
+    while z <= 7 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+def tbm_te():
+    z = 6
+    while z <= 15:
+        sz = zone_size(z)
+        if sz >= 13:
+            start = sz - 13
+            ok = True
+            s0 = card_suit(z, start)
+            k = 0
+            while k < 13:
+                if not card_face_up(z, start + k) or card_suit(z, start + k) != s0 or card_rank(z, start + k) != 13 - k:
+                    ok = False
+                k = k + 1
+            if ok:
+                f = 2
+                while f <= 5:
+                    if zone_size(f) == 0:
+                        move_cards(z, start, f)
+                        add_score(100)
+                        f = 99
+                    f = f + 1
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+def tbm_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 52:
+        return "victory"
+    return "playing"
+
 sol.define_game({
     id: "scorpion",
     name: "Scorpion",
@@ -213,3 +293,48 @@ sol.define_game({
         ]
     }
 })
+
+sol.define_game({
+    id: "three_blind_mice",
+    name: "Three Blind Mice",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "completed_runs", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "10-column Scorpion variant. First 7 columns are 5 face-up; last 3 have 3 face-down 'blind mice' beneath 2 face-up cards; 2 reserve cards in Stock.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 2,
+    max_redeals: 0,
+    demo_seed: 7,
+    demo_seeds: [7],
+    eval_heuristic: tbm_eval,
+    on_deal: tbm_deal,
+    can_pick: tbm_pick,
+    can_drop: tbm_drop,
+    on_stock_click: tbm_stock,
+    on_turn_end: tbm_te,
+    get_status: tbm_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Reserve (2)", desc: "Click to deal the 2 leftover cards onto columns 1 and 2." },
+            { index: 2, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs sweep here." },
+            { index: 6, name: "Tableau (1-10)", desc: "Build down in suit; move any face-up stack freely; Kings only to empty." }
+        ]
+    }
+})
+

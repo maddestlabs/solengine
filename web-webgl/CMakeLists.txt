@@ -44,6 +44,7 @@ add_library(solengine_core STATIC
     ${SOLENGINE_ROOT}/src/game/solitaire_board.cpp
     ${SOLENGINE_ROOT}/src/game/solitaire_solver.cpp
     ${SOLENGINE_ROOT}/src/game/replay_track.cpp
+    ${SOLENGINE_ROOT}/src/game/walkthrough_builder.cpp
     ${SOLENGINE_ROOT}/src/game/auto_play_controller.cpp
     ${SOLENGINE_ROOT}/src/game/script_rule_engine.cpp
     ${SOLENGINE_ROOT}/src/game/campaign_store.cpp
@@ -106,6 +107,7 @@ add_library(solengine_render STATIC
     ${SOLENGINE_ROOT}/src/ui/gist_import_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/loading_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/live_demo_stage.cpp
+    ${SOLENGINE_ROOT}/src/ui/onscreen_keypad.cpp
     ${SOLENGINE_ROOT}/src/ui/game_browser_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/command_palette_dialog.cpp
     ${SOLENGINE_ROOT}/src/ui/clockwork_theme.cpp

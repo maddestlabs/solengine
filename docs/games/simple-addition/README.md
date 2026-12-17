@@ -15,3 +15,10 @@ The **Simple Addition family** is the classic **grid-based sum-pairing** lineage
 | **Elevens** | `elevens` | 3 × 3 grid (9) | 11 | Click any `J/Q/K` when all three are present | `documented` · `implemented` | [elevens.md](elevens.md) | [Play](https://solitaireengine.org/?game=elevens) |
 | **Thirteens** | `thirteens` | 5 × 2 grid (10) | 13 | Kings clear alone | `documented` · `implemented` | [thirteens.md](thirteens.md) | [Play](https://solitaireengine.org/?game=thirteens) |
 | **Fourteens** | `fourteens` | 12 open columns | 14 | All ranks pair (`K+A` .. `7+7`) | `documented` · `implemented` | [fourteens.md](fourteens.md) | [Play](https://solitaireengine.org/?game=fourteens) |
+
+### Newly Added Variants
+- **[Baroness](baroness.md)** (`baroness`)
+- **[Tens](tens.md)** (`tens`)
+- **[Fifteens](fifteens.md)** (`fifteens`)
+- **[Eighteens](eighteens.md)** (`eighteens`)
+- **[Exit](exit.md)** (`exit`)

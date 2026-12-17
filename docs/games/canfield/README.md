@@ -23,6 +23,15 @@ flowchart LR
 | :--- | :--- | :--- | :---: | :---: | :--- | :--- | :--- | :---: |
 | **Canfield** | `canfield` | Alternating color (wrap) | Draw 3 | Unlimited | Whole column | `documented` · `implemented` | [canfield.md](canfield.md) | [Play](https://solitaireengine.org/?game=canfield) |
 | **Rainbow** | `rainbow` | Any suit (wrap) | Draw 1 | 0 (1 pass) | Whole column | `documented` · `implemented` | [rainbow.md](rainbow.md) | [Play](https://solitaireengine.org/?game=rainbow) |
+| **Superior Canfield** | `superior_canfield` | Alt-color (wrap) | Draw 3 | Unlimited | Whole column | `documented` · `implemented` | [superior-canfield.md](superior-canfield.md) | [Play](https://solitaireengine.org/?game=superior_canfield) |
+| **Acme** | `acme` | Same suit | Draw 1 | 1 | Single card | `documented` · `implemented` | [acme.md](acme.md) | [Play](https://solitaireengine.org/?game=acme) |
+| **Storehouse** | `storehouse` | Same suit (wrap) | Draw 1 | 2 | Ordered same-suit | `documented` · `implemented` | [storehouse.md](storehouse.md) | [Play](https://solitaireengine.org/?game=storehouse) |
+| **Chameleon** | `chameleon` | Any suit (wrap) | Draw 1 | 0 | Ordered | `documented` · `implemented` | [chameleon.md](chameleon.md) | [Play](https://solitaireengine.org/?game=chameleon) |
+| **Double Canfield** | `double_canfield` | Alt-color (wrap) | Draw 3 | Unlimited | Whole column | `documented` · `implemented` | [double-canfield.md](double-canfield.md) | [Play](https://solitaireengine.org/?game=double_canfield) |
+| **American Toad** | `american_toad` | Same suit (wrap) | Draw 1 | 1 | Ordered same-suit | `documented` · `implemented` | [american-toad.md](american-toad.md) | [Play](https://solitaireengine.org/?game=american_toad) |
+| **Eagle Wing** | `eagle_wing` | Same suit (wrap) | Draw 1 | 2 | Ordered same-suit | `documented` · `implemented` | [eagle-wing.md](eagle-wing.md) | [Play](https://solitaireengine.org/?game=eagle_wing) |
+| **Duchess** | `duchess` | Alt-color (wrap) | Draw 1 | 1 | Ordered alt-color | `documented` · `implemented` | [duchess.md](duchess.md) | [Play](https://solitaireengine.org/?game=duchess) |
+| **Gate** | `gate` | Alt-color | Draw 1 | 0 | Ordered alt-color | `documented` · `implemented` | [gate.md](gate.md) | [Play](https://solitaireengine.org/?game=gate) |
 
 ---
 

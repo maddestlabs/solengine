@@ -234,7 +234,7 @@ SolveResult solveScriptedBoard(
     nodes.push_back(std::move(root));
     open.push(0);
 
-    const uint32_t cappedMax = std::min<uint32_t>(maxStates, 16000u);
+    const uint32_t cappedMax = std::min<uint32_t>(maxStates, 250000u);
     uint32_t bestPartialId = 0;
     int32_t bestPartialScore = -2147483647;
 
@@ -260,7 +260,8 @@ SolveResult solveScriptedBoard(
 
         const SolitaireBoard::ScriptedSnapshot curSnap = nodes[curId].snapshot;
         const uint32_t curDepth = nodes[curId].depth;
-        if (curDepth >= 256u) continue;
+        const uint32_t maxDepth = (maxStates > 32000u) ? 640u : 256u;
+        if (curDepth >= maxDepth) continue;
 
         auto tryPushChild = [&](SolverMove mv) -> bool {
             GameStatus st = simBoard.gameStatus();
@@ -327,7 +328,7 @@ SolveResult solveScriptedBoard(
                 if (simBoard.hasScriptCanPick() && !simBoard.canPickScriptCard(static_cast<uint8_t>(p), cIdx)) continue;
                 // For pair-targeting games (e.g. Thirteens Infinite, Apophis, Triangle), on_card_click
                 // on non-Kings only sets a UI selection highlight; pairs are enumerated directly in Step 3.
-                if (simBoard.hasScriptCanTarget() && curSnap.piles[p].cards[cIdx].rank != Rank::King) continue;
+                if (simBoard.hasScriptCanTarget() && static_cast<int>(curSnap.piles[p].cards[cIdx].rank) < 10) continue;
                 SolverMove mv{};
                 mv.action = SolverMove::Action::ClickCard;
                 mv.fromPile = static_cast<uint8_t>(p);
@@ -548,7 +549,7 @@ struct CompactCard {
     }
 };
 
-static constexpr size_t kMaxCardsPerPile = 104;
+static constexpr size_t kMaxCardsPerPile = 156;
 static constexpr size_t kMaxPiles = 64;
 
 struct CompactPile {
@@ -625,10 +626,10 @@ struct CompactMove {
 };
 
 enum class SolverMechanic : uint8_t { Building, Clearing, Pairing };
-enum class TableauBuildRule : uint8_t { AltColor, SameSuit, AnySuit, None };
-enum class EmptyTableauRule : uint8_t { KingOnly, AnyCard, None };
+enum class TableauBuildRule : uint8_t { AltColor, SameSuit, SameColor, DiffSuit, AnySuit, SameSuitUpDown, AnySuitUpDown, Any, None };
+enum class EmptyTableauRule : uint8_t { KingOnly, AnyCard, BaseMinus1, None };
 enum class MoveGroupRule : uint8_t { SingleCard, OrderedRun, AnyFaceUp, WholeColumn };
-enum class FoundationMode : uint8_t { SuitUp, CompletedRun, CanfieldWrap };
+enum class FoundationMode : uint8_t { SuitUp, CompletedRun, CanfieldWrap, DualUpDown, AltColorUp, RankUp };
 enum class StockMode : uint8_t { None, WasteDraw, DealAllColumns, DealFirstNColumns, DealToFoundation };
 
 struct GameRules {
@@ -643,8 +644,25 @@ struct GameRules {
     StockMode stockMode{StockMode::WasteDraw};
     uint8_t stockDrawCount{1};
     bool allowStockRecycle{true};
+    uint8_t maxStockRecycles{3};
     bool requireNonEmptyBeforeStockDeal{false};
+    bool blockStockWhenWasteNonEmpty{false};
+    bool dealToReserveOnly{false};
     bool hasFreeCells{false};
+    bool freeCellsNoDrop{false};
+    uint64_t reserveMask{0};
+    bool reserveKingOnly{false};
+    bool autoRefillFromReserve{false};
+    bool autoRefillFromWaste{false};
+    uint8_t maxTableauSize{0};
+    bool emptySingleOnly{false};
+    bool pickSameSuit{false};
+    bool dynamicBase{false};
+    bool firstFoundationFromReserve{false};
+    bool strategyPhase{false};
+    bool allowWasteDropOnly{false};
+    bool blockWasteToFoundation{false};
+    uint8_t downFoundationStart{6};
     bool triPeaksGraph{false};
     bool hasBlockingGraph{false};
     std::array<uint64_t, 64> blockingMask{};
@@ -689,19 +707,35 @@ GameRules extractGameRules(const SolitaireBoard& board) {
         rules.foundationMode = FoundationMode::CompletedRun;
     } else if (def.foundationMode == "canfield_wrap" || def.layout == "canfield") {
         rules.foundationMode = FoundationMode::CanfieldWrap;
+    } else if (def.foundationMode == "dual_updown") {
+        rules.foundationMode = FoundationMode::DualUpDown;
+        rules.downFoundationStart = static_cast<uint8_t>(2 + (def.foundations / 2));
+    } else if (def.foundationMode == "alt_color_up") {
+        rules.foundationMode = FoundationMode::AltColorUp;
+    } else if (def.foundationMode == "rank_up") {
+        rules.foundationMode = FoundationMode::RankUp;
     } else {
         rules.foundationMode = FoundationMode::SuitUp;
     }
 
     // 3. Tableau building, empty-slot fill, and group movement traits
     if (def.tableauBuild == "same_suit") rules.tableauBuild = TableauBuildRule::SameSuit;
+    else if (def.tableauBuild == "same_color") rules.tableauBuild = TableauBuildRule::SameColor;
+    else if (def.tableauBuild == "diff_suit") rules.tableauBuild = TableauBuildRule::DiffSuit;
     else if (def.tableauBuild == "any_suit") rules.tableauBuild = TableauBuildRule::AnySuit;
+    else if (def.tableauBuild == "same_suit_updown") rules.tableauBuild = TableauBuildRule::SameSuitUpDown;
+    else if (def.tableauBuild == "any_suit_updown") rules.tableauBuild = TableauBuildRule::AnySuitUpDown;
+    else if (def.tableauBuild == "any") rules.tableauBuild = TableauBuildRule::Any;
     else if (def.tableauBuild == "none") rules.tableauBuild = TableauBuildRule::None;
     else rules.tableauBuild = (rules.foundationMode == FoundationMode::CompletedRun) ? TableauBuildRule::AnySuit : TableauBuildRule::AltColor;
+    rules.pickSameSuit = (def.id == "whitehead" || rules.tableauBuild == TableauBuildRule::SameSuit ||
+                          rules.tableauBuild == TableauBuildRule::SameSuitUpDown ||
+                          rules.foundationMode == FoundationMode::CompletedRun);
 
     if (def.emptyTableau == "any") rules.emptyTableau = EmptyTableauRule::AnyCard;
     else if (def.emptyTableau == "none") rules.emptyTableau = EmptyTableauRule::None;
     else if (def.emptyTableau == "king") rules.emptyTableau = EmptyTableauRule::KingOnly;
+    else if (def.emptyTableau == "custom" && (def.id == "nine_across" || def.id == "agnes")) rules.emptyTableau = EmptyTableauRule::BaseMinus1;
     else rules.emptyTableau = (rules.variant == GameVariant::FreeCell || rules.foundationMode == FoundationMode::CompletedRun) ? EmptyTableauRule::AnyCard : EmptyTableauRule::KingOnly;
 
     if (def.moveGroup == "single") rules.moveGroup = MoveGroupRule::SingleCard;
@@ -720,13 +754,15 @@ GameRules extractGameRules(const SolitaireBoard& board) {
             rules.stockDrawCount = static_cast<uint8_t>(def.stockDealCount);
         } else {
             rules.stockMode = StockMode::DealAllColumns;
-            rules.requireNonEmptyBeforeStockDeal = (rules.foundationMode == FoundationMode::CompletedRun);
+            rules.requireNonEmptyBeforeStockDeal = (rules.foundationMode == FoundationMode::CompletedRun && def.id != "beetle");
         }
     } else {
         rules.stockMode = StockMode::WasteDraw;
         rules.stockDrawCount = static_cast<uint8_t>(std::clamp<int32_t>(
             def.stockDealCount > 0 ? def.stockDealCount : ((rules.variant == GameVariant::KlondikeDraw3) ? 3 : 1), 1, 3));
         rules.allowStockRecycle = (def.maxRedeals != 0);
+        rules.maxStockRecycles = (def.maxRedeals > 0) ? static_cast<uint8_t>(def.maxRedeals)
+                               : ((def.maxRedeals < 0) ? static_cast<uint8_t>(6) : static_cast<uint8_t>(0));
     }
 
     // 5. Auxiliary orthogonal traits
@@ -761,10 +797,40 @@ GameRules extractGameRules(const SolitaireBoard& board) {
         const auto& piles = board.piles();
         if (piles.size() > 2 && !piles[2].cards.empty()) {
             rules.canfieldBaseRank = static_cast<uint8_t>(piles[2].cards[0].rank);
+        } else if (def.id == "nine_across" || def.id == "chessboard" || def.id == "duchess") {
+            rules.canfieldBaseRank = 0;
+            rules.dynamicBase = true;
         } else {
             rules.canfieldBaseRank = static_cast<uint8_t>(std::clamp(board.blackboard().getInt("BASE_RANK", 1), 1, 13));
         }
+        if (def.layout == "canfield") {
+            rules.reserveMask = (1ULL << 6);
+            rules.autoRefillFromReserve = true;
+        }
     }
+
+    // Per-variant native traits for embedded reserves, caps, and auto-refill
+    auto setRange = [&](int a, int b) {
+        for (int z = a; z <= b && z < 64; ++z) rules.reserveMask |= (1ULL << z);
+    };
+    if (def.id == "chameleon") { setRange(9, 9); rules.autoRefillFromReserve = true; rules.autoRefillFromWaste = true; }
+    else if (def.id == "acme" || def.id == "storehouse") { setRange(10, 10); rules.autoRefillFromReserve = true; rules.autoRefillFromWaste = true; }
+    else if (def.id == "double_canfield") { setRange(15, 15); rules.autoRefillFromReserve = true; rules.autoRefillFromWaste = true; }
+    else if (def.id == "american_toad") { setRange(18, 18); rules.autoRefillFromReserve = true; rules.autoRefillFromWaste = true; }
+    else if (def.id == "eagle_wing") { setRange(14, 14); rules.autoRefillFromReserve = true; rules.autoRefillFromWaste = true; rules.maxTableauSize = 3; }
+    else if (def.id == "duchess") { setRange(10, 13); rules.firstFoundationFromReserve = true; rules.dynamicBase = true; }
+    else if (def.id == "gate") { setRange(14, 15); rules.autoRefillFromReserve = true; rules.autoRefillFromWaste = true; }
+    else if (def.id == "batsford") { setRange(20, 20); rules.reserveKingOnly = true; }
+    else if (def.id == "raglan") { setRange(15, 15); }
+    else if (def.id == "brigade") { setRange(13, 13); }
+    else if (def.id == "agnes") { setRange(13, 19); rules.stockMode = StockMode::DealAllColumns; rules.dealToReserveOnly = true; rules.requireNonEmptyBeforeStockDeal = false; }
+    else if (def.id == "king_albert" || def.id == "stonewall" || def.id == "wildflower") { rules.freeCellsNoDrop = true; rules.hasFreeCells = false; }
+    else if (def.id == "martha") { rules.emptySingleOnly = true; }
+    else if (def.id == "congress" || def.id == "corona" || def.id == "red_and_black") { rules.autoRefillFromWaste = true; }
+    else if (def.id == "strategy") { rules.strategyPhase = true; rules.allowWasteDropOnly = true; rules.blockStockWhenWasteNonEmpty = true; }
+    else if (def.id == "frog" || def.id == "fly") { setRange(15, 15); rules.allowWasteDropOnly = true; rules.blockStockWhenWasteNonEmpty = true; }
+    else if (def.id == "sly_fox") { rules.allowWasteDropOnly = true; rules.blockStockWhenWasteNonEmpty = true; rules.blockWasteToFoundation = true; }
+    else if (def.id == "shamrocks") { rules.maxTableauSize = 3; }
     return rules;
 }
 
@@ -879,7 +945,10 @@ int evaluateHeuristic(const CompactBoard& board, const GameRules& rules) {
 
     if (rules.foundationMode == FoundationMode::CompletedRun) {
         int completedFoundations = 0;
-        int inSuitSequences = 0;
+        int runScore = 0;
+        int offSuitLinks = 0;
+        int kingBases = 0;
+        int breakpoints = 0;
         int faceDownCount = 0;
         int stockCount = 0;
         int emptyCols = 0;
@@ -894,24 +963,127 @@ int evaluateHeuristic(const CompactBoard& board, const GameRules& rules) {
                 if (pile.empty()) {
                     ++emptyCols;
                 } else {
+                    if (pile.cards[0].faceUp() && pile.cards[0].rank() == Rank::King) {
+                        ++kingBases;
+                    }
+                    int curRun = 1;
                     for (size_t i = 0; i < pile.count; ++i) {
                         if (!pile.cards[i].faceUp()) {
                             ++faceDownCount;
+                            curRun = 0;
                         } else if (i + 1 < pile.count && pile.cards[i + 1].faceUp()) {
-                            if (static_cast<int>(pile.cards[i].rank()) == static_cast<int>(pile.cards[i + 1].rank()) + 1) {
-                                if (pile.cards[i].suit() == pile.cards[i + 1].suit()) {
-                                    inSuitSequences += 4;
+                            const int rA = static_cast<int>(pile.cards[i].rank());
+                            const int rB = static_cast<int>(pile.cards[i + 1].rank());
+                            if (rA == rB + 1 && pile.cards[i].suit() == pile.cards[i + 1].suit()) {
+                                curRun = (curRun > 0 ? curRun : 1) + 1;
+                            } else {
+                                if (curRun >= 2) {
+                                    runScore += curRun * 110 + curRun * curRun * 28;
+                                }
+                                curRun = 1;
+                                if (rA == rB + 1) {
+                                    ++offSuitLinks;
                                 } else {
-                                    inSuitSequences += 1;
+                                    ++breakpoints;
                                 }
                             }
+                        }
+                    }
+                    if (curRun >= 2) {
+                        runScore += curRun * 110 + curRun * curRun * 28;
+                    }
+                }
+            }
+        }
+        const int emptyWt = rules.isOpenInfo ? 950 : 600;
+        const int stockBonus = (rules.decks >= 2) ? (stockCount * 35) : (stockCount * 15);
+        return completedFoundations * 10000 + runScore + offSuitLinks * 35 +
+               emptyCols * emptyWt + kingBases * 180 + stockBonus -
+               faceDownCount * 220 - breakpoints * 45;
+    }
+
+    // Waste-drop-only / Sir Tommy family (Strategy, Frog, Fly, Sly Fox)
+    if (rules.allowWasteDropOnly) {
+        int score = 0;
+        int stockCount = 0;
+        for (size_t p = 0; p < board.numPiles; ++p) {
+            const auto& pile = board.piles[p];
+            if (pile.type == PileType::Foundation) {
+                score += static_cast<int>(pile.count) * 500;
+            } else if (pile.type == PileType::Stock) {
+                stockCount += static_cast<int>(pile.count);
+            } else if (pile.type == PileType::Waste) {
+                score -= static_cast<int>(pile.count) * 10;
+            } else if (pile.type == PileType::Tableau) {
+                if ((rules.reserveMask & (1ULL << p)) != 0) {
+                    score -= static_cast<int>(pile.count) * 120;
+                    continue;
+                }
+                if (pile.empty()) {
+                    score += 20;
+                    continue;
+                }
+                if (rules.foundationMode == FoundationMode::SuitUp) {
+                    if (pile.cards[0].rank() == Rank::King) {
+                        score += 25;
+                    }
+                    uint16_t minRankBySuit[4] = {15, 15, 15, 15};
+                    for (size_t k = 0; k < pile.count; ++k) {
+                        const int rK = static_cast<int>(pile.cards[k].rank());
+                        const int sK = static_cast<int>(pile.cards[k].suit()) & 3;
+                        if (k > 0) {
+                            const int rP = static_cast<int>(pile.cards[k - 1].rank());
+                            const int sP = static_cast<int>(pile.cards[k - 1].suit()) & 3;
+                            if (rK < rP) {
+                                score += 20 + (14 - (rP - rK)) * 3 + ((sK == sP) ? 25 : 0);
+                            } else if (rK == rP) {
+                                score += 15;
+                            } else {
+                                score -= 220 + (rK - rP) * 10;
+                            }
+                        }
+                        if (rK > static_cast<int>(minRankBySuit[sK])) {
+                            score -= (rules.decks == 1) ? 5000 : 250;
+                        } else if (rK < static_cast<int>(minRankBySuit[sK])) {
+                            minRankBySuit[sK] = static_cast<uint16_t>(rK);
+                        }
+                    }
+                } else if (rules.foundationMode == FoundationMode::RankUp) {
+                    if (pile.cards[0].rank() == Rank::King) {
+                        score += 25;
+                    }
+                    for (size_t k = 1; k < pile.count; ++k) {
+                        const int rK = static_cast<int>(pile.cards[k].rank());
+                        const int rP = static_cast<int>(pile.cards[k - 1].rank());
+                        if (rK < rP) {
+                            score += 20 + (14 - (rP - rK)) * 3;
+                        } else if (rK == rP) {
+                            score += 15;
+                        } else {
+                            score -= 220 + (rK - rP) * 10;
+                        }
+                    }
+                } else if (rules.foundationMode == FoundationMode::DualUpDown) {
+                    // For Sly Fox: reward keeping low cards descending (for up-foundations) and high cards ascending (for down-foundations)
+                    for (size_t k = 1; k < pile.count; ++k) {
+                        const int rK = static_cast<int>(pile.cards[k].rank());
+                        const int rP = static_cast<int>(pile.cards[k - 1].rank());
+                        const int sK = static_cast<int>(pile.cards[k].suit()) & 3;
+                        const int sP = static_cast<int>(pile.cards[k - 1].suit()) & 3;
+                        const int distK = std::min(rK - 1, 13 - rK);
+                        const int distP = std::min(rP - 1, 13 - rP);
+                        if (distK <= distP) {
+                            score += 25 + ((sK == sP) ? 25 : 0);
+                        } else {
+                            score -= 220 + ((sK == sP) ? 60 : 0);
                         }
                     }
                 }
             }
         }
-        const int stockBonus = (rules.decks >= 2) ? (stockCount * 15) : 0;
-        return completedFoundations * 3000 + inSuitSequences * 60 + emptyCols * 140 + stockBonus - faceDownCount * 120;
+        // Always reward advancing deeper through the stock over stalling at shallow depth
+        score -= stockCount * 250;
+        return score;
     }
 
     // Classic Foundation Games (Klondike, FreeCell, Yukon, Forty Thieves, Baker's, etc.)
@@ -955,6 +1127,164 @@ int evaluateHeuristic(const CompactBoard& board, const GameRules& rules) {
 
     return (foundationCards * 400) + (emptyColumns * 120) + (emptyFreeCells * 80) +
            (tableauSequences * 30) - (faceDownCards * 80) - (wasteCards * 12);
+}
+
+// Fast sound deadlock detector for waste-drop-only games (Strategy, Frog, Fly, Sly Fox).
+// Simulates draining all reachable cards to foundations assuming any still-unplaced card
+// (in stock/waste/reserve) is freely available. If some placed tableau card can still never
+// leave, the current piles contain an unbreakable cycle.
+bool hasWasteDropDeadlock(const CompactBoard& b, const GameRules& rules) noexcept {
+    if (!rules.allowWasteDropOnly) return false;
+    if (rules.foundationMode == FoundationMode::RankUp) {
+        uint8_t top[kMaxPiles]{};
+        uint8_t tabIdxs[kMaxPiles]{};
+        uint8_t tabCount = 0;
+        uint16_t placedRemaining = 0;
+        uint8_t freeRank[14]{};
+        uint8_t fRank[8]{};
+        uint8_t fCount = 0;
+        for (size_t p = 0; p < b.numPiles; ++p) {
+            const auto& pile = b.piles[p];
+            if (pile.type == PileType::Foundation && fCount < 8) {
+                fRank[fCount++] = pile.empty() ? 0 : static_cast<uint8_t>(pile.back().rank());
+            } else if (pile.type == PileType::Stock || pile.type == PileType::Waste) {
+                for (size_t k = 0; k < pile.count; ++k) {
+                    const int r = static_cast<int>(pile.cards[k].rank());
+                    if (r >= 1 && r <= 13) ++freeRank[r];
+                }
+            } else if (pile.type == PileType::Tableau && !pile.empty()) {
+                tabIdxs[tabCount] = static_cast<uint8_t>(p);
+                top[tabCount] = static_cast<uint8_t>(pile.count);
+                placedRemaining += static_cast<uint16_t>(pile.count);
+                ++tabCount;
+            }
+        }
+        bool progress = true;
+        while (progress && placedRemaining > 0) {
+            progress = false;
+            for (uint8_t t = 0; t < tabCount; ++t) {
+                if (top[t] == 0) continue;
+                const uint8_t r = static_cast<uint8_t>(b.piles[tabIdxs[t]].cards[top[t] - 1].rank());
+                for (uint8_t i = 0; i < fCount; ++i) {
+                    if (fRank[i] < 13 && r == fRank[i] + 1) {
+                        ++fRank[i];
+                        --top[t];
+                        --placedRemaining;
+                        progress = true;
+                        break;
+                    }
+                }
+            }
+            if (!progress) {
+                for (uint8_t i = 0; i < fCount; ++i) {
+                    if (fRank[i] < 13 && freeRank[fRank[i] + 1] > 0) {
+                        --freeRank[fRank[i] + 1];
+                        ++fRank[i];
+                        progress = true;
+                    }
+                }
+            }
+        }
+        return placedRemaining > 0;
+    }
+    if (rules.foundationMode != FoundationMode::SuitUp &&
+        rules.foundationMode != FoundationMode::DualUpDown) return false;
+
+    uint8_t top[kMaxPiles]{};
+    uint8_t tabIdxs[kMaxPiles]{};
+    uint8_t tabCount = 0;
+    uint16_t placedRemaining = 0;
+    uint8_t freeCount[4][14]{};
+
+    uint8_t fUp[4][2]{};
+    uint8_t fUpCount[4]{};
+    uint8_t fDn[4]{14, 14, 14, 14};
+
+    for (size_t p = 0; p < b.numPiles; ++p) {
+        const auto& pile = b.piles[p];
+        if (pile.type == PileType::Foundation) {
+            if (rules.foundationMode == FoundationMode::DualUpDown) {
+                if (!pile.empty()) {
+                    const int s = static_cast<int>(pile.back().suit()) & 3;
+                    const uint8_t r = static_cast<uint8_t>(pile.back().rank());
+                    if (p >= rules.downFoundationStart) fDn[s] = r;
+                    else { fUp[s][0] = r; fUpCount[s] = 1; }
+                }
+            } else if (!pile.empty()) {
+                const int s = static_cast<int>(pile.back().suit()) & 3;
+                if (fUpCount[s] < 2) fUp[s][fUpCount[s]++] = static_cast<uint8_t>(pile.back().rank());
+            }
+        } else if (pile.type == PileType::Stock || pile.type == PileType::Waste) {
+            for (size_t k = 0; k < pile.count; ++k) {
+                const int s = static_cast<int>(pile.cards[k].suit()) & 3;
+                const int r = static_cast<int>(pile.cards[k].rank());
+                if (r >= 1 && r <= 13) ++freeCount[s][r];
+            }
+        } else if (pile.type == PileType::Tableau && !pile.empty()) {
+            // Includes LIFO reserve piles (e.g. Frog/Fly) since they can only exit from the top
+            tabIdxs[tabCount] = static_cast<uint8_t>(p);
+            top[tabCount] = static_cast<uint8_t>(pile.count);
+            placedRemaining += static_cast<uint16_t>(pile.count);
+            ++tabCount;
+        }
+    }
+    if (placedRemaining == 0) return false;
+
+    const uint8_t maxFPerSuit = (rules.foundationMode == FoundationMode::DualUpDown) ? 1 : std::min<uint8_t>(rules.decks, 2);
+    for (int s = 0; s < 4; ++s) {
+        while (fUpCount[s] < maxFPerSuit) fUp[s][fUpCount[s]++] = 0;
+    }
+
+    bool progress = true;
+    while (progress && placedRemaining > 0) {
+        progress = false;
+        // 1. Pop any exposed tableau/reserve top matching a needed foundation rank
+        for (uint8_t t = 0; t < tabCount; ++t) {
+            if (top[t] == 0) continue;
+            const CompactCard& c = b.piles[tabIdxs[t]].cards[top[t] - 1];
+            const int s = static_cast<int>(c.suit()) & 3;
+            const uint8_t r = static_cast<uint8_t>(c.rank());
+            bool popped = false;
+            for (uint8_t i = 0; i < fUpCount[s]; ++i) {
+                if (fUp[s][i] < 13 && r == fUp[s][i] + 1) {
+                    ++fUp[s][i];
+                    --top[t];
+                    --placedRemaining;
+                    popped = true;
+                    progress = true;
+                    break;
+                }
+            }
+            if (!popped && rules.foundationMode == FoundationMode::DualUpDown) {
+                if (fDn[s] > 1 && fDn[s] <= 13 && r == fDn[s] - 1) {
+                    --fDn[s];
+                    --top[t];
+                    --placedRemaining;
+                    progress = true;
+                }
+            }
+        }
+        // 2. If no exposed top matched, advance foundations using exact unplaced stock/waste copies
+        if (!progress) {
+            for (int s = 0; s < 4; ++s) {
+                for (uint8_t i = 0; i < fUpCount[s]; ++i) {
+                    if (fUp[s][i] < 13 && freeCount[s][fUp[s][i] + 1] > 0) {
+                        --freeCount[s][fUp[s][i] + 1];
+                        ++fUp[s][i];
+                        progress = true;
+                    }
+                }
+                if (rules.foundationMode == FoundationMode::DualUpDown) {
+                    if (fDn[s] > 1 && fDn[s] <= 13 && freeCount[s][fDn[s] - 1] > 0) {
+                        --freeCount[s][fDn[s] - 1];
+                        --fDn[s];
+                        progress = true;
+                    }
+                }
+            }
+        }
+    }
+    return placedRemaining > 0;
 }
 
 // ============================================================================
@@ -1115,6 +1445,36 @@ bool canMoveCards(const CompactBoard& b, uint8_t fromPileIdx, size_t startCardId
     }
 
     // --- Unified Trait-Driven Building Rules ---
+    const bool srcIsReserve = (rules.reserveMask & (1ULL << fromPileIdx)) != 0;
+    const bool dstIsReserve = (rules.reserveMask & (1ULL << toPileIdx)) != 0;
+    if (srcIsReserve && moveCount != 1) return false;
+    if (dstIsReserve) {
+        if (rules.reserveKingOnly) {
+            return moveCount == 1 && lead.rank() == Rank::King && dst.count < 3;
+        }
+        return false;
+    }
+
+    auto getBaseRank = [&]() -> uint8_t {
+        if (rules.canfieldBaseRank > 0 && !rules.dynamicBase) return rules.canfieldBaseRank;
+        for (size_t p = 0; p < b.numPiles; ++p) {
+            if (b.piles[p].type == PileType::Foundation && !b.piles[p].empty()) {
+                return static_cast<uint8_t>(b.piles[p].cards[0].rank());
+            }
+        }
+        return rules.dynamicBase ? 0 : rules.canfieldBaseRank;
+    };
+    auto allReservesEmpty = [&]() -> bool {
+        uint64_t m = rules.reserveMask;
+        while (m) {
+            size_t bit = 0;
+            uint64_t tmp = m;
+            while ((tmp & 1ULL) == 0ULL) { tmp >>= 1; ++bit; }
+            if (bit < b.numPiles && !b.piles[bit].empty()) return false;
+            m &= (m - 1ULL);
+        }
+        return true;
+    };
 
     // 1. Group-movement legality
     if (rules.moveGroup == MoveGroupRule::SingleCard && moveCount != 1) {
@@ -1125,16 +1485,22 @@ bool canMoveCards(const CompactBoard& b, uint8_t fromPileIdx, size_t startCardId
         return false;
     }
     if (rules.moveGroup == MoveGroupRule::OrderedRun && moveCount > 1) {
-        const bool mustMatchSuit = (rules.tableauBuild == TableauBuildRule::SameSuit ||
-                                    rules.foundationMode == FoundationMode::CompletedRun);
+        const bool wrap = (rules.foundationMode == FoundationMode::CanfieldWrap);
         for (size_t i = startCardIdx; i + 1 < src.count; ++i) {
             const CompactCard& upper = src.cards[i];
             const CompactCard& lower = src.cards[i + 1];
-            if (static_cast<int>(upper.rank()) != static_cast<int>(lower.rank()) + 1) return false;
-            if (mustMatchSuit) {
+            const int ur = static_cast<int>(upper.rank());
+            const int lr = static_cast<int>(lower.rank());
+            const bool rankOk = wrap ? (ur == (lr % 13) + 1) : (ur == lr + 1);
+            if (!rankOk) return false;
+            if (rules.pickSameSuit) {
                 if (upper.suit() != lower.suit()) return false;
             } else if (rules.tableauBuild == TableauBuildRule::AltColor) {
                 if (isRedSuit(upper.suit()) == isRedSuit(lower.suit())) return false;
+            } else if (rules.tableauBuild == TableauBuildRule::SameColor) {
+                if (isRedSuit(upper.suit()) != isRedSuit(lower.suit())) return false;
+            } else if (rules.tableauBuild == TableauBuildRule::DiffSuit) {
+                if (upper.suit() == lower.suit()) return false;
             }
         }
         if (rules.hasFreeCells && dst.type == PileType::Tableau) {
@@ -1159,11 +1525,45 @@ bool canMoveCards(const CompactBoard& b, uint8_t fromPileIdx, size_t startCardId
     if (dst.type == PileType::Foundation) {
         if (rules.foundationMode == FoundationMode::CompletedRun) return false;
         if (moveCount != 1) return false;
+        if (rules.blockWasteToFoundation && src.type == PileType::Waste) return false;
+        if (rules.strategyPhase) {
+            if (b.numPiles > 0 && !b.piles[0].empty()) return false;
+            if (b.numPiles > 1 && b.piles[1].type == PileType::Waste && !b.piles[1].empty()) return false;
+        }
         if (rules.foundationMode == FoundationMode::CanfieldWrap) {
-            if (dst.empty()) return static_cast<uint8_t>(lead.rank()) == rules.canfieldBaseRank;
+            const uint8_t br = getBaseRank();
+            if (dst.empty()) {
+                if (br == 0) {
+                    if (rules.firstFoundationFromReserve && !srcIsReserve) return false;
+                    return true;
+                }
+                return static_cast<uint8_t>(lead.rank()) == br;
+            }
             const CompactCard& top = dst.back();
             uint8_t nextR = static_cast<uint8_t>((static_cast<int>(top.rank()) % 13) + 1);
             return (lead.suit() == top.suit()) && (static_cast<uint8_t>(lead.rank()) == nextR);
+        }
+        if (rules.foundationMode == FoundationMode::DualUpDown) {
+            const bool isDown = (toPileIdx >= rules.downFoundationStart);
+            if (dst.empty()) return isDown ? (lead.rank() == Rank::King) : (lead.rank() == Rank::Ace);
+            const CompactCard& top = dst.back();
+            if (lead.suit() != top.suit()) return false;
+            return isDown ? (static_cast<int>(lead.rank()) == static_cast<int>(top.rank()) - 1)
+                          : (static_cast<int>(lead.rank()) == static_cast<int>(top.rank()) + 1);
+        }
+        if (rules.foundationMode == FoundationMode::AltColorUp) {
+            if (rules.foundationMode == FoundationMode::RankUp) {
+            if (dst.empty()) return lead.rank() == Rank::Ace;
+            return static_cast<int>(lead.rank()) == static_cast<int>(dst.back().rank()) + 1;
+        }
+        if (dst.empty()) return lead.rank() == Rank::Ace;
+            const CompactCard& top = dst.back();
+            return (isRedSuit(lead.suit()) != isRedSuit(top.suit())) &&
+                   (static_cast<int>(lead.rank()) == static_cast<int>(top.rank()) + 1);
+        }
+        if (rules.foundationMode == FoundationMode::RankUp) {
+            if (dst.empty()) return lead.rank() == Rank::Ace;
+            return static_cast<int>(lead.rank()) == static_cast<int>(dst.back().rank()) + 1;
         }
         if (dst.empty()) return lead.rank() == Rank::Ace;
         const CompactCard& top = dst.back();
@@ -1173,32 +1573,50 @@ bool canMoveCards(const CompactBoard& b, uint8_t fromPileIdx, size_t startCardId
 
     // 3. FreeCell destination rules
     if (dst.type == PileType::FreeCell) {
-        if (rules.foundationMode == FoundationMode::CanfieldWrap) return false;
+        if (rules.foundationMode == FoundationMode::CanfieldWrap || rules.freeCellsNoDrop) return false;
         return moveCount == 1 && dst.empty();
     }
 
     // 4. Tableau destination rules
     if (dst.type == PileType::Tableau) {
+        if (rules.tableauBuild == TableauBuildRule::None) return false;
+        if (rules.allowWasteDropOnly) return src.type == PileType::Waste;
+        if (rules.maxTableauSize > 0 && dst.count + moveCount > rules.maxTableauSize) return false;
         if (dst.empty()) {
-            if (rules.foundationMode == FoundationMode::CanfieldWrap) {
-                const bool reserveEmpty = (b.numPiles <= 6 || b.piles[6].empty());
-                if (fromPileIdx == 6) return true;
-                return reserveEmpty && (src.type == PileType::Waste || src.type == PileType::Tableau);
+            if (rules.emptySingleOnly && moveCount != 1) return false;
+            if (rules.reserveMask != 0 && !rules.reserveKingOnly && !rules.dealToReserveOnly &&
+                (rules.autoRefillFromReserve || rules.firstFoundationFromReserve)) {
+                if (srcIsReserve) return true;
+                return allReservesEmpty();
             }
             if (rules.emptyTableau == EmptyTableauRule::None) return false;
             if (rules.emptyTableau == EmptyTableauRule::AnyCard) return true;
+            if (rules.emptyTableau == EmptyTableauRule::BaseMinus1) {
+                const uint8_t br = getBaseRank();
+                if (br == 0) return true;
+                const uint8_t prev = (br <= 1) ? 13 : static_cast<uint8_t>(br - 1);
+                return static_cast<uint8_t>(lead.rank()) == prev;
+            }
             return lead.rank() == Rank::King;
         }
         const CompactCard& top = dst.back();
         if (!top.faceUp()) return false;
-        if (rules.foundationMode == FoundationMode::CanfieldWrap) {
-            uint8_t nextDown = static_cast<uint8_t>((static_cast<int>(lead.rank()) % 13) + 1);
-            if (static_cast<uint8_t>(top.rank()) != nextDown) return false;
-        } else {
-            if (static_cast<int>(top.rank()) != static_cast<int>(lead.rank()) + 1) return false;
+        const int tr = static_cast<int>(top.rank());
+        const int lr = static_cast<int>(lead.rank());
+        const bool wrap = (rules.foundationMode == FoundationMode::CanfieldWrap);
+        const bool downOk = wrap ? (tr == (lr % 13) + 1) : (tr == lr + 1);
+        const bool upOk = wrap ? (lr == (tr % 13) + 1) : (lr == tr + 1);
+        if (rules.tableauBuild == TableauBuildRule::SameSuitUpDown) {
+            return lead.suit() == top.suit() && (downOk || upOk);
         }
+        if (rules.tableauBuild == TableauBuildRule::AnySuitUpDown) {
+            return downOk || upOk;
+        }
+        if (!downOk) return false;
         if (rules.tableauBuild == TableauBuildRule::SameSuit) return lead.suit() == top.suit();
-        if (rules.tableauBuild == TableauBuildRule::AnySuit) return true;
+        if (rules.tableauBuild == TableauBuildRule::SameColor) return isRedSuit(lead.suit()) == isRedSuit(top.suit());
+        if (rules.tableauBuild == TableauBuildRule::DiffSuit) return lead.suit() != top.suit();
+        if (rules.tableauBuild == TableauBuildRule::AnySuit || rules.tableauBuild == TableauBuildRule::Any) return true;
         return isRedSuit(lead.suit()) != isRedSuit(top.suit());
     }
 
@@ -1264,17 +1682,37 @@ bool executeMove(CompactBoard& b, uint8_t fromPileIdx, size_t startCardIdx, uint
         }
     }
 
-    if (rules.foundationMode == FoundationMode::CanfieldWrap && b.numPiles > 10 && !b.piles[6].empty()) {
-        for (size_t t = 7; t <= 10; ++t) {
-            if (b.piles[t].empty() && !b.piles[6].empty()) {
-                CompactCard rc = b.piles[6].back();
-                b.piles[6].pop_back();
-                rc.setFaceUp(true);
-                b.piles[t].push_back(rc);
+    if (rules.autoRefillFromReserve || rules.autoRefillFromWaste) {
+        for (size_t t = 0; t < b.numPiles; ++t) {
+            if (b.piles[t].type != PileType::Tableau || (rules.reserveMask & (1ULL << t)) || !b.piles[t].empty()) continue;
+            if (rules.autoRefillFromReserve) {
+                for (size_t r = 0; r < b.numPiles && b.piles[t].empty(); ++r) {
+                    if ((rules.reserveMask & (1ULL << r)) && !b.piles[r].empty()) {
+                        CompactCard rc = b.piles[r].back();
+                        b.piles[r].pop_back();
+                        rc.setFaceUp(true);
+                        b.piles[t].push_back(rc);
+                    }
+                }
+            }
+            if (b.piles[t].empty() && rules.autoRefillFromWaste) {
+                if (b.numPiles > 1 && b.piles[1].type == PileType::Waste && !b.piles[1].empty()) {
+                    CompactCard wc = b.piles[1].back();
+                    b.piles[1].pop_back();
+                    wc.setFaceUp(true);
+                    b.piles[t].push_back(wc);
+                } else if (b.numPiles > 0 && b.piles[0].type == PileType::Stock && !b.piles[0].empty()) {
+                    CompactCard sc = b.piles[0].back();
+                    b.piles[0].pop_back();
+                    sc.setFaceUp(true);
+                    b.piles[t].push_back(sc);
+                }
             }
         }
-        if (!b.piles[6].empty() && !b.piles[6].back().faceUp()) {
-            b.piles[6].back().setFaceUp(true);
+        for (size_t r = 0; r < b.numPiles; ++r) {
+            if ((rules.reserveMask & (1ULL << r)) && !b.piles[r].empty() && !b.piles[r].back().faceUp()) {
+                b.piles[r].back().setFaceUp(true);
+            }
         }
     }
 
@@ -1320,7 +1758,11 @@ bool drawFromStock(CompactBoard& b, const GameRules& rules) {
         if (stock.empty()) return false;
         std::vector<size_t> tabIndices;
         for (size_t i = 0; i < b.numPiles; ++i) {
-            if (b.piles[i].type == PileType::Tableau) {
+            if (rules.dealToReserveOnly) {
+                if ((rules.reserveMask & (1ULL << i)) != 0) tabIndices.push_back(i);
+                continue;
+            }
+            if (b.piles[i].type == PileType::Tableau && (rules.reserveMask & (1ULL << i)) == 0) {
                 if (rules.requireNonEmptyBeforeStockDeal && b.piles[i].empty()) {
                     return false;
                 }
@@ -1720,7 +2162,8 @@ SolveResult solveRpgCrawlBoard(
         ++result.statesExplored;
 
         const uint32_t curDepth = nodes[curId].depth;
-        if (curDepth >= 256u) continue;
+        const uint32_t maxDepth = (maxStates > 32000u) ? 640u : 256u;
+        if (curDepth >= maxDepth) continue;
 
         auto tryPush = [&](const CompactBoard& nextBoard, const RpgCrawlState& nextState, SolverMove mv) -> bool {
             const bool won = (nextState.hp > 0 &&
@@ -2240,6 +2683,7 @@ inline void populateScriptReplayNotations(const SolitaireBoard& initialBoard, st
 
 bool canUseRankFoundationSolver(const SolitaireBoard& board) noexcept {
     const auto& def = board.activeGameDef();
+    if (def.id == "frog" || def.id == "fly") return false;
     const auto& piles = board.piles();
     if (def.foundationMode != "hub_and_corners" &&
         def.foundationMode != "hub_down_corners_up" &&
@@ -3912,13 +4356,19 @@ SolveResult solveInternal(
     const auto& activeDef = initialBoard.activeGameDef();
     const bool hasCustomRules =
         activeDef.foundationMode == "custom" ||
-        activeDef.foundationMode == "rank_up" ||
+        (activeDef.foundationMode == "rank_up" && activeDef.id != "frog" && activeDef.id != "fly") ||
         activeDef.foundationMode == "discard" ||
         activeDef.foundationMode == "none" ||
-        activeDef.emptyTableau == "custom" ||
-        activeDef.freecells > 8 ||
+        activeDef.foundationMode == "any_suit_up" ||
+        activeDef.foundationMode == "any_suit_wrap" ||
+        (activeDef.emptyTableau == "custom" && activeDef.id != "nine_across" && activeDef.id != "agnes") ||
+        activeDef.stockDealMode == "custom" ||
         (activeDef.layout == "grid" && activeDef.mechanic != "clearing") ||
-        activeDef.id == "cruel";
+        activeDef.id == "cruel" ||
+        activeDef.id == "three_shuffles_and_a_draw" ||
+        activeDef.id == "flower_garden" ||
+        activeDef.id == "stalactites" ||
+        activeDef.id == "miss_milligan";
     const bool useScriptSolver = initialBoard.hasScriptHooks() &&
         (activeDef.category == "RPG" ||
          hasCustomRules ||
@@ -4110,8 +4560,12 @@ SolveResult solveInternal(
                 return fallback;
             };
 
-            // 1. Dominant Safe Moves (Ace or 2 to Foundation - standard SuitUp foundations)
-            if (rules.foundationMode == FoundationMode::SuitUp) {
+            const bool noTabToTab = (rules.tableauBuild == TableauBuildRule::None || rules.allowWasteDropOnly);
+
+            // 1. Dominant Safe Moves (Ace/2 to SuitUp, or any forced foundation move when no tableau-to-tableau building exists)
+            if (rules.foundationMode == FoundationMode::SuitUp ||
+                (noTabToTab && (rules.foundationMode == FoundationMode::DualUpDown ||
+                                rules.foundationMode == FoundationMode::RankUp))) {
                 for (size_t s = 0; s < currentBoard.numPiles; ++s) {
                     const auto& src = currentBoard.piles[s];
                     if (src.type == PileType::Foundation || src.type == PileType::Stock || src.empty()) continue;
@@ -4119,9 +4573,26 @@ SolveResult solveInternal(
                     const auto& card = src.cards[topIdx];
                     if (!card.faceUp()) continue;
 
-                    if (card.rank() == Rank::Ace || card.rank() == Rank::Two ||
-                        (rules.moveGroup == MoveGroupRule::SingleCard && rules.tableauBuild == TableauBuildRule::SameSuit)) {
-                        int bestF = findBestFoundation(s, topIdx);
+                    const bool isDominantCandidate =
+                        noTabToTab ||
+                        (rules.foundationMode == FoundationMode::SuitUp &&
+                         (card.rank() == Rank::Ace || card.rank() == Rank::Two ||
+                          (rules.moveGroup == MoveGroupRule::SingleCard && rules.tableauBuild == TableauBuildRule::SameSuit)));
+                    if (isDominantCandidate) {
+                        int bestF = -1;
+                        int matchCount = 0;
+                        if (rules.foundationMode == FoundationMode::DualUpDown) {
+                            for (size_t d = 0; d < currentBoard.numPiles; ++d) {
+                                if (currentBoard.piles[d].type == PileType::Foundation &&
+                                    canMoveCards(currentBoard, static_cast<uint8_t>(s), topIdx, static_cast<uint8_t>(d), rules)) {
+                                    if (bestF < 0) bestF = static_cast<int>(d);
+                                    ++matchCount;
+                                }
+                            }
+                            if (matchCount != 1) bestF = -1;
+                        } else {
+                            bestF = findBestFoundation(s, topIdx);
+                        }
                         if (bestF >= 0) {
                             CompactMove cm{SolverMove::Action::MoveCards, static_cast<uint8_t>(s), static_cast<uint8_t>(topIdx), static_cast<uint8_t>(bestF)};
                             candidates.clear();
@@ -4193,14 +4664,30 @@ SolveResult solveInternal(
                                     if (rules.tableauBuild == TableauBuildRule::AltColor && isRedSuit(below.suit()) == isRedSuit(target.suit())) {
                                         continue;
                                     }
+                                    if (rules.foundationMode == FoundationMode::CompletedRun && rules.decks >= 2 &&
+                                        below.suit() == src.cards[cIdx].suit() && target.suit() != src.cards[cIdx].suit()) {
+                                        continue;
+                                    }
                                 }
                             }
 
                             if (dst.type == PileType::Tableau) {
+                                if (rules.allowWasteDropOnly && rules.decks == 1 && rules.foundationMode == FoundationMode::SuitUp) {
+                                    const auto& moving = src.cards[cIdx];
+                                    bool deadInvert = false;
+                                    for (size_t k = 0; k < dst.count; ++k) {
+                                        if (dst.cards[k].suit() == moving.suit() &&
+                                            static_cast<int>(dst.cards[k].rank()) < static_cast<int>(moving.rank())) {
+                                            deadInvert = true;
+                                            break;
+                                        }
+                                    }
+                                    if (deadInvert) continue;
+                                }
                                 if (canMoveCards(currentBoard, static_cast<uint8_t>(s), cIdx, static_cast<uint8_t>(d), rules)) {
                                     CompactMove cm{SolverMove::Action::MoveCards, static_cast<uint8_t>(s), static_cast<uint8_t>(cIdx), static_cast<uint8_t>(d)};
                                     candidates.push_back(cm);
-                                    if (dst.empty()) pushedEmptyTableau = true;
+                                    if (dst.empty() && !(rules.reserveMask & (1ULL << d))) pushedEmptyTableau = true;
                                 }
                             } else if (dst.type == PileType::FreeCell && rules.hasFreeCells) {
                                 if (cIdx + 1 == src.count && dst.empty() && !pushedFreeCellForThisPile) {
@@ -4216,12 +4703,20 @@ SolveResult solveInternal(
                 }
 
                 // 4. Stock Draw Move
-                if (currentBoard.numPiles > 0 && currentBoard.piles[0].type == PileType::Stock) {
+                if (currentBoard.numPiles > 0 && currentBoard.piles[0].type == PileType::Stock &&
+                    !(rules.tableauBuild == TableauBuildRule::None && !candidates.empty())) {
                     const auto& stock = currentBoard.piles[0];
                     bool canDraw = !stock.empty();
+                    if (canDraw && rules.blockStockWhenWasteNonEmpty &&
+                        currentBoard.numPiles > 1 && currentBoard.piles[1].type == PileType::Waste &&
+                        !currentBoard.piles[1].empty()) {
+                        canDraw = false;
+                    }
                     if (canDraw && rules.requireNonEmptyBeforeStockDeal) {
                         for (size_t p = 0; p < currentBoard.numPiles; ++p) {
-                            if (currentBoard.piles[p].type == PileType::Tableau && currentBoard.piles[p].empty()) {
+                            if (currentBoard.piles[p].type == PileType::Tableau &&
+                                (rules.reserveMask & (1ULL << p)) == 0 &&
+                                currentBoard.piles[p].empty()) {
                                 canDraw = false;
                                 break;
                             }
@@ -4229,7 +4724,7 @@ SolveResult solveInternal(
                     }
                     if (!canDraw && rules.stockMode == StockMode::WasteDraw && rules.allowStockRecycle &&
                         currentBoard.numPiles > 1 && currentBoard.piles[1].type == PileType::Waste &&
-                        !currentBoard.piles[1].empty() && currentStockRecycles < 3) {
+                        !currentBoard.piles[1].empty() && currentStockRecycles < rules.maxStockRecycles) {
                         canDraw = true;
                     }
                     if (canDraw) {
@@ -4258,6 +4753,12 @@ SolveResult solveInternal(
             }
 
             if (!ok) continue;
+
+            if (rules.allowWasteDropOnly && sm.action == SolverMove::Action::MoveCards &&
+                nextBoard.piles[sm.toPile].type == PileType::Tableau &&
+                hasWasteDropDeadlock(nextBoard, rules)) {
+                continue;
+            }
 
             uint64_t nextHash = computeBoardHash(nextBoard);
             if (!visited.insert(nextHash).second) {

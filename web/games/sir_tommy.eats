@@ -155,6 +155,160 @@ def als_stock():
 # Variant Definitions
 # =============================================================================
 
+
+# --- Strategy (1d, 4F 2..5 suit-up, 8 Waste 6..13; deal ALL stock before building Fnd!) ---
+def strat_eval():
+    return (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 250
+def strat_pick(z, i):
+    if z == 1 or (z >= 6 and z <= 13):
+        return zone_size(z) > 0 and i == zone_size(z) - 1
+    return False
+def strat_drop(fz, i, tz):
+    if fz == tz or not strat_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 6 and tz <= 13:
+        return fz == 1
+    if tz >= 2 and tz <= 5:
+        if zone_size(0) > 0 or zone_size(1) > 0:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    return False
+
+# --- Frog / Fly (2d, 8F 2..9 suit-up, 5 Waste 10..14, Reserve 15 (13 up)) ---
+def ff_deal(pre_aces):
+    f = 2
+    if pre_aces:
+        i = zone_size(0) - 1
+        while i >= 0 and f <= 9:
+            if card_rank(0, i) == 1:
+                extract_card(0, i, f)
+                flip_card(f, 0, True)
+                f = f + 1
+            i = i - 1
+    k = 0
+    while k < 13 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        if not pre_aces and card_rank(0, top) == 1 and f <= 9:
+            move_cards(0, top, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        else:
+            move_cards(0, top, 15)
+            flip_card(15, zone_size(15) - 1, True)
+        k = k + 1
+    if not is_solver_sim():
+        set_zone_badge(15, "top", "RES: " + str(zone_size(15)), zone_size(15) == 0)
+    return True
+def frog_deal():
+    return ff_deal(False)
+def fly_deal():
+    return ff_deal(True)
+def ff_eval():
+    t = 0
+    z = 2
+    while z <= 9:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 220 - zone_size(15) * 40
+def ff_pick(z, i):
+    if z == 1 or (z >= 10 and z <= 15):
+        return zone_size(z) > 0 and i == zone_size(z) - 1
+    return False
+def ff_drop(fz, i, tz):
+    if fz == tz or not ff_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 14:
+        return fz == 1
+    return False
+def ff_te():
+    if not is_solver_sim():
+        set_zone_badge(15, "top", "RES: " + str(zone_size(15)), zone_size(15) == 0)
+    return True
+def ff_status():
+    t = 0
+    z = 2
+    while z <= 9:
+        t = t + zone_size(z)
+        z = z + 1
+    if t == 104:
+        return "victory"
+    return "playing"
+
+# --- Sly Fox (2d, 4 Up Fnd 2..5 A->K, 4 Down Fnd 6..9 K->A, 20 Reserve piles 10..29) ---
+def sf_deal():
+    # Pre-place 1 Ace of each suit on 2..5 and 1 King of each suit on 6..9
+    s = 0
+    while s < 4:
+        i = zone_size(0) - 1
+        while i >= 0:
+            if card_rank(0, i) == 1 and card_suit(0, i) == s:
+                extract_card(0, i, 2 + s)
+                flip_card(2 + s, 0, True)
+                i = -1
+            i = i - 1
+        i = zone_size(0) - 1
+        while i >= 0:
+            if card_rank(0, i) == 13 and card_suit(0, i) == s:
+                extract_card(0, i, 6 + s)
+                flip_card(6 + s, 0, True)
+                i = -1
+            i = i - 1
+        s = s + 1
+    z = 10
+    while z <= 29 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+def sf_pick(z, i):
+    if z == 1 or (z >= 10 and z <= 29):
+        return zone_size(z) > 0 and i == zone_size(z) - 1
+    return False
+def sf_drop(fz, i, tz):
+    if fz == tz or not sf_pick(fz, i):
+        return False
+    if tz >= 10 and tz <= 29:
+        return fz == 1
+    if fz == 1:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        return fsz > 0 and card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 9:
+        fsz = zone_size(tz)
+        return fsz > 0 and card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    return False
+def sf_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 29 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+def sf_eval():
+    t = 0
+    z = 2
+    while z <= 9:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 200
+
 sol.define_game({
     id: "sir_tommy",
     name: "Sir Tommy",
@@ -297,3 +451,180 @@ sol.define_game({
         ]
     }
 })
+
+sol.define_game({
+    id: "strategy",
+    name: "Strategy",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "waste_piles", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Deal ALL 52 cards onto 8 waste piles FIRST — only once the stock is empty may you play to the 4 suit-up Foundations!",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 10,
+    demo_seeds: [10],
+    eval_heuristic: strat_eval,
+    can_pick: strat_pick,
+    can_drop: strat_drop,
+    on_stock_click: st_stock,
+    get_status: st_status,
+    doc: {
+        meta: [2, "Quick", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Park all 52 cards into 8 waste piles, then move all 52 up in suit onto the 4 Foundations.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Turn 1 card to Draw Slot; park it in any of the 8 waste piles." },
+            { index: 2, name: "Foundations (1-4)", desc: "Locked until Stock & Draw Slot are empty; then build up in suit A to K." },
+            { index: 6, name: "Waste Piles (1-8)", desc: "Place any drawn card here; no pile-to-pile moves." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "frog",
+    name: "Frog",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "waste_piles"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "Also called Le Crapaud. 2 decks, 13-card open Frog reserve (Aces go straight to Foundations), 5 waste piles, and 8 rank-up Foundations built A to K regardless of suit.",
+    decks: 2,
+    tableaus: 6,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 42,
+    demo_seeds: [42],
+    eval_heuristic: ff_eval,
+    on_deal: frog_deal,
+    can_pick: ff_pick,
+    can_drop: ff_drop,
+    on_stock_click: st_stock,
+    on_turn_end: ff_te,
+    get_status: ff_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Le Crapaud", "Toad"],
+        goal: ["Build all 8 Foundations up from Ace to King regardless of suit.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to Foundations or any of the 5 waste piles." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up from Ace to King regardless of suit." },
+            { index: 10, name: "Waste Piles (1-5)", desc: "Accept any drawn card; top cards play to Foundations only." },
+            { index: 15, name: "Frog Reserve (13)", desc: "Top card plays to Foundations only (Aces dealt here start on Foundations)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "fly",
+    name: "Fly",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "waste_piles", "relaxed"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "Frog's friendly cousin: all 8 Aces start on the Foundations! 13-card Fly reserve, 5 waste piles, and 8 Foundations built A to K regardless of suit.",
+    decks: 2,
+    tableaus: 6,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 118,
+    demo_seeds: [118],
+    eval_heuristic: ff_eval,
+    on_deal: fly_deal,
+    can_pick: ff_pick,
+    can_drop: ff_drop,
+    on_stock_click: st_stock,
+    on_turn_end: ff_te,
+    get_status: ff_status,
+    doc: {
+        meta: [3, "Medium", 2, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up from Ace to King regardless of suit.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to Foundations or any of the 5 waste piles." },
+            { index: 2, name: "Foundations (1-8)", desc: "All 8 Aces start here; build up to King regardless of suit." },
+            { index: 10, name: "Waste Piles (1-5)", desc: "Accept any drawn card; top cards play to Foundations only." },
+            { index: 15, name: "Fly Reserve (13)", desc: "Top card plays to Foundations only." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "sly_fox",
+    name: "Sly Fox",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "dual_foundation", "row_deal"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    description: "2 decks, 4 Aces building UP (A to K) and 4 Kings building DOWN (K to A) in suit, fed from 20 reserve piles. Draw 1 card at a time and place it onto any of the 20 reserve piles.",
+    decks: 2,
+    tableaus: 20,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: sf_eval,
+    on_deal: sf_deal,
+    can_pick: sf_pick,
+    can_drop: sf_drop,
+    on_stock_click: st_stock,
+    get_status: ff_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Twenty"],
+        goal: ["Build Foundations 1-4 up (A to K) and 5-8 down (K to A) in suit.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card at a time to the Draw Slot, then park it on any of the 20 reserve piles." },
+            { index: 2, name: "Foundations Up (1-4)", desc: "4 Aces start here; build up in suit to King." },
+            { index: 6, name: "Foundations Down (5-8)", desc: "4 Kings start here; build down in suit to Ace." },
+            { index: 10, name: "Reserve Piles (1-20)", desc: "Accept any drawn card from Stock; top cards play to Foundations only." }
+        ]
+    }
+})
+
