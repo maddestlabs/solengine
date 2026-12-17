@@ -11,17 +11,17 @@
 | :--- | :---: | :--- |
 | **Total catalog entries** | **319** | Single source of truth: `docs/games/catalog.json` |
 | **Implemented** | **156** | Up from 74 (+82 added in the completed batch) |
-| **Documented** | **132** | 24 legacy implemented games still lack VitePress docs |
+| **Documented** | **156** | 100% of active implemented games documented (0 missing) |
 | **Superseded** | **3** | `clockwork_dial`, `memory_figure8`, `clockwork_memory` |
 | **Planned** | **160** | 54 in named families + 106 `Unclassified` |
 | **Tagged `wikipedia`** | **296** | Seeded from Wikipedia *List of solitaire games* (single-player only) |
 | **Tagged `hardwood`** | **42** | Confirmed public Hardwood Solitaire III/IV titles |
 
 ### Seed Audit Status (Active Games)
-- **`verified`:** **86** *(all newly added solver-enabled games + 4 existing — replay-verified via `solcli.exe`)*
-- **`placeholder`:** **0** *(all 82 new games resolved)*
-- **`unverified`:** **57** *(legacy pre-existing games)*
-- **`not_applicable`:** **13** *(non-solver games, e.g. `free_table`, `fifteens`, `eighteens`)*
+- **`verified`:** **140** *(up from 86; +54 legacy games replay-verified via `solcli.exe`)*
+- **`placeholder`:** **0**
+- **`unverified`:** **1** *(`saratoga_canfield` — 0/46,500 seeds cleared all 52 cards in a single Draw-3 pass with 0 redeals; casino win is break-even at 11+ cards)*
+- **`not_applicable`:** **15** *(13 non-solver games + 2 multi-stage campaigns `london_express` and `peradventure`, whose Stage 1 replays pass `Solved: yes` but stop before inter-stage depot/relic choices)*
 
 ---
 
@@ -114,9 +114,9 @@ Copy-Item games\*.eats web\games\ -Force; python tools/generate_games_manifest.p
 - Batch and classify these into existing/new structural families using `docs/games/catalog.json` as you go (e.g., via `wikipedia_url` + `search_web`).
 
 ### B. Optional Legacy Cleanup
-- **24 legacy implemented games missing VitePress docs** (run `python tools/validate_catalog.py --todo` for the full list).
-- **57 legacy games with `seed_status: "unverified"`** (run `python tools/validate_catalog.py --all-seeds` to list).
-- **Inline `Seed Status` lines** in the newly added `.md` pages (only `frog.md`, `fly.md`, and `sly-fox.md` were updated inline; `catalog.json` is the authoritative status).
+- ~~**24 legacy implemented games missing VitePress docs**~~ — **Done** (156/156 documented; 0 missing).
+- ~~**57 legacy games with `seed_status: "unverified"`**~~ — **Done** (54 `verified`, 2 multi-stage campaigns marked `not_applicable`, 1 `unverified`: `saratoga_canfield`). Updated `demo_seed`/`demo_seeds` in `.eats` (and mirrored to `web/games/`) for `black_hole_infinite` (`7, 37`), `napoleons_tomb` (`1, 2, 34`), `tam_o_shanter` (`20351, 22901`), `klondike_vegas` (promoted `25`), and `spider_1_suit` (promoted `9`).
+- **Inline `Seed Status` lines** in the newly added `.md` pages (only `frog.md`, `fly.md`, `sly-fox.md`, and the 24 newly written legacy docs include them inline; `catalog.json` is the authoritative status).
 
 ---
 
@@ -128,5 +128,5 @@ Copy-Item games\*.eats web\games\ -Force; python tools/generate_games_manifest.p
 **Option 2 — Finish all 54 remaining named-family games (good with `/goal`):**
 > Read `GAME_EXPANSION_HANDOFF.md` and `.agents/skills/add-solitaire-game/SKILL.md`. Systematically implement, document, sync, and `solcli.exe`-verify all remaining named-family planned games in `docs/games/catalog.json`, batching by family and updating `GAME_EXPANSION_HANDOFF.md` when done.
 
-**Option 3 — Legacy docs & seed cleanup:**
-> Read `GAME_EXPANSION_HANDOFF.md` and run `python tools/validate_catalog.py --todo`. Write VitePress docs for the 24 legacy implemented games missing docs, and audit the 57 legacy `unverified` seeds with `solcli.exe`.
+**Option 3 — Legacy docs & seed cleanup *(completed)*:**
+> Completed! Only `saratoga_canfield` remains `unverified` (1-pass Draw-3 full 52-card clear not found in seeds `1..46,500`).

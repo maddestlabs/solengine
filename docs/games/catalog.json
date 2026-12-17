@@ -33,7 +33,7 @@
   },
   "stats": {
     "implemented": 156,
-    "documented": 132,
+    "documented": 156,
     "superseded": 3,
     "planned": 160
   },
@@ -285,7 +285,7 @@
         "doc": "accordion/accordion-32.md",
         "play_url": "https://solitaireengine.org/?game=accordion_32",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -313,7 +313,7 @@
         "doc": "accordion/accordion.md",
         "play_url": "https://solitaireengine.org/?game=accordion",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -340,7 +340,7 @@
         "doc": "bakers-dozen/bakers-dozen.md",
         "play_url": "https://solitaireengine.org/?game=bakers_dozen",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -377,7 +377,7 @@
         "doc": "canfield/canfield.md",
         "play_url": "https://solitaireengine.org/?game=canfield",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -406,7 +406,7 @@
         "doc": "canfield/rainbow.md",
         "play_url": "https://solitaireengine.org/?game=rainbow",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -435,7 +435,7 @@
         "doc": "fan/la-belle-lucie.md",
         "play_url": "https://solitaireengine.org/?game=la_belle_lucie",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -464,7 +464,7 @@
         "doc": "fan/the-fan.md",
         "play_url": "https://solitaireengine.org/?game=the_fan",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -493,7 +493,7 @@
         "doc": "forty-thieves/forty-thieves.md",
         "play_url": "https://solitaireengine.org/?game=forty_thieves",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -523,7 +523,7 @@
         "doc": "freecell/freecell.md",
         "play_url": "https://solitaireengine.org/?game=freecell",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -567,7 +567,7 @@
         "doc": "freecell/bakers-game.md",
         "play_url": "https://solitaireengine.org/?game=bakers_game",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -609,7 +609,7 @@
         "doc": "freecell/eight-off.md",
         "play_url": "https://solitaireengine.org/?game=eight_off",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -651,7 +651,7 @@
         "doc": "freecell/seahaven-towers.md",
         "play_url": "https://solitaireengine.org/?game=seahaven_towers",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -694,7 +694,7 @@
         "doc": "golf/golf.md",
         "play_url": "https://solitaireengine.org/?game=golf",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -724,7 +724,7 @@
         "doc": "golf/tri-peaks.md",
         "play_url": "https://solitaireengine.org/?game=tri_peaks",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -812,7 +812,7 @@
         "doc": "klondike/klondike.md",
         "play_url": "https://solitaireengine.org/?game=klondike_draw_1",
         "video": "Y7oD9qvcFKw",
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -856,7 +856,7 @@
         "doc": "klondike/klondike.md",
         "play_url": "https://solitaireengine.org/?game=klondike_draw_3",
         "video": "Y7oD9qvcFKw",
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -899,7 +899,7 @@
         "doc": "klondike/easthaven.md",
         "play_url": "https://solitaireengine.org/?game=easthaven",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -1086,7 +1086,7 @@
         "doc": "pyramid/pyramid.md",
         "play_url": "https://solitaireengine.org/?game=pyramid",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1122,7 +1122,7 @@
         "doc": "pyramid/giza.md",
         "play_url": "https://solitaireengine.org/?game=giza",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1150,7 +1150,7 @@
         "doc": "scorpion/scorpion.md",
         "play_url": "https://solitaireengine.org/?game=scorpion",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1179,7 +1179,7 @@
         "doc": "scorpion/wasp.md",
         "play_url": "https://solitaireengine.org/?game=wasp",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1208,7 +1208,7 @@
         "doc": "scoundrel/scoundrel.md",
         "play_url": "https://solitaireengine.org/?game=scoundrel",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1239,7 +1239,7 @@
         "doc": "scoundrel/scoundrel-in-training.md",
         "play_url": "https://solitaireengine.org/?game=scoundrel_in_training",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1266,7 +1266,7 @@
         "doc": "simple-addition/block-ten.md",
         "play_url": "https://solitaireengine.org/?game=block_ten",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1295,7 +1295,7 @@
         "doc": "simple-addition/elevens.md",
         "play_url": "https://solitaireengine.org/?game=elevens",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1325,7 +1325,7 @@
         "doc": "simple-addition/thirteens.md",
         "play_url": "https://solitaireengine.org/?game=thirteens",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1355,7 +1355,7 @@
         "doc": "simple-addition/fourteens.md",
         "play_url": "https://solitaireengine.org/?game=fourteens",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1385,7 +1385,7 @@
         "doc": "simple-pairs/simple-pairs.md",
         "play_url": "https://solitaireengine.org/?game=simple_pairs",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1412,7 +1412,7 @@
         "doc": "simple-pairs/monte-carlo.md",
         "play_url": "https://solitaireengine.org/?game=monte_carlo",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1441,7 +1441,7 @@
         "doc": "simple-pairs/nestor.md",
         "play_url": "https://solitaireengine.org/?game=nestor",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1470,7 +1470,7 @@
         "doc": "simple-pairs/doublets.md",
         "play_url": "https://solitaireengine.org/?game=doublets",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1498,7 +1498,7 @@
         "doc": "spider/spider.md",
         "play_url": "https://solitaireengine.org/?game=spider_1_suit",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1527,7 +1527,7 @@
         "doc": "spider/spider.md",
         "play_url": "https://solitaireengine.org/?game=spider_2_suits",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1557,7 +1557,7 @@
         "doc": "spider/spider.md",
         "play_url": "https://solitaireengine.org/?game=spider_4_suits",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1586,7 +1586,7 @@
         "doc": "spider/spiderette.md",
         "play_url": "https://solitaireengine.org/?game=spiderette",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -1614,7 +1614,7 @@
         "doc": "yukon/yukon.md",
         "play_url": "https://solitaireengine.org/?game=yukon",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -1657,7 +1657,7 @@
         "doc": "yukon/russian-solitaire.md",
         "play_url": "https://solitaireengine.org/?game=russian_solitaire",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -1698,7 +1698,7 @@
         "doc": "fan/cruel.md",
         "play_url": "https://solitaireengine.org/?game=cruel",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -1747,7 +1747,7 @@
         "doc": "gaps/gaps.md",
         "play_url": "https://solitaireengine.org/?game=gaps",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -1809,7 +1809,7 @@
         "doc": "calculation/calculation.md",
         "play_url": "https://solitaireengine.org/?game=calculation",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -1855,7 +1855,7 @@
         "doc": "flower-garden/flower-garden.md",
         "play_url": "https://solitaireengine.org/?game=flower_garden",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -1902,7 +1902,7 @@
         "doc": "aces-up/aces-up.md",
         "play_url": "https://solitaireengine.org/?game=aces_up",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -1948,7 +1948,7 @@
         "doc": "poker-squares/poker-squares.md",
         "play_url": "https://solitaireengine.org/?game=poker_squares",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -1989,7 +1989,7 @@
         "doc": "freecell/penguin.md",
         "play_url": "https://solitaireengine.org/?game=penguin",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -2034,7 +2034,7 @@
         "doc": "auld-lang-syne/auld-lang-syne.md",
         "play_url": "https://solitaireengine.org/?game=auld_lang_syne",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {
         "pretty_good_solitaire": {
@@ -2075,9 +2075,9 @@
         "Ten-Pin Solitaire"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/bowling.eats",
-        "doc": null,
+        "doc": "bowling/bowling-solitaire.md",
         "play_url": "https://solitaireengine.org/?game=bowling_solitaire",
         "video": null,
         "seed_status": "not_applicable"
@@ -2104,9 +2104,9 @@
         "Canfield (1-Pass)"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/canfield.eats",
-        "doc": null,
+        "doc": "canfield/saratoga-canfield.md",
         "play_url": "https://solitaireengine.org/?game=saratoga_canfield",
         "video": null,
         "seed_status": "unverified"
@@ -2131,12 +2131,12 @@
         "Cribbage Solitaire"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/cribbage_squares.eats",
-        "doc": null,
+        "doc": "cribbage-squares/cribbage-squares.md",
         "play_url": "https://solitaireengine.org/?game=cribbage_squares",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -2161,9 +2161,9 @@
         "Card Pickup"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/fifty_two_card_pickup.eats",
-        "doc": null,
+        "doc": "52-card-pickup/fifty-two-card-pickup.md",
         "play_url": "https://solitaireengine.org/?game=fifty_two_card_pickup",
         "video": null,
         "seed_status": "not_applicable"
@@ -2189,9 +2189,9 @@
         "Solitaire Lab"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/forge.eats",
-        "doc": null,
+        "doc": "forge/solitaire-forge.md",
         "play_url": "https://solitaireengine.org/?game=solitaire_forge",
         "video": null,
         "seed_status": "not_applicable"
@@ -2213,9 +2213,9 @@
       "visibility": "open",
       "aliases": [],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/free_table.eats",
-        "doc": null,
+        "doc": "sandbox/free-table.md",
         "play_url": "https://solitaireengine.org/?game=free_table",
         "video": null,
         "seed_status": "not_applicable"
@@ -2242,12 +2242,12 @@
         "Clockwork Dial"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/golf.eats",
-        "doc": null,
+        "doc": "golf/tri-peaks-infinite.md",
         "play_url": "https://solitaireengine.org/?game=tri_peaks_infinite",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -2270,12 +2270,12 @@
         "Quasar"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/golf.eats",
-        "doc": null,
+        "doc": "golf/black-hole-infinite.md",
         "play_url": "https://solitaireengine.org/?game=black_hole_infinite",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -2304,12 +2304,12 @@
         "Las Vegas Klondike"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/klondike.eats",
-        "doc": null,
+        "doc": "klondike/klondike-vegas.md",
         "play_url": "https://solitaireengine.org/?game=klondike_vegas",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -2333,12 +2333,12 @@
         "Victorian Express"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/london_express.eats",
-        "doc": null,
+        "doc": "london-express/london-express.md",
         "play_url": "https://solitaireengine.org/?game=london_express",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": [],
@@ -2363,9 +2363,9 @@
         "Tile Pairs"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/mahjong.eats",
-        "doc": null,
+        "doc": "mahjong/card-mahjong-infinite.md",
         "play_url": "https://solitaireengine.org/?game=card_mahjong_infinite",
         "video": null,
         "seed_status": "not_applicable"
@@ -2392,9 +2392,9 @@
         "Shaped Memory"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/memory.eats",
-        "doc": null,
+        "doc": "memory/memory-infinite.md",
         "play_url": "https://solitaireengine.org/?game=memory_infinite",
         "video": null,
         "seed_status": "not_applicable"
@@ -2420,9 +2420,9 @@
         "Layered Memory"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/memory.eats",
-        "doc": null,
+        "doc": "memory/buried-memory.md",
         "play_url": "https://solitaireengine.org/?game=buried_memory",
         "video": null,
         "seed_status": "not_applicable"
@@ -2448,9 +2448,9 @@
         "Layered Memory Infinite"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/memory.eats",
-        "doc": null,
+        "doc": "memory/buried-memory-infinite.md",
         "play_url": "https://solitaireengine.org/?game=buried_memory_infinite",
         "video": null,
         "seed_status": "not_applicable"
@@ -2475,12 +2475,12 @@
         "Fairytale Campaign"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/peradventure.eats",
-        "doc": null,
+        "doc": "peradventure/peradventure.md",
         "play_url": "https://solitaireengine.org/?game=peradventure",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": [],
@@ -2501,12 +2501,12 @@
         "Easy Pyramid"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/pyramid.eats",
-        "doc": null,
+        "doc": "pyramid/relaxed-pyramid.md",
         "play_url": "https://solitaireengine.org/?game=relaxed_pyramid",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -2528,9 +2528,9 @@
         "Tutankhamen"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/pyramid.eats",
-        "doc": null,
+        "doc": "pyramid/tuts-tomb.md",
         "play_url": "https://solitaireengine.org/?game=tuts_tomb",
         "video": null,
         "seed_status": "verified"
@@ -2564,9 +2564,9 @@
         "Three-Waste Pyramid"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/pyramid.eats",
-        "doc": null,
+        "doc": "pyramid/apophis.md",
         "play_url": "https://solitaireengine.org/?game=apophis",
         "video": null,
         "seed_status": "verified"
@@ -2593,9 +2593,9 @@
         "Triangle Pyramid"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/pyramid.eats",
-        "doc": null,
+        "doc": "pyramid/triangle.md",
         "play_url": "https://solitaireengine.org/?game=triangle",
         "video": null,
         "seed_status": "verified"
@@ -2623,12 +2623,12 @@
         "Giza Infinite"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/pyramid.eats",
-        "doc": null,
+        "doc": "pyramid/thirteens-infinite.md",
         "play_url": "https://solitaireengine.org/?game=thirteens_infinite",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -2650,12 +2650,12 @@
         "Try Again"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/sir_tommy.eats",
-        "doc": null,
+        "doc": "sir-tommy/sir-tommy.md",
         "play_url": "https://solitaireengine.org/?game=sir_tommy",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -2686,12 +2686,12 @@
         "Auld Lang Syne (Shuffled Aces)"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/sir_tommy.eats",
-        "doc": null,
+        "doc": "sir-tommy/tam-o-shanter.md",
         "play_url": "https://solitaireengine.org/?game=tam_o_shanter",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -2724,9 +2724,9 @@
         "Sails"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/windmill.eats",
-        "doc": null,
+        "doc": "windmill/windmill.md",
         "play_url": "https://solitaireengine.org/?game=windmill",
         "video": null,
         "seed_status": "verified"
@@ -2752,12 +2752,12 @@
         "Napoleon's Grave"
       ],
       "solengine": {
-        "status": "implemented",
+        "status": "documented",
         "eatscript": "games/windmill.eats",
-        "doc": null,
+        "doc": "windmill/napoleons-tomb.md",
         "play_url": "https://solitaireengine.org/?game=napoleons_tomb",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
