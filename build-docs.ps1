@@ -45,9 +45,21 @@ if (-not $rootDir) {
     $rootDir = Get-Location
 }
 $docsDir = Join-Path $rootDir "docs"
+$syncScript = Join-Path $rootDir "tools\sync_docs.py"
 
 if (-not (Test-Path (Join-Path $docsDir "package.json"))) {
     throw "Could not find docs/package.json under $rootDir"
+}
+
+if (Test-Path $syncScript) {
+    $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
+    if ($pythonCmd) {
+        Write-Host "[SolEngine Docs] Syncing generated game tree & checking docs drift..." -ForegroundColor Cyan
+        & $pythonCmd.Source $syncScript
+        if ($LASTEXITCODE -ne 0) {
+            throw "tools/sync_docs.py failed with exit code $LASTEXITCODE"
+        }
+    }
 }
 
 if ($Port -le 0) {

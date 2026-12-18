@@ -1,6 +1,94 @@
-import { defineConfig } from 'vitepress'
+import { defineConfig, type DefaultTheme } from 'vitepress'
 import { withMermaid } from 'vitepress-plugin-mermaid'
+import fs from 'node:fs'
 import path from 'node:path'
+
+interface CatalogEntry {
+  id: string
+  name: string
+  family: string
+  solengine?: {
+    status?: string
+    doc?: string | null
+  }
+}
+
+const ACTIVE_STATUSES = new Set(['documented', 'implemented', 'solver-tuned'])
+
+/**
+ * Dynamically builds the `/games/` sidebar directly from `docs/games/catalog.json`
+ * so adding new games never requires hand-editing VitePress config.
+ */
+function buildGamesSidebar(): DefaultTheme.SidebarItem[] {
+  const gamesDir = path.resolve(__dirname, '../games')
+  const catalogPath = path.join(gamesDir, 'catalog.json')
+  const raw = JSON.parse(fs.readFileSync(catalogPath, 'utf-8')) as { games: CatalogEntry[] }
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
+  const byFamily = new Map<string, { dir: string; games: CatalogEntry[] }>()
+  for (const g of raw.games) {
+    const status = g.solengine?.status ?? ''
+    const doc = g.solengine?.doc
+    if (!ACTIVE_STATUSES.has(status) || !doc) continue
+    const family = g.family || 'Other'
+    const dir = doc.includes('/') ? doc.split('/')[0] : ''
+    let bucket = byFamily.get(family)
+    if (!bucket) {
+      bucket = { dir, games: [] }
+      byFamily.set(family, bucket)
+    }
+    bucket.games.push(g)
+  }
+
+  const sidebar: DefaultTheme.SidebarItem[] = [
+    {
+      text: 'Game Encyclopedia',
+      items: [
+        { text: 'Interactive Game Library', link: '/games/' },
+        { text: 'Taxonomy & Coverage Tree', link: '/games/README' },
+        { text: 'Master Bibliography', link: '/games/REFERENCES' }
+      ]
+    }
+  ]
+
+  const sortedFamilies = Array.from(byFamily.keys()).sort((a, b) => collator.compare(a, b))
+  for (const family of sortedFamilies) {
+    const { dir, games } = byFamily.get(family)!
+    games.sort((a, b) => collator.compare(a.name, b.name))
+
+    const items: DefaultTheme.SidebarItem[] = []
+    if (dir && fs.existsSync(path.join(gamesDir, dir, 'README.md'))) {
+      items.push({ text: 'Family Overview', link: `/games/${dir}/README` })
+    }
+
+    // Deduplicate variants that share a single markdown spec (e.g. Klondike Draw 1 & 3)
+    const byLink = new Map<string, string[]>()
+    for (const g of games) {
+      const doc = g.solengine!.doc!
+      const link = `/games/${doc.replace(/\.md$/i, '')}`
+      const names = byLink.get(link) ?? []
+      names.push(g.name)
+      byLink.set(link, names)
+    }
+
+    for (const [link, names] of byLink.entries()) {
+      let text = names[0]
+      if (names.length > 1) {
+        const base = names[0].replace(/\s*\([^)]*\)\s*$/, '').trim()
+        text = base || names[0]
+      }
+      items.push({ text, link })
+    }
+
+    sidebar.push({
+      text: `${family} (${byLink.size})`,
+      collapsed: true,
+      items
+    })
+  }
+
+  return sidebar
+}
 
 const REPO_BLOB_BASE = 'https://github.com/maddestlabs/solengine/blob/main/'
 
@@ -163,155 +251,7 @@ export default withMermaid(
           }
         ],
 
-        '/games/': [
-          {
-            text: 'Game Encyclopedia',
-            items: [
-              { text: 'Interactive Game Library', link: '/games/' },
-              { text: 'Taxonomy & Coverage Tree', link: '/games/README' },
-              { text: 'Master Bibliography', link: '/games/REFERENCES' }
-            ]
-          },
-          {
-            text: 'Klondike Family',
-            collapsed: false,
-            items: [
-              { text: 'Family Overview', link: '/games/klondike/README' },
-              { text: 'Klondike (Draw 1 & 3)', link: '/games/klondike/klondike' },
-              { text: 'Easthaven', link: '/games/klondike/easthaven' }
-            ]
-          },
-          {
-            text: 'FreeCell Family',
-            collapsed: false,
-            items: [
-              { text: 'Family Overview', link: '/games/freecell/README' },
-              { text: 'FreeCell', link: '/games/freecell/freecell' },
-              { text: "Baker's Game", link: '/games/freecell/bakers-game' },
-              { text: 'Eight Off', link: '/games/freecell/eight-off' },
-              { text: 'Seahaven Towers', link: '/games/freecell/seahaven-towers' },
-              { text: 'Penguin', link: '/games/freecell/penguin' }
-            ]
-          },
-          {
-            text: 'Spider Family',
-            collapsed: false,
-            items: [
-              { text: 'Family Overview', link: '/games/spider/README' },
-              { text: 'Spider (1, 2 & 4 Suits)', link: '/games/spider/spider' },
-              { text: 'Spiderette', link: '/games/spider/spiderette' }
-            ]
-          },
-          {
-            text: 'Canfield Family',
-            collapsed: false,
-            items: [
-              { text: 'Family Overview', link: '/games/canfield/README' },
-              { text: 'Canfield', link: '/games/canfield/canfield' },
-              { text: 'Rainbow', link: '/games/canfield/rainbow' }
-            ]
-          },
-          {
-            text: 'Forty Thieves Family',
-            collapsed: false,
-            items: [
-              { text: 'Family Overview', link: '/games/forty-thieves/README' },
-              { text: 'Forty Thieves', link: '/games/forty-thieves/forty-thieves' }
-            ]
-          },
-          {
-            text: 'Fan & Classic Builders',
-            collapsed: false,
-            items: [
-              { text: 'Fan Family Overview', link: '/games/fan/README' },
-              { text: 'La Belle Lucie', link: '/games/fan/la-belle-lucie' },
-              { text: 'The Fan', link: '/games/fan/the-fan' },
-              { text: 'Cruel', link: '/games/fan/cruel' },
-              { text: "Baker's Dozen", link: '/games/bakers-dozen/bakers-dozen' },
-              { text: 'Calculation', link: '/games/calculation/calculation' },
-              { text: 'Flower Garden', link: '/games/flower-garden/flower-garden' },
-              { text: 'Auld Lang Syne', link: '/games/auld-lang-syne/auld-lang-syne' }
-            ]
-          },
-          {
-            text: 'Scorpion Family',
-            collapsed: false,
-            items: [
-              { text: 'Family Overview', link: '/games/scorpion/README' },
-              { text: 'Scorpion', link: '/games/scorpion/scorpion' },
-              { text: 'Wasp', link: '/games/scorpion/wasp' }
-            ]
-          },
-          {
-            text: 'Pyramid Family',
-            collapsed: false,
-            items: [
-              { text: 'Family Overview', link: '/games/pyramid/README' },
-              { text: 'Pyramid', link: '/games/pyramid/pyramid' },
-              { text: 'Giza', link: '/games/pyramid/giza' }
-            ]
-          },
-          {
-            text: 'Golf Family',
-            collapsed: false,
-            items: [
-              { text: 'Family Overview', link: '/games/golf/README' },
-              { text: 'Golf', link: '/games/golf/golf' },
-              { text: 'TriPeaks', link: '/games/golf/tri-peaks' },
-              { text: 'Black Hole', link: '/games/golf/black-hole' },
-              { text: 'Clockwork Dial', link: '/games/golf/clockwork-dial' }
-            ]
-          },
-          {
-            text: 'Pairing & Addition',
-            collapsed: true,
-            items: [
-              { text: 'Simple Addition Overview', link: '/games/simple-addition/README' },
-              { text: 'Block Ten', link: '/games/simple-addition/block-ten' },
-              { text: 'Elevens', link: '/games/simple-addition/elevens' },
-              { text: 'Thirteens', link: '/games/simple-addition/thirteens' },
-              { text: 'Fourteens', link: '/games/simple-addition/fourteens' },
-              { text: 'Simple Pairs Overview', link: '/games/simple-pairs/README' },
-              { text: 'Simple Pairs', link: '/games/simple-pairs/simple-pairs' },
-              { text: 'Monte Carlo', link: '/games/simple-pairs/monte-carlo' },
-              { text: 'Nestor', link: '/games/simple-pairs/nestor' },
-              { text: 'Doublets', link: '/games/simple-pairs/doublets' },
-              { text: 'Aces Up', link: '/games/aces-up/aces-up' }
-            ]
-          },
-          {
-            text: 'Compression & Grid',
-            collapsed: true,
-            items: [
-              { text: 'Accordion Overview', link: '/games/accordion/README' },
-              { text: 'Accordion', link: '/games/accordion/accordion' },
-              { text: 'Accordion (32-Card)', link: '/games/accordion/accordion-32' },
-              { text: 'Betrothal', link: '/games/accordion/betrothal' },
-              { text: 'Gaps (Montana)', link: '/games/gaps/gaps' }
-            ]
-          },
-          {
-            text: 'Memory & Modern',
-            collapsed: true,
-            items: [
-              { text: 'Memory Overview', link: '/games/memory/README' },
-              { text: 'Memory (Concentration)', link: '/games/memory/memory' },
-              { text: 'Scoundrel Overview', link: '/games/scoundrel/README' },
-              { text: 'Scoundrel', link: '/games/scoundrel/scoundrel' },
-              { text: 'Scoundrel in Training', link: '/games/scoundrel/scoundrel-in-training' },
-              { text: 'Poker Squares', link: '/games/poker-squares/poker-squares' }
-            ]
-          },
-          {
-            text: 'Yukon Family',
-            collapsed: false,
-            items: [
-              { text: 'Family Overview', link: '/games/yukon/README' },
-              { text: 'Yukon', link: '/games/yukon/yukon' },
-              { text: 'Russian Solitaire', link: '/games/yukon/russian-solitaire' }
-            ]
-          }
-        ],
+        '/games/': buildGamesSidebar(),
 
         '/engine/': [
           {

@@ -20,22 +20,38 @@ hero:
       link: https://solitaireengine.org/
 
 features:
-  - icon: 🧭
+  - icon:
+      src: /icons/help-medallion.svg
+      alt: SolEngine Help Medallion
+      width: 52
+      height: 52
     title: Start Playing in 60 Seconds
     details: Learn one-tap Smart Move, mobile felt-swipe gestures, Clockwork Toolbar tricks, keyboard shortcuts, and offline PWA setup across desktop, web, and mobile.
     link: /guide/
     linkText: Open Player's Guide
-  - icon: 🃏
+  - icon:
+      src: /icons/library-medallion.svg
+      alt: SolEngine Game Library Medallion
+      width: 52
+      height: 52
     title: 200+ Solitaires & Verified Histories
     details: Filter solitaire families by mechanic, deck count, or visibility — read historical backstories, rules, and solver odds, then launch any game in one click.
     link: /games/
     linkText: Browse Game Library
-  - icon: ✨
+  - icon:
+      src: /solengine_logo.svg
+      alt: SolEngine Settings Orb
+      width: 52
+      height: 52
     title: Make the Table Yours
     details: Use Guaranteed Solvable deals, smart hints, Auto-Play & Screensaver mode, card wear & stock conditioning, lighting presets, foley, and ambience.
     link: /guide/features
     linkText: Features & Customization
-  - icon: ⚙️
+  - icon:
+      src: /icons/eatscript-medallion.svg
+      alt: Eatscript Medallion
+      width: 52
+      height: 52
     title: Create & Mod with Eatscript
     details: Ready to build your own games, decks, Baroque card backs, tabletop shaders, or sound packs? Dive into the One-Page API Cheatsheet and subsystem guides.
     link: /engine/cheatsheet

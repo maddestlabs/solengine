@@ -19,7 +19,7 @@ video: null
 | Field | Value |
 | :--- | :--- |
 | **Game ID(s)** | `perpetual_motion` |
-| **Family** | [Aces Up](./README.md) |
+| **Family** | Aces Up |
 | **Decks** | 1 (52 cards) |
 | **Eatscript Source** | [games/aces_up.eats](../../../games/aces_up.eats) |
 

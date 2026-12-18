@@ -19,7 +19,7 @@ video: null
 | Field | Value |
 | :--- | :--- |
 | **Game ID(s)** | `colorado` |
-| **Family** | [Sir Tommy](./README.md) |
+| **Family** | Sir Tommy |
 | **Decks** | 2 (104 cards) |
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 

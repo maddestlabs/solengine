@@ -19,7 +19,7 @@ video: null
 | Field | Value |
 | :--- | :--- |
 | **Game ID(s)** | `lady_betty` |
-| **Family** | [Sir Tommy](./README.md) |
+| **Family** | Sir Tommy |
 | **Decks** | 1 (52 cards) |
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 
