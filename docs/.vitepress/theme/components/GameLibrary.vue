@@ -23,9 +23,10 @@ interface CatalogGame {
 const REPO_BLOB = 'https://github.com/maddestlabs/solengine/blob/main/'
 
 const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+const ACTIVE_STATUSES = new Set(['documented', 'implemented', 'solver-tuned'])
 
 const games = (catalog.games as CatalogGame[])
-  .slice()
+  .filter((g) => ACTIVE_STATUSES.has(g.solengine?.status))
   .sort((a, b) => {
     const aDoc = a.solengine.doc ? 0 : 1
     const bDoc = b.solengine.doc ? 0 : 1

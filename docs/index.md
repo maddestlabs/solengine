@@ -26,7 +26,7 @@ features:
       width: 52
       height: 52
     title: Start Playing in 60 Seconds
-    details: Learn one-tap Smart Move, mobile felt-swipe gestures, Clockwork Toolbar tricks, keyboard shortcuts, and offline PWA setup across desktop, web, and mobile.
+    details: Learn one-tap Smart Move, mobile felt-swipe gestures, keyboard shortcuts, and offline play across desktop, web, and mobile.
     link: /guide/
     linkText: Open Player's Guide
   - icon:
@@ -39,8 +39,8 @@ features:
     link: /games/
     linkText: Browse Game Library
   - icon:
-      src: /solengine_logo.svg
-      alt: SolEngine Settings Orb
+      src: /icons/settings-medallion.svg
+      alt: SolEngine Settings Medallion
       width: 52
       height: 52
     title: Make the Table Yours

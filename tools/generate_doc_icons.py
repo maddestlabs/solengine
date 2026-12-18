@@ -8,6 +8,7 @@ from include/solengine/ui/clockwork_theme.hpp:
 
   - docs/public/icons/help-medallion.svg       (in-game '?' Help icon)
   - docs/public/icons/library-medallion.svg    (in-game 3-card Game Library icon)
+  - docs/public/icons/settings-medallion.svg   (SolEngine 'S' emblem in Clockwork Brass medallion)
   - docs/public/icons/eatscript-medallion.svg  (Eatsbits / Eatscript logo in Clockwork Brass & Furnace Amber)
 
 Usage:
@@ -216,7 +217,41 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    print(f"[generate_doc_icons] Wrote 3 SVG medallions to {OUT_DIR.relative_to(ROOT)}")
+    # 4. SolEngine 'S' emblem (exact faceted golden polygons from docs/public/solengine_logo.svg)
+    #    placed inside the matching dark-dial Clockwork Brass medallion
+    logo_svg = (ROOT / "docs" / "public" / "solengine_logo.svg").read_text(encoding="utf-8")
+    s_polys = []
+    for line in logo_svg.splitlines():
+        stripped = line.strip()
+        if "<polygon " not in stripped or 'fill="#' not in stripped:
+            continue
+        hex_color = stripped.split('fill="#', 1)[1][:6]
+        r_c, g_c, b_c = int(hex_color[0:2], 16), int(hex_color[2:4], 16), int(hex_color[4:6], 16)
+        # Keep only the warm gold/amber S-emblem facets (exclude neutral steel-gray ring facets)
+        if r_c - b_c > 40:
+            s_polys.append(stripped)
+    # Scale from 512x512 logo space (center 256,256) into 128x128 medallion (center 64,64)
+    scale = 0.215
+    tx = 64.0 - 256.0 * scale
+    ty = 64.0 - 256.0 * scale
+    s_shadow_polys = [
+        p.split(" fill=")[0] + ' fill="#0a0805"/>'
+        for p in s_polys
+    ]
+    s_group = (
+        f'  <g transform="translate({tx + 2.2:.2f},{ty + 2.2:.2f}) scale({scale:.4f})" opacity="0.78">\n'
+        + "\n".join(f"    {p}" for p in s_shadow_polys)
+        + "\n  </g>\n"
+        + f'  <g transform="translate({tx:.2f},{ty:.2f}) scale({scale:.4f})">\n'
+        + "\n".join(f"    {p}" for p in s_polys)
+        + "\n  </g>"
+    )
+    (OUT_DIR / "settings-medallion.svg").write_text(
+        medallion_shell("sol", dark_dial=True) + s_group + "\n</svg>\n",
+        encoding="utf-8",
+    )
+
+    print(f"[generate_doc_icons] Wrote 4 SVG medallions to {OUT_DIR.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
