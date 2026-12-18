@@ -31,3 +31,5 @@ The **Forty Thieves family** is the classic **two-deck, single-card, same-suit**
 | **Roosevelt at San Juan** | `roosevelt_at_san_juan` | 2 | 10 (10 × 4) | Alternating color | Single card | 0 | `documented` · `implemented` | [roosevelt-at-san-juan.md](roosevelt-at-san-juan.md) | [Play](https://solitaireengine.org/?game=roosevelt_at_san_juan) |
 | **Sixty Thieves** | `sixty_thieves` | 3 | 12 (12 × 5) | Same suit | Single card | 0 | `documented` · `implemented` | [sixty-thieves.md](sixty-thieves.md) | [Play](https://solitaireengine.org/?game=sixty_thieves) |
 | **Streets** | `streets` | 2 | 10 (10 × 4) | Alternating color | Single card | 0 | `documented` · `implemented` | [streets.md](streets.md) | [Play](https://solitaireengine.org/?game=streets) |
+| **Fortune's Favor** | `fortunes_favor` | 1 | 4 pre-placed Aces + 12 auto-refill cols | `documented` · `placeholder` | [fortunes-favor.md](fortunes-favor.md) | [Play](https://solitaireengine.org/?game=fortunes_favor) |
+| **Blockade** | `blockade` | 2 | 12 cols, same-suit runs, auto-refill, row deal | `documented` · `placeholder` | [blockade.md](blockade.md) | [Play](https://solitaireengine.org/?game=blockade) |

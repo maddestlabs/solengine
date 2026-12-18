@@ -1,0 +1,791 @@
+# =============================================================================
+# SolEngine Game Family: Clock (.eats)
+# Consolidated variants:
+#   - Clock Patience (Classic 12-hour + center radial clock, 0 skill, 1/13 win)
+#   - Watch (Clock Patience with 1 grace swap on the 4th King)
+#   - Grandfather's Clock (1-deck open builder around a 12-hour clock face)
+#   - Big Ben (2-deck inner/outer ring clock patience)
+#   - German Clock / Die Uhr (1-deck alternating-color 4-layer clock builder)
+# References: [Parlett1979], [MoreheadMottSmith1949], [BVSSolitaire], [PySolFC]
+# =============================================================================
+
+# --- Shared Clock Helpers ---
+
+def clk_extract_rs(stock_z, rank, suit, to_z):
+    sz = zone_size(stock_z)
+    i = 0
+    while i < sz:
+        if card_rank(stock_z, i) == rank and card_suit(stock_z, i) == suit:
+            extract_card(stock_z, i, to_z)
+            flip_card(to_z, zone_size(to_z) - 1, True)
+            return True
+        i = i + 1
+    return False
+
+def clk_face_up_count(end_z):
+    cnt = 0
+    z = 0
+    while z <= end_z:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if card_face_up(z, i):
+                cnt = cnt + 1
+            i = i + 1
+        z = z + 1
+    return cnt
+
+def clk_target_zone_for_rank(r):
+    if r == 13:
+        return 12
+    return r % 12
+
+def clk_hour_target_rank(z):
+    # Zone 0 is 12 o'clock (Queen = 12); zones 1..11 are 1..11 (A..J)
+    if z == 0:
+        return 12
+    return z
+
+# =============================================================================
+# 1 & 2. Clock Patience & Watch
+# Zone Map (layout: "radial_clock", tableaus: 12, foundations: 1, stock: custom):
+#   0..11 : 12 clock hour piles (0 = 12 o'clock / Q, 1 = 1 o'clock / A, ..., 11 = J)
+#   12    : Center pile (King / 13)
+#   13    : Hidden scratch/stock pile (empty after deal, used to avoid self-move aliasing)
+# =============================================================================
+
+def cp_init(has_grace):
+    # Flip all cards in 0..11 face-down
+    z = 0
+    while z <= 11:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            flip_card(z, i, False)
+            i = i + 1
+        z = z + 1
+    # Move 4 remaining cards from stock (13) into center (12) face-down
+    while zone_size(13) > 0:
+        top = zone_size(13) - 1
+        move_cards(13, top, 12)
+        flip_card(12, zone_size(12) - 1, False)
+    # Flip top card of center pile face-up as the first active card
+    if zone_size(12) > 0:
+        flip_card(12, zone_size(12) - 1, True)
+    set_stat("ACTIVE_Z", 12)
+    if has_grace:
+        set_stat("GRACE_LEFT", 1)
+    else:
+        set_stat("GRACE_LEFT", 0)
+    set_stat("WAIT_GRACE", 0)
+    set_zone_badge(12, "top", "", False)
+    return True
+
+def cp_deal():
+    return cp_init(False)
+
+def watch_deal():
+    return cp_init(True)
+
+def cp_eval():
+    return clk_face_up_count(12) * 100
+
+def cp_layout(bw, bh):
+    # Hide unused scratch stock slot off-screen
+    set_zone_pose(13, -2000.0, -2000.0, 0.0, -10)
+    z = 0
+    while z <= 12:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
+def cp_pick(z, i):
+    if get_stat("WAIT_GRACE", 0) == 1:
+        return False
+    az = get_stat("ACTIVE_Z", -1)
+    if z != az or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1 and card_face_up(z, i)
+
+def cp_can_drop(fz, fi, tz):
+    if not cp_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    return tz == clk_target_zone_for_rank(r)
+
+def cp_execute_move(fz, fi, tz):
+    # Route through scratch zone 13 so fz == tz never aliases
+    move_cards(fz, fi, 13)
+    move_cards_bottom(13, 0, tz)
+    flip_card(tz, 0, True)
+    add_score(10)
+    tsz = zone_size(tz)
+    if tsz > 0 and not card_face_up(tz, tsz - 1):
+        flip_card(tz, tsz - 1, True)
+        set_stat("ACTIVE_Z", tz)
+        return True
+    # No face-down card left on target pile (e.g. 4th King)
+    set_stat("ACTIVE_Z", -1)
+    if clk_face_up_count(12) < 52 and get_stat("GRACE_LEFT", 0) > 0:
+        set_stat("WAIT_GRACE", 1)
+        set_zone_badge(12, "top", "SWAP ANY FACE-DOWN", True)
+    return True
+
+def cp_on_drop(fz, fi, tz):
+    if not cp_can_drop(fz, fi, tz):
+        return False
+    return cp_execute_move(fz, fi, tz)
+
+def cp_on_click(z, i):
+    if get_stat("WAIT_GRACE", 0) == 1:
+        if z >= 0 and z <= 12 and zone_size(z) > 0:
+            top = zone_size(z) - 1
+            if not card_face_up(z, top):
+                flip_card(z, top, True)
+                set_stat("ACTIVE_Z", z)
+                set_stat("GRACE_LEFT", 0)
+                set_stat("WAIT_GRACE", 0)
+                set_zone_badge(12, "top", "", False)
+                return True
+        return False
+    if not cp_pick(z, i):
+        return False
+    tz = clk_target_zone_for_rank(card_rank(z, i))
+    return cp_execute_move(z, i, tz)
+
+def cp_status():
+    if clk_face_up_count(12) >= 52:
+        return "victory"
+    return "playing"
+
+# =============================================================================
+# 3. Grandfather's Clock
+# Zone Map (layout: "grid", foundations: 12, tableaus: 8, stock: custom):
+#   0..11  : 12 Clock Foundations (0 = 12 o'clock / Q target, 1 = 1 o'clock / A, ..., 11 = J)
+#   12..19 : 8 open Tableau columns of 5 cards each (40 cards)
+#   20     : Hidden scratch/stock pile (empty after deal)
+# Starter cards (exact disjoint 52-card partition, Suit: 0=S, 1=H, 2=D, 3=C):
+#   1: 10H, 2: JS, 3: QD, 4: KC, 5: 2H, 6: 3S, 7: 4D, 8: 5C, 9: 6H, 10: 7S, 11: 8D, 0(12): 9C
+# =============================================================================
+
+def gc_deal():
+    clk_extract_rs(20, 9, 3, 0)
+    clk_extract_rs(20, 10, 1, 1)
+    clk_extract_rs(20, 11, 0, 2)
+    clk_extract_rs(20, 12, 2, 3)
+    clk_extract_rs(20, 13, 3, 4)
+    clk_extract_rs(20, 2, 1, 5)
+    clk_extract_rs(20, 3, 0, 6)
+    clk_extract_rs(20, 4, 2, 7)
+    clk_extract_rs(20, 5, 3, 8)
+    clk_extract_rs(20, 6, 1, 9)
+    clk_extract_rs(20, 7, 0, 10)
+    clk_extract_rs(20, 8, 2, 11)
+    c = 12
+    while c <= 19:
+        k = 0
+        while k < 5 and zone_size(20) > 0:
+            top = zone_size(20) - 1
+            move_cards(20, top, c)
+            flip_card(c, zone_size(c) - 1, True)
+            k = k + 1
+        c = c + 1
+    return True
+
+def gc_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 11:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    empty_t = 0
+    z = 12
+    while z <= 19:
+        if zone_size(z) == 0:
+            empty_t = empty_t + 1
+        z = z + 1
+    return f_cnt * 150 + empty_t * 40
+
+def gc_pick(z, i):
+    if z < 12 or z > 19 or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1
+
+def gc_can_drop(fz, fi, tz):
+    if fz == tz or not gc_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 11:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        if tr == clk_hour_target_rank(tz):
+            return False
+        return card_suit(tz, tsz - 1) == s and r == (tr % 13) + 1
+    if tz >= 12 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return r == card_rank(tz, tsz - 1) - 1
+    return False
+
+def gc_status():
+    f_cnt = 0
+    z = 0
+    while z <= 11:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 52:
+        return "victory"
+    return "playing"
+
+def gc_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(64.0, get_safe_bottom() + 56.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(200.0, bw - pad_x * 2.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 10.5, avail_h / 7.8), 32.0, 120.0)
+    ch = cw * 1.4
+    # Clock ring centered in upper half
+    cx = bw * 0.5
+    rad_x = cw * 2.35
+    rad_y = ch * 1.38
+    cy = pad_top + rad_y + ch * 0.55
+    pi = 3.14159265
+    i = 0
+    while i < 12:
+        theta = -pi * 0.5 + (i / 12.0) * (2.0 * pi)
+        px = cx + math.cos(theta) * rad_x - cw * 0.5
+        py = cy + math.sin(theta) * rad_y - ch * 0.5
+        set_zone_pose(i, px, py, 0.0, 0)
+        set_zone_fan(i, 0.0, 0.0)
+        i = i + 1
+    # 8 tableau columns below the clock
+    gap = max(6.0, cw * 0.16)
+    row_w = 8.0 * cw + 7.0 * gap
+    sx = bw * 0.5 - row_w * 0.5
+    ty = cy + rad_y + ch * 0.72
+    c = 0
+    while c < 8:
+        set_zone_pose(12 + c, sx + c * (cw + gap), ty, 0.0, 1)
+        set_zone_fan(12 + c, 0.0, 1.0)
+        c = c + 1
+    set_zone_pose(20, -2000.0, -2000.0, 0.0, -10)
+    return True
+
+# =============================================================================
+# 4. Big Ben (2 Decks, 104 Cards)
+# Zone Map (layout: "grid", foundations: 12, tableaus: 13, stock: custom):
+#   0..11  : 12 Inner Clock Foundations (0 = 12 o'clock / Q, 1 = 1 o'clock / A, ..., 11 = J)
+#   12..23 : 12 Outer Tableau fans (3 cards each at start = 36 cards)
+#   24     : Waste pile (used when clicking stock while all 12 outer piles have >= 3 cards)
+#   25     : Stock pile (56 cards remaining after deal)
+# Starter cards (exact disjoint 104-card partition, Suit: 0=S, 1=H, 2=D, 3=C):
+#   1: 6S, 2: 7H, 3: 8C, 4: 9D, 5: 10S, 6: JH, 7: QC, 8: KD, 9: 2S, 10: 3H, 11: 4C, 0(12): 5D
+# =============================================================================
+
+def bb_deal():
+    clk_extract_rs(25, 5, 2, 0)
+    clk_extract_rs(25, 6, 0, 1)
+    clk_extract_rs(25, 7, 1, 2)
+    clk_extract_rs(25, 8, 3, 3)
+    clk_extract_rs(25, 9, 2, 4)
+    clk_extract_rs(25, 10, 0, 5)
+    clk_extract_rs(25, 11, 1, 6)
+    clk_extract_rs(25, 12, 3, 7)
+    clk_extract_rs(25, 13, 2, 8)
+    clk_extract_rs(25, 2, 0, 9)
+    clk_extract_rs(25, 3, 1, 10)
+    clk_extract_rs(25, 4, 3, 11)
+    c = 12
+    while c <= 23:
+        k = 0
+        while k < 3 and zone_size(25) > 0:
+            top = zone_size(25) - 1
+            move_cards(25, top, c)
+            flip_card(c, zone_size(c) - 1, True)
+            k = k + 1
+        c = c + 1
+    return True
+
+def bb_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 11:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    return f_cnt * 150
+
+def bb_pick(z, i):
+    if (z >= 12 and z <= 24) and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def bb_can_drop(fz, fi, tz):
+    if fz == tz or not bb_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 11:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        if tr == clk_hour_target_rank(tz):
+            return False
+        return card_suit(tz, tsz - 1) == s and r == (tr % 13) + 1
+    if tz >= 12 and tz <= 23:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        # Build down by suit, wrapping King on Ace
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return card_suit(tz, tsz - 1) == s and r == exp
+    return False
+
+def bb_stock():
+    if zone_size(25) == 0:
+        return False
+    # Top up any outer pile with fewer than 3 cards back to 3
+    filled = False
+    c = 12
+    while c <= 23 and zone_size(25) > 0:
+        while zone_size(c) < 3 and zone_size(25) > 0:
+            top = zone_size(25) - 1
+            move_cards(25, top, c)
+            flip_card(c, zone_size(c) - 1, True)
+            filled = True
+        c = c + 1
+    if filled:
+        return True
+    # Otherwise deal 1 card to Waste (24)
+    top = zone_size(25) - 1
+    move_cards(25, top, 24)
+    flip_card(24, zone_size(24) - 1, True)
+    return True
+
+def bb_status():
+    f_cnt = 0
+    z = 0
+    while z <= 11:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+def bb_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(64.0, get_safe_bottom() + 56.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(200.0, bw - pad_x * 2.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 12.5, avail_h / 9.5), 28.0, 96.0)
+    ch = cw * 1.4
+    cx = bw * 0.5
+    cy = pad_top + avail_h * 0.5
+    pi = 3.14159265
+    in_rx = cw * 2.15
+    in_ry = ch * 1.30
+    out_rx = cw * 3.85
+    out_ry = ch * 2.45
+    i = 0
+    while i < 12:
+        theta = -pi * 0.5 + (i / 12.0) * (2.0 * pi)
+        ix = cx + math.cos(theta) * in_rx - cw * 0.5
+        iy = cy + math.sin(theta) * in_ry - ch * 0.5
+        set_zone_pose(i, ix, iy, 0.0, 1)
+        set_zone_fan(i, 0.0, 0.0)
+        ox = cx + math.cos(theta) * out_rx - cw * 0.5
+        oy = cy + math.sin(theta) * out_ry - ch * 0.5
+        set_zone_pose(12 + i, ox, oy, 0.0, 0)
+        set_zone_fan(12 + i, math.cos(theta), math.sin(theta))
+        i = i + 1
+    gap = max(6.0, cw * 0.16)
+    set_zone_pose(25, cx - cw - gap * 0.5, cy - ch * 0.5, 0.0, 2)
+    set_zone_fan(25, 0.0, 0.0)
+    set_zone_pose(24, cx + gap * 0.5, cy - ch * 0.5, 0.0, 2)
+    set_zone_fan(24, 0.0, 0.0)
+    return True
+
+# =============================================================================
+# 5. German Clock (Die Uhr)
+# Zone Map (layout: "grid", foundations: 13, tableaus: 1, stock: custom):
+#   0..11 : 12 Clock Foundations (0 = 12 o'clock / Q base, 1 = A, ..., 11 = J)
+#   12    : Center Foundation (King base = 13)
+#   13    : Waste pile
+#   14    : Stock pile (52 cards, draw 1, 2 redeals)
+# =============================================================================
+
+def gclk_deal():
+    set_stat("REDEALS", 0)
+    return True
+
+def gclk_base_rank(z):
+    if z == 0:
+        return 12
+    if z == 12:
+        return 13
+    return z
+
+def gclk_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 12:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    return f_cnt * 150 - get_stat("REDEALS", 0) * 20
+
+def gclk_pick(z, i):
+    if z != 13 or zone_size(13) == 0:
+        return False
+    return i == zone_size(13) - 1
+
+def gclk_can_drop(fz, fi, tz):
+    if not gclk_pick(fz, fi) or tz < 0 or tz > 12:
+        return False
+    tsz = zone_size(tz)
+    if tsz >= 4:
+        return False
+    r = card_rank(fz, fi)
+    if tsz == 0:
+        return r == gclk_base_rank(tz)
+    tr = card_rank(tz, tsz - 1)
+    if card_is_red(fz, fi) == card_is_red(tz, tsz - 1):
+        return False
+    return r == (tr % 13) + 1
+
+def gclk_stock():
+    if zone_size(14) > 0:
+        top = zone_size(14) - 1
+        move_cards(14, top, 13)
+        flip_card(13, zone_size(13) - 1, True)
+        return True
+    if zone_size(13) > 0 and get_stat("REDEALS", 0) < 2:
+        while zone_size(13) > 0:
+            top = zone_size(13) - 1
+            move_cards(13, top, 14)
+            flip_card(14, zone_size(14) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def gclk_status():
+    f_cnt = 0
+    z = 0
+    while z <= 12:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 52:
+        return "victory"
+    return "playing"
+
+def gclk_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(68.0, get_safe_bottom() + 60.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(200.0, bw - pad_x * 2.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 9.0, avail_h / 7.2), 34.0, 124.0)
+    ch = cw * 1.4
+    cx = bw * 0.5
+    rad_x = cw * 2.45
+    rad_y = ch * 1.55
+    cy = pad_top + rad_y + ch * 0.55
+    pi = 3.14159265
+    i = 0
+    while i < 12:
+        theta = -pi * 0.5 + (i / 12.0) * (2.0 * pi)
+        px = cx + math.cos(theta) * rad_x - cw * 0.5
+        py = cy + math.sin(theta) * rad_y - ch * 0.5
+        set_zone_pose(i, px, py, 0.0, 0)
+        set_zone_fan(i, 0.0, 0.0)
+        i = i + 1
+    set_zone_pose(12, cx - cw * 0.5, cy - ch * 0.5, 0.0, 1)
+    set_zone_fan(12, 0.0, 0.0)
+    gap = max(10.0, cw * 0.2)
+    dock_y = cy + rad_y + ch * 0.72
+    set_zone_pose(14, cx - cw - gap * 0.5, dock_y, 0.0, 2)
+    set_zone_fan(14, 0.0, 0.0)
+    set_zone_pose(13, cx + gap * 0.5, dock_y, 0.0, 2)
+    set_zone_fan(13, 0.0, 0.0)
+    return True
+
+# =============================================================================
+# Variant Definitions
+# =============================================================================
+
+
+# --- Hide-and-Seek / Versteckenspiel (1d pure-luck shuffler, 0..11 clock piles, 12 center, 13 scratch) ---
+def has_pick(z, i):
+    return z >= 0 and z <= 12 and zone_size(z) > 0 and i == zone_size(z) - 1 and card_face_up(z, i)
+
+def has_drop(fz, i, tz):
+    if fz == tz or not has_pick(fz, i) or tz < 0 or tz > 12:
+        return False
+    return card_rank(fz, i) - 1 == tz
+
+def has_status():
+    z = 0
+    while z <= 11:
+        sz = zone_size(z)
+        if sz != 4 or not card_face_up(z, 0):
+            return "playing"
+        z = z + 1
+    return "victory"
+
+sol.define_game({
+    id: "clock_patience",
+    name: "Clock Patience",
+    family: "Clock",
+    category: "POPULAR",
+    mechanic: "sequence",
+    visibility: "hidden",
+    tags: ["classic", "radial", "clock", "luck", "single_deck"],
+    layout: "radial_clock",
+    description: "Classic 12-hour radial patience (Clock Solitaire / Travellers). Tuck each active card face-up beneath its matching hour pile (A=1..Q=12, K=center) and flip the next card. Win if all 52 cards turn face-up before the 4th King.",
+    decks: 1,
+    tableaus: 12,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    supports_solver: False,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: cp_eval,
+    on_deal: cp_deal,
+    on_layout: cp_layout,
+    can_pick: cp_pick,
+    can_drop: cp_can_drop,
+    on_drop: cp_on_drop,
+    on_card_click: cp_on_click,
+    get_status: cp_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: ["Clock Solitaire", "Sundial", "Travellers"],
+        goal: ["Turn all 52 cards face-up into their matching clock-hour piles (1 in 13 odds).", "All four Kings are revealed before all other cards are uncovered."],
+        zones: [
+            { index: 0, name: "Clock Hours (1-12)", desc: "12 face-down piles of 4 (A=1..10=10, J=11, Q=12). Click or drag the active card to tuck it under its matching hour." },
+            { index: 12, name: "Center (Kings)", desc: "Starts with 4 cards (top card active). Kings are tucked here." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "watch",
+    name: "Watch",
+    family: "Clock",
+    category: "POPULAR",
+    mechanic: "sequence",
+    visibility: "hidden",
+    tags: ["classic", "radial", "clock", "luck", "single_deck"],
+    layout: "radial_clock",
+    description: "Clock Patience variant with one grace swap. When the 4th King stalls the clock early, click any pile with a face-down top card to flip it and continue play.",
+    decks: 1,
+    tableaus: 12,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    supports_solver: False,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: cp_eval,
+    on_deal: watch_deal,
+    on_layout: cp_layout,
+    can_pick: cp_pick,
+    can_drop: cp_can_drop,
+    on_drop: cp_on_drop,
+    on_card_click: cp_on_click,
+    get_status: cp_status,
+    doc: {
+        meta: [1, "Very Quick", 4, "High Luck", 1, "Casual"],
+        aliases: ["Watch Patience"],
+        goal: ["Turn all 52 cards face-up into their matching clock-hour piles.", "All four Kings are revealed a second time after spending your single grace swap."],
+        zones: [
+            { index: 0, name: "Clock Hours (1-12)", desc: "12 face-down piles of 4. Tuck each active card under its rank pile." },
+            { index: 12, name: "Center (Kings)", desc: "Holds Kings. On your first 4th-King stall, click any face-down-topped pile to keep playing." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "grandfathers_clock",
+    name: "Grandfather's Clock",
+    family: "Clock",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "clock", "radial", "single_deck", "hardwood"],
+    layout: "grid",
+    tableau_build: "any_down",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    wrap_ranks: True,
+    description: "Open strategic clock-face builder. 12 fixed starter foundations build up by suit (wrapping K-to-A) until each shows its clock hour (A=1..Q=12). Build the 8 tableau columns down regardless of suit.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 12,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5],
+    eval_heuristic: gc_eval,
+    on_deal: gc_deal,
+    on_layout: gc_layout,
+    can_pick: gc_pick,
+    can_drop: gc_can_drop,
+    get_status: gc_status,
+    doc: {
+        meta: [2, "Quick", 2, "Low Luck", 3, "Strategic"],
+        aliases: [],
+        goal: ["Build all 12 clock foundations up by suit until each displays its matching hour (A=1..10=10, J=11, Q=12).", "No productive moves remain in the 8 tableau columns."],
+        zones: [
+            { index: 0, name: "Clock Foundations (1-12)", desc: "Pre-seeded clock face (1:10H..12:9C). Build up by suit, wrapping K to A, stopping at each pile's hour." },
+            { index: 12, name: "Tableau Columns (1-8)", desc: "8 open columns of 5 cards. Build down regardless of suit (single cards); any card may fill an empty column." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "big_ben",
+    name: "Big Ben",
+    family: "Clock",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "clock", "radial", "double_deck"],
+    layout: "grid",
+    tableau_build: "same_suit_down",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    wrap_ranks: True,
+    description: "Double-deck cousin of Grandfather's Clock. Build 12 inner clock foundations up by suit (wrapping K-to-A) to their hour ranks. Build 12 outer 3-card fans down by suit; click Stock to top up under-3 fans or draw to Waste.",
+    decks: 2,
+    tableaus: 13,
+    foundations: 12,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 41,
+    demo_seeds: [41],
+    eval_heuristic: bb_eval,
+    on_deal: bb_deal,
+    on_layout: bb_layout,
+    can_pick: bb_pick,
+    can_drop: bb_can_drop,
+    on_stock_click: bb_stock,
+    get_status: bb_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: ["L'Horloge", "Father Time"],
+        goal: ["Build all 12 inner clock foundations up by suit until all 104 cards are placed (each stops at its hour rank).", "No moves remain and Stock is exhausted."],
+        zones: [
+            { index: 0, name: "Inner Clock (12 Foundations)", desc: "Pre-seeded with 6S..5D. Build up by suit, wrapping K to A, until each reaches its hour." },
+            { index: 12, name: "Outer Ring (12 Fans)", desc: "Start with 3 face-up cards each. Build down by suit (wrapping K on A). Empty piles cannot be filled manually." },
+            { index: 25, name: "Stock & Waste", desc: "Click Stock to replenish any outer fan below 3 cards, or turn 1 card to Waste when all fans hold 3+ cards." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "german_clock",
+    name: "German Clock",
+    family: "Clock",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "clock", "radial", "single_deck", "redeal"],
+    layout: "grid",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Also known as Die Uhr or The Clock. 12 clock foundations (A-Q) plus a central King foundation each hold 4 cards built upward in alternating colors (wrapping K-to-A). Draw 1 from Stock to Waste with 2 redeals.",
+    decks: 1,
+    tableaus: 1,
+    foundations: 13,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 29,
+    demo_seeds: [29],
+    eval_heuristic: gclk_eval,
+    on_deal: gclk_deal,
+    on_layout: gclk_layout,
+    can_pick: gclk_pick,
+    can_drop: gclk_can_drop,
+    on_stock_click: gclk_stock,
+    get_status: gclk_status,
+    doc: {
+        meta: [2, "Quick", 2, "Moderate", 3, "Tactical"],
+        aliases: ["Die Uhr"],
+        goal: ["Build all 13 foundations (12 hours + center) to 4 cards each in ascending alternating-color order.", "No legal plays remain after 2 redeals."],
+        zones: [
+            { index: 0, name: "Clock Foundations (1-12)", desc: "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)." },
+            { index: 12, name: "Center Foundation (Kings)", desc: "Starts with any King and builds 4 cards up in alternating colors (K, A, 2, 3)." },
+            { index: 14, name: "Stock & Waste", desc: "Draw 1 card at a time from Stock to Waste (2 redeals allowed)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "hide_and_seek",
+    name: "Hide-and-Seek",
+    family: "Clock",
+    category: "POPULAR",
+    mechanic: "clearing",
+    visibility: "hidden",
+    tags: ["classic", "quick", "luck", "single_deck"],
+    layout: "radial_clock",
+    supports_solver: False,
+    description: "Also known as Versteckenspiel. A classic Travellers / Clock-family shuffler patience: match each revealed card to its numbered clock pile (A=1..K=13).",
+    decks: 1,
+    tableaus: 12,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [4,4,4,4,4,4,4,4,4,4,4,4],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    can_pick: has_pick,
+    can_drop: has_drop,
+    get_status: has_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: ["Versteckenspiel"],
+        goal: ["Seat every card on its matching clock-hour pile before all 4 Kings close the center.", "All 4 Kings are revealed before the clock is complete."],
+        zones: [{ index: 0, name: "Clock Piles (1-12)", desc: "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)." }]
+    }
+})

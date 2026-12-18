@@ -434,3 +434,120 @@ sol.define_game({
         ]
     }
 })
+
+
+# =============================================================================
+# 2. Little Windmill (1 Deck: 0..3 Foundations Ace-up in suit, 4..8 5 Cross Piles, 9 Waste, 10 Stock)
+# =============================================================================
+
+def lw_deal():
+    set_stat("REDEALS", 0)
+    z = 4
+    while z <= 8 and zone_size(10) > 0:
+        move_cards(10, zone_size(10) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def lw_eval():
+    f_cnt = zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)
+    empty_t = 0
+    runs = 0
+    z = 4
+    while z <= 8:
+        sz = zone_size(z)
+        if sz == 0:
+            empty_t = empty_t + 1
+        elif sz > 1:
+            k = 0
+            while k < sz - 1:
+                if card_rank(z, k + 1) == card_rank(z, k) - 1:
+                    runs = runs + 1
+                k = k + 1
+        z = z + 1
+    return f_cnt * 2000 + empty_t * 120 + runs * 30 + get_stat("REDEALS", 0) * 80 - zone_size(10)
+
+def lw_pick(z, i):
+    if z >= 4 and z <= 9 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def lw_drop(fz, fi, tz):
+    if fz == tz or not lw_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 1
+        return card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 4 and tz <= 8:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return r == card_rank(tz, tsz - 1) - 1
+    return False
+
+def lw_stock():
+    if zone_size(10) > 0:
+        move_cards(10, zone_size(10) - 1, 9)
+        flip_card(9, zone_size(9) - 1, True)
+        return True
+    if zone_size(9) > 0 and get_stat("REDEALS", 0) < 1:
+        while zone_size(9) > 0:
+            move_cards(9, zone_size(9) - 1, 10)
+            flip_card(10, zone_size(10) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def lw_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "little_windmill",
+    name: "Little Windmill",
+    family: "Windmill",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "single_deck", "redeal"],
+    layout: "grid",
+    tableau_build: "any_down",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Single-deck cross-layout patience. 5 open cross piles build down regardless of suit (any card fills empty spaces) feeding 4 Ace-up suit foundations. Draw 1 from Stock to Waste (1 redeal).",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    grid_cols: 3,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: lw_eval,
+    on_deal: lw_deal,
+    can_pick: lw_pick,
+    can_drop: lw_drop,
+    on_stock_click: lw_stock,
+    get_status: lw_status,
+    doc: {
+        meta: [1, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build all 4 foundations up in suit from Ace to King.", "No moves remain after 1 redeal."],
+        zones: [
+            { index: 0, name: "Foundations (4)", desc: "Build up in suit from Ace to King." },
+            { index: 4, name: "5 Cross Piles", desc: "Build down regardless of suit (single cards); any card fills empty spaces." },
+            { index: 10, name: "Stock & Waste", desc: "Draw 1 card at a time (1 redeal)." }
+        ]
+    }
+})

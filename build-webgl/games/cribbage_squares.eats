@@ -353,6 +353,39 @@ def cs_status():
         return "defeat"
     return "playing"
 
+
+# --- Cribbage Solitaire (1d scoring: 0 Hand 1, 1 Hand 2, 2 Crib, 3 Starter, 4 Stock) ---
+def cs2_deal():
+    k = 0
+    while k < 6 and zone_size(4) > 0:
+        move_cards(4, zone_size(4) - 1, 0)
+        flip_card(0, k, True)
+        k = k + 1
+    k = 0
+    while k < 6 and zone_size(4) > 0:
+        move_cards(4, zone_size(4) - 1, 1)
+        flip_card(1, k, True)
+        k = k + 1
+    return True
+
+def cs2_pick(z, i):
+    return (z == 0 or z == 1) and zone_size(z) > 4
+
+def cs2_drop(fz, i, tz):
+    return (fz == 0 or fz == 1) and tz == 2 and zone_size(fz) > 4 and zone_size(2) < 4
+
+def cs2_stock():
+    if zone_size(2) == 4 and zone_size(3) == 0 and zone_size(4) > 0:
+        move_cards(4, zone_size(4) - 1, 3)
+        flip_card(3, 0, True)
+        return True
+    return False
+
+def cs2_status():
+    if zone_size(3) > 0:
+        return "victory"
+    return "playing"
+
 sol.define_game({
     id: "cribbage_squares",
     name: "Cribbage Squares",
@@ -401,6 +434,46 @@ sol.define_game({
         stats: [
             { key: "SCORE", name: "Cribbage Points", desc: "Combined cribbage score across all 8 hands (61+ wins)." },
             { key: "PLACED", name: "Cards Placed", desc: "Number of cards placed into the 4x4 grid (out of 16)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "cribbage_solitaire",
+    name: "Cribbage Solitaire",
+    family: "Cribbage Squares",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "quick", "single_deck"],
+    layout: "grid",
+    grid_cols: 4,
+    supports_solver: False,
+    description: "Also known as Cribbage Patience. Deal two 6-card hands, discard 2 cards from each into the shared Crib, then turn the Starter card from Stock to score all three cribbage hands (distinct from Cribbage Squares).",
+    decks: 1,
+    tableaus: 4,
+    foundations: 0,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    on_deal: cs2_deal,
+    can_pick: cs2_pick,
+    can_drop: cs2_drop,
+    on_stock_click: cs2_stock,
+    get_status: cs2_status,
+    doc: {
+        meta: [1, "Very Quick", 2, "Accessible", 3, "Tactical"],
+        aliases: ["Cribbage Patience"],
+        goal: ["Discard 2 cards from each 6-card hand into the Crib, then cut the Starter card to score all 3 hands.", "Scoring game."],
+        zones: [
+            { index: 0, name: "Hand 1 & Hand 2", desc: "6 cards each; discard 2 from each to the Crib." },
+            { index: 2, name: "Crib & Starter", desc: "4 discarded cards plus the cut Starter card from Stock." }
         ]
     }
 })

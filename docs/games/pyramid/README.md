@@ -23,3 +23,4 @@ flowchart LR
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- | :---: |
 | **Pyramid** | `pyramid` | Half-Open | 24-card Stock → Waste | 2 | `documented` · `implemented` | [pyramid.md](pyramid.md) | [Play](https://solitaireengine.org/?game=pyramid) |
 | **Giza** | `giza` | Open (all 52 visible) | 8 × 3 open Reserve columns | 0 | `documented` · `implemented` | [giza.md](giza.md) | [Play](https://solitaireengine.org/?game=giza) |
+| **Pharaoh's Grave** | `pharaohs_grave` | Half-Open (2 decks) | 8 Free Cells + Stock → Waste | Unlimited | `documented` · `implemented` | [pharaohs-grave.md](pharaohs-grave.md) | [Play](https://solitaireengine.org/?game=pharaohs_grave) |

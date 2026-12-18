@@ -4,7 +4,7 @@ title: Getting Started
 
 # Welcome to SolEngine
 
-SolEngine is a relaxing, highly configurable solitaire sandbox with **53 classic and modern solitaire games**, dynamic table lighting, tactile card physics, and soothing procedural soundscapes — playable right in your browser at **[solitaireengine.org](https://solitaireengine.org/)** or natively on Windows.
+SolEngine is a relaxing, highly configurable solitaire sandbox with **200+ classic and modern solitaire games**, dynamic table lighting, tactile card physics, and soothing procedural soundscapes — playable right in your browser at **[solitaireengine.org](https://solitaireengine.org/)** or natively on Windows.
 
 ![Klondike with default SolEngine lighting](../screenshots/klondike-lighting.jpg)
 
@@ -39,4 +39,4 @@ SolEngine is a relaxing, highly configurable solitaire sandbox with **53 classic
 - **[Controls & Gestures](./controls.md)** — Full mouse, touch/mobile swipe, Clockwork Toolbar, and keyboard shortcut guide.
 - **[Desktop, Web & Mobile](./platforms.md)** — Installing SolEngine as an offline mobile/tablet PWA, WebGPU vs. WebGL2 fallback, and shareable URLs.
 - **[Features & Customization](./features.md)** — Guaranteed Solvable deals, Auto-Play & Screensaver, card wear/stock, lighting, soundscapes, and loading custom `.eats` links shared by friends.
-- **[Browse All 53 Games](/games/)** — Filter by family or difficulty, read historical backstories, and play instantly.
+- **[Browse 200+ Games](/games/)** — Filter by family or difficulty, read historical backstories, and play instantly.

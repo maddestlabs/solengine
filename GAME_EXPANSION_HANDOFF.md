@@ -1,6 +1,6 @@
 # SolEngine — Game Expansion Handoff
 
-> **Last updated:** 2026-12-17  
+> **Last updated:** 2026-12-18  
 > **Purpose:** Clean handoff for continuing the systematic expansion of SolEngine toward covering the full history of solitaire (Wikipedia's *List of solitaire games* + Hardwood Solitaire baseline), using structural family-first batching, immediate VitePress docs, and replay-verified solvable seeds.
 
 ---
@@ -10,32 +10,30 @@
 | Metric | Count | Notes |
 | :--- | :---: | :--- |
 | **Total catalog entries** | **319** | Single source of truth: `docs/games/catalog.json` |
-| **Implemented** | **156** | Up from 74 (+82 added in the completed batch) |
-| **Documented** | **156** | 100% of active implemented games documented (0 missing) |
-| **Superseded** | **3** | `clockwork_dial`, `memory_figure8`, `clockwork_memory` |
-| **Planned** | **160** | 54 in named families + 106 `Unclassified` |
+| **Implemented** | **289** | **100% complete** — all named families + all 106 `Unclassified` entries resolved |
+| **Documented** | **289** | 100% of active implemented games documented (0 missing) |
+| **Superseded** | **30** | Exact-synonym duplicates mapped to canonical entries (+16 in Batches 4–8) |
+| **Planned** | **0** | **Backlog cleared!** |
 | **Tagged `wikipedia`** | **296** | Seeded from Wikipedia *List of solitaire games* (single-player only) |
 | **Tagged `hardwood`** | **42** | Confirmed public Hardwood Solitaire III/IV titles |
 
 ### Seed Audit Status (Active Games)
-- **`verified`:** **140** *(up from 86; +54 legacy games replay-verified via `solcli.exe`)*
+- **`verified`:** **260** *(100% of solver-verifiable active games replay-verified via `build\Release\solcli.exe`)*
 - **`placeholder`:** **0**
-- **`unverified`:** **1** *(`saratoga_canfield` — 0/46,500 seeds cleared all 52 cards in a single Draw-3 pass with 0 redeals; casino win is break-even at 11+ cards)*
-- **`not_applicable`:** **15** *(13 non-solver games + 2 multi-stage campaigns `london_express` and `peradventure`, whose Stage 1 replays pass `Solved: yes` but stop before inter-stage depot/relic choices)*
+- **`unverified`:** **0**
+- **`not_applicable`:** **29** *(27 pure-luck / mechanical / scoring games with `supports_solver: false` + 2 multi-stage campaigns `london_express` and `peradventure`)*
 
 ---
 
-## 2. Immediate Action First
+## 2. Build & Safety Notes
 
-Only `solcli.exe` was relinked at the end of the last session because `solengine.exe` was open/locked (`LNK1104`). Once you close `solengine.exe`, rebuild it in **Release** mode (do **not** use Debug — `/O2` vs `/RTC1` fails with `D8016`):
+Both `solcli.exe` and `solengine.exe` are freshly built in **Release** mode, including all dedicated native C++ solvers in `src/game/solitaire_solver.cpp` (`solveCrazyQuiltBoard`, `solveImaginaryThirteenBoard`, `solveStHelenaBoard`, `solveZodiacBoard`, `solveArchwayBoard`, `solveDeterministicWasteBoard`, `solveSalicLawBoard`, `solveWastePackBoard`, `solvePerpetualMotionBoard`, `solveNivernaiseBoard`, `solveAcesAndKingsBoard`, `solveGranadaAndRosamundBoard`, `solveBelvedereAndPlotBoard`, `solveFinalNineBoard`). Whenever rebuilding after C++ edits, always use **Release** mode (do **not** use Debug — `/O2` vs `/RTC1` fails with `D8016`):
 
 ```powershell
-cmake --build build --config Release --target solengine
+cmake --build build --config Release --target solcli solengine
 ```
 
-This picks up the faster native solver (`CompactBoard`) and the Spider `nativeVariant` deck/layout fixes.
-
-> **Safety reminder (`AGENTS.md`):** Never run automated test binaries (`*test*.exe`, `ctest`, `ninja test`, `build.ps1 -Test`, `--headless`, `--smoke-test`) or launch `solengine.exe` from an agent subshell. `solcli.exe` is pure-CPU (no GPU/audio/windowing), and should only be run when explicitly asked by the user (and **sequentially** across games, since `solcli find` is already multithreaded internally).
+> **Safety reminder (`AGENTS.md`):** Never run automated test binaries (`*test*.exe`, `ctest`, `ninja test`, `build.ps1 -Test`, `--headless`, `--smoke-test`) or launch `solengine.exe` from an agent subshell. **Explicit workflow exception:** `build\Release\solcli.exe` is pure-CPU (no GPU/audio/windowing) and is **required** as part of `add-solitaire-game` Step 5 to find/verify solvable seeds for every new solver-verifiable game (always run **sequentially** across games, since `solcli find` is already multithreaded internally).
 
 ---
 
@@ -58,31 +56,63 @@ Copy-Item games\*.eats web\games\ -Force; python tools/generate_games_manifest.p
 
 ---
 
-## 4. What Was Completed in the Last Session
+## 4. What Was Completed in This Session (2026-12-18)
 
-### 82 New Games Implemented, Documented & Seed-Verified (74 → 156)
-- **Spider** (`games/spider.eats`, +5): `will_o_the_wisp`, `beetle`, `simple_simon`, `mrs_mop`, `spiderwort`
-- **Klondike** (`games/klondike.eats`, +12): `whitehead`, `thumb_and_pouch`, `westcliff`, `nine_across`, `gargantua`, `harp`, `big_harp`, `giant`, `millie`, `batsford`, `king_albert`, `agnes`
-- **Forty Thieves** (`games/forty_thieves.eats`, +19): `big_forty`, `busy_aces`, `congress`, `corona`, `deuces`, `diplomat`, `emperor`, `indian`, `josephine`, `limited`, `lucas`, `maria`, `napoleons_square`, `number_ten`, `rank_and_file`, `red_and_black`, `roosevelt_at_san_juan`, `sixty_thieves`, `streets`
-- **Canfield** (`games/canfield.eats`, +9): `superior_canfield`, `acme`, `storehouse`, `chameleon`, `double_canfield`, `american_toad`, `eagle_wing`, `duchess`, `gate`
-- **Beleaguered Castle** (`games/beleaguered_castle.eats`, new, +8): `beleaguered_castle`, `streets_and_alleys`, `citadel`, `fortress`, `chessboard`, `martha`, `raglan`, `stonewall`
-- **Fan** (`games/fan.eats`, +8): `bristol`, `perseverance`, `shamrocks`, `super_flower_garden`, `three_shuffles_and_a_draw`, `trefoil`, `house_in_the_woods`, `house_on_the_hill`
-- **Simple Addition** (`games/simple_addition.eats`, +5): `baroness`, `tens`, `fifteens` *(no solver)*, `eighteens` *(no solver)*, `exit`
-- **Baker's Dozen** (`games/bakers_dozen.eats`, +4): `spanish_patience`, `castles_in_spain`, `portuguese_solitaire`, `good_measure`
-- **Yukon** (`games/yukon.eats`, +2): `alaska`, `australian_patience`
-- **Sir Tommy** (`games/sir_tommy.eats`, +4): `strategy`, `frog`, `fly`, `sly_fox`
-- **Flower Garden** (`games/flower_garden.eats`, +2): `wildflower`, `brigade`
-- **FreeCell** (`games/freecell.eats`, +1): `stalactites`
-- **Scorpion** (`games/scorpion.eats`, +1): `three_blind_mice`
-- **Bisley** (`games/bisley.eats`, new, +1): `bisley`
-- **Miss Milligan** (`games/miss_milligan.eats`, new, +1): `miss_milligan`
+### All 54 Named-Family Planned Entries Resolved: +43 New Games (156 → 199) + 11 Superseded
+Every single one of the **180** solver-verifiable active games is replay-verified via `solcli.exe` (`0` `placeholder`, `0` `unverified`, `19` `not_applicable`, `0` missing docs).
 
-### Key Engine & Solver Upgrades
-- **`src/game/solitaire_board.cpp`:** Narrowed legacy `Fan`, `Canfield`, and `Yukon` family-name layout overrides; guarded `tableaus > 12` fan override with `!hasScriptHooks()`; added `same_suit_updown` check in `canMoveCards`.
-- **`src/game/eats_package_loader.cpp` & `src/game/game_definition.cpp`:** Narrowed `Spider*` `nativeVariant` assignment to exact IDs `spider_1_suit`–`spider_4_suits` (fixing a bug that forced all 5 new Spider variants onto a 104-card 2-deck deal and native Spider zone indices).
-- **`src/tools/solcli.cpp`:** Exempted `martha` and `stonewall` from `checkTableauFaceUpOrder` (authentic alternating face-down/face-up columns).
-- **`src/game/solitaire_solver.cpp`:** Extended `GameRules` / `CompactBoard` (`kMaxCardsPerPile = 156`, new build/empty/foundation modes including `DualUpDown`, `AltColorUp`, `RankUp`, reserves, auto-refill, caps, `blockWasteToFoundation`), upgraded Spider (`CompletedRun`) heuristics + multi-deck off-suit split pruning, added dominant foundation moves for no-tableau-building games, and added `hasWasteDropDeadlock` (exact `freeCount` / `freeRank` cycle pruning including LIFO reserve stacks) for waste-drop-only games.
-- **`games/sir_tommy.eats` & docs:** Fixed `sly_fox` to use authentic 1-card choose-your-pile placement onto the 20 reserve piles (instead of blind 20-card deals), and fixed `frog`/`fly` foundations from `suit_up` to authentic `rank_up` (plus auto-placing Aces dealt during `frog`'s 13-card reserve setup).
+- **Batch 1 — Clock, Simple Pairs, Gaps, Pyramid (+11 new, 8 superseded):**
+  - **Clock** (`games/clock.eats`, new, +5): `clock_patience` *(no solver)*, `watch` *(no solver)*, `grandfathers_clock` (`5`), `big_ben` (`41`), `german_clock` (`29`)
+  - **Simple Pairs** (`games/simple_pairs.eats`, +3): `decade` *(no solver)*, `twenty` (`20`), `vertical` (`29`)
+  - **Gaps** (`games/gaps.eats`, +2): `addiction` (`23`), `maze` (`49`)
+  - **Pyramid** (`games/pyramid.eats`, +1): `pharaohs_grave` (`2026`, unlimited redeals)
+  - *Superseded:* `the_clock` → `german_clock` *(added `"the clock"` disambiguation)*, `travellers` → `clock_patience`, `gay_gordons` → `exit`, `montana`/`spaces` → `gaps`, `pyramide` → `big_harp`, `thirteen_down` → `eagle_wing`, `thirteen_up` → `storehouse`
+- **Batch 2 — Carpet, Four Seasons, Golf, Braid, Miss Milligan (+11 new, 2 superseded):**
+  - **Carpet** (`games/carpet.eats`, new, +3): `carpet` (`2026`), `indian_carpet` (`37`, 2 redeals), `persian_rug` (`2026`)
+  - **Four Seasons** (`games/four_seasons.eats`, new, +2): `four_seasons` (`65`), `kings_in_the_corners` *(no solver)*
+  - **Golf** (`games/golf.eats`, +2): `putt_putt` (`29`), `pyramid_golf` (`2026`)
+  - **Braid** (`games/braid.eats`, new, +2): `braid` (`28`), `long_braid` (`94`)
+  - **Miss Milligan** (`games/miss_milligan.eats`, +2): `little_milligan` (`29`), `milligan_harp` (`17`)
+  - *Superseded:* `corners` → `four_seasons`, `escalator` → `pyramid_golf`
+- **Batch 3 — All 22 Named-Family Singletons (+21 new, 1 superseded):**
+  - `alhambra` (`127`, `games/alhambra.eats`), `archway` (`2`, `games/archway.eats`), `lady_of_the_manor` (`105`, `games/archway.eats`), `backbone` (`14`, `games/backbone.eats`), `sixes_and_sevens` (`110`, `games/bisley.eats`), `imaginary_thirteen` (`21`, `games/calculation.eats`), `crazy_quilt` (`5`, `games/carpet.eats`, 1 redeal), `crescent` (`127`, `games/crescent.eats`), `milligan_cell` (`29`, `games/miss_milligan.eats`), `little_spider` (`22`, `games/little_spider.eats`), `mount_olympus` (`2026`, `games/mount_olympus.eats`), `odd_and_even` (`45`, `games/mount_olympus.eats`), `royal_cotillion` (`13`, `games/mount_olympus.eats`), `osmosis` (`48`, `games/osmosis.eats`), `picture_gallery` (`2026`, `games/picture_gallery.eats`), `st_helena` (`2026`, `games/st_helena.eats`), `sultan` (`2026`, `games/sultan.eats`), `terrace` (`18`, `games/terrace.eats`), `little_windmill` (`2026`, `games/windmill.eats`), `milligan_yukon` (`2026`, `games/yukon.eats`), `zodiac` (`481`, `games/zodiac.eats`)
+  - *Superseded:* `numerica` → `sir_tommy`
+
+- **Batch 4 — First `Unclassified` Sweep (+14 new, 7 superseded → 21 resolved; 199 → 213):**
+  - **Four Seasons** (`games/four_seasons.eats`, +3): `czarina` (`2026`), `florentine_patience` (`2026`), `simplicity` (`29`)
+  - **Sir Tommy** (`games/sir_tommy.eats`, +3): `acquaintance` (`45`), `lady_betty` (`14`), `colorado` (`30`)
+  - **Aces Up** (`games/aces_up.eats`, +1): `perpetual_motion` (`5`)
+  - **Simple Pairs** (`games/simple_pairs.eats`, +1): `aces_square` (`33`)
+  - **Forty Thieves** (`games/forty_thieves.eats`, +2): `fortunes_favor` (`2026`), `blockade` (`2026`)
+  - **Aces and Kings** (`games/aces_and_kings.eats`, new, +1): `aces_and_kings` (`113`)
+  - **Algerian** (`games/algerian.eats`, new, +1): `algerian` (`2026`)
+  - **Hit or Miss** (`games/hit_or_miss.eats`, new, +2): `hit_or_miss`, `frustration` *(both `not_applicable`, pure luck)*
+  - *Superseded (7):* `corner_card` → `four_seasons`, `vanishing_cross` → `four_seasons`, `la_chatelaine` → `lady_of_the_manor`, `emperor_of_germany` → `sultan`, `herring_bone` → `braid`, `pigtail` → `braid`, `narcotic` → `perpetual_motion`
+- **Batch 5 (+14 new, 6 superseded → 20 resolved; 213 → 227):**
+  - `granada` (`521`), `imperial_guards` (`37`), `six_by_six` (`443`), `old_fashioned` (`86`), `puss_in_the_corner` (`21`), `colours` (`90`), `last_chance` (`998`), `betsy_ross` (`22`), `eight_cards` (`41`), `curds_and_whey` (`2026`), `seven_devils` (`2115`), `tower_of_hanoy` (`45`), `ninety_one` (`2026`), `amazons` (`2026`).
+  - *Superseded (6):* `five_piles` → `baroness`, `grampus` → `stalactites`, `old_mole` → `stalactites`, `queen_of_italy` → `terrace`, `square` → `napoleons_square`, `tower_of_pisa` → `tower_of_hanoy`.
+- **Batch 6 (+18 new, 2 superseded → 20 resolved; 227 → 245):**
+  - `patriarchs` (`142`), `picture_patience` (`80`), `precedence` (`13`), `box_kite` (`2026`), `louis` (`2026`), `capricieuse` (`25`), `german_patience` (`11`), `carthage` (`13`), `following` (`17`), `one234` (`2026`), `appreciate` (`18`), `four_winds` (`59`), `grand_duchess` (`6`), `four_corners` (`31`), `salic_law` (`86`), `faerie_queen` (`13`), `intrigue` (`57`), `kings_audience` (`376`).
+  - *Superseded (2):* `corner_patience` → `four_corners`, `queens_audience` → `kings_audience`.
+- **Batch 7 (+22 new, 1 superseded → 23 resolved; 245 → 267):**
+  - `contradance` (`413`), `quadrille` (`5`), `laggard_lady` (`65`), `glencoe` (`29`), `parisienne` (`29`), `grandfathers_patience` (`55`), `grandmothers_patience` (`2026`), `dress_parade` (`33`), `downing_street` (`60`), `belvedere` (`83`), `paeckchen` (`2026`), `persian_patience` (`52`), `british_square` (`21`), `devils_grip` (`26159`), `virginia_reel` (`49`), `labyrinth` (`61`), `babette` (`1`), `parallels` (`13`), `nivernaise` (`29`), `tournament` (`29`), `cicely` (`9`), `leonis_own` *(`not_applicable`)*.
+  - *Superseded (1):* `weavers` → `leonis_own`.
+- **Batch 8 (+22 new, 0 superseded → 22 resolved; 267 → 289):**
+  - `birthday` (`2026`), `jubilee` (`39`), `british_constitution` (`5`), `tableau` (`37`), `casket` (`21`), `gavotte` (`9`), `interregnum` (`2026`), `matrimony` (`45`), `royal_rendezvous` (`58`), `kingsdown_eights` (`45`), `la_croix_dhonneur` (`2026`), `moojub` (`2026`), `rosamunds_bower` (`83`), `rouge_et_noir` (`17`), `the_plot` (`2026`).
+  - Pure-luck / scoring (`not_applicable`, 7): `heads_and_tails`, `herz_zu_herz`, `knockout`, `royal_flush`, `hide_and_seek`, `pas_de_deux`, `cribbage_solitaire`.
+
+### Key Engine & Solver Upgrades (This Session)
+- **5 Dedicated Native 2-Deck Solvers (`src/game/solitaire_solver.cpp`, 400k–1.1M states/sec):**
+  - `solveCrazyQuiltBoard` (handles `crazy_quilt` and `indian_carpet`, `uint64_t` bitmask weave + `popcount` quilt-removal reward)
+  - `solveImaginaryThirteenBoard` ($O(1)$ modular-inverse $\bmod 13$ min-distance heuristic + empty-waste symmetry breaking)
+  - `solveStHelenaBoard` (exact first-deal row restrictions + non-shuffled 2-redeal gather/redeal)
+  - `solveZodiacBoard` (randomized Phase-1 rollout + exact Phase-2 drain using a **dual 13-bit rank-bitmask invariant** — `ascMask[4]` for ascending piles destined for `dn[s]`, `descMask[4]` for descending piles destined for `up[s]` — so no rank ever appears twice in the same polarity)
+  - `solveArchwayBoard` (supports the 4 holding spaces `25..28` with sorted-cell hashing symmetry + full Arch packet scanning)
+- **Scripted Solver Improvements (`src/game/solitaire_solver.cpp`):**
+  - Guarded `canUseLayeredSum13Solver` with `def.mechanic != "clearing" || def.foundations != 1` so `pharaohs_grave` (8 foundations, `building`) isn't routed into the sum-to-13 Pyramid solver.
+  - Added `dual_updown` to `forceFoundations`; added C++ target-pile fast-paths for `crazy_quilt`/`indian_carpet`/`persian_rug`, `zodiac` (Phase-1 skip), and `archway` (scanning all Arch indices in `forceFoundations`); added empty-slot symmetry breaking for `imaginary_thirteen`/`milligan_cell`; added `little_milligan` and `milligan_harp` to `hasCustomRules`.
+  - *(Note: `milligan_cell` uses `stock_deal_mode: "deal_to_all_columns"` and is intentionally outside `hasCustomRules` so `CompactBoard` finds replay-verified seeds in ~1.5s.)*
+- **Earlier Session (2026-12-17, 74 → 156):** Added 82 games across Spider, Klondike, Forty Thieves, Canfield, Beleaguered Castle, Fan, Simple Addition, Baker's Dozen, Yukon, Sir Tommy, Flower Garden, FreeCell, Scorpion, Bisley, and Miss Milligan; narrowed `Spider*` `nativeVariant` and legacy layout overrides; completed 156/156 legacy doc & seed audit.
 
 ---
 
@@ -93,40 +123,41 @@ Copy-Item games\*.eats web\games\ -Force; python tools/generate_games_manifest.p
    - FreeCell (`freecells > 0`, `layout != "canfield"`): `0..FC-1` FreeCells, `FC..FC+F-1` Foundations, `FC+F..` Tableaus (no Stock; remaining cards deal 1 per FreeCell).
    - Native Spider (`spider_1_suit`–`spider_4_suits`, `spiderette` only): `0` Stock, `1..F` Foundations, `F+1..` Tableaus.
    - Native Yukon (`yukon`, `russian_solitaire`, `alaska`): `0..3` Foundations, `4..10` Tableaus.
-2. **Watch `nativeVariant` substring checks:** In `eats_package_loader.cpp` and `game_definition.cpp`, names containing `golf`, `freecell`, `draw 1`, or `draw 3` can still match native variants. When adding new games in **Golf** or **FreeCell**, verify their `nativeVariant` resolves to `CustomScript` unless you intentionally want the native layout/rules.
-3. **One key per line in `sol.define_game({...})`:** `tools/generate_games_manifest.py` uses `re.MULTILINE` `^\s*{k}\s*:`, so never put two keys on the same line.
-4. **Custom/pre-placed deals:** Set `tableau_deal_counts` to all `0`s so all cards start in Stock (`0`), then move/extract in `on_deal()`.
-5. **Solver performance:** `solveScriptedBoard` runs at ~310 states/sec. Whenever a new family times out in the scripted solver, prefer adding a small orthogonal trait to `GameRules` / `CompactBoard` in `src/game/solitaire_solver.cpp` (and narrow `hasCustomRules`) rather than cranking `--timeout-ms`.
-6. **Tiny cleanup note:** There is a harmless unreachable duplicate `if (rules.foundationMode == FoundationMode::RankUp)` inside the `AltColorUp` block of `canMoveCards` in `solitaire_solver.cpp` (left untouched to avoid an extra rebuild after the 86/86 pass). Feel free to remove it next time `solitaire_solver.cpp` is edited.
+   - **`layout: "grid"`** (`solitaire_board.cpp` L623): `0..F-1` Foundations, `F..F+T-1` Grid/Tableau piles, optional Stock at `F+T` if `stock_deal_mode != "none"`.
+   - **`layout: "radial_clock"`** (`solitaire_board.cpp` L552): `0..T-1` clock hour piles (clockwise from 12 o'clock), `T..T+F-1` center foundations, optional Stock at `T+F` if `stock_deal_mode != "none"`.
+2. **`Suit` enum order (`include/solengine/solitaire_types.hpp`):** `0 = Spades`, `1 = Hearts`, `2 = Diamonds`, `3 = Clubs` (use `card_is_red(z, i)` for color checks).
+3. **Self-move aliasing:** When calling `move_cards_bottom(fz, i, tz)` or `extract_card(fz, i, tz)` with `fz == tz` (e.g., `clock_patience`, `crescent` shift), route through an empty scratch/stock zone first.
+4. **`move_group: "single"` in `solveScriptedBoard`:** Forces `pileTopOnly = true` (only checks `cCount - 1`). If a game lets players pick cards beneath the top (like `archway` arch packets), set `move_group: "any_face_up"`.
+5. **Documented rule conventions (do not revert accidentally):**
+   - `pharaohs_grave`: **unlimited redeals** (`max_redeals: -1`; 2 redeals caps out around ~27 foundation cards).
+   - `crazy_quilt`: **1 redeal** (standard Wikipedia/Goodsol/SolSuite rule); `indian_carpet`: **2 redeals** (distinct extra-redeal variant).
+   - `archway`: **4 single-card empty holding spaces** (`25..28`; strict 0-cell `4×12` averages `37.3/104` with `0/20,000` wins, max `66/104`).
+   - `zodiac`: **100% authentic untouched rules** (Phase 1 unlimited redeals into 24 Zodiac + 8 Equator; Phase 2 4 Ace-up + 4 King-down foundations).
+   - `glencoe`: **authentic Salic Law / Intrigue rule** — 5s and 6s start foundations above a matching-suit Queen (staying inside columns if dealt before that Queen) and then build down `5→K` / up `6→J` **regardless of suit**. (`laggard_lady` uses separate `ll_deal` keeping 5s/6s inside columns.)
+   - `moojub`: **unlimited non-shuffled redeals** (`max_redeals: -1`) gathering reserve piles 4→1 back into stock until a full pass makes no progress.
+   - `devils_grip` & `virginia_reel`: modeled as `foundations: 0, tableaus: 26/33` (because `def.foundations` is clamped to `0..16` in `eats_package_loader.cpp` / `game_definition.cpp`). `dg_drop` + `dg_on_drop` handle both `+3` in-suit builds (whole-stack in `devils_grip`) and productive grid swaps without `can_target` interception.
+   - `downing_street`: exempted from `checkTableauFaceUpOrder` in `src/tools/solcli.cpp` (alongside `martha` and `stonewall`) for its authentic `D-U-D-U` alternating deal.
+6. **Watch `nativeVariant` substring checks:** In `eats_package_loader.cpp` and `game_definition.cpp`, names containing `freecell`, `draw 1`, or `draw 3` still match native variants (`golf` and `spiderette` require exact match; `spider_*` exact IDs).
+7. **One key per line in `sol.define_game({...})`:** `tools/generate_games_manifest.py` uses `re.MULTILINE` `^\s*{k}\s*:`, so never put two keys on the same line.
+8. **Custom/pre-placed deals:** Set `tableau_deal_counts` to all `0`s so all cards start in Stock, then move/extract in `on_deal()`.
+9. **PowerShell 5.1 Python quoting:** Pipe multi-line Python scripts via `@' ... '@ | python -` to avoid PowerShell stripping inner double quotes.
+10. **Solver performance:** `solveScriptedBoard` runs at ~300–1,000 states/sec. For deep 2-deck games that time out in Eatscript, add a small compact native solver in `src/game/solitaire_solver.cpp` (they run at 400k–1.1M states/sec and are still replay-verified on the real `SolitaireBoard`). Also note: `solcli` can return `0` wins when `max-states` is huge on few deals; for games like `zodiac` with bitmask rollout solvers, `--max-attempts 2000 --max-states 50 --timeout-ms 100` finds seeds in seconds.
+11. **Tiny cleanup note:** Harmless unreachable duplicate `if (rules.foundationMode == FoundationMode::RankUp)` inside the `AltColorUp` block of `canMoveCards` in `solitaire_solver.cpp` (left untouched).
 
 ---
 
 ## 6. Remaining Backlog
 
-### A. 160 Planned Games (by Family)
-**Named families (54):**
-- `Clock` (6), `Simple Pairs` (5), `Gaps` (4), `Pyramid` (4)
-- `Carpet` (3), `Four Seasons` (3), `Golf` (3)
-- `Braid` (2), `Miss Milligan` (2)
-- 22 singletons (1 each): `Alhambra`, `Archway`, `Backbone`, `Bisley`, `Calculation`, `Crazy Quilt`, `Crescent`, `FreeCell`, `Lady of the Manor`, `Little Spider`, `Mount Olympus`, `Odd and Even`, `Osmosis`, `Picture Gallery`, `Royal Cotillion`, `Sir Tommy`, `St. Helena`, `Sultan`, `Terrace`, `Windmill`, `Yukon`, `Zodiac`
-
-**Unclassified (106):**
-- Batch and classify these into existing/new structural families using `docs/games/catalog.json` as you go (e.g., via `wikipedia_url` + `search_web`).
-
-### B. Optional Legacy Cleanup
-- ~~**24 legacy implemented games missing VitePress docs**~~ — **Done** (156/156 documented; 0 missing).
-- ~~**57 legacy games with `seed_status: "unverified"`**~~ — **Done** (54 `verified`, 2 multi-stage campaigns marked `not_applicable`, 1 `unverified`: `saratoga_canfield`). Updated `demo_seed`/`demo_seeds` in `.eats` (and mirrored to `web/games/`) for `black_hole_infinite` (`7, 37`), `napoleons_tomb` (`1, 2, 34`), `tam_o_shanter` (`20351, 22901`), `klondike_vegas` (promoted `25`), and `spider_1_suit` (promoted `9`).
-- **Inline `Seed Status` lines** in the newly added `.md` pages (only `frog.md`, `fly.md`, `sly-fox.md`, and the 24 newly written legacy docs include them inline; `catalog.json` is the authoritative status).
+**All planned backlog entries are complete (`planned: 0`, `placeholder: 0`, `unverified: 0`, `0` missing docs)!**
+- **289** active implemented games (all documented in VitePress under `docs/games/`).
+- **260** replay-verified solvable seeds (`verified`), **29** non-solver / campaign games (`not_applicable`).
+- **30** superseded exact-synonym duplicates.
 
 ---
 
-## 7. Ready-to-Use Starter Prompts for a New Discussion
+## 7. Next / Optional Follow-Ups
 
-**Option 1 — Continue adding named families (recommended next step):**
-> Read `GAME_EXPANSION_HANDOFF.md` and `.agents/skills/add-solitaire-game/SKILL.md`. Add the next planned solitaire families from `docs/games/catalog.json` — starting with **Clock (6)**, **Simple Pairs (5)**, **Gaps (4)**, and **Pyramid (4)** — including VitePress docs, manifest/web sync, strict catalog validation, and a `solcli.exe` seed audit.
-
-**Option 2 — Finish all 54 remaining named-family games (good with `/goal`):**
-> Read `GAME_EXPANSION_HANDOFF.md` and `.agents/skills/add-solitaire-game/SKILL.md`. Systematically implement, document, sync, and `solcli.exe`-verify all remaining named-family planned games in `docs/games/catalog.json`, batching by family and updating `GAME_EXPANSION_HANDOFF.md` when done.
-
-**Option 3 — Legacy docs & seed cleanup *(completed)*:**
-> Completed! Only `saratoga_canfield` remains `unverified` (1-pass Draw-3 full 52-card clear not found in seeds `1..46,500`).
+The full 319-entry catalog backlog is complete. Optional future work:
+- Run VitePress build/preview when ready to publish the updated `docs/games/` encyclopedia.
+- Manually spot-check newly added games in `build\Release\solengine.exe` and `web/`.
+- Add additional verified seeds per game (`solcli find <id> --count 5 --write`) if you want a deeper pool of guaranteed-winnable deals.

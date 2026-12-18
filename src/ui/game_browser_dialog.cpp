@@ -8,14 +8,126 @@
 #include "eatsbits/ui/glyph/vector_font.hpp"
 #include <algorithm>
 #include <cctype>
+#include <limits>
 #include <random>
 #include <chrono>
+#include <unordered_map>
 
 #if defined(__EMSCRIPTEN__)
 #include <emscripten.h>
 #endif
 
 namespace solengine {
+
+namespace {
+
+struct FilterOptionDef {
+    const char* label;
+    const char* value;
+};
+
+static constexpr FilterOptionDef kMechanicOptions[] = {
+    {"All Types",    "ALL"},
+    {"Building",     "building"},
+    {"Clearing",     "clearing"},
+    {"Sequence",     "sequence"},
+    {"Matching",     "matching"},
+    {"Pairing",      "pairing"},
+    {"Grid Scoring", "grid_scoring"},
+    {"RPG",          "rpg"},
+    {"Sandbox",      "sandbox"},
+};
+
+static constexpr FilterOptionDef kVisibilityOptions[] = {
+    {"Any Info",  "ALL"},
+    {"Open",      "open"},
+    {"Half-Open", "half_open"},
+    {"Closed",    "closed"},
+};
+
+static constexpr GameSortMode kSortModes[] = {
+    GameSortMode::NameAsc,
+    GameSortMode::NameDesc,
+    GameSortMode::FamilyAsc,
+    GameSortMode::DecksAsc,
+    GameSortMode::DecksDesc,
+    GameSortMode::FavoritesFirst,
+    GameSortMode::RecentlyPlayed,
+};
+
+std::string toLowerAscii(const std::string& s) {
+    std::string out = s;
+    for (char& c : out) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    return out;
+}
+
+const char* mechanicDisplayLabel(const std::string& value) {
+    const std::string low = toLowerAscii(value);
+    for (const auto& opt : kMechanicOptions) {
+        if (low == opt.value) return opt.label;
+    }
+    return value.c_str();
+}
+
+const char* visibilityDisplayLabel(const std::string& value) {
+    std::string low = toLowerAscii(value);
+    if (low == "hidden") low = "closed";
+    for (const auto& opt : kVisibilityOptions) {
+        if (low == opt.value) return opt.label;
+    }
+    return value.c_str();
+}
+
+std::string sortPillLabel(GameSortMode mode, bool isMobile) {
+    if (isMobile) {
+        return std::string("Sort: ") + gameSortModeShortLabel(mode);
+    }
+    switch (mode) {
+        case GameSortMode::NameAsc:        return "Sort: Name (A-Z)";
+        case GameSortMode::NameDesc:       return "Sort: Name (Z-A)";
+        case GameSortMode::FamilyAsc:      return "Sort: Family";
+        case GameSortMode::DecksAsc:       return "Sort: Cards (Fewest)";
+        case GameSortMode::DecksDesc:      return "Sort: Cards (Most)";
+        case GameSortMode::FavoritesFirst: return "Sort: Favorites";
+        case GameSortMode::RecentlyPlayed: return "Sort: Recent";
+    }
+    return "Sort: Name (A-Z)";
+}
+
+int searchRelevanceTier(const SolitaireGameDef& g, const std::string& lowerQuery) {
+    if (lowerQuery.empty()) return 0;
+    const std::string lowName = toLowerAscii(g.name);
+    if (lowName == lowerQuery) return 0;
+    if (lowName.size() >= lowerQuery.size() && lowName.compare(0, lowerQuery.size(), lowerQuery) == 0) return 1;
+    if (lowName.find(lowerQuery) != std::string::npos) return 2;
+    for (const auto& alt : g.alternateNames) {
+        const std::string lowAlt = toLowerAscii(alt);
+        if (lowAlt == lowerQuery || lowAlt.find(lowerQuery) != std::string::npos) return 2;
+    }
+    if (toLowerAscii(g.family).find(lowerQuery) != std::string::npos ||
+        toLowerAscii(g.seriesName).find(lowerQuery) != std::string::npos) {
+        return 3;
+    }
+    for (const auto& tag : g.tags) {
+        if (toLowerAscii(tag).find(lowerQuery) != std::string::npos) return 3;
+    }
+    return 4;
+}
+
+std::string truncateTextToWidth(const std::string& text, float fontSize, float maxW) {
+    if (eatsbits::ui::glyph::getVectorTextWidth(fontSize, text.c_str()) <= maxW) {
+        return text;
+    }
+    std::string out = text;
+    while (out.size() > 4 && eatsbits::ui::glyph::getVectorTextWidth(fontSize, (out + "...").c_str()) > maxW) {
+        out.pop_back();
+    }
+    return out + "...";
+}
+
+} // namespace
 
 GameBrowserDialog::GameBrowserDialog() = default;
 
@@ -31,8 +143,13 @@ void GameBrowserDialog::open(const std::string& activeGameId) {
     activeGameId_ = activeGameId;
     searchQuery_ = "";
     selectedCategory_ = "ALL";
+    selectedFamily_ = "ALL";
     selectedMechanic_ = "ALL";
     selectedVisibility_ = "ALL";
+    selectedDecks_ = 0;
+    sortMode_ = gameSortModeFromKey(SettingsManager::instance().settings().librarySortMode);
+    optionPicker_.close();
+    pendingOptionApply_ = nullptr;
     scroller_.reset(0.0f);
     highlightedIndex_ = 0;
     lastClickedIndex_ = -1;
@@ -59,6 +176,8 @@ void GameBrowserDialog::close() noexcept {
     isOpen_ = false;
     draggingScrollbar_ = false;
     pendingScrollToHighlighted_ = false;
+    optionPicker_.close();
+    pendingOptionApply_ = nullptr;
     scroller_.cancelDrag();
     keypad_.clearHitRects();
     liveDemo_.stop();
@@ -78,7 +197,11 @@ void GameBrowserDialog::syncPreviewToSelection(bool forceNextSeed) {
 void GameBrowserDialog::update(float dt) {
     if (!isOpen_) return;
     const float clampedDt = std::clamp(dt, 0.0f, 0.05f);
+    animTime_ += clampedDt;
     scroller_.update(clampedDt);
+    if (optionPicker_.isOpen()) {
+        optionPicker_.update(clampedDt);
+    }
 
     if (!liveDemo_.hasBoard()) {
         syncPreviewToSelection(false);
@@ -95,6 +218,10 @@ void GameBrowserDialog::setSearchQuery(const std::string& text) {
 
 void GameBrowserDialog::handleMouseMove(float mouseX, float mouseY) {
     if (!isOpen_) return;
+    if (optionPicker_.isOpen()) {
+        optionPicker_.handleMouseMove(mouseX, mouseY);
+        return;
+    }
     if (draggingScrollbar_ && scroller_.maxOffset() > 0.5f) {
         const float trackY = cardsAreaY_ + 4.0f;
         const float trackH = std::max(24.0f, cardsAreaH_ - 8.0f);
@@ -109,13 +236,301 @@ void GameBrowserDialog::handleMouseMove(float mouseX, float mouseY) {
     scroller_.moveDrag(mouseX, mouseY);
 }
 
-void GameBrowserDialog::updateFilter() {
+bool GameBrowserDialog::hasActiveFilters() const noexcept {
+    return !searchQuery_.empty() ||
+           selectedCategory_ != "ALL" ||
+           selectedFamily_ != "ALL" ||
+           selectedMechanic_ != "ALL" ||
+           selectedVisibility_ != "ALL" ||
+           selectedDecks_ != 0;
+}
+
+void GameBrowserDialog::resetAllFilters() {
+    searchQuery_.clear();
+    selectedCategory_ = "ALL";
+    selectedFamily_ = "ALL";
+    selectedMechanic_ = "ALL";
+    selectedVisibility_ = "ALL";
+    selectedDecks_ = 0;
+    scroller_.reset(0.0f);
+    highlightedIndex_ = 0;
+    updateFilter(false);
+}
+
+void GameBrowserDialog::openFamilyPicker() {
+    auto& reg = GameRegistry::instance();
+    const auto allMatches = reg.search(searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, "ALL", selectedDecks_);
+    std::unordered_map<std::string, int> counts;
+    for (const auto& g : allMatches) {
+        if (!g.family.empty()) {
+            ++counts[toLowerAscii(g.family)];
+        }
+    }
+
+    std::vector<OptionListItem> items;
+    std::vector<std::string> values;
+    items.push_back({"All Families", std::to_string(allMatches.size())});
+    values.push_back("ALL");
+    int selectedIdx = 0;
+
+    const std::string curLow = toLowerAscii(selectedFamily_);
+    for (const auto& fam : reg.families()) {
+        const std::string key = toLowerAscii(fam);
+        const auto it = counts.find(key);
+        const int cnt = (it != counts.end()) ? it->second : 0;
+        const bool isSel = (key == curLow);
+        if (cnt == 0 && !isSel) continue;
+        if (isSel) selectedIdx = static_cast<int>(items.size());
+        items.push_back({fam, std::to_string(cnt)});
+        values.push_back(fam);
+    }
+
+    pendingOptionApply_ = [this, values = std::move(values)](int idx) {
+        if (idx >= 0 && idx < static_cast<int>(values.size())) {
+            selectedFamily_ = values[static_cast<size_t>(idx)];
+            scroller_.reset(0.0f);
+            highlightedIndex_ = 0;
+            updateFilter(false);
+        }
+    };
+    optionPicker_.open("Filter by Family", std::move(items), selectedIdx);
+}
+
+void GameBrowserDialog::openMechanicPicker() {
+    auto& reg = GameRegistry::instance();
+    const auto allMatches = reg.search(searchQuery_, selectedCategory_, "ALL", selectedVisibility_, selectedFamily_, selectedDecks_);
+    std::unordered_map<std::string, int> counts;
+    for (const auto& g : allMatches) {
+        ++counts[toLowerAscii(g.mechanic)];
+    }
+
+    std::vector<OptionListItem> items;
+    std::vector<std::string> values;
+    int selectedIdx = 0;
+    const std::string curLow = toLowerAscii(selectedMechanic_);
+
+    for (const auto& opt : kMechanicOptions) {
+        const bool isAll = (std::string(opt.value) == "ALL");
+        const int cnt = isAll ? static_cast<int>(allMatches.size())
+                              : (counts.count(opt.value) ? counts[opt.value] : 0);
+        const bool isSel = (curLow == toLowerAscii(opt.value));
+        if (!isAll && cnt == 0 && !isSel) continue;
+        if (isSel) selectedIdx = static_cast<int>(items.size());
+        items.push_back({opt.label, std::to_string(cnt)});
+        values.push_back(opt.value);
+    }
+
+    pendingOptionApply_ = [this, values = std::move(values)](int idx) {
+        if (idx >= 0 && idx < static_cast<int>(values.size())) {
+            selectedMechanic_ = values[static_cast<size_t>(idx)];
+            scroller_.reset(0.0f);
+            highlightedIndex_ = 0;
+            updateFilter(false);
+        }
+    };
+    optionPicker_.open("Filter by Game Type", std::move(items), selectedIdx);
+}
+
+void GameBrowserDialog::openVisibilityPicker() {
+    auto& reg = GameRegistry::instance();
+    const auto allMatches = reg.search(searchQuery_, selectedCategory_, selectedMechanic_, "ALL", selectedFamily_, selectedDecks_);
+    std::unordered_map<std::string, int> counts;
+    for (const auto& g : allMatches) {
+        std::string v = toLowerAscii(g.visibility);
+        if (v == "hidden") v = "closed";
+        ++counts[v];
+    }
+
+    std::vector<OptionListItem> items;
+    std::vector<std::string> values;
+    int selectedIdx = 0;
+    std::string curLow = toLowerAscii(selectedVisibility_);
+    if (curLow == "hidden") curLow = "closed";
+
+    for (const auto& opt : kVisibilityOptions) {
+        const bool isAll = (std::string(opt.value) == "ALL");
+        const int cnt = isAll ? static_cast<int>(allMatches.size())
+                              : (counts.count(opt.value) ? counts[opt.value] : 0);
+        const bool isSel = (curLow == toLowerAscii(opt.value));
+        if (!isAll && cnt == 0 && !isSel) continue;
+        if (isSel) selectedIdx = static_cast<int>(items.size());
+        items.push_back({opt.label, std::to_string(cnt)});
+        values.push_back(opt.value);
+    }
+
+    pendingOptionApply_ = [this, values = std::move(values)](int idx) {
+        if (idx >= 0 && idx < static_cast<int>(values.size())) {
+            selectedVisibility_ = values[static_cast<size_t>(idx)];
+            scroller_.reset(0.0f);
+            highlightedIndex_ = 0;
+            updateFilter(false);
+        }
+    };
+    optionPicker_.open("Filter by Information", std::move(items), selectedIdx);
+}
+
+void GameBrowserDialog::openDecksPicker() {
+    auto& reg = GameRegistry::instance();
+    const auto allMatches = reg.search(searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, selectedFamily_, 0);
+    std::unordered_map<int, int> counts;
+    for (const auto& g : allMatches) {
+        ++counts[static_cast<int>(g.decks)];
+    }
+
+    std::vector<OptionListItem> items;
+    std::vector<int> values;
+    items.push_back({"All Decks", std::to_string(allMatches.size())});
+    values.push_back(0);
+    int selectedIdx = 0;
+
+    for (int d = 1; d <= 4; ++d) {
+        const int cnt = counts.count(d) ? counts[d] : 0;
+        const bool isSel = (selectedDecks_ == d);
+        if (cnt == 0 && !isSel) continue;
+        if (isSel) selectedIdx = static_cast<int>(items.size());
+        items.push_back({std::to_string(d) + (d == 1 ? " Deck" : " Decks"), std::to_string(cnt)});
+        values.push_back(d);
+    }
+
+    pendingOptionApply_ = [this, values = std::move(values)](int idx) {
+        if (idx >= 0 && idx < static_cast<int>(values.size())) {
+            selectedDecks_ = values[static_cast<size_t>(idx)];
+            scroller_.reset(0.0f);
+            highlightedIndex_ = 0;
+            updateFilter(false);
+        }
+    };
+    optionPicker_.open("Filter by Decks", std::move(items), selectedIdx);
+}
+
+void GameBrowserDialog::openSortPicker() {
+    std::vector<OptionListItem> items;
+    int selectedIdx = 0;
+    const auto& recent = SettingsManager::instance().settings().recentGameIds;
+
+    for (const auto mode : kSortModes) {
+        if (mode == sortMode_) selectedIdx = static_cast<int>(items.size());
+        std::string badge = gameSortModeBadge(mode);
+        if (mode == GameSortMode::RecentlyPlayed && !recent.empty()) {
+            badge = std::to_string(recent.size());
+        }
+        items.push_back({gameSortModeLabel(mode), std::move(badge)});
+    }
+
+    pendingOptionApply_ = [this](int idx) {
+        const int count = static_cast<int>(sizeof(kSortModes) / sizeof(kSortModes[0]));
+        if (idx >= 0 && idx < count) {
+            sortMode_ = kSortModes[idx];
+            auto& sm = SettingsManager::instance();
+            sm.settings().librarySortMode = gameSortModeKey(sortMode_);
+            sm.save();
+            updateFilter(true);
+        }
+    };
+    optionPicker_.open("Sort Games", std::move(items), selectedIdx);
+}
+
+void GameBrowserDialog::updateFilter(bool preserveHighlight) {
+    std::string prevId;
+    if (preserveHighlight && highlightedIndex_ >= 0 &&
+        highlightedIndex_ < static_cast<int>(filteredGames_.size())) {
+        prevId = filteredGames_[static_cast<size_t>(highlightedIndex_)].id;
+    }
+
     pendingScrollToHighlighted_ = false;
     filteredGames_ = GameRegistry::instance().search(
-        searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_);
-    if (highlightedIndex_ >= static_cast<int>(filteredGames_.size())) {
+        searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, selectedFamily_, selectedDecks_);
+
+    const std::string lowerQuery = toLowerAscii(searchQuery_);
+    const bool hasQuery = !lowerQuery.empty();
+    const auto& sm = SettingsManager::instance();
+
+    std::unordered_map<std::string, size_t> recentRank;
+    if (sortMode_ == GameSortMode::RecentlyPlayed) {
+        const auto& rec = sm.settings().recentGameIds;
+        recentRank.reserve(rec.size());
+        for (size_t i = 0; i < rec.size(); ++i) {
+            recentRank.emplace(rec[i], i);
+        }
+    }
+
+    std::stable_sort(filteredGames_.begin(), filteredGames_.end(),
+        [&](const SolitaireGameDef& a, const SolitaireGameDef& b) {
+            if (hasQuery) {
+                const int ta = searchRelevanceTier(a, lowerQuery);
+                const int tb = searchRelevanceTier(b, lowerQuery);
+                if (ta != tb) return ta < tb;
+            }
+            switch (sortMode_) {
+                case GameSortMode::NameAsc: {
+                    const int cmp = naturalCompare(a.name, b.name);
+                    if (cmp != 0) return cmp < 0;
+                    break;
+                }
+                case GameSortMode::NameDesc: {
+                    const int cmp = naturalCompare(a.name, b.name);
+                    if (cmp != 0) return cmp > 0;
+                    break;
+                }
+                case GameSortMode::FamilyAsc: {
+                    const int fcmp = naturalCompare(a.family, b.family);
+                    if (fcmp != 0) return fcmp < 0;
+                    if (!a.seriesId.empty() && a.seriesId == b.seriesId && a.seriesOrder != b.seriesOrder) {
+                        return a.seriesOrder < b.seriesOrder;
+                    }
+                    break;
+                }
+                case GameSortMode::DecksAsc: {
+                    if (a.decks != b.decks) return a.decks < b.decks;
+                    const int ca = effectiveCardCount(a);
+                    const int cb = effectiveCardCount(b);
+                    if (ca != cb) return ca < cb;
+                    break;
+                }
+                case GameSortMode::DecksDesc: {
+                    if (a.decks != b.decks) return a.decks > b.decks;
+                    const int ca = effectiveCardCount(a);
+                    const int cb = effectiveCardCount(b);
+                    if (ca != cb) return ca > cb;
+                    break;
+                }
+                case GameSortMode::FavoritesFirst: {
+                    const bool fa = sm.isFavorite(a.id);
+                    const bool fb = sm.isFavorite(b.id);
+                    if (fa != fb) return fa && !fb;
+                    break;
+                }
+                case GameSortMode::RecentlyPlayed: {
+                    const auto ia = recentRank.find(a.id);
+                    const auto ib = recentRank.find(b.id);
+                    const size_t ra = (ia != recentRank.end()) ? ia->second : std::numeric_limits<size_t>::max();
+                    const size_t rb = (ib != recentRank.end()) ? ib->second : std::numeric_limits<size_t>::max();
+                    if (ra != rb) return ra < rb;
+                    break;
+                }
+            }
+            const int ncmp = naturalCompare(a.name, b.name);
+            if (ncmp != 0) return ncmp < 0;
+            return a.id < b.id;
+        });
+
+    if (!prevId.empty()) {
+        bool found = false;
+        for (size_t i = 0; i < filteredGames_.size(); ++i) {
+            if (filteredGames_[i].id == prevId) {
+                highlightedIndex_ = static_cast<int>(i);
+                pendingScrollToHighlighted_ = true;
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            highlightedIndex_ = std::min(highlightedIndex_, std::max(0, static_cast<int>(filteredGames_.size()) - 1));
+        }
+    } else if (highlightedIndex_ >= static_cast<int>(filteredGames_.size())) {
         highlightedIndex_ = std::max(0, static_cast<int>(filteredGames_.size()) - 1);
     }
+
     rebuildValidCharMask();
     syncPreviewToSelection(false);
 }
@@ -178,6 +593,7 @@ bool GameBrowserDialog::launchSelectedGame(AudioFoleyEngine& foley) {
     const auto sel = filteredGames_[static_cast<size_t>(highlightedIndex_)];
     activeGameId_ = sel.id;
     lastClickedIndex_ = -1;
+    SettingsManager::instance().recordRecentGame(sel.id);
     close();
 
     if (SettingsManager::instance().settings().guaranteeSolvable && onSolvableSelected) {
@@ -196,35 +612,66 @@ void GameBrowserDialog::render(
     float screenH,
     float mouseX,
     float mouseY,
-    const ThemePalette& pal
+    const ThemePalette& pal,
+    float safeTop,
+    float safeRight,
+    float safeBottom,
+    float safeLeft
 ) {
     if (!isOpen_) return;
+
+    const float rawMouseX = mouseX;
+    const float rawMouseY = mouseY;
+    if (optionPicker_.isOpen()) {
+        // Prevent hover highlights from bleeding through behind nested picker overlay
+        mouseX = -1000.0f;
+        mouseY = -1000.0f;
+    }
 
     cursorBlinkTimer_ += 0.016f;
 
     // 1. Semi-transparent backdrop overlay
     r.drawRect(0.0f, 0.0f, screenW, screenH, 0.0f, 0.0f, 0.0f, 0.65f);
 
-    // 2. Responsive chassis sizing (Desktop split master-detail / Mobile pinned top stage)
-    isMobileLayout_ = (screenW < 720.0f) || (screenW < screenH);
+    // 2. Safe-area-aware responsive chassis sizing (always centered & strictly clamped inside screen)
+    const float edgePadX = (screenW < 720.0f) ? 8.0f : 14.0f;
+    const float edgePadY = (screenH < 520.0f) ? 6.0f : 12.0f;
+    const float usableLeft = std::max(edgePadX, safeLeft + 6.0f);
+    const float usableRight = screenW - std::max(edgePadX, safeRight + 6.0f);
+    const float usableTop = std::max(edgePadY, safeTop + 6.0f);
+    const float usableBottom = screenH - std::max(edgePadY, safeBottom + 6.0f);
+    const float usableW = std::max(240.0f, usableRight - usableLeft);
+    const float usableH = std::max(220.0f, usableBottom - usableTop);
+
+    isMobileLayout_ = (usableW < 700.0f) || (screenW < screenH);
     const bool isMobile = isMobileLayout_;
+    const bool isShortViewport = (usableH < 500.0f);
+
     if (!keypadUserToggled_) {
-        keypadVisible_ = isMobile;
+        // Only auto-open the in-engine keypad on portrait mobile where there is ample vertical room
+        keypadVisible_ = (isMobile && !isShortViewport);
         if (isMobile) {
             previewCollapsedMobile_ = true;
         }
     }
     if (isMobile) {
-        dialogX_ = 0.0f;
-        dialogY_ = 0.0f;
-        dialogW_ = screenW;
-        dialogH_ = std::min(screenH * 0.96f, 760.0f);
+        dialogW_ = std::min(usableW, 560.0f);
+        dialogH_ = std::min(usableH * (safeTop > 1.0f ? 0.96f : 0.92f), 740.0f);
+        dialogX_ = std::floor(usableLeft + (usableW - dialogW_) * 0.5f);
+        dialogY_ = std::floor(usableTop + (usableH - dialogH_) * 0.5f);
     } else {
-        dialogW_ = std::clamp(screenW * 0.86f, 760.0f, 1080.0f);
-        dialogH_ = std::clamp(screenH * 0.86f, 520.0f, 680.0f);
-        dialogX_ = (screenW - dialogW_) * 0.5f;
-        dialogY_ = (screenH - dialogH_) * 0.5f;
+        const float targetFrac = isShortViewport ? 0.98f : 0.88f;
+        dialogW_ = std::clamp(usableW * targetFrac, std::min(usableW, 680.0f), std::min(usableW, 1080.0f));
+        dialogH_ = std::clamp(usableH * targetFrac, std::min(usableH, 280.0f), std::min(usableH, 680.0f));
+        dialogX_ = std::floor(usableLeft + (usableW - dialogW_) * 0.5f);
+        dialogY_ = std::floor(usableTop + (usableH - dialogH_) * 0.5f);
     }
+
+    // Final hard clamp so top/bottom/sides can never bleed offscreen even on tiny viewports
+    dialogW_ = std::min(dialogW_, std::max(240.0f, screenW - 8.0f));
+    dialogH_ = std::min(dialogH_, std::max(200.0f, screenH - 8.0f));
+    dialogX_ = std::clamp(dialogX_, usableLeft, std::max(usableLeft, usableRight - dialogW_));
+    dialogY_ = std::clamp(dialogY_, usableTop, std::max(usableTop, usableBottom - dialogH_));
 
     liveDemo_.clearHitRects();
     collapseBtnRect_ = {};
@@ -240,22 +687,30 @@ void GameBrowserDialog::render(
     r.drawRoundedRectOutline(dialogX_, dialogY_, dialogW_, dialogH_, 10.0f, pal.trimR, pal.trimG, pal.trimB, 0.95f, 1.8f, 6);
 
     // 3. Header title
-    float curY = dialogY_ + 14.0f;
-    eatsbits::ui::glyph::drawVectorText(r, "SOLITAIRE GAME LIBRARY", dialogX_ + 20.0f, curY, 15.0f, pal.accentR, pal.accentG, pal.accentB, 1.0f);
+    const float headerPadX = isMobile ? 12.0f : 20.0f;
+    const float headerTopPad = isShortViewport ? 9.0f : 14.0f;
+    const float titleFont = isShortViewport ? 13.0f : 15.0f;
+    float curY = dialogY_ + headerTopPad;
+    const float closeBtnSize = isShortViewport ? 24.0f : 26.0f;
+    const float closeBtnX = dialogX_ + dialogW_ - closeBtnSize - (isMobile ? 10.0f : 14.0f);
+    const float closeBtnY = dialogY_ + (isShortViewport ? 7.0f : 11.0f);
+    closeBtnRect_ = {closeBtnX, closeBtnY, closeBtnSize, closeBtnSize};
+
+    const std::string headerTitle = truncateTextToWidth(
+        "SOLITAIRE GAME LIBRARY", titleFont, std::max(80.0f, (closeBtnX - 8.0f) - (dialogX_ + headerPadX)));
+    eatsbits::ui::glyph::drawVectorText(r, headerTitle.c_str(), dialogX_ + headerPadX, curY, titleFont, pal.accentR, pal.accentG, pal.accentB, 1.0f);
 
     // Close [X] button top right (Clockwork circled X icon)
-    const float closeBtnSize = 26.0f;
-    const float closeBtnX = dialogX_ + dialogW_ - closeBtnSize - 16.0f;
-    const float closeBtnY = dialogY_ + 12.0f;
-    bool closeHov = (mouseX >= closeBtnX && mouseX <= closeBtnX + closeBtnSize && mouseY >= closeBtnY && mouseY <= closeBtnY + closeBtnSize);
+    const bool closeHov = closeBtnRect_.contains(mouseX, mouseY);
     clockwork_ui::drawClockworkCloseButton(r, closeBtnX, closeBtnY, closeBtnSize, closeHov);
 
     // 4. Search bar
-    curY += 28.0f;
+    curY += isShortViewport ? 24.0f : 28.0f;
     searchBoxY_ = curY;
-    const float searchBoxX = dialogX_ + 20.0f;
-    const float searchBoxW = dialogW_ - 40.0f;
-    const float searchBoxH = 32.0f;
+    const float searchBoxX = dialogX_ + headerPadX;
+    const float searchBoxW = dialogW_ - headerPadX * 2.0f;
+    const float searchBoxH = isShortViewport ? 28.0f : 32.0f;
+    searchBoxRect_ = {searchBoxX, curY, searchBoxW, searchBoxH};
     r.drawRoundedRect(searchBoxX, curY, searchBoxW, searchBoxH, 4.0f, 0.08f, 0.07f, 0.06f, 0.95f, 4);
     r.drawRoundedRectOutline(searchBoxX, curY, searchBoxW, searchBoxH, 4.0f,
                              searchFocused_ ? pal.accentR : pal.trimR,
@@ -283,15 +738,21 @@ void GameBrowserDialog::render(
         const char* hint = isMobile
             ? "Search name, family, mechanic, or tag..."
             : "Search by name, family, mechanic, visibility, or tag (e.g. infinite, 52, open)...";
-        eatsbits::ui::glyph::drawVectorText(r, hint, searchBoxX + 15.0f, curY + 9.5f, 11.0f, 0.55f, 0.52f, 0.48f, 0.85f);
+        const float hintY = curY + (searchBoxH - 11.0f) * 0.5f - 0.5f;
+        const float cursorH = std::min(17.0f, searchBoxH - 10.0f);
+        const float cursorY = curY + (searchBoxH - cursorH) * 0.5f;
+        eatsbits::ui::glyph::drawVectorText(r, hint, searchBoxX + 15.0f, hintY, 11.0f, 0.55f, 0.52f, 0.48f, 0.85f);
         if (showCursor) {
-            r.drawRect(searchBoxX + 11.0f, curY + 7.5f, 1.5f, 17.0f, pal.accentR, pal.accentG, pal.accentB, 0.95f);
+            r.drawRect(searchBoxX + 11.0f, cursorY, 1.5f, cursorH, pal.accentR, pal.accentG, pal.accentB, 0.95f);
         }
     } else {
+        const float qY = curY + (searchBoxH - 11.5f) * 0.5f - 0.5f;
+        const float cursorH = std::min(17.0f, searchBoxH - 10.0f);
+        const float cursorY = curY + (searchBoxH - cursorH) * 0.5f;
         float textW = eatsbits::ui::glyph::getVectorTextWidth(11.5f, searchQuery_.c_str());
-        eatsbits::ui::glyph::drawVectorText(r, searchQuery_.c_str(), searchBoxX + 12.0f, curY + 9.5f, 11.5f, pal.accentR, pal.accentG, pal.accentB, 1.0f);
+        eatsbits::ui::glyph::drawVectorText(r, searchQuery_.c_str(), searchBoxX + 12.0f, qY, 11.5f, pal.accentR, pal.accentG, pal.accentB, 1.0f);
         if (showCursor) {
-            r.drawRect(searchBoxX + 14.0f + textW, curY + 7.5f, 1.5f, 17.0f, pal.accentR, pal.accentG, pal.accentB, 0.95f);
+            r.drawRect(searchBoxX + 14.0f + textW, cursorY, 1.5f, cursorH, pal.accentR, pal.accentG, pal.accentB, 0.95f);
         }
 
         // Clear [X] button inside search box (left of keypad toggle)
@@ -319,141 +780,214 @@ void GameBrowserDialog::render(
     }
 
     // 4b. In-engine QWERTY filter keypad (below search bar when visible)
-    curY += searchBoxH + 8.0f;
+    curY += searchBoxH + (isShortViewport ? 5.0f : 8.0f);
     keypadRect_ = {};
     if (keypadVisible_) {
         OnscreenKeypad::Config kpCfg{};
         kpCfg.mode = OnscreenKeypad::Mode::FilterAlphaNum;
-        kpCfg.compact = !isMobile;
+        kpCfg.compact = !isMobile || isShortViewport;
         kpCfg.hasInput = !searchQuery_.empty();
         kpCfg.validMask = validCharMask_;
-        const float kpH = OnscreenKeypad::computeHeight(searchBoxW, kpCfg);
+        float kpH = OnscreenKeypad::computeHeight(searchBoxW, kpCfg);
+        if (isShortViewport) {
+            kpH = std::min(kpH, std::max(84.0f, dialogH_ * 0.30f));
+        }
         keypadRect_ = {searchBoxX, curY, searchBoxW, kpH};
         keypad_.render(r, keypadRect_.x, keypadRect_.y, keypadRect_.w, keypadRect_.h, mouseX, mouseY, pal, kpCfg);
-        curY += kpH + 8.0f;
+        curY += kpH + (isShortViewport ? 5.0f : 8.0f);
     } else {
         keypad_.clearHitRects();
     }
 
-    // 5. Category filter chips
+    // 5. Primary quick-view tabs (compact so they never overflow offscreen on mobile) + Reset button
+    const float rowPadX = isMobile ? 12.0f : 20.0f;
+    const float rowLeft = dialogX_ + rowPadX;
+    const float rowRight = dialogX_ + dialogW_ - rowPadX;
+
     chipRowY_ = curY;
-    const auto categories = GameRegistry::instance().categories();
-    float chipX = dialogX_ + 20.0f;
-    const float chipH = 24.0f;
-    const float chipPad = 12.0f;
+    tabChipRects_.clear();
+    resetFiltersRect_ = {};
 
-    for (const auto& cat : categories) {
-        bool isFavTab = (cat == "FAVORITES");
-        float extraW = isFavTab ? 14.0f : 0.0f;
-        float textW = eatsbits::ui::glyph::getVectorTextWidth(10.0f, cat.c_str());
-        float chipW = textW + chipPad * 2.0f + extraW;
-        if (chipX + chipW > dialogX_ + dialogW_ - 20.0f) break; // Don't overflow row
+    const float chipH = isShortViewport ? 21.0f : (isMobile ? 25.0f : 24.0f);
+    const float chipPad = isMobile ? 9.0f : 12.0f;
+    const float chipFont = isMobile ? 9.4f : 10.0f;
 
-        bool isSel = (selectedCategory_ == cat);
-        bool chipHov = (mouseX >= chipX && mouseX <= chipX + chipW && mouseY >= curY && mouseY <= curY + chipH);
+    float tabMaxRight = rowRight;
+    if (hasActiveFilters()) {
+        const char* resetLabel = "Reset";
+        const float rtw = eatsbits::ui::glyph::getVectorTextWidth(9.0f, resetLabel);
+        const float rw = rtw + 16.0f;
+        const float rh = chipH - 2.0f;
+        resetFiltersRect_ = {rowRight - rw, curY + 1.0f, rw, rh};
+        const bool rHov = resetFiltersRect_.contains(mouseX, mouseY);
+        r.drawRoundedRect(resetFiltersRect_.x, resetFiltersRect_.y, resetFiltersRect_.w, resetFiltersRect_.h, 4.0f,
+                          rHov ? 0.30f : 0.18f, rHov ? 0.16f : 0.11f, rHov ? 0.12f : 0.09f, 0.90f, 3);
+        r.drawRoundedRectOutline(resetFiltersRect_.x, resetFiltersRect_.y, resetFiltersRect_.w, resetFiltersRect_.h, 4.0f,
+                                 0.88f, 0.54f, 0.34f, rHov ? 0.98f : 0.65f, 1.0f, 3);
+        eatsbits::ui::glyph::drawVectorText(r, resetLabel, resetFiltersRect_.x + 8.0f,
+                                            resetFiltersRect_.y + (rh - 9.0f) * 0.5f, 9.0f,
+                                            0.96f, 0.72f, 0.56f, 0.98f);
+        tabMaxRight = resetFiltersRect_.x - 8.0f;
+    }
 
-        r.drawRoundedRect(chipX, curY, chipW, chipH, 12.0f,
+    struct QuickTab { const char* value; const char* label; };
+    std::vector<QuickTab> tabs;
+    tabs.push_back({"ALL", "ALL"});
+    tabs.push_back({"FAVORITES", isMobile ? "FAV" : "FAVORITES"});
+    tabs.push_back({"INFINITE", "INFINITE"});
+    if (!GameRegistry::instance().allSeries().empty()) {
+        tabs.push_back({"SERIES", "SERIES"});
+    }
+
+    float chipX = rowLeft;
+    for (const auto& tab : tabs) {
+        const bool isFavTab = (std::string(tab.value) == "FAVORITES");
+        const float extraW = isFavTab ? 13.0f : 0.0f;
+        const float textW = eatsbits::ui::glyph::getVectorTextWidth(chipFont, tab.label);
+        const float chipW = textW + chipPad * 2.0f + extraW;
+        if (chipX + chipW > tabMaxRight && chipX > rowLeft) break;
+
+        const RectF rc{chipX, curY, chipW, chipH};
+        tabChipRects_.push_back({tab.value, rc});
+
+        const bool isSel = (selectedCategory_ == tab.value);
+        const bool chipHov = rc.contains(mouseX, mouseY);
+
+        r.drawRoundedRect(rc.x, rc.y, rc.w, rc.h, 12.0f,
                           isSel ? (pal.accentR * 0.35f + pal.woodR0 * 0.65f) : (pal.woodR0 + (chipHov ? 0.08f : 0.03f)),
                           isSel ? (pal.accentG * 0.35f + pal.woodG0 * 0.65f) : (pal.woodG0 + (chipHov ? 0.06f : 0.02f)),
                           isSel ? (pal.accentB * 0.35f + pal.woodB0 * 0.65f) : (pal.woodB0 + (chipHov ? 0.05f : 0.02f)),
                           0.95f, 4);
-        r.drawRoundedRectOutline(chipX, curY, chipW, chipH, 12.0f,
+        r.drawRoundedRectOutline(rc.x, rc.y, rc.w, rc.h, 12.0f,
                                  isSel ? pal.accentR : pal.trimR,
                                  isSel ? pal.accentG : pal.trimG,
                                  isSel ? pal.accentB : pal.trimB,
                                  isSel ? 1.0f : 0.50f, isSel ? 1.4f : 1.0f, 4);
 
-        float textX = chipX + chipPad;
+        float textX = rc.x + chipPad;
         if (isFavTab) {
-            vector_icon::drawStar(r, chipX + chipPad + 4.0f, curY + chipH * 0.5f, 4.5f,
+            vector_icon::drawStar(r, rc.x + chipPad + 4.0f, rc.y + rc.h * 0.5f, 4.3f,
                                   pal.accentR, pal.accentG, pal.accentB, isSel ? 1.0f : 0.70f,
                                   pal.accentR, pal.accentG, pal.accentB, isSel ? 1.0f : 0.70f, 1.0f);
-            textX += 13.0f;
+            textX += 12.0f;
         }
 
-        eatsbits::ui::glyph::drawVectorText(r, cat.c_str(), textX, curY + 6.5f, 10.0f,
+        eatsbits::ui::glyph::drawVectorText(r, tab.label, textX, rc.y + (rc.h - chipFont) * 0.5f - 0.5f, chipFont,
                                             isSel ? pal.accentR : 0.90f,
                                             isSel ? pal.accentG : 0.88f,
                                             isSel ? pal.accentB : 0.82f, 1.0f);
 
-        chipX += chipW + 8.0f;
+        chipX += chipW + (isMobile ? 6.0f : 8.0f);
     }
 
-    // 5b. Secondary classification bar: Core Mechanic (left) + Visibility (right)
-    curY += chipH + 6.0f;
+    // 5b. Compact auto-wrapping filter & sort picker bar (opens scrollable OptionListDialog)
+    curY += chipH + (isShortViewport ? 4.0f : 6.0f);
     subChipRowY_ = curY;
-    const float subChipH = 20.0f;
-    const float subChipPad = 9.0f;
-    {
-        struct FilterOpt { const char* label; const char* value; };
-        static constexpr FilterOpt kMechOpts[] = {
-            {"ALL", "ALL"}, {"BUILDING", "building"}, {"CLEARING", "clearing"},
-            {"PAIRING", "pairing"}, {"MATCHING", "matching"}, {"RPG", "rpg"}, {"SANDBOX", "sandbox"}
-        };
-        static constexpr FilterOpt kVisOpts[] = {
-            {"ANY INFO", "ALL"}, {"OPEN", "open"}, {"HALF-OPEN", "half_open"}, {"CLOSED", "closed"}
-        };
+    const float pillH = isShortViewport ? 20.0f : (isMobile ? 25.0f : 22.0f);
+    const float pillFont = isMobile ? 8.8f : 8.8f;
+    const float pillPadL = 9.0f;
+    const float pillPadR = 18.0f; // Extra space for downward chevron triangle
+    const float pillGapX = 6.0f;
+    const float pillGapY = 5.0f;
+    const float maxPillW = std::max(88.0f, (rowRight - rowLeft) * (isMobile ? 0.62f : 0.30f));
 
-        // Compute right-aligned visibility group width first so mechanic chips don't collide
-        float visTotalW = 0.0f;
-        for (const auto& v : kVisOpts) {
-            visTotalW += eatsbits::ui::glyph::getVectorTextWidth(8.5f, v.label) + subChipPad * 2.0f + 5.0f;
-        }
-        const float visStartX = dialogX_ + dialogW_ - 20.0f - visTotalW + 5.0f;
+    auto measurePickerPill = [&](const std::string& text) -> float {
+        const float tw = eatsbits::ui::glyph::getVectorTextWidth(pillFont, text.c_str());
+        return std::min(maxPillW, tw + pillPadL + pillPadR);
+    };
 
-        float mx = dialogX_ + 20.0f;
-        for (const auto& m : kMechOpts) {
-            float tw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, m.label);
-            float cw = tw + subChipPad * 2.0f;
-            if (mx + cw + 10.0f > visStartX) break;
-            bool isSel = (selectedMechanic_ == m.value);
-            bool hov = (mouseX >= mx && mouseX <= mx + cw && mouseY >= curY && mouseY <= curY + subChipH);
-            r.drawRoundedRect(mx, curY, cw, subChipH, 10.0f,
-                              isSel ? (pal.accentR * 0.28f + pal.woodR0 * 0.72f) : (pal.woodR0 + (hov ? 0.07f : 0.02f)),
-                              isSel ? (pal.accentG * 0.28f + pal.woodG0 * 0.72f) : (pal.woodG0 + (hov ? 0.05f : 0.01f)),
-                              isSel ? (pal.accentB * 0.28f + pal.woodB0 * 0.72f) : (pal.woodB0 + (hov ? 0.04f : 0.01f)),
-                              0.92f, 3);
-            r.drawRoundedRectOutline(mx, curY, cw, subChipH, 10.0f,
-                                     isSel ? pal.accentR : pal.trimR,
-                                     isSel ? pal.accentG : pal.trimG,
-                                     isSel ? pal.accentB : pal.trimB,
-                                     isSel ? 0.95f : 0.35f, 1.0f, 3);
-            eatsbits::ui::glyph::drawVectorText(r, m.label, mx + subChipPad, curY + 5.5f, 8.5f,
-                                                isSel ? pal.accentR : 0.80f,
-                                                isSel ? pal.accentG : 0.78f,
-                                                isSel ? pal.accentB : 0.74f, 0.95f);
-            mx += cw + 5.0f;
+    auto drawPickerPill = [&](const RectF& rc, const std::string& text, bool active, bool tealTint, bool isSortPill) {
+        const bool hov = rc.contains(mouseX, mouseY);
+        float bgR = pal.woodR0 + (hov ? 0.08f : 0.025f);
+        float bgG = pal.woodG0 + (hov ? 0.06f : 0.02f);
+        float bgB = pal.woodB0 + (hov ? 0.05f : 0.015f);
+        float outR = pal.trimR, outG = pal.trimG, outB = pal.trimB;
+        float outA = hov ? 0.80f : 0.42f;
+        float txtR = 0.86f, txtG = 0.84f, txtB = 0.78f;
+
+        if (active && tealTint) {
+            bgR = 0.12f; bgG = 0.26f; bgB = 0.28f;
+            outR = 0.42f; outG = 0.86f; outB = 0.88f; outA = 0.95f;
+            txtR = 0.66f; txtG = 0.96f; txtB = 0.98f;
+        } else if (active) {
+            bgR = pal.accentR * 0.28f + pal.woodR0 * 0.72f;
+            bgG = pal.accentG * 0.28f + pal.woodG0 * 0.72f;
+            bgB = pal.accentB * 0.28f + pal.woodB0 * 0.72f;
+            outR = pal.accentR; outG = pal.accentG; outB = pal.accentB; outA = 0.95f;
+            txtR = pal.accentR; txtG = pal.accentG; txtB = pal.accentB;
+        } else if (isSortPill) {
+            bgR = 0.10f + (hov ? 0.05f : 0.0f);
+            bgG = 0.09f + (hov ? 0.04f : 0.0f);
+            bgB = 0.07f + (hov ? 0.03f : 0.0f);
+            outA = hov ? 0.88f : 0.56f;
         }
 
-        float vx = visStartX;
-        for (const auto& v : kVisOpts) {
-            float tw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, v.label);
-            float cw = tw + subChipPad * 2.0f;
-            bool isSel = (selectedVisibility_ == v.value);
-            bool hov = (mouseX >= vx && mouseX <= vx + cw && mouseY >= curY && mouseY <= curY + subChipH);
-            r.drawRoundedRect(vx, curY, cw, subChipH, 10.0f,
-                              isSel ? 0.12f : (pal.woodR0 + (hov ? 0.07f : 0.02f)),
-                              isSel ? 0.26f : (pal.woodG0 + (hov ? 0.05f : 0.01f)),
-                              isSel ? 0.28f : (pal.woodB0 + (hov ? 0.04f : 0.01f)),
-                              0.92f, 3);
-            r.drawRoundedRectOutline(vx, curY, cw, subChipH, 10.0f,
-                                     isSel ? 0.42f : pal.trimR,
-                                     isSel ? 0.86f : pal.trimG,
-                                     isSel ? 0.88f : pal.trimB,
-                                     isSel ? 0.95f : 0.35f, 1.0f, 3);
-            eatsbits::ui::glyph::drawVectorText(r, v.label, vx + subChipPad, curY + 5.5f, 8.5f,
-                                                isSel ? 0.62f : 0.80f,
-                                                isSel ? 0.96f : 0.78f,
-                                                isSel ? 0.98f : 0.74f, 0.95f);
-            vx += cw + 5.0f;
+        r.drawRoundedRect(rc.x, rc.y, rc.w, rc.h, 5.0f, bgR, bgG, bgB, 0.94f, 3);
+        r.drawRoundedRectOutline(rc.x, rc.y, rc.w, rc.h, 5.0f, outR, outG, outB, outA, active ? 1.25f : 1.0f, 3);
+
+        const float availTxtW = std::max(24.0f, rc.w - pillPadL - pillPadR + 2.0f);
+        const std::string display = truncateTextToWidth(text, pillFont, availTxtW);
+        eatsbits::ui::glyph::drawVectorText(r, display.c_str(), rc.x + pillPadL, rc.y + (rc.h - pillFont) * 0.5f - 0.5f,
+                                            pillFont, txtR, txtG, txtB, 0.96f);
+
+        // Downward chevron triangle (pure vector, no Unicode glyph dependency)
+        const float cx = rc.x + rc.w - 9.0f;
+        const float cy = rc.y + rc.h * 0.5f;
+        r.drawTriangle(
+            cx - 3.2f, cy - 1.6f,
+            cx + 3.2f, cy - 1.6f,
+            cx,        cy + 2.2f,
+            txtR, txtG, txtB, active ? 0.95f : 0.72f
+        );
+    };
+
+    const bool famActive = (selectedFamily_ != "ALL");
+    const bool mechActive = (selectedMechanic_ != "ALL");
+    const bool visActive = (selectedVisibility_ != "ALL");
+    const bool decksActive = (selectedDecks_ != 0);
+
+    const std::string famText = famActive ? selectedFamily_ : "Family";
+    const std::string mechText = mechActive ? std::string(mechanicDisplayLabel(selectedMechanic_)) : "Type";
+    const std::string visText = visActive ? std::string(visibilityDisplayLabel(selectedVisibility_)) : "Info";
+    const std::string decksText = decksActive ? (std::to_string(selectedDecks_) + (selectedDecks_ == 1 ? " Deck" : " Decks")) : "Decks";
+    const std::string sortText = sortPillLabel(sortMode_, isMobile);
+
+    float px = rowLeft;
+    float py = curY;
+
+    auto placePill = [&](RectF& outRect, const std::string& text, bool active, bool tealTint) {
+        const float pw = measurePickerPill(text);
+        if (px > rowLeft && px + pw > rowRight) {
+            px = rowLeft;
+            py += pillH + pillGapY;
         }
+        outRect = {px, py, pw, pillH};
+        drawPickerPill(outRect, text, active, tealTint, false);
+        px += pw + pillGapX;
+    };
+
+    placePill(familyPickerRect_, famText, famActive, false);
+    placePill(mechanicPickerRect_, mechText, mechActive, false);
+    placePill(visibilityPickerRect_, visText, visActive, true);
+    placePill(decksPickerRect_, decksText, decksActive, false);
+
+    // Sort pill: right-align on the same row when there is room; otherwise wrap neatly to next line
+    const float sortW = measurePickerPill(sortText);
+    if (px + sortW + 6.0f <= rowRight) {
+        sortPickerRect_ = {rowRight - sortW, py, sortW, pillH};
+    } else {
+        py += pillH + pillGapY;
+        sortPickerRect_ = {rowLeft, py, sortW, pillH};
     }
+    drawPickerPill(sortPickerRect_, sortText, sortMode_ != GameSortMode::NameAsc, false, true);
+
+    curY = py + pillH;
 
     // 6. Body layout: Desktop Master-Detail Split vs Mobile Pinned Top Demo Stage
-    curY += subChipH + 10.0f;
+    curY += isShortViewport ? 6.0f : 8.0f;
     const float bodyY = curY;
-    const float footerH = 46.0f;
-    const float bodyH = std::max(120.0f, (dialogY_ + dialogH_ - footerH) - bodyY);
+    const float footerH = isShortViewport ? 38.0f : 46.0f;
+    const float bodyH = std::max(44.0f, (dialogY_ + dialogH_ - footerH) - bodyY);
 
     auto drawMiniCtrlButton = [&](const RectF& rc, const char* label, bool activeHighlight) {
         const bool hov = rc.contains(mouseX, mouseY);
@@ -503,10 +1037,11 @@ void GameBrowserDialog::render(
             collapseBtnRect_ = {barRect.x + barRect.w - 64.0f, barRect.y + 4.0f, 58.0f, 22.0f};
             drawMiniCtrlButton(collapseBtnRect_, "SHOW", false);
 
-            cardsAreaY_ = bodyY + barH + 8.0f;
-            cardsAreaH_ = std::max(80.0f, (dialogY_ + dialogH_ - footerH) - cardsAreaY_);
+            cardsAreaY_ = bodyY + barH + 6.0f;
+            cardsAreaH_ = std::max(40.0f, (dialogY_ + dialogH_ - footerH) - cardsAreaY_);
         } else {
-            const float stageH = std::clamp(bodyH * 0.40f, 136.0f, 210.0f);
+            const float maxMobStageH = std::max(60.0f, bodyH - 56.0f);
+            const float stageH = std::clamp(bodyH * 0.38f, std::min(maxMobStageH, 100.0f), std::min(210.0f, maxMobStageH));
             LiveDemoStage::RenderOptions opts{};
             opts.compactTopControls = true;
             opts.showSpeedButton = false;
@@ -516,8 +1051,8 @@ void GameBrowserDialog::render(
                 : nullptr;
             liveDemo_.render(r, listX_, bodyY, listW_, stageH, mouseX, mouseY, pal, opts);
 
-            cardsAreaY_ = bodyY + stageH + 8.0f;
-            cardsAreaH_ = std::max(80.0f, (dialogY_ + dialogH_ - footerH) - cardsAreaY_);
+            cardsAreaY_ = bodyY + stageH + 6.0f;
+            cardsAreaH_ = std::max(40.0f, (dialogY_ + dialogH_ - footerH) - cardsAreaY_);
         }
     } else {
         // Desktop: Left Scrollable List (~45%) + Right Live Demo & Details Pane (~55%)
@@ -540,20 +1075,23 @@ void GameBrowserDialog::render(
         r.drawRoundedRectOutline(paneX, paneY, paneW, paneH, 6.0f,
                                  pal.trimR, pal.trimG, pal.trimB, 0.42f, 1.0f, 4);
 
-        const float stagePad = 8.0f;
-        const float stageH = std::clamp(paneH * 0.62f, 175.0f, 340.0f);
+        const float stagePad = 6.0f;
+        const float reserveInfoH = (paneH > 130.0f) ? 40.0f : 0.0f;
+        const float maxStageH = std::max(32.0f, paneH - stagePad * 2.0f - reserveInfoH);
+        const float minStageH = std::min(maxStageH, isShortViewport ? 72.0f : 175.0f);
+        const float stageH = std::clamp(paneH * (isShortViewport ? 0.56f : 0.62f), minStageH, std::min(340.0f, maxStageH));
         const float stageX = paneX + stagePad;
         const float stageY = paneY + stagePad;
         const float stageW = paneW - stagePad * 2.0f;
 
         LiveDemoStage::RenderOptions opts{};
-        opts.compactTopControls = false;
-        opts.showSpeedButton = true;
+        opts.compactTopControls = isShortViewport;
+        opts.showSpeedButton = !isShortViewport;
         opts.showCollapseButton = false;
         liveDemo_.render(r, stageX, stageY, stageW, stageH, mouseX, mouseY, pal, opts);
 
         // Selected game details below the stage
-        if (hasSelection) {
+        if (hasSelection && stageY + stageH + 22.0f <= paneY + paneH - 6.0f) {
             const auto& sel = filteredGames_[static_cast<size_t>(highlightedIndex_)];
             const float infoX = paneX + 12.0f;
             float infoY = stageY + stageH + 10.0f;
@@ -583,7 +1121,7 @@ void GameBrowserDialog::render(
             if (!sel.visibility.empty()) {
                 metaLine += "  *  ";
                 if (sel.visibility == "open") metaLine += "Open Info";
-                else if (sel.visibility == "closed") metaLine += "Hidden Info";
+                else if (sel.visibility == "closed" || sel.visibility == "hidden") metaLine += "Hidden Info";
                 else metaLine += "Half-Open";
             }
             eatsbits::ui::glyph::drawVectorText(r, metaLine.c_str(), infoX, infoY, 9.2f,
@@ -775,9 +1313,14 @@ void GameBrowserDialog::render(
         }
 
         if (filteredGames_.empty()) {
-            const char* emptyMsg = (selectedCategory_ == "FAVORITES")
+            const char* emptyMsg = (selectedCategory_ == "FAVORITES" && !hasActiveFilters())
                 ? "No favorites yet. Tap the star on any game!"
-                : "No games found matching your search.";
+                : "No games match your current filters.";
+            if (selectedCategory_ == "FAVORITES" && searchQuery_.empty() &&
+                selectedFamily_ == "ALL" && selectedMechanic_ == "ALL" &&
+                selectedVisibility_ == "ALL" && selectedDecks_ == 0) {
+                emptyMsg = "No favorites yet. Tap the star on any game!";
+            }
             float emptyTxtW = eatsbits::ui::glyph::getVectorTextWidth(10.5f, emptyMsg);
             eatsbits::ui::glyph::drawVectorText(r, emptyMsg, listX_ + (listW_ - emptyTxtW) * 0.5f, cardsAreaY_ + cardsAreaH_ * 0.45f, 10.5f, 0.70f, 0.65f, 0.58f, 0.85f);
         }
@@ -801,14 +1344,14 @@ void GameBrowserDialog::render(
     }
 
     // 7. Footer bar
-    const float footerY = dialogY_ + dialogH_ - 39.0f;
-    const float btnH = 28.0f;
+    const float btnH = isShortViewport ? 25.0f : 28.0f;
+    const float footerY = dialogY_ + dialogH_ - (footerH + btnH) * 0.5f;
 
     // [ ► Play ] button (bottom right)
-    const float playBtnW = 92.0f;
-    const float playBtnX = dialogX_ + dialogW_ - playBtnW - 16.0f;
-    const bool playHov = hasSelection && (mouseX >= playBtnX && mouseX <= playBtnX + playBtnW &&
-                                          mouseY >= footerY && mouseY <= footerY + btnH);
+    const float playBtnW = isShortViewport ? 82.0f : 92.0f;
+    const float playBtnX = dialogX_ + dialogW_ - playBtnW - (isMobile ? 12.0f : 16.0f);
+    playBtnRect_ = {playBtnX, footerY, playBtnW, btnH};
+    const bool playHov = hasSelection && playBtnRect_.contains(mouseX, mouseY);
     const float playAlpha = hasSelection ? 0.98f : 0.45f;
 
     r.drawRoundedRect(
@@ -852,9 +1395,9 @@ void GameBrowserDialog::render(
     const float trackH = 18.0f;
     const float labelGap = 8.0f;
     const float toggleTotalW = labelTxtW + labelGap + trackW;
-    const float toggleX = playBtnX - toggleTotalW - 16.0f;
-    const bool toggleHov = (mouseX >= toggleX - 4.0f && mouseX <= toggleX + toggleTotalW + 4.0f &&
-                            mouseY >= footerY && mouseY <= footerY + btnH);
+    const float toggleX = playBtnX - toggleTotalW - (isMobile ? 12.0f : 16.0f);
+    solvableToggleRect_ = {toggleX - 4.0f, footerY, toggleTotalW + 8.0f, btnH};
+    const bool toggleHov = solvableToggleRect_.contains(mouseX, mouseY);
 
     eatsbits::ui::glyph::drawVectorText(
         r, "Solvable", toggleX, footerY + 8.5f, 10.5f,
@@ -900,6 +1443,12 @@ void GameBrowserDialog::render(
     const std::string& countStr = (eatsbits::ui::glyph::getVectorTextWidth(10.0f, longCountStr.c_str()) <= availCountW)
         ? longCountStr : shortCountStr;
     eatsbits::ui::glyph::drawVectorText(r, countStr.c_str(), countX, footerY + 8.5f, 10.0f, 0.80f, 0.78f, 0.72f, 0.85f);
+
+    // 8. Nested scrollable picker overlay (Family, Type, Info, Decks, Sort)
+    if (optionPicker_.isOpen()) {
+        const bool isClockwork = (SettingsManager::instance().settings().guiTheme == GuiThemeStyle::ClockworkEngine);
+        optionPicker_.render(r, screenW, screenH, rawMouseX, rawMouseY, pal, isClockwork, animTime_);
+    }
 }
 
 bool GameBrowserDialog::handleMouseButton(
@@ -912,6 +1461,19 @@ bool GameBrowserDialog::handleMouseButton(
 ) {
     if (!isOpen_) return false;
     (void)board;
+    if (optionPicker_.isOpen()) {
+        optionPicker_.handleMouseButton(button, action, mouseX, mouseY, foley);
+        int pickedIdx = -1;
+        if (optionPicker_.takeSelection(pickedIdx) && pendingOptionApply_) {
+            auto fn = std::move(pendingOptionApply_);
+            pendingOptionApply_ = nullptr;
+            fn(pickedIdx);
+        }
+        if (!optionPicker_.isOpen()) {
+            pendingOptionApply_ = nullptr;
+        }
+        return true;
+    }
     if (button != 0) return true; // Only respond to primary button
 
     if (action == 1) { // Mouse down / Touch down
@@ -924,22 +1486,14 @@ bool GameBrowserDialog::handleMouseButton(
         }
 
         // 1. Check close button [X]
-        const float closeBtnSize = 26.0f;
-        const float closeBtnX = dialogX_ + dialogW_ - closeBtnSize - 16.0f;
-        const float closeBtnY = dialogY_ + 12.0f;
-        if (mouseX >= closeBtnX && mouseX <= closeBtnX + closeBtnSize && mouseY >= closeBtnY && mouseY <= closeBtnY + closeBtnSize) {
+        if (closeBtnRect_.contains(mouseX, mouseY)) {
             close();
             foley.triggerSound(FoleySound::WoodClick, 0.7f);
             return true;
         }
 
         // 2. Check search bar, keypad toggle & clear button
-        const float searchBoxX = dialogX_ + 20.0f;
-        const float searchBoxW = dialogW_ - 40.0f;
-        const float searchBoxH = 32.0f;
-        const float searchBoxY = searchBoxY_;
-
-        if (mouseX >= searchBoxX && mouseX <= searchBoxX + searchBoxW && mouseY >= searchBoxY && mouseY <= searchBoxY + searchBoxH) {
+        if (searchBoxRect_.contains(mouseX, mouseY)) {
             searchFocused_ = true;
             cursorBlinkTimer_ = 0.0f;
 
@@ -997,98 +1551,54 @@ bool GameBrowserDialog::handleMouseButton(
             return true;
         }
 
-        // 3. Check category filter chips
-        const float chipY = chipRowY_;
-        const float chipH = 24.0f;
-        const float chipPad = 12.0f;
-        const auto categories = GameRegistry::instance().categories();
-        float chipX = dialogX_ + 20.0f;
-
-        for (const auto& cat : categories) {
-            bool isFavTab = (cat == "FAVORITES");
-            float extraW = isFavTab ? 14.0f : 0.0f;
-            float textW = eatsbits::ui::glyph::getVectorTextWidth(10.0f, cat.c_str());
-            float chipW = textW + chipPad * 2.0f + extraW;
-            if (chipX + chipW > dialogX_ + dialogW_ - 20.0f) break;
-
-            if (mouseX >= chipX && mouseX <= chipX + chipW && mouseY >= chipY && mouseY <= chipY + chipH) {
-                selectedCategory_ = cat;
-                scroller_.reset(0.0f);
-                highlightedIndex_ = 0;
-                updateFilter();
+        // 3. Check primary quick-view tabs & Reset button
+        if (hasActiveFilters() && resetFiltersRect_.contains(mouseX, mouseY)) {
+            resetAllFilters();
+            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            return true;
+        }
+        for (const auto& tab : tabChipRects_) {
+            if (tab.rect.contains(mouseX, mouseY)) {
+                if (selectedCategory_ != tab.value) {
+                    selectedCategory_ = tab.value;
+                    scroller_.reset(0.0f);
+                    highlightedIndex_ = 0;
+                    updateFilter(false);
+                }
                 foley.triggerSound(FoleySound::WoodClick, 0.75f);
                 return true;
             }
-            chipX += chipW + 8.0f;
         }
 
-        // 3b. Check secondary Mechanic & Visibility filter chips
-        {
-            const float subChipY = subChipRowY_;
-            const float subChipH = 20.0f;
-            const float subChipPad = 9.0f;
-            if (mouseY >= subChipY && mouseY <= subChipY + subChipH) {
-                struct FilterOpt { const char* label; const char* value; };
-                static constexpr FilterOpt kMechOpts[] = {
-                    {"ALL", "ALL"}, {"BUILDING", "building"}, {"CLEARING", "clearing"},
-                    {"PAIRING", "pairing"}, {"MATCHING", "matching"}, {"RPG", "rpg"}, {"SANDBOX", "sandbox"}
-                };
-                static constexpr FilterOpt kVisOpts[] = {
-                    {"ANY INFO", "ALL"}, {"OPEN", "open"}, {"HALF-OPEN", "half_open"}, {"CLOSED", "closed"}
-                };
-
-                float visTotalW = 0.0f;
-                for (const auto& v : kVisOpts) {
-                    visTotalW += eatsbits::ui::glyph::getVectorTextWidth(8.5f, v.label) + subChipPad * 2.0f + 5.0f;
-                }
-                const float visStartX = dialogX_ + dialogW_ - 20.0f - visTotalW + 5.0f;
-
-                float mx = dialogX_ + 20.0f;
-                for (const auto& m : kMechOpts) {
-                    float cw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, m.label) + subChipPad * 2.0f;
-                    if (mx + cw + 10.0f > visStartX) break;
-                    if (mouseX >= mx && mouseX <= mx + cw) {
-                        selectedMechanic_ = m.value;
-                        scroller_.reset(0.0f);
-                        highlightedIndex_ = 0;
-                        updateFilter();
-                        foley.triggerSound(FoleySound::WoodClick, 0.75f);
-                        return true;
-                    }
-                    mx += cw + 5.0f;
-                }
-
-                float vx = visStartX;
-                for (const auto& v : kVisOpts) {
-                    float cw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, v.label) + subChipPad * 2.0f;
-                    if (mouseX >= vx && mouseX <= vx + cw) {
-                        selectedVisibility_ = v.value;
-                        scroller_.reset(0.0f);
-                        highlightedIndex_ = 0;
-                        updateFilter();
-                        foley.triggerSound(FoleySound::WoodClick, 0.75f);
-                        return true;
-                    }
-                    vx += cw + 5.0f;
-                }
-            }
+        // 3b. Check compact filter & sort picker pills
+        if (familyPickerRect_.contains(mouseX, mouseY)) {
+            openFamilyPicker();
+            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            return true;
+        }
+        if (mechanicPickerRect_.contains(mouseX, mouseY)) {
+            openMechanicPicker();
+            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            return true;
+        }
+        if (visibilityPickerRect_.contains(mouseX, mouseY)) {
+            openVisibilityPicker();
+            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            return true;
+        }
+        if (decksPickerRect_.contains(mouseX, mouseY)) {
+            openDecksPicker();
+            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            return true;
+        }
+        if (sortPickerRect_.contains(mouseX, mouseY)) {
+            openSortPicker();
+            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            return true;
         }
 
         // 4. Check footer controls ("Solvable" toggle + "► Play" button)
-        const float footerY = dialogY_ + dialogH_ - 39.0f;
-        const float btnH = 28.0f;
-        const float playBtnW = 92.0f;
-        const float playBtnX = dialogX_ + dialogW_ - playBtnW - 16.0f;
-
-        const float labelTxtW = eatsbits::ui::glyph::getVectorTextWidth(10.5f, "Solvable");
-        const float trackW = 36.0f;
-        const float labelGap = 8.0f;
-        const float toggleTotalW = labelTxtW + labelGap + trackW;
-        const float toggleX = playBtnX - toggleTotalW - 16.0f;
-
-        // "Solvable" toggle switch
-        if (mouseX >= toggleX - 4.0f && mouseX <= toggleX + toggleTotalW + 4.0f &&
-            mouseY >= footerY && mouseY <= footerY + btnH) {
+        if (solvableToggleRect_.contains(mouseX, mouseY)) {
             auto& s = SettingsManager::instance().settings();
             s.guaranteeSolvable = !s.guaranteeSolvable;
             SettingsManager::instance().save();
@@ -1096,9 +1606,7 @@ bool GameBrowserDialog::handleMouseButton(
             return true;
         }
 
-        // [ ► Play ] button
-        if (mouseX >= playBtnX && mouseX <= playBtnX + playBtnW &&
-            mouseY >= footerY && mouseY <= footerY + btnH) {
+        if (playBtnRect_.contains(mouseX, mouseY)) {
             launchSelectedGame(foley);
             return true;
         }
@@ -1174,8 +1682,8 @@ bool GameBrowserDialog::handleMouseButton(
                             mouseY >= starBtnY && mouseY <= starBtnY + starBtnW) {
                             SettingsManager::instance().toggleFavorite(sel.id);
                             foley.triggerSound(FoleySound::WoodClick, 0.85f);
-                            if (selectedCategory_ == "FAVORITES") {
-                                updateFilter();
+                            if (selectedCategory_ == "FAVORITES" || sortMode_ == GameSortMode::FavoritesFirst) {
+                                updateFilter(true);
                             }
                             return true;
                         }
@@ -1214,6 +1722,20 @@ bool GameBrowserDialog::handleKey(
     (void)mods;
     (void)board;
     if (!isOpen_) return false;
+    if (optionPicker_.isOpen()) {
+        if (action != 1 && action != 2) return true;
+        optionPicker_.handleKey(key, action, foley);
+        int pickedIdx = -1;
+        if (optionPicker_.takeSelection(pickedIdx) && pendingOptionApply_) {
+            auto fn = std::move(pendingOptionApply_);
+            pendingOptionApply_ = nullptr;
+            fn(pickedIdx);
+        }
+        if (!optionPicker_.isOpen()) {
+            pendingOptionApply_ = nullptr;
+        }
+        return true;
+    }
     if (action != 1 && action != 2) return true; // Key down or repeat
 
     if (key == 256) { // GLFW_KEY_ESCAPE
@@ -1273,6 +1795,7 @@ bool GameBrowserDialog::handleKey(
 
 bool GameBrowserDialog::handleChar(unsigned int codepoint) {
     if (!isOpen_) return false;
+    if (optionPicker_.isOpen()) return true;
     if (codepoint >= 32 && codepoint <= 126) {
         searchQuery_ += static_cast<char>(codepoint);
         searchFocused_ = true;
@@ -1287,6 +1810,9 @@ bool GameBrowserDialog::handleChar(unsigned int codepoint) {
 
 bool GameBrowserDialog::handleScroll(float yoffset) {
     if (!isOpen_) return false;
+    if (optionPicker_.isOpen()) {
+        return optionPicker_.handleScroll(yoffset);
+    }
     scroller_.handleWheel(yoffset, 44.0f);
     return true;
 }

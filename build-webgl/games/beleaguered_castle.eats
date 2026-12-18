@@ -292,6 +292,144 @@ def swl_status():
 
 # --- Variant Definitions ---
 
+
+# --- British Constitution (2d grid: 0..7 8 Aces A->J suit, 8 K/Q discard [16], 9..16 Row1, 17..24 Row2, 25..32 Row3, 33..40 Row4, 41 Stock) ---
+def bc2_refill():
+    # Cascade upward: empty Row4 refills from Stock; empty Row3 from Row4; Row2 from Row3; Row1 from Row2
+    r = 3
+    while r >= 0:
+        c = 0
+        while c < 8:
+            z = 9 + r * 8 + c
+            if zone_size(z) == 0:
+                if r == 3:
+                    if zone_size(41) > 0:
+                        move_cards(41, zone_size(41) - 1, z)
+                        flip_card(z, 0, True)
+                else:
+                    bz = z + 8
+                    if zone_size(bz) > 0:
+                        move_cards(bz, zone_size(bz) - 1, z)
+                        flip_card(z, 0, True)
+            c = c + 1
+        r = r - 1
+    return True
+
+def bc2_deal():
+    i = zone_size(41) - 1
+    f = 0
+    while i >= 0:
+        rk = card_rank(41, i)
+        if rk == 12 or rk == 13:
+            extract_card(41, i, 8)
+            flip_card(8, zone_size(8) - 1, False)
+        elif rk == 1 and f <= 7:
+            extract_card(41, i, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        i = i - 1
+    z = 9
+    while z <= 40 and zone_size(41) > 0:
+        move_cards(41, zone_size(41) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def bc2_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 350
+
+def bc2_pick(z, i):
+    if z >= 9 and z <= 24 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def bc2_drop(fz, i, tz):
+    if fz == tz or not bc2_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz <= 7:
+        if fz > 16:
+            return False
+        fsz = zone_size(tz)
+        return fsz > 0 and fsz < 11 and card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 9 and tz <= 16:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def bc2_te():
+    bc2_refill()
+    bc2_refill()
+    bc2_refill()
+    return True
+
+def bc2_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 88:
+        return "victory"
+    return "playing"
+
+# --- Tableau (2d open: 0..7 Fnd A-up suit, 8..23 16 open piles [8x7 + 8x6 = 104], down by suit, ordered runs) ---
+def tab2_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 350
+
+def tab2_pick(z, i):
+    sz = zone_size(z)
+    if z < 8 or z > 23 or sz == 0 or i < 0 or i >= sz:
+        return False
+    k = i
+    while k < sz - 1:
+        if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
+def tab2_drop(fz, i, tz):
+    if fz == tz or not tab2_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz <= 7:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 8 and tz <= 23:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def tab2_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
 sol.define_game({
     id: "beleaguered_castle",
     name: "Beleaguered Castle",
@@ -441,8 +579,8 @@ sol.define_game({
     stock_deal_mode: "none",
     stock_deal_count: 0,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 37,
+    demo_seeds: [37],
     eval_heuristic: bc10_eval,
     can_pick: bc10_pick,
     can_drop: fort_drop,
@@ -483,7 +621,7 @@ sol.define_game({
     stock_deal_count: 0,
     max_redeals: 0,
     demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seeds: [2026],
     eval_heuristic: bc10_eval,
     can_pick: bc10_pick,
     can_drop: chess_drop,
@@ -524,7 +662,7 @@ sol.define_game({
     stock_deal_count: 0,
     max_redeals: 0,
     demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seeds: [2026],
     eval_heuristic: mar_eval,
     on_deal: mar_deal,
     can_pick: mar_pick,
@@ -566,8 +704,8 @@ sol.define_game({
     stock_deal_mode: "none",
     stock_deal_count: 0,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 7,
+    demo_seeds: [7],
     eval_heuristic: rag_eval,
     on_deal: rag_deal,
     can_pick: rag_pick,
@@ -610,8 +748,8 @@ sol.define_game({
     stock_deal_mode: "none",
     stock_deal_count: 0,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 42,
+    demo_seeds: [42],
     eval_heuristic: swl_eval,
     on_deal: swl_deal,
     can_pick: swl_pick,
@@ -626,6 +764,88 @@ sol.define_game({
             { index: 0, name: "Reserve (1-16)", desc: "16 open reserve cards, all playable at any time; cannot be refilled." },
             { index: 16, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
             { index: 20, name: "Tableau (1-6)", desc: "6 columns of 6 (alternating down/up); build down alternating; runs move together; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "british_constitution",
+    name: "British Constitution",
+    family: "Beleaguered Castle",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "auto_refill"],
+    layout: "grid",
+    tableau_build: "alt_color",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "English 2-deck patience (Kings and Queens removed). Build 8 pre-placed Aces up by suit to Jack from Row 1 (Privy Council) only; Row 1 & Row 2 build down in alternating colors. Vacancies automatically cascade up from rows below and Stock.",
+    decks: 2,
+    tableaus: 32,
+    foundations: 9,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5],
+    eval_heuristic: bc2_eval,
+    on_deal: bc2_deal,
+    can_pick: bc2_pick,
+    can_drop: bc2_drop,
+    on_turn_end: bc2_te,
+    get_status: bc2_status,
+    doc: {
+        meta: [3, "Medium", 2, "Accessible", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 pre-placed Aces up by suit to Jack (88 cards).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Government (8 Aces->J)", desc: "Fed exclusively from Row 1 (Privy Council)." },
+            { index: 9, name: "4x8 Constitution Grid", desc: "Rows 1-2 build down alternating colors; empty slots cascade upward from below and Stock." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "tableau",
+    name: "Tableau",
+    family: "Beleaguered Castle",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "open", "same_suit"],
+    layout: "grid",
+    tableau_build: "same_suit",
+    move_group: "ordered",
+    grid_cols: 8,
+    foundation_mode: "suit_up",
+    description: "Classic open 2-deck Beleaguered Castle cousin. All 104 cards are dealt face-up into 16 columns (eight of 7, eight of 6). Build down by suit with movable same-suit runs; any card or run fills empty columns.",
+    decks: 2,
+    tableaus: 16,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [7,7,7,7,7,7,7,7,6,6,6,6,6,6,6,6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 37,
+    demo_seeds: [37],
+    eval_heuristic: tab2_eval,
+    can_pick: tab2_pick,
+    can_drop: tab2_drop,
+    get_status: tab2_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "16 Open Columns", desc: "Build down by suit; move valid same-suit runs together; any card fills empty spaces." }
         ]
     }
 })

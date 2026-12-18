@@ -45,7 +45,7 @@ struct VerifyReport {
 bool checkTableauFaceUpOrder(const SolitaireBoard& board, std::string& outErr) {
     const std::string& gid = board.activeGameDef().id;
     // Games whose authentic rules alternate face-down and face-up cards in each column
-    if (gid == "martha" || gid == "stonewall") return true;
+    if (gid == "martha" || gid == "stonewall" || gid == "downing_street") return true;
     const auto& piles = board.piles();
     for (size_t pIdx = 0; pIdx < piles.size(); ++pIdx) {
         const auto& p = piles[pIdx];

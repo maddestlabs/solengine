@@ -1,0 +1,133 @@
+# =============================================================================
+# SolEngine Game Family: Terrace (.eats)
+# 1 Deck: 0..3 Foundations (dynamic base rank, up by suit wrap), 4 Terrace (11 cards),
+#         5..10 6 Tableau Columns (1 each), 11 Waste, 12 Stock (no redeals)
+# References: [Parlett1979], [GoodsolPGS], [BVSSolitaire]
+# =============================================================================
+
+def ter_deal():
+    # 1st card to Foundation 0 sets BASE_RANK
+    if zone_size(12) > 0:
+        move_cards(12, zone_size(12) - 1, 0)
+        flip_card(0, 0, True)
+        set_stat("BASE_RANK", card_rank(0, 0))
+    # 11-card Terrace reserve (4)
+    k = 0
+    while k < 11 and zone_size(12) > 0:
+        move_cards(12, zone_size(12) - 1, 4)
+        flip_card(4, zone_size(4) - 1, True)
+        k = k + 1
+    # 6 tableau columns (5..10)
+    z = 5
+    while z <= 10 and zone_size(12) > 0:
+        move_cards(12, zone_size(12) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def ter_eval():
+    f_cnt = zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)
+    empty_t = 0
+    runs = 0
+    z = 5
+    while z <= 10:
+        sz = zone_size(z)
+        if sz == 0:
+            empty_t = empty_t + 1
+        elif sz > 1:
+            k = 0
+            while k < sz - 1:
+                r1 = card_rank(z, k)
+                r2 = card_rank(z, k + 1)
+                if card_is_red(z, k) != card_is_red(z, k + 1) and (r2 == r1 - 1 or (r1 == 1 and r2 == 13)):
+                    runs = runs + 1
+                k = k + 1
+        z = z + 1
+    return f_cnt * 2000 - zone_size(4) * 180 + empty_t * 100 + runs * 30 - zone_size(12)
+
+def ter_pick(z, i):
+    if z >= 4 and z <= 11 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def ter_drop(fz, fi, tz):
+    if fz == tz or not ter_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        return card_suit(tz, tsz - 1) == s and r == (card_rank(tz, tsz - 1) % 13) + 1
+    if tz >= 5 and tz <= 10:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_is_red(tz, tsz - 1) == card_is_red(fz, fi):
+            return False
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    return False
+
+def ter_stock():
+    if zone_size(12) == 0:
+        return False
+    move_cards(12, zone_size(12) - 1, 11)
+    flip_card(11, zone_size(11) - 1, True)
+    return True
+
+def ter_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "terrace",
+    name: "Terrace",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "reserve", "single_deck", "wrapping"],
+    layout: "grid",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    wrap_ranks: True,
+    description: "Also linked to Queen of Italy. 4 wrapping foundations start on a dealt base rank, paired with an 11-card Terrace reserve and 6 open tableau columns built down in alternating colors (wrapping K on A). No redeals.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    grid_cols: 6,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 18,
+    demo_seeds: [18],
+    eval_heuristic: ter_eval,
+    on_deal: ter_deal,
+    can_pick: ter_pick,
+    can_drop: ter_drop,
+    on_stock_click: ter_stock,
+    get_status: ter_status,
+    doc: {
+        meta: [2, "Quick", 2, "Moderate", 3, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 foundations up in suit (wrapping K to A) from the dealt base rank.", "No legal plays remain and Stock is exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (4)", desc: "Base rank set by first dealt card; build up by suit wrapping K to A." },
+            { index: 4, name: "Terrace Reserve (11)", desc: "Top card playable to foundations or tableau." },
+            { index: 5, name: "6 Tableau Columns", desc: "Build down alternating colors (wrapping K on A); any card fills empty spaces." },
+            { index: 12, name: "Stock & Waste", desc: "Draw 1 card at a time (no redeals)." }
+        ]
+    }
+})

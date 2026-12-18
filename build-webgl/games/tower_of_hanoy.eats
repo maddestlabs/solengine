@@ -1,0 +1,105 @@
+# =============================================================================
+# SolEngine Game Family: Tower of Hanoy (.eats)
+# Classic 9-card mathematical puzzle (A-9 of Spades on 3 piles).
+# References: [Parlett1979], [MoreheadMottSmith1949]
+# =============================================================================
+def toh_deal():
+    i = zone_size(1) - 1
+    while i >= 0:
+        r = card_rank(1, i)
+        s = card_suit(1, i)
+        if not (s == 0 and r >= 1 and r <= 9):
+            extract_card(1, i, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        else:
+            flip_card(1, i, True)
+        i = i - 1
+    k = 0
+    while k < 3 and zone_size(1) > 3:
+        move_cards(1, zone_size(1) - 1, 2)
+        k = k + 1
+    k = 0
+    while k < 3 and zone_size(1) > 3:
+        move_cards(1, zone_size(1) - 1, 3)
+        k = k + 1
+    return True
+
+def toh_eval():
+    best = 0
+    z = 1
+    while z <= 3:
+        sz = zone_size(z)
+        if sz > 0 and card_rank(z, 0) == 9:
+            k = 1
+            while k < sz and card_rank(z, k) == 9 - k:
+                k = k + 1
+            if k > best:
+                best = k
+        z = z + 1
+    return best * 200
+
+def toh_pick(z, i):
+    return z >= 1 and z <= 3 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def toh_drop(fz, i, tz):
+    if fz == tz or not toh_pick(fz, i) or tz < 1 or tz > 3:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return True
+    return card_rank(fz, i) < card_rank(tz, tsz - 1)
+
+def toh_status():
+    z = 1
+    while z <= 3:
+        if zone_size(z) == 9:
+            ok = True
+            k = 0
+            while k < 9 and ok:
+                if card_rank(z, k) != 9 - k:
+                    ok = False
+                k = k + 1
+            if ok:
+                return "victory"
+        z = z + 1
+    return "playing"
+
+sol.define_game({
+    id: "tower_of_hanoy",
+    name: "Tower of Hanoy",
+    family: "Tower of Hanoy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "quick", "puzzle", "single_deck"],
+    layout: "grid",
+    tableau_build: "any_suit",
+    move_group: "single",
+    grid_cols: 3,
+    foundation_mode: "custom",
+    description: "Card-game adaptation of the classic Tower of Hanoi puzzle (also known as Tower of Pisa). Sort the Ace through 9 of Spades across 3 piles into a single descending 9-to-Ace stack; never place a higher card on a lower card.",
+    decks: 1,
+    tableaus: 3,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [52, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 45,
+    demo_seeds: [45],
+    eval_heuristic: toh_eval,
+    on_deal: toh_deal,
+    can_pick: toh_pick,
+    can_drop: toh_drop,
+    get_status: toh_status,
+    doc: {
+        meta: [1, "Very Quick", 1, "Pure Skill", 3, "Puzzle"],
+        aliases: ["Tower of Pisa"],
+        goal: ["Stack all 9 Spades (9 down to Ace) on a single pile.", "Always solvable with optimal moves."],
+        zones: [
+            { index: 1, name: "Tower Piles (1-3)", desc: "Move single top cards onto an empty pile or any higher-ranked card." }
+        ]
+    }
+})

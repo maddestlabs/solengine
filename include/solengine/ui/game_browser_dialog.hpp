@@ -5,6 +5,7 @@
 #include "solengine/ui/live_demo_stage.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
 #include "solengine/ui/onscreen_keypad.hpp"
+#include "solengine/ui/option_list_dialog.hpp"
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include <string>
 #include <vector>
@@ -40,7 +41,11 @@ public:
         float screenH,
         float mouseX,
         float mouseY,
-        const ThemePalette& pal
+        const ThemePalette& pal,
+        float safeTop = 0.0f,
+        float safeRight = 0.0f,
+        float safeBottom = 0.0f,
+        float safeLeft = 0.0f
     );
 
     bool handleMouseButton(
@@ -77,7 +82,19 @@ private:
         }
     };
 
-    void updateFilter();
+    struct ChipHitRect {
+        std::string value;
+        RectF rect;
+    };
+
+    void updateFilter(bool preserveHighlight = false);
+    void resetAllFilters();
+    [[nodiscard]] bool hasActiveFilters() const noexcept;
+    void openFamilyPicker();
+    void openMechanicPicker();
+    void openVisibilityPicker();
+    void openDecksPicker();
+    void openSortPicker();
     void rebuildValidCharMask();
     void ensureVisible(int index, bool animate = true);
     bool launchSelectedGame(AudioFoleyEngine& foley);
@@ -91,14 +108,22 @@ private:
     std::string activeGameId_{""};
     std::string searchQuery_{""};
     std::string selectedCategory_{"ALL"};
+    std::string selectedFamily_{"ALL"};
     std::string selectedMechanic_{"ALL"};
     std::string selectedVisibility_{"ALL"};
+    int selectedDecks_{0};
+    GameSortMode sortMode_{GameSortMode::NameAsc};
     int highlightedIndex_{0};
     int lastClickedIndex_{-1};
     std::chrono::steady_clock::time_point lastClickTime_{};
     float cursorBlinkTimer_{0.0f};
+    float animTime_{0.0f};
 
     std::vector<SolitaireGameDef> filteredGames_;
+
+    // Nested scrollable picker dialog (reused for Family, Type, Info, Decks, Sort)
+    OptionListDialog optionPicker_;
+    std::function<void(int)> pendingOptionApply_;
 
     // Live isolated mini-table preview stage (never touches active game)
     LiveDemoStage liveDemo_;
@@ -123,7 +148,18 @@ private:
     float listW_{0.0f};
     float cardsAreaY_{0.0f};
     float cardsAreaH_{0.0f};
+    std::vector<ChipHitRect> tabChipRects_;
+    RectF resetFiltersRect_{};
+    RectF familyPickerRect_{};
+    RectF mechanicPickerRect_{};
+    RectF visibilityPickerRect_{};
+    RectF decksPickerRect_{};
+    RectF sortPickerRect_{};
     RectF collapseBtnRect_{};
+    RectF closeBtnRect_{};
+    RectF searchBoxRect_{};
+    RectF playBtnRect_{};
+    RectF solvableToggleRect_{};
     RectF keypadToggleRect_{};
     RectF clearBtnRect_{};
     RectF keypadRect_{};

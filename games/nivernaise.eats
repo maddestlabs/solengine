@@ -1,0 +1,397 @@
+# =============================================================================
+# SolEngine Game Family: Nivernaise (.eats)
+# Consolidated 2-deck dual-foundation + 8-cell flank classics:
+#   - Nivernaise (La Nivernaise / Napoleon's Flank: 6x4 + 8x1 cells, 2 redeals)
+#   - Tournament (Marechal Saxe: Nivernaise with guaranteed A/K in initial reserves)
+#   - Cicely (8x4 up/down in suit + 8x1 cells, 0 redeals)
+# References: [Parlett1979], [MoreheadMottSmith1949], [BVSSolitaire]
+# =============================================================================
+
+# --- Nivernaise (0..3 A-up, 4..7 K-down, 8..13 6 Tab of 4, 14..21 8 Cells of 1, 22 Stock) ---
+def niv_refill(t_end, stock_z):
+    z = 8
+    while z <= t_end and zone_size(stock_z) > 0:
+        if zone_size(z) == 0:
+            k = 0
+            while k < 4 and zone_size(stock_z) > 0:
+                move_cards(stock_z, zone_size(stock_z) - 1, z)
+                flip_card(z, zone_size(z) - 1, True)
+                k = k + 1
+        z = z + 1
+    return True
+
+def niv_deal():
+    set_stat("REDEALS", 0)
+    z = 14
+    while z <= 21 and zone_size(22) > 0:
+        move_cards(22, zone_size(22) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return niv_refill(13, 22)
+
+def trn_deal():
+    niv_deal()
+    # Ensure at least 1 Ace or King in initial 8 cells (14..21)
+    has_ak = False
+    z = 14
+    while z <= 21:
+        r = card_rank(z, 0)
+        if r == 1 or r == 13:
+            has_ak = True
+        z = z + 1
+    if not has_ak:
+        i = zone_size(22) - 1
+        while i >= 0:
+            r = card_rank(22, i)
+            if r == 1 or r == 13:
+                extract_card(22, i, 14)
+                move_cards(14, 0, 22)
+                flip_card(22, zone_size(22) - 1, False)
+                flip_card(14, 0, True)
+                i = -1
+            i = i - 1
+    return True
+
+def niv_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 400 + get_stat("REDEALS", 0) * 100
+
+def niv_pick(z, i):
+    return z >= 8 and z <= 21 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def niv_drop(fz, i, tz):
+    if fz == tz or not niv_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz <= 3:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1 and tz == s
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13 and tz == 4 + s
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    if tz >= 14 and tz <= 21:
+        return fz <= 13 and zone_size(tz) == 0
+    return False
+
+def niv_stock():
+    if zone_size(22) > 0:
+        z = 8
+        while z <= 13 and zone_size(22) > 0:
+            k = 0
+            while k < 4 and zone_size(22) > 0:
+                move_cards(22, zone_size(22) - 1, z)
+                flip_card(z, zone_size(z) - 1, True)
+                k = k + 1
+            z = z + 1
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 2:
+        z = 13
+        while z >= 8:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 22)
+                flip_card(22, zone_size(22) - 1, False)
+            z = z - 1
+        if zone_size(22) > 0:
+            set_stat("REDEALS", red + 1)
+            return niv_refill(13, 22)
+    return False
+
+def niv_te():
+    return niv_refill(13, 22)
+
+def niv_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
+# --- Cicely (0..3 A-up, 4..7 K-down, 8..15 8 Tab of 4 up/down suit, 16..23 8 Cells of 1, 24 Stock, 0 redeals) ---
+def cic_deal():
+    z = 16
+    while z <= 23 and zone_size(24) > 0:
+        move_cards(24, zone_size(24) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return niv_refill(15, 24)
+
+def cic_pick(z, i):
+    return z >= 8 and z <= 23 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def cic_drop(fz, i, tz):
+    if fz == tz or not cic_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz <= 3:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1 and tz == s
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13 and tz == 4 + s
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    if tz >= 8 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        return r == tr + 1 or r == tr - 1
+    if tz >= 16 and tz <= 23:
+        return fz <= 15 and zone_size(tz) == 0
+    return False
+
+def cic_stock():
+    if zone_size(24) == 0:
+        return False
+    z = 8
+    while z <= 15 and zone_size(24) > 0:
+        k = 0
+        while k < 4 and zone_size(24) > 0:
+            move_cards(24, zone_size(24) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def cic_te():
+    return niv_refill(15, 24)
+
+
+# --- Kingsdown Eights (2d grid: 0..7 Fnd A-up suit, 8..15 8 Tab of 1 alt-color down, 16..23 8 Reserve fans of 4, 24 Stock deals 4 to each reserve) ---
+def kd8_deal_res():
+    z = 16
+    while z <= 23 and zone_size(24) > 0:
+        k = 0
+        while k < 4 and zone_size(24) > 0:
+            move_cards(24, zone_size(24) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def kd8_deal():
+    z = 8
+    while z <= 15 and zone_size(24) > 0:
+        move_cards(24, zone_size(24) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return kd8_deal_res()
+
+def kd8_drop(fz, i, tz):
+    if fz == tz or not cic_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 8 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def kd8_stock():
+    if zone_size(24) == 0:
+        return False
+    return kd8_deal_res()
+
+sol.define_game({
+    id: "nivernaise",
+    name: "Nivernaise",
+    family: "Nivernaise",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Also known as La Nivernaise or Napoleon's Flank. 6 four-card tableau piles (no building; auto-refill 4 cards when empty) flanked by 8 single-card reserve cells. Build 4 Aces up and 4 Kings down in suit. 2 redeals.",
+    decks: 2,
+    tableaus: 14,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 24,
+    max_redeals: 2,
+    demo_seed: 29,
+    demo_seeds: [29],
+    eval_heuristic: niv_eval,
+    on_deal: niv_deal,
+    can_pick: niv_pick,
+    can_drop: niv_drop,
+    on_stock_click: niv_stock,
+    on_turn_end: niv_te,
+    get_status: niv_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: ["La Nivernaise", "Napoleon's Flank"],
+        goal: ["Build 4 Aces up and 4 Kings down in suit (104 cards).", "2 redeals are exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "4 Aces up and 4 Kings down in suit." },
+            { index: 8, name: "6 Tableau Piles (of 4)", desc: "No building; auto-refill 4 cards from Stock when empty." },
+            { index: 14, name: "8 Reserve Cells", desc: "Single-card cells; refill from tableau tops." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "tournament",
+    name: "Tournament",
+    family: "Nivernaise",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Also known as Marechal Saxe. Morehead & Mott-Smith's refinement of Nivernaise guaranteeing at least one Ace or King in the initial 8 reserve cells. 2 redeals.",
+    decks: 2,
+    tableaus: 14,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 24,
+    max_redeals: 2,
+    demo_seed: 29,
+    demo_seeds: [29],
+    eval_heuristic: niv_eval,
+    on_deal: trn_deal,
+    can_pick: niv_pick,
+    can_drop: niv_drop,
+    on_stock_click: niv_stock,
+    on_turn_end: niv_te,
+    get_status: niv_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Marechal Saxe"],
+        goal: ["Build 4 Aces up and 4 Kings down in suit (104 cards).", "2 redeals are exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "4 Aces up and 4 Kings down in suit." },
+            { index: 8, name: "6 Tableau Piles (of 4)", desc: "Auto-refill 4 cards from Stock when empty." },
+            { index: 14, name: "8 Reserve Cells", desc: "Guaranteed at least 1 Ace or King on deal; refill from tableau tops." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "cicely",
+    name: "Cicely",
+    family: "Nivernaise",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "dual_foundation"],
+    layout: "grid",
+    tableau_build: "same_suit_updown",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Builder-friendly variant of Tournament with 8 four-card tableau piles built up or down IN SUIT (no wrapping) and 8 single-card reserve cells. Stock deals 4 to each tableau pile; 0 redeals.",
+    decks: 2,
+    tableaus: 16,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 32,
+    max_redeals: 0,
+    demo_seed: 9,
+    demo_seeds: [9],
+    eval_heuristic: niv_eval,
+    on_deal: cic_deal,
+    can_pick: cic_pick,
+    can_drop: cic_drop,
+    on_stock_click: cic_stock,
+    on_turn_end: cic_te,
+    get_status: niv_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build 4 Aces up and 4 Kings down in suit (104 cards).", "Stock is exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "4 Aces up and 4 Kings down in suit." },
+            { index: 8, name: "8 Tableau Piles (of 4)", desc: "Build up or down in suit (no wrap); auto-refill 4 from Stock when empty." },
+            { index: 16, name: "8 Reserve Cells", desc: "Single-card cells; refill from tableau tops." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "kingsdown_eights",
+    name: "Kingsdown Eights",
+    family: "Nivernaise",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "reserve"],
+    layout: "grid",
+    tableau_build: "alt_color",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "suit_up",
+    description: "Two-deck patience built around eights: 8 foundations, 8 tableau columns (1 card each, alt-color down, single card), and 8 reserve fans of 4 cards. Clicking Stock deals 4 new cards onto every reserve fan (twice).",
+    decks: 2,
+    tableaus: 16,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 32,
+    max_redeals: 0,
+    demo_seed: 45,
+    demo_seeds: [45],
+    eval_heuristic: niv_eval,
+    on_deal: kd8_deal,
+    can_pick: cic_pick,
+    can_drop: kd8_drop,
+    on_stock_click: kd8_stock,
+    get_status: niv_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "Tableau (8 Columns)", desc: "Build down alternating colors (single cards); any card fills empty spaces." },
+            { index: 16, name: "8 Reserve Fans", desc: "Start with 4 cards each; Stock deals 4 more onto every fan (2 deals)." }
+        ]
+    }
+})

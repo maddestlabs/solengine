@@ -168,6 +168,329 @@ def calc_status():
 # Variant Definitions
 # =============================================================================
 
+
+# --- Betsy Ross (1d, 4F steps +1/+2/+3/+4 mod 13, single waste pile, 2 redeals) ---
+def br_extract_r(rank, to_z):
+    i = zone_size(0) - 1
+    while i >= 0:
+        if card_rank(0, i) == rank:
+            extract_card(0, i, to_z)
+            flip_card(to_z, zone_size(to_z) - 1, True)
+            return True
+        i = i - 1
+    return False
+
+def br_deal():
+    set_stat("REDEALS", 0)
+    br_extract_r(1, 2)
+    br_extract_r(2, 2)
+    br_extract_r(2, 3)
+    br_extract_r(4, 3)
+    br_extract_r(3, 4)
+    br_extract_r(6, 4)
+    br_extract_r(4, 5)
+    br_extract_r(8, 5)
+    return True
+
+def br_eval():
+    return (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 300 - zone_size(0)
+
+def br_pick(z, i):
+    if z == 1 and zone_size(1) > 0:
+        return i == zone_size(1) - 1
+    return False
+
+def br_drop(fz, i, tz):
+    if fz != 1 or not br_pick(fz, i) or tz < 2 or tz > 5:
+        return False
+    fsz = zone_size(tz)
+    if fsz >= 13:
+        return False
+    step = (tz - 2) + 1
+    tr = card_rank(tz, fsz - 1)
+    if tr == 13:
+        return False
+    exp = ((tr - 1 + step) % 13) + 1
+    return card_rank(fz, i) == exp
+
+def br_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 2 and zone_size(1) > 0:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+def br_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) >= 52:
+        return "victory"
+    return "playing"
+
+
+# --- One234 (1d, 4F +1/+2/+3/+4 mod 13, 8 reserves 6..13 row-dealt, 2 redeals) ---
+def o1234_deal():
+    set_stat("REDEALS", 0)
+    z = 6
+    while z <= 13 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def o1234_pick(z, i):
+    return z >= 6 and z <= 13 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def o1234_drop(fz, i, tz):
+    if fz < 6 or fz > 13 or not o1234_pick(fz, i) or tz < 2 or tz > 5:
+        return False
+    fsz = zone_size(tz)
+    if fsz >= 13:
+        return False
+    step = (tz - 2) + 1
+    r = card_rank(fz, i)
+    if fsz == 0:
+        return r == step
+    tr = card_rank(tz, fsz - 1)
+    if tr == 13:
+        return False
+    return r == ((tr - 1 + step) % 13) + 1
+
+def o1234_stock():
+    if zone_size(0) > 0:
+        z = 6
+        while z <= 13 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            z = z + 1
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 2:
+        rem = 0
+        z = 6
+        while z <= 13:
+            rem = rem + zone_size(z)
+            z = z + 1
+        if rem > 0:
+            z = 13
+            while z >= 6:
+                while zone_size(z) > 0:
+                    move_cards(z, zone_size(z) - 1, 0)
+                    flip_card(0, zone_size(0) - 1, False)
+                z = z - 1
+            set_stat("REDEALS", red + 1)
+            return o1234_stock()
+    return False
+
+# --- Appreciate (1d open, 0..3 Fnd +1/+2/+3/+4 pre-seeded A,2,3,4; 4..11 8 cols of 6) ---
+def app_deal():
+    # Move all 52 from 4..11? tableau_deal_counts = [52,0,0,0,0,0,0,0] puts all in 4
+    s = 0
+    while s < 4:
+        i = zone_size(4) - 1
+        while i >= 0:
+            if card_rank(4, i) == s + 1:
+                extract_card(4, i, s)
+                flip_card(s, 0, True)
+                i = -1
+            i = i - 1
+        s = s + 1
+    z = 5
+    while z <= 11:
+        k = 0
+        while k < 6 and zone_size(4) > 6:
+            move_cards(4, zone_size(4) - 1, z)
+            k = k + 1
+        z = z + 1
+    return True
+
+def app_eval():
+    return (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)) * 300
+
+def app_pick(z, i):
+    return z >= 4 and z <= 11 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def app_drop(fz, i, tz):
+    if fz == tz or not app_pick(fz, i):
+        return False
+    if tz >= 0 and tz <= 3:
+        fsz = zone_size(tz)
+        if fsz >= 13:
+            return False
+        step = tz + 1
+        tr = card_rank(tz, fsz - 1)
+        if tr == 13:
+            return False
+        return card_rank(fz, i) == ((tr - 1 + step) % 13) + 1
+    if tz >= 4 and tz <= 11:
+        return zone_size(tz) == 0
+    return False
+
+def app_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+
+# --- Birthday / Der Geburtstag (1d grid: 0..3 Fnd pre-seeded 2,10,6,7 up by suit wrap K->A, 4..7 4 waste piles, 8 Draw, 9 Stock, 2 redeals) ---
+def bd_extract_rs(rank, suit, to_z):
+    i = zone_size(9) - 1
+    while i >= 0:
+        if card_rank(9, i) == rank and card_suit(9, i) == suit:
+            extract_card(9, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i - 1
+    return False
+
+def bd_deal():
+    set_stat("REDEALS", 0)
+    # 1956 -> digits+1 = 2, 10, 6, 7 across S, H, D, C
+    bd_extract_rs(2, 0, 0)
+    bd_extract_rs(10, 1, 1)
+    bd_extract_rs(6, 2, 2)
+    bd_extract_rs(7, 3, 3)
+    return True
+
+def bd_eval():
+    return (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)) * 300 - zone_size(9)
+
+def bd_pick(z, i):
+    return z >= 4 and z <= 8 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def bd_drop(fz, i, tz):
+    if fz == tz or not bd_pick(fz, i):
+        return False
+    if tz <= 3:
+        fsz = zone_size(tz)
+        if fsz >= 13 or tz != card_suit(fz, i):
+            return False
+        return card_rank(fz, i) == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 4 and tz <= 7:
+        return fz == 8
+    return False
+
+def bd_stock():
+    if zone_size(8) > 0:
+        return False
+    if zone_size(9) > 0:
+        move_cards(9, zone_size(9) - 1, 8)
+        flip_card(8, 0, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 2 and (zone_size(4) + zone_size(5) + zone_size(6) + zone_size(7)) > 0:
+        z = 7
+        while z >= 4:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 9)
+                flip_card(9, zone_size(9) - 1, False)
+            z = z - 1
+        set_stat("REDEALS", red + 1)
+        return bd_stock()
+    return False
+
+def bd_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+# --- Jubilee (2d grid: 0..7 8 Kings zig-zag K->A->J->2->10->3->9->4->8->5->7->6->Q in suit, 8..11 4 wastes, 12 Draw, 13 Stock, 2 redeals) ---
+def jub_next(r):
+    if r == 13:
+        return 1
+    if r == 1:
+        return 11
+    if r == 11:
+        return 2
+    if r == 2:
+        return 10
+    if r == 10:
+        return 3
+    if r == 3:
+        return 9
+    if r == 9:
+        return 4
+    if r == 4:
+        return 8
+    if r == 8:
+        return 5
+    if r == 5:
+        return 7
+    if r == 7:
+        return 6
+    if r == 6:
+        return 12
+    return 0
+
+def jub_deal():
+    set_stat("REDEALS", 0)
+    f = 0
+    i = zone_size(13) - 1
+    while i >= 0 and f <= 7:
+        if card_rank(13, i) == 13:
+            extract_card(13, i, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        i = i - 1
+    return True
+
+def jub_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 350 - zone_size(13)
+
+def jub_pick(z, i):
+    return z >= 8 and z <= 12 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def jub_drop(fz, i, tz):
+    if fz == tz or not jub_pick(fz, i):
+        return False
+    if tz <= 7:
+        fsz = zone_size(tz)
+        if fsz >= 13 or card_suit(tz, fsz - 1) != card_suit(fz, i):
+            return False
+        return card_rank(fz, i) == jub_next(card_rank(tz, fsz - 1))
+    if tz >= 8 and tz <= 11:
+        return fz == 12
+    return False
+
+def jub_stock():
+    if zone_size(12) > 0:
+        return False
+    if zone_size(13) > 0:
+        move_cards(13, zone_size(13) - 1, 12)
+        flip_card(12, 0, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 2 and (zone_size(8) + zone_size(9) + zone_size(10) + zone_size(11)) > 0:
+        z = 11
+        while z >= 8:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 13)
+                flip_card(13, zone_size(13) - 1, False)
+            z = z - 1
+        set_stat("REDEALS", red + 1)
+        return jub_stock()
+    return False
+
+def jub_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
 sol.define_game({
     id: "calculation",
     name: "Calculation",
@@ -216,6 +539,410 @@ sol.define_game({
             { index: 4, name: "Foundation +3 (3->K)", desc: "Build by +3 ignoring suit: 3, 6, 9, Q, 2, 5, 8, J, A, 4, 7, 10, K.", examples: ["3C", "6D", "9S"] },
             { index: 5, name: "Foundation +4 (4->K)", desc: "Build by +4 ignoring suit: 4, 8, Q, 3, 7, J, 2, 6, 10, A, 5, 9, K.", examples: ["4H", "8C", "QD"] },
             { index: 6, name: "Waste Piles (1-4)", desc: "Park any drawn card here; top card may only move to Foundations (never between waste piles)." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# 2. Imaginary Thirteen (2-Deck Calculation: steps +1..+8, 8 waste piles, 104 cards)
+# Zone Map (layout: "grid", foundations: 8, tableaus: 9, stock: custom):
+#   0..7  : 8 Foundations (steps +1..+8 regardless of suit; modulo-13 arithmetic)
+#   8..15 : 8 Waste / Buffer piles
+#   16    : Active drawn card (top of stock)
+#   17    : Stock pile (no redeals)
+# =============================================================================
+
+def i13_next_rank(f):
+    fsz = zone_size(f)
+    if fsz == 0 or fsz >= 13:
+        return 0
+    step = f + 1
+    tr = card_rank(f, fsz - 1)
+    return ((tr - 1 + step) % 13) + 1
+
+def i13_extract_r(rank, to_z):
+    sz = zone_size(17)
+    i = sz - 1
+    while i >= 0:
+        if card_rank(17, i) == rank:
+            extract_card(17, i, to_z)
+            flip_card(to_z, zone_size(to_z) - 1, True)
+            return True
+        i = i - 1
+    return False
+
+def i13_refresh():
+    if not is_solver_sim():
+        f = 0
+        while f <= 7:
+            nr = i13_next_rank(f)
+            if nr == 0:
+                set_zone_badge(f, "top", "DONE", True)
+            else:
+                set_zone_badge(f, "top", "+" + str(f + 1) + ": " + calc_rank_str(nr), False)
+            f = f + 1
+    return True
+
+def i13_deal():
+    f = 0
+    while f <= 7:
+        i13_extract_r(f + 1, f)
+        f = f + 1
+    i13_refresh()
+    return True
+
+def i13_inv_step(step):
+    if step == 1:
+        return 1
+    if step == 2:
+        return 7
+    if step == 3:
+        return 9
+    if step == 4:
+        return 10
+    if step == 5:
+        return 8
+    if step == 6:
+        return 11
+    if step == 7:
+        return 2
+    return 5
+
+def i13_min_dist(r):
+    if r == 13:
+        return 12
+    best = 12
+    f = 0
+    while f <= 7:
+        fsz = zone_size(f)
+        if fsz > 0 and fsz < 13:
+            step = f + 1
+            cur = card_rank(f, fsz - 1)
+            d = ((r - cur + 13) * i13_inv_step(step)) % 13
+            if d == 0:
+                d = 13
+            if d <= 13 - fsz and d < best:
+                best = d
+        f = f + 1
+    return best
+
+def i13_eval():
+    f_cnt = 0
+    f = 0
+    while f <= 7:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    empty_w = 0
+    pen = 0
+    w = 8
+    while w <= 15:
+        sz = zone_size(w)
+        if sz == 0:
+            empty_w = empty_w + 1
+        else:
+            k = 0
+            while k < sz - 1:
+                if i13_min_dist(card_rank(w, k)) < i13_min_dist(card_rank(w, k + 1)):
+                    pen = pen + 1
+                k = k + 1
+        w = w + 1
+    return f_cnt * 3000 + empty_w * 200 - pen * 80 - zone_size(17)
+
+def i13_pick(z, i):
+    if z >= 8 and z <= 16 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def i13_drop(fz, fi, tz):
+    if fz == tz or not i13_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    if tz >= 0 and tz <= 7:
+        return i13_next_rank(tz) == r
+    if tz >= 8 and tz <= 15:
+        return fz == 16
+    return False
+
+def i13_stock():
+    if zone_size(16) > 0 or zone_size(17) == 0:
+        return False
+    move_cards(17, zone_size(17) - 1, 16)
+    flip_card(16, 0, True)
+    return True
+
+def i13_te():
+    return i13_refresh()
+
+def i13_status():
+    f_cnt = 0
+    f = 0
+    while f <= 7:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "imaginary_thirteen",
+    name: "Imaginary Thirteen",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "double_deck", "math", "strategy"],
+    layout: "grid",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Two-deck Calculation. 8 foundations start on A through 8 and build regardless of suit in fixed intervals (+1 through +8, subtracting 13 whenever the sum exceeds 13). Sort drawn cards into 8 waste piles (no redeals).",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 8,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: i13_eval,
+    on_deal: i13_deal,
+    can_pick: i13_pick,
+    can_drop: i13_drop,
+    on_stock_click: i13_stock,
+    on_turn_end: i13_te,
+    get_status: i13_status,
+    doc: {
+        meta: [4, "Long", 1, "Pure Skill", 5, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 foundations to 13 cards each (ending on King) using intervals +1..+8 mod 13.", "No legal plays remain after Stock is emptied."],
+        zones: [
+            { index: 0, name: "Foundations (+1..+8)", desc: "Start on A..8; each increments by its column step modulo 13 regardless of suit." },
+            { index: 8, name: "8 Waste Piles", desc: "Place active drawn cards onto any waste pile; only top cards play to foundations." },
+            { index: 16, name: "Active Card & Stock", desc: "Click Stock to turn 1 card (must be placed before drawing the next)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "betsy_ross",
+    name: "Betsy Ross",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "math", "single_deck", "redeal"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Also known as Musical Patience or Quadruple Alliance. Build 4 suitless foundations up by intervals of +1, +2, +3, and +4 (wrapping mod 13 to King) from a single waste pile, with 2 redeals.",
+    decks: 1,
+    tableaus: 1,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 22,
+    demo_seeds: [22],
+    eval_heuristic: br_eval,
+    on_deal: br_deal,
+    can_pick: br_pick,
+    can_drop: br_drop,
+    on_stock_click: br_stock,
+    get_status: br_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Musical Patience", "Quadruple Alliance", "Plus Belle"],
+        goal: ["Build all 4 foundations up by +1, +2, +3, +4 to end with four Kings.", "Stock and 2 redeals are exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Stock", desc: "44 cards; draw 1 to Waste (2 redeals)." },
+            { index: 1, name: "Waste", desc: "Top card plays to any matching foundation." },
+            { index: 2, name: "Foundations (+1, +2, +3, +4)", desc: "Pre-seeded A-2, 2-4, 3-6, 4-8. Build up mod 13 regardless of suit to King." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "one234",
+    name: "One234",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "math", "row_deal", "single_deck", "redeal"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "No-build Calculation cousin. Deal 8 cards across 8 reserve piles (no building on reserves) and build 4 suitless foundations up by +1, +2, +3, and +4 mod 13 from A, 2, 3, and 4 to King. 2 non-shuffled redeals.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 8,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: br_eval,
+    on_deal: o1234_deal,
+    can_pick: o1234_pick,
+    can_drop: o1234_drop,
+    on_stock_click: o1234_stock,
+    get_status: br_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build all 4 foundations up by +1, +2, +3, +4 to four Kings.", "Stock and 2 redeals are exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Deals 1 card onto each of 8 reserve piles; 2 non-shuffled redeals." },
+            { index: 2, name: "Foundations (+1, +2, +3, +4)", desc: "Start with A, 2, 3, 4; build up mod 13 regardless of suit to King." },
+            { index: 6, name: "Reserves (1-8)", desc: "Top cards play to foundations only." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "appreciate",
+    name: "Appreciate",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "math", "open", "single_deck", "skill"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Open One234/Calculation puzzle. All 48 remaining cards are dealt face-up into 8 columns of 6. Build 4 pre-seeded foundations (A, 2, 3, 4) up by +1, +2, +3, and +4 mod 13 to King; empty columns accept any single top card.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [52, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 18,
+    demo_seeds: [18],
+    eval_heuristic: app_eval,
+    on_deal: app_deal,
+    can_pick: app_pick,
+    can_drop: app_drop,
+    get_status: app_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 foundations up by +1, +2, +3, +4 to four Kings.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (+1, +2, +3, +4)", desc: "Pre-seeded A, 2, 3, 4; build up mod 13 regardless of suit to King." },
+            { index: 4, name: "Tableau (8 x 6)", desc: "Open columns; top cards play to foundations or empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "birthday",
+    name: "Birthday",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "grid", "wrapping", "redeal"],
+    layout: "grid",
+    tableau_build: "any",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "German patience (Der Geburtstag). Four suit foundations are seeded with 2, 10, 6, 7 (the digits of 1956 plus 1) and build up by suit wrapping K to A to 13 cards each. Sort drawn cards across 4 waste piles with 2 redeals.",
+    decks: 1,
+    tableaus: 5,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: bd_eval,
+    on_deal: bd_deal,
+    can_pick: bd_pick,
+    can_drop: bd_drop,
+    on_stock_click: bd_stock,
+    get_status: bd_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Der Geburtstag"],
+        goal: ["Build all 4 suit foundations up to 13 cards each (wrapping K to A).", "Stock and 2 redeals are exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (2, 10, 6, 7)", desc: "Build up by suit wrapping K to A." },
+            { index: 4, name: "4 Waste Piles", desc: "Park drawn cards here; 2 non-shuffled redeals." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "jubilee",
+    name: "Jubilee",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "math", "redeal"],
+    layout: "grid",
+    tableau_build: "any",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Created for Queen Victoria's 1887 Golden Jubilee. Build 8 pre-placed Kings in suit in the zig-zag order K-A-J-2-10-3-9-4-8-5-7-6-Q using 4 waste piles and 2 non-shuffled redeals.",
+    decks: 2,
+    tableaus: 5,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 39,
+    demo_seeds: [39],
+    eval_heuristic: jub_eval,
+    on_deal: jub_deal,
+    can_pick: jub_pick,
+    can_drop: jub_drop,
+    on_stock_click: jub_stock,
+    get_status: jub_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Complete all 8 zig-zag foundations K-A-J-2-10-3-9-4-8-5-7-6-Q in suit.", "Stock and 2 redeals are exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (8 Kings)", desc: "Zig-zag in suit: K, A, J, 2, 10, 3, 9, 4, 8, 5, 7, 6, Q." },
+            { index: 8, name: "4 Waste Piles", desc: "Park drawn cards here; 2 non-shuffled redeals." }
         ]
     }
 })

@@ -1,0 +1,451 @@
+# =============================================================================
+# SolEngine Game Family: St. Helena (.eats)
+# 2 Decks: 0..3 Kings Down, 4..7 Aces Up, 8..19 12 Tableau Piles (8 each), 20 Redeal
+# References: [Parlett1979], [MoreheadMottSmith1949], [BVSSolitaire]
+# =============================================================================
+
+def sth_extract_rs(rank, suit, to_z):
+    sz = zone_size(20)
+    i = 0
+    while i < sz:
+        if card_rank(20, i) == rank and card_suit(20, i) == suit:
+            extract_card(20, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i + 1
+    return False
+
+def sth_deal():
+    set_stat("REDEALS_LEFT", 2)
+    s = 0
+    while s < 4:
+        sth_extract_rs(13, s, s)
+        sth_extract_rs(1, s, 4 + s)
+        s = s + 1
+    z = 8
+    while zone_size(20) > 0:
+        move_cards(20, zone_size(20) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+        if z > 19:
+            z = 8
+    return True
+
+def sth_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    empty_t = 0
+    runs = 0
+    z = 8
+    while z <= 19:
+        sz = zone_size(z)
+        if sz == 0:
+            empty_t = empty_t + 1
+        elif sz > 1:
+            if card_suit(z, sz - 2) == card_suit(z, sz - 1):
+                r1 = card_rank(z, sz - 2)
+                r2 = card_rank(z, sz - 1)
+                if r2 == r1 + 1 or r2 == r1 - 1:
+                    runs = runs + 1
+        z = z + 1
+    return f_cnt * 5000 + empty_t * 180 + runs * 60 + get_stat("REDEALS_LEFT", 0) * 10
+
+def sth_pick(z, i):
+    if z >= 8 and z <= 19 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def sth_drop(fz, fi, tz):
+    if fz == tz or not sth_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    first_deal = get_stat("REDEALS_LEFT", 0) == 2
+    if tz >= 0 and tz <= 3:
+        # On first deal, bottom row (16..19) cannot play to King foundations
+        if first_deal and fz >= 16 and fz <= 19:
+            return False
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 4 and tz <= 7:
+        # On first deal, top row (8..11) cannot play to Ace foundations
+        if first_deal and fz >= 8 and fz <= 11:
+            return False
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 8 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        tr = card_rank(tz, tsz - 1)
+        return r == tr + 1 or r == tr - 1
+    return False
+
+def sth_stock():
+    rl = get_stat("REDEALS_LEFT", 0)
+    if rl <= 0:
+        return False
+    # Gather all tableau cards without shuffling, then redeal round-robin
+    z = 19
+    while z >= 8:
+        while zone_size(z) > 0:
+            move_cards(z, zone_size(z) - 1, 20)
+            flip_card(20, zone_size(20) - 1, False)
+        z = z - 1
+    if zone_size(20) == 0:
+        return False
+    z = 8
+    while zone_size(20) > 0:
+        move_cards(20, zone_size(20) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+        if z > 19:
+            z = 8
+    set_stat("REDEALS_LEFT", rl - 1)
+    return True
+
+def sth_status():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+
+# --- 2. Box Kite (St. Helena, wrapping up/down any suit, 0 redeals, no row restriction) ---
+def bk_deal():
+    sth_deal()
+    set_stat("REDEALS_LEFT", 0)
+    return True
+
+def bk_drop(fz, fi, tz):
+    if fz == tz or not sth_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 4 and tz <= 7:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 8 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        tr = card_rank(tz, tsz - 1)
+        up = (tr % 13) + 1
+        dn = tr - 1
+        if dn == 0:
+            dn = 13
+        return r == up or r == dn
+    return False
+
+# --- 3. Louis (St. Helena, up/down IN SUIT, 2 redeals, first-deal row restriction) ---
+def lou_drop(fz, fi, tz):
+    if fz >= 8 and fz <= 19 and tz >= 8 and tz <= 19 and zone_size(tz) > 0:
+        if card_suit(fz, fi) != card_suit(tz, zone_size(tz) - 1):
+            return False
+    return sth_drop(fz, fi, tz)
+
+# --- 4. Capricieuse (St. Helena, up/down IN SUIT, 2 redeals, NO row restriction) ---
+def cap_drop(fz, fi, tz):
+    if fz == tz or not sth_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 4 and tz <= 7:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 8 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        return r == tr + 1 or r == tr - 1
+    return False
+
+# --- 5. German Patience (2d, 0..7 8 piles build UP regardless of suit wrap K->A max 13, 8 Waste, 9 Stock, 1 redeal) ---
+def gp_deal():
+    set_stat("REDEALS", 0)
+    z = 0
+    while z <= 7 and zone_size(9) > 0:
+        move_cards(9, zone_size(9) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def gp_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 300 - zone_size(9)
+
+def gp_pick(z, i):
+    if z >= 0 and z <= 8 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def gp_drop(fz, fi, tz):
+    if fz == tz or not gp_pick(fz, fi) or tz > 7:
+        return False
+    tsz = zone_size(tz)
+    if tsz >= 13:
+        return False
+    if tsz == 0:
+        return True
+    tr = card_rank(tz, tsz - 1)
+    return card_rank(fz, fi) == (tr % 13) + 1
+
+def gp_stock():
+    if zone_size(9) > 0:
+        move_cards(9, zone_size(9) - 1, 8)
+        flip_card(8, zone_size(8) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 1 and zone_size(8) > 0:
+        while zone_size(8) > 0:
+            move_cards(8, zone_size(8) - 1, 9)
+            flip_card(9, zone_size(9) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+def gp_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "st_helena",
+    name: "St. Helena",
+    family: "St. Helena",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "grid", "double_deck", "redeal", "dual_foundation"],
+    layout: "grid",
+    tableau_build: "any_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    description: "Also called Washington's Favorite. 4 Kings build down and 4 Aces build up in suit from 12 surrounding open tableau piles (8 cards each). Build +-1 regardless of suit (no wrap) on tableau. 2 non-shuffled redeals lift first-deal row restrictions.",
+    decks: 2,
+    tableaus: 12,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 6,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: sth_eval,
+    on_deal: sth_deal,
+    can_pick: sth_pick,
+    can_drop: sth_drop,
+    on_stock_click: sth_stock,
+    get_status: sth_status,
+    doc: {
+        meta: [3, "Medium", 2, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build 4 Kings down and 4 Aces up in suit (104 cards).", "No moves remain after 2 redeals."],
+        zones: [
+            { index: 0, name: "Foundations (4 Down, 4 Up)", desc: "4 Kings build down; 4 Aces build up in suit." },
+            { index: 8, name: "12 Tableau Piles", desc: "Build +-1 regardless of suit (no wrap); any card fills empty spaces." },
+            { index: 20, name: "Redeal Trigger (2)", desc: "Gathers and redeals remaining tableau cards without shuffling (lifts first-deal row limits)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "box_kite",
+    name: "Box Kite",
+    family: "St. Helena",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "grid", "wrapping", "dual_foundation"],
+    layout: "grid",
+    tableau_build: "any_suit_updown",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "St. Helena variant with no redeals, compensated by allowing K-A wrapping on the 12 tableau piles (up or down regardless of suit) and removing first-deal row restrictions.",
+    decks: 2,
+    tableaus: 12,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: sth_eval,
+    on_deal: bk_deal,
+    can_pick: sth_pick,
+    can_drop: bk_drop,
+    on_stock_click: sth_stock,
+    get_status: sth_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build 4 Kings down and 4 Aces up in suit (104 cards).", "No legal moves remain (0 redeals)."],
+        zones: [
+            { index: 0, name: "Foundations (4 Down, 4 Up)", desc: "4 Kings build down; 4 Aces build up, by suit." },
+            { index: 8, name: "Tableau (12 Piles)", desc: "Build up or down regardless of suit (wrapping K <-> A); any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "louis",
+    name: "Louis",
+    family: "St. Helena",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
+    layout: "grid",
+    tableau_build: "same_suit_updown",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Stricter St. Helena variant where the 12 tableau piles build up or down strictly IN SUIT (no wrapping), keeping first-deal row restrictions and 2 non-shuffled redeals.",
+    decks: 2,
+    tableaus: 12,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: sth_eval,
+    on_deal: sth_deal,
+    can_pick: sth_pick,
+    can_drop: lou_drop,
+    on_stock_click: sth_stock,
+    get_status: sth_status,
+    doc: {
+        meta: [3, "Medium", 4, "Hard", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build 4 Kings down and 4 Aces up in suit (104 cards).", "2 redeals are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Foundations (4 Down, 4 Up)", desc: "4 Kings build down; 4 Aces build up, by suit." },
+            { index: 8, name: "Tableau (12 Piles)", desc: "Build up or down strictly IN SUIT; first-deal row restrictions apply; 2 redeals." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "capricieuse",
+    name: "Capricieuse",
+    family: "St. Helena",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
+    layout: "grid",
+    tableau_build: "same_suit_updown",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Also known as Italian Caprice. Like St. Helena with 12 piles built up or down IN SUIT and 2 non-shuffled redeals, without first-deal row restrictions.",
+    decks: 2,
+    tableaus: 12,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 2,
+    demo_seed: 25,
+    demo_seeds: [25],
+    eval_heuristic: sth_eval,
+    on_deal: sth_deal,
+    can_pick: sth_pick,
+    can_drop: cap_drop,
+    on_stock_click: sth_stock,
+    get_status: sth_status,
+    doc: {
+        meta: [3, "Medium", 4, "Hard", 4, "Strategic"],
+        aliases: ["Capricious", "Italian Caprice"],
+        goal: ["Build 4 Kings down and 4 Aces up in suit (104 cards).", "2 redeals are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Foundations (4 Down, 4 Up)", desc: "4 Kings build down; 4 Aces build up, by suit." },
+            { index: 8, name: "Tableau (12 Piles)", desc: "Build up or down in suit (no wrapping); any card fills empty spaces; 2 redeals." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "german_patience",
+    name: "German Patience",
+    family: "St. Helena",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "wrapping", "redeal"],
+    layout: "grid",
+    tableau_build: "any_suit_updown",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Classic 2-deck German patience where the 8 tableau columns ARE the foundations. Build UP regardless of suit (wrapping K to A, max 13 cards per pile) using single-card moves. Draw 1 from Stock to Waste, 1 redeal.",
+    decks: 2,
+    tableaus: 1,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 11,
+    demo_seeds: [11],
+    eval_heuristic: gp_eval,
+    on_deal: gp_deal,
+    can_pick: gp_pick,
+    can_drop: gp_drop,
+    on_stock_click: gp_stock,
+    get_status: gp_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Place all 104 cards into 8 columns of 13 ascending cards each (wrapping K to A).", "Stock and 1 redeal are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "8 Piles (Tableau/Foundations)", desc: "Build UP regardless of suit (wrapping K to A), max 13 cards per pile. Top cards may shift between piles." },
+            { index: 9, name: "Stock & Waste", desc: "Draw 1 card to Waste (1 redeal)." }
+        ]
+    }
+})

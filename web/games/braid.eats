@@ -1,0 +1,219 @@
+# =============================================================================
+# SolEngine Game Family: Braid (.eats)
+# Consolidated variants:
+#   - Braid (Plait — 2-deck, 20-card central braid, 4 braid-refilled + 4 waste cells)
+#   - Long Braid (2-deck, 24-card central braid, 8 universal reserve cells)
+# References: [Parlett1979], [MoreheadMottSmith1949], [BVSSolitaire]
+# =============================================================================
+# Zone Map (layout: "grid", foundations: 8, tableaus: 10, stock: custom):
+#   0..7   : 8 Foundations (base rank set by 1st dealt card; build up by suit, wrap K->A)
+#   8      : Central Braid (20 cards in Braid, 24 in Long Braid; only top playable)
+#   9..12  : 4 Left Reserve Cells (auto-refill from Braid, then Waste)
+#   13..16 : 4 Right Reserve Cells (Waste-only in Braid; universal in Long Braid)
+#   17     : Waste pile
+#   18     : Stock pile (draw 1, 2 redeals)
+
+def brd_refill(universal):
+    end_z = 12
+    if universal:
+        end_z = 16
+    z = 9
+    while z <= end_z:
+        if zone_size(z) == 0:
+            if zone_size(8) > 0:
+                move_cards(8, zone_size(8) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(17) > 0:
+                move_cards(17, zone_size(17) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def brd_init(braid_cnt):
+    set_stat("REDEALS", 0)
+    # 1st card to Foundation 0 sets BASE_RANK
+    if zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, 0)
+        flip_card(0, 0, True)
+        set_stat("BASE_RANK", card_rank(0, 0))
+    # Deal central braid (8)
+    k = 0
+    while k < braid_cnt and zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, 8)
+        flip_card(8, zone_size(8) - 1, True)
+        k = k + 1
+    # Deal 1 card to each of the 8 side reserve cells (9..16)
+    z = 9
+    while z <= 16 and zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def brd_deal():
+    return brd_init(20)
+
+def lbrd_deal():
+    return brd_init(24)
+
+def brd_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    empty_r = 0
+    z = 9
+    while z <= 16:
+        if zone_size(z) == 0:
+            empty_r = empty_r + 1
+        z = z + 1
+    return f_cnt * 2000 - zone_size(8) * 180 + empty_r * 220 + get_stat("REDEALS", 0) * 100 - zone_size(18)
+
+def brd_pick(z, i):
+    if z >= 8 and z <= 17 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def brd_drop_core(universal, fz, fi, tz):
+    if fz == tz or not brd_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 7:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        return card_suit(tz, tsz - 1) == s and r == (card_rank(tz, tsz - 1) % 13) + 1
+    if tz >= 13 and tz <= 16 and zone_size(tz) == 0:
+        if universal:
+            return True
+        return fz == 17
+    if universal and tz >= 9 and tz <= 12 and zone_size(tz) == 0:
+        return True
+    return False
+
+def brd_drop(fz, fi, tz):
+    return brd_drop_core(False, fz, fi, tz)
+
+def lbrd_drop(fz, fi, tz):
+    return brd_drop_core(True, fz, fi, tz)
+
+def brd_stock():
+    if zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, 17)
+        flip_card(17, zone_size(17) - 1, True)
+        return True
+    if zone_size(17) > 0 and get_stat("REDEALS", 0) < 2:
+        while zone_size(17) > 0:
+            move_cards(17, zone_size(17) - 1, 18)
+            flip_card(18, zone_size(18) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def brd_te():
+    return brd_refill(False)
+
+def lbrd_te():
+    return brd_refill(True)
+
+def brd_status():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "braid",
+    name: "Braid",
+    family: "Braid",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
+    layout: "grid",
+    foundation_mode: "suit_up",
+    wrap_ranks: True,
+    description: "Also known as Plait. Two-deck patience with a 20-card central Braid, 4 auto-refilling left reserve cells, 4 Waste-only right reserve cells, and 8 wrapping foundations anchored by the first dealt card (2 redeals).",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 5,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 28,
+    demo_seeds: [28],
+    eval_heuristic: brd_eval,
+    on_deal: brd_deal,
+    can_pick: brd_pick,
+    can_drop: brd_drop,
+    on_stock_click: brd_stock,
+    on_turn_end: brd_te,
+    get_status: brd_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Strategic"],
+        aliases: ["Plait", "Herring-Bone", "Pigtail"],
+        goal: ["Build all 8 foundations up by suit (wrapping K to A) from the dealt base rank.", "No legal plays remain after 2 redeals."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "First card dealt to slot 0 sets the base rank; build up by suit wrapping K to A." },
+            { index: 8, name: "Central Braid (20 Cards)", desc: "Only the top card is playable; automatically refills the 4 left reserve cells." },
+            { index: 9, name: "Reserve Cells (8)", desc: "4 left cells (9-12) auto-refill from Braid/Waste; 4 right cells (13-16) accept Waste cards manually when empty." },
+            { index: 18, name: "Stock & Waste", desc: "Draw 1 card at a time from Stock to Waste (2 redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "long_braid",
+    name: "Long Braid",
+    family: "Braid",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
+    layout: "grid",
+    foundation_mode: "suit_up",
+    wrap_ranks: True,
+    description: "Relaxed Braid variant with a longer 24-card central Braid and 8 universal reserve cells (all auto-refill from Braid/Waste and accept any exposed card when empty; 2 redeals).",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 5,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 94,
+    demo_seeds: [94],
+    eval_heuristic: brd_eval,
+    on_deal: lbrd_deal,
+    can_pick: brd_pick,
+    can_drop: lbrd_drop,
+    on_stock_click: brd_stock,
+    on_turn_end: lbrd_te,
+    get_status: brd_status,
+    doc: {
+        meta: [3, "Medium", 2, "Moderate", 3, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 foundations up by suit (wrapping K to A) from the dealt base rank.", "No legal plays remain after 2 redeals."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "First card dealt to slot 0 sets the base rank; build up by suit wrapping K to A." },
+            { index: 8, name: "Central Braid (24 Cards)", desc: "Only the top card is playable; feeds empty reserve cells." },
+            { index: 9, name: "Universal Reserve Cells (8)", desc: "All 8 cells auto-refill from Braid/Waste and accept any exposed card when empty." },
+            { index: 18, name: "Stock & Waste", desc: "Draw 1 card at a time from Stock to Waste (2 redeals)." }
+        ]
+    }
+})

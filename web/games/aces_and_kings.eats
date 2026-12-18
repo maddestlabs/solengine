@@ -1,0 +1,119 @@
+# =============================================================================
+# SolEngine Game Family: Aces and Kings (.eats)
+# Created by Thomas Warfield (Goodsol). 2-deck dual suitless foundations with
+# two 13-card reserves and 4 single-card tableau slots.
+# References: [GoodsolPGS], [BVSSolitaire]
+# =============================================================================
+# Zone Map (layout: "columns", foundations: 8, tableaus: 6, stock: waste_draw_1):
+#   0      : Stock (74 cards remaining after deal; draw 1, 0 redeals)
+#   1      : Waste (top card plays to foundations or empty tableau slot)
+#   2..5   : 4 Foundations Up (A -> K regardless of suit)
+#   6..9   : 4 Foundations Down (K -> A regardless of suit)
+#   10..11 : 2 Reserve Piles (13 cards each; no building onto; top plays to foundations only)
+#   12..15 : 4 Tableau Slots (1 card each; no building onto; top plays to foundations only)
+
+def aak_eval():
+    f_cnt = 0
+    z = 2
+    while z <= 9:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    res = zone_size(10) + zone_size(11)
+    empty_t = 0
+    z = 12
+    while z <= 15:
+        if zone_size(z) == 0:
+            empty_t = empty_t + 1
+        z = z + 1
+    return f_cnt * 300 - res * 25 + empty_t * 30 - zone_size(0)
+
+def aak_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    # Allow picking top card from Waste, Foundations (cross-foundation worrying), Reserves, or Tableau
+    if z >= 1 and z <= 15:
+        return True
+    return False
+
+def aak_drop(fz, i, tz):
+    if fz == tz or not aak_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13
+        return r == card_rank(tz, fsz - 1) - 1
+    # Tableau slots (12..15) hold at most 1 card; accept from Waste (1) only
+    if tz >= 12 and tz <= 15:
+        return fz == 1 and zone_size(tz) == 0
+    return False
+
+def aak_stock():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    return True
+
+def aak_status():
+    f_cnt = 0
+    z = 2
+    while z <= 9:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "aces_and_kings",
+    name: "Aces and Kings",
+    family: "Aces and Kings",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["two_deck", "dual_foundation", "reserve", "modern"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    description: "Two-deck tactical builder by Thomas Warfield. Build 4 foundations up (A to K) and 4 down (K to A) regardless of suit — freely shifting top cards between foundations — supported by two 13-card reserves and 4 single-card tableau slots.",
+    decks: 2,
+    tableaus: 6,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [13, 13, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 113,
+    demo_seeds: [113],
+    eval_heuristic: aak_eval,
+    can_pick: aak_pick,
+    can_drop: aak_drop,
+    on_stock_click: aak_stock,
+    get_status: aak_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Move all 104 cards onto the 8 foundations (4 up A-K, 4 down K-A).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to Waste (0 redeals)." },
+            { index: 1, name: "Waste", desc: "Top card plays to any matching foundation or an empty tableau slot." },
+            { index: 2, name: "Foundations Up (1-4)", desc: "Start with Aces; build up to King regardless of suit. Top cards may shift to matching Down foundations." },
+            { index: 6, name: "Foundations Down (5-8)", desc: "Start with Kings; build down to Ace regardless of suit. Top cards may shift to matching Up foundations." },
+            { index: 10, name: "Reserves (2 x 13)", desc: "Two 13-card reserve piles; top cards play to foundations only." },
+            { index: 12, name: "Tableau Slots (4)", desc: "Four single-card holding slots (no stacking); refill empty slots from Waste." }
+        ]
+    }
+})

@@ -111,7 +111,7 @@ Build and serve the standalone single-threaded WebGL2 (OpenGL ES 3.0) target dir
 
 ### 4. Terminal Edition (`soltui` — Pure-CPU, Zero GPU / Zero Audio)
 
-Play all 72 SolEngine games directly in your terminal (or over SSH) with full GUI-style mouse drag-and-drop, responsive live-resize centering, Move Command Palette (`mjc`, `m10d`, `"move jack of clubs"`), and Box-Drawing (`♠ ♥ ♦ ♣`) or Unicode Playing Card (`🂡`) decks — zero GPU and zero audio device dependencies for ultra-low footprint and battery draw:
+Play 200+ SolEngine games directly in your terminal (or over SSH) with full GUI-style mouse drag-and-drop, responsive live-resize centering, Move Command Palette (`mjc`, `m10d`, `"move jack of clubs"`), and Box-Drawing (`♠ ♥ ♦ ♣`) or Unicode Playing Card (`🂡`) decks — zero GPU and zero audio device dependencies for ultra-low footprint and battery draw:
 
 ```powershell
 # Build and launch the interactive terminal client

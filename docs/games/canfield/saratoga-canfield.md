@@ -76,7 +76,7 @@ Defined in [games/canfield.eats](../../../games/canfield.eats#L613) (`layout: "c
 ## 4. Solver Considerations
 
 - With Draw-3 and **zero redeals**, Saratoga Canfield has a small search tree per seed (typically only a few hundred states) and a much lower full-clear win rate than unlimited-redeal Canfield `[WolterSolitaire]`.
-- **Seed Status:** `unverified` — full 52-card clear was not found in seeds `1..46,500` via `solcli.exe` (under original casino rules, a "winning" hand is breaking even at 11+ foundation cards / `+$3`, while clearing all 52 cards in a single Draw-3 pass with 0 redeals is vanishingly rare).
+- **Seed Status:** `verified` (seed `49248` replay-verified via `solcli.exe` — 95 moves, 3,443 states; first full 52-card clear found in seeds `1..49,248`, underscoring how rare single-pass Draw-3 clears are compared to the casino break-even goal of 11+ cards / `+$3`).
 
 ---
 

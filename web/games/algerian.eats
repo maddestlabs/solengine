@@ -1,0 +1,402 @@
+# =============================================================================
+# SolEngine Game Family: Algerian (.eats)
+# Classic 2-deck patience (first recorded by Tarbart, 1905).
+# References: [Parlett1979], [MoreheadMottSmith1949], [BVSSolitaire]
+# =============================================================================
+# Zone Map (layout: "grid", foundations: 8, tableaus: 14, stock: custom):
+#   0..3   : 4 Foundations Up (A -> K in suit, start empty)
+#   4..7   : 4 Foundations Down (K -> A in suit, start empty)
+#   8..15  : 8 Tableau Piles (start empty; build up or down in suit, wrap K<->A, single card)
+#   16..21 : 6 Reserve Piles (4 cards each = 24; no building onto; top plays to Fnd or Tab)
+#   22     : Stock (80 cards = 6 deals of 2 to each reserve [72] + final deal of 1 to each tableau [8])
+
+def alg_deal():
+    z = 16
+    while z <= 21:
+        k = 0
+        while k < 4 and zone_size(22) > 0:
+            move_cards(22, zone_size(22) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def alg_suit_taken(f_start, f_end, s):
+    z = f_start
+    while z <= f_end:
+        if zone_size(z) > 0 and card_suit(z, 0) == s:
+            return True
+        z = z + 1
+    return False
+
+def alg_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    empty_t = 0
+    z = 8
+    while z <= 15:
+        if zone_size(z) == 0:
+            empty_t = empty_t + 1
+        z = z + 1
+    res = 0
+    z = 16
+    while z <= 21:
+        res = res + zone_size(z)
+        z = z + 1
+    return f_cnt * 350 + empty_t * 35 - res * 10 - zone_size(22)
+
+def alg_pick(z, i):
+    if z < 8 or z > 21 or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1
+
+def alg_drop(fz, i, tz):
+    if fz == tz or not alg_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 3:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1 and not alg_suit_taken(0, 3, s)
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13 and not alg_suit_taken(4, 7, s)
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    if tz >= 8 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        up = (tr % 13) + 1
+        dn = tr - 1
+        if dn == 0:
+            dn = 13
+        return r == up or r == dn
+    return False
+
+def alg_stock():
+    sz = zone_size(22)
+    if sz == 0:
+        return False
+    if sz <= 8:
+        z = 8
+        while z <= 15 and zone_size(22) > 0:
+            move_cards(22, zone_size(22) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            z = z + 1
+        return True
+    z = 16
+    while z <= 21 and zone_size(22) > 0:
+        k = 0
+        while k < 2 and zone_size(22) > 0:
+            move_cards(22, zone_size(22) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def alg_status():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+def alg_layout(bw, bh):
+    pad_top = max(20.0, get_safe_top() + 14.0)
+    pad_bot = max(68.0, get_safe_bottom() + 60.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(200.0, bw - pad_x * 2.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 10.2, avail_h / 6.2), 40.0, 118.0)
+    ch = cw * 1.4
+    gx = cw * 1.18
+    cx = bw * 0.5
+    # Row 0: 8 foundations (0..7)
+    x0 = cx - gx * 3.5 - cw * 0.5
+    y0 = pad_top
+    z = 0
+    while z <= 7:
+        set_zone_pose(z, x0 + z * gx, y0, 0.0, 0)
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    # Row 1: 8 tableau piles (8..15)
+    y1 = y0 + ch * 1.18
+    z = 8
+    while z <= 15:
+        set_zone_pose(z, x0 + (z - 8) * gx, y1, 0.0, 1)
+        set_zone_fan(z, 0.0, 0.24)
+        z = z + 1
+    # Row 2: Stock (22) + 6 reserves (16..21)
+    y2 = y1 + ch * 1.65
+    rx0 = cx - gx * 3.0 - cw * 0.5
+    set_zone_pose(22, rx0, y2, 0.0, 2)
+    set_zone_fan(22, 0.0, 0.0)
+    z = 16
+    while z <= 21:
+        set_zone_pose(z, rx0 + (z - 15) * gx, y2, 0.0, 1)
+        set_zone_fan(z, 0.0, 0.08)
+        z = z + 1
+    return True
+
+
+# --- 2. Carthage (0..7 A-up suit, 8..15 8 Tab down suit, 16..21 6 Reserves of 6 -> 1-card free cell when empty, 22 Waste, 23 Stock) ---
+def car_deal():
+    z = 16
+    while z <= 21:
+        k = 0
+        while k < 6 and zone_size(23) > 0:
+            move_cards(23, zone_size(23) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    z = 8
+    while z <= 15 and zone_size(23) > 0:
+        move_cards(23, zone_size(23) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def car_pick(z, i):
+    if z >= 8 and z <= 22 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def car_drop(fz, i, tz):
+    if fz == tz or not car_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 8 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    if tz >= 16 and tz <= 21:
+        return zone_size(tz) == 0
+    return False
+
+def car_stock():
+    if zone_size(23) == 0:
+        return False
+    move_cards(23, zone_size(23) - 1, 22)
+    flip_card(22, zone_size(22) - 1, True)
+    return True
+
+
+# --- 3. British Square (2d grid: 0..3 switchback Fnd 26 each, 4..19 4x4 grid, 20 Waste, 21 Stock) ---
+def bsq_refill():
+    z = 4
+    while z <= 19:
+        if zone_size(z) == 0:
+            if zone_size(20) > 0:
+                move_cards(20, zone_size(20) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(21) > 0:
+                move_cards(21, zone_size(21) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def bsq_deal():
+    return bsq_refill()
+
+def bsq_eval():
+    return (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)) * 350 - zone_size(21)
+
+def bsq_pick(z, i):
+    return z >= 4 and z <= 20 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def bsq_drop(fz, i, tz):
+    if fz == tz or not bsq_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz <= 3:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1 and tz == s
+        if card_suit(tz, fsz - 1) != s or fsz >= 26:
+            return False
+        if fsz < 13:
+            return r == fsz + 1
+        return r == 26 - fsz
+    if tz >= 4 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        if tsz == 1:
+            return r == tr + 1 or r == tr - 1
+        prev = card_rank(tz, tsz - 2)
+        if tr > prev:
+            return r == tr + 1
+        return r == tr - 1
+    return False
+
+def bsq_stock():
+    if zone_size(21) == 0:
+        return False
+    move_cards(21, zone_size(21) - 1, 20)
+    flip_card(20, zone_size(20) - 1, True)
+    return True
+
+def bsq_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "algerian",
+    name: "Algerian",
+    family: "Algerian",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "dual_foundation", "wrapping", "reserve", "master"],
+    layout: "grid",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    wrap_ranks: True,
+    description: "Classic 2-deck Algerian Patience (1905). Build 4 foundations up (A to K) and 4 down (K to A) by suit. Build 8 tableau piles up or down by suit (wrapping, single cards). Stock deals 2 cards to each of 6 reserves, then the final 8 cards 1 to each tableau.",
+    decks: 2,
+    tableaus: 14,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 12,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: alg_eval,
+    on_deal: alg_deal,
+    on_layout: alg_layout,
+    can_pick: alg_pick,
+    can_drop: alg_drop,
+    on_stock_click: alg_stock,
+    get_status: alg_status,
+    doc: {
+        meta: [4, "Long", 4, "Challenging", 5, "Master"],
+        aliases: ["Algerian Patience"],
+        goal: ["Build 4 suit foundations up (A to K) and 4 down (K to A).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations Up (1-4)", desc: "Build one Ace of each suit up to King." },
+            { index: 4, name: "Foundations Down (5-8)", desc: "Build one King of each suit down to Ace." },
+            { index: 8, name: "Tableau (8 Piles)", desc: "Build up or down by suit, wrapping K-A (single cards only). Any card fills empty spaces." },
+            { index: 16, name: "Reserves (6 Piles)", desc: "Start with 4 cards each; top card plays to foundations or tableau." },
+            { index: 22, name: "Stock", desc: "Deals 2 cards to each reserve (6 times), then deals the last 8 cards 1 to each tableau." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "carthage",
+    name: "Carthage",
+    family: "Algerian",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "reserve", "freecell"],
+    layout: "grid",
+    tableau_build: "same_suit",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "suit_up",
+    description: "Two-deck tactical Algerian cousin with 6 reserve piles of 6 cards each. Once emptied, each reserve pile becomes a single-card free cell! Build 8 foundations up by suit and 8 tableau columns down by suit. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 15,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 13,
+    demo_seeds: [13],
+    eval_heuristic: alg_eval,
+    on_deal: car_deal,
+    can_pick: car_pick,
+    can_drop: car_drop,
+    on_stock_click: car_stock,
+    get_status: alg_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "Tableau (8 Piles)", desc: "Build down by suit (single cards); any card fills empty spaces." },
+            { index: 16, name: "Reserves / Free Cells (6)", desc: "Start with 6 cards each; once empty, each holds 1 single card as a free cell." },
+            { index: 23, name: "Stock & Waste", desc: "Draw 1 card to Waste (0 redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "british_square",
+    name: "British Square",
+    family: "Algerian",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "auto_refill"],
+    layout: "grid",
+    tableau_build: "same_suit_updown",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Classic 2-deck switchback patience. Four foundations build UP in suit (A to K), then immediately back DOWN (K to A) for 26 cards each. The 4x4 grid builds up or down in suit (direction locked once a pile has 2 cards). Auto-refill from Waste/Stock, 0 redeals.",
+    decks: 2,
+    tableaus: 17,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: bsq_eval,
+    on_deal: bsq_deal,
+    can_pick: bsq_pick,
+    can_drop: bsq_drop,
+    on_stock_click: bsq_stock,
+    on_turn_end: bsq_refill,
+    get_status: bsq_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Complete all 4 switchback foundations A->K->K->A in suit (104 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Switchback Foundations (4)", desc: "Build A to K, then K back down to A in suit (26 cards each)." },
+            { index: 4, name: "4x4 Grid (16 Piles)", desc: "Build up or down in suit (direction locks after 2nd card); auto-refills from Waste/Stock." }
+        ]
+    }
+})

@@ -22,14 +22,15 @@ interface CatalogGame {
 
 const REPO_BLOB = 'https://github.com/maddestlabs/solengine/blob/main/'
 
+const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
 const games = (catalog.games as CatalogGame[])
   .slice()
   .sort((a, b) => {
-    // Show documented games first, then alphabetically by name
     const aDoc = a.solengine.doc ? 0 : 1
     const bDoc = b.solengine.doc ? 0 : 1
     if (aDoc !== bDoc) return aDoc - bDoc
-    return a.name.localeCompare(b.name)
+    return naturalCollator.compare(a.name, b.name)
   })
 
 const searchQuery = ref('')
@@ -38,6 +39,7 @@ const selectedMechanic = ref('ALL')
 const selectedVisibility = ref('ALL')
 const selectedDecks = ref<number | 'ALL'>('ALL')
 const onlyDocumented = ref(false)
+const sortBy = ref<'name_asc' | 'name_desc' | 'family' | 'decks_asc' | 'decks_desc' | 'docs_first'>('name_asc')
 
 const families = computed(() => {
   const counts = new Map<string, number>()
@@ -56,17 +58,28 @@ const mechanicLabels: Record<string, string> = {
   clearing: 'Clearing',
   matching: 'Matching',
   grid_scoring: 'Grid Scoring',
-  rpg: 'Roguelike RPG'
+  rpg: 'Roguelike RPG',
+  sandbox: 'Sandbox'
 }
 
 const visibilityLabels: Record<string, string> = {
   open: 'Open',
   half_open: 'Half-Open',
-  closed: 'Closed'
+  closed: 'Closed',
+  hidden: 'Closed'
 }
 
-const mechanics = ['building', 'sequence', 'pairing', 'clearing', 'matching', 'grid_scoring', 'rpg']
+const mechanics = computed(() => {
+  const present = new Set(games.map((g) => g.mechanic))
+  return ['building', 'clearing', 'sequence', 'matching', 'pairing', 'grid_scoring', 'rpg', 'sandbox'].filter((m) =>
+    present.has(m)
+  )
+})
 const visibilities = ['open', 'half_open', 'closed']
+const deckOptions = computed(() => {
+  const present = new Set(games.map((g) => g.decks))
+  return [1, 2, 3, 4].filter((d) => present.has(d))
+})
 
 const totalDocumented = computed(() => games.filter((g) => Boolean(g.solengine.doc)).length)
 
@@ -80,12 +93,26 @@ const hasActiveFilters = computed(
     onlyDocumented.value
 )
 
+function normalizeVisibility(v: string): string {
+  return v === 'hidden' ? 'closed' : v
+}
+
+function searchTier(g: CatalogGame, q: string): number {
+  const lowName = g.name.toLowerCase()
+  if (lowName === q) return 0
+  if (lowName.startsWith(q)) return 1
+  if (lowName.includes(q)) return 2
+  if ((g.aliases || []).some((a) => a.toLowerCase().includes(q))) return 2
+  if (g.family.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)) return 3
+  return 4
+}
+
 const filteredGames = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  return games.filter((g) => {
+  const matched = games.filter((g) => {
     if (selectedFamily.value !== 'ALL' && g.family !== selectedFamily.value) return false
     if (selectedMechanic.value !== 'ALL' && g.mechanic !== selectedMechanic.value) return false
-    if (selectedVisibility.value !== 'ALL' && g.visibility !== selectedVisibility.value) return false
+    if (selectedVisibility.value !== 'ALL' && normalizeVisibility(g.visibility) !== selectedVisibility.value) return false
     if (selectedDecks.value !== 'ALL' && g.decks !== selectedDecks.value) return false
     if (onlyDocumented.value && !g.solengine.doc) return false
 
@@ -94,6 +121,37 @@ const filteredGames = computed(() => {
       if (!haystack.includes(q)) return false
     }
     return true
+  })
+
+  return matched.slice().sort((a, b) => {
+    if (q) {
+      const ta = searchTier(a, q)
+      const tb = searchTier(b, q)
+      if (ta !== tb) return ta - tb
+    }
+    switch (sortBy.value) {
+      case 'name_asc':
+        return naturalCollator.compare(a.name, b.name)
+      case 'name_desc':
+        return naturalCollator.compare(b.name, a.name)
+      case 'family': {
+        const fc = naturalCollator.compare(a.family, b.family)
+        if (fc !== 0) return fc
+        return naturalCollator.compare(a.name, b.name)
+      }
+      case 'decks_asc':
+        if (a.decks !== b.decks) return a.decks - b.decks
+        return naturalCollator.compare(a.name, b.name)
+      case 'decks_desc':
+        if (a.decks !== b.decks) return b.decks - a.decks
+        return naturalCollator.compare(a.name, b.name)
+      case 'docs_first': {
+        const ad = a.solengine.doc ? 0 : 1
+        const bd = b.solengine.doc ? 0 : 1
+        if (ad !== bd) return ad - bd
+        return naturalCollator.compare(a.name, b.name)
+      }
+    }
   })
 })
 
@@ -146,6 +204,15 @@ function eatscriptUrl(relPath: string | null): string | null {
           <option v-for="fam in families" :key="fam.name" :value="fam.name">
             {{ fam.name }} ({{ fam.count }})
           </option>
+        </select>
+
+        <select v-model="sortBy" class="sol-select" aria-label="Sort games">
+          <option value="name_asc">Sort: Name (A–Z)</option>
+          <option value="name_desc">Sort: Name (Z–A)</option>
+          <option value="family">Sort: Family (A–Z)</option>
+          <option value="decks_asc">Sort: Decks (Fewest)</option>
+          <option value="decks_desc">Sort: Decks (Most)</option>
+          <option value="docs_first">Sort: Full Spec First</option>
         </select>
 
         <button
@@ -220,20 +287,14 @@ function eatscriptUrl(relPath: string | null): string | null {
                 All
               </button>
               <button
+                v-for="d in deckOptions"
+                :key="d"
                 type="button"
                 class="sol-chip"
-                :class="{ active: selectedDecks === 1 }"
-                @click="selectedDecks = selectedDecks === 1 ? 'ALL' : 1"
+                :class="{ active: selectedDecks === d }"
+                @click="selectedDecks = selectedDecks === d ? 'ALL' : d"
               >
-                1 Deck
-              </button>
-              <button
-                type="button"
-                class="sol-chip"
-                :class="{ active: selectedDecks === 2 }"
-                @click="selectedDecks = selectedDecks === 2 ? 'ALL' : 2"
-              >
-                2 Decks
+                {{ d }} {{ d === 1 ? 'Deck' : 'Decks' }}
               </button>
             </div>
           </div>

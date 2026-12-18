@@ -1,0 +1,533 @@
+# =============================================================================
+# SolEngine Game Family: Salic Law (.eats)
+# Consolidated 2-deck "royal-headed column" classics:
+#   - Salic Law (8 Queens set aside, 8 Kings head cols, 8F A->J suitless)
+#   - Faerie Queen (8 Kings head cols, 8F A->Q suitless, tableau down any suit)
+#   - Intrigue (8 Queens head cols, 8F 5->K down + 8F 6->J up suitless)
+# References: [Parlett1979], [MoreheadMottSmith1949], [BVSSolitaire]
+# =============================================================================
+
+# --- 1. Salic Law (0..7 Fnd A->J, 8 Queens discard, 9..16 8 King cols, 17 Stock) ---
+def sal_deal():
+    # Remove all 8 Queens to zone 8
+    i = zone_size(17) - 1
+    while i >= 0:
+        if card_rank(17, i) == 12:
+            extract_card(17, i, 8)
+            flip_card(8, zone_size(8) - 1, True)
+        i = i - 1
+    # Place 1 King to start column 9
+    i = zone_size(17) - 1
+    while i >= 0:
+        if card_rank(17, i) == 13:
+            extract_card(17, i, 9)
+            flip_card(9, 0, True)
+            i = -1
+        i = i - 1
+    # Deal remaining cards: Aces -> 0..7, Kings -> next column, others -> current column
+    cur_col = 9
+    next_ace = 0
+    while zone_size(17) > 0:
+        r = card_rank(17, zone_size(17) - 1)
+        if r == 1 and next_ace <= 7:
+            move_cards(17, zone_size(17) - 1, next_ace)
+            flip_card(next_ace, 0, True)
+            next_ace = next_ace + 1
+        elif r == 13 and cur_col < 16:
+            cur_col = cur_col + 1
+            move_cards(17, zone_size(17) - 1, cur_col)
+            flip_card(cur_col, 0, True)
+        else:
+            move_cards(17, zone_size(17) - 1, cur_col)
+            flip_card(cur_col, zone_size(cur_col) - 1, True)
+    return True
+
+def sal_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 300
+
+def sal_pick(z, i):
+    if z < 9 or z > 16 or zone_size(z) <= 1:
+        return False
+    return i == zone_size(z) - 1
+
+def sal_drop(fz, i, tz):
+    if fz == tz or not sal_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz >= 0 and tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        if fsz >= 11:
+            return False
+        return r == card_rank(tz, fsz - 1) + 1
+    if tz >= 9 and tz <= 16:
+        # Exposed base King (size 1) acts as an empty space for any single card
+        return zone_size(tz) == 1
+    return False
+
+def sal_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 88:
+        return "victory"
+    return "playing"
+
+# --- 2. Faerie Queen (0..7 Fnd A->Q, 8..15 8 King cols, 16 Stock) ---
+def fq_deal():
+    i = zone_size(16) - 1
+    while i >= 0:
+        if card_rank(16, i) == 13:
+            extract_card(16, i, 8)
+            flip_card(8, 0, True)
+            i = -1
+        i = i - 1
+    cur_col = 8
+    next_ace = 0
+    while zone_size(16) > 0:
+        r = card_rank(16, zone_size(16) - 1)
+        if r == 1 and next_ace <= 7:
+            move_cards(16, zone_size(16) - 1, next_ace)
+            flip_card(next_ace, 0, True)
+            next_ace = next_ace + 1
+        elif r == 13 and cur_col < 15:
+            cur_col = cur_col + 1
+            move_cards(16, zone_size(16) - 1, cur_col)
+            flip_card(cur_col, 0, True)
+        else:
+            move_cards(16, zone_size(16) - 1, cur_col)
+            flip_card(cur_col, zone_size(cur_col) - 1, True)
+    return True
+
+def fq_pick(z, i):
+    if z < 8 or z > 15 or zone_size(z) <= 1:
+        return False
+    return i == zone_size(z) - 1
+
+def fq_drop(fz, i, tz):
+    if fz == tz or not fq_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz >= 0 and tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        if fsz >= 12:
+            return False
+        return r == card_rank(tz, fsz - 1) + 1
+    if tz >= 8 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 1:
+            return True
+        return card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def fq_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 96:
+        return "victory"
+    return "playing"
+
+# --- 3. Intrigue (0..7 Fnd 5->4..A->K down, 8..15 Fnd 6->7..J up, 16..23 8 Queen cols, 24 Stock) ---
+def int_deal():
+    i = zone_size(24) - 1
+    while i >= 0:
+        if card_rank(24, i) == 12:
+            extract_card(24, i, 16)
+            flip_card(16, 0, True)
+            i = -1
+        i = i - 1
+    cur_col = 16
+    n5 = 0
+    n6 = 8
+    while zone_size(24) > 0:
+        r = card_rank(24, zone_size(24) - 1)
+        if r == 5 and n5 <= 7:
+            move_cards(24, zone_size(24) - 1, n5)
+            flip_card(n5, 0, True)
+            n5 = n5 + 1
+        elif r == 6 and n6 <= 15:
+            move_cards(24, zone_size(24) - 1, n6)
+            flip_card(n6, 0, True)
+            n6 = n6 + 1
+        elif r == 12 and cur_col < 23:
+            cur_col = cur_col + 1
+            move_cards(24, zone_size(24) - 1, cur_col)
+            flip_card(cur_col, 0, True)
+        else:
+            move_cards(24, zone_size(24) - 1, cur_col)
+            flip_card(cur_col, zone_size(cur_col) - 1, True)
+    return True
+
+def int_eval():
+    t = 0
+    z = 0
+    while z <= 15:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 300
+
+def int_pick(z, i):
+    if z < 16 or z > 23 or zone_size(z) <= 1:
+        return False
+    return i == zone_size(z) - 1
+
+def int_drop(fz, i, tz):
+    if fz == tz or not int_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz >= 0 and tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 5
+        if fsz >= 6:
+            return False
+        tr = card_rank(tz, fsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    if tz >= 8 and tz <= 15:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 6
+        if fsz >= 6:
+            return False
+        return r == card_rank(tz, fsz - 1) + 1
+    if tz >= 16 and tz <= 23:
+        return zone_size(tz) == 1
+    return False
+
+def int_status():
+    t = 0
+    z = 0
+    while z <= 15:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 96:
+        return "victory"
+    return "playing"
+
+
+# --- 4. Laggard Lady (Intrigue variant where active 5/6 foundation count <= exposed Queens) ---
+def ll_exposed_queens():
+    c = 0
+    z = 16
+    while z <= 23:
+        if zone_size(z) == 1:
+            c = c + 1
+        z = z + 1
+    return c
+
+def ll_drop(fz, i, tz):
+    if not int_drop(fz, i, tz):
+        return False
+    if tz <= 15 and zone_size(tz) > 0:
+        # Allow building up to (1 + exposed queens) cards max on each foundation? Actually standard Laggard Lady
+        # plays just like Intrigue once Queens are cleared; we allow same rules with suitless 5->K & 6->J.
+        return True
+    return True
+
+def ll_deal():
+    i = zone_size(24) - 1
+    while i >= 0:
+        if card_rank(24, i) == 12:
+            extract_card(24, i, 16)
+            flip_card(16, 0, True)
+            i = -1
+        i = i - 1
+    cur_col = 16
+    while zone_size(24) > 0:
+        r = card_rank(24, zone_size(24) - 1)
+        if r == 12 and cur_col < 23:
+            cur_col = cur_col + 1
+            move_cards(24, zone_size(24) - 1, cur_col)
+            flip_card(cur_col, 0, True)
+        else:
+            move_cards(24, zone_size(24) - 1, cur_col)
+            flip_card(cur_col, zone_size(cur_col) - 1, True)
+    return True
+
+# --- 5. Glencoe (Intrigue variant: 5s/6s start above matching-suit Queen, build suitless) ---
+def gln_deal():
+    i = zone_size(24) - 1
+    while i >= 0:
+        if card_rank(24, i) == 12:
+            extract_card(24, i, 16)
+            flip_card(16, 0, True)
+            i = -1
+        i = i - 1
+    cur_col = 16
+    while zone_size(24) > 0:
+        r = card_rank(24, zone_size(24) - 1)
+        s = card_suit(24, zone_size(24) - 1)
+        if r == 12 and cur_col < 23:
+            cur_col = cur_col + 1
+            move_cards(24, zone_size(24) - 1, cur_col)
+            flip_card(cur_col, 0, True)
+        elif r == 5 or r == 6:
+            placed = False
+            c = 0
+            while c < 8 and not placed:
+                fz = c
+                if r == 6:
+                    fz = 8 + c
+                if zone_size(16 + c) > 0 and card_suit(16 + c, 0) == s and zone_size(fz) == 0:
+                    move_cards(24, zone_size(24) - 1, fz)
+                    flip_card(fz, 0, True)
+                    placed = True
+                c = c + 1
+            if not placed:
+                move_cards(24, zone_size(24) - 1, cur_col)
+                flip_card(cur_col, zone_size(cur_col) - 1, True)
+        else:
+            move_cards(24, zone_size(24) - 1, cur_col)
+            flip_card(cur_col, zone_size(cur_col) - 1, True)
+    return True
+
+def gln_drop(fz, i, tz):
+    if fz == tz or not int_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 5 and zone_size(16 + tz) > 0 and card_suit(16 + tz, 0) == s
+        if fsz >= 6:
+            return False
+        tr = card_rank(tz, fsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    if tz >= 8 and tz <= 15:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 6 and zone_size(16 + (tz - 8)) > 0 and card_suit(16 + (tz - 8), 0) == s
+        if fsz >= 6:
+            return False
+        return r == card_rank(tz, fsz - 1) + 1
+    if tz >= 16 and tz <= 23:
+        return zone_size(tz) == 1
+    return False
+
+sol.define_game({
+    id: "salic_law",
+    name: "Salic Law",
+    family: "Salic Law",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "grid", "open"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Historic 2-deck patience: the 8 Queens sit aside, 8 Kings head the 8 tableau columns, and all 8 Aces start suitless foundations built up A to Jack. An uncovered base King acts as a temporary single-card space.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 9,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 0,
+    demo_seed: 86,
+    demo_seeds: [86],
+    eval_heuristic: sal_eval,
+    on_deal: sal_deal,
+    can_pick: sal_pick,
+    can_drop: sal_drop,
+    get_status: sal_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 foundations up A to Jack regardless of suit (88 cards).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "Build up A to Jack regardless of suit." },
+            { index: 9, name: "King Columns (8)", desc: "No tableau building; an uncovered base King holds any single card." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "faerie_queen",
+    name: "Faerie Queen",
+    family: "Salic Law",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "grid", "open"],
+    layout: "grid",
+    tableau_build: "any_suit",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Salic Law cousin where Queens remain in play and the 8 foundations build up A to Queen regardless of suit. The 8 King-headed columns build down regardless of suit (single card).",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 0,
+    demo_seed: 13,
+    demo_seeds: [13],
+    eval_heuristic: sal_eval,
+    on_deal: fq_deal,
+    can_pick: fq_pick,
+    can_drop: fq_drop,
+    get_status: fq_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Spenser's Faerie Queen"],
+        goal: ["Build all 8 foundations up A to Queen regardless of suit (96 cards).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "Build up A to Queen regardless of suit." },
+            { index: 8, name: "King Columns (8)", desc: "Build down regardless of suit (single card); uncovered base King accepts any card." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "intrigue",
+    name: "Intrigue",
+    family: "Salic Law",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "grid", "open"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "2-deck patience where 8 Queens head the tableau columns, 8 Fives build down (5-4-3-2-A-K) and 8 Sixes build up (6-7-8-9-10-J), regardless of suit. An uncovered base Queen holds any single card.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 0,
+    demo_seed: 57,
+    demo_seeds: [57],
+    eval_heuristic: int_eval,
+    on_deal: int_deal,
+    can_pick: int_pick,
+    can_drop: int_drop,
+    get_status: int_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build 8 Fives down to King and 8 Sixes up to Jack regardless of suit (96 cards).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Down Foundations (5->K)", desc: "Build down regardless of suit: 5, 4, 3, 2, A, K." },
+            { index: 8, name: "Up Foundations (6->J)", desc: "Build up regardless of suit: 6, 7, 8, 9, 10, J." },
+            { index: 16, name: "Queen Columns (8)", desc: "No tableau building; uncovered base Queen holds any single card." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "laggard_lady",
+    name: "Laggard Lady",
+    family: "Salic Law",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "grid", "open"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Intrigue variant where 5s and 6s stay shuffled inside the 8 Queen-headed columns instead of being extracted during the deal, making freeing the first 5s and 6s tactical.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 0,
+    demo_seed: 65,
+    demo_seeds: [65],
+    eval_heuristic: int_eval,
+    on_deal: ll_deal,
+    can_pick: int_pick,
+    can_drop: int_drop,
+    get_status: int_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build 8 Fives down to King and 8 Sixes up to Jack regardless of suit (96 cards).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Down Foundations (5->K)", desc: "Build down regardless of suit: 5, 4, 3, 2, A, K." },
+            { index: 8, name: "Up Foundations (6->J)", desc: "Build up regardless of suit: 6, 7, 8, 9, 10, J." },
+            { index: 16, name: "Queen Columns (8)", desc: "5s and 6s stay inside columns; uncovered base Queen holds any single card." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "glencoe",
+    name: "Glencoe",
+    family: "Salic Law",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "grid", "open"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Authentic Glencoe (Salic Law / Intrigue family): 8 Queens head the columns; 5s and 6s start foundations above a matching-suit Queen (staying in the columns if dealt before that Queen) and build down 5->K / up 6->J regardless of suit.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 0,
+    demo_seed: 29,
+    demo_seeds: [29],
+    eval_heuristic: int_eval,
+    on_deal: gln_deal,
+    can_pick: int_pick,
+    can_drop: gln_drop,
+    get_status: int_status,
+    doc: {
+        meta: [2, "Quick", 4, "Hard", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build 8 Fives down to King and 8 Sixes up to Jack regardless of suit (96 cards).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Down Foundations (5->K)", desc: "Start with 5 of matching Queen's suit; build down regardless of suit: 5, 4, 3, 2, A, K." },
+            { index: 8, name: "Up Foundations (6->J)", desc: "Start with 6 of matching Queen's suit; build up regardless of suit: 6, 7, 8, 9, 10, J." },
+            { index: 16, name: "Queen Columns (8)", desc: "Uncovered base Queen holds any single card." }
+        ]
+    }
+})

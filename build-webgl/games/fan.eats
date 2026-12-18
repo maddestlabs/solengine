@@ -71,6 +71,132 @@ def the_fan_can_drop(fz, i, tz):
 # Variant Definitions
 # =============================================================================
 
+
+# --- Belvedere (1d grid: 0..3 Fnd A-up suit [1 Ace pre-placed], 4..11 8 fans of 3 down any suit, 12..14 3 waste piles, 15 Stock) ---
+def bel_deal():
+    # Pre-place 1 Ace
+    i = zone_size(15) - 1
+    while i >= 0:
+        if card_rank(15, i) == 1:
+            extract_card(15, i, 0)
+            flip_card(0, 0, True)
+            i = -1
+        i = i - 1
+    # Deal 8 fans of 3
+    z = 4
+    while z <= 11:
+        k = 0
+        while k < 3 and zone_size(15) > 0:
+            move_cards(15, zone_size(15) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    # Deal 3 reserve cards
+    z = 12
+    while z <= 14 and zone_size(15) > 0:
+        move_cards(15, zone_size(15) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def bel_eval():
+    return (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)) * 300 - zone_size(15)
+
+def bel_pick(z, i):
+    return z >= 4 and z <= 14 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def bel_drop(fz, i, tz):
+    if fz == tz or not bel_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz <= 3:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 4 and tz <= 11:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        return card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def bel_stock():
+    if zone_size(15) == 0:
+        return False
+    z = 12
+    while z <= 14 and zone_size(15) > 0:
+        move_cards(15, zone_size(15) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def bel_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+# --- Paeckchen (1d grid: 0..3 4 pre-placed Aces, 4..15 12 packets of 4 down by suit, 16 Stock for unlimited gather/redeal) ---
+def pck_deal():
+    s = 0
+    while s < 4:
+        i = zone_size(16) - 1
+        while i >= 0:
+            if card_rank(16, i) == 1 and card_suit(16, i) == s:
+                extract_card(16, i, s)
+                flip_card(s, 0, True)
+                i = -1
+            i = i - 1
+        s = s + 1
+    z = 4
+    while z <= 15:
+        k = 0
+        while k < 4 and zone_size(16) > 0:
+            move_cards(16, zone_size(16) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def pck_pick(z, i):
+    return z >= 4 and z <= 15 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def pck_drop(fz, i, tz):
+    if fz == tz or not pck_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz <= 3:
+        fsz = zone_size(tz)
+        return fsz > 0 and tz == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 4 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def pck_stock():
+    # Gather left-to-right without shuffling and redeal into packets of 4
+    z = 15
+    while z >= 4:
+        while zone_size(z) > 0:
+            move_cards(z, zone_size(z) - 1, 16)
+            flip_card(16, zone_size(16) - 1, False)
+        z = z - 1
+    if zone_size(16) == 0:
+        return False
+    z = 4
+    while z <= 15 and zone_size(16) > 0:
+        k = 0
+        while k < 4 and zone_size(16) > 0:
+            move_cards(16, zone_size(16) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
 sol.define_game({
     id: "la_belle_lucie",
     name: "La Belle Lucie",
@@ -643,7 +769,7 @@ sol.define_game({
     stock_deal_count: 3,
     max_redeals: 0,
     demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seeds: [2026],
     eval_heuristic: br_eval,
     on_deal: br_deal,
     can_pick: br_pick,
@@ -687,8 +813,8 @@ sol.define_game({
     stock_deal_mode: "custom",
     stock_deal_count: 0,
     max_redeals: 2,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 13,
+    demo_seeds: [13],
     eval_heuristic: br_eval,
     on_deal: pv_deal,
     can_pick: pv_pick,
@@ -731,8 +857,8 @@ sol.define_game({
     stock_deal_mode: "none",
     stock_deal_count: 0,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 7,
+    demo_seeds: [7],
     eval_heuristic: fan_eval,
     can_pick: fan_can_pick,
     can_drop: shm_drop,
@@ -813,8 +939,8 @@ sol.define_game({
     stock_deal_mode: "none",
     stock_deal_count: 0,
     max_redeals: 2,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 10,
+    demo_seeds: [10],
     eval_heuristic: fan_eval,
     can_pick: fan_can_pick,
     can_drop: lbl_can_drop,
@@ -900,8 +1026,8 @@ sol.define_game({
     stock_deal_mode: "none",
     stock_deal_count: 0,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 27,
+    demo_seeds: [27],
     eval_heuristic: hw_eval,
     can_pick: hw_pick,
     can_drop: hitw_drop,
@@ -941,8 +1067,8 @@ sol.define_game({
     stock_deal_mode: "none",
     stock_deal_count: 0,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 123,
+    demo_seeds: [123],
     eval_heuristic: hw_eval,
     can_pick: hw_pick,
     can_drop: hoth_drop,
@@ -959,3 +1085,88 @@ sol.define_game({
     }
 })
 
+sol.define_game({
+    id: "belvedere",
+    name: "Belvedere",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "grid", "fan"],
+    layout: "grid",
+    tableau_build: "any_suit",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Classic Bristol variant with one Ace pre-placed on the foundations. 8 fans of 3 build down regardless of suit (empty spaces never filled); Stock deals 3 cards at a time onto 3 reserve piles.",
+    decks: 1,
+    tableaus: 11,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 3,
+    max_redeals: 0,
+    demo_seed: 83,
+    demo_seeds: [83],
+    eval_heuristic: bel_eval,
+    on_deal: bel_deal,
+    can_pick: bel_pick,
+    can_drop: bel_drop,
+    on_stock_click: bel_stock,
+    get_status: bel_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "1 Ace pre-placed; build up in suit to King." },
+            { index: 4, name: "8 Fans of 3", desc: "Build down regardless of suit (single cards); empty spaces never filled." },
+            { index: 12, name: "3 Reserve Piles", desc: "Stock deals 1 card onto each reserve pile." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "paeckchen",
+    name: "Päckchen",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "single_deck", "grid", "fan", "redeal"],
+    layout: "grid",
+    tableau_build: "same_suit",
+    move_group: "single",
+    grid_cols: 6,
+    foundation_mode: "custom",
+    description: "German 'Little Packets' patience (Cruel-family cousin). 4 Aces start on foundations; 48 cards are dealt into 12 packets of 4 built down by suit. Gather without shuffling and redeal into packets of 4 as often as needed.",
+    decks: 1,
+    tableaus: 12,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: bel_eval,
+    on_deal: pck_deal,
+    can_pick: pck_pick,
+    can_drop: pck_drop,
+    on_stock_click: pck_stock,
+    get_status: bel_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Little Packets"],
+        goal: ["Build all 4 pre-placed Aces up by suit to King.", "Redeals loop with no legal moves."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "4 pre-placed Aces; build up by suit to King." },
+            { index: 4, name: "12 Packets of 4", desc: "Build down by suit (single cards); click Stock to gather and redeal without shuffling." }
+        ]
+    }
+})

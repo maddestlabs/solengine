@@ -199,6 +199,7 @@ struct AppSettings {
     std::unordered_map<std::string, std::unordered_map<std::string, float>> ambienceLayerLevels;
     bool randomizeOnNewDeal{true};
     bool guaranteeSolvable{true};
+    std::string librarySortMode{"name_asc"};
     int statCardMode{0}; // 0 = Expanded, 1 = Collapsed Pill, 2 = Hidden
     uint32_t lastSeed{2026u};
     bool autoFinish{true};
@@ -223,6 +224,7 @@ struct AppSettings {
         "spiderette",
         "yukon"
     };
+    std::vector<std::string> recentGameIds;
     std::string defaultPresetId;
     std::vector<std::string> presetOrder;
     std::unordered_map<std::string, std::string> gamePresets;
@@ -242,6 +244,7 @@ public:
 
     [[nodiscard]] bool isFavorite(const std::string& gameId) const;
     void toggleFavorite(const std::string& gameId);
+    void recordRecentGame(const std::string& gameId, size_t maxEntries = 50);
 
     [[nodiscard]] bool isLayoutFamilyEnabled(const std::string& gameId, const std::string& family) const;
     [[nodiscard]] int32_t enabledLayoutFamilyCount(const std::string& gameId, const std::vector<std::string>& allFamilies) const;

@@ -7,7 +7,7 @@ description: Step-by-step workflow for adding one or more solitaire games to Sol
 
 Follow this 5-step hybrid workflow whenever implementing new solitaire games. Use a **family-first** batch order (consolidating variants inside one `games/<family>.eats` file). Write **docs immediately** alongside each game/family batch; run **solver seed audits once at the end of each family batch**.
 
-> **Policy reminder (`AGENTS.md`):** Never run automated test binaries, `solengine.exe`, or `solcli` automatically unless the user explicitly asks you to. Step 5 below is user-triggered (or run only when explicitly requested).
+> **Policy reminder (`AGENTS.md`):** Never run automated test binaries (`*test*.exe`, `ctest`, `ninja test`, `build.ps1 -Test`, `--headless`, `--smoke-test`) or launch `solengine.exe`. **Mandatory exception:** `build\Release\solcli.exe` is pure-CPU (zero GPU/audio/windowing) and **must** be run in Step 5 for every newly added solver-verifiable game — always **sequentially** across games (never in parallel, since `solcli find` is already multithreaded internally).
 
 ---
 
@@ -69,19 +69,25 @@ Follow this 5-step hybrid workflow whenever implementing new solitaire games. Us
 
 ---
 
-## Step 5 — Family-End Batch Seed Audit (`solcli`)
+## Step 5 — Mandatory Batch Seed Audit (`solcli.exe`)
 
-At the end of each family batch (when triggered by the user), find guaranteed solvable seeds using the pure-CPU headless solver CLI (`solcli`, defined in `CMakeLists.txt` — zero GPU/audio/windowing):
+**Do not mark a solver-verifiable game or batch complete without at least one replay-verified solvable seed.** At the end of every game/family batch, run the pure-CPU seed finder CLI (`build\Release\solcli.exe`, zero GPU/audio/windowing) **sequentially** across each newly added game that does not set `supports_solver: False`:
 
 ```powershell
-# Find and write up to 5 verified solvable seeds per new game
-.\build\solcli.exe find <game_id> --count 5 --write
+# Find and write at least 1 (or up to 5) replay-verified solvable seed(s) per new game
+.\build\Release\solcli.exe find <game_id> --count 1 --start-seed 1 --max-attempts 150 --max-states 65000 --timeout-ms 1000 --write
 
-# Or audit all games at once
-.\build\solcli.exe audit --games-dir games
+# Or check a specific existing demo_seed directly
+.\build\Release\solcli.exe check <game_id> <seed>
 ```
+
+If a game times out or returns 0 wins in `solveScriptedBoard`:
+- First verify the Eatscript rules and `eval_heuristic` have no bugs or unwinnable zone mappings, and try adjusting `--max-attempts` / `--max-states` / `--timeout-ms`.
+- For deep 2-deck games that genuinely outrun `solveScriptedBoard`, add a compact native C++ solver in `src/game/solitaire_solver.cpp` and rebuild in **Release** mode (`cmake --build build --config Release --target solcli solengine`).
+- If a game is genuinely pure-luck/zero-branching (`supports_solver: False`), set `solengine.seed_status = "not_applicable"`.
+- Never silently leave a solver-verifiable game at `"placeholder"` — if blocked, explicitly call it out to the user and record why in `GAME_EXPANSION_HANDOFF.md`.
 
 After recording verified seeds:
 1. Mirror updated `games/<family>.eats` to `web/games/<family>.eats` and re-run `python tools/generate_games_manifest.py`.
-2. In `docs/games/catalog.json`, set `solengine.seed_status = "verified"` and (if documented) promote `solengine.status = "solver-tuned"`.
-3. Re-run `python tools/validate_catalog.py --strict --todo` to confirm the queue is clear.
+2. In `docs/games/catalog.json`, set `solengine.seed_status = "verified"` (and update the inline `Seed Status` line in the game's `.md` doc if present).
+3. Re-run `python tools/validate_catalog.py --strict --todo` to confirm zero `placeholder` entries remain for the batch.

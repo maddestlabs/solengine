@@ -19,6 +19,12 @@
   - When running `build.ps1`: pass `-NoRun -NoLaunch`.
   - When running `cmake --build`: only target specified non-test targets, and never execute the resulting binary.
 
+### 3. Explicit Exception: `solcli.exe` (Pure-CPU Seed Verification)
+- `build\Release\solcli.exe` initializes **no** GPU, audio, or windowing contexts.
+- During the `add-solitaire-game` workflow, AI agents are permitted (and **required**) to run `build\Release\solcli.exe` (`find` / `check`) to generate and replay-verify solvable seeds for newly added solver-verifiable games.
+- Always run `solcli.exe` **sequentially** across games (never in parallel background processes, because `solcli find` is already multithreaded internally).
+- All prohibitions above on `*test*.exe`, `ctest`, `ninja test`, `build.ps1 -Test`, `--headless`, `--smoke-test`, and `solengine.exe` remain strictly in effect.
+
 ---
 
 ## Documentation & Pipeline Reference Index

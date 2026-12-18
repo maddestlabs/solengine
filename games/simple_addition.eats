@@ -433,6 +433,49 @@ def ex_on_target(fz, fi, tz, ti):
     add_score(20)
     return True
 
+
+# --- Eight Cards / Acht Karten (1d, 0 Discard, 1..8 Grid 4x2, 9 Stock) ---
+def ec_refill():
+    z = 1
+    while z <= 8 and zone_size(9) > 0:
+        if zone_size(z) == 0:
+            move_cards(9, zone_size(9) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def ec_pick(z, i):
+    return z >= 1 and z <= 8 and zone_size(z) > 0 and i == 0
+
+def ec_can_target(fz, fi, tz, ti):
+    if fz == tz or not ec_pick(fz, fi) or not ec_pick(tz, ti):
+        return False
+    r1 = card_rank(fz, fi)
+    r2 = card_rank(tz, ti)
+    if r1 + r2 == 11:
+        return True
+    if r1 >= 11 and r1 == r2:
+        return True
+    return False
+
+def ec_on_target(fz, fi, tz, ti):
+    if not ec_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 0)
+    move_cards(tz, ti, 0)
+    flip_card(0, zone_size(0) - 1, True)
+    ec_refill()
+    add_score(20)
+    return True
+
+def ec_eval():
+    return zone_size(0) * 150
+
+def ec_status():
+    if zone_size(0) >= 52:
+        return "victory"
+    return "playing"
+
 sol.define_game({
     id: "block_ten",
     name: "Block Ten",
@@ -814,3 +857,43 @@ sol.define_game({
     }
 })
 
+sol.define_game({
+    id: "eight_cards",
+    name: "Eight Cards",
+    family: "Simple Addition",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "quick", "adding", "grid", "single_deck"],
+    layout: "grid",
+    grid_cols: 4,
+    description: "Classic German patience (Acht Karten). Clear pairs summing to 11 (A+10 through 5+6) and matching-rank court pairs (J+J, Q+Q, K+K) from an 8-card tableau. Empty slots auto-refill from Stock.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 41,
+    demo_seeds: [41],
+    eval_heuristic: ec_eval,
+    can_pick: ec_pick,
+    can_target: ec_can_target,
+    on_target: ec_on_target,
+    on_turn_end: ec_refill,
+    get_status: ec_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Acht Karten"],
+        goal: ["Clear all 52 cards into the Discard pile.", "No pairs summing to 11 or matching court pairs remain."],
+        zones: [
+            { index: 0, name: "Discard Pile", desc: "Cleared pairs summing to 11 and matching J/Q/K pairs." },
+            { index: 1, name: "Tableau (8 Cards)", desc: "4x2 open layout; empty slots auto-refill from Stock." },
+            { index: 9, name: "Stock", desc: "Automatically refills empty tableau slots." }
+        ]
+    }
+})

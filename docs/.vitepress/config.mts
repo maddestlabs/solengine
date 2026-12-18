@@ -157,7 +157,7 @@ export default withMermaid(
           {
             text: 'Explore Further',
             items: [
-              { text: 'Browse All 53 Games →', link: '/games/' },
+              { text: 'Browse 200+ Games →', link: '/games/' },
               { text: 'Create & Eatscript API →', link: '/engine/' }
             ]
           }
@@ -341,7 +341,7 @@ export default withMermaid(
           {
             text: 'Game Encyclopedia',
             items: [
-              { text: 'Browse All 53 Games →', link: '/games/' }
+              { text: 'Browse 200+ Games →', link: '/games/' }
             ]
           }
         ],

@@ -1,0 +1,203 @@
+# =============================================================================
+# SolEngine Game Family: Alhambra (.eats)
+# 2 Decks: 0..3 Ace-Up, 4..7 King-Down, 8..15 8 Reserve Piles (4 each), 16 Waste, 17 Stock
+# References: [Parlett1979], [MoreheadMottSmith1949]
+# =============================================================================
+
+def alh_extract_rs(rank, suit, to_z):
+    sz = zone_size(17)
+    i = 0
+    while i < sz:
+        if card_rank(17, i) == rank and card_suit(17, i) == suit:
+            extract_card(17, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i + 1
+    return False
+
+def alh_deal():
+    set_stat("REDEALS", 0)
+    s = 0
+    while s < 4:
+        alh_extract_rs(1, s, s)
+        alh_extract_rs(13, s, 4 + s)
+        s = s + 1
+    z = 8
+    while z <= 15:
+        k = 0
+        while k < 4 and zone_size(17) > 0:
+            move_cards(17, zone_size(17) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def alh_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    res = 0
+    z = 8
+    while z <= 15:
+        res = res + zone_size(z)
+        z = z + 1
+    return f_cnt * 2000 - res * 35 + get_stat("REDEALS", 0) * 120 - zone_size(17)
+
+def alh_pick(z, i):
+    if z >= 8 and z <= 16 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def alh_drop(fz, fi, tz):
+    if fz == tz or not alh_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz == 16 and fz >= 8 and fz <= 15 and zone_size(16) > 0:
+        wr = card_rank(16, zone_size(16) - 1)
+        ws = card_suit(16, zone_size(16) - 1)
+        if ws != s:
+            return False
+        if r == wr + 1 or r == wr - 1:
+            return True
+        if (wr == 13 and r == 1) or (wr == 1 and r == 13):
+            return True
+    return False
+
+def alh_stock():
+    if zone_size(17) > 0:
+        move_cards(17, zone_size(17) - 1, 16)
+        flip_card(16, zone_size(16) - 1, True)
+        return True
+    if zone_size(16) > 0 and get_stat("REDEALS", 0) < 2:
+        while zone_size(16) > 0:
+            move_cards(16, zone_size(16) - 1, 17)
+            flip_card(17, zone_size(17) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def alh_status():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+
+def grn_drop(fz, fi, tz):
+    if alh_drop(fz, fi, tz):
+        return True
+    if fz == tz or not alh_pick(fz, fi):
+        return False
+    if tz >= 8 and tz <= 15 and zone_size(tz) > 0:
+        r = card_rank(fz, fi)
+        s = card_suit(fz, fi)
+        tr = card_rank(tz, zone_size(tz) - 1)
+        ts = card_suit(tz, zone_size(tz) - 1)
+        if ts != s:
+            return False
+        if r == tr + 1 or r == tr - 1:
+            return True
+        if (tr == 13 and r == 1) or (tr == 1 and r == 13):
+            return True
+    return False
+
+sol.define_game({
+    id: "alhambra",
+    name: "Alhambra",
+    family: "Alhambra",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
+    layout: "grid",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Classic two-deck patience. Build 4 Aces up and 4 Kings down in suit from 8 four-card reserves and Waste. Reserve tops may also build +-1 in suit (wrapping K <-> A) onto the Waste (2 redeals).",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 8,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 127,
+    demo_seeds: [127],
+    eval_heuristic: alh_eval,
+    on_deal: alh_deal,
+    can_pick: alh_pick,
+    can_drop: alh_drop,
+    on_stock_click: alh_stock,
+    get_status: alh_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Move all 104 cards onto the 4 Ace-up and 4 King-down foundations.", "No moves remain after 2 redeals."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "4 Aces build up by suit; 4 Kings build down by suit." },
+            { index: 8, name: "8 Reserve Piles (4 Each)", desc: "Only top cards playable; may also build +-1 in suit (wrapping) onto Waste." },
+            { index: 17, name: "Stock & Waste", desc: "Draw 1 card at a time (2 redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "granada",
+    name: "Granada",
+    family: "Alhambra",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
+    layout: "grid",
+    tableau_build: "same_suit_updown",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "More forgiving variant of Alhambra. In addition to building +-1 in suit onto the Waste, you may also build +-1 in suit (wrapping K <-> A) onto the 8 reserve piles. 2 redeals.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 8,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 521,
+    demo_seeds: [521],
+    eval_heuristic: alh_eval,
+    on_deal: alh_deal,
+    can_pick: alh_pick,
+    can_drop: grn_drop,
+    on_stock_click: alh_stock,
+    get_status: alh_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build 4 Aces up and 4 Kings down in suit.", "Stock and 2 redeals are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "4 Aces build up to King; 4 Kings build down to Ace, by suit." },
+            { index: 8, name: "8 Reserve Piles (4 Each)", desc: "Build +-1 in suit (wrapping) onto reserve piles or Waste." },
+            { index: 17, name: "Stock & Waste", desc: "Draw 1 card at a time (2 redeals)." }
+        ]
+    }
+})

@@ -1129,17 +1129,140 @@ const SolitaireGameDef* GameRegistry::findByVariant(GameVariant v) const noexcep
     return games_.empty() ? nullptr : &games_[0];
 }
 
+int naturalCompare(const std::string& a, const std::string& b) noexcept {
+    size_t i = 0;
+    size_t j = 0;
+    const size_t na = a.size();
+    const size_t nb = b.size();
+
+    while (i < na && j < nb) {
+        const unsigned char ca = static_cast<unsigned char>(a[i]);
+        const unsigned char cb = static_cast<unsigned char>(b[j]);
+
+        if (std::isdigit(ca) && std::isdigit(cb)) {
+            const size_t startA = i;
+            const size_t startB = j;
+            while (i < na && std::isdigit(static_cast<unsigned char>(a[i]))) ++i;
+            while (j < nb && std::isdigit(static_cast<unsigned char>(b[j]))) ++j;
+
+            size_t nzA = startA;
+            size_t nzB = startB;
+            while (nzA < i && a[nzA] == '0') ++nzA;
+            while (nzB < j && b[nzB] == '0') ++nzB;
+
+            const size_t lenA = i - nzA;
+            const size_t lenB = j - nzB;
+            if (lenA != lenB) return (lenA < lenB) ? -1 : 1;
+
+            for (size_t k = 0; k < lenA; ++k) {
+                if (a[nzA + k] != b[nzB + k]) {
+                    return (a[nzA + k] < b[nzB + k]) ? -1 : 1;
+                }
+            }
+            const size_t rawA = i - startA;
+            const size_t rawB = j - startB;
+            if (rawA != rawB) return (rawA < rawB) ? -1 : 1;
+        } else {
+            const int la = std::tolower(ca);
+            const int lb = std::tolower(cb);
+            if (la != lb) return (la < lb) ? -1 : 1;
+            ++i;
+            ++j;
+        }
+    }
+    if (i < na) return 1;
+    if (j < nb) return -1;
+    return 0;
+}
+
+int effectiveCardCount(const SolitaireGameDef& def) noexcept {
+    if (def.deckCards > 0) return static_cast<int>(def.deckCards);
+    const int decks = std::max(1, static_cast<int>(def.decks));
+    const int suits = (def.suitCount > 0 && def.suitCount <= 4) ? static_cast<int>(def.suitCount) : 4;
+    const int ranks = std::max(0, 13 - static_cast<int>(def.excludeRanks.size()));
+    int total = decks * (suits * ranks + static_cast<int>(def.jokers));
+    if (def.excludeRedRoyals) {
+        total = std::max(0, total - 8 * decks);
+    }
+    return total;
+}
+
+const char* gameSortModeKey(GameSortMode mode) noexcept {
+    switch (mode) {
+        case GameSortMode::NameAsc:        return "name_asc";
+        case GameSortMode::NameDesc:       return "name_desc";
+        case GameSortMode::FamilyAsc:      return "family_asc";
+        case GameSortMode::DecksAsc:       return "decks_asc";
+        case GameSortMode::DecksDesc:      return "decks_desc";
+        case GameSortMode::FavoritesFirst: return "favorites";
+        case GameSortMode::RecentlyPlayed: return "recent";
+    }
+    return "name_asc";
+}
+
+GameSortMode gameSortModeFromKey(const std::string& key) noexcept {
+    if (key == "name_desc")  return GameSortMode::NameDesc;
+    if (key == "family_asc") return GameSortMode::FamilyAsc;
+    if (key == "decks_asc")  return GameSortMode::DecksAsc;
+    if (key == "decks_desc") return GameSortMode::DecksDesc;
+    if (key == "favorites")  return GameSortMode::FavoritesFirst;
+    if (key == "recent")     return GameSortMode::RecentlyPlayed;
+    return GameSortMode::NameAsc;
+}
+
+const char* gameSortModeLabel(GameSortMode mode) noexcept {
+    switch (mode) {
+        case GameSortMode::NameAsc:        return "Name (A-Z)";
+        case GameSortMode::NameDesc:       return "Name (Z-A)";
+        case GameSortMode::FamilyAsc:      return "Family";
+        case GameSortMode::DecksAsc:       return "Decks / Cards";
+        case GameSortMode::DecksDesc:      return "Decks / Cards";
+        case GameSortMode::FavoritesFirst: return "Favorites First";
+        case GameSortMode::RecentlyPlayed: return "Recently Played";
+    }
+    return "Name (A-Z)";
+}
+
+const char* gameSortModeShortLabel(GameSortMode mode) noexcept {
+    switch (mode) {
+        case GameSortMode::NameAsc:        return "A-Z";
+        case GameSortMode::NameDesc:       return "Z-A";
+        case GameSortMode::FamilyAsc:      return "Family";
+        case GameSortMode::DecksAsc:       return "Cards +";
+        case GameSortMode::DecksDesc:      return "Cards -";
+        case GameSortMode::FavoritesFirst: return "Favs";
+        case GameSortMode::RecentlyPlayed: return "Recent";
+    }
+    return "A-Z";
+}
+
+const char* gameSortModeBadge(GameSortMode mode) noexcept {
+    switch (mode) {
+        case GameSortMode::NameAsc:        return "Default";
+        case GameSortMode::NameDesc:       return "";
+        case GameSortMode::FamilyAsc:      return "A-Z";
+        case GameSortMode::DecksAsc:       return "Fewest";
+        case GameSortMode::DecksDesc:      return "Most";
+        case GameSortMode::FavoritesFirst: return "";
+        case GameSortMode::RecentlyPlayed: return "";
+    }
+    return "";
+}
+
 std::vector<SolitaireGameDef> GameRegistry::search(
     const std::string& query,
     const std::string& category,
     const std::string& mechanic,
-    const std::string& visibility
+    const std::string& visibility,
+    const std::string& family,
+    int decks
 ) const {
     std::vector<SolitaireGameDef> results;
     std::string q = toLowerStr(query);
     std::string cat = toLowerStr(category);
     std::string mech = toLowerStr(mechanic);
     std::string vis = toLowerStr(visibility);
+    std::string fam = toLowerStr(family);
 
     for (const auto& g : games_) {
         if (cat == "favorites") {
@@ -1159,11 +1282,20 @@ std::vector<SolitaireGameDef> GameRegistry::search(
             std::string gSer = toLowerStr(g.seriesName);
             if (gCat != cat && gFam != cat && gSer != cat && toLowerStr(g.seriesId) != cat) continue;
         }
+        if (fam != "all" && !fam.empty() && toLowerStr(g.family) != fam) {
+            continue;
+        }
+        if (decks > 0 && static_cast<int>(g.decks) != decks) {
+            continue;
+        }
         if (mech != "all" && !mech.empty() && toLowerStr(g.mechanic) != mech) {
             continue;
         }
-        if (vis != "all" && vis != "any" && !vis.empty() && toLowerStr(g.visibility) != vis) {
-            continue;
+        if (vis != "all" && vis != "any" && !vis.empty()) {
+            std::string gVis = toLowerStr(g.visibility);
+            if (gVis == "hidden") gVis = "closed";
+            if (vis == "hidden") vis = "closed";
+            if (gVis != vis) continue;
         }
         if (q.empty()) {
             results.push_back(g);
@@ -1191,6 +1323,22 @@ std::vector<SolitaireGameDef> GameRegistry::search(
         }
     }
     return results;
+}
+
+std::vector<std::string> GameRegistry::families() const {
+    std::vector<std::string> fams;
+    std::unordered_set<std::string> seen;
+    for (const auto& g : games_) {
+        if (g.family.empty()) continue;
+        std::string key = toLowerStr(g.family);
+        if (seen.insert(key).second) {
+            fams.push_back(g.family);
+        }
+    }
+    std::sort(fams.begin(), fams.end(), [](const std::string& a, const std::string& b) {
+        return naturalCompare(a, b) < 0;
+    });
+    return fams;
 }
 
 std::vector<std::string> GameRegistry::categories() const {

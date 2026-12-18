@@ -250,6 +250,80 @@ def sw_status():
 
 # --- Variant Definitions ---
 
+
+# --- Curds and Whey (Parlett, 1d open, 0..3 Fnd, 4..16 13 cols of 4) ---
+def cw_pair_ok(z1, i1, z2, i2):
+    r1 = card_rank(z1, i1)
+    r2 = card_rank(z2, i2)
+    if r1 == r2:
+        return True
+    return card_suit(z1, i1) == card_suit(z2, i2) and r1 == r2 + 1
+
+def cw_clear_runs():
+    z = 4
+    while z <= 16:
+        sz = zone_size(z)
+        if sz >= 13:
+            s = card_suit(z, sz - 1)
+            ok = True
+            k = 0
+            while k < 13 and ok:
+                if card_suit(z, sz - 1 - k) != s or card_rank(z, sz - 1 - k) != k + 1:
+                    ok = False
+                k = k + 1
+            if ok:
+                f = 0
+                while f <= 3 and zone_size(f) > 0:
+                    f = f + 1
+                if f <= 3:
+                    move_cards(z, sz - 13, f)
+                    add_score(100)
+        z = z + 1
+    return True
+
+def cw_eval():
+    f_cnt = zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)
+    score = f_cnt * 400
+    z = 4
+    while z <= 16:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 60
+        else:
+            k = 0
+            while k < sz - 1:
+                if card_suit(z, k) == card_suit(z, k + 1) and card_rank(z, k) == card_rank(z, k + 1) + 1:
+                    score = score + 40
+                elif card_rank(z, k) == card_rank(z, k + 1):
+                    score = score + 10
+                k = k + 1
+        z = z + 1
+    return score
+
+def cw_pick(z, i):
+    sz = zone_size(z)
+    if z < 4 or z > 16 or sz == 0 or i < 0 or i >= sz:
+        return False
+    k = i
+    while k < sz - 1:
+        if not cw_pair_ok(z, k, z, k + 1):
+            return False
+        k = k + 1
+    return True
+
+def cw_drop(fz, i, tz):
+    if fz == tz or not cw_pick(fz, i) or tz < 4 or tz > 16:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return True
+    return cw_pair_ok(tz, tsz - 1, fz, i)
+
+def cw_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
 sol.define_game({
     id: "spider_1_suit",
     name: "Spider (1 Suit)",
@@ -272,8 +346,8 @@ sol.define_game({
     tableau_all_face_up: False,
     stock_deal_mode: "deal_to_all_columns",
     stock_deal_count: 10,
-    demo_seed: 5,
-    demo_seeds: [5, 9, 10, 13, 21, 29, 30, 33],
+    demo_seed: 9,
+    demo_seeds: [9, 10, 13, 21, 29, 30, 33],
     eval_heuristic: s12_eval,
     can_pick: s10_can_pick,
     can_drop: s10_can_drop,
@@ -444,8 +518,8 @@ sol.define_game({
     stock_deal_mode: "deal_to_all_columns",
     stock_deal_count: 7,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 7,
+    demo_seeds: [7],
     eval_heuristic: wow_eval,
     can_pick: wow_can_pick,
     can_drop: wow_can_drop,
@@ -488,8 +562,8 @@ sol.define_game({
     stock_deal_mode: "deal_to_all_columns",
     stock_deal_count: 10,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 21,
+    demo_seeds: [21],
     eval_heuristic: bt_eval,
     can_pick: bt_can_pick,
     can_drop: bt_can_drop,
@@ -532,8 +606,8 @@ sol.define_game({
     stock_deal_mode: "none",
     stock_deal_count: 0,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 21,
+    demo_seeds: [21],
     eval_heuristic: ss_eval,
     can_pick: ss_can_pick,
     can_drop: ss_can_drop,
@@ -574,8 +648,8 @@ sol.define_game({
     stock_deal_mode: "none",
     stock_deal_count: 0,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 93,
+    demo_seeds: [93],
     eval_heuristic: mm_eval,
     can_pick: mm_can_pick,
     can_drop: mm_can_drop,
@@ -616,8 +690,8 @@ sol.define_game({
     stock_deal_mode: "deal_to_all_columns",
     stock_deal_count: 13,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 31,
+    demo_seeds: [31],
     eval_heuristic: sw_eval,
     can_pick: sw_can_pick,
     can_drop: sw_can_drop,
@@ -632,6 +706,47 @@ sol.define_game({
             { index: 0, name: "Stock", desc: "Click to deal 1 face-up card onto each of the 13 Tableau columns (all columns must be non-empty)." },
             { index: 2, name: "Foundations (1-12)", desc: "Completed King-to-Ace same-suit runs automatically move here." },
             { index: 14, name: "Tableau Columns (1-13)", desc: "Build down regardless of suit; only same-suit runs move together; any card fills empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "curds_and_whey",
+    name: "Curds and Whey",
+    family: "Spider",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "single_deck", "skill", "same_suit"],
+    layout: "grid",
+    tableau_build: "custom",
+    move_group: "ordered",
+    grid_cols: 13,
+    foundation_mode: "custom",
+    description: "David Parlett's open Spider-family puzzle. All 52 cards are dealt face-up into 13 columns of 4. Build down in suit ('whey') or group equal ranks ('curds'). Completed K-to-A same-suit runs auto-clear.",
+    decks: 1,
+    tableaus: 13,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: cw_eval,
+    can_pick: cw_pick,
+    can_drop: cw_drop,
+    on_turn_end: cw_clear_runs,
+    get_status: cw_status,
+    doc: {
+        meta: [2, "Quick", 2, "High Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 King-to-Ace same-suit runs.", "No productive moves remain."],
+        zones: [
+            { index: 0, name: "Completed Suits (4)", desc: "Completed K-to-A same-suit runs automatically clear here." },
+            { index: 4, name: "Tableau (13 x 4)", desc: "Build down by suit or stack matching ranks. Valid chains move together; any card fills empty columns." }
         ]
     }
 })

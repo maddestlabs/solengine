@@ -287,8 +287,8 @@ sol.define_game({
     tableau_all_face_up: False,
     stock_deal_mode: "none",
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 42,
+    demo_seeds: [42],
     eval_heuristic: yukon_eval,
     can_pick: yukon_can_pick,
     can_drop: ak_drop,
@@ -328,8 +328,8 @@ sol.define_game({
     stock_deal_mode: "waste_draw_1",
     stock_deal_count: 1,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 5,
+    demo_seeds: [5],
     eval_heuristic: yk_col_eval,
     can_pick: ap_pick,
     can_drop: ap_drop,
@@ -347,3 +347,134 @@ sol.define_game({
     }
 })
 
+
+
+# =============================================================================
+# 5. Milligan Yukon (2 Decks: 0 Stock, 1 Waste, 2..9 Fnd, 10..17 Tab 1..8)
+# =============================================================================
+
+def my_flip_tops():
+    z = 10
+    while z <= 17:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def my_deal():
+    return my_flip_tops()
+
+def my_eval():
+    f_cnt = 0
+    z = 2
+    while z <= 9:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    up = 0
+    runs = 0
+    z = 10
+    while z <= 17:
+        sz = zone_size(z)
+        k = 0
+        while k < sz:
+            if card_face_up(z, k):
+                up = up + 1
+                if k < sz - 1 and card_is_red(z, k) != card_is_red(z, k + 1) and card_rank(z, k) == card_rank(z, k + 1) + 1:
+                    runs = runs + 1
+            k = k + 1
+        z = z + 1
+    return f_cnt * 2000 + up * 60 + runs * 40 - zone_size(0) * 15
+
+def my_pick(z, i):
+    if z < 10 or z > 17 or zone_size(z) == 0 or i < 0 or i >= zone_size(z):
+        return False
+    # Yukon rule: any face-up card and everything on top of it may be picked
+    return card_face_up(z, i)
+
+def my_drop(fz, fi, tz):
+    if fz == tz or not my_pick(fz, fi):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 2 and tz <= 9:
+        if fi != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, fi) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def my_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 17 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def my_te():
+    return my_flip_tops()
+
+def my_status():
+    f_cnt = 0
+    z = 2
+    while z <= 9:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "milligan_yukon",
+    name: "Milligan Yukon",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "row_deal", "yukon"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Two-deck hybrid of Yukon and Miss Milligan. 8 columns dealt 1 to 8 cards (tops face-up); move any face-up card along with everything above it regardless of sequence onto alternating-color +1 cards (Kings only to empty). Stock deals 8 at a time.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8],
+    tableau_all_face_up: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 8,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: my_eval,
+    on_deal: my_deal,
+    can_pick: my_pick,
+    can_drop: my_drop,
+    on_stock_click: my_stock,
+    on_turn_end: my_te,
+    get_status: my_status,
+    doc: {
+        meta: [3, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card onto each of the 8 tableau columns (no redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (1-8)", desc: "Any face-up card + stack above moves as a unit; build down alternating colors, Kings only to empty." }
+        ]
+    }
+})

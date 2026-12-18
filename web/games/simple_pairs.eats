@@ -273,8 +273,79 @@ def dbl_turn_end():
     return True
 
 # =============================================================================
+# 5. Aces Square (4x4 Grid: 0 Discard, 1..16 Grid, 17 Stock)
+# =============================================================================
+
+def asq_pick(z, i):
+    if z < 1 or z > 16 or zone_size(z) == 0 or i != 0:
+        return False
+    return card_rank(z, 0) != 1
+
+def asq_can_target(fz, fi, tz, ti):
+    if fz == tz or not asq_pick(fz, fi) or not asq_pick(tz, ti):
+        return False
+    if card_suit(fz, fi) != card_suit(tz, ti):
+        return False
+    r1 = math.floor((fz - 1) / 4)
+    c1 = (fz - 1) % 4
+    r2 = math.floor((tz - 1) / 4)
+    c2 = (tz - 1) % 4
+    return r1 == r2 or c1 == c2
+
+def asq_on_target(fz, fi, tz, ti):
+    if not asq_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 0)
+    move_cards(tz, ti, 0)
+    flip_card(0, zone_size(0) - 1, True)
+    pair_refill(16, 17)
+    add_score(20)
+    return True
+
+def asq_te():
+    pair_refill(16, 17)
+    return True
+
+def asq_eval():
+    return zone_size(0) * 150
+
+def asq_status():
+    if zone_size(0) >= 48:
+        return "victory"
+    return "playing"
+
+# =============================================================================
 # Variant Definitions
 # =============================================================================
+
+
+# --- La Croix d'Honneur (1d grid: 0 Discard, 1..13 13-card cross, 14 Stock) ---
+def lcd_pick(z, i):
+    return z >= 1 and z <= 13 and zone_size(z) > 0 and i == 0
+
+def lcd_can_target(fz, fi, tz, ti):
+    if fz == tz or not lcd_pick(fz, fi) or not lcd_pick(tz, ti):
+        return False
+    return card_rank(fz, fi) == card_rank(tz, ti)
+
+def lcd_on_target(fz, fi, tz, ti):
+    if not lcd_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 0)
+    move_cards(tz, ti, 0)
+    flip_card(0, zone_size(0) - 1, True)
+    pair_refill(13, 14)
+    add_score(20)
+    return True
+
+def lcd_te():
+    pair_refill(13, 14)
+    return True
+
+def lcd_status():
+    if zone_size(0) >= 52:
+        return "victory"
+    return "playing"
 
 sol.define_game({
     id: "simple_pairs",
@@ -439,6 +510,492 @@ sol.define_game({
             { index: 0, name: "Cleared Pairs", desc: "Discarded pairs of equal rank.", examples: ["QD", "QS"] },
             { index: 1, name: "12 Piles (4 Cards Each)", desc: "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock." },
             { index: 13, name: "Stock (4 Cards)", desc: "4 reserve cards that automatically refill any completely cleared pile." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# 5. Decade (Ten-Twenty-Thirty: Zone 0 = Discard, Zones 1..52 = Line, Zone 53 = Stock)
+# =============================================================================
+
+def dec_val(r):
+    if r >= 10:
+        return 10
+    return r
+
+def dec_clear_sel():
+    sz = get_stat("SEL_Z", -1)
+    if sz >= 1:
+        set_zone_badge(sz, "top", "", False)
+    set_stat("SEL_Z", -1)
+    return True
+
+def dec_compact():
+    w = 1
+    r = 1
+    while r <= 52:
+        if zone_size(r) > 0:
+            if r != w:
+                move_cards(r, 0, w)
+            w = w + 1
+        r = r + 1
+    return True
+
+def dec_on_deal():
+    set_stat("SEL_Z", -1)
+    k = 1
+    while k <= 3 and zone_size(53) > 0:
+        top = zone_size(53) - 1
+        move_cards(53, top, k)
+        flip_card(k, 0, True)
+        k = k + 1
+    return True
+
+def dec_eval():
+    return zone_size(0) * 120
+
+def dec_pick(z, i):
+    if z < 1 or z > 52 or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1
+
+def dec_span_ok(a, b):
+    lo = a
+    hi = b
+    if lo > hi:
+        lo = b
+        hi = a
+    if hi - lo < 1 or lo < 1 or hi > 52:
+        return False
+    total = 0
+    z = lo
+    while z <= hi:
+        if zone_size(z) == 0:
+            return False
+        total = total + dec_val(card_rank(z, 0))
+        z = z + 1
+    return total == 10 or total == 20 or total == 30
+
+def dec_clear_span(a, b):
+    if not dec_span_ok(a, b):
+        return False
+    lo = a
+    hi = b
+    if lo > hi:
+        lo = b
+        hi = a
+    dec_clear_sel()
+    z = lo
+    while z <= hi:
+        move_cards(z, 0, 0)
+        z = z + 1
+    dec_compact()
+    add_score((hi - lo + 1) * 10)
+    return True
+
+def dec_can_target(fz, fi, tz, ti):
+    if fz == tz or not dec_pick(fz, fi) or not dec_pick(tz, ti):
+        return False
+    return dec_span_ok(fz, tz)
+
+def dec_on_target(fz, fi, tz, ti):
+    return dec_clear_span(fz, tz)
+
+def dec_on_click(z, i):
+    if not dec_pick(z, i):
+        return False
+    sel = get_stat("SEL_Z", -1)
+    if sel == z:
+        dec_clear_sel()
+        return True
+    if sel >= 1 and dec_span_ok(sel, z):
+        return dec_clear_span(sel, z)
+    dec_clear_sel()
+    set_stat("SEL_Z", z)
+    set_zone_badge(z, "top", "START", True)
+    return True
+
+def dec_on_stock():
+    dec_clear_sel()
+    if zone_size(53) == 0:
+        return False
+    z = 1
+    while z <= 52:
+        if zone_size(z) == 0:
+            top = zone_size(53) - 1
+            move_cards(53, top, z)
+            flip_card(z, 0, True)
+            return True
+        z = z + 1
+    return False
+
+# =============================================================================
+# 6. Twenty (2 Decks: 0..3 = Ace-Up, 4..7 = King-Down, 8..27 = 20 Piles, 28 = Stock)
+# =============================================================================
+
+def tw_extract_rs(rank, suit, to_z):
+    sz = zone_size(28)
+    i = 0
+    while i < sz:
+        if card_rank(28, i) == rank and card_suit(28, i) == suit:
+            extract_card(28, i, to_z)
+            flip_card(to_z, zone_size(to_z) - 1, True)
+            return True
+        i = i + 1
+    return False
+
+def tw_refill():
+    z = 8
+    while z <= 27 and zone_size(28) > 0:
+        if zone_size(z) == 0:
+            top = zone_size(28) - 1
+            move_cards(28, top, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def tw_on_deal():
+    s = 0
+    while s < 4:
+        tw_extract_rs(1, s, s)
+        tw_extract_rs(13, s, 4 + s)
+        s = s + 1
+    tw_refill()
+    return True
+
+def tw_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    return f_cnt * 150
+
+def tw_pick(z, i):
+    if z < 8 or z > 27 or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1
+
+def tw_can_drop(fz, fi, tz):
+    if fz == tz or not tw_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 8 and tz <= 27:
+        return zone_size(28) == 0 and zone_size(tz) == 0
+    return False
+
+def tw_on_stock():
+    if zone_size(28) == 0:
+        return False
+    z = 8
+    while z <= 27 and zone_size(28) > 0:
+        top = zone_size(28) - 1
+        move_cards(28, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def tw_turn_end():
+    return tw_refill()
+
+def tw_status():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+# =============================================================================
+# 7. Vertical (Nestor Variant: 0..9 = 10 Reserve Cells, 10 = Discard, 11..17 = 7 Columns)
+# =============================================================================
+
+def vert_on_deal():
+    passes = 0
+    while passes < 4:
+        c = 11
+        while c <= 17:
+            sz = zone_size(c)
+            i = 0
+            while i < sz:
+                r = card_rank(c, i)
+                if nestor_col_has_rank(c, r, i):
+                    other = 11
+                    swapped = False
+                    while other <= 17 and not swapped:
+                        if other != c and zone_size(other) > 0:
+                            osz = zone_size(other)
+                            orank = card_rank(other, osz - 1)
+                            if not nestor_col_has_rank(other, r, -1) and not nestor_col_has_rank(c, orank, i):
+                                move_cards(other, osz - 1, 10)
+                                if i < sz - 1:
+                                    move_cards(c, i + 1, 10)
+                                move_cards(c, i, other)
+                                move_cards(10, 0, c)
+                                swapped = True
+                        other = other + 1
+                i = i + 1
+            c = c + 1
+        passes = passes + 1
+    return True
+
+def vert_eval():
+    res = 0
+    z = 0
+    while z <= 9:
+        if zone_size(z) > 0:
+            res = res + 1
+        z = z + 1
+    max_h = 0
+    z = 11
+    while z <= 17:
+        sz = zone_size(z)
+        if sz > max_h:
+            max_h = sz
+        z = z + 1
+    return zone_size(10) * 140 + res * 20 - max_h * 20
+
+def vert_pick(z, i):
+    if z == 10 or z < 0 or z > 17 or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1
+
+def vert_can_target(fz, fi, tz, ti):
+    if fz == tz or not vert_pick(fz, fi) or not vert_pick(tz, ti):
+        return False
+    return card_rank(fz, fi) == card_rank(tz, ti)
+
+def vert_on_target(fz, fi, tz, ti):
+    if not vert_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 10)
+    move_cards(tz, ti, 10)
+    add_score(20)
+    return True
+
+def vert_status():
+    return pair_status_z(10)
+
+sol.define_game({
+    id: "decade",
+    name: "Decade",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "grid", "compact", "single_deck"],
+    layout: "grid",
+    description: "Also known as Ten-Twenty-Thirty. Deal cards one by one into a line; click or drag across any 2 or more adjacent cards summing to 10, 20, or 30 (J/Q/K = 10) to discard them and compact the row.",
+    decks: 1,
+    tableaus: 52,
+    foundations: 1,
+    freecells: 0,
+    grid_cols: 13,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    supports_solver: False,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: dec_eval,
+    on_deal: dec_on_deal,
+    can_pick: dec_pick,
+    can_drop: pair_no_drop,
+    can_target: dec_can_target,
+    on_target: dec_on_target,
+    on_card_click: dec_on_click,
+    on_stock_click: dec_on_stock,
+    get_status: pair_status_0,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Ten-Twenty-Thirty"],
+        goal: ["Discard all 52 cards by removing contiguous runs summing to 10, 20, or 30.", "No valid contiguous run remains and Stock is empty."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared spans totaling 10, 20, or 30 (A=1..10=10, J/Q/K=10)." },
+            { index: 1, name: "Card Line (1-52)", desc: "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps." },
+            { index: 53, name: "Stock", desc: "Click to deal 1 face-up card to the end of the line (no redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "twenty",
+    name: "Twenty",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "auto_refill", "double_deck"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Two-deck Sly Fox-style builder. 4 Ace foundations build up by suit and 4 King foundations build down by suit. 20 reserve piles auto-refill from Stock; click Stock to deal 1 card onto all 20 piles.",
+    decks: 2,
+    tableaus: 20,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 10,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 20,
+    max_redeals: 0,
+    demo_seed: 20,
+    demo_seeds: [20],
+    eval_heuristic: tw_eval,
+    on_deal: tw_on_deal,
+    can_pick: tw_pick,
+    can_drop: tw_can_drop,
+    on_stock_click: tw_on_stock,
+    on_turn_end: tw_turn_end,
+    get_status: tw_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 2, "Casual"],
+        aliases: ["Twenty Solitaire"],
+        goal: ["Build all 8 foundations (4 Ace-up and 4 King-down by suit) to hold all 104 cards.", "No foundation moves remain and Stock is exhausted."],
+        zones: [
+            { index: 0, name: "Ace Foundations (Up)", desc: "4 pre-seeded Aces; build up by suit from Ace to King." },
+            { index: 4, name: "King Foundations (Down)", desc: "4 pre-seeded Kings; build down by suit from King to Ace." },
+            { index: 8, name: "20 Reserve Piles", desc: "Top cards play to foundations only (no tableau building). Empty piles auto-refill while Stock lasts, then accept any exposed card." },
+            { index: 28, name: "Stock", desc: "Click to deal 1 face-up card onto each of the 20 reserve piles (no redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "vertical",
+    name: "Vertical",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "open",
+    tags: ["classic", "open", "pairing", "reserve", "pure_skill", "single_deck"],
+    layout: "columns",
+    description: "Forgiving Nestor variant. 7 open columns of 6 face-up cards (no duplicate ranks per column) plus a generous 10-card open Reserve; pair any two exposed cards of equal rank.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 1,
+    freecells: 10,
+    tableau_deal_counts: [6, 6, 6, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 29,
+    demo_seeds: [29],
+    eval_heuristic: vert_eval,
+    on_deal: vert_on_deal,
+    can_pick: vert_pick,
+    can_drop: pair_no_drop,
+    can_target: vert_can_target,
+    on_target: vert_on_target,
+    get_status: vert_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 3, "Strategic"],
+        aliases: [],
+        goal: ["Clear all 52 cards by pairing exposed cards of equal rank.", "No matching pairs remain among the column tops and 10-card Reserve."],
+        zones: [
+            { index: 0, name: "Reserve (10 Cards)", desc: "10 open reserve cards available to pair at any time." },
+            { index: 10, name: "Cleared Pairs", desc: "Discarded pairs of matching rank." },
+            { index: 11, name: "Tableau Columns (1-7)", desc: "7 open columns of 6 cards (rectified so no column holds duplicate ranks). Only top cards are playable; empty columns stay empty." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "aces_square",
+    name: "Aces Square",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "grid", "pairing", "single_deck"],
+    layout: "grid",
+    grid_cols: 4,
+    description: "Also known as Miner Solitaire. Clear pairs of non-Ace cards sharing the same suit in the same row or column of a 4x4 grid until only the four Aces remain.",
+    decks: 1,
+    tableaus: 16,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 33,
+    demo_seeds: [33],
+    eval_heuristic: asq_eval,
+    can_pick: asq_pick,
+    can_target: asq_can_target,
+    on_target: asq_on_target,
+    on_turn_end: asq_te,
+    get_status: asq_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Miner Solitaire"],
+        goal: ["Discard all 48 non-Ace cards, leaving only the 4 Aces on the grid.", "No same-suit non-Ace pairs remain in any row or column."],
+        zones: [
+            { index: 0, name: "Discard Pile", desc: "Cleared same-suit pairs from the same row or column." },
+            { index: 1, name: "4x4 Grid (16 Slots)", desc: "Pair any two non-Ace cards of the same suit in the same row or column. Aces remain fixed; empty slots auto-refill from Stock." },
+            { index: 17, name: "Stock", desc: "Automatically refills empty grid slots after each pair is cleared." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "la_croix_dhonneur",
+    name: "La Croix d'Honneur",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "quick", "pairing", "grid", "single_deck"],
+    layout: "grid",
+    grid_cols: 5,
+    description: "Classic 1885 French pairing patience ('The Cross of Honor'). Clear pairs of matching-rank cards from a 13-card cross layout; empty slots automatically refill from Stock.",
+    decks: 1,
+    tableaus: 13,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1,1,1,1,1,1,1,1,1,1,1,1,1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: asq_eval,
+    can_pick: lcd_pick,
+    can_target: lcd_can_target,
+    on_target: lcd_on_target,
+    on_turn_end: lcd_te,
+    get_status: lcd_status,
+    doc: {
+        meta: [1, "Very Quick", 2, "Accessible", 1, "Casual"],
+        aliases: ["The Cross of Honor"],
+        goal: ["Discard all 52 cards in equal-rank pairs.", "No matching-rank pairs remain in the 13-card cross."],
+        zones: [
+            { index: 0, name: "Discard Pile", desc: "Cleared equal-rank pairs." },
+            { index: 1, name: "Cross (13 Cards)", desc: "Pair any two exposed cards of equal rank; auto-refills from Stock." }
         ]
     }
 })

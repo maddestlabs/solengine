@@ -32,10 +32,10 @@
     "modern": "2000–present (indie, roguelike, and SolEngine originals)"
   },
   "stats": {
-    "implemented": 156,
-    "documented": 156,
-    "superseded": 3,
-    "planned": 160
+    "implemented": 289,
+    "documented": 289,
+    "superseded": 30,
+    "planned": 0
   },
   "disambiguations": {
     "clockwork dial": [
@@ -234,6 +234,47 @@
         "id": "numerica",
         "kind": "synonym",
         "note": "Wikipedia entry corresponding to Sir Tommy."
+      }
+    ],
+    "the clock": [
+      {
+        "id": "german_clock",
+        "kind": "canonical",
+        "note": "Strategic single-deck alternating-color 4-layer clock builder (Die Uhr)."
+      },
+      {
+        "id": "clock_patience",
+        "kind": "regional",
+        "note": "Traditional zero-skill 12x4 + 4 Clock Solitaire, also called The Clock."
+      },
+      {
+        "id": "big_ben",
+        "kind": "historical",
+        "note": "Two-deck clock-face patience occasionally titled The Clock."
+      }
+    ],
+    "constitution": [
+      {
+        "id": "british_constitution",
+        "note": "4x8 K/Q-stripped cascade patience",
+        "kind": "canonical"
+      },
+      {
+        "id": "interregnum",
+        "note": "8-indicator suitless wrap patience also called Constitution",
+        "kind": "canonical"
+      }
+    ],
+    "cribbage patience": [
+      {
+        "id": "cribbage_squares",
+        "note": "4x4 grid + starter cribbage scoring",
+        "kind": "canonical"
+      },
+      {
+        "id": "cribbage_solitaire",
+        "note": "Two 6-card hands + shared crib + starter",
+        "kind": "canonical"
       }
     ]
   },
@@ -1740,7 +1781,10 @@
       "decks": 1,
       "mechanic": "sequence",
       "visibility": "open",
-      "aliases": [],
+      "aliases": [
+        "Montana",
+        "Spaces"
+      ],
       "solengine": {
         "status": "documented",
         "eatscript": "games/gaps.eats",
@@ -2109,7 +2153,7 @@
         "doc": "canfield/saratoga-canfield.md",
         "play_url": "https://solitaireengine.org/?game=saratoga_canfield",
         "video": null,
-        "seed_status": "unverified"
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": [],
@@ -2777,12 +2821,12 @@
     {
       "id": "aces_and_kings",
       "name": "Aces and Kings",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Aces and Kings",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "computer_era",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -2790,12 +2834,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Aces_and_Kings",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/aces_and_kings.eats",
+        "doc": "aces-and-kings/aces-and-kings.md",
+        "play_url": "https://solitaireengine.org/?game=aces_and_kings",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -2803,25 +2847,27 @@
     {
       "id": "aces_square",
       "name": "Aces Square",
-      "family": "Unclassified",
+      "family": "Simple Pairs",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "computer_era",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Aces_Square_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Miner Solitaire"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/simple_pairs.eats",
+        "doc": "simple-pairs/aces-square.md",
+        "play_url": "https://solitaireengine.org/?game=aces_square",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -2858,25 +2904,25 @@
     {
       "id": "acquaintance",
       "name": "Acquaintance",
-      "family": "Unclassified",
+      "family": "Sir Tommy",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "auld_lang_syne",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Acquaintance_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "sir-tommy/acquaintance.md",
+        "play_url": "https://solitaireengine.org/?game=acquaintance",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -2886,23 +2932,25 @@
       "name": "Addiction",
       "family": "Gaps",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "sequence",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "computer_era",
+      "parent_game": "gaps",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Addiction_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Addiction Solitaire"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/gaps.eats",
+        "doc": "gaps/addiction.md",
+        "play_url": "https://solitaireengine.org/?game=addiction",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -2971,25 +3019,27 @@
     {
       "id": "algerian",
       "name": "Algerian",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
-      "year": null,
-      "era": null,
+      "family": "Algerian",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
+      "year": 1905,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Algerian_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Algerian Patience"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/algerian.eats",
+        "doc": "algerian/algerian.md",
+        "play_url": "https://solitaireengine.org/?game=algerian",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -2998,11 +3048,11 @@
       "id": "alhambra",
       "name": "Alhambra",
       "family": "Alhambra",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia",
@@ -3011,12 +3061,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Alhambra_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/alhambra.eats",
+        "doc": "alhambra/alhambra.md",
+        "play_url": "https://solitaireengine.org/?game=alhambra",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3024,25 +3074,27 @@
     {
       "id": "amazons",
       "name": "Amazons",
-      "family": "Unclassified",
+      "family": "Amazons",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Amazons_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Amazon Solitaire"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/amazons.eats",
+        "doc": "amazons/amazons.md",
+        "play_url": "https://solitaireengine.org/?game=amazons",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3079,25 +3131,25 @@
     {
       "id": "appreciate",
       "name": "Appreciate",
-      "family": "Unclassified",
+      "family": "Calculation",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "one234",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Appreciate_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/calculation.eats",
+        "doc": "calculation/appreciate.md",
+        "play_url": "https://solitaireengine.org/?game=appreciate",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3106,11 +3158,11 @@
       "id": "archway",
       "name": "Archway",
       "family": "Archway",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
+      "era": "modern",
       "parent_game": null,
       "compilations": [
         "wikipedia",
@@ -3119,12 +3171,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Archway_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/archway.eats",
+        "doc": "archway/archway.md",
+        "play_url": "https://solitaireengine.org/?game=archway",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3161,25 +3213,25 @@
     {
       "id": "babette",
       "name": "Babette",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Labyrinth",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "labyrinth",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Babette_%28card_game%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/labyrinth.eats",
+        "doc": "labyrinth/babette.md",
+        "play_url": "https://solitaireengine.org/?game=babette",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3188,11 +3240,11 @@
       "id": "backbone",
       "name": "Backbone",
       "family": "Backbone",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia",
@@ -3201,12 +3253,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Backbone_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/backbone.eats",
+        "doc": "backbone/backbone.md",
+        "play_url": "https://solitaireengine.org/?game=backbone",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3225,7 +3277,9 @@
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Baroness_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Five Piles"
+      ],
       "solengine": {
         "status": "documented",
         "eatscript": "games/simple_addition.eats",
@@ -3337,25 +3391,25 @@
     {
       "id": "belvedere",
       "name": "Belvedere",
-      "family": "Unclassified",
+      "family": "Fan",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "bristol",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Belvedere_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/fan.eats",
+        "doc": "fan/belvedere.md",
+        "play_url": "https://solitaireengine.org/?game=belvedere",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3363,25 +3417,29 @@
     {
       "id": "betsy_ross",
       "name": "Betsy Ross",
-      "family": "Unclassified",
+      "family": "Calculation",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "calculation",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Betsy_Ross_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Musical Patience",
+        "Quadruple Alliance",
+        "Plus Belle"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/calculation.eats",
+        "doc": "calculation/betsy-ross.md",
+        "play_url": "https://solitaireengine.org/?game=betsy_ross",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3390,24 +3448,27 @@
       "id": "big_ben",
       "name": "Big Ben",
       "family": "Clock",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "grandfathers_clock",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Big_Ben_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "L'Horloge",
+        "Father Time"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/clock.eats",
+        "doc": "clock/big-ben.md",
+        "play_url": "https://solitaireengine.org/?game=big_ben",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3455,7 +3516,9 @@
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Big_Harp_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Pyramide"
+      ],
       "solengine": {
         "status": "documented",
         "eatscript": "games/klondike.eats",
@@ -3473,25 +3536,27 @@
     {
       "id": "birthday",
       "name": "Birthday",
-      "family": "Unclassified",
+      "family": "Calculation",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Birthday_%28patience%29",
-      "aliases": [],
+      "aliases": [
+        "Der Geburtstag"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/calculation.eats",
+        "doc": "calculation/birthday.md",
+        "play_url": "https://solitaireengine.org/?game=birthday",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3528,25 +3593,25 @@
     {
       "id": "blockade",
       "name": "Blockade",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Forty Thieves",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "forty_thieves",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Blockade_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/forty_thieves.eats",
+        "doc": "forty-thieves/blockade.md",
+        "play_url": "https://solitaireengine.org/?game=blockade",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3554,25 +3619,25 @@
     {
       "id": "box_kite",
       "name": "Box Kite",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "St. Helena",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "st_helena",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Box_Kite_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/st_helena.eats",
+        "doc": "st-helena/box-kite.md",
+        "play_url": "https://solitaireengine.org/?game=box_kite",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3581,26 +3646,28 @@
       "id": "braid",
       "name": "Braid",
       "family": "Braid",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Braid_%28solitaire%29",
       "aliases": [
-        "Plait"
+        "Plait",
+        "Herring-Bone",
+        "Pigtail"
       ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/braid.eats",
+        "doc": "braid/braid.md",
+        "play_url": "https://solitaireengine.org/?game=braid",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3667,12 +3734,12 @@
     {
       "id": "british_constitution",
       "name": "British Constitution",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Beleaguered Castle",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -3682,12 +3749,12 @@
         "Constitution"
       ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/beleaguered_castle.eats",
+        "doc": "beleaguered-castle/british-constitution.md",
+        "play_url": "https://solitaireengine.org/?game=british_constitution",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3695,12 +3762,12 @@
     {
       "id": "british_square",
       "name": "British Square",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Algerian",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -3708,12 +3775,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/British_Square_%28card_game%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/algerian.eats",
+        "doc": "algerian/british-square.md",
+        "play_url": "https://solitaireengine.org/?game=british_square",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3779,25 +3846,28 @@
     {
       "id": "capricieuse",
       "name": "Capricieuse",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "St. Helena",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "st_helena",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Capricieuse",
-      "aliases": [],
+      "aliases": [
+        "Capricious",
+        "Italian Caprice"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/st_helena.eats",
+        "doc": "st-helena/capricieuse.md",
+        "play_url": "https://solitaireengine.org/?game=capricieuse",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3807,23 +3877,25 @@
       "name": "Carpet",
       "family": "Carpet",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Carpet_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Carpet Solitaire"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/carpet.eats",
+        "doc": "carpet/carpet.md",
+        "play_url": "https://solitaireengine.org/?game=carpet",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3831,25 +3903,25 @@
     {
       "id": "carthage",
       "name": "Carthage",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Algerian",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "algerian",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Carthage_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/algerian.eats",
+        "doc": "algerian/carthage.md",
+        "play_url": "https://solitaireengine.org/?game=carthage",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3857,12 +3929,12 @@
     {
       "id": "casket",
       "name": "Casket",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Carpet",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -3870,12 +3942,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Casket_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/carpet.eats",
+        "doc": "carpet/casket.md",
+        "play_url": "https://solitaireengine.org/?game=casket",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3941,25 +4013,25 @@
     {
       "id": "cicely",
       "name": "Cicely",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Nivernaise",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "tournament",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Cicely_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/nivernaise.eats",
+        "doc": "nivernaise/cicely.md",
+        "play_url": "https://solitaireengine.org/?game=cicely",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -3998,24 +4070,28 @@
       "name": "Clock Patience",
       "family": "Clock",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "sequence",
+      "visibility": "hidden",
       "year": null,
-      "era": null,
+      "era": "victorian",
       "parent_game": null,
       "compilations": [
         "wikipedia",
         "hardwood"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Clock_Patience",
-      "aliases": [],
+      "aliases": [
+        "Clock Solitaire",
+        "Sundial",
+        "Travellers"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/clock.eats",
+        "doc": "clock/clock-patience.md",
+        "play_url": "https://solitaireengine.org/?game=clock_patience",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -4023,25 +4099,25 @@
     {
       "id": "colorado",
       "name": "Colorado",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Sir Tommy",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "sir_tommy",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Colorado_%28card_game%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "sir-tommy/colorado.md",
+        "play_url": "https://solitaireengine.org/?game=colorado",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4049,25 +4125,25 @@
     {
       "id": "colours",
       "name": "Colours",
-      "family": "Unclassified",
+      "family": "Sir Tommy",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "lady_betty",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Colours_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "sir-tommy/colours.md",
+        "play_url": "https://solitaireengine.org/?game=colours",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4107,27 +4183,28 @@
     {
       "id": "contradance",
       "name": "Contradance",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Mount Olympus",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Contradance_%28solitaire%29",
       "aliases": [
-        "Cotillion"
+        "Cotillion",
+        "Round Dance"
       ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "mount-olympus/contradance.md",
+        "play_url": "https://solitaireengine.org/?game=contradance",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4135,7 +4212,7 @@
     {
       "id": "corner_card",
       "name": "Corner Card",
-      "family": "Unclassified",
+      "family": "Four Seasons",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -4148,12 +4225,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Corner_Card_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "four_seasons"
       },
       "other_engines": {},
       "references": []
@@ -4161,7 +4239,7 @@
     {
       "id": "corner_patience",
       "name": "Corner Patience",
-      "family": "Unclassified",
+      "family": "Four Seasons",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -4174,12 +4252,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Corner_Patience_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "four_corners"
       },
       "other_engines": {},
       "references": []
@@ -4200,12 +4279,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Corners_%28patience%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "four_seasons"
       },
       "other_engines": {},
       "references": []
@@ -4245,11 +4325,11 @@
       "id": "crazy_quilt",
       "name": "Crazy Quilt",
       "family": "Crazy Quilt",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -4257,12 +4337,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Crazy_Quilt_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/carpet.eats",
+        "doc": "crazy-quilt/crazy-quilt.md",
+        "play_url": "https://solitaireengine.org/?game=crazy_quilt",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4271,24 +4351,27 @@
       "id": "crescent",
       "name": "Crescent",
       "family": "Crescent",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Crescent_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "La Demi-Lune",
+        "Crescent Solitaire"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/crescent.eats",
+        "doc": "crescent/crescent.md",
+        "play_url": "https://solitaireengine.org/?game=crescent",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4296,25 +4379,27 @@
     {
       "id": "cribbage_solitaire",
       "name": "Cribbage Solitaire",
-      "family": "Unclassified",
+      "family": "Cribbage Squares",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Cribbage_solitaire",
-      "aliases": [],
+      "aliases": [
+        "Cribbage Patience"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/cribbage_squares.eats",
+        "doc": "cribbage-squares/cribbage-solitaire.md",
+        "play_url": "https://solitaireengine.org/?game=cribbage_solitaire",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -4322,12 +4407,12 @@
     {
       "id": "curds_and_whey",
       "name": "Curds and Whey",
-      "family": "Unclassified",
+      "family": "Spider",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -4335,12 +4420,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Curds_and_Whey_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/spider.eats",
+        "doc": "spider/curds-and-whey.md",
+        "play_url": "https://solitaireengine.org/?game=curds_and_whey",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4348,25 +4433,27 @@
     {
       "id": "czarina",
       "name": "Czarina",
-      "family": "Unclassified",
+      "family": "Four Seasons",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
-      "year": null,
-      "era": null,
-      "parent_game": null,
+      "mechanic": "building",
+      "visibility": "half_open",
+      "year": 1898,
+      "era": "victorian",
+      "parent_game": "four_seasons",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Czarina_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Czarina Patience"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/four_seasons.eats",
+        "doc": "four-seasons/czarina.md",
+        "play_url": "https://solitaireengine.org/?game=czarina",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4376,23 +4463,25 @@
       "name": "Decade",
       "family": "Simple Pairs",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Decade_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Ten-Twenty-Thirty"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/simple_pairs.eats",
+        "doc": "simple-pairs/decade.md",
+        "play_url": "https://solitaireengine.org/?game=decade",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -4431,25 +4520,25 @@
     {
       "id": "devils_grip",
       "name": "Devil's Grip",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Picture Gallery",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "picture_gallery",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Devil%27s_Grip",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/picture_gallery.eats",
+        "doc": "picture-gallery/devils-grip.md",
+        "play_url": "https://solitaireengine.org/?game=devils_grip",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4515,25 +4604,25 @@
     {
       "id": "downing_street",
       "name": "Downing Street",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Forty Thieves",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "forty_thieves",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Downing_Street_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/forty_thieves.eats",
+        "doc": "forty-thieves/downing-street.md",
+        "play_url": "https://solitaireengine.org/?game=downing_street",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4541,25 +4630,25 @@
     {
       "id": "dress_parade",
       "name": "Dress Parade",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Forty Thieves",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "forty_thieves",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Dress_Parade_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/forty_thieves.eats",
+        "doc": "forty-thieves/dress-parade.md",
+        "play_url": "https://solitaireengine.org/?game=dress_parade",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4609,7 +4698,9 @@
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Eagle_Wing",
-      "aliases": [],
+      "aliases": [
+        "Thirteen Down"
+      ],
       "solengine": {
         "status": "documented",
         "eatscript": "games/canfield.eats",
@@ -4627,25 +4718,27 @@
     {
       "id": "eight_cards",
       "name": "Eight Cards",
-      "family": "Unclassified",
+      "family": "Simple Addition",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "elevens",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Eight_Cards",
-      "aliases": [],
+      "aliases": [
+        "Acht Karten"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/simple_addition.eats",
+        "doc": "simple-addition/eight-cards.md",
+        "play_url": "https://solitaireengine.org/?game=eight_cards",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4711,7 +4804,7 @@
     {
       "id": "emperor_of_germany",
       "name": "Emperor of Germany",
-      "family": "Unclassified",
+      "family": "Sultan",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -4724,12 +4817,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Emperor_of_Germany_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "sultan"
       },
       "other_engines": {},
       "references": []
@@ -4750,12 +4844,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Escalator_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "pyramid_golf"
       },
       "other_engines": {},
       "references": []
@@ -4794,25 +4889,27 @@
     {
       "id": "faerie_queen",
       "name": "Faerie Queen",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Salic Law",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "salic_law",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Faerie_Queen_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Spenser's Faerie Queen"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/salic_law.eats",
+        "doc": "salic-law/faerie-queen.md",
+        "play_url": "https://solitaireengine.org/?game=faerie_queen",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4849,7 +4946,7 @@
     {
       "id": "five_piles",
       "name": "Five Piles",
-      "family": "Unclassified",
+      "family": "Simple Addition",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -4862,12 +4959,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Five_Piles_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "baroness"
       },
       "other_engines": {},
       "references": []
@@ -4875,25 +4973,25 @@
     {
       "id": "florentine_patience",
       "name": "Florentine Patience",
-      "family": "Unclassified",
+      "family": "Four Seasons",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "four_seasons",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Florentine_Patience_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/four_seasons.eats",
+        "doc": "four-seasons/florentine-patience.md",
+        "play_url": "https://solitaireengine.org/?game=florentine_patience",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4930,12 +5028,12 @@
     {
       "id": "following",
       "name": "Following",
-      "family": "Unclassified",
+      "family": "Sir Tommy",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -4943,12 +5041,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Following_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "sir-tommy/following.md",
+        "play_url": "https://solitaireengine.org/?game=following",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -4986,25 +5084,27 @@
     {
       "id": "fortunes_favor",
       "name": "Fortune's Favor",
-      "family": "Unclassified",
+      "family": "Forty Thieves",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "busy_aces",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Fortune%27s_Favor",
-      "aliases": [],
+      "aliases": [
+        "Fortune's Favour"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/forty_thieves.eats",
+        "doc": "forty-thieves/fortunes-favor.md",
+        "play_url": "https://solitaireengine.org/?game=fortunes_favor",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5012,25 +5112,29 @@
     {
       "id": "four_corners",
       "name": "Four Corners",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Four Seasons",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Four_Corners_%28patience%29",
-      "aliases": [],
+      "aliases": [
+        "Corner Patience",
+        "Les Quatre Coins",
+        "Cornerstones"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/four_seasons.eats",
+        "doc": "four-seasons/four-corners.md",
+        "play_url": "https://solitaireengine.org/?game=four_corners",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5040,24 +5144,28 @@
       "name": "Four Seasons",
       "family": "Four Seasons",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "victorian",
       "parent_game": null,
       "compilations": [
         "wikipedia",
         "hardwood"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Four_Seasons_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Corners",
+        "Corner Card",
+        "Vanishing Cross"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/four_seasons.eats",
+        "doc": "four-seasons/four-seasons.md",
+        "play_url": "https://solitaireengine.org/?game=four_seasons",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5065,25 +5173,25 @@
     {
       "id": "four_winds",
       "name": "Four Winds",
-      "family": "Unclassified",
+      "family": "Carpet",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "carpet",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Four_Winds_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/carpet.eats",
+        "doc": "carpet/four-winds.md",
+        "play_url": "https://solitaireengine.org/?game=four_winds",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5123,25 +5231,25 @@
     {
       "id": "frustration",
       "name": "Frustration",
-      "family": "Unclassified",
+      "family": "Hit or Miss",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "hidden",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "hit_or_miss",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Frustration_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/hit_or_miss.eats",
+        "doc": "hit-or-miss/frustration.md",
+        "play_url": "https://solitaireengine.org/?game=frustration",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -5208,12 +5316,12 @@
     {
       "id": "gavotte",
       "name": "Gavotte",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Mount Olympus",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -5221,12 +5329,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Gavotte_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "mount-olympus/gavotte.md",
+        "play_url": "https://solitaireengine.org/?game=gavotte",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5247,12 +5355,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Gay_Gordons_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "exit"
       },
       "other_engines": {},
       "references": []
@@ -5262,23 +5371,25 @@
       "name": "German Clock",
       "family": "Clock",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/German_Clock_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Die Uhr"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/clock.eats",
+        "doc": "clock/german-clock.md",
+        "play_url": "https://solitaireengine.org/?game=german_clock",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5286,12 +5397,12 @@
     {
       "id": "german_patience",
       "name": "German Patience",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "St. Helena",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -5299,12 +5410,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/German_Patience",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/st_helena.eats",
+        "doc": "st-helena/german-patience.md",
+        "play_url": "https://solitaireengine.org/?game=german_patience",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5341,25 +5452,25 @@
     {
       "id": "glencoe",
       "name": "Glencoe",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Salic Law",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "intrigue",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Glencoe_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/salic_law.eats",
+        "doc": "salic-law/glencoe.md",
+        "play_url": "https://solitaireengine.org/?game=glencoe",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5396,7 +5507,7 @@
     {
       "id": "grampus",
       "name": "Grampus",
-      "family": "Unclassified",
+      "family": "FreeCell",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -5409,12 +5520,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Grampus_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "stalactites"
       },
       "other_engines": {},
       "references": []
@@ -5422,25 +5534,25 @@
     {
       "id": "granada",
       "name": "Granada",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Alhambra",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "alhambra",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Granada_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/alhambra.eats",
+        "doc": "alhambra/granada.md",
+        "play_url": "https://solitaireengine.org/?game=granada",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5448,25 +5560,27 @@
     {
       "id": "grand_duchess",
       "name": "Grand Duchess",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Carpet",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Grand_Duchess_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Duchess of Luynes"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/carpet.eats",
+        "doc": "carpet/grand-duchess.md",
+        "play_url": "https://solitaireengine.org/?game=grand_duchess",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5476,10 +5590,10 @@
       "name": "Grandfather's Clock",
       "family": "Clock",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia",
@@ -5488,12 +5602,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Grandfather%27s_Clock",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/clock.eats",
+        "doc": "clock/grandfathers-clock.md",
+        "play_url": "https://solitaireengine.org/?game=grandfathers_clock",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5501,25 +5615,25 @@
     {
       "id": "grandfathers_patience",
       "name": "Grandfather's Patience",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Sir Tommy",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "sir_tommy",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Grandfather%27s_Patience",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "sir-tommy/grandfathers-patience.md",
+        "play_url": "https://solitaireengine.org/?game=grandfathers_patience",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5527,25 +5641,27 @@
     {
       "id": "grandmothers_patience",
       "name": "Grandmother's Patience",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Sir Tommy",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "grandfathers_patience",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Grandmother%27s_Patience",
-      "aliases": [],
+      "aliases": [
+        "Grandmamma's Patience"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "sir-tommy/grandmothers-patience.md",
+        "play_url": "https://solitaireengine.org/?game=grandmothers_patience",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5582,12 +5698,12 @@
     {
       "id": "heads_and_tails",
       "name": "Heads and Tails",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Hit or Miss",
+      "decks": 2,
+      "mechanic": "clearing",
+      "visibility": "hidden",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -5595,12 +5711,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Heads_and_Tails_%28card_game%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/hit_or_miss.eats",
+        "doc": "hit-or-miss/heads-and-tails.md",
+        "play_url": "https://solitaireengine.org/?game=heads_and_tails",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -5608,7 +5724,7 @@
     {
       "id": "herring_bone",
       "name": "Herring-Bone",
-      "family": "Unclassified",
+      "family": "Braid",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -5621,12 +5737,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Herring-Bone_%28card_game%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "braid"
       },
       "other_engines": {},
       "references": []
@@ -5634,25 +5751,27 @@
     {
       "id": "herz_zu_herz",
       "name": "Herz zu Herz",
-      "family": "Unclassified",
+      "family": "Hit or Miss",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "hidden",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Herz_zu_Herz",
-      "aliases": [],
+      "aliases": [
+        "Heart to Heart"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/hit_or_miss.eats",
+        "doc": "hit-or-miss/herz-zu-herz.md",
+        "play_url": "https://solitaireengine.org/?game=herz_zu_herz",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -5660,25 +5779,27 @@
     {
       "id": "hide_and_seek",
       "name": "Hide-and-Seek",
-      "family": "Unclassified",
+      "family": "Clock",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "hidden",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "clock_patience",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Hide-and-Seek_%28card_game%29",
-      "aliases": [],
+      "aliases": [
+        "Versteckenspiel"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/clock.eats",
+        "doc": "clock/hide-and-seek.md",
+        "play_url": "https://solitaireengine.org/?game=hide_and_seek",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -5686,25 +5807,29 @@
     {
       "id": "hit_or_miss",
       "name": "Hit or Miss",
-      "family": "Unclassified",
+      "family": "Hit or Miss",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
-      "year": null,
-      "era": null,
+      "mechanic": "clearing",
+      "visibility": "hidden",
+      "year": 1892,
+      "era": "victorian",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Hit_or_Miss_%28card_game%29",
-      "aliases": [],
+      "aliases": [
+        "The Talkative",
+        "Roll Call",
+        "Treize"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/hit_or_miss.eats",
+        "doc": "hit-or-miss/hit-or-miss.md",
+        "play_url": "https://solitaireengine.org/?game=hit_or_miss",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -5771,24 +5896,24 @@
       "id": "imaginary_thirteen",
       "name": "Imaginary Thirteen",
       "family": "Calculation",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "modern",
+      "parent_game": "calculation",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Imaginary_Thirteen",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/calculation.eats",
+        "doc": "calculation/imaginary-thirteen.md",
+        "play_url": "https://solitaireengine.org/?game=imaginary_thirteen",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5796,25 +5921,25 @@
     {
       "id": "imperial_guards",
       "name": "Imperial Guards",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Miss Milligan",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "miss_milligan",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Imperial_Guards_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/miss_milligan.eats",
+        "doc": "miss-milligan/imperial-guards.md",
+        "play_url": "https://solitaireengine.org/?game=imperial_guards",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5852,24 +5977,26 @@
       "id": "indian_carpet",
       "name": "Indian Carpet",
       "family": "Carpet",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Indian_Carpet_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Japanese Rug"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/carpet.eats",
+        "doc": "carpet/indian-carpet.md",
+        "play_url": "https://solitaireengine.org/?game=indian_carpet",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5877,25 +6004,27 @@
     {
       "id": "interregnum",
       "name": "Interregnum",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Mount Olympus",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Interregnum_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Constitution"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "mount-olympus/interregnum.md",
+        "play_url": "https://solitaireengine.org/?game=interregnum",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5903,25 +6032,25 @@
     {
       "id": "intrigue",
       "name": "Intrigue",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Salic Law",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "salic_law",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Intrigue_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/salic_law.eats",
+        "doc": "salic-law/intrigue.md",
+        "play_url": "https://solitaireengine.org/?game=intrigue",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -5959,12 +6088,12 @@
     {
       "id": "jubilee",
       "name": "Jubilee",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Calculation",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -5972,12 +6101,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Jubilee_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/calculation.eats",
+        "doc": "calculation/jubilee.md",
+        "play_url": "https://solitaireengine.org/?game=jubilee",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6017,25 +6146,27 @@
     {
       "id": "kings_audience",
       "name": "King's Audience",
-      "family": "Unclassified",
+      "family": "King's Audience",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/King%27s_Audience",
-      "aliases": [],
+      "aliases": [
+        "Queen's Audience"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/kings_audience.eats",
+        "doc": "kings-audience/kings-audience.md",
+        "play_url": "https://solitaireengine.org/?game=kings_audience",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6045,23 +6176,25 @@
       "name": "Kings in the Corners",
       "family": "Four Seasons",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Kings_in_the_Corners_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Kings Corner Patience"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/four_seasons.eats",
+        "doc": "four-seasons/kings-in-the-corners.md",
+        "play_url": "https://solitaireengine.org/?game=kings_in_the_corners",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -6069,25 +6202,25 @@
     {
       "id": "kingsdown_eights",
       "name": "Kingsdown Eights",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Nivernaise",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "nivernaise",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Kingsdown_Eights_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/nivernaise.eats",
+        "doc": "nivernaise/kingsdown-eights.md",
+        "play_url": "https://solitaireengine.org/?game=kingsdown_eights",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6095,25 +6228,27 @@
     {
       "id": "knockout",
       "name": "Knockout",
-      "family": "Unclassified",
+      "family": "Hit or Miss",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "hidden",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Knockout_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Hope Deferred"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/hit_or_miss.eats",
+        "doc": "hit-or-miss/knockout.md",
+        "play_url": "https://solitaireengine.org/?game=knockout",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -6121,7 +6256,7 @@
     {
       "id": "la_chatelaine",
       "name": "La Chatelaine",
-      "family": "Unclassified",
+      "family": "Lady of the Manor",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -6134,12 +6269,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/La_Chatelaine_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "lady_of_the_manor"
       },
       "other_engines": {},
       "references": []
@@ -6147,25 +6283,27 @@
     {
       "id": "la_croix_dhonneur",
       "name": "La Croix d'Honneur",
-      "family": "Unclassified",
+      "family": "Simple Pairs",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/La_Croix_d%27Honneur",
-      "aliases": [],
+      "aliases": [
+        "The Cross of Honor"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/simple_pairs.eats",
+        "doc": "simple-pairs/la-croix-dhonneur.md",
+        "play_url": "https://solitaireengine.org/?game=la_croix_dhonneur",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6173,12 +6311,12 @@
     {
       "id": "labyrinth",
       "name": "Labyrinth",
-      "family": "Unclassified",
+      "family": "Labyrinth",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -6186,12 +6324,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Labyrinth_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/labyrinth.eats",
+        "doc": "labyrinth/labyrinth.md",
+        "play_url": "https://solitaireengine.org/?game=labyrinth",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6199,25 +6337,25 @@
     {
       "id": "lady_betty",
       "name": "Lady Betty",
-      "family": "Unclassified",
+      "family": "Sir Tommy",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "sir_tommy",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Lady_Betty_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "sir-tommy/lady-betty.md",
+        "play_url": "https://solitaireengine.org/?game=lady_betty",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6226,25 +6364,27 @@
       "id": "lady_of_the_manor",
       "name": "Lady of the Manor",
       "family": "Lady of the Manor",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "victorian",
       "parent_game": null,
       "compilations": [
         "wikipedia",
         "hardwood"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Lady_of_the_Manor_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "La Châtelaine"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/archway.eats",
+        "doc": "lady-of-the-manor/lady-of-the-manor.md",
+        "play_url": "https://solitaireengine.org/?game=lady_of_the_manor",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6252,25 +6392,25 @@
     {
       "id": "laggard_lady",
       "name": "Laggard Lady",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Salic Law",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "intrigue",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Laggard_Lady",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/salic_law.eats",
+        "doc": "salic-law/laggard-lady.md",
+        "play_url": "https://solitaireengine.org/?game=laggard_lady",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6278,25 +6418,25 @@
     {
       "id": "last_chance",
       "name": "Last Chance",
-      "family": "Unclassified",
+      "family": "Sir Tommy",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "lady_betty",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Last_Chance_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "sir-tommy/last-chance.md",
+        "play_url": "https://solitaireengine.org/?game=last_chance",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6304,25 +6444,27 @@
     {
       "id": "leonis_own",
       "name": "Leoni's Own",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Leoni's Own",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Leoni%27s_Own",
-      "aliases": [],
+      "aliases": [
+        "Weavers"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/leonis_own.eats",
+        "doc": "leonis-own/leonis-own.md",
+        "play_url": "https://solitaireengine.org/?game=leonis_own",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -6361,23 +6503,23 @@
       "name": "Little Milligan",
       "family": "Miss Milligan",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "computer_era",
+      "parent_game": "miss_milligan",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Little_Milligan_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/miss_milligan.eats",
+        "doc": "miss-milligan/little-milligan.md",
+        "play_url": "https://solitaireengine.org/?game=little_milligan",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6387,10 +6529,10 @@
       "name": "Little Spider",
       "family": "Little Spider",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "victorian",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -6398,12 +6540,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Little_Spider",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/little_spider.eats",
+        "doc": "little-spider/little-spider.md",
+        "play_url": "https://solitaireengine.org/?game=little_spider",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6413,23 +6555,23 @@
       "name": "Little Windmill",
       "family": "Windmill",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "windmill",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Little_Windmill_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/windmill.eats",
+        "doc": "windmill/little-windmill.md",
+        "play_url": "https://solitaireengine.org/?game=little_windmill",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6438,24 +6580,24 @@
       "id": "long_braid",
       "name": "Long Braid",
       "family": "Braid",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "computer_era",
+      "parent_game": "braid",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Long_Braid_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/braid.eats",
+        "doc": "braid/long-braid.md",
+        "play_url": "https://solitaireengine.org/?game=long_braid",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6463,25 +6605,25 @@
     {
       "id": "louis",
       "name": "Louis",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "St. Helena",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "st_helena",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Louis_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/st_helena.eats",
+        "doc": "st-helena/louis.md",
+        "play_url": "https://solitaireengine.org/?game=louis",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6575,12 +6717,12 @@
     {
       "id": "matrimony",
       "name": "Matrimony",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Mount Olympus",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -6588,12 +6730,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Matrimony_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "mount-olympus/matrimony.md",
+        "play_url": "https://solitaireengine.org/?game=matrimony",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6603,23 +6745,25 @@
       "name": "Maze",
       "family": "Gaps",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "sequence",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "gaps",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Maze_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Maze Solitaire"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/gaps.eats",
+        "doc": "gaps/maze.md",
+        "play_url": "https://solitaireengine.org/?game=maze",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6656,24 +6800,24 @@
       "id": "milligan_cell",
       "name": "Milligan Cell",
       "family": "FreeCell",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "computer_era",
+      "parent_game": "miss_milligan",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Milligan_Cell_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/miss_milligan.eats",
+        "doc": "freecell/milligan-cell.md",
+        "play_url": "https://solitaireengine.org/?game=milligan_cell",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6682,24 +6826,24 @@
       "id": "milligan_harp",
       "name": "Milligan Harp",
       "family": "Miss Milligan",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "miss_milligan",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Milligan_Harp_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/miss_milligan.eats",
+        "doc": "miss-milligan/milligan-harp.md",
+        "play_url": "https://solitaireengine.org/?game=milligan_harp",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6708,24 +6852,24 @@
       "id": "milligan_yukon",
       "name": "Milligan Yukon",
       "family": "Yukon",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "computer_era",
+      "parent_game": "yukon",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Milligan_Yukon_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/yukon.eats",
+        "doc": "yukon/milligan-yukon.md",
+        "play_url": "https://solitaireengine.org/?game=milligan_yukon",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6776,12 +6920,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Montana_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "gaps"
       },
       "other_engines": {},
       "references": []
@@ -6789,12 +6934,12 @@
     {
       "id": "moojub",
       "name": "Moojub",
-      "family": "Unclassified",
+      "family": "Sir Tommy",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -6802,12 +6947,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Moojub",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "sir-tommy/moojub.md",
+        "play_url": "https://solitaireengine.org/?game=moojub",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6816,11 +6961,11 @@
       "id": "mount_olympus",
       "name": "Mount Olympus",
       "family": "Mount Olympus",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -6828,12 +6973,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Mount_Olympus_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "mount-olympus/mount-olympus.md",
+        "play_url": "https://solitaireengine.org/?game=mount_olympus",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6881,7 +7026,9 @@
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Napoleon%27s_Square",
-      "aliases": [],
+      "aliases": [
+        "Square"
+      ],
       "solengine": {
         "status": "documented",
         "eatscript": "games/forty_thieves.eats",
@@ -6899,7 +7046,7 @@
     {
       "id": "narcotic",
       "name": "Narcotic",
-      "family": "Unclassified",
+      "family": "Aces Up",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -6912,12 +7059,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Narcotic_%28patience%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "perpetual_motion"
       },
       "other_engines": {},
       "references": []
@@ -6953,12 +7101,12 @@
     {
       "id": "ninety_one",
       "name": "Ninety-One",
-      "family": "Unclassified",
+      "family": "Ninety-One",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -6966,12 +7114,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Ninety-One_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/ninety_one.eats",
+        "doc": "ninety-one/ninety-one.md",
+        "play_url": "https://solitaireengine.org/?game=ninety_one",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -6979,25 +7127,28 @@
     {
       "id": "nivernaise",
       "name": "Nivernaise",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Nivernaise",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Nivernaise",
-      "aliases": [],
+      "aliases": [
+        "La Nivernaise",
+        "Napoleon's Flank"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/nivernaise.eats",
+        "doc": "nivernaise/nivernaise.md",
+        "play_url": "https://solitaireengine.org/?game=nivernaise",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7047,12 +7198,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Numerica_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "sir_tommy"
       },
       "other_engines": {},
       "references": []
@@ -7061,11 +7213,11 @@
       "id": "odd_and_even",
       "name": "Odd and Even",
       "family": "Odd and Even",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -7073,12 +7225,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Odd_and_Even",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "odd-and-even/odd-and-even.md",
+        "play_url": "https://solitaireengine.org/?game=odd_and_even",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7086,25 +7238,25 @@
     {
       "id": "old_fashioned",
       "name": "Old Fashioned",
-      "family": "Unclassified",
+      "family": "Sir Tommy",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "auld_lang_syne",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Old_Fashioned_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "sir-tommy/old-fashioned.md",
+        "play_url": "https://solitaireengine.org/?game=old_fashioned",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7112,7 +7264,7 @@
     {
       "id": "old_mole",
       "name": "Old Mole",
-      "family": "Unclassified",
+      "family": "FreeCell",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -7125,12 +7277,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Old_Mole_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "stalactites"
       },
       "other_engines": {},
       "references": []
@@ -7138,25 +7291,25 @@
     {
       "id": "one234",
       "name": "One234",
-      "family": "Unclassified",
+      "family": "Calculation",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "calculation",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/One234",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/calculation.eats",
+        "doc": "calculation/one234.md",
+        "play_url": "https://solitaireengine.org/?game=one234",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7166,10 +7319,10 @@
       "name": "Osmosis",
       "family": "Osmosis",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -7177,12 +7330,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Osmosis_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/osmosis.eats",
+        "doc": "osmosis/osmosis.md",
+        "play_url": "https://solitaireengine.org/?game=osmosis",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7190,25 +7343,27 @@
     {
       "id": "parallels",
       "name": "Parallels",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Labyrinth",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "labyrinth",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Parallels_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "British Blockade"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/labyrinth.eats",
+        "doc": "labyrinth/parallels.md",
+        "play_url": "https://solitaireengine.org/?game=parallels",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7216,25 +7371,27 @@
     {
       "id": "parisienne",
       "name": "Parisienne",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Carpet",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "grand_duchess",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Parisienne_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "La Parisienne"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/carpet.eats",
+        "doc": "carpet/parisienne.md",
+        "play_url": "https://solitaireengine.org/?game=parisienne",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7242,25 +7399,25 @@
     {
       "id": "pas_de_deux",
       "name": "Pas de Deux",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Gaps",
+      "decks": 2,
+      "mechanic": "sequence",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "gaps",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Pas_de_Deux_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/gaps.eats",
+        "doc": "gaps/pas-de-deux.md",
+        "play_url": "https://solitaireengine.org/?game=pas_de_deux",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -7268,12 +7425,12 @@
     {
       "id": "patriarchs",
       "name": "Patriarchs",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Mount Olympus",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -7281,12 +7438,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Patriarchs_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "mount-olympus/patriarchs.md",
+        "play_url": "https://solitaireengine.org/?game=patriarchs",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7294,25 +7451,27 @@
     {
       "id": "perpetual_motion",
       "name": "Perpetual Motion",
-      "family": "Unclassified",
+      "family": "Aces Up",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Perpetual_Motion_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Narcotic"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/aces_up.eats",
+        "doc": "aces-up/perpetual-motion.md",
+        "play_url": "https://solitaireengine.org/?game=perpetual_motion",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7349,25 +7508,27 @@
     {
       "id": "persian_patience",
       "name": "Persian Patience",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Amazons",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Persian_Patience",
-      "aliases": [],
+      "aliases": [
+        "Persian"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/amazons.eats",
+        "doc": "amazons/persian-patience.md",
+        "play_url": "https://solitaireengine.org/?game=persian_patience",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7376,24 +7537,24 @@
       "id": "persian_rug",
       "name": "Persian Rug",
       "family": "Carpet",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "computer_era",
+      "parent_game": "indian_carpet",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Persian_Rug_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/carpet.eats",
+        "doc": "carpet/persian-rug.md",
+        "play_url": "https://solitaireengine.org/?game=persian_rug",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7402,11 +7563,11 @@
       "id": "pharaohs_grave",
       "name": "Pharaoh′s Grave",
       "family": "Pyramid",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -7414,12 +7575,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Pharaoh%E2%80%B2s_Grave_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/pyramid.eats",
+        "doc": "pyramid/pharaohs-grave.md",
+        "play_url": "https://solitaireengine.org/?game=pharaohs_grave",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7428,26 +7589,24 @@
       "id": "picture_gallery",
       "name": "Picture Gallery",
       "family": "Picture Gallery",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Picture_Gallery_%28solitaire%29",
-      "aliases": [
-        "Royal Parade"
-      ],
+      "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/picture_gallery.eats",
+        "doc": "picture-gallery/picture-gallery.md",
+        "play_url": "https://solitaireengine.org/?game=picture_gallery",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7455,25 +7614,25 @@
     {
       "id": "picture_patience",
       "name": "Picture Patience",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Mount Olympus",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "patriarchs",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Picture_Patience",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "mount-olympus/picture-patience.md",
+        "play_url": "https://solitaireengine.org/?game=picture_patience",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7481,7 +7640,7 @@
     {
       "id": "pigtail",
       "name": "Pigtail",
-      "family": "Unclassified",
+      "family": "Braid",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -7494,12 +7653,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Pigtail_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "braid"
       },
       "other_engines": {},
       "references": []
@@ -7536,25 +7696,28 @@
     {
       "id": "precedence",
       "name": "Precedence",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Mount Olympus",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Precedence_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Order of Precedence",
+        "Panama"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "mount-olympus/precedence.md",
+        "play_url": "https://solitaireengine.org/?game=precedence",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7562,25 +7725,27 @@
     {
       "id": "puss_in_the_corner",
       "name": "Puss in the Corner",
-      "family": "Unclassified",
+      "family": "Sir Tommy",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "sir_tommy",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Puss_in_the_Corner",
-      "aliases": [],
+      "aliases": [
+        "Puss in Corner"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sir_tommy.eats",
+        "doc": "sir-tommy/puss-in-the-corner.md",
+        "play_url": "https://solitaireengine.org/?game=puss_in_the_corner",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7590,23 +7755,25 @@
       "name": "Putt Putt",
       "family": "Golf",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "computer_era",
+      "parent_game": "golf",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Putt_Putt_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Hole in One"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/golf.eats",
+        "doc": "golf/putt-putt.md",
+        "play_url": "https://solitaireengine.org/?game=putt_putt",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7616,23 +7783,25 @@
       "name": "Pyramid Golf",
       "family": "Golf",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "computer_era",
+      "parent_game": "golf",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Pyramid_Golf_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Escalator"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/golf.eats",
+        "doc": "golf/pyramid-golf.md",
+        "play_url": "https://solitaireengine.org/?game=pyramid_golf",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7653,12 +7822,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Pyramide_%28patience%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "big_harp"
       },
       "other_engines": {},
       "references": []
@@ -7666,25 +7836,27 @@
     {
       "id": "paeckchen",
       "name": "Päckchen",
-      "family": "Unclassified",
+      "family": "Fan",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "cruel",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/P%C3%A4ckchen",
-      "aliases": [],
+      "aliases": [
+        "Little Packets"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/fan.eats",
+        "doc": "fan/paeckchen.md",
+        "play_url": "https://solitaireengine.org/?game=paeckchen",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7692,25 +7864,27 @@
     {
       "id": "quadrille",
       "name": "Quadrille",
-      "family": "Unclassified",
+      "family": "Mount Olympus",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "contradance",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Quadrille_%28patience%29",
-      "aliases": [],
+      "aliases": [
+        "Captive Queens"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "mount-olympus/quadrille.md",
+        "play_url": "https://solitaireengine.org/?game=quadrille",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7718,7 +7892,7 @@
     {
       "id": "queen_of_italy",
       "name": "Queen of Italy",
-      "family": "Unclassified",
+      "family": "Terrace",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -7731,12 +7905,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Queen_of_Italy",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "terrace"
       },
       "other_engines": {},
       "references": []
@@ -7744,7 +7919,7 @@
     {
       "id": "queens_audience",
       "name": "Queen's Audience",
-      "family": "Unclassified",
+      "family": "King's Audience",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -7757,12 +7932,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Queen%27s_Audience_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "kings_audience"
       },
       "other_engines": {},
       "references": []
@@ -7888,25 +8064,27 @@
     {
       "id": "rosamunds_bower",
       "name": "Rosamund's Bower",
-      "family": "Unclassified",
+      "family": "King's Audience",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Rosamund%27s_Bower",
-      "aliases": [],
+      "aliases": [
+        "Rosamund"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/kings_audience.eats",
+        "doc": "kings-audience/rosamunds-bower.md",
+        "play_url": "https://solitaireengine.org/?game=rosamunds_bower",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7914,25 +8092,25 @@
     {
       "id": "rouge_et_noir",
       "name": "Rouge et Noir",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Forty Thieves",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "forty_thieves",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Rouge_et_Noir_%28patience%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/forty_thieves.eats",
+        "doc": "forty-thieves/rouge-et-noir.md",
+        "play_url": "https://solitaireengine.org/?game=rouge_et_noir",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7941,11 +8119,11 @@
       "id": "royal_cotillion",
       "name": "Royal Cotillion",
       "family": "Royal Cotillion",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -7953,12 +8131,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Royal_Cotillion",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "royal-cotillion/royal-cotillion.md",
+        "play_url": "https://solitaireengine.org/?game=royal_cotillion",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -7966,12 +8144,12 @@
     {
       "id": "royal_flush",
       "name": "Royal Flush",
-      "family": "Unclassified",
+      "family": "Hit or Miss",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "hidden",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -7979,12 +8157,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Royal_Flush_%28game%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/hit_or_miss.eats",
+        "doc": "hit-or-miss/royal-flush.md",
+        "play_url": "https://solitaireengine.org/?game=royal_flush",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -7992,25 +8170,27 @@
     {
       "id": "royal_rendezvous",
       "name": "Royal Rendezvous",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Mount Olympus",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Royal_Rendezvous",
-      "aliases": [],
+      "aliases": [
+        "Royal Appointment"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/mount_olympus.eats",
+        "doc": "mount-olympus/royal-rendezvous.md",
+        "play_url": "https://solitaireengine.org/?game=royal_rendezvous",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8018,12 +8198,12 @@
     {
       "id": "salic_law",
       "name": "Salic Law",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Salic Law",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -8031,12 +8211,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Salic_Law_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/salic_law.eats",
+        "doc": "salic-law/salic-law.md",
+        "play_url": "https://solitaireengine.org/?game=salic_law",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8044,12 +8224,12 @@
     {
       "id": "seven_devils",
       "name": "Seven Devils",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Canfield",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -8057,12 +8237,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Seven_Devils",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/canfield.eats",
+        "doc": "canfield/seven-devils.md",
+        "play_url": "https://solitaireengine.org/?game=seven_devils",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8130,25 +8310,25 @@
     {
       "id": "simplicity",
       "name": "Simplicity",
-      "family": "Unclassified",
+      "family": "Four Seasons",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "four_seasons",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Simplicity_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/four_seasons.eats",
+        "doc": "four-seasons/simplicity.md",
+        "play_url": "https://solitaireengine.org/?game=simplicity",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8156,25 +8336,25 @@
     {
       "id": "six_by_six",
       "name": "Six By Six",
-      "family": "Unclassified",
+      "family": "Forty Thieves",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "forty_thieves",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Six_By_Six",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/forty_thieves.eats",
+        "doc": "forty-thieves/six-by-six.md",
+        "play_url": "https://solitaireengine.org/?game=six_by_six",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8183,11 +8363,11 @@
       "id": "sixes_and_sevens",
       "name": "Sixes and Sevens",
       "family": "Bisley",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -8195,12 +8375,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Sixes_and_Sevens_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/bisley.eats",
+        "doc": "bisley/sixes-and-sevens.md",
+        "play_url": "https://solitaireengine.org/?game=sixes_and_sevens",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8279,12 +8459,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Spaces_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "gaps"
       },
       "other_engines": {},
       "references": []
@@ -8349,7 +8530,7 @@
     {
       "id": "square",
       "name": "Square",
-      "family": "Unclassified",
+      "family": "Forty Thieves",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -8362,12 +8543,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Square_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "napoleons_square"
       },
       "other_engines": {},
       "references": []
@@ -8376,27 +8558,24 @@
       "id": "st_helena",
       "name": "St. Helena",
       "family": "St. Helena",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
+      "era": "victorian",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/St._Helena_%28solitaire%29",
-      "aliases": [
-        "Napoleon's Favorite",
-        "Washington's Favorite"
-      ],
+      "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/st_helena.eats",
+        "doc": "st-helena/st-helena.md",
+        "play_url": "https://solitaireengine.org/?game=st_helena",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8415,7 +8594,10 @@
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Stalactites_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Grampus",
+        "Old Mole"
+      ],
       "solengine": {
         "status": "documented",
         "eatscript": "games/freecell.eats",
@@ -8474,7 +8656,8 @@
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Storehouse_%28solitaire%29",
       "aliases": [
-        "The Reserve"
+        "The Reserve",
+        "Thirteen Up"
       ],
       "solengine": {
         "status": "documented",
@@ -8581,25 +8764,27 @@
       "id": "sultan",
       "name": "Sultan",
       "family": "Sultan",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "victorian",
       "parent_game": null,
       "compilations": [
         "wikipedia",
         "hardwood"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Sultan_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Emperor of Germany"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/sultan.eats",
+        "doc": "sultan/sultan.md",
+        "play_url": "https://solitaireengine.org/?game=sultan",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8665,12 +8850,12 @@
     {
       "id": "tableau",
       "name": "Tableau",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Beleaguered Castle",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -8678,12 +8863,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Tableau_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/beleaguered_castle.eats",
+        "doc": "beleaguered-castle/tableau.md",
+        "play_url": "https://solitaireengine.org/?game=tableau",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8724,24 +8909,26 @@
       "name": "Terrace",
       "family": "Terrace",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia",
         "hardwood"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Terrace_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Queen of Italy"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/terrace.eats",
+        "doc": "terrace/terrace.md",
+        "play_url": "https://solitaireengine.org/?game=terrace",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8762,12 +8949,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/The_Clock_%28patience%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "german_clock"
       },
       "other_engines": {},
       "references": []
@@ -8775,12 +8963,12 @@
     {
       "id": "the_plot",
       "name": "The Plot",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Four Seasons",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -8788,12 +8976,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/The_Plot_%28card_game%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/four_seasons.eats",
+        "doc": "four-seasons/the-plot.md",
+        "play_url": "https://solitaireengine.org/?game=the_plot",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8814,12 +9002,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Thirteen_Down_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "eagle_wing"
       },
       "other_engines": {},
       "references": []
@@ -8840,12 +9029,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Thirteen_Up_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "storehouse"
       },
       "other_engines": {},
       "references": []
@@ -8941,25 +9131,27 @@
     {
       "id": "tournament",
       "name": "Tournament",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Nivernaise",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "nivernaise",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Tournament_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Marechal Saxe"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/nivernaise.eats",
+        "doc": "nivernaise/tournament.md",
+        "play_url": "https://solitaireengine.org/?game=tournament",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8967,25 +9159,27 @@
     {
       "id": "tower_of_hanoy",
       "name": "Tower of Hanoy",
-      "family": "Unclassified",
+      "family": "Tower of Hanoy",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "building",
+      "visibility": "open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Tower_of_Hanoy",
-      "aliases": [],
+      "aliases": [
+        "Tower of Pisa"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/tower_of_hanoy.eats",
+        "doc": "tower-of-hanoy/tower-of-hanoy.md",
+        "play_url": "https://solitaireengine.org/?game=tower_of_hanoy",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -8993,7 +9187,7 @@
     {
       "id": "tower_of_pisa",
       "name": "Tower of Pisa",
-      "family": "Unclassified",
+      "family": "Tower of Hanoy",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -9006,12 +9200,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Tower_of_Pisa_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "tower_of_hanoy"
       },
       "other_engines": {},
       "references": []
@@ -9032,12 +9227,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Travellers_%28card_game%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "clock_patience"
       },
       "other_engines": {},
       "references": []
@@ -9075,24 +9271,26 @@
       "id": "twenty",
       "name": "Twenty",
       "family": "Simple Pairs",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "golden_age",
       "parent_game": null,
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Twenty_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Twenty Solitaire"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/simple_pairs.eats",
+        "doc": "simple-pairs/twenty.md",
+        "play_url": "https://solitaireengine.org/?game=twenty",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -9100,7 +9298,7 @@
     {
       "id": "vanishing_cross",
       "name": "Vanishing Cross",
-      "family": "Unclassified",
+      "family": "Four Seasons",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -9113,12 +9311,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Vanishing_Cross",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "four_seasons"
       },
       "other_engines": {},
       "references": []
@@ -9128,23 +9327,23 @@
       "name": "Vertical",
       "family": "Simple Pairs",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "clearing",
+      "visibility": "open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "nestor",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Vertical_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/simple_pairs.eats",
+        "doc": "simple-pairs/vertical.md",
+        "play_url": "https://solitaireengine.org/?game=vertical",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -9152,25 +9351,25 @@
     {
       "id": "virginia_reel",
       "name": "Virginia Reel",
-      "family": "Unclassified",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "family": "Picture Gallery",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "picture_gallery",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Virginia_Reel_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/picture_gallery.eats",
+        "doc": "picture-gallery/virginia-reel.md",
+        "play_url": "https://solitaireengine.org/?game=virginia_reel",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []
@@ -9180,23 +9379,25 @@
       "name": "Watch",
       "family": "Clock",
       "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "mechanic": "sequence",
+      "visibility": "hidden",
       "year": null,
-      "era": null,
-      "parent_game": null,
+      "era": "golden_age",
+      "parent_game": "clock_patience",
       "compilations": [
         "wikipedia"
       ],
       "wikipedia_url": "https://en.wikipedia.org/wiki/Watch_%28solitaire%29",
-      "aliases": [],
+      "aliases": [
+        "Watch Patience"
+      ],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/clock.eats",
+        "doc": "clock/watch.md",
+        "play_url": "https://solitaireengine.org/?game=watch",
         "video": null,
-        "seed_status": null
+        "seed_status": "not_applicable"
       },
       "other_engines": {},
       "references": []
@@ -9204,7 +9405,7 @@
     {
       "id": "weavers",
       "name": "Weavers",
-      "family": "Unclassified",
+      "family": "Leoni's Own",
       "decks": 1,
       "mechanic": "",
       "visibility": "",
@@ -9217,12 +9418,13 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Weavers_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
+        "status": "superseded",
         "eatscript": null,
         "doc": null,
         "play_url": null,
         "video": null,
-        "seed_status": null
+        "seed_status": null,
+        "superseded_by": "leonis_own"
       },
       "other_engines": {},
       "references": []
@@ -9349,11 +9551,11 @@
       "id": "zodiac",
       "name": "Zodiac",
       "family": "Zodiac",
-      "decks": 1,
-      "mechanic": "",
-      "visibility": "",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "half_open",
       "year": null,
-      "era": null,
+      "era": "victorian",
       "parent_game": null,
       "compilations": [
         "wikipedia"
@@ -9361,12 +9563,12 @@
       "wikipedia_url": "https://en.wikipedia.org/wiki/Zodiac_%28solitaire%29",
       "aliases": [],
       "solengine": {
-        "status": "planned",
-        "eatscript": null,
-        "doc": null,
-        "play_url": null,
+        "status": "documented",
+        "eatscript": "games/zodiac.eats",
+        "doc": "zodiac/zodiac.md",
+        "play_url": "https://solitaireengine.org/?game=zodiac",
         "video": null,
-        "seed_status": null
+        "seed_status": "verified"
       },
       "other_engines": {},
       "references": []

@@ -1,0 +1,320 @@
+# =============================================================================
+# SolEngine Game Family: Labyrinth (.eats)
+# Blockade-family row/column access classics:
+#   - Labyrinth (1d, 4 pre-placed Aces, 8 cols, top & bottom exposed, 0 redeals)
+#   - Babette (2d, 8 dual Fnd, 8 cols, top & bottom exposed, 1 redeal)
+#   - Parallels (2d, 8 pre-placed dual Fnd, 10 cols, top & bottom exposed, fill empties first)
+# References: [Parlett1979], [BVSSolitaire]
+# =============================================================================
+
+def lab_extract_rs(stock_z, rank, suit, to_z):
+    i = zone_size(stock_z) - 1
+    while i >= 0:
+        if card_rank(stock_z, i) == rank and card_suit(stock_z, i) == suit:
+            extract_card(stock_z, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i - 1
+    return False
+
+# --- 1. Labyrinth (1d: 0..3 Fnd A-up suit, 4..11 8 cols, 12 Stock) ---
+def lab_refill():
+    z = 4
+    while z <= 11 and zone_size(12) > 0:
+        if zone_size(z) == 0:
+            move_cards(12, zone_size(12) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def lab_deal():
+    s = 0
+    while s < 4:
+        lab_extract_rs(12, 1, s, s)
+        s = s + 1
+    return lab_refill()
+
+def lab_eval():
+    return (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)) * 350 - zone_size(12)
+
+def lab_pick(z, i):
+    sz = zone_size(z)
+    if z < 4 or z > 11 or sz == 0:
+        return False
+    return i == 0 or i == sz - 1
+
+def lab_drop(fz, i, tz):
+    if fz < 4 or fz > 11 or not lab_pick(fz, i) or tz > 3:
+        return False
+    fsz = zone_size(tz)
+    return fsz > 0 and tz == card_suit(fz, i) and card_rank(fz, i) == card_rank(tz, fsz - 1) + 1
+
+def lab_stock():
+    if zone_size(12) == 0:
+        return False
+    z = 4
+    while z <= 11 and zone_size(12) > 0:
+        move_cards(12, zone_size(12) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def lab_on_drop(fz, fi, tz):
+    extract_card(fz, fi, tz)
+    flip_card(tz, zone_size(tz) - 1, True)
+    return True
+
+def lab_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+# --- 2. Babette (2d: 0..3 A-up, 4..7 K-down, 8..15 8 cols, 16 Stock, 1 redeal) ---
+def bab_deal_row():
+    z = 8
+    while z <= 15 and zone_size(16) > 0:
+        move_cards(16, zone_size(16) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def bab_deal():
+    set_stat("REDEALS", 0)
+    return bab_deal_row()
+
+def bab_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 350 - zone_size(16)
+
+def bab_pick(z, i):
+    sz = zone_size(z)
+    if z < 8 or z > 15 or sz == 0:
+        return False
+    return i == 0 or i == sz - 1
+
+def bab_drop(fz, i, tz):
+    if fz < 8 or fz > 15 or not bab_pick(fz, i) or tz > 7:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    fsz = zone_size(tz)
+    if tz <= 3:
+        if fsz == 0:
+            return r == 1 and tz == s
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if fsz == 0:
+        return r == 13 and tz == 4 + s
+    return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+
+def bab_stock():
+    if zone_size(16) > 0:
+        return bab_deal_row()
+    red = get_stat("REDEALS", 0)
+    if red < 1:
+        z = 15
+        while z >= 8:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 16)
+                flip_card(16, zone_size(16) - 1, False)
+            z = z - 1
+        if zone_size(16) > 0:
+            set_stat("REDEALS", red + 1)
+            return bab_deal_row()
+    return False
+
+def bab_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
+# --- 3. Parallels / British Blockade (2d: 0..3 A-up, 4..7 K-down, 8..17 10 cols, 18 Stock, 0 redeals) ---
+def prl_deal():
+    s = 0
+    while s < 4:
+        lab_extract_rs(18, 1, s, s)
+        lab_extract_rs(18, 13, s, 4 + s)
+        s = s + 1
+    z = 8
+    while z <= 17 and zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def prl_pick(z, i):
+    sz = zone_size(z)
+    if z < 8 or z > 17 or sz == 0:
+        return False
+    return i == 0 or i == sz - 1
+
+def prl_drop(fz, i, tz):
+    if fz < 8 or fz > 17 or not prl_pick(fz, i) or tz > 7:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    fsz = zone_size(tz)
+    if tz <= 3:
+        return fsz > 0 and tz == s and r == card_rank(tz, fsz - 1) + 1
+    return fsz > 0 and tz == 4 + s and r == card_rank(tz, fsz - 1) - 1
+
+def prl_stock():
+    if zone_size(18) == 0:
+        return False
+    had_empty = False
+    z = 8
+    while z <= 17 and zone_size(18) > 0:
+        if zone_size(z) == 0:
+            move_cards(18, zone_size(18) - 1, z)
+            flip_card(z, 0, True)
+            had_empty = True
+        z = z + 1
+    if had_empty:
+        return True
+    z = 8
+    while z <= 17 and zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "labyrinth",
+    name: "Labyrinth",
+    family: "Labyrinth",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "grid", "row_deal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "any_face_up",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Classic 1905 blockade patience by Tarbart. 4 pre-placed Aces build up by suit; both the top and bottom cards of each of the 8 columns are playable to foundations. Empty columns auto-refill from Stock; click Stock to deal a new row of 8.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 8,
+    max_redeals: 0,
+    demo_seed: 61,
+    demo_seeds: [61],
+    eval_heuristic: lab_eval,
+    on_deal: lab_deal,
+    can_pick: lab_pick,
+    can_drop: lab_drop,
+    on_drop: lab_on_drop,
+    on_stock_click: lab_stock,
+    on_turn_end: lab_refill,
+    get_status: lab_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build all 4 pre-placed Aces up by suit to King.", "Stock is exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Foundations (4)", desc: "4 pre-placed Aces; build up by suit to King." },
+            { index: 4, name: "8 Columns", desc: "Top and bottom cards of each column are playable; empty columns auto-refill from Stock." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "babette",
+    name: "Babette",
+    family: "Labyrinth",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "row_deal", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "any_face_up",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Two-deck Labyrinth cousin. Deal rows of 8 across 8 columns (no tableau building); play exposed column ends to 4 Aces-up and 4 Kings-down suit foundations. 1 non-shuffled redeal.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 8,
+    max_redeals: 1,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: bab_eval,
+    on_deal: bab_deal,
+    can_pick: bab_pick,
+    can_drop: bab_drop,
+    on_drop: lab_on_drop,
+    on_stock_click: bab_stock,
+    get_status: bab_status,
+    doc: {
+        meta: [2, "Quick", 4, "High Luck", 2, "Casual"],
+        aliases: [],
+        goal: ["Build 4 Aces up and 4 Kings down in suit (104 cards).", "1 redeal is exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "4 Aces up and 4 Kings down in suit." },
+            { index: 8, name: "8 Columns", desc: "Top cards play to foundations; Stock deals rows of 8 (1 redeal)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "parallels",
+    name: "Parallels",
+    family: "Labyrinth",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "row_deal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "any_face_up",
+    grid_cols: 10,
+    foundation_mode: "custom",
+    description: "Also known as British Blockade. 4 pre-placed Aces build up and 4 Kings build down in suit from 10 parallel columns (both top and bottom cards playable). Clicking Stock fills empty columns first, otherwise deals 1 to each column.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 10,
+    max_redeals: 0,
+    demo_seed: 13,
+    demo_seeds: [13],
+    eval_heuristic: bab_eval,
+    on_deal: prl_deal,
+    can_pick: prl_pick,
+    can_drop: prl_drop,
+    on_drop: lab_on_drop,
+    on_stock_click: prl_stock,
+    get_status: bab_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["British Blockade"],
+        goal: ["Build 4 Aces up and 4 Kings down in suit (104 cards).", "Stock is exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "Pre-seeded 4 Aces up and 4 Kings down in suit." },
+            { index: 8, name: "10 Parallel Columns", desc: "Both top and bottom cards are playable to foundations." }
+        ]
+    }
+})

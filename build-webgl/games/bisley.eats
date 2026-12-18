@@ -91,8 +91,8 @@ sol.define_game({
     tableau_all_face_up: True,
     stock_deal_mode: "none",
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 7,
+    demo_seeds: [7],
     eval_heuristic: bis_eval,
     on_deal: bis_deal,
     can_pick: bis_pick,
@@ -106,6 +106,135 @@ sol.define_game({
             { index: 2, name: "Foundations Up (1-4)", desc: "4 Aces start here; build UP in suit." },
             { index: 6, name: "Foundations Down (5-8)", desc: "Place Kings here; build DOWN in suit until meeting the Aces." },
             { index: 10, name: "Tableau (1-13)", desc: "Build UP or DOWN in suit; empty spaces stay empty." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# 2. Sixes and Sevens (2 Decks: 0..7 Sixes Down, 8..15 Sevens Up, 16..24 9 Cells, 25 Waste, 26 Stock)
+# =============================================================================
+
+def s67_extract_r(rank, to_z):
+    sz = zone_size(26)
+    i = 0
+    while i < sz:
+        if card_rank(26, i) == rank:
+            extract_card(26, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i + 1
+    return False
+
+def s67_deal():
+    f = 0
+    while f <= 7:
+        s67_extract_r(6, f)
+        f = f + 1
+    f = 8
+    while f <= 15:
+        s67_extract_r(7, f)
+        f = f + 1
+    z = 16
+    while z <= 24 and zone_size(26) > 0:
+        move_cards(26, zone_size(26) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def s67_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 15:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    empty_c = 0
+    z = 16
+    while z <= 24:
+        if zone_size(z) == 0:
+            empty_c = empty_c + 1
+        z = z + 1
+    return f_cnt * 1000 + empty_c * 120 - zone_size(26)
+
+def s67_pick(z, i):
+    if z >= 16 and z <= 25 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def s67_drop(fz, fi, tz):
+    if fz == tz or not s67_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 7:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 8 and tz <= 15:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 16 and tz <= 24:
+        return fz == 25 and zone_size(tz) == 0
+    return False
+
+def s67_stock():
+    if zone_size(26) == 0:
+        return False
+    move_cards(26, zone_size(26) - 1, 25)
+    flip_card(25, zone_size(25) - 1, True)
+    return True
+
+def s67_status():
+    f_cnt = 0
+    z = 0
+    while z <= 15:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "sixes_and_sevens",
+    name: "Sixes and Sevens",
+    family: "Bisley",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "double_deck", "dual_foundation"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Two-deck patience with 16 foundations: all 8 Sixes build down in suit to Aces, all 8 Sevens build up in suit to Kings. 9 single-card holding cells accept cards from Waste (no redeals).",
+    decks: 2,
+    tableaus: 10,
+    foundations: 16,
+    freecells: 0,
+    grid_cols: 5,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 110,
+    demo_seeds: [110],
+    eval_heuristic: s67_eval,
+    on_deal: s67_deal,
+    can_pick: s67_pick,
+    can_drop: s67_drop,
+    on_stock_click: s67_stock,
+    get_status: s67_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build all 8 Six foundations down to Ace and all 8 Seven foundations up to King (104 cards).", "No legal plays remain and Stock is exhausted."],
+        zones: [
+            { index: 0, name: "Six Foundations (Down)", desc: "8 Sixes; build down in suit to Ace." },
+            { index: 8, name: "Seven Foundations (Up)", desc: "8 Sevens; build up in suit to King." },
+            { index: 16, name: "9 Holding Cells", desc: "Hold 1 card each; refill empty cells from Waste." },
+            { index: 26, name: "Stock & Waste", desc: "Draw 1 card at a time (no redeals)." }
         ]
     }
 })

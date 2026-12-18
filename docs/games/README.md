@@ -59,7 +59,7 @@ flowchart LR
 
 ---
 
-## Complete Game Tree (53 Implemented across 22 Families)
+## Complete Game Tree (200+ Games)
 
 ### 1. Builders (Tableau-to-Foundation)
 

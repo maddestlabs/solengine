@@ -612,7 +612,7 @@ sol.define_game({
     stock_deal_mode: "none",
     max_redeals: 0,
     demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seeds: [2026],
     eval_heuristic: stl_eval,
     on_deal: stl_col_deal,
     can_pick: stl_pick,

@@ -1080,3 +1080,183 @@ sol.define_game({
         ]
     }
 })
+
+
+# =============================================================================
+# 8. Pharaoh's Grave (2 Decks, 104 Cards — Pyramid-Shaped Gallery Foundations)
+# Zone Map (layout: "grid", foundations: 8, tableaus: 9, stock: custom):
+#   0      : Peak Foundation (KH, builds down by suit K->A)
+#   1..2   : Row 2 Foundations (KS, KS, build down by suit K->A)
+#   3..4   : Row 3 Foundations (KD, KD, build down by suit K->A)
+#   5..6   : Row 4 Outer Foundations (KC, KC, build down by suit K->A)
+#   7      : Row 4 Center Foundation (AH, builds up by suit A->K)
+#   8..15  : 8 Free Cells (1 card each)
+#   16     : Waste pile
+#   17     : Stock pile (96 cards remaining after deal, draw 1, 2 redeals)
+# =============================================================================
+
+def pg_extract_rs(rank, suit, to_z):
+    sz = zone_size(17)
+    i = 0
+    while i < sz:
+        if card_rank(17, i) == rank and card_suit(17, i) == suit:
+            extract_card(17, i, to_z)
+            flip_card(to_z, zone_size(to_z) - 1, True)
+            return True
+        i = i + 1
+    return False
+
+def pg_deal():
+    set_stat("REDEALS", 0)
+    pg_extract_rs(13, 1, 0)
+    pg_extract_rs(13, 0, 1)
+    pg_extract_rs(13, 0, 2)
+    pg_extract_rs(13, 2, 3)
+    pg_extract_rs(13, 2, 4)
+    pg_extract_rs(13, 3, 5)
+    pg_extract_rs(13, 3, 6)
+    pg_extract_rs(1, 1, 7)
+    return True
+
+def pg_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    free_c = 0
+    z = 8
+    while z <= 15:
+        if zone_size(z) == 0:
+            free_c = free_c + 1
+        z = z + 1
+    return f_cnt * 10000 + free_c * 500 + get_stat("REDEALS", 0) * 100 - zone_size(17)
+
+def pg_pick(z, i):
+    if z < 8 or z > 16 or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1
+
+def pg_can_drop(fz, fi, tz):
+    if fz == tz or not pg_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 6:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz == 7:
+        tsz = zone_size(7)
+        return tsz > 0 and card_suit(7, tsz - 1) == s and r == card_rank(7, tsz - 1) + 1
+    if tz >= 8 and tz <= 15:
+        return fz == 16 and zone_size(tz) == 0
+    return False
+
+def pg_stock():
+    if zone_size(17) > 0:
+        top = zone_size(17) - 1
+        move_cards(17, top, 16)
+        flip_card(16, zone_size(16) - 1, True)
+        return True
+    if zone_size(16) > 0:
+        while zone_size(16) > 0:
+            top = zone_size(16) - 1
+            move_cards(16, top, 17)
+            flip_card(17, zone_size(17) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def pg_status():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+def pg_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(68.0, get_safe_bottom() + 60.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(200.0, bw - pad_x * 2.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 10.2, avail_h / 9.2), 32.0, 108.0)
+    ch = cw * 1.4
+    cx = bw * 0.5
+    gap = max(6.0, cw * 0.16)
+    step_y = ch * 0.92
+    y0 = pad_top
+    # Row 0: Peak KH (0)
+    set_zone_pose(0, cx - cw * 0.5, y0, 0.0, 0)
+    # Row 1: KS (1), KS (2)
+    set_zone_pose(1, cx - cw - gap * 0.6, y0 + step_y, 0.0, 1)
+    set_zone_pose(2, cx + gap * 0.6, y0 + step_y, 0.0, 1)
+    # Row 2: KD (3), KD (4)
+    set_zone_pose(3, cx - cw * 1.5 - gap * 1.2, y0 + step_y * 2.0, 0.0, 2)
+    set_zone_pose(4, cx + cw * 0.5 + gap * 1.2, y0 + step_y * 2.0, 0.0, 2)
+    # Row 3: KC (5), AH (7), KC (6)
+    set_zone_pose(5, cx - cw * 2.0 - gap * 1.8, y0 + step_y * 3.0, 0.0, 3)
+    set_zone_pose(7, cx - cw * 0.5, y0 + step_y * 3.0, 0.0, 3)
+    set_zone_pose(6, cx + cw + gap * 1.8, y0 + step_y * 3.0, 0.0, 3)
+    # Row 4: 8 Free Cells (8..15)
+    fc_w = 8.0 * cw + 7.0 * gap
+    fc_sx = cx - fc_w * 0.5
+    fc_y = y0 + step_y * 4.25
+    k = 0
+    while k < 8:
+        set_zone_pose(8 + k, fc_sx + k * (cw + gap), fc_y, 0.0, 4)
+        k = k + 1
+    # Row 5: Stock (17) & Waste (16)
+    st_y = fc_y + ch + gap * 1.5
+    set_zone_pose(17, cx - cw - gap * 0.5, st_y, 0.0, 5)
+    set_zone_pose(16, cx + gap * 0.5, st_y, 0.0, 5)
+    z = 0
+    while z <= 17:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "pharaohs_grave",
+    name: "Pharaoh's Grave",
+    family: "Pyramid",
+    category: "ADDING",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "pyramid", "freecell", "double_deck", "redeal"],
+    layout: "grid",
+    foundation_mode: "custom",
+    description: "Two-deck gallery-style FreeCell game with pyramid-shaped foundations. Seven King foundations (KH peak, KS, KD, KC sides) build down by suit while the central AH builds up by suit. 8 Free Cells hold single cards from Waste (unlimited redeals).",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: pg_eval,
+    on_deal: pg_deal,
+    on_layout: pg_layout,
+    can_pick: pg_pick,
+    can_drop: pg_can_drop,
+    on_stock_click: pg_stock,
+    get_status: pg_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Pharaoh′s Grave"],
+        goal: ["Build all 8 pyramid foundations (7 King-down + 1 Ace-of-Hearts-up) to hold all 104 cards.", "No foundation moves remain across a full pass through the Stock."],
+        zones: [
+            { index: 0, name: "Pyramid Foundations (7 Down + 1 Up)", desc: "KH (peak), 2x KS, 2x KD, 2x KC build down by suit K->A; AH (bottom center) builds up by suit A->K." },
+            { index: 8, name: "Free Cells (8)", desc: "Park up to 8 single cards temporarily from the Waste pile." },
+            { index: 17, name: "Stock & Waste", desc: "Draw 1 card at a time from Stock to Waste (unlimited redeals)." }
+        ]
+    }
+})

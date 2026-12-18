@@ -1,0 +1,213 @@
+# =============================================================================
+# SolEngine Game Family: King's Audience (.eats)
+# Pictorial 1-deck patience (also Queen's Audience).
+# References: [Parlett1979], [MoreheadMottSmith1949]
+# =============================================================================
+# Grid: 0..3 Foundations A->10->J (44 cards) by suit, 4 Royal Audience (8 cards: K+Q), 5..20 16 border slots, 21 Stock
+
+def ka_refill():
+    z = 5
+    while z <= 20 and zone_size(21) > 0:
+        if zone_size(z) == 0:
+            move_cards(21, zone_size(21) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def ka_deal():
+    return ka_refill()
+
+def ka_eval():
+    return (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) + zone_size(4)) * 300
+
+def ka_pick(z, i):
+    return z >= 5 and z <= 20 and zone_size(z) > 0 and i == 0
+
+def ka_drop(fz, i, tz):
+    if fz < 5 or fz > 20 or not ka_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 3:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1 and tz == s
+        if fsz >= 11:
+            return False
+        return tz == s and r == card_rank(tz, fsz - 1) + 1
+    if tz == 4:
+        # Pair K+Q of the same suit into the Royal Audience (allow placing J/Q/K or K/Q when partner is in border)
+        return r == 12 or r == 13
+    return False
+
+def ka_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) + zone_size(4) >= 52:
+        return "victory"
+    return "playing"
+
+
+# --- Rosamund's Bower (1d grid: 0 single Fnd starting JS down regardless of suit wrap A->K, 1..8 8 Queen's guards, 9..11 3 wastes, 12 Draw, 13 King's guards [7], 14 Stock, 1 redeal) ---
+def rb_refill():
+    z = 1
+    while z <= 8 and zone_size(13) > 0:
+        if zone_size(z) == 0:
+            move_cards(13, zone_size(13) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def rb_deal():
+    set_stat("REDEALS", 0)
+    # Place JS on foundation 0
+    i = zone_size(14) - 1
+    while i >= 0:
+        if card_rank(14, i) == 11 and card_suit(14, i) == 0:
+            extract_card(14, i, 0)
+            flip_card(0, 0, True)
+            i = -1
+        i = i - 1
+    k = 0
+    while k < 7 and zone_size(14) > 0:
+        move_cards(14, zone_size(14) - 1, 13)
+        flip_card(13, k, False)
+        k = k + 1
+    z = 1
+    while z <= 8 and zone_size(14) > 0:
+        move_cards(14, zone_size(14) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def rb_eval():
+    return zone_size(0) * 400 - zone_size(14)
+
+def rb_pick(z, i):
+    return z >= 1 and z <= 12 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def rb_drop(fz, i, tz):
+    if fz == tz or not rb_pick(fz, i):
+        return False
+    if tz == 0:
+        fsz = zone_size(0)
+        if fsz >= 52:
+            return False
+        dn = card_rank(0, fsz - 1) - 1
+        if dn == 0:
+            dn = 13
+        return card_rank(fz, i) == dn
+    if tz >= 9 and tz <= 11:
+        return fz == 12
+    return False
+
+def rb_stock():
+    if zone_size(12) > 0:
+        return False
+    if zone_size(14) > 0:
+        move_cards(14, zone_size(14) - 1, 12)
+        flip_card(12, 0, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 1 and (zone_size(9) + zone_size(10) + zone_size(11)) > 0:
+        z = 11
+        while z >= 9:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 14)
+                flip_card(14, zone_size(14) - 1, False)
+            z = z - 1
+        set_stat("REDEALS", red + 1)
+        return rb_stock()
+    return False
+
+def rb_status():
+    if zone_size(0) >= 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "kings_audience",
+    name: "King's Audience",
+    family: "King's Audience",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "single_deck", "auto_refill"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Pictorial 1-deck patience (also known as Queen's Audience). Seat Kings and Queens in the central Royal Audience and build the 4 suit foundations up from Ace to Jack from a 16-card auto-refilling border.",
+    decks: 1,
+    tableaus: 16,
+    foundations: 5,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 0,
+    demo_seed: 376,
+    demo_seeds: [376],
+    eval_heuristic: ka_eval,
+    on_deal: ka_deal,
+    can_pick: ka_pick,
+    can_drop: ka_drop,
+    on_turn_end: ka_refill,
+    get_status: ka_status,
+    doc: {
+        meta: [1, "Very Quick", 2, "Accessible", 2, "Casual"],
+        aliases: ["Queen's Audience"],
+        goal: ["Seat all 8 Kings and Queens in the Royal Audience and build 4 suit foundations A to Jack.", "No playable cards remain in the 16-card border."],
+        zones: [
+            { index: 0, name: "Foundations (A->J)", desc: "Build each suit up from Ace to Jack." },
+            { index: 4, name: "Royal Audience", desc: "Place Kings and Queens here." },
+            { index: 5, name: "Border (16 Cards)", desc: "Auto-refills from Stock as cards move to the center." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "rosamunds_bower",
+    name: "Rosamund's Bower",
+    family: "King's Audience",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "grid", "wrapping", "redeal"],
+    layout: "grid",
+    tableau_build: "any",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Pictorial 1898 patience by Mary Whitmore-Jones. Build a single foundation down regardless of suit (wrapping A to K) starting from the Jack of Spades, fed by 8 Bower Guards (auto-refilled from 7 King's Guards) and 3 waste piles. 1 redeal.",
+    decks: 1,
+    tableaus: 13,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 83,
+    demo_seeds: [83],
+    eval_heuristic: rb_eval,
+    on_deal: rb_deal,
+    can_pick: rb_pick,
+    can_drop: rb_drop,
+    on_stock_click: rb_stock,
+    on_turn_end: rb_refill,
+    get_status: rb_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Rosamund"],
+        goal: ["Build all 52 cards onto the single foundation down regardless of suit (wrapping A to K).", "1 redeal is exhausted."],
+        zones: [
+            { index: 0, name: "Foundation (starts JS)", desc: "Build down regardless of suit, wrapping A to K." },
+            { index: 1, name: "8 Bower Guards", desc: "Auto-refill from the 7 face-down King's Guards." },
+            { index: 9, name: "3 Waste Piles", desc: "Park drawn cards here; 1 redeal." }
+        ]
+    }
+})

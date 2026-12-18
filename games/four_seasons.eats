@@ -1,0 +1,831 @@
+# =============================================================================
+# SolEngine Game Family: Four Seasons (.eats)
+# Consolidated variants:
+#   - Four Seasons (Cross-and-corners builder with dynamic base rank, wrapping)
+#   - Kings in the Corners (4x4 royal-perimeter placement + sum-to-10 pairing)
+# References: [Parlett1979], [MoreheadMottSmith1949], [GoodsolPGS], [BVSSolitaire]
+# =============================================================================
+
+# =============================================================================
+# 1. Four Seasons (0..3 = Corner Foundations, 4..8 = 5 Cross Piles, 9 = Waste, 10 = Stock)
+# =============================================================================
+
+def fs_deal():
+    # Deal 5 cards to cross (4..8)
+    z = 4
+    while z <= 8 and zone_size(10) > 0:
+        move_cards(10, zone_size(10) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    # Deal 6th card to top-left corner foundation (0) to establish BASE_RANK
+    if zone_size(10) > 0:
+        move_cards(10, zone_size(10) - 1, 0)
+        flip_card(0, 0, True)
+        set_stat("BASE_RANK", card_rank(0, 0))
+    return True
+
+def fs_eval():
+    f_cnt = zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)
+    empty_t = 0
+    runs = 0
+    z = 4
+    while z <= 8:
+        sz = zone_size(z)
+        if sz == 0:
+            empty_t = empty_t + 1
+        elif sz > 1:
+            k = 0
+            while k < sz - 1:
+                r1 = card_rank(z, k)
+                r2 = card_rank(z, k + 1)
+                if r2 == r1 - 1 or (r1 == 1 and r2 == 13):
+                    runs = runs + 1
+                k = k + 1
+        z = z + 1
+    return f_cnt * 300 + empty_t * 60 + runs * 20 - zone_size(10)
+
+def fs_pick(z, i):
+    if z >= 4 and z <= 9 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def fs_drop(fz, fi, tz):
+    if fz == tz or not fs_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        return card_suit(tz, tsz - 1) == s and r == (card_rank(tz, tsz - 1) % 13) + 1
+    if tz >= 4 and tz <= 8:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    return False
+
+def fs_stock():
+    if zone_size(10) == 0:
+        return False
+    move_cards(10, zone_size(10) - 1, 9)
+    flip_card(9, zone_size(9) - 1, True)
+    return True
+
+def fs_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+def fs_layout(bw, bh):
+    pad_top = max(20.0, get_safe_top() + 14.0)
+    pad_bot = max(68.0, get_safe_bottom() + 60.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(200.0, bw - pad_x * 2.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 6.5, avail_h / 6.8), 44.0, 128.0)
+    ch = cw * 1.4
+    cx = bw * 0.5
+    gx = cw * 1.35
+    gy = ch * 1.18
+    y0 = pad_top
+    # 3x3 cross + 4 corners
+    set_zone_pose(0, cx - gx - cw * 0.5, y0, 0.0, 0)
+    set_zone_pose(4, cx - cw * 0.5, y0, 0.0, 1)
+    set_zone_pose(1, cx + gx - cw * 0.5, y0, 0.0, 0)
+    set_zone_pose(5, cx - gx - cw * 0.5, y0 + gy, 0.0, 1)
+    set_zone_pose(6, cx - cw * 0.5, y0 + gy, 0.0, 1)
+    set_zone_pose(7, cx + gx - cw * 0.5, y0 + gy, 0.0, 1)
+    set_zone_pose(2, cx - gx - cw * 0.5, y0 + gy * 2.0, 0.0, 0)
+    set_zone_pose(8, cx - cw * 0.5, y0 + gy * 2.0, 0.0, 1)
+    set_zone_pose(3, cx + gx - cw * 0.5, y0 + gy * 2.0, 0.0, 0)
+    # Stock & Waste on right/bottom rail
+    sy = y0 + gy * 3.15
+    set_zone_pose(10, cx - cw - 8.0, sy, 0.0, 2)
+    set_zone_pose(9, cx + 8.0, sy, 0.0, 2)
+    z = 0
+    while z <= 10:
+        if z >= 4 and z <= 8:
+            set_zone_fan(z, 0.0, 0.35)
+        else:
+            set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
+# =============================================================================
+# 2. Kings in the Corners (0 = Discard, 1..16 = 4x4 Grid, 17 = Active, 18 = Stock)
+# =============================================================================
+
+def kitc_slot_role(z):
+    # Returns: 13=corner(K), 12=top/bot mid(Q), 11=left/right mid(J), 0=inner
+    idx = z - 1
+    r = math.floor(idx / 4)
+    c = idx - r * 4
+    if (r == 0 or r == 3) and (c == 0 or c == 3):
+        return 13
+    if r == 0 or r == 3:
+        return 12
+    if c == 0 or c == 3:
+        return 11
+    return 0
+
+def kitc_grid_full():
+    z = 1
+    while z <= 16:
+        if zone_size(z) == 0:
+            return False
+        z = z + 1
+    return True
+
+def kitc_can_place_rank(rank, z):
+    if z < 1 or z > 16 or zone_size(z) != 0:
+        return False
+    if rank <= 10:
+        return True
+    return kitc_slot_role(z) == rank
+
+def kitc_can_clear_phase():
+    return kitc_grid_full() or (zone_size(18) == 0 and zone_size(17) == 0)
+
+def kitc_deal():
+    set_stat("SEL_Z", -1)
+    if zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, 17)
+        flip_card(17, 0, True)
+    return True
+
+def kitc_eval():
+    return zone_size(0) * 120
+
+def kitc_pick(z, i):
+    if z == 17 and zone_size(17) > 0 and i == 0:
+        return True
+    if z >= 1 and z <= 16 and zone_size(z) > 0 and i == 0:
+        return kitc_can_clear_phase() and card_rank(z, 0) <= 10
+    return False
+
+def kitc_drop(fz, fi, tz):
+    if fz == 17 and zone_size(17) > 0 and fi == 0:
+        return kitc_can_place_rank(card_rank(17, 0), tz)
+    if tz == 0 and kitc_pick(fz, fi) and card_rank(fz, fi) == 10:
+        return True
+    return False
+
+def kitc_can_target(fz, fi, tz, ti):
+    if fz == tz or not kitc_can_clear_phase():
+        return False
+    if fz < 1 or fz > 16 or tz < 1 or tz > 16:
+        return False
+    if zone_size(fz) == 0 or zone_size(tz) == 0:
+        return False
+    rf = card_rank(fz, 0)
+    rt = card_rank(tz, 0)
+    return rf <= 9 and rt <= 9 and rf + rt == 10
+
+def kitc_on_target(fz, fi, tz, ti):
+    if not kitc_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, 0, 0)
+    move_cards(tz, 0, 0)
+    set_stat("SEL_Z", -1)
+    add_score(20)
+    return True
+
+def kitc_on_click(z, i):
+    if z >= 1 and z <= 16 and zone_size(z) > 0 and kitc_can_clear_phase():
+        r = card_rank(z, 0)
+        if r == 10:
+            move_cards(z, 0, 0)
+            set_stat("SEL_Z", -1)
+            add_score(10)
+            return True
+        if r <= 9:
+            sel = get_stat("SEL_Z", -1)
+            if sel == z:
+                set_stat("SEL_Z", -1)
+                return True
+            if sel >= 1 and kitc_can_target(sel, 0, z, 0):
+                return kitc_on_target(sel, 0, z, 0)
+            set_stat("SEL_Z", z)
+            return True
+    return False
+
+def kitc_stock():
+    if zone_size(18) == 0 or zone_size(17) > 0 or kitc_grid_full():
+        return False
+    move_cards(18, zone_size(18) - 1, 17)
+    flip_card(17, 0, True)
+    return True
+
+def kitc_te():
+    # Auto-draw next card into Active slot (17) while empty and grid not full
+    if zone_size(17) == 0 and zone_size(18) > 0 and not kitc_grid_full():
+        move_cards(18, zone_size(18) - 1, 17)
+        flip_card(17, 0, True)
+    return True
+
+def kitc_status():
+    if zone_size(0) == 40 and zone_size(17) == 0 and zone_size(18) == 0:
+        return "victory"
+    return "playing"
+
+# =============================================================================
+# 3. Czarina (Auto-refill variant of Four Seasons)
+# =============================================================================
+
+def cz_refill():
+    z = 4
+    while z <= 8 and zone_size(10) > 0:
+        if zone_size(z) == 0:
+            move_cards(10, zone_size(10) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def cz_drop(fz, fi, tz):
+    if tz >= 4 and tz <= 8 and zone_size(tz) == 0 and zone_size(10) > 0:
+        return False
+    return fs_drop(fz, fi, tz)
+
+# =============================================================================
+# 4. Florentine Patience (Center pile holds max 1 card; 1 redeal)
+# =============================================================================
+
+def fp_deal():
+    set_stat("REDEALS", 0)
+    return fs_deal()
+
+def fp_drop(fz, fi, tz):
+    if fz == tz or not fs_pick(fz, fi):
+        return False
+    if tz >= 0 and tz <= 3:
+        return fs_drop(fz, fi, tz)
+    if tz == 6:
+        return zone_size(6) == 0
+    if tz >= 4 and tz <= 8:
+        if fz == 6 and zone_size(tz) > 0:
+            return False
+        return fs_drop(fz, fi, tz)
+    return False
+
+def fp_stock():
+    if zone_size(10) > 0:
+        return fs_stock()
+    red = get_stat("REDEALS", 0)
+    if red < 1 and zone_size(9) > 0:
+        while zone_size(9) > 0:
+            move_cards(9, zone_size(9) - 1, 10)
+            flip_card(10, zone_size(10) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+# =============================================================================
+# 5. Simplicity (0 Stock, 1 Waste, 2..5 Fnd, 6..17 12 Tableaus alt-color wrap)
+# =============================================================================
+
+def simp_deal():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 2)
+        flip_card(2, 0, True)
+        set_stat("BASE_RANK", card_rank(2, 0))
+    z = 6
+    while z <= 17 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def simp_eval():
+    f_cnt = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    empty_t = 0
+    runs = 0
+    z = 6
+    while z <= 17:
+        sz = zone_size(z)
+        if sz == 0:
+            empty_t = empty_t + 1
+        elif sz > 1:
+            k = 0
+            while k < sz - 1:
+                r1 = card_rank(z, k)
+                r2 = card_rank(z, k + 1)
+                if card_is_red(z, k) != card_is_red(z, k + 1) and (r2 == r1 - 1 or (r1 == 1 and r2 == 13)):
+                    runs = runs + 1
+                k = k + 1
+        z = z + 1
+    return f_cnt * 300 + empty_t * 45 + runs * 25 - zone_size(0)
+
+def simp_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 6 and z <= 17:
+        k = i
+        while k < sz - 1:
+            r1 = card_rank(z, k)
+            r2 = card_rank(z, k + 1)
+            if card_is_red(z, k) == card_is_red(z, k + 1):
+                return False
+            if r2 != r1 - 1 and not (r1 == 1 and r2 == 13):
+                return False
+            k = k + 1
+        return True
+    return False
+
+def simp_drop(fz, fi, tz):
+    if fz == tz or not simp_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 2 and tz <= 5:
+        if fi != zone_size(fz) - 1:
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        return card_suit(tz, tsz - 1) == s and r == (card_rank(tz, tsz - 1) % 13) + 1
+    if tz >= 6 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_is_red(tz, tsz - 1) == card_is_red(fz, fi):
+            return False
+        tr = card_rank(tz, tsz - 1)
+        return r == tr - 1 or (tr == 1 and r == 13)
+    return False
+
+def simp_stock():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    return True
+
+def simp_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) >= 52:
+        return "victory"
+    return "playing"
+
+# =============================================================================
+# Variant Definitions
+# =============================================================================
+
+
+# --- 6. Four Corners / Les Quatre Coins (2d, 0..3 A-up, 4..7 K-down, 8..19 12 piles, 20 Stock, 2 redeals) ---
+def fc2_deal_row():
+    z = 8
+    while z <= 19 and zone_size(20) > 0:
+        move_cards(20, zone_size(20) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def fc2_deal():
+    set_stat("REDEALS", 0)
+    return fc2_deal_row()
+
+def fc2_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 350 - zone_size(20)
+
+def fc2_pick(z, i):
+    return z >= 8 and z <= 19 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def fc2_drop(fz, i, tz):
+    if fz < 8 or fz > 19 or not fc2_pick(fz, i) or tz > 7:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    fsz = zone_size(tz)
+    if tz <= 3:
+        if fsz == 0:
+            return r == 1 and tz == s
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if fsz == 0:
+        return r == 13 and tz == 4 + s
+    return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+
+def fc2_stock():
+    if zone_size(20) > 0:
+        return fc2_deal_row()
+    red = get_stat("REDEALS", 0)
+    if red < 2:
+        rem = 0
+        z = 8
+        while z <= 19:
+            rem = rem + zone_size(z)
+            z = z + 1
+        if rem > 0:
+            z = 19
+            while z >= 8:
+                while zone_size(z) > 0:
+                    move_cards(z, zone_size(z) - 1, 20)
+                    flip_card(20, zone_size(20) - 1, False)
+                z = z - 1
+            set_stat("REDEALS", red + 1)
+            return fc2_deal_row()
+    return False
+
+def fc2_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
+
+# --- 7. The Plot (2d grid: 0..7 8F up suitless wrap [F0 must hit 13 first!], 8..19 12 Tab down suitless wrap, 20 Reserve [13], 21 Waste, 22 Stock) ---
+def plt_deal():
+    if zone_size(22) > 0:
+        move_cards(22, zone_size(22) - 1, 0)
+        flip_card(0, 0, True)
+        set_stat("BASE_RANK", card_rank(0, 0))
+    k = 0
+    while k < 13 and zone_size(22) > 0:
+        move_cards(22, zone_size(22) - 1, 20)
+        flip_card(20, k, True)
+        k = k + 1
+    z = 8
+    while z <= 19 and zone_size(22) > 0:
+        move_cards(22, zone_size(22) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def plt_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 400 + zone_size(0) * 150 - zone_size(20) * 30 - zone_size(22)
+
+def plt_pick(z, i):
+    return z >= 8 and z <= 21 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def plt_drop(fz, i, tz):
+    if fz == tz or not plt_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz <= 7:
+        if tz > 0 and zone_size(0) < 13:
+            return False
+        fsz = zone_size(tz)
+        if fsz >= 13:
+            return False
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        return r == (card_rank(tz, fsz - 1) % 13) + 1
+    if fz == 20:
+        return False
+    if tz >= 8 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return fz == 21
+        dn = card_rank(tz, tsz - 1) - 1
+        if dn == 0:
+            dn = 13
+        return r == dn
+    return False
+
+def plt_stock():
+    if zone_size(22) == 0:
+        return False
+    move_cards(22, zone_size(22) - 1, 21)
+    flip_card(21, zone_size(21) - 1, True)
+    return True
+
+sol.define_game({
+    id: "four_seasons",
+    name: "Four Seasons",
+    family: "Four Seasons",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "wrapping", "single_deck", "hardwood"],
+    layout: "grid",
+    tableau_build: "any_down",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    wrap_ranks: True,
+    description: "Classic cross-and-corners patience (Corners / Vanishing Cross). Build 4 corner foundations up by suit from the dealt base rank (wrapping K-to-A). Build the 5 cross piles down regardless of suit (wrapping K on A). No redeals.",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 65,
+    demo_seeds: [65],
+    eval_heuristic: fs_eval,
+    on_deal: fs_deal,
+    on_layout: fs_layout,
+    can_pick: fs_pick,
+    can_drop: fs_drop,
+    on_stock_click: fs_stock,
+    get_status: fs_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Corners", "Corner Card", "Vanishing Cross"],
+        goal: ["Build all 4 corner foundations up by suit (wrapping K to A) to hold all 52 cards.", "No legal plays remain and Stock is exhausted."],
+        zones: [
+            { index: 0, name: "Corner Foundations (4)", desc: "The 6th card dealt to the top-left corner sets the starting rank for all 4 corners. Build up by suit, wrapping K to A." },
+            { index: 4, name: "Cross Tableau (5 Piles)", desc: "Build down regardless of suit, wrapping K on A (single cards only). Any card may fill an empty cross pile." },
+            { index: 10, name: "Stock & Waste", desc: "Draw 1 card at a time from Stock to Waste (no redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "kings_in_the_corners",
+    name: "Kings in the Corners",
+    family: "Four Seasons",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "grid", "single_deck"],
+    layout: "grid",
+    description: "Classic 4x4 royal-placement puzzle. Place Kings in corners, Queens in top/bottom middles, Jacks in left/right middles, and A-10 anywhere. Whenever the 4x4 grid is full (or Stock empty), clear solo 10s and A-9 pairs summing to 10.",
+    decks: 1,
+    tableaus: 17,
+    foundations: 1,
+    freecells: 0,
+    grid_cols: 4,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    supports_solver: False,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: kitc_eval,
+    on_deal: kitc_deal,
+    can_pick: kitc_pick,
+    can_drop: kitc_drop,
+    can_target: kitc_can_target,
+    on_target: kitc_on_target,
+    on_card_click: kitc_on_click,
+    on_stock_click: kitc_stock,
+    on_turn_end: kitc_te,
+    get_status: kitc_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Kings Corner Patience"],
+        goal: ["Seat all 12 royals (4 K, 4 Q, 4 J) in their designated perimeter slots and discard all 40 number cards (A-10).", "A drawn royal has no empty designated slot, or the grid is full with no 10s or sum-to-10 pairs."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared 10s and A-9 pairs totaling 10." },
+            { index: 1, name: "4x4 Grid (16 Slots)", desc: "Kings = corners; Queens = top/bottom middles; Jacks = left/right middles; A-10 = any empty slot." },
+            { index: 17, name: "Active Card & Stock", desc: "Drag the active card into a legal empty slot. Once the grid fills (or Stock empties), clear 10s and sum-to-10 pairs." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "czarina",
+    name: "Czarina",
+    family: "Four Seasons",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "wrapping", "single_deck", "auto_refill"],
+    layout: "grid",
+    tableau_build: "any_down",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    wrap_ranks: True,
+    description: "Automatic-refill variant of Four Seasons. Build 4 corner foundations up by suit from the dealt base rank (wrapping K-to-A) and 5 cross piles down regardless of suit. Empty cross spaces auto-fill immediately from Stock.",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: fs_eval,
+    on_deal: fs_deal,
+    on_layout: fs_layout,
+    can_pick: fs_pick,
+    can_drop: cz_drop,
+    on_stock_click: fs_stock,
+    on_turn_end: cz_refill,
+    get_status: fs_status,
+    doc: {
+        meta: [2, "Quick", 4, "High Luck", 2, "Casual"],
+        aliases: ["Czarina Patience"],
+        goal: ["Build all 4 corner foundations up by suit (wrapping K to A) to hold all 52 cards.", "No legal plays remain and Stock is exhausted."],
+        zones: [
+            { index: 0, name: "Corner Foundations (4)", desc: "The 6th card dealt sets the base rank for all 4 corners. Build up by suit, wrapping K to A." },
+            { index: 4, name: "Cross Tableau (5 Piles)", desc: "Build down regardless of suit, wrapping K on A (single cards only). Empty spaces auto-fill from Stock while available." },
+            { index: 10, name: "Stock & Waste", desc: "Draw 1 card at a time from Stock to Waste (no redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "florentine_patience",
+    name: "Florentine Patience",
+    family: "Four Seasons",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "wrapping", "single_deck"],
+    layout: "grid",
+    tableau_build: "any_down",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    wrap_ranks: True,
+    description: "Four Seasons variant where the center cross pile holds at most one card (cannot be built on, and its card plays only to foundations or empty outer piles), balanced by 1 redeal.",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: fs_eval,
+    on_deal: fp_deal,
+    on_layout: fs_layout,
+    can_pick: fs_pick,
+    can_drop: fp_drop,
+    on_stock_click: fp_stock,
+    get_status: fs_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 corner foundations up by suit (wrapping K to A) to hold all 52 cards.", "No legal plays remain after the redeal."],
+        zones: [
+            { index: 0, name: "Corner Foundations (4)", desc: "Build up by suit from the dealt base rank, wrapping K to A." },
+            { index: 4, name: "Cross Tableau (4 Outer + 1 Center)", desc: "Outer 4 piles build down regardless of suit (wrapping). Center pile holds at most 1 card and plays only to foundations or empty outer piles." },
+            { index: 10, name: "Stock & Waste", desc: "Draw 1 card at a time; 1 redeal allowed." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "simplicity",
+    name: "Simplicity",
+    family: "Four Seasons",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "wrapping", "single_deck", "easy"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    wrap_ranks: True,
+    description: "Streamlined, forgiving cousin of Four Seasons. 12 tableau columns build down in alternating colors (wrapping K on A) with sequence moves; 4 foundations build up by suit from a dealt base rank. No redeals.",
+    decks: 1,
+    tableaus: 12,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 29,
+    demo_seeds: [29],
+    eval_heuristic: simp_eval,
+    on_deal: simp_deal,
+    can_pick: simp_pick,
+    can_drop: simp_drop,
+    on_stock_click: simp_stock,
+    get_status: simp_status,
+    doc: {
+        meta: [2, "Quick", 2, "Accessible", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 foundations up by suit from the base rank (wrapping K to A).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card at a time to Waste (0 redeals)." },
+            { index: 1, name: "Waste", desc: "Top card is available to play to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "1st card dealt sets the base rank. Build up by suit, wrapping K to A." },
+            { index: 6, name: "Tableau (12 Columns)", desc: "Build down in alternating colors, wrapping K on A. Valid sequences move together; any card fills empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "four_corners",
+    name: "Four Corners",
+    family: "Four Seasons",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "row_deal", "dual_foundation", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 6,
+    foundation_mode: "custom",
+    description: "Also known as Les Quatre Coins, Cornerstones, or Corner Patience. Two-deck patience with 12 piles (two columns of 6) feeding 4 Aces-up and 4 Kings-down suit foundations. 2 non-shuffled redeals.",
+    decks: 2,
+    tableaus: 12,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 12,
+    max_redeals: 2,
+    demo_seed: 31,
+    demo_seeds: [31],
+    eval_heuristic: fc2_eval,
+    on_deal: fc2_deal,
+    can_pick: fc2_pick,
+    can_drop: fc2_drop,
+    on_stock_click: fc2_stock,
+    get_status: fc2_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Les Quatre Coins", "Cornerstones", "Corner Patience"],
+        goal: ["Build 4 Aces up and 4 Kings down in suit (104 cards).", "2 redeals are exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "4 Aces build up; 4 Kings build down, by suit." },
+            { index: 8, name: "12 Piles (2 x 6)", desc: "Top cards play to foundations only." },
+            { index: 20, name: "Stock", desc: "Deals 1 card to each of 12 piles; 2 non-shuffled redeals." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "the_plot",
+    name: "The Plot",
+    family: "Four Seasons",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "wrapping", "reserve"],
+    layout: "grid",
+    tableau_build: "any_suit",
+    move_group: "single",
+    grid_cols: 6,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Two-deck patience with a twist: build the FIRST foundation up regardless of suit (wrapping K to A) all the way to 13 cards before unlocking the other 7 foundations! Supported by a 13-card reserve and 12 wrapping tableau piles. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 14,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: plt_eval,
+    on_deal: plt_deal,
+    can_pick: plt_pick,
+    can_drop: plt_drop,
+    on_stock_click: plt_stock,
+    get_status: fc2_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Complete Foundation 1 to 13 cards, then build all remaining 7 foundations to 13 cards each.", "Stock is exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Foundations (1-8)", desc: "Foundation 1 must reach 13 cards before 2-8 unlock. Build up regardless of suit (wrapping)." },
+            { index: 8, name: "Tableau (12 Piles)", desc: "Build down regardless of suit (wrapping); empty spaces fill from Waste only." },
+            { index: 20, name: "Reserve (13)", desc: "Top card plays to foundations only." }
+        ]
+    }
+})

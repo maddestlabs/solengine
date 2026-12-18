@@ -4,7 +4,7 @@ title: Desktop, Web & Mobile
 
 # Playing on Desktop, Web, Mobile & Terminal
 
-SolEngine runs from the same pure-CPU C++20 game core across **Windows Native**, **Desktop Browsers**, **Mobile / Tablet PWAs**, and **Terminal (`soltui`)** — with full rule parity across all 72 games.
+SolEngine runs from the same pure-CPU C++20 game core across **Windows Native**, **Desktop Browsers**, **Mobile / Tablet PWAs**, and **Terminal (`soltui`)** — with full rule parity across 200+ games.
 
 ---
 

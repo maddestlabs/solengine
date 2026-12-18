@@ -1,0 +1,135 @@
+# =============================================================================
+# SolEngine Game Family: Osmosis (.eats)
+# 1 Deck: 0..3 Foundations (row 0 any rank same suit; row r>0 requires same rank in r-1),
+#         4..7 4 Reserve Piles (4 each, top up), 8 Waste, 9 Stock (draw 3, unlimited redeals)
+# References: [MoreheadMottSmith1949], [Parlett1979]
+# =============================================================================
+
+def osm_flip_tops():
+    z = 4
+    while z <= 7:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def osm_fnd_has_rank(fz, rank):
+    sz = zone_size(fz)
+    i = 0
+    while i < sz:
+        if card_rank(fz, i) == rank:
+            return True
+        i = i + 1
+    return False
+
+def osm_deal():
+    set_stat("REDEALS", 0)
+    z = 4
+    while z <= 7:
+        k = 0
+        while k < 4 and zone_size(9) > 0:
+            move_cards(9, zone_size(9) - 1, z)
+            flip_card(z, zone_size(z) - 1, k == 3)
+            k = k + 1
+        z = z + 1
+    # Deal 1st foundation starter card into 0
+    if zone_size(9) > 0:
+        move_cards(9, zone_size(9) - 1, 0)
+        flip_card(0, 0, True)
+        set_stat("BASE_RANK", card_rank(0, 0))
+    return True
+
+def osm_eval():
+    f_cnt = zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)
+    return f_cnt * 1000 + get_stat("REDEALS", 0) * 50 - zone_size(9)
+
+def osm_pick(z, i):
+    if z >= 4 and z <= 8 and zone_size(z) > 0:
+        return i == zone_size(z) - 1 and card_face_up(z, i)
+    return False
+
+def osm_drop(fz, fi, tz):
+    if tz > 3 or not osm_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    tsz = zone_size(tz)
+    if tsz >= 13:
+        return False
+    if tz == 0:
+        return tsz > 0 and card_suit(0, 0) == s
+    if zone_size(tz - 1) == 0:
+        return False
+    if tsz == 0:
+        return r == get_stat("BASE_RANK", 1)
+    if card_suit(tz, 0) != s:
+        return False
+    return osm_fnd_has_rank(tz - 1, r)
+
+def osm_stock():
+    if zone_size(9) > 0:
+        n = 0
+        while n < 3 and zone_size(9) > 0:
+            move_cards(9, zone_size(9) - 1, 8)
+            flip_card(8, zone_size(8) - 1, True)
+            n = n + 1
+        return True
+    if zone_size(8) > 0:
+        while zone_size(8) > 0:
+            move_cards(8, zone_size(8) - 1, 9)
+            flip_card(9, zone_size(9) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def osm_te():
+    return osm_flip_tops()
+
+def osm_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "osmosis",
+    name: "Osmosis",
+    family: "Osmosis",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "reserve", "single_deck", "draw_3"],
+    layout: "grid",
+    foundation_mode: "custom",
+    description: "Also called Treasure Trove. The top foundation accepts any card of its suit; each lower foundation must start with the same base rank and may only add a rank already present in the foundation above it. Draw 3, unlimited redeals.",
+    decks: 1,
+    tableaus: 5,
+    foundations: 4,
+    freecells: 0,
+    grid_cols: 4,
+    tableau_deal_counts: [0, 0, 0, 0, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 3,
+    max_redeals: -1,
+    demo_seed: 48,
+    demo_seeds: [48],
+    eval_heuristic: osm_eval,
+    on_deal: osm_deal,
+    can_pick: osm_pick,
+    can_drop: osm_drop,
+    on_stock_click: osm_stock,
+    on_turn_end: osm_te,
+    get_status: osm_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Move all 52 cards into the 4 suit foundations (13 each).", "No legal plays remain across a full Stock cycle."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Foundation 1 accepts any card of its suit; Foundations 2-4 require the same rank to already be in the row above." },
+            { index: 4, name: "4 Reserve Piles (4 Each)", desc: "3 face-down, 1 face-up; uncovered cards flip automatically." },
+            { index: 9, name: "Stock & Waste", desc: "Draw 3 cards at a time; unlimited redeals." }
+        ]
+    }
+})

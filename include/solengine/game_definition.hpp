@@ -80,6 +80,24 @@ struct GameSeriesDef {
     std::vector<std::string> gameIds;
 };
 
+enum class GameSortMode : uint8_t {
+    NameAsc = 0,
+    NameDesc = 1,
+    FamilyAsc = 2,
+    DecksAsc = 3,
+    DecksDesc = 4,
+    FavoritesFirst = 5,
+    RecentlyPlayed = 6,
+};
+
+[[nodiscard]] int naturalCompare(const std::string& a, const std::string& b) noexcept;
+[[nodiscard]] int effectiveCardCount(const SolitaireGameDef& def) noexcept;
+[[nodiscard]] const char* gameSortModeKey(GameSortMode mode) noexcept;
+[[nodiscard]] GameSortMode gameSortModeFromKey(const std::string& key) noexcept;
+[[nodiscard]] const char* gameSortModeLabel(GameSortMode mode) noexcept;
+[[nodiscard]] const char* gameSortModeShortLabel(GameSortMode mode) noexcept;
+[[nodiscard]] const char* gameSortModeBadge(GameSortMode mode) noexcept;
+
 /**
  * Registry and discovery manager for SolEngine game variants.
  * Discovers and parses .eats game definitions in the games/ folder.
@@ -105,12 +123,15 @@ public:
         const std::string& query,
         const std::string& category = "ALL",
         const std::string& mechanic = "ALL",
-        const std::string& visibility = "ALL"
+        const std::string& visibility = "ALL",
+        const std::string& family = "ALL",
+        int decks = 0
     ) const;
     using FavoritePredicate = std::function<bool(const std::string&)>;
     void setFavoritePredicate(FavoritePredicate pred) { favoritePredicate_ = std::move(pred); }
 
     [[nodiscard]] std::vector<std::string> categories() const;
+    [[nodiscard]] std::vector<std::string> families() const;
 
 private:
     GameRegistry();

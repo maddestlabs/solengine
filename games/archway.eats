@@ -1,0 +1,253 @@
+# =============================================================================
+# SolEngine Game Family: Archway & Lady of the Manor (.eats)
+# Consolidated variants:
+#   - Archway (2-deck, 4 Ace-up + 4 King-down, 4x12 open tableau + 13 rank arch packets)
+#   - Lady of the Manor (2-deck, 8 Ace-up any-suit, 4x12 tableau tops up + 12 rank packets)
+# References: [Parlett1979], [BVSSolitaire]
+# =============================================================================
+# Zone Map (layout: "grid", foundations: 8, tableaus: 17, stock: custom):
+#   0..7   : 8 Foundations
+#   8..11  : 4 Tableau columns of 12 cards (48 cards)
+#   12..24 : 13 Rank Arch packets (12=A, 13=2, ..., 24=K; 48 cards sorted by rank)
+#   25..28 : 4 Single-card empty holding spaces (Archway cells, 1 card each)
+#   29     : Hidden scratch/stock pile (empty after deal)
+
+def arc_extract_rs(rank, suit, to_z):
+    sz = zone_size(29)
+    i = 0
+    while i < sz:
+        if card_rank(29, i) == rank and card_suit(29, i) == suit:
+            extract_card(29, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i + 1
+    return False
+
+def arc_deal():
+    s = 0
+    while s < 4:
+        arc_extract_rs(1, s, s)
+        arc_extract_rs(13, s, 4 + s)
+        s = s + 1
+    c = 8
+    while c <= 11:
+        k = 0
+        while k < 12 and zone_size(29) > 0:
+            move_cards(29, zone_size(29) - 1, c)
+            flip_card(c, zone_size(c) - 1, True)
+            k = k + 1
+        c = c + 1
+    while zone_size(29) > 0:
+        top = zone_size(29) - 1
+        r = card_rank(29, top)
+        tz = 11 + r
+        move_cards(29, top, tz)
+        flip_card(tz, zone_size(tz) - 1, True)
+    return True
+
+def arc_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    empty_t = 0
+    z = 8
+    while z <= 11:
+        if zone_size(z) == 0:
+            empty_t = empty_t + 1
+        z = z + 1
+    empty_c = 0
+    z = 25
+    while z <= 28:
+        if zone_size(z) == 0:
+            empty_c = empty_c + 1
+        z = z + 1
+    return f_cnt * 1000 + empty_t * 200 + empty_c * 120
+
+def arc_pick(z, i):
+    if z >= 8 and z <= 11 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    if z >= 12 and z <= 24 and zone_size(z) > 0:
+        return i >= 0 and i < zone_size(z)
+    if z >= 25 and z <= 28 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def arc_drop(fz, fi, tz):
+    if fz == tz or not arc_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 8 and tz <= 11:
+        return (fz >= 8 and fz <= 11 or fz >= 25 and fz <= 28) and zone_size(tz) == 0
+    if tz >= 25 and tz <= 28:
+        return fz >= 8 and fz <= 11 and zone_size(tz) == 0
+    return False
+
+def arc_on_drop(fz, fi, tz):
+    if not arc_drop(fz, fi, tz):
+        return False
+    extract_card(fz, fi, tz)
+    flip_card(tz, zone_size(tz) - 1, True)
+    return True
+
+def arc_status():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+# --- Lady of the Manor ---
+
+def lotm_flip_tops():
+    c = 8
+    while c <= 11:
+        sz = zone_size(c)
+        if sz > 0 and not card_face_up(c, sz - 1):
+            flip_card(c, sz - 1, True)
+        c = c + 1
+    return True
+
+def lotm_deal():
+    f = 0
+    while f <= 7:
+        sz = zone_size(25)
+        i = 0
+        while i < sz:
+            if card_rank(25, i) == 1:
+                extract_card(25, i, f)
+                flip_card(f, 0, True)
+                i = sz
+            i = i + 1
+        f = f + 1
+    c = 8
+    while c <= 11:
+        k = 0
+        while k < 12 and zone_size(25) > 0:
+            move_cards(25, zone_size(25) - 1, c)
+            flip_card(c, zone_size(c) - 1, False)
+            k = k + 1
+        c = c + 1
+    lotm_flip_tops()
+    while zone_size(25) > 0:
+        top = zone_size(25) - 1
+        r = card_rank(25, top)
+        tz = 11 + r
+        move_cards(25, top, tz)
+        flip_card(tz, zone_size(tz) - 1, True)
+    return True
+
+def lotm_pick(z, i):
+    if z >= 8 and z <= 24 and zone_size(z) > 0:
+        return i == zone_size(z) - 1 and card_face_up(z, i)
+    return False
+
+def lotm_drop(fz, fi, tz):
+    if tz > 7 or fz == tz or not lotm_pick(fz, fi):
+        return False
+    tsz = zone_size(tz)
+    return tsz > 0 and card_rank(fz, fi) == card_rank(tz, tsz - 1) + 1
+
+def lotm_te():
+    return lotm_flip_tops()
+
+sol.define_game({
+    id: "archway",
+    name: "Archway",
+    family: "Archway",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "grid", "reserve", "double_deck", "dual_foundation"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "any_face_up",
+    foundation_mode: "custom",
+    description: "David Parlett's open two-deck patience. 4 Aces build up and 4 Kings build down in suit from 4 columns of 12, 13 rank-sorted Arch reserve packets (any card playable), and 4 single-card holding spaces.",
+    decks: 2,
+    tableaus: 21,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 13,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2,
+    demo_seeds: [2],
+    eval_heuristic: arc_eval,
+    on_deal: arc_deal,
+    can_pick: arc_pick,
+    can_drop: arc_drop,
+    on_drop: arc_on_drop,
+    get_status: arc_status,
+    doc: {
+        meta: [3, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 foundations (4 Ace-up, 4 King-down in suit) to hold all 104 cards.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "4 Aces build up by suit; 4 Kings build down by suit." },
+            { index: 8, name: "4 Tableau Columns (12 Each)", desc: "Only top cards playable; empty columns accept any tableau top." },
+            { index: 12, name: "13 Arch Packets (A-K)", desc: "48 cards sorted by rank; any card in a packet can play to a matching foundation." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "lady_of_the_manor",
+    name: "Lady of the Manor",
+    family: "Lady of the Manor",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "reserve", "double_deck"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "Also called La Chatelaine. Two-deck ancestor of Archway: 8 Aces build up regardless of suit from 4 face-down-stacked columns of 12 (tops face-up) and rank-sorted reserve packets (2-K).",
+    decks: 2,
+    tableaus: 17,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 13,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 105,
+    demo_seeds: [105],
+    eval_heuristic: arc_eval,
+    on_deal: lotm_deal,
+    can_pick: lotm_pick,
+    can_drop: lotm_drop,
+    on_turn_end: lotm_te,
+    get_status: arc_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["La Chatelaine"],
+        goal: ["Build all 8 Ace foundations up to King regardless of suit.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "8 Aces; build up from Ace to King regardless of suit." },
+            { index: 8, name: "4 Tableau Columns (12 Each)", desc: "Top card face-up; uncovered cards flip up automatically." },
+            { index: 13, name: "Rank Reserve Packets (2-K)", desc: "48 cards sorted by rank; top card of each packet is playable." }
+        ]
+    }
+})

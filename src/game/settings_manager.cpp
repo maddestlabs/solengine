@@ -172,6 +172,9 @@ bool SettingsManager::load() {
             }
             settings_.randomizeOnNewDeal = g["randomizeOnNewDeal"].asBool(true);
             settings_.guaranteeSolvable = g["guaranteeSolvable"].asBool(true);
+            if (g.contains("librarySortMode") && g["librarySortMode"].isString() && !g["librarySortMode"].asString().empty()) {
+                settings_.librarySortMode = g["librarySortMode"].asString();
+            }
             settings_.statCardMode = std::clamp(g["statCardMode"].asInt(0), 0, 2);
             settings_.lastSeed = g["lastSeed"].asUInt(2026u);
             settings_.autoFinish = g["autoFinish"].asBool(true);
@@ -380,6 +383,19 @@ bool SettingsManager::load() {
             for (const auto& item : root["favorites"].asArray()) {
                 if (item.isString() && !item.asString().empty()) {
                     settings_.favorites.push_back(item.asString());
+                }
+            }
+        }
+
+        if (root.contains("recentGameIds") && root["recentGameIds"].isArray()) {
+            settings_.recentGameIds.clear();
+            for (const auto& item : root["recentGameIds"].asArray()) {
+                if (item.isString() && !item.asString().empty()) {
+                    const std::string id = item.asString();
+                    if (std::find(settings_.recentGameIds.begin(), settings_.recentGameIds.end(), id) == settings_.recentGameIds.end()) {
+                        settings_.recentGameIds.push_back(id);
+                    }
+                    if (settings_.recentGameIds.size() >= 50) break;
                 }
             }
         }
@@ -614,6 +630,9 @@ bool SettingsManager::save() {
     }
     g["randomizeOnNewDeal"] = settings_.randomizeOnNewDeal;
     g["guaranteeSolvable"] = settings_.guaranteeSolvable;
+    if (!settings_.librarySortMode.empty() && settings_.librarySortMode != "name_asc") {
+        g["librarySortMode"] = settings_.librarySortMode;
+    }
     g["statCardMode"] = settings_.statCardMode;
     g["lastSeed"] = static_cast<double>(settings_.lastSeed);
     g["autoFinish"] = settings_.autoFinish;
@@ -794,6 +813,14 @@ bool SettingsManager::save() {
         favArray.push_back(json::Value{favId});
     }
     root["favorites"] = favArray;
+
+    if (!settings_.recentGameIds.empty()) {
+        json::Array recArray;
+        for (const auto& recId : settings_.recentGameIds) {
+            recArray.push_back(json::Value{recId});
+        }
+        root["recentGameIds"] = recArray;
+    }
 
     if (!settings_.defaultPresetId.empty()) {
         root["defaultPresetId"] = settings_.defaultPresetId;
@@ -1862,6 +1889,21 @@ void SettingsManager::toggleFavorite(const std::string& gameId) {
         settings_.favorites.erase(it);
     } else {
         settings_.favorites.push_back(gameId);
+    }
+    save();
+}
+
+void SettingsManager::recordRecentGame(const std::string& gameId, size_t maxEntries) {
+    if (gameId.empty() || maxEntries == 0) return;
+    auto& list = settings_.recentGameIds;
+    auto it = std::find(list.begin(), list.end(), gameId);
+    if (it != list.end()) {
+        if (it == list.begin()) return;
+        list.erase(it);
+    }
+    list.insert(list.begin(), gameId);
+    if (list.size() > maxEntries) {
+        list.resize(maxEntries);
     }
     save();
 }

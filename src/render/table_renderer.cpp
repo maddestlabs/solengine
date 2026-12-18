@@ -15906,7 +15906,18 @@ struct InteractiveContext {
             if (gameBrowserDialog.isOpen()) {
                 gameBrowserDialog.update(dt);
                 ThemePalette pal = getPalette(board.tableTheme());
-                gameBrowserDialog.render(renderer, static_cast<float>(width), static_cast<float>(height), uiFmx, uiFmy, pal);
+                gameBrowserDialog.render(
+                    renderer,
+                    static_cast<float>(width),
+                    static_cast<float>(height),
+                    uiFmx,
+                    uiFmy,
+                    pal,
+                    board.safeTop(),
+                    board.safeRight(),
+                    board.safeBottom(),
+                    board.safeLeft()
+                );
             }
             if (commandPaletteDialog.isOpen()) {
                 commandPaletteDialog.update(dt);

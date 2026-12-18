@@ -1,0 +1,938 @@
+# =============================================================================
+# SolEngine Game Family: Carpet (.eats)
+# Consolidated variants:
+#   - Carpet (1-deck 5x4 grid, 4 Ace-up foundations, auto-refill from Waste/Stock)
+#   - Indian Carpet (2-deck 8x8 woven quilt, 4 Ace-up + 4 King-down, 1 redeal)
+#   - Persian Rug (2-deck 8x8 woven rug, 8 open up/down-by-suit reserve piles)
+# References: [Parlett1979], [MoreheadMottSmith1949], [GoodsolPGS], [BVSSolitaire]
+# =============================================================================
+
+def crp_extract_rs(stock_z, rank, suit, to_z):
+    sz = zone_size(stock_z)
+    i = 0
+    while i < sz:
+        if card_rank(stock_z, i) == rank and card_suit(stock_z, i) == suit:
+            extract_card(stock_z, i, to_z)
+            flip_card(to_z, zone_size(to_z) - 1, True)
+            return True
+        i = i + 1
+    return False
+
+# --- 8x8 Woven Quilt Short-Edge Exposure (zones 8..71, row r in 0..7, col c in 0..7) ---
+# (r + c) % 2 == 0 => vertical orientation (short edges: top r-1, bottom r+1)
+# (r + c) % 2 == 1 => horizontal orientation (short edges: left c-1, right c+1)
+def quilt_is_free(z):
+    if z < 8 or z > 71 or zone_size(z) == 0:
+        return False
+    idx = z - 8
+    r = math.floor(idx / 8)
+    c = idx - r * 8
+    if (r + c) % 2 == 0:
+        if r == 0 or r == 7:
+            return True
+        return zone_size(z - 8) == 0 or zone_size(z + 8) == 0
+    if c == 0 or c == 7:
+        return True
+    return zone_size(z - 1) == 0 or zone_size(z + 1) == 0
+
+def quilt_layout_grid(bw, bh, has_stock_waste):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(68.0, get_safe_bottom() + 60.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(200.0, bw - pad_x * 2.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 14.5, avail_h / 12.5), 24.0, 72.0)
+    ch = cw * 1.38
+    cx = bw * 0.5
+    gap = max(4.0, cw * 0.14)
+    # Top row: 8 foundations (0..7)
+    fw = 8.0 * cw + 7.0 * gap
+    fsx = cx - fw * 0.5
+    k = 0
+    while k < 8:
+        set_zone_pose(k, fsx + k * (cw + gap), pad_top, 0.0, 0)
+        set_zone_fan(k, 0.0, 0.0)
+        k = k + 1
+    # Center: 8x8 woven grid (8..71)
+    step = ch * 0.86
+    gw = 7.0 * step + cw
+    gsx = cx - gw * 0.5
+    gy = pad_top + ch + gap * 1.8
+    pi = 3.14159265
+    r = 0
+    while r < 8:
+        c = 0
+        while c < 8:
+            z = 8 + r * 8 + c
+            ang = 0.0
+            if (r + c) % 2 == 1:
+                ang = pi * 0.5
+            set_zone_pose(z, gsx + c * step, gy + r * step, ang, 1)
+            set_zone_fan(z, 0.0, 0.0)
+            c = c + 1
+        r = r + 1
+    by = gy + 7.0 * step + ch + gap * 1.4
+    if has_stock_waste:
+        set_zone_pose(73, cx - cw - gap, by, 0.0, 2)
+        set_zone_fan(73, 0.0, 0.0)
+        set_zone_pose(72, cx + gap, by, 0.0, 2)
+        set_zone_fan(72, 0.0, 0.0)
+    else:
+        rw = 8.0 * cw + 7.0 * gap
+        rsx = cx - rw * 0.5
+        k = 0
+        while k < 8:
+            set_zone_pose(72 + k, rsx + k * (cw + gap), by, 0.0, 2)
+            set_zone_fan(72 + k, 0.0, 1.0)
+            k = k + 1
+        set_zone_pose(80, -2000.0, -2000.0, 0.0, -10)
+    return True
+
+# =============================================================================
+# 1. Carpet (0..3 = Foundations, 4..23 = 5x4 Grid, 24 = Waste, 25 = Stock)
+# =============================================================================
+
+def car_refill():
+    z = 4
+    while z <= 23:
+        if zone_size(z) == 0:
+            if zone_size(24) > 0:
+                move_cards(24, zone_size(24) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(25) > 0:
+                move_cards(25, zone_size(25) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def car_deal():
+    s = 0
+    while s < 4:
+        crp_extract_rs(25, 1, s, s)
+        s = s + 1
+    car_refill()
+    return True
+
+def car_eval():
+    f_cnt = zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)
+    return f_cnt * 150 + zone_size(25) * 2
+
+def car_pick(z, i):
+    if z >= 4 and z <= 24 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def car_drop(fz, fi, tz):
+    if not car_pick(fz, fi) or tz < 0 or tz > 3:
+        return False
+    tsz = zone_size(tz)
+    return tsz > 0 and card_suit(tz, tsz - 1) == card_suit(fz, fi) and card_rank(fz, fi) == card_rank(tz, tsz - 1) + 1
+
+def car_stock():
+    if zone_size(25) == 0:
+        return False
+    move_cards(25, zone_size(25) - 1, 24)
+    flip_card(24, zone_size(24) - 1, True)
+    return True
+
+def car_te():
+    return car_refill()
+
+def car_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+# =============================================================================
+# 2. Indian Carpet (0..3 Ace-Up, 4..7 King-Down, 8..71 8x8 Quilt, 72 Waste, 73 Stock)
+# =============================================================================
+
+def ic_deal():
+    set_stat("REDEALS", 0)
+    s = 0
+    while s < 4:
+        crp_extract_rs(73, 1, s, s)
+        crp_extract_rs(73, 13, s, 4 + s)
+        s = s + 1
+    z = 8
+    while z <= 71 and zone_size(73) > 0:
+        move_cards(73, zone_size(73) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def ic_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    return f_cnt * 1000 + get_stat("REDEALS", 0) * 40 - zone_size(73)
+
+def ic_pick(z, i):
+    if z == 72 and zone_size(72) > 0:
+        return i == zone_size(72) - 1
+    if z >= 8 and z <= 71 and zone_size(z) > 0 and i == 0:
+        return quilt_is_free(z)
+    return False
+
+def ic_drop(fz, fi, tz):
+    if tz > 7 and tz != 72:
+        return False
+    if fz == tz or not ic_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz == 72 and fz >= 8 and fz <= 71 and zone_size(72) > 0:
+        wr = card_rank(72, zone_size(72) - 1)
+        ws = card_suit(72, zone_size(72) - 1)
+        return ws == s and (r == wr + 1 or r == wr - 1)
+    return False
+
+def ic2_stock():
+    if zone_size(73) > 0:
+        move_cards(73, zone_size(73) - 1, 72)
+        flip_card(72, zone_size(72) - 1, True)
+        return True
+    if zone_size(72) > 0 and get_stat("REDEALS", 0) < 2:
+        while zone_size(72) > 0:
+            move_cards(72, zone_size(72) - 1, 73)
+            flip_card(73, zone_size(73) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def ic_stock():
+    if zone_size(73) > 0:
+        move_cards(73, zone_size(73) - 1, 72)
+        flip_card(72, zone_size(72) - 1, True)
+        return True
+    if zone_size(72) > 0 and get_stat("REDEALS", 0) < 1:
+        while zone_size(72) > 0:
+            move_cards(72, zone_size(72) - 1, 73)
+            flip_card(73, zone_size(73) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def ic_status():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+def ic_layout(bw, bh):
+    return quilt_layout_grid(bw, bh, True)
+
+# =============================================================================
+# 3. Persian Rug (0..3 Ace-Up, 4..7 King-Down, 8..71 8x8 Rug, 72..79 8 Reserves, 80 Stock)
+# =============================================================================
+
+def pr_deal():
+    s = 0
+    while s < 4:
+        crp_extract_rs(80, 1, s, s)
+        crp_extract_rs(80, 13, s, 4 + s)
+        s = s + 1
+    z = 8
+    while z <= 71 and zone_size(80) > 0:
+        move_cards(80, zone_size(80) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    rz = 72
+    while rz <= 79:
+        k = 0
+        while k < 4 and zone_size(80) > 0:
+            move_cards(80, zone_size(80) - 1, rz)
+            flip_card(rz, zone_size(rz) - 1, True)
+            k = k + 1
+        rz = rz + 1
+    return True
+
+def pr_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    q_cnt = 0
+    z = 8
+    while z <= 71:
+        if zone_size(z) > 0:
+            q_cnt = q_cnt + 1
+        z = z + 1
+    empty_r = 0
+    z = 72
+    while z <= 79:
+        if zone_size(z) == 0:
+            empty_r = empty_r + 1
+        z = z + 1
+    return f_cnt * 1000 - q_cnt * 40 + empty_r * 80
+
+def pr_pick(z, i):
+    if z >= 72 and z <= 79 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    if z >= 8 and z <= 71 and zone_size(z) > 0 and i == 0:
+        return quilt_is_free(z)
+    return False
+
+def pr_drop(fz, fi, tz):
+    if tz >= 8 and tz <= 71:
+        return False
+    if fz == tz or not pr_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 72 and tz <= 79:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        tr = card_rank(tz, tsz - 1)
+        ts = card_suit(tz, tsz - 1)
+        return ts == s and (r == tr + 1 or r == tr - 1)
+    return False
+
+def pr_layout(bw, bh):
+    return quilt_layout_grid(bw, bh, False)
+
+# =============================================================================
+# Variant Definitions
+# =============================================================================
+
+
+# --- Four Winds (1d, 0..3 Aces S,H,D,C, 4..19 4x4 grid suit-locked by row, 20 Waste, 21 Stock, 1 redeal) ---
+def fw_deal():
+    set_stat("REDEALS", 0)
+    s = 0
+    while s < 4:
+        i = zone_size(21) - 1
+        while i >= 0:
+            if card_rank(21, i) == 1 and card_suit(21, i) == s:
+                extract_card(21, i, s)
+                flip_card(s, 0, True)
+                i = -1
+            i = i - 1
+        s = s + 1
+    z = 4
+    while z <= 19 and zone_size(21) > 0:
+        move_cards(21, zone_size(21) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def fw_eval():
+    return (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)) * 300 - zone_size(21)
+
+def fw_pick(z, i):
+    return z >= 4 and z <= 20 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def fw_drop(fz, i, tz):
+    if fz == tz or not fw_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 3:
+        fsz = zone_size(tz)
+        return fsz > 0 and tz == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 4 and tz <= 19:
+        if zone_size(tz) != 0:
+            return False
+        row_suit = math.floor((tz - 4) / 4)
+        return s == row_suit
+    return False
+
+def fw_stock():
+    if zone_size(21) > 0:
+        move_cards(21, zone_size(21) - 1, 20)
+        flip_card(20, zone_size(20) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 1 and zone_size(20) > 0:
+        while zone_size(20) > 0:
+            move_cards(20, zone_size(20) - 1, 21)
+            flip_card(21, zone_size(21) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+def fw_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+# --- Grand Duchess / Duchess of Luynes (2d, 0..3 A-up, 4..7 K-down, 8..11 4 Tab, 12 Reserve, 13 Stock, 3 redeals) ---
+def gd_deal_step():
+    z = 8
+    while z <= 11 and zone_size(13) > 0:
+        move_cards(13, zone_size(13) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    if get_stat("REDEALS", 0) < 3:
+        k = 0
+        while k < 2 and zone_size(13) > 0:
+            move_cards(13, zone_size(13) - 1, 12)
+            flip_card(12, zone_size(12) - 1, False)
+            k = k + 1
+    if zone_size(13) == 0:
+        i = 0
+        while i < zone_size(12):
+            flip_card(12, i, True)
+            i = i + 1
+    return True
+
+def gd_deal():
+    set_stat("REDEALS", 0)
+    return gd_deal_step()
+
+def gd_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 350 - zone_size(13)
+
+def gd_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 8 and z <= 11:
+        return i == sz - 1
+    if z == 12:
+        return zone_size(13) == 0 and card_face_up(12, i)
+    return False
+
+def gd_drop(fz, i, tz):
+    if fz == tz or not gd_pick(fz, i) or tz > 7:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    fsz = zone_size(tz)
+    if tz <= 3:
+        if fsz == 0:
+            return r == 1 and tz == s
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if fsz == 0:
+        return r == 13 and tz == 4 + s
+    return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+
+def gd_stock():
+    if zone_size(13) > 0:
+        return gd_deal_step()
+    red = get_stat("REDEALS", 0)
+    if red < 3:
+        rem = zone_size(8) + zone_size(9) + zone_size(10) + zone_size(11) + zone_size(12)
+        if rem > 0:
+            z = 12
+            while z >= 8:
+                while zone_size(z) > 0:
+                    move_cards(z, zone_size(z) - 1, 13)
+                    flip_card(13, zone_size(13) - 1, False)
+                z = z - 1
+            set_stat("REDEALS", red + 1)
+            return gd_deal_step()
+    return False
+
+def gd_on_drop(fz, fi, tz):
+    extract_card(fz, fi, tz)
+    flip_card(tz, zone_size(tz) - 1, True)
+    return True
+
+def gd_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
+
+# --- Parisienne / La Parisienne (Grand Duchess with 4 Aces & 4 Kings pre-placed) ---
+def par_extract_rs(rank, suit, to_z):
+    i = zone_size(13) - 1
+    while i >= 0:
+        if card_rank(13, i) == rank and card_suit(13, i) == suit:
+            extract_card(13, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i - 1
+    return False
+
+def par_deal():
+    set_stat("REDEALS", 0)
+    s = 0
+    while s < 4:
+        par_extract_rs(1, s, s)
+        par_extract_rs(13, s, 4 + s)
+        s = s + 1
+    return gd_deal_step()
+
+
+# --- Casket (2d grid: 0..7 Fnd A-up suit, 8..15 8 Casket down suit, 16..20 5 Lid, 21 Jewels [13], 22 Waste, 23 Stock) ---
+def csk_refill():
+    z = 16
+    while z <= 20 and zone_size(21) > 0:
+        if zone_size(z) == 0:
+            move_cards(21, zone_size(21) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def csk_deal():
+    k = 0
+    while k < 13 and zone_size(23) > 0:
+        move_cards(23, zone_size(23) - 1, 21)
+        flip_card(21, k, False)
+        k = k + 1
+    z = 16
+    while z <= 20 and zone_size(23) > 0:
+        move_cards(23, zone_size(23) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    z = 8
+    while z <= 15 and zone_size(23) > 0:
+        move_cards(23, zone_size(23) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def csk_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 350 - zone_size(21) * 30 - zone_size(23)
+
+def csk_pick(z, i):
+    if z >= 8 and z <= 20 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    if z == 22 and zone_size(22) > 0:
+        return i == zone_size(22) - 1
+    return False
+
+def csk_drop(fz, i, tz):
+    if fz == tz or not csk_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 8 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    if tz >= 16 and tz <= 20:
+        return zone_size(tz) == 0 and zone_size(21) == 0
+    return False
+
+def csk_stock():
+    if zone_size(23) == 0:
+        return False
+    move_cards(23, zone_size(23) - 1, 22)
+    flip_card(22, zone_size(22) - 1, True)
+    return True
+
+def csk_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "carpet",
+    name: "Carpet",
+    family: "Carpet",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "auto_refill", "single_deck"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Classic single-deck carpet patience. 4 Aces start the foundations; 20 face-up cards form a 5x4 carpet that auto-refills from Waste (or Stock if Waste is empty). Draw 1 from Stock with no redeals.",
+    decks: 1,
+    tableaus: 21,
+    foundations: 4,
+    freecells: 0,
+    grid_cols: 5,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: car_eval,
+    on_deal: car_deal,
+    can_pick: car_pick,
+    can_drop: car_drop,
+    on_stock_click: car_stock,
+    on_turn_end: car_te,
+    get_status: car_status,
+    doc: {
+        meta: [1, "Quick", 3, "Moderate", 1, "Casual"],
+        aliases: ["Carpet Solitaire"],
+        goal: ["Build all 4 Ace foundations up by suit from Ace to King.", "No legal plays remain and Stock is exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "4 pre-seeded Aces; build up by suit from Ace to King." },
+            { index: 4, name: "5x4 Carpet (20 Cards)", desc: "Play any carpet card to a foundation; gaps immediately refill from the top of Waste (or Stock if Waste is empty)." },
+            { index: 24, name: "Waste & Stock", desc: "Draw 1 card at a time from Stock to Waste (no redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "indian_carpet",
+    name: "Indian Carpet",
+    family: "Carpet",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "double_deck", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Two-deck woven quilt patience. 64 cards alternate vertically and horizontally in an 8x8 carpet; play cards with at least one short edge free onto 4 Ace-up / 4 King-down foundations or +-1 by suit onto the Waste (2 redeals).",
+    decks: 2,
+    tableaus: 65,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 37,
+    demo_seeds: [37],
+    eval_heuristic: ic_eval,
+    on_deal: ic_deal,
+    on_layout: ic_layout,
+    can_pick: ic_pick,
+    can_drop: ic_drop,
+    on_stock_click: ic2_stock,
+    get_status: ic_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Strategic"],
+        aliases: ["Japanese Rug"],
+        goal: ["Move all 104 cards onto the 4 Ace-up and 4 King-down foundations.", "No moves remain after 2 redeals."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "4 Aces build up by suit; 4 Kings build down by suit." },
+            { index: 8, name: "8x8 Woven Carpet", desc: "A card is free when at least one of its two short edges is unobstructed (top/bottom for vertical cards, left/right for horizontal cards)." },
+            { index: 73, name: "Stock & Waste", desc: "Draw 1 card at a time (2 redeals). Free carpet cards may also build +-1 in suit onto the Waste." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "persian_rug",
+    name: "Persian Rug",
+    family: "Carpet",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "grid", "reserve", "double_deck"],
+    layout: "grid",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Open strategic variant of Indian Carpet. Replaces the Stock/Waste with 8 open reserve piles of 4 cards each; build +-1 by suit on reserves while unraveling the 8x8 woven rug onto 4 Ace-up and 4 King-down foundations.",
+    decks: 2,
+    tableaus: 72,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: pr_eval,
+    on_deal: pr_deal,
+    on_layout: pr_layout,
+    can_pick: pr_pick,
+    can_drop: pr_drop,
+    get_status: ic_status,
+    doc: {
+        meta: [3, "Medium", 1, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Move all 104 cards onto the 4 Ace-up and 4 King-down foundations.", "No productive moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "4 Aces build up by suit; 4 Kings build down by suit." },
+            { index: 8, name: "8x8 Woven Rug", desc: "Cards with at least one free short edge are playable." },
+            { index: 72, name: "8 Reserve Piles", desc: "8 open piles of 4 cards. Build up or down by suit; any free card fills an empty reserve." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# 4. Crazy Quilt (0-Redeal Classic Indian Carpet)
+# =============================================================================
+
+def cq_stock():
+    if zone_size(73) == 0:
+        return False
+    move_cards(73, zone_size(73) - 1, 72)
+    flip_card(72, zone_size(72) - 1, True)
+    return True
+
+sol.define_game({
+    id: "crazy_quilt",
+    name: "Crazy Quilt",
+    family: "Crazy Quilt",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "double_deck"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Classic two-deck 8x8 woven quilt patience (1 redeal). Play cards with at least one free short edge onto 4 Ace-up / 4 King-down foundations or +-1 by suit onto Waste.",
+    decks: 2,
+    tableaus: 65,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 5,
+    demo_seeds: [5],
+    eval_heuristic: ic_eval,
+    on_deal: ic_deal,
+    on_layout: ic_layout,
+    can_pick: ic_pick,
+    can_drop: ic_drop,
+    on_stock_click: ic_stock,
+    get_status: ic_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Move all 104 cards onto the 4 Ace-up and 4 King-down foundations.", "No moves remain after 1 redeal."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "4 Aces build up by suit; 4 Kings build down by suit." },
+            { index: 8, name: "8x8 Woven Quilt", desc: "Cards with at least one unobstructed short edge are playable." },
+            { index: 73, name: "Stock & Waste", desc: "Draw 1 card at a time (1 redeal). Free quilt cards may build +-1 by suit onto Waste." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "four_winds",
+    name: "Four Winds",
+    family: "Carpet",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "single_deck", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Carpet-family patience with 4 pre-placed Aces and a 4x4 tableau grid. Empty grid slots may only be filled by cards matching that row's suit (Spades, Hearts, Diamonds, Clubs). Draw 1, 1 redeal.",
+    decks: 1,
+    tableaus: 17,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 59,
+    demo_seeds: [59],
+    eval_heuristic: fw_eval,
+    on_deal: fw_deal,
+    can_pick: fw_pick,
+    can_drop: fw_drop,
+    on_stock_click: fw_stock,
+    get_status: fw_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build all 4 pre-placed Aces up by suit to King.", "Stock and 1 redeal are exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Foundations (S, H, D, C)", desc: "4 pre-placed Aces; build up by suit to King." },
+            { index: 4, name: "4x4 Grid (Suit Rows)", desc: "Empty spaces accept only cards matching their row's suit." },
+            { index: 21, name: "Stock & Waste", desc: "Draw 1 card to Waste (1 redeal)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "grand_duchess",
+    name: "Grand Duchess",
+    family: "Carpet",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    grid_cols: 4,
+    move_group: "any_face_up",
+    foundation_mode: "custom",
+    description: "Also known as Duchess of Luynes. Deal 1 card to each of 4 tableau piles and 2 face-down cards to a Reserve (on deals 1-3). Build 4 Aces up and 4 Kings down in suit; when Stock empties, the entire Reserve opens up. 3 redeals.",
+    decks: 2,
+    tableaus: 5,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 6,
+    max_redeals: 3,
+    demo_seed: 6,
+    demo_seeds: [6],
+    eval_heuristic: gd_eval,
+    on_deal: gd_deal,
+    can_pick: gd_pick,
+    can_drop: gd_drop,
+    on_drop: gd_on_drop,
+    on_stock_click: gd_stock,
+    get_status: gd_status,
+    doc: {
+        meta: [2, "Quick", 4, "High Luck", 2, "Casual"],
+        aliases: ["Duchess of Luynes"],
+        goal: ["Build 4 Aces up and 4 Kings down in suit (104 cards).", "3 redeals are exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "4 Aces build up; 4 Kings build down, by suit." },
+            { index: 8, name: "Tableau (4 Piles)", desc: "Top cards play to foundations only." },
+            { index: 12, name: "Reserve", desc: "Receives 2 face-down cards per deal (deals 1-3); flips open once Stock empties." },
+            { index: 13, name: "Stock", desc: "Deals 4 tableau + 2 reserve cards; 3 non-shuffled redeals." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "parisienne",
+    name: "Parisienne",
+    family: "Carpet",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "any_face_up",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Also known as La Parisienne. Variant of Grand Duchess (Duchess of Luynes) where the 4 Aces and 4 Kings are pre-placed on the 8 foundations before play begins. 3 redeals.",
+    decks: 2,
+    tableaus: 5,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 6,
+    max_redeals: 3,
+    demo_seed: 29,
+    demo_seeds: [29],
+    eval_heuristic: gd_eval,
+    on_deal: par_deal,
+    can_pick: gd_pick,
+    can_drop: gd_drop,
+    on_drop: gd_on_drop,
+    on_stock_click: gd_stock,
+    get_status: gd_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["La Parisienne"],
+        goal: ["Build 4 pre-placed Aces up and 4 Kings down in suit (104 cards).", "3 redeals are exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "Pre-seeded 4 Aces up and 4 Kings down in suit." },
+            { index: 8, name: "Tableau (4 Piles)", desc: "Top cards play to foundations only." },
+            { index: 12, name: "Reserve", desc: "Opens face-up once Stock empties." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "casket",
+    name: "Casket",
+    family: "Carpet",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "reserve"],
+    layout: "grid",
+    tableau_build: "same_suit",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "suit_up",
+    description: "Thematic 2-deck patience. Five 'Lid' reserves guard 13 face-down 'Jewels' (auto-refilling Lid slots as they clear; once Jewels are gone, empty Lid slots act as free cells). Build 8 Casket columns down by suit. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 15,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: csk_eval,
+    on_deal: csk_deal,
+    can_pick: csk_pick,
+    can_drop: csk_drop,
+    on_stock_click: csk_stock,
+    on_turn_end: csk_refill,
+    get_status: csk_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "Casket (8 Columns)", desc: "Build down by suit (single cards); any card fills empty spaces." },
+            { index: 16, name: "Lid (5) & Jewels (13)", desc: "Empty Lid slots refill from Jewels; once Jewels empty, Lid slots become free cells." }
+        ]
+    }
+})

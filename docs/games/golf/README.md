@@ -27,3 +27,6 @@ flowchart LR
 | **TriPeaks** | `tri_peaks` | 3 overlapping peaks (28 cards) | Half-Open (18 hidden) | Yes | 23 cards | `documented` · `implemented` | [tri-peaks.md](tri-peaks.md) | [Play](https://solitaireengine.org/?game=tri_peaks) |
 | **Black Hole** | `black_hole` | 17 fans of 3 (51 cards) | Open (all visible) | Yes | None | `documented` · `implemented` | [black-hole.md](black-hole.md) | [Play](https://solitaireengine.org/?game=black_hole) |
 | **Clockwork Dial** | `clockwork_dial` | 12 radial clock spokes | Half-Open | Yes | Center | `documented` | [clockwork-dial.md](clockwork-dial.md) | [Play](https://solitaireengine.org/?game=clockwork_dial) |
+
+| **Putt Putt** *(Hole in One)* | `putt_putt` | 7 × 5 columns (35 cards) | Open tableau + 16 stock | Yes | 16 cards | `documented` · `implemented` | [putt-putt.md](putt-putt.md) | [Play](https://solitaireengine.org/?game=putt_putt) |
+| **Pyramid Golf** *(Escalator)* | `pyramid_golf` | 7-row pyramid (28 cards) | Open pyramid + 23 stock | Yes | 23 cards | `documented` · `implemented` | [pyramid-golf.md](pyramid-golf.md) | [Play](https://solitaireengine.org/?game=pyramid_golf) |

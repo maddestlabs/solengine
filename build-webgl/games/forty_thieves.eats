@@ -327,9 +327,111 @@ def st_can_drop(fz, i, tz):
 def st_status():
     return ftv_status(2, 13, 156)
 
+# --- Fortune's Favor (1d, 4F 2..5 pre-placed Aces, 12T 6..17 single, auto-refill) ---
+def ffav_deal():
+    return ftv_deal_extract(1, 2, 5, 6, 17, 1)
+def ffav_eval():
+    return ftv_eval(2, 5, 6, 17, "same_suit", False)
+def ffav_pick(z, i):
+    return ftv_can_pick(6, 17, "single", False, z, i)
+def ffav_drop(fz, i, tz):
+    return ftv_can_drop(2, 5, 6, 17, "same_suit", "same_suit", 1, False, fz, i, tz)
+def ffav_te():
+    return ftv_auto_refill(6, 17)
+def ffav_status():
+    return ftv_status(2, 5, 52)
+
+# --- Blockade (2d, 8F 2..9, 12T 10..21 same-suit seq, stock deals to all, auto-refill) ---
+def blk_eval():
+    return ftv_eval(2, 9, 10, 21, "same_suit", False)
+def blk_pick(z, i):
+    return ftv_can_pick(10, 21, "same_suit", False, z, i)
+def blk_drop(fz, i, tz):
+    if tz >= 10 and tz <= 21 and zone_size(tz) == 0 and zone_size(0) > 0:
+        return False
+    return ftv_can_drop(2, 9, 10, 21, "same_suit", "same_suit", 1, False, fz, i, tz)
+def blk_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 21 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+def blk_te():
+    z = 10
+    while z <= 21 and zone_size(0) > 0:
+        if zone_size(z) == 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
 # =============================================================================
 # Variant Definitions
 # =============================================================================
+
+
+# --- Six By Six (1d, 4F 2..5, 6T 6..11 of 6 each, same-suit ordered runs, draw 1) ---
+def sbs_eval():
+    return ftv_eval(2, 5, 6, 11, "same_suit", False)
+def sbs_pick(z, i):
+    return ftv_can_pick(6, 11, "same_suit", False, z, i)
+def sbs_drop(fz, i, tz):
+    return ftv_can_drop(2, 5, 6, 11, "same_suit", "same_suit", 1, False, fz, i, tz)
+def sbs_status():
+    return ftv_status(2, 5, 52)
+
+
+# --- Dress Parade (2d, 10 cols of 4 [3 down, 1 up], alt-color ordered runs, draw 1) ---
+def dp_eval():
+    return ftv_eval(2, 9, 10, 19, "alt_color", False)
+def dp_pick(z, i):
+    return ftv_can_pick(10, 19, "alt_color", False, z, i)
+def dp_drop(fz, i, tz):
+    return ftv_can_drop(2, 9, 10, 19, "same_suit", "alt_color", 1, False, fz, i, tz)
+def dp_te():
+    return ftv_flip_tops(10, 19)
+
+# --- Downing Street (2d adaptation of Forty Thieves, 10 cols of 4 alternating down/up, same-suit single, draw 1) ---
+def ds_deal():
+    z = 10
+    while z <= 19:
+        if zone_size(z) >= 4:
+            flip_card(z, 0, False)
+            flip_card(z, 1, True)
+            flip_card(z, 2, False)
+            flip_card(z, 3, True)
+        z = z + 1
+    return True
+
+
+# --- Rouge et Noir (2d: 0 Stock, 1 Waste, 2..5 A-up by COLOR, 6..9 A-up alt-color/suit, 10..19 10 cols [8,7,6,5,4,3,2,1,1,0]) ---
+def ren_drop(fz, i, tz):
+    if fz == tz or not dp_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_is_red(tz, fsz - 1) == card_is_red(fz, i) and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 9:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_is_red(tz, fsz - 1) != card_is_red(fz, i) and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
 
 sol.define_game({
     id: "forty_thieves",
@@ -400,7 +502,7 @@ sol.define_game({
     stock_deal_count: 1,
     max_redeals: -1,
     demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seeds: [2026],
     eval_heuristic: ft_eval,
     can_pick: ft_ss_pick_10,
     can_drop: ft_ss_drop_10,
@@ -487,8 +589,8 @@ sol.define_game({
     stock_deal_mode: "waste_draw_1",
     stock_deal_count: 1,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 42,
+    demo_seeds: [42],
     eval_heuristic: ft_eval_8_any,
     can_pick: ft_sg_pick_8,
     can_drop: ft_any_drop_8,
@@ -533,7 +635,7 @@ sol.define_game({
     stock_deal_count: 1,
     max_redeals: 0,
     demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seeds: [2026],
     eval_heuristic: ft_eval_12_ss,
     can_pick: ft_sg_pick_12,
     can_drop: ft_ss_drop_12,
@@ -577,8 +679,8 @@ sol.define_game({
     stock_deal_mode: "waste_draw_1",
     stock_deal_count: 1,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 26,
+    demo_seeds: [26],
     eval_heuristic: ft_eval_deuces,
     on_deal: ft_deal_deuces,
     can_pick: ft_can_pick,
@@ -756,8 +858,8 @@ sol.define_game({
     stock_deal_mode: "waste_draw_1",
     stock_deal_count: 1,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 38,
+    demo_seeds: [38],
     eval_heuristic: ft_eval,
     can_pick: ft_ss_pick_10,
     can_drop: ft_ss_drop_10,
@@ -1069,7 +1171,7 @@ sol.define_game({
     stock_deal_count: 1,
     max_redeals: 0,
     demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seeds: [2026],
     eval_heuristic: ft_eval_8_ac,
     on_deal: ft_deal_rb,
     can_pick: ft_sg_pick_8,
@@ -1159,8 +1261,8 @@ sol.define_game({
     stock_deal_mode: "waste_draw_1",
     stock_deal_count: 1,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026, 7, 13, 21, 42],
+    demo_seed: 156,
+    demo_seeds: [156],
     eval_heuristic: st_eval,
     can_pick: st_can_pick,
     can_drop: st_can_drop,
@@ -1219,6 +1321,273 @@ sol.define_game({
             { index: 1, name: "Waste", desc: "Top card may be played to Foundations or Tableau." },
             { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
             { index: 10, name: "Tableau Columns (1-10)", desc: "10 columns of 4; build down in alternating colors; single-card moves; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "fortunes_favor",
+    name: "Fortune's Favor",
+    family: "Forty Thieves",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "auto_refill", "easy"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Generous single-deck Forty Thieves cousin (single-deck Busy Aces). 4 Aces start on foundations; 12 single-card tableau columns build down by suit and auto-refill from Waste/Stock. Draw 1, no redeals.",
+    decks: 1,
+    tableaus: 12,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: ffav_eval,
+    on_deal: ffav_deal,
+    can_pick: ffav_pick,
+    can_drop: ffav_drop,
+    on_stock_click: ft_on_stock,
+    on_turn_end: ffav_te,
+    get_status: ffav_status,
+    doc: {
+        meta: [2, "Quick", 2, "Accessible", 3, "Tactical"],
+        aliases: ["Fortune's Favour"],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to Waste (0 redeals)." },
+            { index: 1, name: "Waste", desc: "Top card plays to Foundations or Tableau; also auto-refills empty columns." },
+            { index: 2, name: "Foundations (1-4)", desc: "4 pre-placed Aces; build up in suit to King." },
+            { index: 6, name: "Tableau Columns (1-12)", desc: "12 columns of 1; build down by suit (single cards only). Empty spaces auto-refill from Waste, then Stock." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "blockade",
+    name: "Blockade",
+    family: "Forty Thieves",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "row_deal", "auto_refill"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck Forty Thieves variant with 12 columns of 1 card each. Build down by suit and move valid same-suit sequences together. Empty spaces auto-refill from Stock; clicking Stock deals 1 card to every column.",
+    decks: 2,
+    tableaus: 12,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 12,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: blk_eval,
+    can_pick: blk_pick,
+    can_drop: blk_drop,
+    on_stock_click: blk_stock,
+    on_turn_end: blk_te,
+    get_status: ft_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Deals 1 face-up card onto all 12 tableau columns (0 redeals); also auto-refills empty columns." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau Columns (1-12)", desc: "Build down by suit; move single cards or valid same-suit descending runs. Empty spaces auto-refill while Stock lasts." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "six_by_six",
+    name: "Six By Six",
+    family: "Forty Thieves",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "same_suit"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Single-deck Forty Thieves variant with 6 open columns of 6 cards (36 dealt). Build down by suit and move valid same-suit runs together; any card fills empty columns. Draw 1 to Waste, 0 redeals.",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [6, 6, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 443,
+    demo_seeds: [443],
+    eval_heuristic: sbs_eval,
+    can_pick: sbs_pick,
+    can_drop: sbs_drop,
+    on_stock_click: ft_on_stock,
+    get_status: sbs_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "16 cards remaining; draw 1 to Waste (0 redeals)." },
+            { index: 1, name: "Waste", desc: "Top card plays to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (6 x 6)", desc: "Build down by suit; move valid same-suit sequences together; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "dress_parade",
+    name: "Dress Parade",
+    family: "Forty Thieves",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck Forty Thieves cousin with 10 columns of 4 (3 face-down, 1 face-up). Build down in alternating colors with movable ordered runs; any card or run fills empty columns. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 33,
+    demo_seeds: [33],
+    eval_heuristic: dp_eval,
+    can_pick: dp_pick,
+    can_drop: dp_drop,
+    on_stock_click: ft_on_stock,
+    on_turn_end: dp_te,
+    get_status: ft_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "Draw 1 card to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (10 x 4)", desc: "3 down, 1 up; build down alternating colors; valid runs move together." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "downing_street",
+    name: "Downing Street",
+    family: "Forty Thieves",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "same_suit"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Two-deck Forty Thieves variant with 10 columns of 4 dealt alternating face-down and face-up (D-U-D-U). Build down by suit (single cards); any card fills empty columns. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 60,
+    demo_seeds: [60],
+    eval_heuristic: ft_eval,
+    on_deal: ds_deal,
+    can_pick: ft_can_pick,
+    can_drop: ft_can_drop,
+    on_stock_click: ft_on_stock,
+    on_turn_end: dp_te,
+    get_status: ft_status,
+    doc: {
+        meta: [4, "Long", 4, "Hard", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "Draw 1 card to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (10 x 4)", desc: "Dealt alternating down/up/down/up; build down by suit (single cards)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "rouge_et_noir",
+    name: "Rouge et Noir",
+    family: "Forty Thieves",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Classic French 2-deck patience combining two foundation styles: the left 4 Aces build up IN COLOR (red-on-red, black-on-black) while the right 4 build up in ALTERNATING COLORS. Ten stepped tableau columns (8 down to 0) build down in alternating colors. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [8, 7, 6, 5, 4, 3, 2, 1, 1, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 17,
+    demo_seeds: [17],
+    eval_heuristic: dp_eval,
+    can_pick: dp_pick,
+    can_drop: ren_drop,
+    on_stock_click: ft_on_stock,
+    on_turn_end: dp_te,
+    get_status: ft_status,
+    doc: {
+        meta: [3, "Medium", 2, "Accessible", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up from Ace to King (4 by color, 4 alternating).", "Stock is exhausted with no legal moves."],
+        zones: [
+            { index: 2, name: "Left Foundations (4)", desc: "Build up IN COLOR (red on red, black on black)." },
+            { index: 6, name: "Right Foundations (4)", desc: "Build up in ALTERNATING COLORS." },
+            { index: 10, name: "Tableau (10 Columns)", desc: "Stepped 8..1 plus 1 empty column; build down alternating colors; ordered runs move together." }
         ]
     }
 })
