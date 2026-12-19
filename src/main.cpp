@@ -61,6 +61,13 @@ int main(int argc, char** argv) {
             directorOpts.hideHud = true;
             directorOpts.autoExit = true;
             directorOpts.skipSessionRestore = true;
+        } else if (arg == "--export-thumb" && i + 1 < argc) {
+            directorOpts.exportThumbPngPath = argv[++i];
+            directorOpts.hideHud = true;
+            directorOpts.autoExit = true;
+            directorOpts.skipSessionRestore = true;
+        } else if (arg == "--preset" && i + 1 < argc) {
+            directorOpts.presetOverride = argv[++i];
         } else if (arg == "--fps" && i + 1 < argc) {
             directorOpts.exportFps = std::clamp<uint32_t>(static_cast<uint32_t>(std::stoul(argv[++i])), 15u, 120u);
         } else if (arg == "--ffmpeg-bin" && i + 1 < argc) {
@@ -323,14 +330,14 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    if (!aaExplicitlySet && (!directorOpts.timelinePath.empty() || !directorOpts.exportVideoDir.empty())) {
-        // Always use 4x MSAA for director playback & 4K video export so vector hints and card edges are crisp
+    if (!aaExplicitlySet && (!directorOpts.timelinePath.empty() || !directorOpts.exportVideoDir.empty() || !directorOpts.exportThumbPngPath.empty())) {
+        // Always use 4x MSAA for director playback, 4K video export & thumbnail capture so vector hints and card edges are crisp
         effectiveAa = 4;
         solengine::SettingsManager::instance().settings().aaMode = 4;
     }
 
     auto foley = std::make_unique<solengine::AudioFoleyEngine>();
-    foley->init(directorOpts.exportVideoDir.empty());
+    foley->init(directorOpts.exportVideoDir.empty() && directorOpts.exportThumbPngPath.empty());
 #if defined(__EMSCRIPTEN__)
     // Keep board and foley alive after main() returns to the browser event loop
     auto* rawBoard = board.release();

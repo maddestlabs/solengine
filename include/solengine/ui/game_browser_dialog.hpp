@@ -87,9 +87,36 @@ private:
         RectF rect;
     };
 
+    struct ClassicVariantOpt {
+        std::string label;
+        std::string gameId;
+        bool isInfinite{false};
+        RectF rect{};
+    };
+
+    struct ClassicHeroTile {
+        std::string title;
+        std::vector<ClassicVariantOpt> variants;
+        int selectedVariant{0};
+        RectF tileRect{};
+        RectF starRect{};
+    };
+
+    struct QuickLaunchChip {
+        std::string gameId;
+        std::string label;
+        bool isFavorite{false};
+        bool isRecent{false};
+        RectF rect{};
+    };
+
     void updateFilter(bool preserveHighlight = false);
     void resetAllFilters();
     [[nodiscard]] bool hasActiveFilters() const noexcept;
+    void setClassicViewMode(bool classic);
+    void rebuildClassicTiles();
+    void rebuildQuickLaunchStrip();
+    [[nodiscard]] const SolitaireGameDef* activeClassicGameDef() const;
     void openFamilyPicker();
     void openMechanicPicker();
     void openVisibilityPicker();
@@ -97,29 +124,37 @@ private:
     void openSortPicker();
     void rebuildValidCharMask();
     void ensureVisible(int index, bool animate = true);
+    bool launchGameDef(const SolitaireGameDef& def, AudioFoleyEngine& foley);
     bool launchSelectedGame(AudioFoleyEngine& foley);
     void syncPreviewToSelection(bool forceNextSeed = false);
 
     bool isOpen_{false};
+    bool classicViewMode_{true};
     bool searchFocused_{true};
     bool draggingScrollbar_{false};
     bool pendingScrollToHighlighted_{false};
     KineticScroller scroller_{};
+    KineticScroller classicScroller_{};
     std::string activeGameId_{""};
     std::string searchQuery_{""};
-    std::string selectedCategory_{"ALL"};
+    std::string selectedCategory_{"POPULAR"};
     std::string selectedFamily_{"ALL"};
     std::string selectedMechanic_{"ALL"};
     std::string selectedVisibility_{"ALL"};
     int selectedDecks_{0};
     GameSortMode sortMode_{GameSortMode::NameAsc};
     int highlightedIndex_{0};
+    int classicSelectedTile_{0};
     int lastClickedIndex_{-1};
+    int lastClassicClickedTile_{-1};
+    int lastClassicClickedVariant_{-1};
     std::chrono::steady_clock::time_point lastClickTime_{};
     float cursorBlinkTimer_{0.0f};
     float animTime_{0.0f};
 
     std::vector<SolitaireGameDef> filteredGames_;
+    std::vector<ClassicHeroTile> classicTiles_;
+    std::vector<QuickLaunchChip> quickLaunchChips_;
 
     // Nested scrollable picker dialog (reused for Family, Type, Info, Decks, Sort)
     OptionListDialog optionPicker_;
@@ -157,6 +192,10 @@ private:
     RectF sortPickerRect_{};
     RectF collapseBtnRect_{};
     RectF closeBtnRect_{};
+    RectF modeClassicBtnRect_{};
+    RectF modeLibraryBtnRect_{};
+    RectF browseAllBtnRect_{};
+    RectF classicGridAreaRect_{};
     RectF searchBoxRect_{};
     RectF playBtnRect_{};
     RectF solvableToggleRect_{};

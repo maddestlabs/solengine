@@ -9,11 +9,13 @@ const props = defineProps<{
 const { frontmatter } = useData()
 const route = useRoute()
 const playing = ref(false)
+const thumbFallback = ref(false)
 
 watch(
   () => route.path,
   () => {
     playing.value = false
+    thumbFallback.value = false
   }
 )
 
@@ -33,9 +35,24 @@ const primaryGameId = computed<string | null>(() => {
   return null
 })
 
-const thumbUrl = computed(() =>
-  videoId.value ? `https://img.youtube.com/vi/${videoId.value}/hqdefault.jpg` : ''
-)
+const thumbUrl = computed(() => {
+  if (!videoId.value) return ''
+  const variant = thumbFallback.value ? 'hqdefault.jpg' : 'maxresdefault.jpg'
+  return `https://img.youtube.com/vi/${videoId.value}/${variant}`
+})
+
+function onThumbError() {
+  if (!thumbFallback.value) {
+    thumbFallback.value = true
+  }
+}
+
+function onThumbLoad(e: Event) {
+  const img = e.target as HTMLImageElement | null
+  if (img && img.naturalWidth <= 120 && !thumbFallback.value) {
+    thumbFallback.value = true
+  }
+}
 
 const embedUrl = computed(() =>
   videoId.value
@@ -82,7 +99,7 @@ const playUrl = computed(() =>
         :aria-label="`Play ${gameName} walkthrough video`"
         @click="playing = true"
       >
-        <img :src="thumbUrl" :alt="`${gameName} Walkthrough Thumbnail`" loading="lazy" />
+        <img :src="thumbUrl" :alt="`${gameName} Walkthrough Thumbnail`" loading="lazy" @error="onThumbError" @load="onThumbLoad" />
         <span class="sol-video-play-btn" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
             <path d="M8 5.14v14l11-7-11-7z" />

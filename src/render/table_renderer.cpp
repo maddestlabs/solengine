@@ -8815,6 +8815,7 @@ struct InteractiveContext {
             if (deckSeedChanged || backSeedChanged) {
                 cache.setLowPolySeed(targetSettings.lowPolySeed);
             }
+            cache.setCustomCardBackConfig(targetSettings.customCardBack);
             cache.setAnimateCardBacks(targetSettings.animateCardBacks);
             cache.setAnimateCardStyles(targetSettings.animateCardStyles);
             if (cardBackChanged) {
@@ -10426,7 +10427,8 @@ struct InteractiveContext {
         }
     }
 
-    InteractiveContext(SolitaireBoard& b, AudioFoleyEngine& f, uint32_t w, uint32_t h, bool skipSessionRestore = false)
+    InteractiveContext(SolitaireBoard& b, AudioFoleyEngine& f, uint32_t w, uint32_t h, bool skipSessionRestore = false,
+                       const std::string& presetOverride = "")
         : board(b), foley(f), width(w), height(h) {
         SettingsManager::instance().load();
         SettingsManager::instance().loadPresets();
@@ -10444,6 +10446,17 @@ struct InteractiveContext {
 
         SettingsManager::instance().applyToGame(board, foley, false);
         effectiveSettings_ = SettingsManager::instance().resolveForGame(activeGameId());
+        if (!presetOverride.empty()) {
+            if (const auto* ovPreset = SettingsManager::instance().findPresetByNameOrId(presetOverride)) {
+                SettingsManager::applyProfileToSettings(ovPreset->profile, effectiveSettings_);
+                activeStagePresetId = ovPreset->id;
+                activeStagePresetGameId = activeGameId();
+                std::cout << "[SolEngine] Applied transient CLI preset: " << ovPreset->name
+                          << " (" << ovPreset->id << ")\n";
+            } else {
+                std::cerr << "[SolEngine] Warning: CLI preset not found: '" << presetOverride << "'\n";
+            }
+        }
         const AppSettings& startupSettings = effectiveSettings_;
         lightController.setPreset(startupSettings.lightingPreset);
         if (startupSettings.tableTint != TableTintPreset::Auto) {
@@ -11577,6 +11590,7 @@ struct InteractiveContext {
             if (deckSeedChanged || backSeedChanged) {
                 cache.setLowPolySeed(s.lowPolySeed);
             }
+            cache.setCustomCardBackConfig(s.customCardBack);
             cache.setAnimateCardBacks(s.animateCardBacks);
             cache.setAnimateCardStyles(s.animateCardStyles);
             if (cardBackChanged) {
@@ -12690,14 +12704,19 @@ struct InteractiveContext {
                         loadingDialog.close();
                     }
                 } else if (asyncManager.opType == AsyncOp::SettingsApply && asyncManager.settingsApplyReady) {
+                    auto& cache = CardTextureCache::instance();
+                    cache.setCustomCardBackConfig(asyncManager.presetTargetSettings.customCardBack);
+                    cache.setAnimateCardBacks(asyncManager.presetTargetSettings.animateCardBacks);
+                    cache.setAnimateCardStyles(asyncManager.presetTargetSettings.animateCardStyles);
+                    cache.setCardStyle(asyncManager.presetTargetSettings.cardStyleId, asyncManager.presetTargetSettings.cardStyleOption);
                     if (asyncManager.stagingDeckReady) {
-                        CardTextureCache::instance().commitStagedDeck(std::move(asyncManager.stagingDeck));
-                        CardTextureCache::instance().setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
+                        cache.commitStagedDeck(std::move(asyncManager.stagingDeck));
+                        cache.setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
                         if (eatsbits::ui::isGpuBackend(renderer.getBackendType())) {
-                            CardTextureCache::instance().buildGpuAtlas(renderer);
+                            cache.buildGpuAtlas(renderer);
                         }
                     } else {
-                        CardTextureCache::instance().setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
+                        cache.setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
                     }
                     if (asyncManager.themeReady) {
                         board.setTableTheme(asyncManager.targetTheme);
@@ -12726,14 +12745,19 @@ struct InteractiveContext {
                     rollbackPresetPreviewState();
                     foley.triggerSound(FoleySound::WoodClick, 0.6f);
                 } else if (asyncManager.opType == AsyncOp::PresetLoad && asyncManager.presetReady) {
+                    auto& cache = CardTextureCache::instance();
+                    cache.setCustomCardBackConfig(asyncManager.presetTargetSettings.customCardBack);
+                    cache.setAnimateCardBacks(asyncManager.presetTargetSettings.animateCardBacks);
+                    cache.setAnimateCardStyles(asyncManager.presetTargetSettings.animateCardStyles);
+                    cache.setCardStyle(asyncManager.presetTargetSettings.cardStyleId, asyncManager.presetTargetSettings.cardStyleOption);
                     if (asyncManager.stagingDeckReady) {
-                        CardTextureCache::instance().commitStagedDeck(std::move(asyncManager.stagingDeck));
-                        CardTextureCache::instance().setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
+                        cache.commitStagedDeck(std::move(asyncManager.stagingDeck));
+                        cache.setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
                         if (eatsbits::ui::isGpuBackend(renderer.getBackendType())) {
-                            CardTextureCache::instance().buildGpuAtlas(renderer);
+                            cache.buildGpuAtlas(renderer);
                         }
                     } else {
-                        CardTextureCache::instance().setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
+                        cache.setActiveCardBack(asyncManager.presetTargetSettings.cardBackId);
                     }
                     if (asyncManager.themeReady) {
                         board.setTableTheme(asyncManager.targetTheme);
@@ -16479,6 +16503,7 @@ int TableRenderer::runInteractiveWindow(
     }
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     const bool isOfflineExport = !directorOptions.exportVideoDir.empty() ||
+                                 !directorOptions.exportThumbPngPath.empty() ||
                                  (directorOptions.exportSingleFrameRgba != nullptr);
     if (isOfflineExport) {
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
@@ -16529,7 +16554,8 @@ int TableRenderer::runInteractiveWindow(
     }, initFbW, initFbH, width, height);
 #endif
 
-    s_activeContext = std::make_unique<InteractiveContext>(board, foley, width, height, directorOptions.skipSessionRestore);
+    s_activeContext = std::make_unique<InteractiveContext>(board, foley, width, height, directorOptions.skipSessionRestore,
+                                                           directorOptions.presetOverride);
     InteractiveContext& ctx = *s_activeContext;
     ctx.window = window;
     ctx.directorHideHud = directorOptions.hideHud;
@@ -16805,7 +16831,7 @@ int TableRenderer::runInteractiveWindow(
     return 0;
 #else
 #if !defined(__EMSCRIPTEN__)
-    if (directorOptions.exportSingleFrameRgba != nullptr) {
+    if (directorOptions.exportSingleFrameRgba != nullptr || !directorOptions.exportThumbPngPath.empty()) {
         if (!ctx.renderer.enableOffscreenCapture(width, height)) {
             std::cerr << "[SolEngine Export] Failed to initialize offscreen capture.\n";
         } else {
@@ -16818,12 +16844,24 @@ int TableRenderer::runInteractiveWindow(
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
                 ++warmupTicks;
             }
-            // Settle cards and dynamic lighting for a clean composition
-            for (int f = 0; f < 30; ++f) {
+            // Settle deal animations and dynamic lighting for a clean composition
+            const int settleFrames = !directorOptions.exportThumbPngPath.empty() ? 90 : 30;
+            for (int f = 0; f < settleFrames; ++f) {
                 ctx.updateAndRender(fixedDt);
             }
-            ctx.renderer.readbackCapturedRgba(*directorOptions.exportSingleFrameRgba);
+            std::vector<uint8_t> localRgba;
+            std::vector<uint8_t>& targetRgba = directorOptions.exportSingleFrameRgba
+                ? *directorOptions.exportSingleFrameRgba
+                : localRgba;
+            ctx.renderer.readbackCapturedRgba(targetRgba);
             ctx.renderer.disableOffscreenCapture();
+            if (!directorOptions.exportThumbPngPath.empty()) {
+                if (!targetRgba.empty() && writePngFile(directorOptions.exportThumbPngPath, width, height, targetRgba.data())) {
+                    std::cout << "[SolEngine Export] Wrote thumbnail frame: " << directorOptions.exportThumbPngPath << "\n";
+                } else {
+                    std::cerr << "[SolEngine Export] Failed to write thumbnail PNG: " << directorOptions.exportThumbPngPath << "\n";
+                }
+            }
         }
     } else
 #endif

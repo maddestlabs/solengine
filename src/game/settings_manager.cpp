@@ -172,6 +172,7 @@ bool SettingsManager::load() {
             }
             settings_.randomizeOnNewDeal = g["randomizeOnNewDeal"].asBool(true);
             settings_.guaranteeSolvable = g["guaranteeSolvable"].asBool(true);
+            settings_.libraryClassicView = g["libraryClassicView"].asBool(true);
             if (g.contains("librarySortMode") && g["librarySortMode"].isString() && !g["librarySortMode"].asString().empty()) {
                 settings_.librarySortMode = g["librarySortMode"].asString();
             }
@@ -630,6 +631,9 @@ bool SettingsManager::save() {
     }
     g["randomizeOnNewDeal"] = settings_.randomizeOnNewDeal;
     g["guaranteeSolvable"] = settings_.guaranteeSolvable;
+    if (!settings_.libraryClassicView) {
+        g["libraryClassicView"] = false;
+    }
     if (!settings_.librarySortMode.empty() && settings_.librarySortMode != "name_asc") {
         g["librarySortMode"] = settings_.librarySortMode;
     }
@@ -1444,11 +1448,45 @@ bool parsePresetEatsFile(const std::string& filePath, bool isBuiltin, ScenePrese
             else if (key == "deck_theme") out.profile.deckTheme = static_cast<DeckThemeId>(std::clamp(std::stoi(val), 0, static_cast<int>(DeckThemeId::Count) - 1));
             else if (key == "low_poly_seed") out.profile.lowPolySeed = static_cast<uint32_t>(std::max(1, std::stoi(val)));
             else if (key == "card_back") out.profile.cardBackId = val;
+            else if (key == "animate_card_backs") out.profile.animateCardBacks = parseBoolStr(val);
+            else if (key == "custom_card_back_theme") {
+                if (!out.profile.customCardBack) out.profile.customCardBack = CustomCardBackConfig{};
+                out.profile.customCardBack->backgroundThemeId = val;
+            }
+            else if (key == "custom_card_back_option") {
+                if (!out.profile.customCardBack) out.profile.customCardBack = CustomCardBackConfig{};
+                out.profile.customCardBack->backgroundOptionId = val;
+            }
+            else if (key == "custom_card_back_fill_style") {
+                if (!out.profile.customCardBack) out.profile.customCardBack = CustomCardBackConfig{};
+                out.profile.customCardBack->fillStyle = static_cast<CustomBackFillStyle>(std::clamp(std::stoi(val), 0, static_cast<int>(CustomBackFillStyle::Count) - 1));
+            }
+            else if (key == "custom_card_back_frame_style") {
+                if (!out.profile.customCardBack) out.profile.customCardBack = CustomCardBackConfig{};
+                out.profile.customCardBack->frameStyle = static_cast<CustomBackFrameStyle>(std::clamp(std::stoi(val), 0, static_cast<int>(CustomBackFrameStyle::Count) - 1));
+            }
+            else if (key == "custom_card_back_trim_finish") {
+                if (!out.profile.customCardBack) out.profile.customCardBack = CustomCardBackConfig{};
+                out.profile.customCardBack->trimFinish = static_cast<CustomBackTrimFinish>(std::clamp(std::stoi(val), 0, static_cast<int>(CustomBackTrimFinish::Count) - 1));
+            }
+            else if (key == "custom_card_back_center_art") {
+                if (!out.profile.customCardBack) out.profile.customCardBack = CustomCardBackConfig{};
+                out.profile.customCardBack->centerArt = static_cast<CustomBackCenterArt>(std::clamp(std::stoi(val), 0, static_cast<int>(CustomBackCenterArt::Count) - 1));
+            }
+            else if (key == "custom_card_back_center_art_mirrored") {
+                if (!out.profile.customCardBack) out.profile.customCardBack = CustomCardBackConfig{};
+                out.profile.customCardBack->centerArtMirrored = parseBoolStr(val);
+            }
+            else if (key == "custom_card_back_seed") {
+                if (!out.profile.customCardBack) out.profile.customCardBack = CustomCardBackConfig{};
+                out.profile.customCardBack->seed = static_cast<uint32_t>(std::max(1, std::stoi(val)));
+            }
             else if (key == "card_wear") out.profile.cardWear = static_cast<CardWearLevel>(std::clamp(std::stoi(val), 0, static_cast<int>(CardWearLevel::Count) - 1));
             else if (key == "card_stock") out.profile.cardStock = static_cast<CardStock>(std::clamp(std::stoi(val), 0, static_cast<int>(CardStock::Count) - 1));
             else if (key == "card_color_mode") out.profile.cardColorMode = static_cast<CardColorMode>(std::clamp(std::stoi(val), 0, static_cast<int>(CardColorMode::Count) - 1));
             else if (key == "card_style_id") out.profile.cardStyleId = val;
             else if (key == "card_style_option") out.profile.cardStyleOption = val;
+            else if (key == "animate_card_styles") out.profile.animateCardStyles = parseBoolStr(val);
             else if (key == "card_corners") out.profile.cardCorners = static_cast<CardCornerStyle>(std::clamp(std::stoi(val), 0, static_cast<int>(CardCornerStyle::Count) - 1));
             else if (key == "card_deviation") out.profile.cardDeviation = std::clamp(std::stof(val), 0.0f, 1.0f);
             else if (key == "table_theme") out.profile.tableTheme = static_cast<TableThemeId>(std::clamp(std::stoi(val), 0, static_cast<int>(TableThemeId::Count) - 1));
@@ -1580,6 +1618,27 @@ const ScenePreset* SettingsManager::findPreset(const std::string& presetId) cons
     return nullptr;
 }
 
+const ScenePreset* SettingsManager::findPresetByNameOrId(const std::string& query) const {
+    if (query.empty()) return nullptr;
+    if (const auto* exact = findPreset(query)) return exact;
+    auto toLower = [](const std::string& s) {
+        std::string out;
+        out.reserve(s.size());
+        for (char c : s) {
+            out.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+        }
+        return out;
+    };
+    const std::string qLow = toLower(query);
+    for (const auto& p : presets_) {
+        if (toLower(p.id) == qLow || toLower(p.name) == qLow) return &p;
+    }
+    for (const auto& p : hiddenPresets_) {
+        if (toLower(p.id) == qLow || toLower(p.name) == qLow) return &p;
+    }
+    return nullptr;
+}
+
 void SettingsManager::registerPreset(const ScenePreset& preset) {
     if (preset.id.empty()) return;
     auto& target = preset.hidden ? hiddenPresets_ : presets_;
@@ -1617,32 +1676,53 @@ void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp)
     ofs << "    id: \"" << escapeEatsString(sp.id) << "\",\n";
     ofs << "    name: \"" << escapeEatsString(sp.name) << "\",\n";
     ofs << "    description: \"" << escapeEatsString(sp.description) << "\"";
-    if (profile.deckSlug) ofs << ",\n    deck: \"" << *profile.deckSlug << "\"";
+    if (profile.deckSlug) ofs << ",\n    deck: \"" << escapeEatsString(*profile.deckSlug) << "\"";
+    if (profile.deckTheme && (!profile.deckSlug || profile.deckSlug->empty())) {
+        ofs << ",\n    deck_theme: " << static_cast<int>(*profile.deckTheme);
+    }
     if (profile.lowPolySeed) ofs << ",\n    low_poly_seed: " << *profile.lowPolySeed;
-    if (profile.cardBackId) ofs << ",\n    card_back: \"" << *profile.cardBackId << "\"";
+    if (profile.cardBackId) ofs << ",\n    card_back: \"" << escapeEatsString(*profile.cardBackId) << "\"";
+    if (profile.animateCardBacks) ofs << ",\n    animate_card_backs: " << (*profile.animateCardBacks ? "true" : "false");
+    if (profile.customCardBack) {
+        const auto& cb = *profile.customCardBack;
+        ofs << ",\n    custom_card_back: {\n";
+        ofs << "        background_theme: \"" << escapeEatsString(cb.backgroundThemeId) << "\",\n";
+        ofs << "        background_option: \"" << escapeEatsString(cb.backgroundOptionId) << "\",\n";
+        ofs << "        fill_style: " << static_cast<int>(cb.fillStyle) << ",\n";
+        ofs << "        frame_style: " << static_cast<int>(cb.frameStyle) << ",\n";
+        ofs << "        trim_finish: " << static_cast<int>(cb.trimFinish) << ",\n";
+        ofs << "        center_art: " << static_cast<int>(cb.centerArt) << ",\n";
+        ofs << "        center_art_mirrored: " << (cb.centerArtMirrored ? "true" : "false") << ",\n";
+        ofs << "        seed: " << cb.seed << "\n";
+        ofs << "    }";
+    }
     if (profile.cardWear) ofs << ",\n    card_wear: " << static_cast<int>(*profile.cardWear);
     if (profile.cardStock) ofs << ",\n    card_stock: " << static_cast<int>(*profile.cardStock);
     if (profile.cardColorMode) ofs << ",\n    card_color_mode: " << static_cast<int>(*profile.cardColorMode);
-    if (profile.cardStyleId) ofs << ",\n    card_style_id: \"" << *profile.cardStyleId << "\"";
-    if (profile.cardStyleOption) ofs << ",\n    card_style_option: \"" << *profile.cardStyleOption << "\"";
+    if (profile.cardStyleId) ofs << ",\n    card_style_id: \"" << escapeEatsString(*profile.cardStyleId) << "\"";
+    if (profile.cardStyleOption) ofs << ",\n    card_style_option: \"" << escapeEatsString(*profile.cardStyleOption) << "\"";
+    if (profile.animateCardStyles) ofs << ",\n    animate_card_styles: " << (*profile.animateCardStyles ? "true" : "false");
     if (profile.cardCorners) ofs << ",\n    card_corners: " << static_cast<int>(*profile.cardCorners);
     if (profile.cardDeviation) ofs << ",\n    card_deviation: " << *profile.cardDeviation;
-    if (profile.tableThemeSlug) ofs << ",\n    theme: \"" << *profile.tableThemeSlug << "\"";
-    if (profile.tableThemeOption) ofs << ",\n    theme_option: \"" << *profile.tableThemeOption << "\"";
+    if (profile.tableThemeSlug) ofs << ",\n    theme: \"" << escapeEatsString(*profile.tableThemeSlug) << "\"";
+    if (profile.tableTheme && (!profile.tableThemeSlug || profile.tableThemeSlug->empty())) {
+        ofs << ",\n    table_theme: " << static_cast<int>(*profile.tableTheme);
+    }
+    if (profile.tableThemeOption) ofs << ",\n    theme_option: \"" << escapeEatsString(*profile.tableThemeOption) << "\"";
     if (profile.tableTint) {
         const auto* ti = getTableTintInfo(*profile.tableTint);
         ofs << ",\n    table_tint: \"" << (ti ? ti->id : "auto") << "\"";
     }
-    if (profile.postFxId) ofs << ",\n    postfx: \"" << *profile.postFxId << "\"";
-    if (profile.postFxOption) ofs << ",\n    postfx_option: \"" << *profile.postFxOption << "\"";
+    if (profile.postFxId) ofs << ",\n    postfx: \"" << escapeEatsString(*profile.postFxId) << "\"";
+    if (profile.postFxOption) ofs << ",\n    postfx_option: \"" << escapeEatsString(*profile.postFxOption) << "\"";
     if (profile.postFxIntensity) ofs << ",\n    postfx_intensity: " << *profile.postFxIntensity;
     if (profile.postFxAffectUi) ofs << ",\n    postfx_affect_ui: " << (*profile.postFxAffectUi ? "true" : "false");
     if (profile.showTableMarkings) ofs << ",\n    show_table_markings: " << (*profile.showTableMarkings ? "true" : "false");
-    if (profile.soundPackId) ofs << ",\n    sound_pack: \"" << *profile.soundPackId << "\"";
+    if (profile.soundPackId) ofs << ",\n    sound_pack: \"" << escapeEatsString(*profile.soundPackId) << "\"";
     if (profile.foleyVolume) ofs << ",\n    foley_volume: " << *profile.foleyVolume;
-    if (profile.ambienceId) ofs << ",\n    ambience: \"" << *profile.ambienceId << "\"";
+    if (profile.ambienceId) ofs << ",\n    ambience: \"" << escapeEatsString(*profile.ambienceId) << "\"";
     if (profile.ambienceVolume) ofs << ",\n    ambience_volume: " << *profile.ambienceVolume;
-    if (profile.musicId) ofs << ",\n    music: \"" << *profile.musicId << "\"";
+    if (profile.musicId) ofs << ",\n    music: \"" << escapeEatsString(*profile.musicId) << "\"";
     if (profile.musicVolume) ofs << ",\n    music_volume: " << *profile.musicVolume;
     ofs << ",\n    lighting: {\n";
     ofs << "        preset: " << (profile.lightingPreset ? static_cast<int>(*profile.lightingPreset) : 6);

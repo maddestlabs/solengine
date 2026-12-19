@@ -333,9 +333,47 @@ void OptionListDialog::render(
                     textX = itemX + 21.0f;
                 }
 
+                const auto& item = items_[static_cast<size_t>(i)];
+
+                const float txtR = isSelected
+                    ? (isClockwork ? cpal.furnaceCoreR : pal.accentR)
+                    : ((isHovered || isFocused) ? (isClockwork ? cpal.brassHighlightR : 1.0f) : 0.93f);
+                const float txtG = isSelected
+                    ? (isClockwork ? cpal.furnaceCoreG : pal.accentG)
+                    : ((isHovered || isFocused) ? (isClockwork ? cpal.brassHighlightG : 0.97f) : 0.90f);
+                const float txtB = isSelected
+                    ? (isClockwork ? cpal.furnaceCoreB : pal.accentB)
+                    : ((isHovered || isFocused) ? (isClockwork ? cpal.brassHighlightB : 0.90f) : 0.84f);
+
+                // Optional left-aligned mini-layout schematic or vector icon
+                if (item.layoutPreviewDef != nullptr) {
+                    const float layW = 24.0f;
+                    const float layH = 19.0f;
+                    vector_icon::drawGameLayoutIcon(
+                        r, *item.layoutPreviewDef,
+                        textX, rowY + (kRowH - layH) * 0.5f, layW, layH,
+                        isSelected ? txtR : pal.accentR,
+                        isSelected ? txtG : pal.accentG,
+                        isSelected ? txtB : pal.accentB,
+                        isClockwork ? cpal.brassMidR : pal.trimR,
+                        isClockwork ? cpal.brassMidG : pal.trimG,
+                        isClockwork ? cpal.brassMidB : pal.trimB,
+                        isSelected ? 1.0f : 0.88f,
+                        false
+                    );
+                    textX += layW + 7.0f;
+                } else if (item.icon != SvgIconId::None) {
+                    const float icoSz = 14.0f;
+                    SvgIconRenderer::instance().renderIcon(
+                        r, item.icon,
+                        textX, rowY + (kRowH - icoSz) * 0.5f, icoSz, icoSz,
+                        txtR, txtG, txtB, isSelected ? 1.0f : 0.85f
+                    );
+                    textX += icoSz + 7.0f;
+                }
+
                 // Optional right-aligned badge
                 float rightEdgeX = itemX + itemW - 10.0f;
-                const auto& item = items_[static_cast<size_t>(i)];
                 if (!item.badge.empty()) {
                     const float badgeW = eatsbits::ui::glyph::getVectorTextWidth(9.0f, item.badge);
                     const float badgeX = rightEdgeX - badgeW;
@@ -358,16 +396,6 @@ void OptionListDialog::render(
                     }
                     dispLabel += "...";
                 }
-
-                const float txtR = isSelected
-                    ? (isClockwork ? cpal.furnaceCoreR : pal.accentR)
-                    : ((isHovered || isFocused) ? (isClockwork ? cpal.brassHighlightR : 1.0f) : 0.93f);
-                const float txtG = isSelected
-                    ? (isClockwork ? cpal.furnaceCoreG : pal.accentG)
-                    : ((isHovered || isFocused) ? (isClockwork ? cpal.brassHighlightG : 0.97f) : 0.90f);
-                const float txtB = isSelected
-                    ? (isClockwork ? cpal.furnaceCoreB : pal.accentB)
-                    : ((isHovered || isFocused) ? (isClockwork ? cpal.brassHighlightB : 0.90f) : 0.84f);
 
                 eatsbits::ui::glyph::drawVectorText(
                     r, dispLabel.c_str(), textX, rowY + (kRowH - 11.0f) * 0.5f, 11.0f,

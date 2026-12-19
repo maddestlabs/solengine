@@ -9,23 +9,17 @@
 
 - card throwing game
 
-- to make the engine more useful, allow export of seeded layout + move list from auto-play/solver.
+- to make the engine more useful, allow export of seeded layout + move list from auto-play/solver. We should work toward unifying layouts throughout solitaire games and engiens by providing a robust text-based format.
 
-- 360p mode, can we use bitmap graphics optimally like Balatro style deck
+- cyberpunk theme: cybersteampunk. need audio synced with background theme events. Need a fuller city sounds, currently using rain ambience.
 
-card shaders:
-- bloom
-- silver liquid chrome
-- watercolor
-- oil paint
+- Auto-finish set as a default. Slow down Auto-finish, it's far too fast.
+
+- User needs to be able to override all sounds via sound sets. Can user override Scoundrel and TriPeaks Infinite sounds?
 
 ## Language and Accessibility
 
 ## Fastest, simplest base configuration
 We want this engine to load blazing fast for the first time. New users wouldn't see the advanced visuals but they would be treated with a super fast startup. We need to build the defaults for fast startup but still with elegant minimalism.
-
-Needed:
-- minimal, simple base deck like https://www.vecteezy.com/vector-art/35358244-minimalist-design-deck-of-poker-playing-cards-full-deck
-- suitable minimalist background
 
 We're going with clockwork theme for the engine. So we'll want core assets following that theme.

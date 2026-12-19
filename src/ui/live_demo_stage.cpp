@@ -219,6 +219,10 @@ void LiveDemoStage::render(
                                  pal.trimR, pal.trimG, pal.trimB, 0.50f, 1.0f, 4);
     }
 
+    if (opts.rawGameplayOnly) {
+        return;
+    }
+
     auto drawMiniCtrlButton = [&](const RectF& rc, const char* label, bool activeHighlight) {
         const bool hov = rc.contains(mouseX, mouseY);
         r.drawRoundedRect(

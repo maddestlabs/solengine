@@ -280,11 +280,51 @@ void attachRenderEatsAssetHooks(
 
             auto& p = sp.profile;
             if (d.hasKey("deck")) p.deckSlug = d.get("deck").asString();
+            if (d.hasKey("deck_theme")) {
+                p.deckTheme = static_cast<DeckThemeId>(std::clamp(d.get("deck_theme").asInt(0), 0, static_cast<int>(DeckThemeId::Count) - 1));
+            }
             if (d.hasKey("low_poly_seed")) p.lowPolySeed = static_cast<uint32_t>(std::max(1, d.get("low_poly_seed").asInt(42)));
             if (d.hasKey("card_back")) p.cardBackId = d.get("card_back").asString();
-            if (d.hasKey("card_wear")) p.cardWear = static_cast<CardWearLevel>(d.get("card_wear").asInt(1));
-            if (d.hasKey("card_stock")) p.cardStock = static_cast<CardStock>(d.get("card_stock").asInt(1));
-            if (d.hasKey("card_color_mode")) p.cardColorMode = static_cast<CardColorMode>(d.get("card_color_mode").asInt(0));
+            if (d.hasKey("animate_card_backs")) {
+                p.animateCardBacks = d.get("animate_card_backs").asBoolean(false);
+            } else if (d.hasKey("deck") || d.hasKey("card_back")) {
+                p.animateCardBacks = false;
+            }
+            if (d.hasKey("custom_card_back") && d.get("custom_card_back").isDict()) {
+                const auto& cb = d.get("custom_card_back");
+                CustomCardBackConfig cfg;
+                if (cb.hasKey("background_theme")) cfg.backgroundThemeId = cb.get("background_theme").asString();
+                else if (cb.hasKey("backgroundThemeId")) cfg.backgroundThemeId = cb.get("backgroundThemeId").asString();
+                if (cb.hasKey("background_option")) cfg.backgroundOptionId = cb.get("background_option").asString();
+                else if (cb.hasKey("backgroundOptionId")) cfg.backgroundOptionId = cb.get("backgroundOptionId").asString();
+                if (cb.hasKey("fill_style")) {
+                    cfg.fillStyle = static_cast<CustomBackFillStyle>(std::clamp(cb.get("fill_style").asInt(0), 0, static_cast<int>(CustomBackFillStyle::Count) - 1));
+                } else if (cb.hasKey("fillStyle")) {
+                    cfg.fillStyle = static_cast<CustomBackFillStyle>(std::clamp(cb.get("fillStyle").asInt(0), 0, static_cast<int>(CustomBackFillStyle::Count) - 1));
+                }
+                if (cb.hasKey("frame_style")) {
+                    cfg.frameStyle = static_cast<CustomBackFrameStyle>(std::clamp(cb.get("frame_style").asInt(2), 0, static_cast<int>(CustomBackFrameStyle::Count) - 1));
+                } else if (cb.hasKey("frameStyle")) {
+                    cfg.frameStyle = static_cast<CustomBackFrameStyle>(std::clamp(cb.get("frameStyle").asInt(2), 0, static_cast<int>(CustomBackFrameStyle::Count) - 1));
+                }
+                if (cb.hasKey("trim_finish")) {
+                    cfg.trimFinish = static_cast<CustomBackTrimFinish>(std::clamp(cb.get("trim_finish").asInt(0), 0, static_cast<int>(CustomBackTrimFinish::Count) - 1));
+                } else if (cb.hasKey("trimFinish")) {
+                    cfg.trimFinish = static_cast<CustomBackTrimFinish>(std::clamp(cb.get("trimFinish").asInt(0), 0, static_cast<int>(CustomBackTrimFinish::Count) - 1));
+                }
+                if (cb.hasKey("center_art")) {
+                    cfg.centerArt = static_cast<CustomBackCenterArt>(std::clamp(cb.get("center_art").asInt(1), 0, static_cast<int>(CustomBackCenterArt::Count) - 1));
+                } else if (cb.hasKey("centerArt")) {
+                    cfg.centerArt = static_cast<CustomBackCenterArt>(std::clamp(cb.get("centerArt").asInt(1), 0, static_cast<int>(CustomBackCenterArt::Count) - 1));
+                }
+                if (cb.hasKey("center_art_mirrored")) cfg.centerArtMirrored = cb.get("center_art_mirrored").asBoolean(false);
+                else if (cb.hasKey("centerArtMirrored")) cfg.centerArtMirrored = cb.get("centerArtMirrored").asBoolean(false);
+                if (cb.hasKey("seed")) cfg.seed = static_cast<uint32_t>(std::max(1, cb.get("seed").asInt(1)));
+                p.customCardBack = std::move(cfg);
+            }
+            if (d.hasKey("card_wear")) p.cardWear = static_cast<CardWearLevel>(std::clamp(d.get("card_wear").asInt(1), 0, static_cast<int>(CardWearLevel::Count) - 1));
+            if (d.hasKey("card_stock")) p.cardStock = static_cast<CardStock>(std::clamp(d.get("card_stock").asInt(1), 0, static_cast<int>(CardStock::Count) - 1));
+            if (d.hasKey("card_color_mode")) p.cardColorMode = static_cast<CardColorMode>(std::clamp(d.get("card_color_mode").asInt(0), 0, static_cast<int>(CardColorMode::Count) - 1));
             if (d.hasKey("card_style_id")) p.cardStyleId = d.get("card_style_id").asString();
             else if (d.hasKey("card_style")) p.cardStyleId = d.get("card_style").asString();
             if (d.hasKey("card_style_option")) p.cardStyleOption = d.get("card_style_option").asString();
@@ -300,49 +340,111 @@ void attachRenderEatsAssetHooks(
                 }
                 p.cardColorMode = CardColorMode::None;
             }
-            if (d.hasKey("card_corners")) p.cardCorners = static_cast<CardCornerStyle>(d.get("card_corners").asInt(0));
-            if (d.hasKey("card_deviation")) p.cardDeviation = d.get("card_deviation").asFloat(0.35f);
+            if (!p.cardStyleId && d.hasKey("deck")) {
+                p.cardStyleId = "none";
+                p.cardStyleOption = "";
+            }
+            if (d.hasKey("animate_card_styles")) {
+                p.animateCardStyles = d.get("animate_card_styles").asBoolean(false);
+            } else if (d.hasKey("deck") || d.hasKey("card_style_id") || d.hasKey("card_style")) {
+                p.animateCardStyles = false;
+            }
+            if (d.hasKey("card_corners")) p.cardCorners = static_cast<CardCornerStyle>(std::clamp(d.get("card_corners").asInt(0), 0, static_cast<int>(CardCornerStyle::Count) - 1));
+            if (d.hasKey("card_deviation")) p.cardDeviation = std::clamp(d.get("card_deviation").asFloat(0.35f), 0.0f, 1.0f);
             if (d.hasKey("theme")) p.tableThemeSlug = d.get("theme").asString();
+            if (d.hasKey("table_theme")) {
+                p.tableTheme = static_cast<TableThemeId>(std::clamp(d.get("table_theme").asInt(0), 0, static_cast<int>(TableThemeId::Count) - 1));
+            }
             if (d.hasKey("theme_option")) p.tableThemeOption = d.get("theme_option").asString();
             if (d.hasKey("table_tint")) p.tableTint = parseTableTint(d.get("table_tint").asString());
             if (d.hasKey("postfx")) p.postFxId = d.get("postfx").asString();
             if (d.hasKey("postfx_option")) p.postFxOption = d.get("postfx_option").asString();
-            if (d.hasKey("postfx_intensity")) p.postFxIntensity = d.get("postfx_intensity").asFloat(1.0f);
-            if (d.hasKey("postfx_affect_ui")) p.postFxAffectUi = d.get("postfx_affect_ui").asBoolean(false);
+            if (d.hasKey("postfx_intensity")) p.postFxIntensity = std::clamp(d.get("postfx_intensity").asFloat(1.0f), 0.0f, 1.0f);
+            if (d.hasKey("postfx_affect_ui")) {
+                p.postFxAffectUi = d.get("postfx_affect_ui").asBoolean(false);
+            } else if (d.hasKey("postfx")) {
+                p.postFxAffectUi = false;
+            }
             if (d.hasKey("show_table_markings")) p.showTableMarkings = d.get("show_table_markings").asBoolean(true);
             if (d.hasKey("sound_pack")) p.soundPackId = d.get("sound_pack").asString();
             if (d.hasKey("foley_volume")) p.foleyVolume = std::clamp(d.get("foley_volume").asFloat(0.85f), 0.0f, 1.0f);
             if (d.hasKey("ambience")) p.ambienceId = d.get("ambience").asString();
-            if (d.hasKey("ambience_volume")) p.ambienceVolume = d.get("ambience_volume").asFloat(0.55f);
+            if (d.hasKey("ambience_volume")) p.ambienceVolume = std::clamp(d.get("ambience_volume").asFloat(0.55f), 0.0f, 1.0f);
             if (d.hasKey("music")) p.musicId = d.get("music").asString();
-            if (d.hasKey("music_volume")) p.musicVolume = d.get("music_volume").asFloat(0.45f);
+            if (d.hasKey("music_volume")) p.musicVolume = std::clamp(d.get("music_volume").asFloat(0.45f), 0.0f, 1.0f);
             if (d.hasKey("rain_intensity")) p.rainIntensity = std::clamp(d.get("rain_intensity").asFloat(0.0f), 0.0f, 1.0f);
+            else if (d.hasKey("rain")) p.rainIntensity = std::clamp(d.get("rain").asFloat(0.0f), 0.0f, 1.0f);
             if (d.hasKey("snow_intensity")) p.snowIntensity = std::clamp(d.get("snow_intensity").asFloat(0.0f), 0.0f, 1.0f);
+            else if (d.hasKey("snow")) p.snowIntensity = std::clamp(d.get("snow").asFloat(0.0f), 0.0f, 1.0f);
+            if (d.hasKey("light_color")) p.lightColorPreset = static_cast<uint8_t>(std::clamp(d.get("light_color").asInt(0), 0, 10));
+            if (d.hasKey("light_motion")) p.lightMotionMode = static_cast<uint8_t>(std::clamp(d.get("light_motion").asInt(0), 0, 3));
+            if (d.hasKey("light_modulation")) p.lightModulationMode = static_cast<uint8_t>(std::clamp(d.get("light_modulation").asInt(0), 0, 3));
+            if (d.hasKey("overlay_pattern")) p.tableOverlayPattern = static_cast<uint8_t>(std::clamp(d.get("overlay_pattern").asInt(0), 0, 5));
+            if (d.hasKey("overlay_finish")) p.tableOverlayFinish = static_cast<uint8_t>(std::clamp(d.get("overlay_finish").asInt(0), 0, 5));
+            if (d.hasKey("overlay_opacity")) p.tableOverlayOpacity = std::clamp(d.get("overlay_opacity").asFloat(0.36f), 0.0f, 1.0f);
+            if (d.hasKey("overlay_offset_x")) p.tableOverlayOffsetX = std::clamp(d.get("overlay_offset_x").asFloat(0.0f), -0.75f, 0.75f);
+            if (d.hasKey("overlay_offset_y")) p.tableOverlayOffsetY = std::clamp(d.get("overlay_offset_y").asFloat(0.0f), -0.75f, 0.75f);
+            if (d.hasKey("overlay_scale")) p.tableOverlayScale = std::clamp(d.get("overlay_scale").asFloat(1.0f), 0.40f, 2.50f);
+            if (d.hasKey("overlay_rotation")) p.tableOverlayRotation = std::clamp(d.get("overlay_rotation").asFloat(0.0f), -180.0f, 180.0f);
+            if (d.hasKey("overlay_surface_blend")) p.tableOverlaySurfaceBlend = std::clamp(d.get("overlay_surface_blend").asFloat(0.65f), 0.0f, 1.0f);
+            if (d.hasKey("overlay_blur")) p.tableOverlayBlur = std::clamp(d.get("overlay_blur").asFloat(0.25f), 0.0f, 1.0f);
 
             if (d.hasKey("lighting") && d.get("lighting").isDict()) {
                 const auto& l = d.get("lighting");
-                if (l.hasKey("preset")) p.lightingPreset = static_cast<LightingPreset>(l.get("preset").asInt(6));
+                if (l.hasKey("preset")) p.lightingPreset = static_cast<LightingPreset>(std::clamp(l.get("preset").asInt(6), 0, 8));
                 if (l.hasKey("angle")) p.lightAngle = static_cast<LightAngle>(std::clamp(l.get("angle").asInt(0), 0, static_cast<int>(LightAngle::Count) - 1));
                 if (l.hasKey("pos_x")) p.lightPosX = std::clamp(l.get("pos_x").asFloat(0.50f), -0.40f, 1.40f);
                 if (l.hasKey("pos_y")) p.lightPosY = std::clamp(l.get("pos_y").asFloat(0.28f), -0.40f, 1.40f);
                 if (l.hasKey("height")) p.lightHeight = std::clamp(l.get("height").asFloat(360.0f), 160.0f, 700.0f);
                 if (l.hasKey("shadow_gobo")) p.shadowGobo = static_cast<ShadowGobo>(std::clamp(l.get("shadow_gobo").asInt(1), 0, static_cast<int>(ShadowGobo::Count) - 1));
-                if (l.hasKey("waver")) p.lightWaver = l.get("waver").asFloat(0.45f);
-                if (l.hasKey("waver_speed")) p.lightWaverSpeed = l.get("waver_speed").asFloat(0.30f);
-                if (l.hasKey("flicker")) p.lightFlicker = l.get("flicker").asFloat(0.0f);
-                if (l.hasKey("gobo_softness")) p.goboSoftness = l.get("gobo_softness").asFloat(0.50f);
+                if (l.hasKey("waver")) p.lightWaver = std::clamp(l.get("waver").asFloat(0.45f), 0.0f, 1.0f);
+                if (l.hasKey("waver_speed")) p.lightWaverSpeed = std::clamp(l.get("waver_speed").asFloat(0.30f), 0.0f, 1.0f);
+                if (l.hasKey("flicker")) p.lightFlicker = std::clamp(l.get("flicker").asFloat(0.0f), 0.0f, 1.0f);
+                if (l.hasKey("light_color")) p.lightColorPreset = static_cast<uint8_t>(std::clamp(l.get("light_color").asInt(0), 0, 10));
+                else if (!p.lightColorPreset) p.lightColorPreset = 0;
+                if (l.hasKey("light_motion")) p.lightMotionMode = static_cast<uint8_t>(std::clamp(l.get("light_motion").asInt(0), 0, 3));
+                else if (!p.lightMotionMode) p.lightMotionMode = 0;
+                if (l.hasKey("light_modulation")) p.lightModulationMode = static_cast<uint8_t>(std::clamp(l.get("light_modulation").asInt(0), 0, 3));
+                else if (!p.lightModulationMode) p.lightModulationMode = 0;
+                if (l.hasKey("gobo_softness")) p.goboSoftness = std::clamp(l.get("gobo_softness").asFloat(0.50f), 0.05f, 1.0f);
                 if (l.hasKey("gobo_offset_x")) p.goboOffsetX = std::clamp(l.get("gobo_offset_x").asFloat(0.0f), -0.75f, 0.75f);
+                else p.goboOffsetX = 0.0f;
                 if (l.hasKey("gobo_offset_y")) p.goboOffsetY = std::clamp(l.get("gobo_offset_y").asFloat(0.0f), -0.75f, 0.75f);
+                else p.goboOffsetY = 0.0f;
                 if (l.hasKey("gobo_scale")) p.goboScale = std::clamp(l.get("gobo_scale").asFloat(1.0f), 0.40f, 2.50f);
+                else p.goboScale = 1.0f;
                 if (l.hasKey("gobo_rotation")) p.goboRotation = std::clamp(l.get("gobo_rotation").asFloat(0.0f), -180.0f, 180.0f);
-                if (l.hasKey("cloud_opacity")) p.cloudOpacity = l.get("cloud_opacity").asFloat(0.15f);
-                if (l.hasKey("dust_motes")) p.dustMotesIntensity = l.get("dust_motes").asFloat(0.35f);
+                else p.goboRotation = 0.0f;
+                if (l.hasKey("overlay_pattern")) p.tableOverlayPattern = static_cast<uint8_t>(std::clamp(l.get("overlay_pattern").asInt(0), 0, 5));
+                else if (!p.tableOverlayPattern) p.tableOverlayPattern = 0;
+                if (l.hasKey("overlay_finish")) p.tableOverlayFinish = static_cast<uint8_t>(std::clamp(l.get("overlay_finish").asInt(0), 0, 5));
+                else if (!p.tableOverlayFinish) p.tableOverlayFinish = 0;
+                if (l.hasKey("overlay_opacity")) p.tableOverlayOpacity = std::clamp(l.get("overlay_opacity").asFloat(0.36f), 0.0f, 1.0f);
+                else if (!p.tableOverlayOpacity) p.tableOverlayOpacity = 0.36f;
+                if (l.hasKey("overlay_offset_x")) p.tableOverlayOffsetX = std::clamp(l.get("overlay_offset_x").asFloat(0.0f), -0.75f, 0.75f);
+                else if (!p.tableOverlayOffsetX) p.tableOverlayOffsetX = 0.0f;
+                if (l.hasKey("overlay_offset_y")) p.tableOverlayOffsetY = std::clamp(l.get("overlay_offset_y").asFloat(0.0f), -0.75f, 0.75f);
+                else if (!p.tableOverlayOffsetY) p.tableOverlayOffsetY = 0.0f;
+                if (l.hasKey("overlay_scale")) p.tableOverlayScale = std::clamp(l.get("overlay_scale").asFloat(1.0f), 0.40f, 2.50f);
+                else if (!p.tableOverlayScale) p.tableOverlayScale = 1.0f;
+                if (l.hasKey("overlay_rotation")) p.tableOverlayRotation = std::clamp(l.get("overlay_rotation").asFloat(0.0f), -180.0f, 180.0f);
+                else if (!p.tableOverlayRotation) p.tableOverlayRotation = 0.0f;
+                if (l.hasKey("overlay_surface_blend")) p.tableOverlaySurfaceBlend = std::clamp(l.get("overlay_surface_blend").asFloat(0.65f), 0.0f, 1.0f);
+                else if (!p.tableOverlaySurfaceBlend) p.tableOverlaySurfaceBlend = 0.65f;
+                if (l.hasKey("overlay_blur")) p.tableOverlayBlur = std::clamp(l.get("overlay_blur").asFloat(0.25f), 0.0f, 1.0f);
+                else if (!p.tableOverlayBlur) p.tableOverlayBlur = 0.25f;
+                if (l.hasKey("cloud_opacity")) p.cloudOpacity = std::clamp(l.get("cloud_opacity").asFloat(0.15f), 0.0f, 1.0f);
+                else p.cloudOpacity = 0.0f;
+                if (l.hasKey("dust_motes")) p.dustMotesIntensity = std::clamp(l.get("dust_motes").asFloat(0.35f), 0.0f, 1.0f);
+                else p.dustMotesIntensity = 0.0f;
                 if (l.hasKey("rain_intensity")) p.rainIntensity = std::clamp(l.get("rain_intensity").asFloat(0.0f), 0.0f, 1.0f);
                 else if (l.hasKey("rain")) p.rainIntensity = std::clamp(l.get("rain").asFloat(0.0f), 0.0f, 1.0f);
+                else if (!p.rainIntensity) p.rainIntensity = 0.0f;
                 if (l.hasKey("snow_intensity")) p.snowIntensity = std::clamp(l.get("snow_intensity").asFloat(0.0f), 0.0f, 1.0f);
                 else if (l.hasKey("snow")) p.snowIntensity = std::clamp(l.get("snow").asFloat(0.0f), 0.0f, 1.0f);
-                if (l.hasKey("scene_darkness")) p.sceneDarkness = l.get("scene_darkness").asFloat(0.22f);
-                if (l.hasKey("light_strength")) p.lightStrength = l.get("light_strength").asFloat(1.20f);
+                else if (!p.snowIntensity) p.snowIntensity = 0.0f;
+                if (l.hasKey("scene_darkness")) p.sceneDarkness = std::clamp(l.get("scene_darkness").asFloat(0.22f), 0.0f, 0.85f);
+                if (l.hasKey("light_strength")) p.lightStrength = std::clamp(l.get("light_strength").asFloat(1.20f), 0.0f, 2.0f);
             }
 
             SettingsManager::instance().registerPreset(sp);

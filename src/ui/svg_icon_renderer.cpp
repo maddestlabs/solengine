@@ -1,4 +1,5 @@
 #include "solengine/ui/svg_icon_renderer.hpp"
+#include "solengine/game_definition.hpp"
 #include "solengine/vector_binary.hpp"
 #include <algorithm>
 #include <cmath>
@@ -541,6 +542,286 @@ void drawStopIcon(
                     cx, cy, radius, baseR, baseG, baseB, hiR, hiG, hiB, alpha, drawShadow);
 }
 
+void drawGameLayoutIcon(
+    eatsbits::ui::BatchRenderer2D& r,
+    const SolitaireGameDef& def,
+    float x, float y, float w, float h,
+    float accentR, float accentG, float accentB,
+    float trimR, float trimG, float trimB,
+    float alpha,
+    bool detailed
+) {
+    if (w <= 4.0f || h <= 4.0f || alpha <= 0.0f) return;
+
+    // Subtle tabletop well backdrop
+    const float bgR = 0.05f, bgG = 0.13f, bgB = 0.09f;
+    r.drawRoundedRect(x, y, w, h, detailed ? 5.0f : 3.5f, bgR, bgG, bgB, alpha * 0.90f, 4);
+    r.drawRoundedRectOutline(x, y, w, h, detailed ? 5.0f : 3.5f, trimR, trimG, trimB, alpha * 0.45f, 1.0f, 4);
+
+    const float padX = std::max(2.0f, w * 0.09f);
+    const float padY = std::max(2.0f, h * 0.10f);
+    const float ix = x + padX;
+    const float iy = y + padY;
+    const float iw = std::max(4.0f, w - padX * 2.0f);
+    const float ih = std::max(4.0f, h - padY * 2.0f);
+
+    const float cardR = 0.94f, cardG = 0.91f, cardB = 0.85f;
+    const float backR = accentR * 0.55f + 0.16f;
+    const float backG = accentG * 0.45f + 0.14f;
+    const float backB = accentB * 0.35f + 0.14f;
+    const float fndR = accentR, fndG = accentG, fndB = accentB;
+
+    auto drawMiniCard = [&](float cx, float cy, float cw, float ch, bool faceUp, bool isFoundation) {
+        const float rad = std::min(1.8f, std::min(cw, ch) * 0.22f);
+        if (isFoundation) {
+            r.drawRoundedRect(cx, cy, cw, ch, rad, fndR * 0.26f + 0.06f, fndG * 0.26f + 0.06f, fndB * 0.26f + 0.05f, alpha * 0.92f, 2);
+            r.drawRoundedRectOutline(cx, cy, cw, ch, rad, fndR, fndG, fndB, alpha * 0.85f, 0.9f, 2);
+        } else if (faceUp) {
+            r.drawRoundedRect(cx, cy, cw, ch, rad, cardR, cardG, cardB, alpha * 0.95f, 2);
+            if (detailed && cw >= 5.0f && ch >= 6.0f) {
+                r.drawRoundedRectOutline(cx, cy, cw, ch, rad, 0.18f, 0.15f, 0.12f, alpha * 0.55f, 0.7f, 2);
+            }
+        } else {
+            r.drawRoundedRect(cx, cy, cw, ch, rad, backR, backG, backB, alpha * 0.88f, 2);
+        }
+    };
+
+    const std::string& lay = def.layout;
+    const bool hasStock = (def.stockDealMode != "none" && !def.stockDealMode.empty());
+
+    if (lay == "pyramid") {
+        // 5-row miniature card pyramid + bottom stock/waste
+        const int rows = detailed ? 5 : 4;
+        const float pyH = ih * 0.74f;
+        const float cw = std::clamp(iw / static_cast<float>(rows + 1.5f), 2.8f, detailed ? 10.0f : 5.2f);
+        const float ch = std::clamp(pyH / static_cast<float>(rows) * 1.35f, 3.2f, detailed ? 13.0f : 6.2f);
+        const float stepY = (pyH - ch) / static_cast<float>(std::max(1, rows - 1));
+        for (int row = 0; row < rows; ++row) {
+            const float rowW = static_cast<float>(row + 1) * cw + static_cast<float>(row) * (cw * 0.22f);
+            const float rx0 = ix + (iw - rowW) * 0.5f;
+            const float ry = iy + static_cast<float>(row) * stepY;
+            for (int c = 0; c <= row; ++c) {
+                drawMiniCard(rx0 + static_cast<float>(c) * (cw * 1.22f), ry, cw, ch, true, false);
+            }
+        }
+        // Stock & foundation at bottom
+        const float by = iy + ih - ch * 0.85f;
+        drawMiniCard(ix, by, cw, ch * 0.85f, false, false);
+        drawMiniCard(ix + cw + 2.0f, by, cw, ch * 0.85f, true, false);
+        drawMiniCard(ix + iw - cw, by, cw, ch * 0.85f, false, true);
+        return;
+    }
+
+    if (lay == "tripeaks") {
+        // 3 peaks interlocking + bottom stock & foundation
+        const float cw = std::clamp(iw / 9.2f, 2.4f, detailed ? 8.5f : 4.2f);
+        const float ch = std::clamp(ih * 0.28f, 3.2f, detailed ? 11.0f : 5.6f);
+        const float peakSpan = iw / 3.0f;
+        const float topY = iy;
+        const float midY = iy + ch * 0.52f;
+        const float botY = iy + ch * 1.04f;
+        for (int p = 0; p < 3; ++p) {
+            const float pcx = ix + peakSpan * (static_cast<float>(p) + 0.5f);
+            drawMiniCard(pcx - cw * 0.5f, topY, cw, ch, false, false);
+            drawMiniCard(pcx - cw * 1.05f, midY, cw, ch, false, false);
+            drawMiniCard(pcx + cw * 0.05f, midY, cw, ch, false, false);
+        }
+        const int baseCnt = detailed ? 9 : 7;
+        const float baseGap = (iw - static_cast<float>(baseCnt) * cw) / static_cast<float>(std::max(1, baseCnt - 1));
+        for (int i = 0; i < baseCnt; ++i) {
+            drawMiniCard(ix + static_cast<float>(i) * (cw + baseGap), botY, cw, ch, true, false);
+        }
+        const float fy = iy + ih - ch;
+        drawMiniCard(ix + iw * 0.34f - cw * 0.5f, fy, cw, ch, false, false);
+        drawMiniCard(ix + iw * 0.60f - cw * 0.5f, fy, cw, ch, false, true);
+        return;
+    }
+
+    if (lay == "radial_clock") {
+        // Circular clock dial of 12 mini-cards + center card
+        const float rcx = ix + iw * 0.5f;
+        const float rcy = iy + ih * 0.5f;
+        const float rx = iw * 0.40f;
+        const float ry = ih * 0.39f;
+        const float cw = std::clamp(iw * 0.13f, 2.4f, detailed ? 7.5f : 4.2f);
+        const float ch = std::clamp(ih * 0.21f, 3.0f, detailed ? 9.5f : 5.2f);
+        constexpr float kTwoPi = 6.28318530718f;
+        const int spokeCount = detailed ? 12 : 8;
+        for (int i = 0; i < spokeCount; ++i) {
+            const float ang = kTwoPi * (static_cast<float>(i) / static_cast<float>(spokeCount)) - 1.5707963f;
+            const float px = rcx + std::cos(ang) * rx - cw * 0.5f;
+            const float py = rcy + std::sin(ang) * ry - ch * 0.5f;
+            drawMiniCard(px, py, cw, ch, (i % 2 == 0), false);
+        }
+        drawMiniCard(rcx - cw * 0.55f, rcy - ch * 0.55f, cw * 1.1f, ch * 1.1f, false, true);
+        return;
+    }
+
+    if (lay == "canfield") {
+        // Left reserve + stock, top-right 4 foundations, bottom-right 4 cascades
+        const float cw = std::clamp(iw / 6.2f, 3.0f, detailed ? 9.5f : 5.2f);
+        const float ch = std::clamp(ih * 0.30f, 3.8f, detailed ? 12.5f : 6.5f);
+        // Left reserve & stock
+        drawMiniCard(ix, iy + ch * 0.35f, cw, ch, true, false);
+        drawMiniCard(ix, iy + ih - ch, cw, ch, false, false);
+        // Right 4 foundations + 4 columns
+        const float rightX = ix + cw + std::max(2.5f, iw * 0.08f);
+        const float rightW = std::max(8.0f, (ix + iw) - rightX);
+        const float stepX = (rightW - cw) / 3.0f;
+        for (int i = 0; i < 4; ++i) {
+            const float cx = rightX + static_cast<float>(i) * stepX;
+            drawMiniCard(cx, iy, cw, ch * 0.85f, false, true);
+            drawMiniCard(cx, iy + ch + 2.0f, cw, ch, true, false);
+            if (detailed) {
+                drawMiniCard(cx, iy + ch + 2.0f + ch * 0.35f, cw, ch, true, false);
+            }
+        }
+        return;
+    }
+
+    if (lay == "fan_grid") {
+        // 3x2 or 4x3 mini fanned clusters + top foundations
+        const int cols = detailed ? 4 : 3;
+        const int rows = detailed ? 3 : 2;
+        const float topH = (def.foundations > 0) ? ih * 0.25f : 0.0f;
+        if (def.foundations > 0) {
+            const int fCnt = std::min<int>(def.foundations, 4);
+            const float fw = std::clamp(iw / 6.0f, 2.8f, detailed ? 8.0f : 4.5f);
+            const float fh = std::max(3.0f, topH - 2.0f);
+            const float fStart = ix + iw - static_cast<float>(fCnt) * (fw + 1.5f);
+            for (int i = 0; i < fCnt; ++i) {
+                drawMiniCard(fStart + static_cast<float>(i) * (fw + 1.5f), iy, fw, fh, false, true);
+            }
+        }
+        const float gy = iy + topH + (topH > 0.0f ? 2.0f : 0.0f);
+        const float gh = std::max(6.0f, ih - topH - 2.0f);
+        const float cellW = iw / static_cast<float>(cols);
+        const float cellH = gh / static_cast<float>(rows);
+        const float cw = std::clamp(cellW * 0.50f, 2.4f, detailed ? 8.0f : 4.2f);
+        const float ch = std::clamp(cellH * 0.78f, 3.0f, detailed ? 10.5f : 5.2f);
+        for (int rIdx = 0; rIdx < rows; ++rIdx) {
+            for (int cIdx = 0; cIdx < cols; ++cIdx) {
+                const float fx = ix + static_cast<float>(cIdx) * cellW + 1.0f;
+                const float fy = gy + static_cast<float>(rIdx) * cellH + (cellH - ch) * 0.5f;
+                drawMiniCard(fx, fy, cw, ch, true, false);
+                drawMiniCard(fx + cw * 0.38f, fy, cw, ch, true, false);
+                if (detailed) drawMiniCard(fx + cw * 0.76f, fy, cw, ch, true, false);
+            }
+        }
+        return;
+    }
+
+    if (lay == "grid" || lay == "scatter" || lay == "sandbox") {
+        // Grid of mini cards (respecting gridCols or compact 4x3 / 5x3 representation)
+        int cols = (def.gridCols > 0) ? static_cast<int>(def.gridCols) : 4;
+        cols = std::clamp(cols, 3, detailed ? 7 : 5);
+        int rows = 3;
+        if (def.tableaus > 0 && def.tableaus <= 8) rows = 2;
+        const float topH = (def.foundations > 0 && def.foundations <= 8) ? ih * 0.24f : 0.0f;
+        if (topH > 0.0f) {
+            const int fCnt = std::min<int>(def.foundations, 4);
+            const float fw = std::clamp(iw / 6.5f, 2.6f, detailed ? 8.0f : 4.4f);
+            const float fh = std::max(2.8f, topH - 1.5f);
+            if (hasStock) drawMiniCard(ix, iy, fw, fh, false, false);
+            const float fx0 = ix + iw - static_cast<float>(fCnt) * (fw + 1.4f);
+            for (int i = 0; i < fCnt; ++i) {
+                drawMiniCard(fx0 + static_cast<float>(i) * (fw + 1.4f), iy, fw, fh, false, true);
+            }
+        }
+        const float gy = iy + topH + (topH > 0.0f ? 2.0f : 0.0f);
+        const float gh = std::max(6.0f, ih - topH - 2.0f);
+        const float gapX = std::max(1.2f, iw * 0.04f);
+        const float gapY = std::max(1.2f, gh * 0.08f);
+        const float cw = std::max(2.2f, (iw - gapX * static_cast<float>(cols - 1)) / static_cast<float>(cols));
+        const float ch = std::max(2.6f, (gh - gapY * static_cast<float>(rows - 1)) / static_cast<float>(rows));
+        for (int rIdx = 0; rIdx < rows; ++rIdx) {
+            for (int cIdx = 0; cIdx < cols; ++cIdx) {
+                const float jitter = (lay == "scatter" || lay == "sandbox")
+                    ? (((rIdx + cIdx) % 2 == 0) ? 1.2f : -1.0f) : 0.0f;
+                const float cx = ix + static_cast<float>(cIdx) * (cw + gapX) + jitter * 0.5f;
+                const float cy = gy + static_cast<float>(rIdx) * (ch + gapY) + jitter * 0.4f;
+                const bool faceUp = def.tableauAllFaceUp || ((rIdx + cIdx) % 3 != 0);
+                drawMiniCard(cx, cy, cw, ch, faceUp, false);
+            }
+        }
+        return;
+    }
+
+    // Default: "columns" (Klondike, FreeCell, Spider, Golf, Yukon, Forty Thieves, Scoundrel, etc.)
+    const int numCols = std::clamp(static_cast<int>(def.tableaus > 0 ? def.tableaus : 7), 3, detailed ? 10 : 8);
+    const bool hasTopBar = (hasStock || def.foundations > 0 || def.freecells > 0);
+    const float topBarH = hasTopBar ? std::clamp(ih * 0.27f, 4.0f, detailed ? 13.0f : 6.5f) : 0.0f;
+
+    const float gapX = std::max(1.0f, iw * (numCols >= 8 ? 0.025f : 0.045f));
+    const float colW = std::max(2.2f, (iw - gapX * static_cast<float>(numCols - 1)) / static_cast<float>(numCols));
+    const float miniH = std::clamp(colW * 1.25f, 3.0f, detailed ? 11.5f : 5.8f);
+
+    if (hasTopBar) {
+        const float topCardW = std::min(colW, detailed ? 9.5f : 4.8f);
+        const float topCardH = std::min(topBarH, topCardW * 1.25f);
+        float leftCursor = ix;
+        if (hasStock) {
+            drawMiniCard(leftCursor, iy, topCardW, topCardH, false, false);
+            leftCursor += topCardW + 1.5f;
+            if (def.stockDealMode == "waste_draw_1" || def.stockDealMode == "waste_draw_3") {
+                drawMiniCard(leftCursor, iy, topCardW, topCardH, true, false);
+                leftCursor += topCardW + 1.5f;
+            }
+        }
+        if (def.freecells > 0) {
+            const int fc = std::min<int>(def.freecells, 4);
+            for (int i = 0; i < fc; ++i) {
+                r.drawRoundedRectOutline(leftCursor, iy, topCardW, topCardH, 1.2f,
+                                         trimR, trimG, trimB, alpha * 0.72f, 0.9f, 2);
+                leftCursor += topCardW + 1.2f;
+            }
+        }
+        if (def.foundations > 0) {
+            const int fCnt = std::min<int>(def.foundations, detailed ? 6 : 4);
+            float fx = ix + iw - topCardW;
+            for (int i = 0; i < fCnt; ++i) {
+                if (fx < leftCursor + 1.0f) break;
+                drawMiniCard(fx, iy, topCardW, topCardH, false, true);
+                fx -= (topCardW + 1.2f);
+            }
+        }
+    }
+
+    const float tabY = iy + (hasTopBar ? (topBarH + std::max(2.0f, ih * 0.08f)) : 0.0f);
+    const float tabH = std::max(5.0f, (iy + ih) - tabY);
+
+    // Inspect tableauDealCounts to reproduce iconic silhouettes (Klondike staircase vs even FreeCell/Spider)
+    uint8_t maxDeal = 1;
+    for (uint8_t c : def.tableauDealCounts) {
+        if (c > maxDeal) maxDeal = c;
+    }
+    const bool hasCounts = !def.tableauDealCounts.empty();
+    const int maxLayers = detailed ? 5 : 3;
+
+    for (int c = 0; c < numCols; ++c) {
+        const float cx = ix + static_cast<float>(c) * (colW + gapX);
+        int dealCnt = 3;
+        if (hasCounts) {
+            const size_t srcIdx = static_cast<size_t>(
+                (static_cast<float>(c) / static_cast<float>(std::max(1, numCols - 1))) *
+                static_cast<float>(def.tableauDealCounts.size() - 1));
+            dealCnt = static_cast<int>(def.tableauDealCounts[std::min(srcIdx, def.tableauDealCounts.size() - 1)]);
+        }
+        const int layers = std::clamp(
+            static_cast<int>(std::round(static_cast<float>(std::max(1, dealCnt)) / static_cast<float>(maxDeal) * static_cast<float>(maxLayers))),
+            1, maxLayers
+        );
+        const float stepY = (layers > 1)
+            ? std::min(miniH * 0.55f, (tabH - miniH) / static_cast<float>(layers - 1))
+            : 0.0f;
+        for (int l = 0; l < layers; ++l) {
+            const bool isTop = (l == layers - 1);
+            const bool faceUp = isTop || def.tableauAllFaceUp;
+            drawMiniCard(cx, tabY + static_cast<float>(l) * stepY, colW, miniH, faceUp, false);
+        }
+    }
+}
+
 } // namespace vector_icon
 
 const char* SvgIconRenderer::getStockSvgXml(SvgIconId iconId) noexcept {
@@ -953,6 +1234,218 @@ void SvgIconRenderer::renderIcon(
     if (iconId == SvgIconId::Stop) {
         vector_icon::drawStopIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                   red, green, blue, hiR, hiG, hiB, alpha, false);
+        return;
+    }
+
+    // Crisp monochrome vector UI icons for Game Library filters, tabs, and sort menus
+    const float cx = x + w * 0.5f;
+    const float cy = y + h * 0.5f;
+    const float sz = std::min(w, h);
+    const float sw = std::max(1.2f, sz * 0.11f);
+
+    if (iconId == SvgIconId::Infinity) {
+        const float loopR = sz * 0.24f;
+        const float offX = sz * 0.23f;
+        r.drawCircleOutline(cx - offX, cy, loopR, red, green, blue, alpha, sw, 20);
+        r.drawCircleOutline(cx + offX, cy, loopR, red, green, blue, alpha, sw, 20);
+        return;
+    }
+    if (iconId == SvgIconId::Popular) {
+        // Crisp 3-point crown / flame emblem
+        const float hw = sz * 0.40f;
+        const float hh = sz * 0.34f;
+        const float by = cy + hh * 0.75f;
+        r.drawTriangle(cx - hw, by, cx - hw * 0.85f, cy - hh * 0.45f, cx - hw * 0.28f, by, red, green, blue, alpha);
+        r.drawTriangle(cx - hw * 0.42f, by, cx, cy - hh, cx + hw * 0.42f, by, red, green, blue, alpha);
+        r.drawTriangle(cx + hw * 0.28f, by, cx + hw * 0.85f, cy - hh * 0.45f, cx + hw, by, red, green, blue, alpha);
+        r.drawRoundedRect(cx - hw, by - 1.5f, hw * 2.0f, std::max(2.0f, sz * 0.14f), 1.0f, red, green, blue, alpha, 2);
+        return;
+    }
+    if (iconId == SvgIconId::Series) {
+        // Open book / two-page story emblem
+        const float hw = sz * 0.42f;
+        const float hh = sz * 0.32f;
+        r.drawRoundedRectOutline(cx - hw, cy - hh, hw, hh * 2.0f, 1.5f, red, green, blue, alpha, sw, 2);
+        r.drawRoundedRectOutline(cx, cy - hh, hw, hh * 2.0f, 1.5f, red, green, blue, alpha, sw, 2);
+        return;
+    }
+    if (iconId == SvgIconId::GridView) {
+        const float g = sz * 0.10f;
+        const float cw = (sz * 0.78f - g) * 0.5f;
+        const float sx = cx - (cw + g * 0.5f);
+        const float sy = cy - (cw + g * 0.5f);
+        for (int rr = 0; rr < 2; ++rr) {
+            for (int cc = 0; cc < 2; ++cc) {
+                r.drawRoundedRect(sx + static_cast<float>(cc) * (cw + g),
+                                  sy + static_cast<float>(rr) * (cw + g),
+                                  cw, cw, 1.4f, red, green, blue, alpha, 2);
+            }
+        }
+        return;
+    }
+    if (iconId == SvgIconId::ListView) {
+        const float lx = cx - sz * 0.38f;
+        const float rx = cx + sz * 0.38f;
+        for (int i = -1; i <= 1; ++i) {
+            const float ly = cy + static_cast<float>(i) * (sz * 0.26f);
+            r.drawCircle(lx + 1.5f, ly, std::max(1.2f, sz * 0.08f), red, green, blue, alpha, 10);
+            r.drawLine(lx + sz * 0.22f, ly, rx, ly, red, green, blue, alpha, sw);
+        }
+        return;
+    }
+    if (iconId == SvgIconId::FamilyTree) {
+        const float nr = std::max(1.5f, sz * 0.11f);
+        const float topY = cy - sz * 0.28f;
+        const float botY = cy + sz * 0.26f;
+        const float midY = cy;
+        r.drawLine(cx, topY + nr, cx, midY, red, green, blue, alpha, sw);
+        r.drawLine(cx - sz * 0.28f, midY, cx + sz * 0.28f, midY, red, green, blue, alpha, sw);
+        r.drawLine(cx - sz * 0.28f, midY, cx - sz * 0.28f, botY - nr, red, green, blue, alpha, sw);
+        r.drawLine(cx + sz * 0.28f, midY, cx + sz * 0.28f, botY - nr, red, green, blue, alpha, sw);
+        r.drawCircle(cx, topY, nr, red, green, blue, alpha, 12);
+        r.drawCircle(cx - sz * 0.28f, botY, nr, red, green, blue, alpha, 12);
+        r.drawCircle(cx + sz * 0.28f, botY, nr, red, green, blue, alpha, 12);
+        return;
+    }
+    if (iconId == SvgIconId::GameType) {
+        // Diamond suit / tag emblem
+        const float hr = sz * 0.38f;
+        r.drawTriangle(cx, cy - hr, cx + hr * 0.80f, cy, cx - hr * 0.80f, cy, red, green, blue, alpha);
+        r.drawTriangle(cx, cy + hr, cx + hr * 0.80f, cy, cx - hr * 0.80f, cy, red, green, blue, alpha);
+        return;
+    }
+    if (iconId == SvgIconId::VisibilityOpen || iconId == SvgIconId::VisibilityHalf || iconId == SvgIconId::VisibilityClosed) {
+        const float ew = sz * 0.42f;
+        const float eh = sz * 0.25f;
+        // Eye almond outline via 4 clean line segments
+        r.drawLine(cx - ew, cy, cx, cy - eh, red, green, blue, alpha, sw);
+        r.drawLine(cx, cy - eh, cx + ew, cy, red, green, blue, alpha, sw);
+        r.drawLine(cx - ew, cy, cx, cy + eh, red, green, blue, alpha, sw);
+        r.drawLine(cx, cy + eh, cx + ew, cy, red, green, blue, alpha, sw);
+        const float pr = sz * 0.15f;
+        if (iconId == SvgIconId::VisibilityOpen) {
+            r.drawCircle(cx, cy, pr, red, green, blue, alpha, 14);
+        } else if (iconId == SvgIconId::VisibilityHalf) {
+            r.drawCircleOutline(cx, cy, pr, red, green, blue, alpha, sw, 14);
+            r.drawTriangle(cx, cy - pr, cx, cy + pr, cx - pr, cy, red, green, blue, alpha);
+        } else {
+            r.drawCircleOutline(cx, cy, pr * 0.85f, red, green, blue, alpha * 0.65f, sw * 0.9f, 12);
+            r.drawLine(cx - ew * 0.82f, cy + eh * 1.15f, cx + ew * 0.82f, cy - eh * 1.15f, red, green, blue, alpha, sw * 1.15f);
+        }
+        return;
+    }
+    if (iconId == SvgIconId::DeckStack) {
+        const float cw = sz * 0.48f;
+        const float ch = sz * 0.62f;
+        r.drawRoundedRectOutline(cx - cw * 0.68f, cy - ch * 0.58f, cw, ch, 1.5f, red, green, blue, alpha * 0.65f, sw * 0.9f, 2);
+        r.drawRoundedRect(cx - cw * 0.30f, cy - ch * 0.38f, cw, ch, 1.5f, red, green, blue, alpha * 0.92f, 2);
+        return;
+    }
+    if (iconId == SvgIconId::Sort || iconId == SvgIconId::SortAsc || iconId == SvgIconId::SortDesc) {
+        const float lx = cx - sz * 0.38f;
+        const float barMax = sz * 0.48f;
+        const bool asc = (iconId == SvgIconId::SortAsc);
+        for (int i = 0; i < 3; ++i) {
+            const float ly = cy - sz * 0.26f + static_cast<float>(i) * (sz * 0.26f);
+            const float frac = asc ? (0.45f + 0.275f * static_cast<float>(i))
+                                   : (1.0f - 0.275f * static_cast<float>(i));
+            r.drawLine(lx, ly, lx + barMax * frac, ly, red, green, blue, alpha, sw);
+        }
+        // Right-hand arrow
+        const float ax = cx + sz * 0.26f;
+        const float ay0 = cy - sz * 0.28f;
+        const float ay1 = cy + sz * 0.28f;
+        r.drawLine(ax, ay0, ax, ay1, red, green, blue, alpha, sw);
+        if (asc) {
+            r.drawTriangle(ax - sz * 0.14f, ay0 + sz * 0.16f, ax + sz * 0.14f, ay0 + sz * 0.16f, ax, ay0 - 1.0f, red, green, blue, alpha);
+        } else {
+            r.drawTriangle(ax - sz * 0.14f, ay1 - sz * 0.16f, ax + sz * 0.14f, ay1 - sz * 0.16f, ax, ay1 + 1.0f, red, green, blue, alpha);
+        }
+        return;
+    }
+    if (iconId == SvgIconId::ClockRecent) {
+        const float cr = sz * 0.38f;
+        r.drawCircleOutline(cx, cy, cr, red, green, blue, alpha, sw, 20);
+        r.drawLine(cx, cy, cx, cy - cr * 0.58f, red, green, blue, alpha, sw);
+        r.drawLine(cx, cy, cx + cr * 0.48f, cy + cr * 0.20f, red, green, blue, alpha, sw);
+        return;
+    }
+    if (iconId == SvgIconId::MechBuilding) {
+        // Ascending stacked foundation bars + up arrow
+        const float bw = sz * 0.62f;
+        r.drawRoundedRect(cx - bw * 0.5f, cy + sz * 0.18f, bw, sz * 0.16f, 1.0f, red, green, blue, alpha, 2);
+        r.drawRoundedRect(cx - bw * 0.36f, cy - sz * 0.04f, bw * 0.72f, sz * 0.14f, 1.0f, red, green, blue, alpha * 0.85f, 2);
+        r.drawTriangle(cx - sz * 0.22f, cy - sz * 0.12f, cx + sz * 0.22f, cy - sz * 0.12f, cx, cy - sz * 0.38f, red, green, blue, alpha);
+        return;
+    }
+    if (iconId == SvgIconId::MechClearing) {
+        // Four-point sparkle / clear burst
+        const float rOuter = sz * 0.40f;
+        const float rInner = sz * 0.12f;
+        r.drawTriangle(cx, cy - rOuter, cx + rInner, cy, cx - rInner, cy, red, green, blue, alpha);
+        r.drawTriangle(cx, cy + rOuter, cx + rInner, cy, cx - rInner, cy, red, green, blue, alpha);
+        r.drawTriangle(cx - rOuter, cy, cx, cy - rInner, cx, cy + rInner, red, green, blue, alpha);
+        r.drawTriangle(cx + rOuter, cy, cx, cy - rInner, cx, cy + rInner, red, green, blue, alpha);
+        return;
+    }
+    if (iconId == SvgIconId::MechSequence) {
+        // 3 ascending sequence steps
+        const float bw = sz * 0.20f;
+        const float gap = sz * 0.08f;
+        const float sx = cx - (bw * 1.5f + gap);
+        const float by = cy + sz * 0.34f;
+        for (int i = 0; i < 3; ++i) {
+            const float bh = sz * (0.26f + 0.22f * static_cast<float>(i));
+            r.drawRoundedRect(sx + static_cast<float>(i) * (bw + gap), by - bh, bw, bh, 1.0f, red, green, blue, alpha, 2);
+        }
+        return;
+    }
+    if (iconId == SvgIconId::MechMatching) {
+        // Two side-by-side identical cards
+        const float cw = sz * 0.34f;
+        const float ch = sz * 0.56f;
+        r.drawRoundedRectOutline(cx - cw - 1.2f, cy - ch * 0.5f, cw, ch, 1.2f, red, green, blue, alpha, sw, 2);
+        r.drawRoundedRect(cx + 1.2f, cy - ch * 0.5f, cw, ch, 1.2f, red, green, blue, alpha, 2);
+        return;
+    }
+    if (iconId == SvgIconId::MechPairing) {
+        // Two overlapping linked circles / pair
+        const float pr = sz * 0.22f;
+        r.drawCircleOutline(cx - sz * 0.16f, cy, pr, red, green, blue, alpha, sw, 16);
+        r.drawCircleOutline(cx + sz * 0.16f, cy, pr, red, green, blue, alpha, sw, 16);
+        return;
+    }
+    if (iconId == SvgIconId::MechGrid) {
+        // 3x3 mini grid dots/squares
+        const float cell = sz * 0.18f;
+        const float gap = sz * 0.10f;
+        const float start = -(cell * 1.5f + gap);
+        for (int rr = 0; rr < 3; ++rr) {
+            for (int cc = 0; cc < 3; ++cc) {
+                r.drawRect(cx + start + static_cast<float>(cc) * (cell + gap),
+                           cy + start + static_cast<float>(rr) * (cell + gap),
+                           cell, cell, red, green, blue, alpha);
+            }
+        }
+        return;
+    }
+    if (iconId == SvgIconId::MechRpg) {
+        // Shield emblem
+        const float hw = sz * 0.34f;
+        const float topY = cy - sz * 0.34f;
+        const float midY = cy + sz * 0.06f;
+        const float botY = cy + sz * 0.40f;
+        r.drawRoundedRect(cx - hw, topY, hw * 2.0f, midY - topY, 1.5f, red, green, blue, alpha, 2);
+        r.drawTriangle(cx - hw, midY - 1.0f, cx + hw, midY - 1.0f, cx, botY, red, green, blue, alpha);
+        return;
+    }
+    if (iconId == SvgIconId::MechSandbox) {
+        // Isometric diamond/cube blocks
+        const float hr = sz * 0.36f;
+        r.drawTriangle(cx, cy - hr, cx + hr * 0.85f, cy - hr * 0.35f, cx - hr * 0.85f, cy - hr * 0.35f, red, green, blue, alpha);
+        r.drawTriangle(cx - hr * 0.85f, cy - hr * 0.25f, cx - 0.8f, cy + hr * 0.15f, cx - hr * 0.85f, cy + hr * 0.55f, red, green, blue, alpha * 0.78f);
+        r.drawTriangle(cx + hr * 0.85f, cy - hr * 0.25f, cx + 0.8f, cy + hr * 0.15f, cx + hr * 0.85f, cy + hr * 0.55f, red, green, blue, alpha * 0.62f);
+        r.drawTriangle(cx, cy + hr * 0.90f, cx - hr * 0.82f, cy + hr * 0.52f, cx + hr * 0.82f, cy + hr * 0.52f, red, green, blue, alpha * 0.70f);
         return;
     }
 

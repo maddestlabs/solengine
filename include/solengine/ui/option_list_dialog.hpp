@@ -3,17 +3,21 @@
 
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
+#include "solengine/ui/svg_icon_renderer.hpp"
 #include <string>
 #include <vector>
 
 namespace solengine {
 
 class AudioFoleyEngine;
+struct SolitaireGameDef;
 struct ThemePalette;
 
 struct OptionListItem {
     std::string label;
     std::string badge; // Optional subtle right-aligned tag
+    SvgIconId icon{SvgIconId::None}; // Optional left-aligned vector icon
+    const SolitaireGameDef* layoutPreviewDef{nullptr}; // Optional mini-layout schematic (takes precedence over icon)
 };
 
 /**

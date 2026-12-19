@@ -76,6 +76,12 @@ python tools/video_director/generate_walkthrough.py tools/video_director/storybo
   ```
   * Outputs SEO-friendly YouTube upload files in `tools/video_director/out/<slug>/`:
     * `how-to-play-<slug>-solitaire-4k60fps.mp4`
-    * `how-to-play-<slug>-solitaire-thumbnail.jpg` *(captured at `--thumb-sec 5.0` by default to clear the 2s intro splash)*
+    * `how-to-play-<slug>-solitaire-thumbnail.jpg` *(1280×720 un-darkened board frame captured post-intro, composited with a centered 85%-opacity brass-trimmed bottom plaque showing the SolEngine gear logo + game name)*
     * `captions.srt` & `chapters.txt`
   *(Use `--width 1920 --height 1080` for a faster 1080p60 render, or `--encoder x264` to force CPU encoding.)*
+* **Generate/regenerate thumbnail only** (renders 1 clean un-darkened 1280×720 offscreen frame via `solengine.exe --export-thumb` using the `"Minimal Elegant"` preset, then composites the bottom plaque — no full video export needed):
+  ```powershell
+  python tools/video_director/export_mp4.py freecell --thumb-only
+  python tools/video_director/export_mp4.py klondike_draw_1 --thumb-only
+  ```
+  *(Pass `--preset "<Name>"` to use another preset, `--thumb-input <mp4_or_png>` to composite from an existing video/screenshot instead of rendering, `--game-name "Custom Title"` to override the plaque title, or `--no-thumb-overlay` for a raw frame.)*

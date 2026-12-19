@@ -155,6 +155,8 @@ struct DirectorOptions {
     std::string ffmpegBin;
     std::string videoEncoder;
     std::string recordMovesPath;
+    std::string presetOverride;       // Optional CLI preset name or ID (transient, never saved to settings.json)
+    std::string exportThumbPngPath;   // Native-only: capture 1 offscreen WebGPU RGBA frame to PNG and exit
     std::vector<uint8_t>* exportSingleFrameRgba{nullptr}; // Native-only: capture 1 offscreen WebGPU RGBA frame and exit
 };
 

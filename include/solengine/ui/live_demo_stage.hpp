@@ -18,6 +18,7 @@ struct LiveDemoStageRenderOptions {
     bool compactTopControls{false}; // Place controls at top-right (mobile Game Library) instead of bottom-right
     bool showSpeedButton{true};
     bool showCollapseButton{false};
+    bool rawGameplayOnly{false}; // Render pure animated mini-tabletop with no status text or transport buttons
     const char* titleSuffix{nullptr}; // Optional game name appended to top-left status pill
 };
 

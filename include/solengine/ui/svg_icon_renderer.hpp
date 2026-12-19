@@ -9,6 +9,8 @@
 
 namespace solengine {
 
+struct SolitaireGameDef;
+
 namespace vector_icon {
 
 // High-performance procedural 2D vector primitives for WebGPU & native rendering
@@ -164,6 +166,17 @@ void drawStopIcon(
     bool drawShadow = false
 );
 
+// Procedural miniature tabletop schematic icon derived directly from SolitaireGameDef layout metadata
+void drawGameLayoutIcon(
+    eatsbits::ui::BatchRenderer2D& r,
+    const SolitaireGameDef& def,
+    float x, float y, float w, float h,
+    float accentR, float accentG, float accentB,
+    float trimR, float trimG, float trimB,
+    float alpha = 1.0f,
+    bool detailed = false
+);
+
 } // namespace vector_icon
 
 enum class SvgIconId : uint16_t {
@@ -204,6 +217,29 @@ enum class SvgIconId : uint16_t {
     Help,
     ShowMe,
     Stop,
+    Infinity,
+    Popular,
+    Series,
+    GridView,
+    ListView,
+    FamilyTree,
+    GameType,
+    VisibilityOpen,
+    VisibilityHalf,
+    VisibilityClosed,
+    DeckStack,
+    Sort,
+    SortAsc,
+    SortDesc,
+    ClockRecent,
+    MechBuilding,
+    MechClearing,
+    MechSequence,
+    MechMatching,
+    MechPairing,
+    MechGrid,
+    MechRpg,
+    MechSandbox,
     Count
 };
 

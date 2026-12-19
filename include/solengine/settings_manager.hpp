@@ -199,6 +199,7 @@ struct AppSettings {
     std::unordered_map<std::string, std::unordered_map<std::string, float>> ambienceLayerLevels;
     bool randomizeOnNewDeal{true};
     bool guaranteeSolvable{true};
+    bool libraryClassicView{true}; // true = Hardwood-style Classic showcase, false = Full Library view
     std::string librarySortMode{"name_asc"};
     int statCardMode{0}; // 0 = Expanded, 1 = Collapsed Pill, 2 = Hidden
     uint32_t lastSeed{2026u};
@@ -266,6 +267,7 @@ public:
     void registerPreset(const ScenePreset& preset);
     [[nodiscard]] const std::vector<ScenePreset>& presets() const noexcept { return presets_; }
     [[nodiscard]] const ScenePreset* findPreset(const std::string& presetId) const;
+    [[nodiscard]] const ScenePreset* findPresetByNameOrId(const std::string& query) const;
     bool saveUserPreset(const std::string& name, const GameSceneProfile& profile, std::string& outPresetId);
     bool updateUserPreset(const std::string& presetId, const GameSceneProfile& profile);
     bool renameUserPreset(const std::string& presetId, const std::string& newName);
