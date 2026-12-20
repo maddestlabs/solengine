@@ -197,6 +197,7 @@ struct AppSettings {
     std::vector<std::string> musicPlaylist;
     MusicPlayMode musicPlayMode{MusicPlayMode::LoopPlaylist};
     std::unordered_map<std::string, std::unordered_map<std::string, float>> ambienceLayerLevels;
+    std::unordered_map<std::string, SoundOverride> soundOverrides;
     bool randomizeOnNewDeal{true};
     bool guaranteeSolvable{true};
     bool libraryClassicView{true}; // true = Hardwood-style Classic showcase, false = Full Library view

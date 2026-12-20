@@ -5,6 +5,7 @@
 #include "solengine/procedural_background.hpp"
 #include "solengine/proctex_api.hpp"
 #include "solengine/settings_manager.hpp"
+#include "solengine/setting_registry.hpp"
 #include "solengine/game_definition.hpp"
 #include "solengine/solitaire_solver.hpp"
 #include "solengine/auto_play_controller.hpp"
@@ -165,6 +166,26 @@ int main(int argc, char** argv) {
             solengine::SettingsManager::instance().settings().preferLowPowerGpu = true;
         } else if (arg == "--high-performance" || arg == "--gpu-high-performance" || arg == "--gpu=discrete") {
             solengine::SettingsManager::instance().settings().preferLowPowerGpu = false;
+        } else if (arg == "--set" && i + 1 < argc) {
+            const std::string kv = argv[++i];
+            const size_t eq = kv.find('=');
+            if (eq != std::string::npos && eq > 0) {
+                const std::string k = kv.substr(0, eq);
+                const std::string v = kv.substr(eq + 1);
+                if (!solengine::SettingRegistry::instance().setFromString(k, v, solengine::SettingsManager::instance().settings())) {
+                    std::cerr << "[SolEngine] Warning: Unknown or invalid --set '" << kv << "'\n";
+                }
+            } else {
+                std::cerr << "[SolEngine] Warning: Expected --set key=value, got '" << kv << "'\n";
+            }
+        } else if (arg == "--list-settings") {
+            const auto& reg = solengine::SettingRegistry::instance();
+            const auto& cur = solengine::SettingsManager::instance().settings();
+            for (const auto& d : reg.descriptors()) {
+                std::cout << d.key << " (" << solengine::SettingRegistry::typeName(d.type) << ") = "
+                          << reg.getDisplayValue(d.key, cur) << "\n";
+            }
+            return 0;
         }
     }
 

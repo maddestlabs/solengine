@@ -1,11 +1,16 @@
 #include "solengine/ui/command_palette_dialog.hpp"
 #include "solengine/ui/clockwork_theme.hpp"
 #include "solengine/audio_foley.hpp"
+#include "solengine/setting_registry.hpp"
+#include "solengine/settings_manager.hpp"
 #include "solengine/table_renderer.hpp"
 #include "eatsbits/ui/glyph/vector_font.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <iomanip>
+#include <sstream>
 
 #if defined(__EMSCRIPTEN__)
 #include <emscripten.h>
@@ -38,6 +43,42 @@ std::string truncateText(const std::string& s, size_t maxChars) {
     return s.substr(0, maxChars - 3) + "...";
 }
 
+std::string toLowerAscii(const std::string& s) {
+    std::string out;
+    out.reserve(s.size());
+    for (unsigned char c : s) {
+        out.push_back(static_cast<char>(std::tolower(c)));
+    }
+    return out;
+}
+
+std::string formatCompactNum(double v, int decimals = 2) {
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(decimals) << v;
+    std::string s = oss.str();
+    if (s.find('.') != std::string::npos) {
+        while (!s.empty() && s.back() == '0') s.pop_back();
+        if (!s.empty() && s.back() == '.') s.pop_back();
+    }
+    if (s == "-0") s = "0";
+    return s;
+}
+
+const SettingDescriptor* resolveSettingForCommandId(const std::string& cmdId) {
+    if (cmdId.rfind("setting.", 0) == 0) {
+        return SettingRegistry::instance().find(cmdId.substr(8));
+    }
+    if (cmdId == "settings.stat_cards") {
+        return SettingRegistry::instance().find("display.stat_card_mode");
+    }
+    return nullptr;
+}
+
+bool opensSubPicker(const SettingDescriptor* desc) noexcept {
+    if (!desc) return false;
+    return desc->type != SettingType::Bool;
+}
+
 } // namespace
 
 void CommandPaletteDialog::open() {
@@ -46,7 +87,14 @@ void CommandPaletteDialog::open() {
     }
     isOpen_ = true;
     draggingScrollbar_ = false;
+    draggingSlider_ = false;
+    subMode_ = SubMode::Root;
+    activeSetting_ = nullptr;
+    allSubItems_.clear();
+    filteredSubItems_.clear();
     searchQuery_.clear();
+    savedRootQuery_.clear();
+    savedRootHighlight_ = 0;
     selectedCategory_ = CommandCategory::All;
     highlightedIndex_ = 0;
     scroller_.reset(0.0f);
@@ -60,6 +108,9 @@ void CommandPaletteDialog::open() {
 void CommandPaletteDialog::close() noexcept {
     isOpen_ = false;
     draggingScrollbar_ = false;
+    draggingSlider_ = false;
+    subMode_ = SubMode::Root;
+    activeSetting_ = nullptr;
     scroller_.cancelDrag();
     keypad_.clearHitRects();
 }
@@ -86,6 +137,10 @@ void CommandPaletteDialog::setSearchQuery(const std::string& text) {
 }
 
 void CommandPaletteDialog::refreshFilter() {
+    if (subMode_ != SubMode::Root) {
+        refreshSubFilter();
+        return;
+    }
     if (!registry_) {
         filteredMatches_.clear();
         highlightedIndex_ = 0;
@@ -99,8 +154,228 @@ void CommandPaletteDialog::refreshFilter() {
     }
 }
 
+void CommandPaletteDialog::enterSettingSubMode(const SettingDescriptor& desc, AudioFoleyEngine& foley) {
+    savedRootQuery_ = searchQuery_;
+    savedRootHighlight_ = highlightedIndex_;
+    activeSetting_ = &desc;
+    searchQuery_.clear();
+    draggingScrollbar_ = false;
+    draggingSlider_ = false;
+    cursorBlinkTimer_ = 0.0f;
+
+    if (desc.type == SettingType::Float || desc.type == SettingType::Int) {
+        subMode_ = SubMode::NumericEditor;
+    } else {
+        subMode_ = SubMode::OptionPicker;
+    }
+
+    rebuildSubItems();
+    refreshSubFilter();
+
+    // Auto-highlight currently active item if present
+    highlightedIndex_ = 0;
+    for (size_t i = 0; i < filteredSubItems_.size(); ++i) {
+        if (filteredSubItems_[i].isActive) {
+            highlightedIndex_ = static_cast<int>(i);
+            break;
+        }
+    }
+    scroller_.reset(0.0f);
+    ensureVisible(highlightedIndex_);
+    foley.triggerSound(FoleySound::WoodClick, 0.7f);
+}
+
+void CommandPaletteDialog::exitSubMode(AudioFoleyEngine& foley) {
+    subMode_ = SubMode::Root;
+    activeSetting_ = nullptr;
+    draggingSlider_ = false;
+    allSubItems_.clear();
+    filteredSubItems_.clear();
+    searchQuery_ = savedRootQuery_;
+    if (onBeforeOpen) {
+        onBeforeOpen();
+    }
+    refreshFilter();
+    if (!filteredMatches_.empty()) {
+        highlightedIndex_ = std::clamp(savedRootHighlight_, 0, static_cast<int>(filteredMatches_.size()) - 1);
+    } else {
+        highlightedIndex_ = 0;
+    }
+    scroller_.reset(0.0f);
+    ensureVisible(highlightedIndex_);
+    foley.triggerSound(FoleySound::WoodClick, 0.55f);
+}
+
+void CommandPaletteDialog::rebuildSubItems() {
+    allSubItems_.clear();
+    if (!activeSetting_) return;
+
+    const auto& reg = SettingRegistry::instance();
+    const auto& s = SettingsManager::instance().settings();
+    const auto curOpt = reg.get(activeSetting_->key, s);
+
+    if (subMode_ == SubMode::OptionPicker) {
+        const auto opts = reg.resolveOptions(*activeSetting_, s);
+        const std::string curStr = curOpt ? curOpt->asString() : "";
+        const int64_t curInt = curOpt ? curOpt->asInt() : 0;
+
+        for (const auto& o : opts) {
+            SubOptionItem item;
+            item.id = o.id;
+            item.label = o.label.empty() ? o.id : o.label;
+            item.subtitle = o.id;
+            if (activeSetting_->type == SettingType::Enum) {
+                item.isActive = (o.value == static_cast<int>(curInt));
+            } else {
+                item.isActive = (o.id == curStr);
+            }
+            allSubItems_.push_back(std::move(item));
+        }
+    } else if (subMode_ == SubMode::NumericEditor) {
+        const double minV = activeSetting_->minVal;
+        const double maxV = activeSetting_->maxVal;
+        const double curV = curOpt ? curOpt->asDouble() : minV;
+
+        auto addPreset = [&](double val, const char* hint = "") {
+            val = std::clamp(val, minV, maxV);
+            SubOptionItem item;
+            if (activeSetting_->type == SettingType::Int) {
+                const int64_t iv = static_cast<int64_t>(std::llround(val));
+                item.id = std::to_string(iv);
+                item.label = item.id + (activeSetting_->unit ? activeSetting_->unit : "");
+                item.isActive = (curOpt && curOpt->asInt() == iv);
+            } else if (activeSetting_->isPercent) {
+                const int pct = static_cast<int>(std::lround(val * 100.0));
+                item.id = std::to_string(pct) + "%";
+                item.label = item.id;
+                item.isActive = (std::abs(curV - val) < 0.015);
+            } else {
+                item.id = formatCompactNum(val, 2);
+                item.label = item.id + (activeSetting_->unit ? activeSetting_->unit : "");
+                item.isActive = (std::abs(curV - val) < std::max(0.01, (maxV - minV) * 0.015));
+            }
+            item.subtitle = (hint && *hint) ? hint : ("Set " + std::string(activeSetting_->title) + " to " + item.label);
+            // Avoid duplicates
+            for (const auto& existing : allSubItems_) {
+                if (existing.id == item.id) return;
+            }
+            allSubItems_.push_back(std::move(item));
+        };
+
+        if (activeSetting_->type == SettingType::Int && (maxV - minV) <= 12.0) {
+            for (int v = static_cast<int>(minV); v <= static_cast<int>(maxV); ++v) {
+                addPreset(static_cast<double>(v));
+            }
+        } else if (activeSetting_->type == SettingType::Int) {
+            addPreset(minV, "Minimum");
+            addPreset(15, "Default");
+            addPreset(42);
+            addPreset(100);
+            addPreset(2026);
+        } else {
+            // 5 clean evenly-spaced presets across [minV, maxV]
+            for (int i = 0; i <= 4; ++i) {
+                const double frac = static_cast<double>(i) * 0.25;
+                double v = minV + (maxV - minV) * frac;
+                if (activeSetting_->isPercent) {
+                    v = std::round(v * 20.0) / 20.0; // snap to nearest 5%
+                }
+                const char* hint = (i == 0) ? "Minimum" : (i == 4 ? "Maximum" : "");
+                addPreset(v, hint);
+            }
+        }
+    }
+
+    // Always append "Reset to Default"
+    SubOptionItem resetItem;
+    resetItem.id = "default";
+    resetItem.label = "Reset to Default";
+    resetItem.subtitle = "Restore factory default for " + std::string(activeSetting_->title);
+    resetItem.isReset = true;
+    allSubItems_.push_back(std::move(resetItem));
+}
+
+void CommandPaletteDialog::refreshSubFilter() {
+    filteredSubItems_.clear();
+    const std::string qLow = toLowerAscii(searchQuery_);
+    for (const auto& item : allSubItems_) {
+        if (qLow.empty()) {
+            filteredSubItems_.push_back(item);
+            continue;
+        }
+        const std::string lbl = toLowerAscii(item.label);
+        const std::string idL = toLowerAscii(item.id);
+        const std::string sub = toLowerAscii(item.subtitle);
+        if (lbl.find(qLow) != std::string::npos ||
+            idL.find(qLow) != std::string::npos ||
+            sub.find(qLow) != std::string::npos) {
+            filteredSubItems_.push_back(item);
+        }
+    }
+    if (filteredSubItems_.empty()) {
+        highlightedIndex_ = 0;
+    } else {
+        highlightedIndex_ = std::clamp(highlightedIndex_, 0, static_cast<int>(filteredSubItems_.size()) - 1);
+    }
+}
+
+void CommandPaletteDialog::nudgeNumericSetting(int direction, bool fine, AudioFoleyEngine& foley) {
+    if (!activeSetting_ || subMode_ != SubMode::NumericEditor) return;
+    const auto& reg = SettingRegistry::instance();
+    const auto curOpt = reg.get(activeSetting_->key);
+    if (!curOpt) return;
+
+    const double dir = (direction < 0) ? -1.0 : 1.0;
+    if (activeSetting_->type == SettingType::Int) {
+        const int64_t step = fine ? 1 : std::max<int64_t>(1, static_cast<int64_t>(std::llround(activeSetting_->step)));
+        const int64_t next = std::clamp<int64_t>(
+            curOpt->asInt() + static_cast<int64_t>(dir) * step,
+            static_cast<int64_t>(activeSetting_->minVal),
+            static_cast<int64_t>(activeSetting_->maxVal)
+        );
+        reg.applySetting(activeSetting_->key, SettingValue(next), true);
+    } else {
+        double step = (activeSetting_->step > 1e-6) ? activeSetting_->step : (activeSetting_->maxVal - activeSetting_->minVal) * 0.1;
+        if (fine) {
+            step = activeSetting_->isPercent ? 0.01 : std::max(0.01, step * 0.2);
+        } else if (activeSetting_->isPercent) {
+            step = 0.05; // crisp 5% keyboard nudges
+        }
+        const double next = std::clamp(curOpt->asDouble() + dir * step, activeSetting_->minVal, activeSetting_->maxVal);
+        reg.applySetting(activeSetting_->key, SettingValue(next), true);
+    }
+    rebuildSubItems();
+    refreshSubFilter();
+    foley.triggerSound(FoleySound::WoodClick, 0.45f);
+}
+
+void CommandPaletteDialog::applySliderAtX(float mouseX, bool save) {
+    if (!activeSetting_ || subMode_ != SubMode::NumericEditor || sliderTrackW_ < 4.0f) return;
+    const float frac = std::clamp((mouseX - sliderTrackX_) / sliderTrackW_, 0.0f, 1.0f);
+    double val = activeSetting_->minVal + static_cast<double>(frac) * (activeSetting_->maxVal - activeSetting_->minVal);
+    if (activeSetting_->type == SettingType::Int) {
+        const int64_t iv = std::clamp<int64_t>(
+            static_cast<int64_t>(std::llround(val)),
+            static_cast<int64_t>(activeSetting_->minVal),
+            static_cast<int64_t>(activeSetting_->maxVal)
+        );
+        SettingRegistry::instance().applySetting(activeSetting_->key, SettingValue(iv), save);
+    } else {
+        if (activeSetting_->isPercent) {
+            val = std::round(val * 100.0) / 100.0;
+        }
+        val = std::clamp(val, activeSetting_->minVal, activeSetting_->maxVal);
+        SettingRegistry::instance().applySetting(activeSetting_->key, SettingValue(val), save);
+    }
+    rebuildSubItems();
+    refreshSubFilter();
+}
+
 void CommandPaletteDialog::ensureVisible(int index) {
-    if (index < 0 || index >= static_cast<int>(filteredMatches_.size())) return;
+    const int count = (subMode_ == SubMode::Root)
+        ? static_cast<int>(filteredMatches_.size())
+        : static_cast<int>(filteredSubItems_.size());
+    if (index < 0 || index >= count) return;
     const float itemTop = static_cast<float>(index) * (kRowHeight + kRowPad);
     const float itemBottom = itemTop + kRowHeight;
     const float visibleH = std::max(10.0f, listAreaH_ - kRowPad * 2.0f);
@@ -108,6 +383,45 @@ void CommandPaletteDialog::ensureVisible(int index) {
 }
 
 bool CommandPaletteDialog::executeHighlighted(bool keepOpen, AudioFoleyEngine& foley) {
+    if (subMode_ != SubMode::Root && activeSetting_) {
+        const auto& reg = SettingRegistry::instance();
+
+        // In NumericEditor, if user typed a custom value in the input box, apply it directly!
+        if (subMode_ == SubMode::NumericEditor && !searchQuery_.empty()) {
+            if (reg.applySettingFromString(activeSetting_->key, searchQuery_, true)) {
+                foley.triggerSound(FoleySound::WoodClick, 0.8f);
+                searchQuery_.clear();
+                rebuildSubItems();
+                refreshSubFilter();
+                if (!keepOpen) {
+                    close();
+                }
+                return true;
+            }
+        }
+
+        if (filteredSubItems_.empty()) return false;
+        if (highlightedIndex_ < 0 || highlightedIndex_ >= static_cast<int>(filteredSubItems_.size())) {
+            return false;
+        }
+        const SubOptionItem item = filteredSubItems_[static_cast<size_t>(highlightedIndex_)];
+        foley.triggerSound(FoleySound::WoodClick, 0.8f);
+
+        if (item.isReset) {
+            reg.resetAndApply(activeSetting_->key, true);
+        } else {
+            reg.applySettingFromString(activeSetting_->key, item.id, true);
+        }
+
+        if (keepOpen) {
+            rebuildSubItems();
+            refreshSubFilter();
+        } else {
+            close();
+        }
+        return true;
+    }
+
     if (!registry_ || filteredMatches_.empty()) return false;
     if (highlightedIndex_ < 0 || highlightedIndex_ >= static_cast<int>(filteredMatches_.size())) {
         return false;
@@ -117,6 +431,16 @@ bool CommandPaletteDialog::executeHighlighted(bool keepOpen, AudioFoleyEngine& f
     if (!match.command) return false;
     const std::string cmdId = match.command->id;
     const std::string arg = match.extractedArg;
+
+    // Two-step drill-down for non-bool settings when no inline argument was typed
+    if (arg.empty()) {
+        if (const SettingDescriptor* desc = resolveSettingForCommandId(cmdId)) {
+            if (opensSubPicker(desc)) {
+                enterSettingSubMode(*desc, foley);
+                return true;
+            }
+        }
+    }
 
     if (!keepOpen) {
         close();
@@ -135,6 +459,7 @@ bool CommandPaletteDialog::executeHighlighted(bool keepOpen, AudioFoleyEngine& f
 }
 
 void CommandPaletteDialog::cycleCategory(int delta, AudioFoleyEngine& foley) {
+    if (subMode_ != SubMode::Root) return;
     const int count = static_cast<int>(CommandCategory::Count);
     int next = (static_cast<int>(selectedCategory_) + delta) % count;
     if (next < 0) next += count;
@@ -157,10 +482,10 @@ void CommandPaletteDialog::render(
 
     cursorBlinkTimer_ += 0.016f;
 
-    // 1. Soft translucent backdrop scrim so the board remains readable while typing move commands
+    // 1. Soft translucent backdrop scrim so the board remains readable while previewing settings
     r.drawRect(0.0f, 0.0f, screenW, screenH, 0.0f, 0.0f, 0.0f, 0.22f);
 
-    // 2. Responsive Spotlight / M-x chassis (slightly above vertical center on desktop)
+    // 2. Responsive Spotlight / M-x chassis
     isMobileLayout_ = (screenW < 640.0f) || (screenW < screenH);
     const bool isMobile = isMobileLayout_;
     if (!keypadUserToggled_) {
@@ -191,19 +516,72 @@ void CommandPaletteDialog::render(
 
     // 3. Header bar
     float curY = dialogY_ + 13.0f;
-    eatsbits::ui::glyph::drawVectorText(
-        r, "COMMAND PALETTE", dialogX_ + 18.0f, curY, 13.5f,
-        pal.accentR, pal.accentG, pal.accentB, 1.0f
-    );
+    backBtnW_ = 0.0f;
+    backBtnH_ = 0.0f;
 
-    // Match counter to the right of title
-    std::string countLabel = std::to_string(filteredMatches_.size()) +
-        (filteredMatches_.size() == 1 ? " command" : " commands");
-    const float titleW = eatsbits::ui::glyph::getVectorTextWidth(13.5f, "COMMAND PALETTE");
-    eatsbits::ui::glyph::drawVectorText(
-        r, countLabel.c_str(), dialogX_ + 28.0f + titleW, curY + 2.5f, 9.5f,
-        0.72f, 0.70f, 0.65f, 0.90f
-    );
+    if (subMode_ != SubMode::Root && activeSetting_) {
+        // [< BACK] button
+        backBtnX_ = dialogX_ + 16.0f;
+        backBtnY_ = dialogY_ + 11.0f;
+        backBtnW_ = 58.0f;
+        backBtnH_ = 22.0f;
+        const bool backHov = (mouseX >= backBtnX_ && mouseX <= backBtnX_ + backBtnW_ &&
+                              mouseY >= backBtnY_ && mouseY <= backBtnY_ + backBtnH_);
+        r.drawRoundedRect(backBtnX_, backBtnY_, backBtnW_, backBtnH_, 4.0f,
+                          pal.woodR0 + (backHov ? 0.12f : 0.04f),
+                          pal.woodG0 + (backHov ? 0.10f : 0.03f),
+                          pal.woodB0 + (backHov ? 0.08f : 0.02f), 0.95f, 3);
+        r.drawRoundedRectOutline(backBtnX_, backBtnY_, backBtnW_, backBtnH_, 4.0f,
+                                 backHov ? pal.accentR : pal.trimR,
+                                 backHov ? pal.accentG : pal.trimG,
+                                 backHov ? pal.accentB : pal.trimB,
+                                 backHov ? 0.95f : 0.55f, 1.0f, 3);
+        eatsbits::ui::glyph::drawVectorText(
+            r, "< BACK", backBtnX_ + 8.0f, backBtnY_ + 6.0f, 9.2f,
+            backHov ? pal.accentR : 0.92f,
+            backHov ? pal.accentG : 0.88f,
+            backHov ? pal.accentB : 0.80f, 1.0f
+        );
+
+        const std::string titleStr = truncateText(activeSetting_->title, 34);
+        eatsbits::ui::glyph::drawVectorText(
+            r, titleStr.c_str(), backBtnX_ + backBtnW_ + 12.0f, curY + 0.5f, 12.5f,
+            pal.accentR, pal.accentG, pal.accentB, 1.0f
+        );
+
+        // Current value pill in header
+        const std::string curVal = SettingRegistry::instance().getDisplayValue(activeSetting_->key);
+        if (!curVal.empty()) {
+            const float titleW = eatsbits::ui::glyph::getVectorTextWidth(12.5f, titleStr.c_str());
+            const float pillX = backBtnX_ + backBtnW_ + 22.0f + titleW;
+            const float maxPillRight = dialogX_ + dialogW_ - 48.0f;
+            const std::string valDisp = truncateText(curVal, 18);
+            const float pillW = eatsbits::ui::glyph::getVectorTextWidth(9.0f, valDisp.c_str()) + 12.0f;
+            if (pillX + pillW <= maxPillRight) {
+                r.drawRoundedRect(pillX, dialogY_ + 11.5f, pillW, 20.0f, 10.0f,
+                                  0.26f, 0.16f, 0.10f, 0.95f, 3);
+                r.drawRoundedRectOutline(pillX, dialogY_ + 11.5f, pillW, 20.0f, 10.0f,
+                                         pal.accentR, pal.accentG, pal.accentB, 0.85f, 1.0f, 3);
+                eatsbits::ui::glyph::drawVectorText(
+                    r, valDisp.c_str(), pillX + 6.0f, dialogY_ + 17.0f, 9.0f,
+                    1.0f, 0.92f, 0.80f, 1.0f
+                );
+            }
+        }
+    } else {
+        eatsbits::ui::glyph::drawVectorText(
+            r, "COMMAND PALETTE", dialogX_ + 18.0f, curY, 13.5f,
+            pal.accentR, pal.accentG, pal.accentB, 1.0f
+        );
+
+        std::string countLabel = std::to_string(filteredMatches_.size()) +
+            (filteredMatches_.size() == 1 ? " command" : " commands");
+        const float titleW = eatsbits::ui::glyph::getVectorTextWidth(13.5f, "COMMAND PALETTE");
+        eatsbits::ui::glyph::drawVectorText(
+            r, countLabel.c_str(), dialogX_ + 28.0f + titleW, curY + 2.5f, 9.5f,
+            0.72f, 0.70f, 0.65f, 0.90f
+        );
+    }
 
     // Close [X] button
     const float closeBtnSize = 24.0f;
@@ -213,7 +591,7 @@ void CommandPaletteDialog::render(
                            mouseY >= closeBtnY && mouseY <= closeBtnY + closeBtnSize);
     clockwork_ui::drawClockworkCloseButton(r, closeBtnX, closeBtnY, closeBtnSize, closeHov);
 
-    // 4. Search input bar
+    // 4. Search / Value input bar
     curY += 26.0f;
     searchBoxX_ = dialogX_ + 16.0f;
     searchBoxY_ = curY;
@@ -225,13 +603,12 @@ void CommandPaletteDialog::render(
     r.drawRoundedRectOutline(searchBoxX_, searchBoxY_, searchBoxW_, searchBoxH_, 5.0f,
                              pal.accentR, pal.accentG, pal.accentB, 0.92f, 1.5f, 4);
 
-    // Prompt glyph '>'
     eatsbits::ui::glyph::drawVectorText(
-        r, ">", searchBoxX_ + 11.0f, searchBoxY_ + 10.0f, 13.0f,
+        r, subMode_ == SubMode::NumericEditor ? "=" : ">",
+        searchBoxX_ + 11.0f, searchBoxY_ + 10.0f, 13.0f,
         pal.accentR, pal.accentG, pal.accentB, 0.95f
     );
 
-    // Right-aligned keypad toggle button inside search box
     keypadToggleW_ = 28.0f;
     keypadToggleH_ = 22.0f;
     keypadToggleX_ = searchBoxX_ + searchBoxW_ - keypadToggleW_ - 6.0f;
@@ -248,12 +625,20 @@ void CommandPaletteDialog::render(
     const float textStartX = searchBoxX_ + 26.0f;
     const bool showCursor = (static_cast<int>(cursorBlinkTimer_ * 2.0f) % 2 == 0);
     if (searchQuery_.empty()) {
-        const char* hint = isMobile
-            ? "Type a move (mjc, m10d), command, or game..."
-            : "Type a move (mjc, m10d, move jack of clubs), command, or game...";
+        const char* hint = "";
+        if (subMode_ == SubMode::OptionPicker) {
+            hint = "Filter options... (Enter select, Shift+Enter preview, Esc back)";
+        } else if (subMode_ == SubMode::NumericEditor) {
+            hint = isMobile
+                ? "Type value or drag slider below..."
+                : "Type exact value + Enter, use Left/Right arrows, or pick preset...";
+        } else {
+            hint = isMobile
+                ? "Type a move (mjc, m10d), command, or setting..."
+                : "Type a move (mjc, m10d), command, setting, or game...";
+        }
         eatsbits::ui::glyph::drawVectorText(
-            r, hint,
-            textStartX + 4.0f, searchBoxY_ + 11.0f, 10.5f,
+            r, hint, textStartX + 4.0f, searchBoxY_ + 11.0f, 10.2f,
             0.55f, 0.52f, 0.48f, 0.88f
         );
         if (showCursor) {
@@ -271,7 +656,6 @@ void CommandPaletteDialog::render(
                        pal.accentR, pal.accentG, pal.accentB, 0.95f);
         }
 
-        // Clear [X] button inside search box (left of keypad toggle)
         clearBtnW_ = 20.0f;
         clearBtnH_ = 20.0f;
         clearBtnX_ = keypadToggleX_ - clearBtnW_ - 6.0f;
@@ -288,7 +672,7 @@ void CommandPaletteDialog::render(
         );
     }
 
-    // 4b. In-engine QWERTY keypad (below search bar when visible)
+    // 4b. In-engine QWERTY keypad
     curY += searchBoxH_ + 8.0f;
     keypadW_ = 0.0f;
     keypadH_ = 0.0f;
@@ -307,49 +691,133 @@ void CommandPaletteDialog::render(
         keypad_.clearHitRects();
     }
 
-    // 5. Category chips
+    // 5. Category chips (Root) OR Interactive Slider Bar (NumericEditor) OR Subtitle info (OptionPicker)
     chipRowY_ = curY;
-    float chipX = dialogX_ + 16.0f;
-    for (int ci = 0; ci < static_cast<int>(CommandCategory::Count); ++ci) {
-        const auto cat = static_cast<CommandCategory>(ci);
-        const char* label = commandCategoryName(cat);
-        const float tw = eatsbits::ui::glyph::getVectorTextWidth(9.2f, label);
-        const float cw = tw + kChipPad * 2.0f;
-        if (chipX + cw > dialogX_ + dialogW_ - 16.0f) break;
+    minusBtnW_ = plusBtnW_ = sliderTrackW_ = 0.0f;
 
-        const bool isSel = (selectedCategory_ == cat);
-        const bool hov = (mouseX >= chipX && mouseX <= chipX + cw &&
-                          mouseY >= chipRowY_ && mouseY <= chipRowY_ + kChipHeight);
+    if (subMode_ == SubMode::Root) {
+        float chipX = dialogX_ + 16.0f;
+        for (int ci = 0; ci < static_cast<int>(CommandCategory::Count); ++ci) {
+            const auto cat = static_cast<CommandCategory>(ci);
+            const char* label = commandCategoryName(cat);
+            const float tw = eatsbits::ui::glyph::getVectorTextWidth(9.2f, label);
+            const float cw = tw + kChipPad * 2.0f;
+            if (chipX + cw > dialogX_ + dialogW_ - 16.0f) break;
 
-        float cr = 0.0f, cg = 0.0f, cb = 0.0f;
-        getCategoryTint(cat, cr, cg, cb);
+            const bool isSel = (selectedCategory_ == cat);
+            const bool hov = (mouseX >= chipX && mouseX <= chipX + cw &&
+                              mouseY >= chipRowY_ && mouseY <= chipRowY_ + kChipHeight);
 
-        r.drawRoundedRect(
-            chipX, chipRowY_, cw, kChipHeight, 11.0f,
-            isSel ? (cr * 0.28f + pal.woodR0 * 0.72f) : (pal.woodR0 + (hov ? 0.08f : 0.02f)),
-            isSel ? (cg * 0.28f + pal.woodG0 * 0.72f) : (pal.woodG0 + (hov ? 0.06f : 0.02f)),
-            isSel ? (cb * 0.28f + pal.woodB0 * 0.72f) : (pal.woodB0 + (hov ? 0.05f : 0.01f)),
-            0.94f, 4
-        );
-        r.drawRoundedRectOutline(
-            chipX, chipRowY_, cw, kChipHeight, 11.0f,
-            isSel ? cr : pal.trimR,
-            isSel ? cg : pal.trimG,
-            isSel ? cb : pal.trimB,
-            isSel ? 0.98f : 0.42f, isSel ? 1.3f : 1.0f, 4
-        );
+            float cr = 0.0f, cg = 0.0f, cb = 0.0f;
+            getCategoryTint(cat, cr, cg, cb);
+
+            r.drawRoundedRect(
+                chipX, chipRowY_, cw, kChipHeight, 11.0f,
+                isSel ? (cr * 0.28f + pal.woodR0 * 0.72f) : (pal.woodR0 + (hov ? 0.08f : 0.02f)),
+                isSel ? (cg * 0.28f + pal.woodG0 * 0.72f) : (pal.woodG0 + (hov ? 0.06f : 0.02f)),
+                isSel ? (cb * 0.28f + pal.woodB0 * 0.72f) : (pal.woodB0 + (hov ? 0.05f : 0.01f)),
+                0.94f, 4
+            );
+            r.drawRoundedRectOutline(
+                chipX, chipRowY_, cw, kChipHeight, 11.0f,
+                isSel ? cr : pal.trimR,
+                isSel ? cg : pal.trimG,
+                isSel ? cb : pal.trimB,
+                isSel ? 0.98f : 0.42f, isSel ? 1.3f : 1.0f, 4
+            );
+            eatsbits::ui::glyph::drawVectorText(
+                r, label, chipX + kChipPad, chipRowY_ + 6.0f, 9.2f,
+                isSel ? cr : 0.86f,
+                isSel ? cg : 0.83f,
+                isSel ? cb : 0.78f, 1.0f
+            );
+
+            chipX += cw + 6.0f;
+        }
+        curY += kChipHeight + 9.0f;
+    } else if (subMode_ == SubMode::NumericEditor && activeSetting_) {
+        const float barH = 30.0f;
+        minusBtnX_ = dialogX_ + 16.0f;
+        minusBtnY_ = chipRowY_;
+        minusBtnW_ = 32.0f;
+        minusBtnH_ = barH;
+
+        plusBtnW_ = 32.0f;
+        plusBtnH_ = barH;
+        plusBtnX_ = dialogX_ + dialogW_ - 16.0f - plusBtnW_;
+        plusBtnY_ = chipRowY_;
+
+        sliderTrackX_ = minusBtnX_ + minusBtnW_ + 12.0f;
+        sliderTrackY_ = chipRowY_;
+        sliderTrackW_ = std::max(40.0f, (plusBtnX_ - 12.0f) - sliderTrackX_);
+        sliderTrackH_ = barH;
+
+        const bool minHov = (mouseX >= minusBtnX_ && mouseX <= minusBtnX_ + minusBtnW_ &&
+                             mouseY >= minusBtnY_ && mouseY <= minusBtnY_ + minusBtnH_);
+        const bool plusHov = (mouseX >= plusBtnX_ && mouseX <= plusBtnX_ + plusBtnW_ &&
+                              mouseY >= plusBtnY_ && mouseY <= plusBtnY_ + plusBtnH_);
+
+        // [-] button
+        r.drawRoundedRect(minusBtnX_, minusBtnY_, minusBtnW_, minusBtnH_, 5.0f,
+                          pal.woodR0 + (minHov ? 0.14f : 0.05f),
+                          pal.woodG0 + (minHov ? 0.11f : 0.04f),
+                          pal.woodB0 + (minHov ? 0.08f : 0.03f), 0.95f, 3);
+        r.drawRoundedRectOutline(minusBtnX_, minusBtnY_, minusBtnW_, minusBtnH_, 5.0f,
+                                 minHov ? pal.accentR : pal.trimR,
+                                 minHov ? pal.accentG : pal.trimG,
+                                 minHov ? pal.accentB : pal.trimB, 0.85f, 1.2f, 3);
+        eatsbits::ui::glyph::drawVectorText(r, "-", minusBtnX_ + 12.0f, minusBtnY_ + 8.0f, 13.0f,
+                                            0.96f, 0.92f, 0.84f, 1.0f);
+
+        // [+] button
+        r.drawRoundedRect(plusBtnX_, plusBtnY_, plusBtnW_, plusBtnH_, 5.0f,
+                          pal.woodR0 + (plusHov ? 0.14f : 0.05f),
+                          pal.woodG0 + (plusHov ? 0.11f : 0.04f),
+                          pal.woodB0 + (plusHov ? 0.08f : 0.03f), 0.95f, 3);
+        r.drawRoundedRectOutline(plusBtnX_, plusBtnY_, plusBtnW_, plusBtnH_, 5.0f,
+                                 plusHov ? pal.accentR : pal.trimR,
+                                 plusHov ? pal.accentG : pal.trimG,
+                                 plusHov ? pal.accentB : pal.trimB, 0.85f, 1.2f, 3);
+        eatsbits::ui::glyph::drawVectorText(r, "+", plusBtnX_ + 11.0f, plusBtnY_ + 8.0f, 13.0f,
+                                            0.96f, 0.92f, 0.84f, 1.0f);
+
+        // Slider groove & thumb
+        const auto curOpt = SettingRegistry::instance().get(activeSetting_->key);
+        const double curVal = curOpt ? curOpt->asDouble() : activeSetting_->minVal;
+        const double span = std::max(1e-6, activeSetting_->maxVal - activeSetting_->minVal);
+        const float frac = std::clamp(static_cast<float>((curVal - activeSetting_->minVal) / span), 0.0f, 1.0f);
+
+        const float grooveH = 8.0f;
+        const float grooveY = sliderTrackY_ + (sliderTrackH_ - grooveH) * 0.5f;
+        r.drawRoundedRect(sliderTrackX_, grooveY, sliderTrackW_, grooveH, 4.0f,
+                          0.08f, 0.075f, 0.065f, 0.95f, 3);
+        if (frac > 0.005f) {
+            r.drawRoundedRect(sliderTrackX_, grooveY, std::max(8.0f, sliderTrackW_ * frac), grooveH, 4.0f,
+                              pal.accentR, pal.accentG, pal.accentB, 0.92f, 3);
+        }
+        r.drawRoundedRectOutline(sliderTrackX_, grooveY, sliderTrackW_, grooveH, 4.0f,
+                                 pal.trimR, pal.trimG, pal.trimB, 0.55f, 1.0f, 3);
+
+        const float thumbW = 14.0f;
+        const float thumbH = 22.0f;
+        const float thumbX = sliderTrackX_ + frac * (sliderTrackW_ - thumbW);
+        const float thumbY = sliderTrackY_ + (sliderTrackH_ - thumbH) * 0.5f;
+        r.drawRoundedRect(thumbX, thumbY, thumbW, thumbH, 4.0f,
+                          pal.trimR, pal.trimG, pal.trimB, 1.0f, 3);
+        r.drawRoundedRectOutline(thumbX, thumbY, thumbW, thumbH, 4.0f,
+                                 1.0f, 0.96f, 0.86f, 0.95f, 1.2f, 3);
+
+        curY += barH + 9.0f;
+    } else if (subMode_ == SubMode::OptionPicker && activeSetting_) {
+        const std::string descLine = truncateText(activeSetting_->description, 74);
         eatsbits::ui::glyph::drawVectorText(
-            r, label, chipX + kChipPad, chipRowY_ + 6.0f, 9.2f,
-            isSel ? cr : 0.86f,
-            isSel ? cg : 0.83f,
-            isSel ? cb : 0.78f, 1.0f
+            r, descLine.c_str(), dialogX_ + 18.0f, chipRowY_ + 4.0f, 9.4f,
+            0.78f, 0.74f, 0.68f, 0.92f
         );
-
-        chipX += cw + 6.0f;
+        curY += kChipHeight + 6.0f;
     }
 
-    // 6. Scrollable command list
-    curY += kChipHeight + 9.0f;
+    // 6. Scrollable list
     listAreaY_ = curY;
     const float footerH = 30.0f;
     listAreaH_ = std::max(60.0f, (dialogY_ + dialogH_ - footerH) - listAreaY_);
@@ -359,7 +827,8 @@ void CommandPaletteDialog::render(
     r.drawRoundedRectOutline(dialogX_ + 14.0f, listAreaY_, dialogW_ - 28.0f, listAreaH_, 6.0f,
                              pal.trimR, pal.trimG, pal.trimB, 0.36f, 1.0f, 4);
 
-    const float totalContentH = static_cast<float>(filteredMatches_.size()) * (kRowHeight + kRowPad) + kRowPad;
+    const size_t itemCount = (subMode_ == SubMode::Root) ? filteredMatches_.size() : filteredSubItems_.size();
+    const float totalContentH = static_cast<float>(itemCount) * (kRowHeight + kRowPad) + kRowPad;
     scroller_.setBounds(totalContentH, listAreaH_);
     const float scrollY = scroller_.offset();
 
@@ -370,12 +839,83 @@ void CommandPaletteDialog::render(
     {
         auto scissor = r.makeScissorScope(dialogX_ + 14.0f, listAreaY_ + 2.0f, dialogW_ - 28.0f, listAreaH_ - 4.0f);
 
-        if (filteredMatches_.empty()) {
+        if (itemCount == 0) {
+            const char* emptyMsg = (subMode_ == SubMode::Root)
+                ? "No matching commands. Try clearing the search or switching category with Tab."
+                : "No matching options. Press Enter to apply typed value, or Esc to go back.";
             eatsbits::ui::glyph::drawVectorText(
-                r, "No matching commands. Try clearing the search or switching category with Tab.",
-                rowX + 8.0f, listAreaY_ + 18.0f, 10.5f,
+                r, emptyMsg, rowX + 8.0f, listAreaY_ + 18.0f, 10.2f,
                 0.70f, 0.67f, 0.62f, 0.90f
             );
+        } else if (subMode_ != SubMode::Root) {
+            for (size_t i = 0; i < filteredSubItems_.size(); ++i) {
+                const auto& item = filteredSubItems_[i];
+                const float ry = listAreaY_ + kRowPad + static_cast<float>(i) * (kRowHeight + kRowPad) - scrollY;
+                if (ry + kRowHeight < listAreaY_ || ry > listAreaY_ + listAreaH_) continue;
+
+                const bool isHighlighted = (static_cast<int>(i) == highlightedIndex_);
+                const bool isHov = (!scroller_.isDragging() && !draggingScrollbar_ && !draggingSlider_ &&
+                                    mouseX >= rowX && mouseX <= rowX + rowW &&
+                                    mouseY >= ry && mouseY <= ry + kRowHeight &&
+                                    mouseY >= listAreaY_ && mouseY <= listAreaY_ + listAreaH_);
+
+                float bgR = pal.woodR0 + 0.045f;
+                float bgG = pal.woodG0 + 0.038f;
+                float bgB = pal.woodB0 + 0.030f;
+                if (isHighlighted) {
+                    bgR += 0.11f; bgG += 0.085f; bgB += 0.055f;
+                } else if (isHov) {
+                    bgR += 0.06f; bgG += 0.05f; bgB += 0.035f;
+                }
+
+                r.drawRoundedRect(rowX, ry, rowW, kRowHeight, 4.0f, bgR, bgG, bgB, 0.96f, 4);
+                r.drawRoundedRectOutline(
+                    rowX, ry, rowW, kRowHeight, 4.0f,
+                    isHighlighted ? pal.accentR : (item.isActive ? 0.36f : pal.trimR),
+                    isHighlighted ? pal.accentG : (item.isActive ? 0.86f : pal.trimG),
+                    isHighlighted ? pal.accentB : (item.isActive ? 0.56f : pal.trimB),
+                    isHighlighted ? 0.95f : (item.isActive ? 0.78f : (isHov ? 0.65f : 0.30f)),
+                    isHighlighted ? 1.4f : 1.0f, 4
+                );
+
+                // Left accent bar
+                r.drawRoundedRect(
+                    rowX + 2.0f, ry + 4.0f, isHighlighted ? 4.0f : 3.0f, kRowHeight - 8.0f, 2.0f,
+                    item.isActive ? 0.36f : (item.isReset ? 0.85f : pal.accentR),
+                    item.isActive ? 0.86f : (item.isReset ? 0.45f : pal.accentG),
+                    item.isActive ? 0.56f : (item.isReset ? 0.35f : pal.accentB),
+                    (isHighlighted || item.isActive) ? 1.0f : 0.55f
+                );
+
+                float rightEdge = rowX + rowW - 10.0f;
+                if (item.isActive) {
+                    const float vW = eatsbits::ui::glyph::getVectorTextWidth(9.0f, "Active") + 14.0f;
+                    const float vH = 20.0f;
+                    const float vX = rightEdge - vW;
+                    const float vY = ry + (kRowHeight - vH) * 0.5f;
+                    r.drawRoundedRect(vX, vY, vW, vH, 10.0f, 0.12f, 0.28f, 0.18f, 0.95f, 3);
+                    r.drawRoundedRectOutline(vX, vY, vW, vH, 10.0f, 0.36f, 0.86f, 0.56f, 0.85f, 1.0f, 3);
+                    eatsbits::ui::glyph::drawVectorText(r, "Active", vX + 7.0f, vY + 5.5f, 9.0f,
+                                                        0.56f, 0.98f, 0.72f, 1.0f);
+                    rightEdge = vX - 8.0f;
+                }
+
+                const float availTitleW = std::max(80.0f, rightEdge - (rowX + 14.0f));
+                const std::string titleText = truncateText(item.label, static_cast<size_t>(std::max(12.0f, availTitleW / 6.5f)));
+                eatsbits::ui::glyph::drawVectorText(
+                    r, titleText.c_str(), rowX + 14.0f, ry + 7.5f, 11.5f,
+                    isHighlighted ? pal.accentR : 0.96f,
+                    isHighlighted ? pal.accentG : 0.93f,
+                    isHighlighted ? pal.accentB : 0.87f, 1.0f
+                );
+                if (!item.subtitle.empty()) {
+                    const std::string sub = truncateText(item.subtitle, static_cast<size_t>(std::max(16.0f, availTitleW / 5.2f)));
+                    eatsbits::ui::glyph::drawVectorText(
+                        r, sub.c_str(), rowX + 14.0f, ry + 24.5f, 9.0f,
+                        0.74f, 0.71f, 0.66f, 0.90f
+                    );
+                }
+            }
         } else {
             for (size_t i = 0; i < filteredMatches_.size(); ++i) {
                 const auto& m = filteredMatches_[i];
@@ -410,7 +950,6 @@ void CommandPaletteDialog::render(
                     isHighlighted ? 1.4f : 1.0f, 4
                 );
 
-                // Category color bar on left edge
                 float cr = 0.0f, cg = 0.0f, cb = 0.0f;
                 getCategoryTint(cmd.category, cr, cg, cb);
                 r.drawRoundedRect(
@@ -421,8 +960,18 @@ void CommandPaletteDialog::render(
                     isHighlighted ? 1.0f : 0.72f
                 );
 
-                // Right-aligned pills: [Shortcut] and optional [Current Value]
                 float rightEdge = rowX + rowW - 10.0f;
+
+                // Drill-down chevron '>' for settings that open a sub-picker / value editor
+                if (m.extractedArg.empty() && opensSubPicker(resolveSettingForCommandId(cmd.id))) {
+                    eatsbits::ui::glyph::drawVectorText(
+                        r, ">", rightEdge - 8.0f, ry + 15.0f, 11.0f,
+                        isHighlighted ? pal.accentR : 0.72f,
+                        isHighlighted ? pal.accentG : 0.68f,
+                        isHighlighted ? pal.accentB : 0.62f, 0.92f
+                    );
+                    rightEdge -= 16.0f;
+                }
 
                 if (!cmd.shortcut.empty()) {
                     const float scW = eatsbits::ui::glyph::getVectorTextWidth(9.0f, cmd.shortcut.c_str()) + 12.0f;
@@ -458,7 +1007,6 @@ void CommandPaletteDialog::render(
                     }
                 }
 
-                // Title (plus inline argument preview if matched with argument)
                 std::string titleText = cmd.title;
                 if (!m.extractedArg.empty()) {
                     titleText += "  [" + truncateText(m.extractedArg, 18) + "]";
@@ -474,7 +1022,6 @@ void CommandPaletteDialog::render(
                     isHighlighted ? pal.accentB : 0.87f, 1.0f
                 );
 
-                // Subtitle
                 if (!cmd.subtitle.empty()) {
                     const size_t approxMaxSubChars = static_cast<size_t>(std::max(16.0f, availTitleW / 5.2f));
                     const std::string sub = truncateText(cmd.subtitle, approxMaxSubChars);
@@ -487,7 +1034,7 @@ void CommandPaletteDialog::render(
         }
     }
 
-    // Subtle scrollbar thumb when overflowing (auto-brightens & compresses on iOS overscroll)
+    // Subtle scrollbar thumb
     if (hasScrollbar) {
         const float trackY = listAreaY_ + 6.0f;
         const float trackH = std::max(20.0f, listAreaH_ - 12.0f);
@@ -505,9 +1052,14 @@ void CommandPaletteDialog::render(
 
     // 7. Footer keyboard legend
     const float footerY = dialogY_ + dialogH_ - 21.0f;
+    const char* footerText =
+        (subMode_ == SubMode::NumericEditor)
+            ? "Left/Right Adjust (Shift Fine)   |   Type Value + Enter   |   Up/Down Presets   |   Esc Back"
+        : (subMode_ == SubMode::OptionPicker)
+            ? "Up/Down Navigate   |   Enter Select   |   Shift+Enter Live Preview   |   Esc Back"
+            : "Up/Down Navigate   |   Enter Run / Configure   |   Shift+Enter Keep Open   |   Tab Category   |   Esc Close";
     eatsbits::ui::glyph::drawVectorText(
-        r, "Up/Down Navigate   |   Enter Run   |   Shift+Enter Keep Open   |   Tab Category   |   Esc Close",
-        dialogX_ + 18.0f, footerY, 8.8f,
+        r, footerText, dialogX_ + 18.0f, footerY, 8.6f,
         0.68f, 0.65f, 0.60f, 0.90f
     );
 }
@@ -524,11 +1076,18 @@ bool CommandPaletteDialog::handleMouseButton(
     if (button != 0) return true;
 
     if (action == 1) { // Press
-        // Click outside dialog closes it
         if (mouseX < dialogX_ || mouseX > dialogX_ + dialogW_ ||
             mouseY < dialogY_ || mouseY > dialogY_ + dialogH_) {
             close();
             foley.triggerSound(FoleySound::WoodClick, 0.6f);
+            return true;
+        }
+
+        // [< BACK] button in sub-modes
+        if (subMode_ != SubMode::Root && backBtnW_ > 0.5f &&
+            mouseX >= backBtnX_ && mouseX <= backBtnX_ + backBtnW_ &&
+            mouseY >= backBtnY_ && mouseY <= backBtnY_ + backBtnH_) {
+            exitSubMode(foley);
             return true;
         }
 
@@ -582,6 +1141,8 @@ bool CommandPaletteDialog::handleMouseButton(
                     highlightedIndex_ = 0;
                     cursorBlinkTimer_ = 0.0f;
                     refreshFilter();
+                } else if (subMode_ != SubMode::Root) {
+                    exitSubMode(foley);
                 }
             } else if (ev.type == OnscreenKeypad::EventType::Clear) {
                 if (!searchQuery_.empty()) {
@@ -591,8 +1152,32 @@ bool CommandPaletteDialog::handleMouseButton(
             return true;
         }
 
-        // Category chips
-        if (mouseY >= chipRowY_ && mouseY <= chipRowY_ + kChipHeight) {
+        // NumericEditor slider & [-]/[+] buttons
+        if (subMode_ == SubMode::NumericEditor && activeSetting_) {
+            if (minusBtnW_ > 0.5f &&
+                mouseX >= minusBtnX_ && mouseX <= minusBtnX_ + minusBtnW_ &&
+                mouseY >= minusBtnY_ && mouseY <= minusBtnY_ + minusBtnH_) {
+                nudgeNumericSetting(-1, (mods & 1) != 0, foley);
+                return true;
+            }
+            if (plusBtnW_ > 0.5f &&
+                mouseX >= plusBtnX_ && mouseX <= plusBtnX_ + plusBtnW_ &&
+                mouseY >= plusBtnY_ && mouseY <= plusBtnY_ + plusBtnH_) {
+                nudgeNumericSetting(1, (mods & 1) != 0, foley);
+                return true;
+            }
+            if (sliderTrackW_ > 0.5f &&
+                mouseX >= sliderTrackX_ - 6.0f && mouseX <= sliderTrackX_ + sliderTrackW_ + 6.0f &&
+                mouseY >= sliderTrackY_ && mouseY <= sliderTrackY_ + sliderTrackH_) {
+                draggingSlider_ = true;
+                applySliderAtX(mouseX, false);
+                foley.triggerSound(FoleySound::WoodClick, 0.45f);
+                return true;
+            }
+        }
+
+        // Category chips (Root mode only)
+        if (subMode_ == SubMode::Root && mouseY >= chipRowY_ && mouseY <= chipRowY_ + kChipHeight) {
             float chipX = dialogX_ + 16.0f;
             for (int ci = 0; ci < static_cast<int>(CommandCategory::Count); ++ci) {
                 const auto cat = static_cast<CommandCategory>(ci);
@@ -632,6 +1217,11 @@ bool CommandPaletteDialog::handleMouseButton(
             return true;
         }
     } else if (action == 0) { // Release
+        if (draggingSlider_) {
+            draggingSlider_ = false;
+            applySliderAtX(mouseX, true); // Persist final scrubbed value
+            return true;
+        }
         if (draggingScrollbar_) {
             draggingScrollbar_ = false;
             return true;
@@ -647,7 +1237,8 @@ bool CommandPaletteDialog::handleMouseButton(
                 const float rowX = dialogX_ + 20.0f;
                 const float rowW = dialogW_ - (hasScrollbar ? 48.0f : 40.0f);
                 const float scrollY = scroller_.offset();
-                for (size_t i = 0; i < filteredMatches_.size(); ++i) {
+                const size_t count = (subMode_ == SubMode::Root) ? filteredMatches_.size() : filteredSubItems_.size();
+                for (size_t i = 0; i < count; ++i) {
                     const float ry = listAreaY_ + kRowPad + static_cast<float>(i) * (kRowHeight + kRowPad) - scrollY;
                     if (mouseX >= rowX && mouseX <= rowX + rowW &&
                         mouseY >= ry && mouseY <= ry + kRowHeight) {
@@ -666,6 +1257,10 @@ bool CommandPaletteDialog::handleMouseButton(
 
 void CommandPaletteDialog::handleMouseMove(float mouseX, float mouseY) {
     if (!isOpen_) return;
+    if (draggingSlider_) {
+        applySliderAtX(mouseX, false);
+        return;
+    }
     if (draggingScrollbar_ && scroller_.maxOffset() > 1.0f) {
         const float trackY = listAreaY_ + 6.0f;
         const float trackH = std::max(20.0f, listAreaH_ - 12.0f);
@@ -696,6 +1291,8 @@ bool CommandPaletteDialog::handleKey(
         if (!searchQuery_.empty()) {
             setSearchQuery("");
             foley.triggerSound(FoleySound::WoodClick, 0.5f);
+        } else if (subMode_ != SubMode::Root) {
+            exitSubMode(foley);
         } else {
             close();
             foley.triggerSound(FoleySound::WoodClick, 0.65f);
@@ -704,7 +1301,7 @@ bool CommandPaletteDialog::handleKey(
     }
 
     // Ctrl+K or Ctrl+P toggles closed
-    if (isCtrl && (key == 75 || key == 80)) { // K or P
+    if (isCtrl && (key == 75 || key == 80)) {
         close();
         foley.triggerSound(FoleySound::WoodClick, 0.6f);
         return true;
@@ -727,22 +1324,48 @@ bool CommandPaletteDialog::handleKey(
             cursorBlinkTimer_ = 0.0f;
             refreshFilter();
             foley.triggerSound(FoleySound::WoodClick, 0.45f);
+        } else if (subMode_ != SubMode::Root) {
+            exitSubMode(foley);
         }
         return true;
     }
 
+    // Left / Right and - / + keys in NumericEditor nudge the value live!
+    if (subMode_ == SubMode::NumericEditor) {
+        if (key == 263) { // GLFW_KEY_LEFT
+            nudgeNumericSetting(-1, isShift, foley);
+            return true;
+        }
+        if (key == 262) { // GLFW_KEY_RIGHT
+            nudgeNumericSetting(1, isShift, foley);
+            return true;
+        }
+        if (searchQuery_.empty()) {
+            if (key == 45 || key == 333) { // GLFW_KEY_MINUS / GLFW_KEY_KP_SUBTRACT
+                nudgeNumericSetting(-1, isShift, foley);
+                return true;
+            }
+            if (key == 61 || key == 334) { // GLFW_KEY_EQUAL ('+'/'=') / GLFW_KEY_KP_ADD
+                nudgeNumericSetting(1, (key == 334) ? isShift : false, foley);
+                return true;
+            }
+        }
+    }
+
     if (key == 258) { // GLFW_KEY_TAB
-        cycleCategory(isShift ? -1 : 1, foley);
+        if (subMode_ == SubMode::Root) {
+            cycleCategory(isShift ? -1 : 1, foley);
+        }
         return true;
     }
 
+    const int itemCount = (subMode_ == SubMode::Root)
+        ? static_cast<int>(filteredMatches_.size())
+        : static_cast<int>(filteredSubItems_.size());
+
     if (key == 265) { // GLFW_KEY_UP
-        if (!filteredMatches_.empty()) {
-            if (highlightedIndex_ > 0) {
-                --highlightedIndex_;
-            } else {
-                highlightedIndex_ = static_cast<int>(filteredMatches_.size()) - 1;
-            }
+        if (itemCount > 0) {
+            highlightedIndex_ = (highlightedIndex_ > 0) ? (highlightedIndex_ - 1) : (itemCount - 1);
             ensureVisible(highlightedIndex_);
             foley.triggerSound(FoleySound::WoodClick, 0.35f);
         }
@@ -750,12 +1373,8 @@ bool CommandPaletteDialog::handleKey(
     }
 
     if (key == 264) { // GLFW_KEY_DOWN
-        if (!filteredMatches_.empty()) {
-            if (highlightedIndex_ + 1 < static_cast<int>(filteredMatches_.size())) {
-                ++highlightedIndex_;
-            } else {
-                highlightedIndex_ = 0;
-            }
+        if (itemCount > 0) {
+            highlightedIndex_ = (highlightedIndex_ + 1 < itemCount) ? (highlightedIndex_ + 1) : 0;
             ensureVisible(highlightedIndex_);
             foley.triggerSound(FoleySound::WoodClick, 0.35f);
         }
@@ -763,7 +1382,7 @@ bool CommandPaletteDialog::handleKey(
     }
 
     if (key == 266) { // GLFW_KEY_PAGE_UP
-        if (!filteredMatches_.empty()) {
+        if (itemCount > 0) {
             highlightedIndex_ = std::max(0, highlightedIndex_ - 6);
             ensureVisible(highlightedIndex_);
             foley.triggerSound(FoleySound::WoodClick, 0.35f);
@@ -772,8 +1391,8 @@ bool CommandPaletteDialog::handleKey(
     }
 
     if (key == 267) { // GLFW_KEY_PAGE_DOWN
-        if (!filteredMatches_.empty()) {
-            highlightedIndex_ = std::min(static_cast<int>(filteredMatches_.size()) - 1, highlightedIndex_ + 6);
+        if (itemCount > 0) {
+            highlightedIndex_ = std::min(itemCount - 1, highlightedIndex_ + 6);
             ensureVisible(highlightedIndex_);
             foley.triggerSound(FoleySound::WoodClick, 0.35f);
         }
@@ -785,6 +1404,10 @@ bool CommandPaletteDialog::handleKey(
 
 bool CommandPaletteDialog::handleChar(unsigned int codepoint) {
     if (!isOpen_) return false;
+    if (subMode_ == SubMode::NumericEditor && searchQuery_.empty() &&
+        (codepoint == '+' || codepoint == '=' || codepoint == '-')) {
+        return true; // Handled as live nudge in handleKey
+    }
     if (codepoint >= 32 && codepoint <= 126) {
         searchQuery_ += static_cast<char>(codepoint);
         cursorBlinkTimer_ = 0.0f;

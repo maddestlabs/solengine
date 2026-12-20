@@ -1,37 +1,23 @@
-# `.eats` v2 Format & API Revamp Plan
+# Eatscript (`.eats`) v2 Unified Format Specification
 
-## 1. Overview & Goals
+> **Status:** Implemented & Active (`EatsPackageLoader`)  
+> Looking for quick signatures or subsystem walkthroughs? See the **[One-Page API Cheatsheet](/engine/cheatsheet)** and **[Packages, Presets & Gists](/engine/packages)**.
 
-SolEngine uses `.eats` (Eatscript) across seven distinct asset categories:
-- **Games** (`games/` — 28 files)
-- **Themes** (`themes/` — 19 files)
-- **Sounds / Foley** (`sounds/` — 9 files)
-- **Ambience** (`ambience/` — 7 files)
-- **Post-FX** (`postfx/` — 6 files)
-- **Presets** (`presets/` — 4 files)
-- **Decks** (`decks/` — 3 files)
+## 1. Overview & Architecture
 
-**Target capabilities for `.eats` v2:**
-1. **Self-describing assets:** Every `.eats` file declares what it defines via explicit API calls rather than relying on which directory it lives in.
-2. **Single-file bundles & game series:** One `.eats` file can define a full game series (multiple games) alongside custom decks, tabletop themes, ambience, foley sound packs, post-FX, and presets without variable or function-name collisions.
-3. **Seamless GitHub Gist sharing (`?gist=`):** Players can load either a single bundled `.eats` file or a multi-file Gist containing an entire themed series, and have all assets registered and ready to play immediately.
-4. **Dynamic discovery across all categories:** No hardcoded UI lists; custom assets loaded from disk, drag-and-drop, or Gist appear automatically in the Game Browser and Settings UI.
+SolEngine uses self-describing `.eats` (Eatscript) files across all asset categories — games, multi-game series, tabletop themes, card decks, standalone card backs, post-FX shaders, foley sound packs, environmental ambience, tracker music, playlists, and curated presets.
+
+**Core guarantees of `.eats` v2:**
+1. **Self-describing assets:** Every `.eats` file declares what it defines via explicit `sol.define_*` API calls rather than relying on which directory it lives in.
+2. **Single-file bundles & game series:** One `.eats` file can define multiple games or a full game series alongside custom decks, card backs, tabletop themes, ambience, foley sound packs, post-FX, music, and presets without variable or function-name collisions.
+3. **Seamless GitHub Gist sharing (`?gist=`):** Players can load either a single bundled `.eats` file or a multi-file Gist containing an entire themed series (`https://solitaireengine.org/?gist=<GIST_ID>`), and all assets are registered immediately.
+4. **Dynamic discovery across all categories:** All startup directories (`games/`, `themes/`, `decks/`, `card_backs/`, `ambience/`, `sounds/`, `postfx/`, `presets/`, `music/`, `user/`), drag-and-drop `.eats` files, and Gists route through the unified `EatsPackageLoader` and appear automatically in the Game Browser and Settings UI.
 
 ---
 
-## 2. Current Bottlenecks
+## 2. `.eats` v2 Unified API Constructors
 
-- **Folder-coupled discovery:** `GameRegistry::scanDirectory` (`src/game/game_definition.cpp`) only scans `/games`; themes, ambience, sounds, and decks each look in their own fixed folders.
-- **Hardcoded UI options:** `src/ui/settings_dialog.cpp` hardcodes `soundPacks[9]` and `ambOptions[8]` instead of querying runtime registries.
-- **Limited drop / web routing:** `runStagedEatsDrop` (`src/render/table_renderer.cpp`) only binds `sol.set_theme`, `sol.set_background`, `sol.set_deck`, `sol.set_corner_radius`, and string-matches for `audio.` / `define_sound`. It cannot register games, ambience, post-FX, or presets.
-- **Single-file Gist limit:** `loadFromGist` (`web/index.html`) breaks on the first `.eats` file in a Gist, writes it to `/decks/`, and ignores any remaining files.
-- **Global-scope collisions:** Games and presets currently rely on top-level variables (`name = ...`, `tableaus = ...`, `deck_slug = ...`) and global rule functions (`def can_pick`, `def can_drop`, `def on_deal`), making it impossible to define multiple games or a game + preset in one script.
-
----
-
-## 3. `.eats` v2 Unified API Design
-
-All categories move under explicit, scoped `sol.define_*` constructors. Eatscript already provides `Evaluator::invokeCallable(const Value& callable, ...)` (`include/eatsbits/eatscript/evaluator.hpp`), allowing rule callbacks and shader functions to be passed directly as values inside definition dictionaries.
+All categories register under explicit, scoped `sol.define_*` constructors. Eatscript supports first-class callables (`Evaluator::invokeCallable`), allowing rule callbacks and shader functions to be passed directly as values inside definition dictionaries.
 
 ### 3.1 Games (`sol.define_game`)
 ```python
@@ -224,41 +210,41 @@ sol.define_series({
 })
 ```
 
+### 2.9 Standalone Card Backs (`sol.define_card_back`), Music (`sol.define_music`) & Playlists (`sol.define_playlist`)
+Standalone card backs can be mixed and matched with any deck (including `seeded: true` procedural backs), while tracker modules (`.mod`, `.xm`, `.it`, `.s3m`) and playlists register independently:
+```python
+sol.define_card_back({
+    id: "classic_atelier",
+    name: "Classic Atelier",
+    author: "Maddest Labs",
+    seeded: true
+})
+
+sol.define_music({
+    id: "parlor_waltz",
+    name: "Parlor Waltz",
+    url: "./music/parlor_waltz.xm"
+})
+
+sol.define_playlist({
+    id: "evening_study",
+    name: "Evening Study",
+    tracks: ["parlor_waltz"]
+})
+```
+
+### 2.10 Runtime Settings (`sol.get_setting`, `sol.set_setting`, `sol.list_settings`)
+Scripts can also inspect or adjust engine settings dynamically at runtime through the unified `SettingRegistry`:
+```python
+wear = sol.get_setting("card_wear")
+sol.set_setting("table_tint", "emerald")
+keys = sol.list_settings()
+```
+
 ---
 
-## 4. Phased Implementation Plan
+## 3. Unified Loading & Distribution
 
-### Phase 1: Dynamic Registries & Eatscript Callable Support
-- Verify/extend Eatscript `Evaluator` so `def` functions can be stored in `Value` dictionaries and invoked via `Evaluator::invokeCallable`.
-- Ensure **Ambience**, **Sound Packs**, **Post-FX**, **Presets**, **Decks**, **Themes**, and **Series** each have a singleton runtime registry (mirroring `GameRegistry`).
-- Update `src/ui/settings_dialog.cpp` to populate Sound Pack and Ambience options dynamically from their registries instead of hardcoded arrays.
-
-### Phase 2: Unified `EatsPackageLoader`
-- Create a unified `EatsPackageLoader` that registers all `sol.define_*` functions in a single `Evaluator` context.
-- Route startup directory scanning (`games/`, `themes/`, `decks/`, `ambience/`, `sounds/`, `postfx/`, `presets/`, `user/`), `runStagedEatsDrop`, and `solengine_load_file_from_web` through `EatsPackageLoader`.
-- Temporarily keep a legacy fallback adapter during migration so the engine remains runnable at every step.
-
-### Phase 3: Multi-File & Bundle Support in Web `?gist=`
-- Update `loadFromGist` in `web/index.html` to iterate **all** `.eats` files in `gistData.files` (instead of stopping at the first `.eats` file).
-- Stage downloaded files under `/user/gists/<gistId>/<filename>` in Emscripten's virtual filesystem rather than `/decks/`.
-- After loading all files in a Gist (or a single bundled `.eats`), automatically apply any newly registered `preset` / `series` and deal the first game (or open the Game Browser filtered to the series).
-
-### Phase 4: Series & Bundled Preset UX
-- Add `seriesId` / `seriesName` / `seriesOrder` / `defaultPreset` support to `SolitaireGameDef` and `GameBrowserDialog`.
-- Add a Series filter/badge in the Game Browser and auto-apply a game's or series's referenced preset when launching.
-
-### Phase 5: Migrate Existing `.eats` Files (76 Total)
-Migrate category-by-category, smallest to largest:
-1. `decks/` (3 files)
-2. `presets/` (4 files)
-3. `postfx/` (6 files)
-4. `ambience/` (7 files)
-5. `sounds/` (9 files)
-6. `themes/` (19 files)
-7. `games/` (28 files)
-
-*(Most of the structural wrapping can be scripted, followed by manual verification.)*
-
-### Phase 6: Legacy Removal & Cleanup
-- Remove old folder-specific `.eats` parsers, string-matching fallbacks in `runStagedEatsDrop`, and any remaining hardcoded asset lists.
-- Update `README.md` / authoring docs with `.eats` v2 examples for creators.
+- **Runtime Loader (`EatsPackageLoader`):** All asset directories, drag-and-drop `.eats` files, and Web `?gist=` bundles execute through `EatsPackageLoader` (`src/game/eats_package_loader.cpp`), registering assets into their respective runtime registries (`GameRegistry`, `ThemeRegistry`, `DeckRegistry`, `CardBackRegistry`, `SoundRegistry`, `AmbienceRegistry`, `PostFxRegistry`, `PresetRegistry`, `MusicRegistry`).
+- **Multi-File Gists (`?gist=<GIST_ID>`):** The web client fetches every `.eats` file in a Gist, stages them into the virtual filesystem, registers all declared assets, and auto-launches the bundled game or series (or a specific game via `&game=<id>`).
+- **Backward Compatibility:** Convenience aliases (`sol.set_theme`, `sol.set_deck`, `sol.set_postfx`, `sol.add_card_back`, `ambience.define_environment`) remain supported alongside the canonical `sol.define_*` API.

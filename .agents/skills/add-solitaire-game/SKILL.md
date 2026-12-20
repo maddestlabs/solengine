@@ -85,7 +85,7 @@ If a game times out or returns 0 wins in `solveScriptedBoard`:
 - First verify the Eatscript rules and `eval_heuristic` have no bugs or unwinnable zone mappings, and try adjusting `--max-attempts` / `--max-states` / `--timeout-ms`.
 - For deep 2-deck games that genuinely outrun `solveScriptedBoard`, add a compact native C++ solver in `src/game/solitaire_solver.cpp` and rebuild in **Release** mode (`cmake --build build --config Release --target solcli solengine`).
 - If a game is genuinely pure-luck/zero-branching (`supports_solver: False`), set `solengine.seed_status = "not_applicable"`.
-- Never silently leave a solver-verifiable game at `"placeholder"` — if blocked, explicitly call it out to the user and record why in `GAME_EXPANSION_HANDOFF.md`.
+- Never silently leave a solver-verifiable game at `"placeholder"` — if blocked, explicitly call it out to the user and note the blocker.
 
 After recording verified seeds:
 1. Mirror updated `games/<family>.eats` to `web/games/<family>.eats` and re-run `python tools/generate_games_manifest.py`.

@@ -22,41 +22,22 @@ add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
 # 0. Bundled libxmp-lite 4.7.4 Tracker Music Player (.mod, .xm, .it, .s3m)
 add_subdirectory(${SOLENGINE_ROOT}/third_party/libxmp-lite ${CMAKE_BINARY_DIR}/libxmp-lite EXCLUDE_FROM_ALL)
 
+# Shared source lists (single source of truth with root CMakeLists.txt)
+set(SOLENGINE_SRC_ROOT "${SOLENGINE_ROOT}")
+include("${SOLENGINE_ROOT}/cmake/solengine_sources.cmake")
+
 # 1. Standalone Eatscript Scripting & Host ABI Library
-add_library(eats_script STATIC
-    ${SOLENGINE_ROOT}/src/eatscript/lexer.cpp
-    ${SOLENGINE_ROOT}/src/eatscript/parser.cpp
-    ${SOLENGINE_ROOT}/src/eatscript/vm.cpp
-    ${SOLENGINE_ROOT}/src/eatscript/wgsl_transpiler.cpp
-    ${SOLENGINE_ROOT}/src/eatscript/transpiler.cpp
-    ${SOLENGINE_ROOT}/src/eatscript/evaluator.cpp
-    ${SOLENGINE_ROOT}/src/eatscript/host_abi.cpp
-    ${SOLENGINE_ROOT}/src/eatscript/stdlib.cpp
-    ${SOLENGINE_ROOT}/src/eatscript/repl.cpp
-    ${SOLENGINE_ROOT}/src/eatscript/dispatch_scanner.cpp
-)
+add_library(eats_script STATIC ${SOLENGINE_EATS_SCRIPT_SOURCES})
 target_include_directories(eats_script PUBLIC
     ${SOLENGINE_ROOT}/include
 )
 
 # 2. SolEngine Core Library + Isolated WebGL2 Backend
 add_library(solengine_core STATIC
-    ${SOLENGINE_ROOT}/src/game/solitaire_board.cpp
-    ${SOLENGINE_ROOT}/src/game/solitaire_solver.cpp
-    ${SOLENGINE_ROOT}/src/game/replay_track.cpp
-    ${SOLENGINE_ROOT}/src/game/walkthrough_builder.cpp
-    ${SOLENGINE_ROOT}/src/game/auto_play_controller.cpp
-    ${SOLENGINE_ROOT}/src/game/script_rule_engine.cpp
-    ${SOLENGINE_ROOT}/src/game/campaign_store.cpp
-    ${SOLENGINE_ROOT}/src/audio/audio_foley.cpp
-    ${SOLENGINE_ROOT}/src/ui/batch_renderer_2d.cpp
+    ${SOLENGINE_GAME_SOURCES}
+    ${SOLENGINE_AUDIO_SOURCES}
+    ${SOLENGINE_CORE_SOURCES}
     ${CMAKE_CURRENT_SOURCE_DIR}/webgl_batch_backend.cpp
-    ${SOLENGINE_ROOT}/src/ui/svg_path.cpp
-    ${SOLENGINE_ROOT}/src/ui/base64.cpp
-    ${SOLENGINE_ROOT}/src/ui/theme.cpp
-    ${SOLENGINE_ROOT}/src/ui/glyph/vector_font.cpp
-    ${SOLENGINE_ROOT}/src/ui/glyph/glyph_packs.cpp
-    ${SOLENGINE_ROOT}/third_party/stb/stb_image.c
 )
 target_include_directories(solengine_core PUBLIC
     ${SOLENGINE_ROOT}/include
@@ -68,11 +49,7 @@ target_compile_definitions(solengine_core PUBLIC EATS_ENABLE_WEBGL2)
 target_link_libraries(solengine_core PUBLIC eats_script xmp_lite_static)
 
 # 3. EatsTextures Procedural Synthesis Core
-add_library(eats_proctex_core STATIC
-    ${SOLENGINE_ROOT}/src/proctex/field_ops.cpp
-    ${SOLENGINE_ROOT}/src/proctex/proctex_runtime.cpp
-    ${SOLENGINE_ROOT}/src/proctex/png_io.cpp
-)
+add_library(eats_proctex_core STATIC ${SOLENGINE_PROCTEX_SOURCES})
 target_include_directories(eats_proctex_core PUBLIC
     ${SOLENGINE_ROOT}/include
     ${SOLENGINE_ROOT}/third_party/stb
@@ -80,38 +57,7 @@ target_include_directories(eats_proctex_core PUBLIC
 target_link_libraries(eats_proctex_core PUBLIC eats_script)
 
 # 4. SolEngine Procedural Table Renderer Library
-add_library(solengine_render STATIC
-    ${SOLENGINE_ROOT}/src/render/table_renderer.cpp
-    ${SOLENGINE_ROOT}/src/render/dynamic_light.cpp
-    ${SOLENGINE_ROOT}/src/render/card_texture_cache.cpp
-    ${SOLENGINE_ROOT}/src/render/lowpoly_deck_generator.cpp
-    ${SOLENGINE_ROOT}/src/render/card_canvas.cpp
-    ${SOLENGINE_ROOT}/src/render/vector_binary.cpp
-    ${SOLENGINE_ROOT}/src/render/card_back.cpp
-    ${SOLENGINE_ROOT}/src/render/procedural_background.cpp
-    ${SOLENGINE_ROOT}/src/render/postfx_system.cpp
-    ${SOLENGINE_ROOT}/src/render/proctex_api.cpp
-    ${SOLENGINE_ROOT}/src/render/eats_asset_hooks.cpp
-    ${SOLENGINE_ROOT}/src/game/settings_manager.cpp
-    ${SOLENGINE_ROOT}/src/game/session_manager.cpp
-    ${SOLENGINE_ROOT}/src/game/game_definition.cpp
-    ${SOLENGINE_ROOT}/src/game/command_registry.cpp
-    ${SOLENGINE_ROOT}/src/game/move_command_parser.cpp
-    ${SOLENGINE_ROOT}/src/game/eats_package_loader.cpp
-    ${SOLENGINE_ROOT}/src/game/gist_loader.cpp
-    ${SOLENGINE_ROOT}/src/ui/svg_icon_renderer.cpp
-    ${SOLENGINE_ROOT}/src/ui/settings_dialog.cpp
-    ${SOLENGINE_ROOT}/src/ui/option_list_dialog.cpp
-    ${SOLENGINE_ROOT}/src/ui/preset_manager_dialog.cpp
-    ${SOLENGINE_ROOT}/src/ui/seed_dialog.cpp
-    ${SOLENGINE_ROOT}/src/ui/gist_import_dialog.cpp
-    ${SOLENGINE_ROOT}/src/ui/loading_dialog.cpp
-    ${SOLENGINE_ROOT}/src/ui/live_demo_stage.cpp
-    ${SOLENGINE_ROOT}/src/ui/onscreen_keypad.cpp
-    ${SOLENGINE_ROOT}/src/ui/game_browser_dialog.cpp
-    ${SOLENGINE_ROOT}/src/ui/command_palette_dialog.cpp
-    ${SOLENGINE_ROOT}/src/ui/clockwork_theme.cpp
-)
+add_library(solengine_render STATIC ${SOLENGINE_RENDER_SOURCES})
 target_include_directories(solengine_render PUBLIC
     ${SOLENGINE_ROOT}/include
     ${SOLENGINE_ROOT}/third_party/stb
@@ -162,7 +108,7 @@ file(WRITE "${SOLENGINE_PRELOAD_RSP_FILE}" "${SOLENGINE_PRELOAD_FLAGS_RSP}\n")
 set_target_properties(solengine_webgl PROPERTIES
     OUTPUT_NAME "solengine"
     SUFFIX ".html"
-    LINK_FLAGS "-O3 -flto -fwasm-exceptions -sUSE_WEBGL2=1 -sFULL_ES3=1 -sUSE_GLFW=3 -sNO_EXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=67108864 -sEXPORTED_FUNCTIONS=['_main','_solengine_load_file_from_web','_solengine_load_game_from_web','_solengine_apply_web_launch_params','_solengine_set_search_query','_solengine_set_gist_input','_solengine_on_web_gist_result','_solengine_on_web_resize','_solengine_register_remote_music','_solengine_load_music_from_web'] -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] @\"${SOLENGINE_PRELOAD_RSP_FILE}\" --shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/index.html\""
+    LINK_FLAGS "-O3 -flto -fwasm-exceptions -sUSE_WEBGL2=1 -sFULL_ES3=1 -sUSE_GLFW=3 -sNO_EXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=2097152 -sINITIAL_MEMORY=67108864 -sEXPORTED_FUNCTIONS=${SOLENGINE_WEB_EXPORTED_FUNCTIONS} -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','FS'] @\"${SOLENGINE_PRELOAD_RSP_FILE}\" --shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/index.html\""
     LINK_DEPENDS "${SOLENGINE_PRELOAD_DEPS};${SOLENGINE_PRELOAD_RSP_FILE};${CMAKE_CURRENT_SOURCE_DIR}/index.html"
 )
 

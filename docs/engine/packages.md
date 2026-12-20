@@ -63,7 +63,7 @@ sol.define_preset({
 })
 ```
 
-Games can also switch atmosphere dynamically mid-run via `apply_preset("preset_id")`.
+Games can also switch atmosphere dynamically mid-run via `apply_preset("preset_id")`, or read and modify individual engine settings via `sol.get_setting(key)`, `sol.set_setting(key, value)`, and `sol.list_settings()`.
 
 ---
 

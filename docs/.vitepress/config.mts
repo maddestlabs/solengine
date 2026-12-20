@@ -45,6 +45,7 @@ function buildGamesSidebar(): DefaultTheme.SidebarItem[] {
       text: 'Game Encyclopedia',
       items: [
         { text: 'Interactive Game Library', link: '/games/' },
+        { text: 'Inventors & Creators', link: '/games/inventors/' },
         { text: 'Taxonomy & Coverage Tree', link: '/games/README' },
         { text: 'Master Bibliography', link: '/games/REFERENCES' }
       ]

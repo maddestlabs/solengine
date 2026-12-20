@@ -52,15 +52,17 @@ Swipe on any empty area of the tabletop felt for instant one-handed control — 
 | **Auto-Play Step Back / Forward** | `[` / `]` |
 | **Cycle Auto-Play Speed** | `F` |
 | **Help & Rules Sidebar** | `F1` |
+| **Statistics & Graphs** | `F2` |
+| **Toggle HUD / Info Card** | `I` |
 | **Close Overlay / Stop Auto-Play / Open Settings** | `Esc` *(closes active overlay or stops Auto-Play; opens Settings on a clean board)* |
 
 ### Menus, Move Palette & Quick-Switch
 
 | Action | Shortcut |
 | :--- | :--- |
-| **Command & Move Palette** | `Ctrl + K` or `Ctrl + P` *(fuzzy-search actions, games, themes, settings, and live board moves; `Tab` filters category, `Shift + Enter` keeps open)* |
+| **Command & Move Palette** | `Ctrl + K` or `Ctrl + P` *(fuzzy-search actions, games, themes, decks, live board moves, and **every engine setting** with inline visual sliders & option pickers; `Tab` filters category, `Shift + Enter` keeps open)* |
 | **Quick Move Palette** | `M` *(opens the translucent Command Palette pre-filled with `m` for immediate keyboard or voice-style moves)* |
-| **Game Browser** | `G` *(`Up`/`Down` select, `Enter` launch, `Esc` close)* |
+| **Game Browser** | `G` *(`Up`/`Down` select, `Enter` launch, `Esc` close; toggle between **Classic** 5-game live showcase and **Library** full 200+ searchable catalog with Inventor & Skill filters)* |
 | **Settings Dialog** | `O` or `Esc` *(`Tab` switches tabs, `Enter` applies, `Esc` cancels)* |
 | **Deal Seed Dialog** | `Shift + 3` (`#`) *(`Ctrl+C` / `Ctrl+V` copy or paste a deal seed)* |
 | **Quick-Switch Classics** | `1` Klondike (Draw 1) · `2` Klondike (Draw 3) · `3` FreeCell · `4`–`6` Spider (1/2/4 Suits) · `7` Golf |
@@ -76,6 +78,15 @@ Press **`M`** (or `Ctrl + K` / `Ctrl + P`) to play cards by keyboard or speech-t
 | **Card → Target** | `mjc qh`, `mjc f`, `mjc c`, `mjc t4`, `mjc e` | Routes to Queen of Hearts, Foundation, FreeCell, Column 4, or Empty slot |
 | **Pile → Pile** | `m3 7`, `mw 4`, `ms` | Moves from Column 3 → 7, Waste → Column 4, or draws from Stock |
 | **Natural Language** | `move jack of clubs to queen of hearts`, `draw stock`, `where is 7 of hearts` | Spoken-friendly move execution and card location lookup |
+
+### Visual Settings Editor inside Command Palette (`Ctrl + K` / `Ctrl + P`)
+
+Every engine setting is searchable and editable visually without opening the full Settings dialog:
+
+- **Boolean toggles** flip immediately when you press `Enter` or click.
+- **Choice / Enum settings** (themes, decks, card backs, lighting presets, sound packs, PostFX) open a searchable two-step **Option Picker** right inside the palette.
+- **Numeric / Slider settings** (volumes, card wear, jitter, lighting sliders, PostFX intensity) open a live **Visual Slider Editor** — drag the slider bar, click `[-]` / `[+]`, nudge live with `←` / `→` or `-` / `+` (hold `Shift` for fine steps), type an exact number directly, pick a preset stop, or choose **Reset to Default**.
+- Press **`Esc`** (or **`Backspace`** on an empty search box) to step back to the main palette list.
 
 ### Instant Table & Card Atmosphere Hotkeys
 

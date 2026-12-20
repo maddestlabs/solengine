@@ -1,10 +1,12 @@
 #include "solengine/script_rule_engine.hpp"
 #include "solengine/campaign_store.hpp"
+#include "solengine/card_layout_codec.hpp"
 #include "solengine/game_definition.hpp"
 #include "solengine/deterministic_rng.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <unordered_set>
@@ -307,12 +309,14 @@ bool ScriptRuleEngine::loadScriptForGame(const std::string& source, const std::s
         });
     for (const char* m : {"define_theme", "set_theme", "create_theme", "define_deck", "set_deck",
                           "set_emsh_deck", "set_background", "set_corner_radius", "define_ambience", "define_sound_pack",
-                          "define_postfx", "set_postfx", "define_preset", "define_series"}) {
+                          "define_postfx", "set_postfx", "define_preset", "define_series",
+                          "get_setting", "set_setting", "list_settings"}) {
         evaluator_.registerMemberFunction("sol", m, noopFn);
     }
     evaluator_.registerMemberFunction("ambience", "define_environment", noopFn);
     for (const char* m : {"set_master_volume", "set_master_variance", "set_physical_params",
-                          "define_sound", "define_sequence", "apply_preset", "embed_sound",
+                          "define_sound", "map_sound", "list_sounds",
+                          "define_sequence", "apply_preset", "embed_sound",
                           "embed_sample", "clear_embeds", "clear_embedded"}) {
         evaluator_.registerMemberFunction("audio", m, noopFn);
     }
@@ -1872,6 +1876,69 @@ void ScriptRuleEngine::registerHostApi() {
         return Value(true);
     });
 
+    evaluator_.registerMemberFunction("audio", "play", [this](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "play_sfx";
+        req.targetId = args[0].asString();
+        req.param = 1.0f;
+        req.fxParam2 = 0.85f;
+        if (args.size() >= 2 && args[1].isNumber()) {
+            req.param = static_cast<float>(args[1].asNumber(1.0));
+        }
+        if (auto it = kwargs.find("zone"); it != kwargs.end()) req.fxZone = it->second.asInt(-1);
+        if (auto it = kwargs.find("pitch"); it != kwargs.end()) req.param = static_cast<float>(it->second.asNumber(1.0));
+        if (auto it = kwargs.find("volume"); it != kwargs.end()) req.fxParam2 = std::clamp(static_cast<float>(it->second.asNumber(0.85)), 0.0f, 2.0f);
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
+    evaluator_.registerMemberFunction("audio", "register_sound", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.size() < 2 || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
+        if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
+        PendingEngineRequest req{};
+        req.action = "register_sound";
+        req.targetId = args[0].asString();
+        if (args[1].isString()) {
+            req.sfxJson = args[1].asString();
+        } else if (args[1].isDict()) {
+            const auto& d = args[1];
+            if (d.hasKey("name")) req.label = d.get("name").asString();
+            if (d.hasKey("description")) req.fxElement = d.get("description").asString();
+            if (d.hasKey("remap")) {
+                req.fxTo = d.get("remap").asString();
+            } else if (d.hasKey("sfxr")) {
+                if (d.get("sfxr").isString()) {
+                    req.sfxJson = d.get("sfxr").asString();
+                } else if (d.get("sfxr").isDict()) {
+                    std::string kv;
+                    for (const auto& [k, v] : d.get("sfxr").asDict()) {
+                        if (!kv.empty()) kv.push_back(';');
+                        kv += k;
+                        kv.push_back('=');
+                        kv += v.isString() ? v.asString() : v.toString();
+                    }
+                    req.sfxJson = std::move(kv);
+                }
+            } else {
+                std::string kv;
+                for (const auto& [k, v] : d.asDict()) {
+                    if (k == "name" || k == "description" || k == "category") continue;
+                    if (!kv.empty()) kv.push_back(';');
+                    kv += k;
+                    kv.push_back('=');
+                    kv += v.isString() ? v.asString() : v.toString();
+                }
+                req.sfxJson = std::move(kv);
+            }
+        } else {
+            return Value(false);
+        }
+        boundCtx_->pendingEngineRequests->push_back(std::move(req));
+        return Value(true);
+    });
+
     evaluator_.registerFunction("set_gobo_speed", [this](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
         if (args.empty() || !boundCtx_ || !boundCtx_->pendingEngineRequests) return Value(false);
         if (boundCtx_->suppressWidgets || boundCtx_->isSolverSim) return Value(true);
@@ -2255,6 +2322,95 @@ void ScriptRuleEngine::registerHostApi() {
 
     evaluator_.registerFunction("layout_count", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
         return Value(static_cast<int>(layoutSlots_.size()));
+    });
+
+    // --- Open Card Layout Format (`card-layout/1`) EatScript Bridge ---
+    auto resolveCardLayoutPath = [](const std::string& rawPath) -> std::string {
+#if !defined(__EMSCRIPTEN__)
+        namespace fs = std::filesystem;
+        auto tryCandidate = [](const fs::path& p) -> std::string {
+            try {
+                if (fs::exists(p) && fs::is_regular_file(p)) return p.string();
+            } catch (...) {}
+            return {};
+        };
+        if (auto found = tryCandidate(fs::path(rawPath)); !found.empty()) return found;
+        const std::vector<fs::path> searchRoots = {
+            fs::path("assets") / "layouts",
+            fs::path(getSavedCardLayoutsDir())
+        };
+        for (const auto& root : searchRoots) {
+            if (auto found = tryCandidate(root / rawPath); !found.empty()) return found;
+            if (auto found = tryCandidate(root / (rawPath + ".sollayout.json")); !found.empty()) return found;
+            if (auto found = tryCandidate(root / (rawPath + ".json")); !found.empty()) return found;
+        }
+#endif
+        return rawPath;
+    };
+
+    auto applyCardLayoutDocToSlots = [this](const CardLayoutDoc& doc, const std::string& roleFilter) -> int {
+        layoutSlots_.clear();
+        layoutNonOccluding_ = false;
+        layoutSlots_.reserve(doc.piles.size());
+        for (const auto& p : doc.piles) {
+            if (!roleFilter.empty() && p.role != roleFilter) continue;
+            LayoutSlot s{};
+            s.ux = p.x;
+            s.uy = p.y;
+            s.deg = p.rot;
+            s.z = p.z;
+            layoutSlots_.push_back(s);
+        }
+        return static_cast<int>(layoutSlots_.size());
+    };
+
+    auto extractDealCountsFromDoc = [](const CardLayoutDoc& doc, const std::string& roleFilter) -> Value {
+        std::vector<Value> out;
+        out.reserve(doc.piles.size());
+        for (const auto& p : doc.piles) {
+            if (!roleFilter.empty() && p.role != roleFilter) continue;
+            int count = 1;
+            if (p.hasCards) count = static_cast<int>(p.cards.size());
+            else if (p.hasDeal) count = std::max(0, p.deal.count);
+            out.push_back(Value(count));
+        }
+        return Value(std::move(out));
+    };
+
+    evaluator_.registerFunction("layout_load_json", [applyCardLayoutDocToSlots](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty()) return Value(0);
+        const std::string jsonStr = args[0].asString();
+        const std::string roleFilter = (args.size() >= 2) ? args[1].asString() : "";
+        CardLayoutDoc doc{};
+        if (!parseCardLayoutJson(jsonStr, doc)) return Value(0);
+        return Value(applyCardLayoutDocToSlots(doc, roleFilter));
+    });
+
+    evaluator_.registerFunction("layout_load_file", [resolveCardLayoutPath, applyCardLayoutDocToSlots](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty()) return Value(0);
+        const std::string path = resolveCardLayoutPath(args[0].asString());
+        const std::string roleFilter = (args.size() >= 2) ? args[1].asString() : "";
+        CardLayoutDoc doc{};
+        if (!loadCardLayoutFromFile(path, doc)) return Value(0);
+        return Value(applyCardLayoutDocToSlots(doc, roleFilter));
+    });
+
+    evaluator_.registerFunction("layout_deal_counts_from_json", [extractDealCountsFromDoc](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty()) return Value(std::vector<Value>{});
+        const std::string jsonStr = args[0].asString();
+        const std::string roleFilter = (args.size() >= 2) ? args[1].asString() : "";
+        CardLayoutDoc doc{};
+        if (!parseCardLayoutJson(jsonStr, doc)) return Value(std::vector<Value>{});
+        return extractDealCountsFromDoc(doc, roleFilter);
+    });
+
+    evaluator_.registerFunction("layout_deal_counts_from_file", [resolveCardLayoutPath, extractDealCountsFromDoc](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+        if (args.empty()) return Value(std::vector<Value>{});
+        const std::string path = resolveCardLayoutPath(args[0].asString());
+        const std::string roleFilter = (args.size() >= 2) ? args[1].asString() : "";
+        CardLayoutDoc doc{};
+        if (!loadCardLayoutFromFile(path, doc)) return Value(std::vector<Value>{});
+        return extractDealCountsFromDoc(doc, roleFilter);
     });
 
     evaluator_.registerFunction("deal_solvable_pairs", [this, statelessMix](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {

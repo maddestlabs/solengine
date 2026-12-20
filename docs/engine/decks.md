@@ -32,10 +32,10 @@ sol.define_deck({
 
 ### Layered Drawing Capabilities
 
-1. **Classic Helpers (`ctx.*` / `classic_deck.*`):** Compose or override individual pieces — `ctx.draw_corner_indices`, `ctx.draw_pip_layout`, `ctx.draw_court`, `ctx.draw_suit`, `ctx.draw_rank`, `ctx.draw_text`, and `ctx.draw_pixel_sprite`.
+1. **Classic & Pixel-Art Helpers (`ctx.*` / `classic_deck.*`):** Compose or override individual pieces — `ctx.draw_corner_indices`, `ctx.draw_pip_layout`, `ctx.draw_court`, `ctx.draw_suit`, `ctx.draw_rank`, `ctx.draw_text`, and crisp pixel-grid helpers (`ctx.draw_pixel_card_base`, `ctx.draw_pixel_rank`, `ctx.draw_pixel_suit`, `ctx.draw_pixel_indices`, `ctx.draw_pixel_pips`, `ctx.draw_pixel_sprite`, `ctx.draw_pixel_bitmap`).
 2. **Vector, SVG & Bitmap Assets:** Mix `ctx.fill_rounded_rect`, `ctx.draw_svg`, `ctx.draw_svg_file`, `ctx.draw_vector`, `ctx.draw_image_file`, and `ctx.draw_tiled_detail` freely.
 3. **Symmetry Scopes:** Wrap decorative strokes in `ctx.begin_symmetry(true, true) ... ctx.end_symmetry()` (4-way mirror) or `ctx.begin_radial_symmetry(8) ... ctx.end_radial_symmetry()` (rosette/mandala).
-4. **Baroque Relief & Metallic Foil:** Enable sculpted height-map baking with `ctx.set_elevation(height, bulge)` and `ctx.set_material("gold")` while drawing `ctx.draw_baroque_cartouche`, `ctx.draw_baroque_arch`, `ctx.draw_gem_pip`, `ctx.draw_baroque_court_bust`, or `ctx.draw_sculpted_svg`, then finish with `ctx.apply_finish(...)`.
+4. **Baroque Relief, Clockwork Drafting & Metallic Foil:** Enable sculpted height-map baking with `ctx.set_elevation(height, bulge)` and `ctx.set_material("gold")` while drawing `ctx.draw_baroque_cartouche`, `ctx.draw_baroque_arch`, `ctx.draw_gem_pip`, `ctx.draw_baroque_court_bust`, `ctx.draw_sculpted_svg`, or horological primitives (`ctx.draw_gear`, `ctx.draw_astrolabe_ring`, `ctx.draw_compass_rose`, `ctx.draw_orrery_rays`), then finish with `ctx.apply_finish(...)`.
 
 ---
 

@@ -68,6 +68,12 @@ struct SolitaireGameDef {
     std::string seriesId;        // Optional parent series identifier
     std::string seriesName;      // Optional parent series display name
     int32_t seriesOrder{0};      // Ordering index within series
+    std::vector<std::string> inventors;     // Normalized inventor slugs (e.g. "david_parlett", "traditional")
+    std::vector<std::string> inventorNames; // Display names (e.g. "David Parlett", "Traditional / Folk")
+    std::string inventorSort{"zzzz_Traditional"}; // Last-name sort key (Traditional pinned last)
+    uint8_t skillLevel{3};       // 1=Pure Luck, 2=Mostly Luck, 3=Balanced, 4=Mostly Skill, 5=Pure Skill
+    uint8_t winChance{3};        // 1=Very Low, 2=Low, 3=Medium, 4=High, 5=Very High
+    uint8_t popularity{35};      // 1..100 curated + consensus popularity score
 };
 
 struct GameSeriesDef {
@@ -88,10 +94,15 @@ enum class GameSortMode : uint8_t {
     DecksDesc = 4,
     FavoritesFirst = 5,
     RecentlyPlayed = 6,
+    PopularityDesc = 7,
+    SkillDesc = 8,
+    SkillAsc = 9,
+    InventorAsc = 10,
 };
 
 [[nodiscard]] int naturalCompare(const std::string& a, const std::string& b) noexcept;
 [[nodiscard]] int effectiveCardCount(const SolitaireGameDef& def) noexcept;
+[[nodiscard]] const char* skillLevelLabel(uint8_t level) noexcept;
 [[nodiscard]] const char* gameSortModeKey(GameSortMode mode) noexcept;
 [[nodiscard]] GameSortMode gameSortModeFromKey(const std::string& key) noexcept;
 [[nodiscard]] const char* gameSortModeLabel(GameSortMode mode) noexcept;
@@ -125,13 +136,16 @@ public:
         const std::string& mechanic = "ALL",
         const std::string& visibility = "ALL",
         const std::string& family = "ALL",
-        int decks = 0
+        int decks = 0,
+        const std::string& inventor = "ALL",
+        int skillLevel = 0
     ) const;
     using FavoritePredicate = std::function<bool(const std::string&)>;
     void setFavoritePredicate(FavoritePredicate pred) { favoritePredicate_ = std::move(pred); }
 
     [[nodiscard]] std::vector<std::string> categories() const;
     [[nodiscard]] std::vector<std::string> families() const;
+    [[nodiscard]] std::vector<std::pair<std::string, std::string>> inventors() const;
 
 private:
     GameRegistry();

@@ -2,7 +2,7 @@
 """
 Modular Low-Poly Queen POC v3 (Showcase v4)
 ===========================================
-Implements the refined pipeline from LOWPOLY_MODULAR_DECK_PIPELINE.md:
+Implements the refined pipeline from docs/pipelines/LOWPOLY_MODULAR_DECK_PIPELINE.md:
   1. 19-Slot Semantic Palette (0..10 base + 11..13 SKIN + 14..16 HAIR + 17..18 LIPS)
      with exterior-only parchment flood-fill (preserving interior skin midtones)
      and protected eye sclera (EYE_WHITE) & pupils (INK_DARK).

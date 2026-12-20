@@ -359,7 +359,7 @@ OnscreenKeypad::Event OnscreenKeypad::handleMouseButton(
             }
             switch (k.action) {
                 case KeyAction::Char:
-                    foley.triggerSound(FoleySound::WoodClick, 0.55f);
+                    foley.triggerSound(SoundHandles::UiKeypad, 0.55f);
                     if (!capsLock_ && shiftActive_ && std::isalpha(static_cast<unsigned char>(k.ch))) {
                         shiftActive_ = false;
                     } else if (!capsLock_ && (k.ch == ' ' || k.ch == '-')) {
@@ -367,14 +367,14 @@ OnscreenKeypad::Event OnscreenKeypad::handleMouseButton(
                     }
                     return Event{EventType::Char, k.ch};
                 case KeyAction::Backspace:
-                    foley.triggerSound(FoleySound::WoodClick, 0.60f);
+                    foley.triggerSound(SoundHandles::UiKeypad, 0.60f);
                     return Event{EventType::Backspace, '\0'};
                 case KeyAction::Clear:
-                    foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                    foley.triggerSound(SoundHandles::UiCancel, 0.65f);
                     if (!capsLock_) shiftActive_ = true;
                     return Event{EventType::Clear, '\0'};
                 case KeyAction::Shift:
-                    foley.triggerSound(FoleySound::WoodClick, 0.60f);
+                    foley.triggerSound(SoundHandles::UiKeypad, 0.60f);
                     if (!shiftActive_) {
                         shiftActive_ = true;
                     } else if (!capsLock_) {
@@ -386,7 +386,7 @@ OnscreenKeypad::Event OnscreenKeypad::handleMouseButton(
                     }
                     return Event{EventType::None, '\0'};
                 case KeyAction::Submit:
-                    foley.triggerSound(FoleySound::WoodClick, 0.80f);
+                    foley.triggerSound(SoundHandles::UiConfirm, 0.80f);
                     return Event{EventType::Submit, '\0'};
             }
         }

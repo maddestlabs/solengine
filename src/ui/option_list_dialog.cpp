@@ -522,7 +522,7 @@ bool OptionListDialog::handleMouseButton(
     if (mouseX < dialogX_ || mouseX > dialogX_ + dialogW_ ||
         mouseY < dialogY_ || mouseY > dialogY_ + dialogH_) {
         close();
-        foley.triggerSound(FoleySound::WoodClick, 0.65f);
+        foley.triggerSound(SoundHandles::UiClose, 0.65f);
         return true;
     }
 
@@ -533,7 +533,7 @@ bool OptionListDialog::handleMouseButton(
     if (mouseX >= closeBtnX && mouseX <= closeBtnX + closeBtnSize &&
         mouseY >= closeBtnY && mouseY <= closeBtnY + closeBtnSize) {
         close();
-        foley.triggerSound(FoleySound::WoodClick, 0.7f);
+        foley.triggerSound(SoundHandles::UiConfirm, 0.7f);
         return true;
     }
 
@@ -556,7 +556,7 @@ bool OptionListDialog::handleMouseButton(
         if (mouseX >= doneBtnX_ && mouseX <= doneBtnX_ + doneBtnW_ &&
             mouseY >= doneBtnY_ && mouseY <= doneBtnY_ + doneBtnH_) {
             close();
-            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            foley.triggerSound(SoundHandles::UiConfirm, 0.75f);
             return true;
         }
     }
@@ -624,7 +624,7 @@ bool OptionListDialog::handleKey(int key, int action, AudioFoleyEngine& foley) {
 
     if (key == 256) { // GLFW_KEY_ESCAPE
         close();
-        foley.triggerSound(FoleySound::WoodClick, 0.65f);
+        foley.triggerSound(SoundHandles::UiClose, 0.65f);
         return true;
     }
 

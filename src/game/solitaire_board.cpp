@@ -4967,6 +4967,358 @@ bool SolitaireBoard::sandboxLoadGameLayout(const SolitaireGameDef& templateDef, 
     return true;
 }
 
+CardLayoutDoc SolitaireBoard::exportCardLayout(const std::string& name, bool includeCards) const {
+    CardLayoutDoc doc{};
+    doc.spec = "card-layout/1";
+    doc.name = !name.empty() ? name
+             : (!sandboxTemplateName_.empty() ? sandboxTemplateName_
+             : (!activeDef_.name.empty() ? activeDef_.name : "Free Table Layout"));
+    doc.mode = includeCards ? "snapshot" : "template";
+    doc.fit = "uniform";
+    doc.origin = "center";
+
+    const float cw = std::max(1.0f, cardW_);
+    const float ch = std::max(1.0f, cardH_);
+    doc.cardAspect = ch / cw;
+    doc.seats = 1;
+    if (includeCards) {
+        doc.seed = seed_;
+    }
+
+    // Compute bounding box of pile centers so exported coordinates are centered around (0, 0).
+    float minCx = 1e9f, maxCx = -1e9f;
+    float minCy = 1e9f, maxCy = -1e9f;
+    int32_t nonJokerCount = 0;
+    int32_t jokerCount = 0;
+    for (const auto& p : piles_) {
+        if (p.cards.empty() && !p.showSlot) continue;
+        const float cx = p.x + cw * 0.5f;
+        const float cy = p.y + ch * 0.5f;
+        minCx = std::min(minCx, cx);
+        maxCx = std::max(maxCx, cx);
+        minCy = std::min(minCy, cy);
+        maxCy = std::max(maxCy, cy);
+        for (const auto& c : p.cards) {
+            if (c.hasTag("joker")) ++jokerCount;
+            else ++nonJokerCount;
+        }
+    }
+    const float midCx = (minCx <= maxCx) ? (0.5f * (minCx + maxCx)) : (viewportW_ * 0.5f);
+    const float midCy = (minCy <= maxCy) ? (0.5f * (minCy + maxCy)) : (viewportH_ * 0.5f);
+
+    doc.decks = std::max(1, (nonJokerCount + 51) / 52);
+    doc.jokers = jokerCount;
+
+    doc.piles.reserve(piles_.size());
+    for (size_t i = 0; i < piles_.size(); ++i) {
+        const auto& p = piles_[i];
+        if (p.cards.empty() && !p.showSlot) continue;
+
+        CardLayoutPile cp{};
+        cp.id = !p.id.empty() ? p.id : ("p" + std::to_string(i));
+        if (p.role == "sandbox") {
+            cp.role = "loose";
+        } else if (p.role == "sandbox_slot") {
+            cp.role = "tableau";
+        } else if (!p.role.empty()) {
+            cp.role = p.role;
+        } else {
+            switch (p.type) {
+                case PileType::Stock:      cp.role = "stock"; break;
+                case PileType::Waste:      cp.role = "waste"; break;
+                case PileType::Foundation: cp.role = "foundation"; break;
+                case PileType::FreeCell:   cp.role = "freecell"; break;
+                case PileType::Tableau:
+                default:                   cp.role = "tableau"; break;
+            }
+        }
+
+        cp.x = (p.x + cw * 0.5f - midCx) / cw;
+        cp.y = (p.y + ch * 0.5f - midCy) / cw;
+
+        float deg = p.angle * (180.0f / kPi);
+        while (deg > 180.0f) deg -= 360.0f;
+        while (deg <= -180.0f) deg += 360.0f;
+        cp.rot = deg;
+        cp.z = p.zIndex;
+        cp.slot = p.showSlot;
+
+        const float dirLen = std::hypot(p.fanDirX, p.fanDirY);
+        if (dirLen > 1e-4f && (p.type == PileType::Tableau || p.type == PileType::Waste)) {
+            const float stepDown = (p.customFanStepDown > 0.0f ? p.customFanStepDown : p.fanOffsetDown) / cw;
+            const float stepUp = (p.customFanStepUp > 0.0f ? p.customFanStepUp : p.fanOffsetUp) / cw;
+            const float nx = p.fanDirX / dirLen;
+            const float ny = p.fanDirY / dirLen;
+            cp.fanDownX = nx * stepDown;
+            cp.fanDownY = ny * stepDown;
+            cp.fanUpX = nx * stepUp;
+            cp.fanUpY = ny * stepUp;
+        }
+
+        if (includeCards) {
+            cp.hasCards = true;
+            cp.cards.reserve(p.cards.size());
+            bool anyMeta = false;
+            std::vector<CardLayoutCardMeta> meta;
+            meta.reserve(p.cards.size());
+            for (const auto& c : p.cards) {
+                CardLayoutToken tok{};
+                tok.suit = static_cast<uint8_t>(c.suit);
+                tok.rank = static_cast<uint8_t>(c.rank);
+                tok.faceUp = c.faceUp;
+                tok.isJoker = c.hasTag("joker");
+                cp.cards.push_back(tok);
+
+                CardLayoutCardMeta m{};
+                m.stats = c.stats;
+                for (const auto& tg : c.tags) {
+                    if (tg != "joker") m.tags.push_back(tg);
+                }
+                if (!m.stats.empty() || !m.tags.empty()) anyMeta = true;
+                meta.push_back(std::move(m));
+            }
+            if (anyMeta) {
+                cp.cardMeta = std::move(meta);
+            }
+        } else if (!p.cards.empty()) {
+            cp.hasDeal = true;
+            cp.deal.count = static_cast<int32_t>(p.cards.size());
+            size_t upCount = 0;
+            for (const auto& c : p.cards) {
+                if (c.faceUp) ++upCount;
+            }
+            if (upCount == 0) {
+                cp.deal.face = "down";
+            } else if (upCount == p.cards.size()) {
+                cp.deal.face = "up";
+            } else if (upCount == 1 && p.cards.back().faceUp) {
+                cp.deal.face = "top_up";
+            } else {
+                cp.deal.face = "pattern";
+                cp.deal.pattern.reserve(p.cards.size());
+                for (const auto& c : p.cards) {
+                    cp.deal.pattern.push_back(c.faceUp ? 'U' : 'D');
+                }
+            }
+        }
+
+        doc.piles.push_back(std::move(cp));
+    }
+
+    return doc;
+}
+
+bool SolitaireBoard::sandboxLoadCardLayout(const CardLayoutDoc& doc, uint32_t dealSeed) {
+    if (!isSandbox() || doc.piles.empty()) return false;
+
+    const float aspect = std::clamp(doc.cardAspect, 0.5f, 3.0f);
+    const float hw = 0.5f;
+    const float hh = 0.5f * aspect;
+
+    // 1. Compute exact rotated bounding box (in card-width units) including fanned extents.
+    float minX = 1e9f, maxX = -1e9f;
+    float minY = 1e9f, maxY = -1e9f;
+    auto expandRotatedCard = [&](float cx, float cy, float rad) {
+        const float ca = std::abs(std::cos(rad));
+        const float sa = std::abs(std::sin(rad));
+        const float ex = hw * ca + hh * sa;
+        const float ey = hw * sa + hh * ca;
+        minX = std::min(minX, cx - ex);
+        maxX = std::max(maxX, cx + ex);
+        minY = std::min(minY, cy - ey);
+        maxY = std::max(maxY, cy + ey);
+    };
+
+    const bool useConcrete = doc.hasConcreteCards();
+    int32_t totalTemplateCards = 0;
+    for (const auto& cp : doc.piles) {
+        const float rad = cp.rot * (kPi / 180.0f);
+        expandRotatedCard(cp.x, cp.y, rad);
+
+        int32_t count = 0;
+        if (useConcrete && cp.hasCards) {
+            count = static_cast<int32_t>(cp.cards.size());
+        } else if (cp.hasDeal) {
+            count = std::max(0, cp.deal.count);
+            totalTemplateCards += count;
+        }
+        if (count > 1) {
+            float fx = cp.x;
+            float fy = cp.y;
+            for (int32_t i = 0; i + 1 < count; ++i) {
+                bool isUp = true;
+                if (useConcrete && cp.hasCards && i < static_cast<int32_t>(cp.cards.size())) {
+                    isUp = cp.cards[static_cast<size_t>(i)].faceUp;
+                } else if (cp.hasDeal) {
+                    if (cp.deal.face == "down") isUp = false;
+                    else if (cp.deal.face == "top_up") isUp = (i == count - 1);
+                    else if (cp.deal.face == "pattern" && i < static_cast<int32_t>(cp.deal.pattern.size())) {
+                        isUp = (cp.deal.pattern[static_cast<size_t>(i)] == 'U' ||
+                                cp.deal.pattern[static_cast<size_t>(i)] == 'u');
+                    }
+                }
+                fx += isUp ? cp.fanUpX : cp.fanDownX;
+                fy += isUp ? cp.fanUpY : cp.fanDownY;
+            }
+            expandRotatedCard(fx, fy, rad);
+        }
+    }
+
+    if (minX > maxX || minY > maxY) {
+        minX = -hw; maxX = hw;
+        minY = -hh; maxY = hh;
+    }
+
+    // 2. Uniformly fit the bounding box inside the safe tabletop viewport.
+    const float padLeft = std::max(28.0f, safeLeft_ + 20.0f);
+    const float padRight = std::max(28.0f, safeRight_ + 20.0f);
+    const float padTop = std::max(32.0f, safeTop_ + 24.0f);
+    const float padBot = std::max(64.0f, safeBottom_ + 56.0f);
+    const float availW = std::max(200.0f, viewportW_ - padLeft - padRight);
+    const float availH = std::max(180.0f, viewportH_ - padTop - padBot);
+
+    const float spanW = std::max(1.0f, maxX - minX);
+    const float spanH = std::max(aspect, maxY - minY);
+    const float fitCw = std::min(availW / spanW, availH / spanH);
+    const float newCardW = std::round(std::clamp(fitCw, 44.0f, 118.0f));
+    const float newCardH = std::round(newCardW * aspect);
+
+    const float midX = 0.5f * (minX + maxX);
+    const float midY = 0.5f * (minY + maxY);
+    const float viewMidX = padLeft + availW * 0.5f;
+    const float viewMidY = padTop + availH * 0.5f;
+
+    // 3. Prepare shuffled template deck when loading a blueprint without concrete cards.
+    std::vector<Card> templateDeck;
+    size_t deckCursor = 0;
+    if (!useConcrete && totalTemplateCards > 0) {
+        const int32_t minDecks = std::max(1, (totalTemplateCards - std::max(0, doc.jokers) + 51) / 52);
+        const int32_t numDecks = std::max(std::max(1, doc.decks), minDecks);
+        const int32_t numJokers = std::max(0, doc.jokers);
+        templateDeck.reserve(static_cast<size_t>(numDecks * 52 + numJokers));
+        uint8_t idCounter = 0;
+        for (int32_t d = 0; d < numDecks; ++d) {
+            for (uint8_t s = 0; s < 4; ++s) {
+                for (uint8_t r = 1; r <= 13; ++r) {
+                    Card c{};
+                    c.id = idCounter++;
+                    c.suit = static_cast<Suit>(s);
+                    c.rank = static_cast<Rank>(r);
+                    c.faceUp = false;
+                    templateDeck.push_back(c);
+                }
+            }
+        }
+        for (int32_t j = 0; j < numJokers; ++j) {
+            Card c{};
+            c.id = idCounter++;
+            c.suit = (j % 2 == 0) ? Suit::Spades : Suit::Hearts;
+            c.rank = Rank::Ace;
+            c.faceUp = false;
+            c.addTag("joker");
+            templateDeck.push_back(c);
+        }
+        uint32_t rng = (dealSeed != 0u) ? dealSeed : ((doc.seed != 0u) ? doc.seed : seed_);
+        if (rng == 0u) rng = 2026u;
+        for (size_t i = templateDeck.size(); i > 1; --i) {
+            const size_t j = static_cast<size_t>(mulberry32Next(rng) % static_cast<uint32_t>(i));
+            std::swap(templateDeck[i - 1], templateDeck[j]);
+        }
+    }
+
+    sandboxPushUndo();
+    piles_.clear();
+    cardW_ = newCardW;
+    cardH_ = newCardH;
+
+    uint8_t nextId = 0;
+    int32_t fallbackZ = 1;
+    piles_.reserve(doc.piles.size());
+
+    for (size_t i = 0; i < doc.piles.size(); ++i) {
+        const auto& cp = doc.piles[i];
+        Pile sp{};
+        sp.type = PileType::Tableau;
+        sp.index = static_cast<uint8_t>(i);
+        sp.id = cp.id;
+        sp.allowPick = true;
+        sp.allowDrop = true;
+        sp.showSlot = cp.slot;
+        sp.role = cp.slot ? "sandbox_slot" : "sandbox";
+        sp.x = std::round(viewMidX + (cp.x - midX) * cardW_ - cardW_ * 0.5f);
+        sp.y = std::round(viewMidY + (cp.y - midY) * cardW_ - cardH_ * 0.5f);
+        sp.angle = cp.rot * (kPi / 180.0f);
+        sp.zIndex = (cp.z != 0) ? cp.z : fallbackZ;
+        ++fallbackZ;
+
+        const float upLen = std::hypot(cp.fanUpX, cp.fanUpY);
+        const float downLen = std::hypot(cp.fanDownX, cp.fanDownY);
+        if (upLen > 1e-4f || downLen > 1e-4f) {
+            const float refX = (upLen > 1e-4f) ? cp.fanUpX : cp.fanDownX;
+            const float refY = (upLen > 1e-4f) ? cp.fanUpY : cp.fanDownY;
+            const float refLen = std::hypot(refX, refY);
+            sp.fanDirX = refX / refLen;
+            sp.fanDirY = refY / refLen;
+            if (upLen > 1e-4f) sp.customFanStepUp = std::max(4.0f, std::round(upLen * cardW_));
+            if (downLen > 1e-4f) sp.customFanStepDown = std::max(4.0f, std::round(downLen * cardW_));
+        } else {
+            sp.fanDirX = 0.0f;
+            sp.fanDirY = 0.0f;
+        }
+
+        if (useConcrete && cp.hasCards) {
+            sp.cards.reserve(cp.cards.size());
+            for (size_t ci = 0; ci < cp.cards.size(); ++ci) {
+                const auto& tok = cp.cards[ci];
+                Card c{};
+                c.id = nextId++;
+                c.suit = static_cast<Suit>(std::min<uint8_t>(3, tok.suit));
+                c.rank = static_cast<Rank>(std::clamp<uint8_t>(tok.rank, 1, 13));
+                c.faceUp = tok.faceUp;
+                c.flipAngle = 0.0f;
+                c.elevation = 8.0f;
+                c.x = sp.x;
+                c.y = sp.y - 18.0f;
+                if (tok.isJoker) c.addTag("joker");
+                if (ci < cp.cardMeta.size()) {
+                    c.stats = cp.cardMeta[ci].stats;
+                    for (const auto& tg : cp.cardMeta[ci].tags) c.addTag(tg);
+                }
+                sp.cards.push_back(std::move(c));
+            }
+        } else if (!useConcrete && cp.hasDeal && cp.deal.count > 0) {
+            sp.cards.reserve(static_cast<size_t>(cp.deal.count));
+            for (int32_t ci = 0; ci < cp.deal.count && deckCursor < templateDeck.size(); ++ci) {
+                Card c = templateDeck[deckCursor++];
+                c.id = nextId++;
+                bool isUp = false;
+                if (cp.deal.face == "up") isUp = true;
+                else if (cp.deal.face == "top_up") isUp = (ci == cp.deal.count - 1);
+                else if (cp.deal.face == "pattern" && ci < static_cast<int32_t>(cp.deal.pattern.size())) {
+                    const char ch = cp.deal.pattern[static_cast<size_t>(ci)];
+                    isUp = (ch == 'U' || ch == 'u');
+                }
+                c.faceUp = isUp;
+                c.flipAngle = 0.0f;
+                c.elevation = 8.0f;
+                c.x = sp.x;
+                c.y = sp.y - 18.0f;
+                sp.cards.push_back(std::move(c));
+            }
+        }
+
+        piles_.push_back(std::move(sp));
+    }
+
+    sandboxNextCardId_ = nextId;
+    sandboxLayoutInitialized_ = true;
+    sandboxTemplateName_ = !doc.name.empty() ? doc.name : "Custom Layout";
+    blackboard_.setStr("sandbox_template", sandboxTemplateName_);
+    updateCardTargets();
+    sandboxRefreshHud();
+    return true;
+}
+
 void SolitaireBoard::sandboxRefreshHud() {
     if (!isSandbox()) return;
     size_t totalCards = 0;
@@ -5024,7 +5376,11 @@ void SolitaireBoard::sandboxRefreshHud() {
         b.actionId = actionId;
         card->rows.push_back(b);
     };
-    addBtn("LOAD LAYOUT...", "sandbox:load_layout");
+    addBtn("SAVE LAYOUT...", "sandbox:save_layout");
+    addBtn("LOAD FILE...", "sandbox:load_file");
+    addBtn("COPY JSON", "sandbox:copy_layout");
+    addBtn("PASTE JSON", "sandbox:paste_layout");
+    addBtn("GAME LAYOUTS...", "sandbox:load_layout");
     addBtn("+1 DECK (52)", "sandbox:add_deck");
     addBtn("+2 JOKERS", "sandbox:add_jokers");
     addBtn("GATHER ALL", "sandbox:gather_all");

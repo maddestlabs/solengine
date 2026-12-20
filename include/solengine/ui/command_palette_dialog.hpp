@@ -12,12 +12,13 @@
 namespace solengine {
 
 class AudioFoleyEngine;
+struct SettingDescriptor;
 struct ThemePalette;
 
 /**
  * Keyboard-first, fuzzy-searchable Command Palette for SolEngine (Ctrl+K / Ctrl+P).
  * Provides instant access to gameplay actions, game variants, themes, decks, and settings,
- * while surfacing keyboard shortcuts to aid discoverability and accessible workflows.
+ * including two-step searchable option pickers and interactive numeric/slider value editors.
  */
 class CommandPaletteDialog {
 public:
@@ -69,21 +70,51 @@ public:
     std::function<void()> onBeforeOpen;
 
 private:
+    enum class SubMode : uint8_t {
+        Root = 0,
+        OptionPicker,
+        NumericEditor
+    };
+
+    struct SubOptionItem {
+        std::string id;
+        std::string label;
+        std::string subtitle;
+        bool isReset{false};
+        bool isActive{false};
+    };
+
     void ensureVisible(int index);
     bool executeHighlighted(bool keepOpen, AudioFoleyEngine& foley);
     void cycleCategory(int delta, AudioFoleyEngine& foley);
 
+    void enterSettingSubMode(const SettingDescriptor& desc, AudioFoleyEngine& foley);
+    void exitSubMode(AudioFoleyEngine& foley);
+    void rebuildSubItems();
+    void refreshSubFilter();
+    void nudgeNumericSetting(int direction, bool fine, AudioFoleyEngine& foley);
+    void applySliderAtX(float mouseX, bool save);
+
     CommandRegistry* registry_{nullptr};
     bool isOpen_{false};
     bool draggingScrollbar_{false};
+    bool draggingSlider_{false};
     KineticScroller scroller_{};
 
     std::string searchQuery_;
+    std::string savedRootQuery_;
+    int savedRootHighlight_{0};
     CommandCategory selectedCategory_{CommandCategory::All};
     int highlightedIndex_{0};
     float cursorBlinkTimer_{0.0f};
 
     std::vector<CommandMatch> filteredMatches_;
+
+    // Sub-picker / Value editor state
+    SubMode subMode_{SubMode::Root};
+    const SettingDescriptor* activeSetting_{nullptr};
+    std::vector<SubOptionItem> allSubItems_;
+    std::vector<SubOptionItem> filteredSubItems_;
 
     // In-engine QWERTY keypad (auto-shown on mobile, toggleable on desktop)
     OnscreenKeypad keypad_;
@@ -96,6 +127,7 @@ private:
     float dialogY_{0.0f};
     float dialogW_{0.0f};
     float dialogH_{0.0f};
+    float backBtnX_{0.0f}, backBtnY_{0.0f}, backBtnW_{0.0f}, backBtnH_{0.0f};
     float searchBoxX_{0.0f};
     float searchBoxY_{0.0f};
     float searchBoxW_{0.0f};
@@ -104,6 +136,9 @@ private:
     float clearBtnX_{0.0f}, clearBtnY_{0.0f}, clearBtnW_{0.0f}, clearBtnH_{0.0f};
     float keypadX_{0.0f}, keypadY_{0.0f}, keypadW_{0.0f}, keypadH_{0.0f};
     float chipRowY_{0.0f};
+    float minusBtnX_{0.0f}, minusBtnY_{0.0f}, minusBtnW_{0.0f}, minusBtnH_{0.0f};
+    float plusBtnX_{0.0f}, plusBtnY_{0.0f}, plusBtnW_{0.0f}, plusBtnH_{0.0f};
+    float sliderTrackX_{0.0f}, sliderTrackY_{0.0f}, sliderTrackW_{0.0f}, sliderTrackH_{0.0f};
     float listAreaY_{0.0f};
     float listAreaH_{0.0f};
 };

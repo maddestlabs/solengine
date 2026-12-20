@@ -1,4 +1,5 @@
 #include "solengine/settings_manager.hpp"
+#include "solengine/setting_registry.hpp"
 #include "solengine/eats_asset_hooks.hpp"
 #include "solengine/eats_package_loader.hpp"
 #include "solengine/json_parser.hpp"
@@ -102,24 +103,12 @@ std::string SettingsManager::getSettingsFilePath() const {
 #if defined(_WIN32)
     const char* appData = std::getenv("APPDATA");
     if (appData && *appData) {
-        std::filesystem::path p(appData);
-        std::filesystem::path newP = p / "SolEngine" / "settings.json";
-        std::filesystem::path oldP = p / "SolEnshaded" / "settings.json";
-        if (!std::filesystem::exists(newP) && std::filesystem::exists(oldP)) {
-            return oldP.string();
-        }
-        return newP.string();
+        return (std::filesystem::path(appData) / "SolEngine" / "settings.json").string();
     }
 #elif !defined(__EMSCRIPTEN__)
     const char* home = std::getenv("HOME");
     if (home && *home) {
-        std::filesystem::path p(home);
-        std::filesystem::path newP = p / ".config" / "solengine" / "settings.json";
-        std::filesystem::path oldP = p / ".config" / "solenshaded" / "settings.json";
-        if (!std::filesystem::exists(newP) && std::filesystem::exists(oldP)) {
-            return oldP.string();
-        }
-        return newP.string();
+        return (std::filesystem::path(home) / ".config" / "solengine" / "settings.json").string();
     }
 #endif
     return "settings.json";
@@ -130,7 +119,7 @@ bool SettingsManager::load() {
 #if defined(__EMSCRIPTEN__)
     char* jsVal = reinterpret_cast<char*>(MAIN_THREAD_EM_ASM_PTR({
         try {
-            var s = localStorage.getItem("solengine_settings") || localStorage.getItem("solenshaded_settings");
+            var s = localStorage.getItem("solengine_settings");
             if (!s) return 0;
             var len = lengthBytesUTF8(s) + 1;
             var buf = _malloc(len);
@@ -164,219 +153,67 @@ bool SettingsManager::load() {
         json::Value root = json::parse(content);
         if (!root.isObject()) return false;
 
-        if (root.contains("game") && root["game"].isObject()) {
-            const auto& g = root["game"];
-            settings_.variant = static_cast<GameVariant>(std::clamp(g["variant"].asInt(0), 0, static_cast<int>(GameVariant::CustomScript)));
-            if (g.contains("gameId") && g["gameId"].isString()) {
-                settings_.lastGameId = g["gameId"].asString();
-            }
-            settings_.randomizeOnNewDeal = g["randomizeOnNewDeal"].asBool(true);
-            settings_.guaranteeSolvable = g["guaranteeSolvable"].asBool(true);
-            settings_.libraryClassicView = g["libraryClassicView"].asBool(true);
-            if (g.contains("librarySortMode") && g["librarySortMode"].isString() && !g["librarySortMode"].asString().empty()) {
-                settings_.librarySortMode = g["librarySortMode"].asString();
-            }
-            settings_.statCardMode = std::clamp(g["statCardMode"].asInt(0), 0, 2);
-            settings_.lastSeed = g["lastSeed"].asUInt(2026u);
-            settings_.autoFinish = g["autoFinish"].asBool(true);
-            settings_.autoPlayProfiles = makeDefaultAutoPlayProfiles();
-            if (g.contains("autoPlayProfiles") && g["autoPlayProfiles"].isObject()) {
-                const auto& apObj = g["autoPlayProfiles"];
-                for (size_t i = 0; i < kAutoPlayContextCount; ++i) {
-                    const AutoPlayContext ctx = static_cast<AutoPlayContext>(i);
-                    const char* key = autoPlayContextKey(ctx);
-                    if (apObj.contains(key) && apObj[key].isObject()) {
-                        const auto& po = apObj[key];
-                        AutoPlayProfile& p = settings_.autoPlayProfiles[i];
-                        const AutoPlayProfile def = defaultAutoPlayProfile(ctx);
-                        p.speed = static_cast<AutoPlaySpeed>(std::clamp(
-                            po["speed"].asInt(static_cast<int>(def.speed)),
-                            0,
-                            static_cast<int>(AutoPlaySpeed::Cascade)
-                        ));
-                        p.fxEnabled = po["fxEnabled"].asBool(def.fxEnabled);
-                        p.fxOutline = po["fxOutline"].asBool(def.fxOutline);
-                        p.fxDim = po["fxDim"].asBool(def.fxDim);
-                        p.fxParticles = po["fxParticles"].asBool(def.fxParticles);
-                        p.fxZoomPan = po["fxZoomPan"].asBool(def.fxZoomPan);
-                        p.fxRuleNotes = po["fxRuleNotes"].asBool(def.fxRuleNotes);
-                        p.showMoveTrails = po["showMoveTrails"].asBool(def.showMoveTrails);
-                        p.showTransportBar = po["showTransportBar"].asBool(def.showTransportBar);
-                    }
+        // 1. Unified SettingRegistry key/value map (single source of truth for all scalar/enum/string settings)
+        if (root.contains("settings") && root["settings"].isObject()) {
+            const auto& reg = SettingRegistry::instance();
+            for (const auto& [k, v] : root["settings"].asObject()) {
+                if (v.isBool()) {
+                    reg.set(k, SettingValue(v.asBool()), settings_);
+                } else if (v.isNumber()) {
+                    reg.set(k, SettingValue(v.asDouble()), settings_);
+                } else if (v.isString()) {
+                    reg.setFromString(k, v.asString(), settings_);
                 }
-            } else if (g.contains("autoPlayFxEnabled")) {
-                // One-time migration from legacy global Auto-Play FX flags into the Show Me profile
-                AutoPlayProfile& showMe = settings_.autoPlayProfile(AutoPlayContext::ShowMe);
-                showMe.fxEnabled = g["autoPlayFxEnabled"].asBool(true);
-                showMe.fxOutline = g["autoPlayFxOutline"].asBool(true);
-                showMe.fxDim = g["autoPlayFxDim"].asBool(true);
-                showMe.fxParticles = g["autoPlayFxParticles"].asBool(true);
-                showMe.fxZoomPan = g["autoPlayFxZoomPan"].asBool(true);
-                showMe.fxRuleNotes = g["autoPlayFxRuleNotes"].asBool(true);
             }
-            settings_.victoryAnimOverride = static_cast<VictoryAnimOverride>(
-                std::clamp(g["victoryAnimOverride"].asInt(static_cast<int>(VictoryAnimOverride::SpiralVortex)), 0, static_cast<int>(VictoryAnimOverride::Fireworks)));
         }
 
-        if (root.contains("appearance") && root["appearance"].isObject()) {
-            const auto& a = root["appearance"];
-            settings_.tableTheme = static_cast<TableThemeId>(std::clamp(a["tableTheme"].asInt(0), 0, static_cast<int>(TableThemeId::Count) - 1));
-            if (a.contains("tableThemeSlug") && a["tableThemeSlug"].isString()) {
-                settings_.tableThemeSlug = a["tableThemeSlug"].asString();
+        // 2. Non-scalar session & structured state
+        if (root.contains("session") && root["session"].isObject()) {
+            const auto& ses = root["session"];
+            settings_.variant = static_cast<GameVariant>(std::clamp(ses["variant"].asInt(0), 0, static_cast<int>(GameVariant::CustomScript)));
+            if (ses.contains("gameId") && ses["gameId"].isString()) {
+                settings_.lastGameId = ses["gameId"].asString();
             }
-            if (a.contains("tableThemeOption") && a["tableThemeOption"].isString()) {
-                settings_.tableThemeOption = a["tableThemeOption"].asString();
+            settings_.lastSeed = ses["lastSeed"].asUInt(2026u);
+            if (ses.contains("customDeckPath") && ses["customDeckPath"].isString()) {
+                settings_.customDeckPath = ses["customDeckPath"].asString();
             }
-            if (a.contains("tableThemeOptions") && a["tableThemeOptions"].isObject()) {
-                for (const auto& [k, v] : a["tableThemeOptions"].asObject()) {
-                    if (v.isString()) {
-                        settings_.tableThemeOptions[k] = v.asString();
-                    }
+            if (ses.contains("customCardBack") && ses["customCardBack"].isObject()) {
+                settings_.customCardBack = parseCustomCardBackJson(ses["customCardBack"]);
+            }
+            settings_.toolbarItems = static_cast<uint32_t>(ses["toolbarItems"].asInt(static_cast<int>(ToolbarItem_Default)));
+            if (ses.contains("tableThemeOptions") && ses["tableThemeOptions"].isObject()) {
+                for (const auto& [k, v] : ses["tableThemeOptions"].asObject()) {
+                    if (v.isString()) settings_.tableThemeOptions[k] = v.asString();
                 }
             }
-            if (a.contains("postFxId") && a["postFxId"].isString()) {
-                settings_.postFxId = a["postFxId"].asString();
-            }
-            if (a.contains("postFxOption") && a["postFxOption"].isString()) {
-                settings_.postFxOption = a["postFxOption"].asString();
-            }
-            if (a.contains("postFxOptions") && a["postFxOptions"].isObject()) {
-                for (const auto& [k, v] : a["postFxOptions"].asObject()) {
-                    if (v.isString()) {
-                        settings_.postFxOptions[k] = v.asString();
-                    }
+            if (ses.contains("postFxOptions") && ses["postFxOptions"].isObject()) {
+                for (const auto& [k, v] : ses["postFxOptions"].asObject()) {
+                    if (v.isString()) settings_.postFxOptions[k] = v.asString();
                 }
             }
-            if (a.contains("postFxIntensity") && a["postFxIntensity"].isNumber()) {
-                settings_.postFxIntensity = std::clamp(a["postFxIntensity"].asFloat(1.0f), 0.0f, 1.0f);
-            }
-            if (a.contains("postFxAffectUi") && a["postFxAffectUi"].isBool()) {
-                settings_.postFxAffectUi = a["postFxAffectUi"].asBool(false);
-            }
-            if (a.contains("renderResolution")) {
-                if (a["renderResolution"].isString()) {
-                    const std::string rs = a["renderResolution"].asString();
-                    if (rs == "native") settings_.renderResolution = RenderResolutionMode::Native;
-                    else if (rs == "1080p") settings_.renderResolution = RenderResolutionMode::Res1080p;
-                    else if (rs == "720p") settings_.renderResolution = RenderResolutionMode::Res720p;
-                    else if (rs == "540p") settings_.renderResolution = RenderResolutionMode::Res540p;
-                    else if (rs == "pixel_720p" || rs == "pixel720p") settings_.renderResolution = RenderResolutionMode::Pixel720p;
-                    else if (rs == "pixel_360p" || rs == "pixel360p") settings_.renderResolution = RenderResolutionMode::Pixel360p;
-                    else settings_.renderResolution = RenderResolutionMode::Auto;
-                } else if (a["renderResolution"].isNumber()) {
-                    int rv = std::clamp(a["renderResolution"].asInt(0), 0, static_cast<int>(RenderResolutionMode::Count) - 1);
-                    settings_.renderResolution = static_cast<RenderResolutionMode>(rv);
+        }
+
+        if (root.contains("autoPlayProfiles") && root["autoPlayProfiles"].isObject()) {
+            const auto& apObj = root["autoPlayProfiles"];
+            for (size_t i = 0; i < kAutoPlayContextCount; ++i) {
+                const AutoPlayContext ctx = static_cast<AutoPlayContext>(i);
+                const char* key = autoPlayContextKey(ctx);
+                if (apObj.contains(key) && apObj[key].isObject()) {
+                    const auto& po = apObj[key];
+                    AutoPlayProfile& p = settings_.autoPlayProfiles[i];
+                    const AutoPlayProfile def = defaultAutoPlayProfile(ctx);
+                    p.speed = static_cast<AutoPlaySpeed>(std::clamp(po["speed"].asInt(static_cast<int>(def.speed)), 0, static_cast<int>(AutoPlaySpeed::Cascade)));
+                    p.fxEnabled = po["fxEnabled"].asBool(def.fxEnabled);
+                    p.fxOutline = po["fxOutline"].asBool(def.fxOutline);
+                    p.fxDim = po["fxDim"].asBool(def.fxDim);
+                    p.fxParticles = po["fxParticles"].asBool(def.fxParticles);
+                    p.fxZoomPan = po["fxZoomPan"].asBool(def.fxZoomPan);
+                    p.fxRuleNotes = po["fxRuleNotes"].asBool(def.fxRuleNotes);
+                    p.showMoveTrails = po["showMoveTrails"].asBool(def.showMoveTrails);
+                    p.showTransportBar = po["showTransportBar"].asBool(def.showTransportBar);
                 }
             }
-            if (a.contains("tableTint") && a["tableTint"].isString()) {
-                settings_.tableTint = parseTableTint(a["tableTint"].asString());
-            } else if (a.contains("tableTint") && a["tableTint"].isNumber()) {
-                int tVal = a["tableTint"].asInt(0);
-                if (tVal >= 0 && tVal < static_cast<int>(TableTintPreset::Count)) {
-                    settings_.tableTint = static_cast<TableTintPreset>(tVal);
-                }
-            }
-            settings_.deckTheme = static_cast<DeckThemeId>(std::clamp(a["deckTheme"].asInt(0), 0, static_cast<int>(DeckThemeId::Count) - 1));
-            settings_.deckSlug = (a.contains("deckSlug") && a["deckSlug"].isString()) ? a["deckSlug"].asString() : "";
-            settings_.customDeckPath = (a.contains("customDeckPath") && a["customDeckPath"].isString()) ? a["customDeckPath"].asString() : "";
-            settings_.lowPolySeed = static_cast<uint32_t>(std::max(1, a["lowPolySeed"].asInt(15)));
-            settings_.cardBackId = (a.contains("cardBackId") && a["cardBackId"].isString()) ? a["cardBackId"].asString() : "classic_atelier";
-            if (a.contains("customCardBack") && a["customCardBack"].isObject()) {
-                settings_.customCardBack = parseCustomCardBackJson(a["customCardBack"]);
-            }
-            if (a.contains("animateCardBacks") && a["animateCardBacks"].isBool()) {
-                settings_.animateCardBacks = a["animateCardBacks"].asBool(false);
-            }
-            settings_.guiTheme = GuiThemeStyle::ClockworkEngine;
-            if (a.contains("dragTrailSpeed") && a["dragTrailSpeed"].isNumber()) {
-                settings_.dragTrailSpeed = std::clamp(a["dragTrailSpeed"].asFloat(0.50f), 0.0f, 1.0f);
-            }
-            if (a.contains("helpFontScale") && a["helpFontScale"].isNumber()) {
-                settings_.helpFontScale = std::clamp(a["helpFontScale"].asFloat(1.0f), 0.85f, 1.35f);
-            }
-            settings_.cardWear = static_cast<CardWearLevel>(std::clamp(a["cardWear"].asInt(static_cast<int>(CardWearLevel::Pristine)), 0, static_cast<int>(CardWearLevel::Count) - 1));
-            settings_.cardStock = static_cast<CardStock>(std::clamp(a["cardStock"].asInt(static_cast<int>(CardStock::None)), 0, static_cast<int>(CardStock::Count) - 1));
-            if (a.contains("cardColorMode") && a["cardColorMode"].isNumber()) {
-                settings_.cardColorMode = static_cast<CardColorMode>(std::clamp(a["cardColorMode"].asInt(0), 0, static_cast<int>(CardColorMode::Count) - 1));
-            }
-            if (a.contains("cardStyleId") && a["cardStyleId"].isString()) {
-                settings_.cardStyleId = a["cardStyleId"].asString();
-                if (settings_.cardStyleId.empty()) settings_.cardStyleId = "none";
-            }
-            if (a.contains("cardStyleOption") && a["cardStyleOption"].isString()) {
-                settings_.cardStyleOption = a["cardStyleOption"].asString();
-            }
-            if (a.contains("animateCardStyles") && a["animateCardStyles"].isBool()) {
-                settings_.animateCardStyles = a["animateCardStyles"].asBool(false);
-            }
-            if (settings_.cardStyleId == "none" && settings_.cardColorMode != CardColorMode::None) {
-                static constexpr const char* kLegacyMap[] = {
-                    "", "four_color", "dark_invert", "noir_red", "noir_gold",
-                    "monochrome", "warm_sepia", "colorblind_safe", "high_contrast"
-                };
-                int cm = static_cast<int>(settings_.cardColorMode);
-                if (cm > 0 && cm < 9) {
-                    settings_.cardStyleId = "color_effects";
-                    settings_.cardStyleOption = kLegacyMap[cm];
-                }
-                settings_.cardColorMode = CardColorMode::None;
-            }
-            settings_.cardCorners = static_cast<CardCornerStyle>(std::clamp(a["cardCorners"].asInt(static_cast<int>(CardCornerStyle::Round)), 0, static_cast<int>(CardCornerStyle::Count) - 1));
-            settings_.cardDeviation = std::clamp(a["cardDeviation"].asFloat(0.25f), 0.0f, 1.0f);
-            settings_.layoutMode = static_cast<ResponsiveLayoutMode>(std::clamp(a["layoutMode"].asInt(0), 0, 2));
-            settings_.stockPosition = static_cast<StockPosition>(std::clamp(a["stockPosition"].asInt(0), 0, 3));
-            if (a.contains("aaMode") && a["aaMode"].isNumber()) {
-                settings_.aaMode = (a["aaMode"].asInt(4) >= 4) ? 4 : 1;
-            }
-            settings_.preferLowPowerGpu = a["preferLowPowerGpu"].asBool(false);
-            settings_.lightingPreset = static_cast<LightingPreset>(std::clamp(a["lightingPreset"].asInt(static_cast<int>(LightingPreset::StudioSteady)), 0, 8));
-            settings_.lightAngle = static_cast<LightAngle>(std::clamp(a["lightAngle"].asInt(0), 0, static_cast<int>(LightAngle::Count) - 1));
-            {
-                float px = 0.50f, py = 0.28f, pz = 550.0f;
-                DynamicLightController::getPresetPosition(settings_.lightAngle, px, py, pz);
-                settings_.lightPosX = std::clamp(a["lightPosX"].asFloat(px), -0.40f, 1.40f);
-                settings_.lightPosY = std::clamp(a["lightPosY"].asFloat(py), -0.40f, 1.40f);
-                settings_.lightHeight = std::clamp(a["lightHeight"].asFloat(pz), 160.0f, 700.0f);
-            }
-            settings_.shadowGobo = static_cast<ShadowGobo>(std::clamp(a["shadowGobo"].asInt(0), 0, static_cast<int>(ShadowGobo::Count) - 1));
-            settings_.lightWaver = std::clamp(a["lightWaver"].asFloat(0.0f), 0.0f, 1.0f);
-            settings_.lightWaverSpeed = std::clamp(a["lightWaverSpeed"].asFloat(0.35f), 0.0f, 1.0f);
-            settings_.lightFlicker = std::clamp(a["lightFlicker"].asFloat(0.0f), 0.0f, 1.0f);
-            if (a.contains("lightColorPreset") && a["lightColorPreset"].isNumber()) {
-                settings_.lightColorPreset = static_cast<uint8_t>(std::clamp(a["lightColorPreset"].asInt(0), 0, 10));
-            }
-            if (a.contains("lightMotionMode") && a["lightMotionMode"].isNumber()) {
-                settings_.lightMotionMode = static_cast<uint8_t>(std::clamp(a["lightMotionMode"].asInt(0), 0, 3));
-            }
-            if (a.contains("lightModulationMode") && a["lightModulationMode"].isNumber()) {
-                settings_.lightModulationMode = static_cast<uint8_t>(std::clamp(a["lightModulationMode"].asInt(0), 0, 3));
-            }
-            settings_.goboSoftness = std::clamp(a["goboSoftness"].asFloat(0.45f), 0.05f, 1.0f);
-            settings_.goboOffsetX = std::clamp(a["goboOffsetX"].asFloat(0.0f), -0.75f, 0.75f);
-            settings_.goboOffsetY = std::clamp(a["goboOffsetY"].asFloat(0.0f), -0.75f, 0.75f);
-            settings_.goboScale = std::clamp(a["goboScale"].asFloat(1.0f), 0.40f, 2.50f);
-            settings_.goboRotation = std::clamp(a["goboRotation"].asFloat(0.0f), -180.0f, 180.0f);
-            settings_.tableOverlayPattern = static_cast<uint8_t>(std::clamp(a["tableOverlayPattern"].asInt(0), 0, 5));
-            settings_.tableOverlayFinish = static_cast<uint8_t>(std::clamp(a["tableOverlayFinish"].asInt(0), 0, 5));
-            settings_.tableOverlayOpacity = std::clamp(a["tableOverlayOpacity"].asFloat(0.36f), 0.0f, 1.0f);
-            settings_.tableOverlayOffsetX = std::clamp(a["tableOverlayOffsetX"].asFloat(0.0f), -0.75f, 0.75f);
-            settings_.tableOverlayOffsetY = std::clamp(a["tableOverlayOffsetY"].asFloat(0.0f), -0.75f, 0.75f);
-            settings_.tableOverlayScale = std::clamp(a["tableOverlayScale"].asFloat(1.0f), 0.40f, 2.50f);
-            settings_.tableOverlayRotation = std::clamp(a["tableOverlayRotation"].asFloat(0.0f), -180.0f, 180.0f);
-            settings_.tableOverlaySurfaceBlend = std::clamp(a["tableOverlaySurfaceBlend"].asFloat(0.65f), 0.0f, 1.0f);
-            settings_.tableOverlayBlur = std::clamp(a["tableOverlayBlur"].asFloat(0.25f), 0.0f, 1.0f);
-            settings_.cloudOpacity = std::clamp(a["cloudOpacity"].asFloat(0.0f), 0.0f, 1.0f);
-            settings_.dustMotesIntensity = std::clamp(a["dustMotesIntensity"].asFloat(0.0f), 0.0f, 1.0f);
-            settings_.rainIntensity = std::clamp(a["rainIntensity"].asFloat(0.0f), 0.0f, 1.0f);
-            settings_.snowIntensity = std::clamp(a["snowIntensity"].asFloat(0.0f), 0.0f, 1.0f);
-            settings_.sceneDarkness = std::clamp(a["sceneDarkness"].asFloat(0.22f), 0.0f, 0.85f);
-            settings_.lightStrength = std::clamp(a["lightStrength"].asFloat(1.20f), 0.0f, 2.0f);
-            settings_.menuAnchor = static_cast<MenuAnchor>(std::clamp(a["menuAnchor"].asInt(0), 0, 3));
-            settings_.menuFlowVertical = a["menuFlowVertical"].asBool(false);
-            settings_.menuDisplayMode = static_cast<MenuDisplayMode>(std::clamp(a["menuDisplayMode"].asInt(0), 0, 2));
-            settings_.toolbarScale = static_cast<ToolbarScale>(std::clamp(a["toolbarScale"].asInt(static_cast<int>(ToolbarScale::Regular)), 0, 2));
-            settings_.toolbarItems = static_cast<uint32_t>(a["toolbarItems"].asInt(static_cast<int>(ToolbarItem_Default)));
-            settings_.showTableMarkings = a["showTableMarkings"].asBool(true);
         }
 
         if (root.contains("favorites") && root["favorites"].isArray()) {
@@ -401,54 +238,49 @@ bool SettingsManager::load() {
             }
         }
 
-        if (root.contains("audio") && root["audio"].isObject()) {
-            const auto& au = root["audio"];
-            if (au.contains("foleyVolume") && au["foleyVolume"].isNumber()) {
-                settings_.foleyVolume = std::clamp(au["foleyVolume"].asFloat(0.85f), 0.0f, 1.0f);
-            } else {
-                settings_.foleyVolume = std::clamp(au["masterVolume"].asFloat(0.85f), 0.0f, 1.0f);
-            }
-            settings_.muted = au["muted"].asBool(false);
-            settings_.shuffleStyle = static_cast<ShuffleStyle>(std::clamp(au["shuffleStyle"].asInt(0), 0, 1));
-            if (au.contains("soundPackId") && au["soundPackId"].isString() && !au["soundPackId"].asString().empty()) {
-                settings_.soundPackId = au["soundPackId"].asString();
-            }
-            if (au.contains("ambienceId") && au["ambienceId"].isString() && !au["ambienceId"].asString().empty()) {
-                settings_.ambienceId = au["ambienceId"].asString();
-            }
-            settings_.ambienceVolume = std::clamp(au["ambienceVolume"].asFloat(0.55f), 0.0f, 1.0f);
-            if (au.contains("musicId") && au["musicId"].isString() && !au["musicId"].asString().empty()) {
-                settings_.musicId = au["musicId"].asString();
-            }
-            settings_.musicVolume = std::clamp(au["musicVolume"].asFloat(0.45f), 0.0f, 1.0f);
-            settings_.musicPlayMode = static_cast<MusicPlayMode>(std::clamp(au["musicPlayMode"].asInt(0), 0, 2));
+        if (root.contains("musicPlaylist") && root["musicPlaylist"].isArray()) {
             settings_.musicPlaylist.clear();
-            if (au.contains("musicPlaylist") && au["musicPlaylist"].isArray()) {
-                for (const auto& item : au["musicPlaylist"].asArray()) {
-                    if (item.isString() && !item.asString().empty() && item.asString() != "off") {
-                        settings_.musicPlaylist.push_back(item.asString());
-                    }
-                }
-            }
-            if (au.contains("ambienceLayerLevels") && au["ambienceLayerLevels"].isObject()) {
-                settings_.ambienceLayerLevels.clear();
-                for (const auto& [ambId, layersVal] : au["ambienceLayerLevels"].asObject()) {
-                    if (ambId.empty() || !layersVal.isObject()) continue;
-                    std::unordered_map<std::string, float> layerMap;
-                    for (const auto& [layerId, gainVal] : layersVal.asObject()) {
-                        if (!layerId.empty()) {
-                            layerMap[layerId] = std::clamp(gainVal.asFloat(1.0f), 0.0f, AudioFoleyEngine::kMaxAmbienceLayerGain);
-                        }
-                    }
-                    if (!layerMap.empty()) {
-                        settings_.ambienceLayerLevels[ambId] = std::move(layerMap);
-                    }
+            for (const auto& item : root["musicPlaylist"].asArray()) {
+                if (item.isString() && !item.asString().empty() && item.asString() != "off") {
+                    settings_.musicPlaylist.push_back(item.asString());
                 }
             }
         }
 
-        if (root.contains("defaultPresetId") && root["defaultPresetId"].isString()) {
-            settings_.defaultPresetId = root["defaultPresetId"].asString();
+        if (root.contains("ambienceLayerLevels") && root["ambienceLayerLevels"].isObject()) {
+            settings_.ambienceLayerLevels.clear();
+            for (const auto& [ambId, layersVal] : root["ambienceLayerLevels"].asObject()) {
+                if (ambId.empty() || !layersVal.isObject()) continue;
+                std::unordered_map<std::string, float> layerMap;
+                for (const auto& [layerId, gainVal] : layersVal.asObject()) {
+                    if (!layerId.empty()) {
+                        layerMap[layerId] = std::clamp(gainVal.asFloat(1.0f), 0.0f, AudioFoleyEngine::kMaxAmbienceLayerGain);
+                    }
+                }
+                if (!layerMap.empty()) {
+                    settings_.ambienceLayerLevels[ambId] = std::move(layerMap);
+                }
+            }
+        }
+
+        if (root.contains("soundOverrides") && root["soundOverrides"].isObject()) {
+            settings_.soundOverrides.clear();
+            for (const auto& [soundId, ovVal] : root["soundOverrides"].asObject()) {
+                if (soundId.empty() || !ovVal.isObject()) continue;
+                SoundOverride ov{};
+                if (ovVal.contains("gain") && ovVal["gain"].isNumber()) {
+                    ov.gain = std::clamp(ovVal["gain"].asFloat(1.0f), 0.0f, 1.5f);
+                }
+                if (ovVal.contains("muted") && ovVal["muted"].isBool()) {
+                    ov.muted = ovVal["muted"].asBool(false);
+                }
+                if (ovVal.contains("remap") && ovVal["remap"].isString()) {
+                    ov.remapTo = ovVal["remap"].asString();
+                }
+                if (!ov.isDefault()) {
+                    settings_.soundOverrides[soundId] = std::move(ov);
+                }
+            }
         }
 
         if (root.contains("presetOrder") && root["presetOrder"].isArray()) {
@@ -622,24 +454,50 @@ bool SettingsManager::load() {
 
 bool SettingsManager::save() {
     json::Object root;
-    root["version"] = 1;
+    root["version"] = 2;
 
-    json::Object g;
-    g["variant"] = static_cast<int>(settings_.variant);
-    if (!settings_.lastGameId.empty()) {
-        g["gameId"] = settings_.lastGameId;
+    // 1. Unified SettingRegistry key/value map
+    {
+        json::Object sObj;
+        const auto& reg = SettingRegistry::instance();
+        for (const auto& d : reg.descriptors()) {
+            auto val = reg.get(d.key, settings_);
+            if (!val) continue;
+            if (d.type == SettingType::Bool) {
+                sObj[d.key] = val->asBool();
+            } else if (d.type == SettingType::Int || d.type == SettingType::Enum) {
+                sObj[d.key] = static_cast<int>(val->asInt());
+            } else if (d.type == SettingType::Float) {
+                sObj[d.key] = val->asDouble();
+            } else {
+                sObj[d.key] = val->asString();
+            }
+        }
+        root["settings"] = std::move(sObj);
     }
-    g["randomizeOnNewDeal"] = settings_.randomizeOnNewDeal;
-    g["guaranteeSolvable"] = settings_.guaranteeSolvable;
-    if (!settings_.libraryClassicView) {
-        g["libraryClassicView"] = false;
+
+    // 2. Non-scalar session & structured state
+    {
+        json::Object ses;
+        ses["variant"] = static_cast<int>(settings_.variant);
+        if (!settings_.lastGameId.empty()) ses["gameId"] = settings_.lastGameId;
+        ses["lastSeed"] = static_cast<double>(settings_.lastSeed);
+        if (!settings_.customDeckPath.empty()) ses["customDeckPath"] = settings_.customDeckPath;
+        ses["customCardBack"] = serializeCustomCardBackJson(settings_.customCardBack);
+        ses["toolbarItems"] = static_cast<int>(settings_.toolbarItems);
+        if (!settings_.tableThemeOptions.empty()) {
+            json::Object optsObj;
+            for (const auto& [k, v] : settings_.tableThemeOptions) optsObj[k] = v;
+            ses["tableThemeOptions"] = std::move(optsObj);
+        }
+        if (!settings_.postFxOptions.empty()) {
+            json::Object pfxObj;
+            for (const auto& [k, v] : settings_.postFxOptions) pfxObj[k] = v;
+            ses["postFxOptions"] = std::move(pfxObj);
+        }
+        root["session"] = std::move(ses);
     }
-    if (!settings_.librarySortMode.empty() && settings_.librarySortMode != "name_asc") {
-        g["librarySortMode"] = settings_.librarySortMode;
-    }
-    g["statCardMode"] = settings_.statCardMode;
-    g["lastSeed"] = static_cast<double>(settings_.lastSeed);
-    g["autoFinish"] = settings_.autoFinish;
+
     {
         json::Object apObj;
         for (size_t i = 0; i < kAutoPlayContextCount; ++i) {
@@ -655,143 +513,19 @@ bool SettingsManager::save() {
             po["fxRuleNotes"] = p.fxRuleNotes;
             po["showMoveTrails"] = p.showMoveTrails;
             po["showTransportBar"] = p.showTransportBar;
-            apObj[autoPlayContextKey(ctx)] = po;
+            apObj[autoPlayContextKey(ctx)] = std::move(po);
         }
-        g["autoPlayProfiles"] = apObj;
+        root["autoPlayProfiles"] = std::move(apObj);
     }
-    g["victoryAnimOverride"] = static_cast<int>(settings_.victoryAnimOverride);
-    root["game"] = g;
 
-    json::Object a;
-    a["tableTheme"] = static_cast<int>(settings_.tableTheme);
-    if (!settings_.tableThemeSlug.empty()) {
-        a["tableThemeSlug"] = settings_.tableThemeSlug;
-    }
-    if (!settings_.tableThemeOption.empty()) {
-        a["tableThemeOption"] = settings_.tableThemeOption;
-    }
-    if (!settings_.tableThemeOptions.empty()) {
-        json::Object optsObj;
-        for (const auto& [k, v] : settings_.tableThemeOptions) {
-            optsObj[k] = v;
-        }
-        a["tableThemeOptions"] = optsObj;
-    }
-    if (!settings_.postFxId.empty() && settings_.postFxId != "none") {
-        a["postFxId"] = settings_.postFxId;
-    }
-    if (!settings_.postFxOption.empty()) {
-        a["postFxOption"] = settings_.postFxOption;
-    }
-    if (!settings_.postFxOptions.empty()) {
-        json::Object pfxObj;
-        for (const auto& [k, v] : settings_.postFxOptions) {
-            pfxObj[k] = v;
-        }
-        a["postFxOptions"] = pfxObj;
-    }
-    a["postFxIntensity"] = static_cast<double>(settings_.postFxIntensity);
-    a["postFxAffectUi"] = settings_.postFxAffectUi;
-    {
-        const char* resStr = "auto";
-        switch (settings_.renderResolution) {
-            case RenderResolutionMode::Native:    resStr = "native"; break;
-            case RenderResolutionMode::Res1080p:  resStr = "1080p"; break;
-            case RenderResolutionMode::Res720p:   resStr = "720p"; break;
-            case RenderResolutionMode::Res540p:   resStr = "540p"; break;
-            case RenderResolutionMode::Pixel720p: resStr = "pixel_720p"; break;
-            case RenderResolutionMode::Pixel360p: resStr = "pixel_360p"; break;
-            default: break;
-        }
-        a["renderResolution"] = resStr;
-    }
-    const auto* tintInfo = getTableTintInfo(settings_.tableTint);
-    if (tintInfo && settings_.tableTint != TableTintPreset::Auto) {
-        a["tableTint"] = tintInfo->id;
-    }
-    a["deckTheme"] = static_cast<int>(settings_.deckTheme);
-    if (!settings_.deckSlug.empty()) {
-        a["deckSlug"] = settings_.deckSlug;
-    }
-    if (!settings_.customDeckPath.empty()) {
-        a["customDeckPath"] = settings_.customDeckPath;
-    }
-    a["lowPolySeed"] = static_cast<int>(settings_.lowPolySeed);
-    a["cardBackId"] = settings_.cardBackId;
-    a["customCardBack"] = serializeCustomCardBackJson(settings_.customCardBack);
-    a["animateCardBacks"] = settings_.animateCardBacks;
-    a["guiTheme"] = static_cast<int>(settings_.guiTheme);
-    a["dragTrailSpeed"] = static_cast<double>(settings_.dragTrailSpeed);
-    a["helpFontScale"] = static_cast<double>(settings_.helpFontScale);
-    a["cardWear"] = static_cast<int>(settings_.cardWear);
-    a["cardStock"] = static_cast<int>(settings_.cardStock);
-    a["cardColorMode"] = static_cast<int>(settings_.cardColorMode);
-    a["cardStyleId"] = settings_.cardStyleId;
-    a["cardStyleOption"] = settings_.cardStyleOption;
-    a["animateCardStyles"] = settings_.animateCardStyles;
-    a["cardCorners"] = static_cast<int>(settings_.cardCorners);
-    a["cardDeviation"] = settings_.cardDeviation;
-    a["layoutMode"] = static_cast<int>(settings_.layoutMode);
-    a["stockPosition"] = static_cast<int>(settings_.stockPosition);
-    a["aaMode"] = settings_.aaMode;
-    a["preferLowPowerGpu"] = settings_.preferLowPowerGpu;
-    a["lightingPreset"] = static_cast<int>(settings_.lightingPreset);
-    a["lightAngle"] = static_cast<int>(settings_.lightAngle);
-    a["lightPosX"] = settings_.lightPosX;
-    a["lightPosY"] = settings_.lightPosY;
-    a["lightHeight"] = settings_.lightHeight;
-    a["shadowGobo"] = static_cast<int>(settings_.shadowGobo);
-    a["lightWaver"] = settings_.lightWaver;
-    a["lightWaverSpeed"] = settings_.lightWaverSpeed;
-    a["lightFlicker"] = settings_.lightFlicker;
-    a["lightColorPreset"] = static_cast<int>(settings_.lightColorPreset);
-    a["lightMotionMode"] = static_cast<int>(settings_.lightMotionMode);
-    a["lightModulationMode"] = static_cast<int>(settings_.lightModulationMode);
-    a["goboSoftness"] = settings_.goboSoftness;
-    a["goboOffsetX"] = settings_.goboOffsetX;
-    a["goboOffsetY"] = settings_.goboOffsetY;
-    a["goboScale"] = settings_.goboScale;
-    a["goboRotation"] = settings_.goboRotation;
-    a["tableOverlayPattern"] = static_cast<int>(settings_.tableOverlayPattern);
-    a["tableOverlayFinish"] = static_cast<int>(settings_.tableOverlayFinish);
-    a["tableOverlayOpacity"] = settings_.tableOverlayOpacity;
-    a["tableOverlayOffsetX"] = settings_.tableOverlayOffsetX;
-    a["tableOverlayOffsetY"] = settings_.tableOverlayOffsetY;
-    a["tableOverlayScale"] = settings_.tableOverlayScale;
-    a["tableOverlayRotation"] = settings_.tableOverlayRotation;
-    a["tableOverlaySurfaceBlend"] = settings_.tableOverlaySurfaceBlend;
-    a["tableOverlayBlur"] = settings_.tableOverlayBlur;
-    a["cloudOpacity"] = settings_.cloudOpacity;
-    a["dustMotesIntensity"] = settings_.dustMotesIntensity;
-    a["rainIntensity"] = settings_.rainIntensity;
-    a["snowIntensity"] = settings_.snowIntensity;
-    a["sceneDarkness"] = settings_.sceneDarkness;
-    a["lightStrength"] = settings_.lightStrength;
-    a["menuAnchor"] = static_cast<int>(settings_.menuAnchor);
-    a["menuFlowVertical"] = settings_.menuFlowVertical;
-    a["menuDisplayMode"] = static_cast<int>(settings_.menuDisplayMode);
-    a["toolbarScale"] = static_cast<int>(settings_.toolbarScale);
-    a["toolbarItems"] = static_cast<int>(settings_.toolbarItems);
-    a["showTableMarkings"] = settings_.showTableMarkings;
-    root["appearance"] = a;
-
-    json::Object au;
-    au["foleyVolume"] = settings_.foleyVolume;
-    au["muted"] = settings_.muted;
-    au["shuffleStyle"] = static_cast<int>(settings_.shuffleStyle);
-    au["soundPackId"] = settings_.soundPackId;
-    au["ambienceId"] = settings_.ambienceId;
-    au["ambienceVolume"] = settings_.ambienceVolume;
-    au["musicId"] = settings_.musicId;
-    au["musicVolume"] = settings_.musicVolume;
-    au["musicPlayMode"] = static_cast<int>(settings_.musicPlayMode);
     if (!settings_.musicPlaylist.empty()) {
         json::Array plArr;
         for (const auto& tid : settings_.musicPlaylist) {
             if (!tid.empty() && tid != "off") plArr.push_back(tid);
         }
-        if (!plArr.empty()) au["musicPlaylist"] = plArr;
+        if (!plArr.empty()) root["musicPlaylist"] = std::move(plArr);
     }
+
     if (!settings_.ambienceLayerLevels.empty()) {
         json::Object allLayersObj;
         for (const auto& [ambId, layerMap] : settings_.ambienceLayerLevels) {
@@ -802,32 +536,36 @@ bool SettingsManager::save() {
                     perAmbObj[layerId] = std::clamp(mult, 0.0f, AudioFoleyEngine::kMaxAmbienceLayerGain);
                 }
             }
-            if (!perAmbObj.empty()) {
-                allLayersObj[ambId] = perAmbObj;
-            }
+            if (!perAmbObj.empty()) allLayersObj[ambId] = std::move(perAmbObj);
         }
-        if (!allLayersObj.empty()) {
-            au["ambienceLayerLevels"] = allLayersObj;
-        }
+        if (!allLayersObj.empty()) root["ambienceLayerLevels"] = std::move(allLayersObj);
     }
-    root["audio"] = au;
+
+    if (!settings_.soundOverrides.empty()) {
+        json::Object ovObj;
+        for (const auto& [soundId, ov] : settings_.soundOverrides) {
+            if (soundId.empty() || ov.isDefault()) continue;
+            json::Object entry;
+            entry["gain"] = std::clamp(ov.gain, 0.0f, 1.5f);
+            entry["muted"] = ov.muted;
+            if (!ov.remapTo.empty()) entry["remap"] = ov.remapTo;
+            ovObj[soundId] = std::move(entry);
+        }
+        if (!ovObj.empty()) root["soundOverrides"] = std::move(ovObj);
+    }
 
     json::Array favArray;
     for (const auto& favId : settings_.favorites) {
         favArray.push_back(json::Value{favId});
     }
-    root["favorites"] = favArray;
+    root["favorites"] = std::move(favArray);
 
     if (!settings_.recentGameIds.empty()) {
         json::Array recArray;
         for (const auto& recId : settings_.recentGameIds) {
             recArray.push_back(json::Value{recId});
         }
-        root["recentGameIds"] = recArray;
-    }
-
-    if (!settings_.defaultPresetId.empty()) {
-        root["defaultPresetId"] = settings_.defaultPresetId;
+        root["recentGameIds"] = std::move(recArray);
     }
 
     if (!settings_.presetOrder.empty()) {
@@ -1033,6 +771,7 @@ void SettingsManager::applyToGame(SolitaireBoard& board, AudioFoleyEngine& foley
     } else {
         foley.resetAmbienceLayerGains();
     }
+    foley.applySoundOverrides(eff.soundOverrides);
 }
 
 void SettingsManager::syncFromGame(const SolitaireBoard& board, const AudioFoleyEngine& foley) {
@@ -1724,6 +1463,9 @@ void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp)
     if (profile.ambienceVolume) ofs << ",\n    ambience_volume: " << *profile.ambienceVolume;
     if (profile.musicId) ofs << ",\n    music: \"" << escapeEatsString(*profile.musicId) << "\"";
     if (profile.musicVolume) ofs << ",\n    music_volume: " << *profile.musicVolume;
+    if (profile.stockPosition) ofs << ",\n    stock_position: " << static_cast<int>(*profile.stockPosition);
+    if (profile.autoFinish) ofs << ",\n    auto_finish: " << (*profile.autoFinish ? "true" : "false");
+    if (profile.victoryAnimOverride) ofs << ",\n    victory_anim: " << static_cast<int>(*profile.victoryAnimOverride);
     ofs << ",\n    lighting: {\n";
     ofs << "        preset: " << (profile.lightingPreset ? static_cast<int>(*profile.lightingPreset) : 6);
     if (profile.lightAngle) ofs << ",\n        angle: " << static_cast<int>(*profile.lightAngle);

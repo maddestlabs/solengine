@@ -99,11 +99,16 @@ layout_apply(0)
 
 Use `is_card_blocked(z, i)` / `is_zone_blocked(z)` for automatic 2D planar overlap blocking, and `deal_solvable_pairs(seed, mode)` or `deal_solvable_chain(seed, mode)` for constructive guaranteed-solvable deals.
 
+### Open Card Layouts (`card-layout/1`)
+
+You can also load portable `card-layout/1` JSON blueprints directly into the layout buffer via `layout_load_json(json_str, role_filter)` / `layout_load_file(path, role_filter)` and extract per-pile deal counts with `layout_deal_counts_from_json` / `layout_deal_counts_from_file`. See [CARD_LAYOUT_SPEC.md](../design/CARD_LAYOUT_SPEC.md) for the full format schema.
+
 ---
 
-## HUD Widgets & Interactive Help Introspection
+## Dynamic Scene Atmosphere, SFX & HUD Widgets
 
-- **Felt HUD Cards:** Use `set_board_card(...)` with `add_card_row`, `add_card_bar`, `add_card_pill`, and `add_card_button` for RPG health/armor/deck counters (as used in *Scoundrel*).
+- **Felt HUD Cards:** Use `set_board_card(...)` with `add_card_row`, `add_card_bar`, `add_card_pill`, `add_card_button`, `set_card_bg`, and `set_card_font_scale` for RPG health/armor/deck counters (as used in *Scoundrel*).
+- **Dynamic Lighting, FX & Game SFX:** Script scene atmosphere with `set_light_pos`, `set_accent_lights`, `set_scene_darkness`, `set_gobo_biome`, `set_ambience_layer`, `spawn_fx`, and `define_sfx` / `play_sfx` (or `audio.register_sound` / `audio.play`).
 - **Interactive Help Sidebar:** Populate the in-game Help & Zone Highlighting sidebar using the `doc` dict inside `sol.define_game` or via `doc_goal`, `doc_zone`, `doc_meta`, `doc_aliases`, `doc_video`, `doc_stat`, `doc_tag`, and `doc_rule`.
 - **Series & Multi-Room Runs:** Define multi-game campaigns with `sol.define_series({...})` and persist cross-room state with `get_run_stat` / `set_run_stat` and `request_next_room()`.
 

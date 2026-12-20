@@ -2,6 +2,14 @@
 import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 import catalog from '../../../games/catalog.json'
+import inventorsData from '../../../games/inventors.json'
+
+interface InventorRecord {
+  id: string
+  name: string
+  sort_name?: string
+  is_special?: boolean
+}
 
 interface CatalogGame {
   id: string
@@ -11,6 +19,10 @@ interface CatalogGame {
   mechanic: string
   visibility: string
   aliases: string[]
+  inventors?: string[]
+  skill_level?: number
+  win_chance?: number
+  popularity?: number
   solengine: {
     status: string
     eatscript: string | null
@@ -25,22 +37,53 @@ const REPO_BLOB = 'https://github.com/maddestlabs/solengine/blob/main/'
 const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 const ACTIVE_STATUSES = new Set(['documented', 'implemented', 'solver-tuned'])
 
+const inventorMap = new Map<string, InventorRecord>()
+for (const inv of inventorsData.inventors as InventorRecord[]) {
+  inventorMap.set(inv.id, inv)
+}
+
+function getInventorName(slug: string): string {
+  return inventorMap.get(slug)?.name ?? slug
+}
+
+function getInventorSortKey(g: CatalogGame): string {
+  const first = (g.inventors && g.inventors.length ? g.inventors[0] : 'traditional')
+  const rec = inventorMap.get(first)
+  return rec?.sort_name ?? rec?.name ?? 'zzzz_Traditional'
+}
+
 const games = (catalog.games as CatalogGame[])
   .filter((g) => ACTIVE_STATUSES.has(g.solengine?.status))
-  .sort((a, b) => {
-    const aDoc = a.solengine.doc ? 0 : 1
-    const bDoc = b.solengine.doc ? 0 : 1
-    if (aDoc !== bDoc) return aDoc - bDoc
-    return naturalCollator.compare(a.name, b.name)
-  })
 
 const searchQuery = ref('')
 const selectedFamily = ref('ALL')
+const selectedInventor = ref('ALL')
+const selectedSkill = ref<number | 'ALL'>('ALL')
 const selectedMechanic = ref('ALL')
 const selectedVisibility = ref('ALL')
 const selectedDecks = ref<number | 'ALL'>('ALL')
 const onlyDocumented = ref(false)
-const sortBy = ref<'name_asc' | 'name_desc' | 'family' | 'decks_asc' | 'decks_desc' | 'docs_first'>('name_asc')
+const sortBy = ref<
+  | 'popularity_desc'
+  | 'name_asc'
+  | 'name_desc'
+  | 'skill_desc'
+  | 'skill_asc'
+  | 'inventor_asc'
+  | 'family'
+  | 'decks_asc'
+  | 'decks_desc'
+  | 'docs_first'
+>('popularity_desc')
+
+const skillLabels: Record<number, string> = {
+  1: 'Pure Luck',
+  2: 'Mostly Luck',
+  3: 'Balanced',
+  4: 'Mostly Skill',
+  5: 'Pure Skill'
+}
+const skillLevels = [1, 2, 3, 4, 5]
 
 const families = computed(() => {
   const counts = new Map<string, number>()
@@ -51,6 +94,34 @@ const families = computed(() => {
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([name, count]) => ({ name, count }))
 })
+
+const inventorOptions = computed(() => {
+  const counts = new Map<string, number>()
+  for (const g of games) {
+    for (const slug of g.inventors && g.inventors.length ? g.inventors : ['traditional']) {
+      counts.set(slug, (counts.get(slug) ?? 0) + 1)
+    }
+  }
+  return Array.from(counts.entries())
+    .map(([id, count]) => {
+      const rec = inventorMap.get(id)
+      return {
+        id,
+        name: rec?.name ?? id,
+        sortName: rec?.sort_name ?? rec?.name ?? id,
+        isSpecial: Boolean(rec?.is_special),
+        count
+      }
+    })
+    .sort((a, b) => {
+      if (a.isSpecial !== b.isSpecial) return a.isSpecial ? 1 : -1
+      return naturalCollator.compare(a.sortName, b.sortName)
+    })
+})
+
+const namedInventorCount = computed(
+  () => inventorOptions.value.filter((inv) => !inv.isSpecial).length
+)
 
 const mechanicLabels: Record<string, string> = {
   building: 'Building',
@@ -88,6 +159,8 @@ const hasActiveFilters = computed(
   () =>
     searchQuery.value.trim() !== '' ||
     selectedFamily.value !== 'ALL' ||
+    selectedInventor.value !== 'ALL' ||
+    selectedSkill.value !== 'ALL' ||
     selectedMechanic.value !== 'ALL' ||
     selectedVisibility.value !== 'ALL' ||
     selectedDecks.value !== 'ALL' ||
@@ -104,6 +177,7 @@ function searchTier(g: CatalogGame, q: string): number {
   if (lowName.startsWith(q)) return 1
   if (lowName.includes(q)) return 2
   if ((g.aliases || []).some((a) => a.toLowerCase().includes(q))) return 2
+  if ((g.inventors || []).some((s) => getInventorName(s).toLowerCase().includes(q))) return 2
   if (g.family.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)) return 3
   return 4
 }
@@ -112,13 +186,19 @@ const filteredGames = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   const matched = games.filter((g) => {
     if (selectedFamily.value !== 'ALL' && g.family !== selectedFamily.value) return false
+    if (selectedInventor.value !== 'ALL') {
+      const invs = g.inventors && g.inventors.length ? g.inventors : ['traditional']
+      if (!invs.includes(selectedInventor.value)) return false
+    }
+    if (selectedSkill.value !== 'ALL' && (g.skill_level ?? 3) !== selectedSkill.value) return false
     if (selectedMechanic.value !== 'ALL' && g.mechanic !== selectedMechanic.value) return false
     if (selectedVisibility.value !== 'ALL' && normalizeVisibility(g.visibility) !== selectedVisibility.value) return false
     if (selectedDecks.value !== 'ALL' && g.decks !== selectedDecks.value) return false
     if (onlyDocumented.value && !g.solengine.doc) return false
 
     if (q) {
-      const haystack = [g.name, g.id, g.family, ...(g.aliases || [])].join(' ').toLowerCase()
+      const invNames = (g.inventors || []).map(getInventorName)
+      const haystack = [g.name, g.id, g.family, ...(g.aliases || []), ...invNames].join(' ').toLowerCase()
       if (!haystack.includes(q)) return false
     }
     return true
@@ -131,10 +211,33 @@ const filteredGames = computed(() => {
       if (ta !== tb) return ta - tb
     }
     switch (sortBy.value) {
+      case 'popularity_desc': {
+        const pa = a.popularity ?? 30
+        const pb = b.popularity ?? 30
+        if (pa !== pb) return pb - pa
+        return naturalCollator.compare(a.name, b.name)
+      }
       case 'name_asc':
         return naturalCollator.compare(a.name, b.name)
       case 'name_desc':
         return naturalCollator.compare(b.name, a.name)
+      case 'skill_desc': {
+        const sa = a.skill_level ?? 3
+        const sb = b.skill_level ?? 3
+        if (sa !== sb) return sb - sa
+        return (b.popularity ?? 30) - (a.popularity ?? 30) || naturalCollator.compare(a.name, b.name)
+      }
+      case 'skill_asc': {
+        const sa = a.skill_level ?? 3
+        const sb = b.skill_level ?? 3
+        if (sa !== sb) return sa - sb
+        return (b.popularity ?? 30) - (a.popularity ?? 30) || naturalCollator.compare(a.name, b.name)
+      }
+      case 'inventor_asc': {
+        const ic = naturalCollator.compare(getInventorSortKey(a), getInventorSortKey(b))
+        if (ic !== 0) return ic
+        return naturalCollator.compare(a.name, b.name)
+      }
       case 'family': {
         const fc = naturalCollator.compare(a.family, b.family)
         if (fc !== 0) return fc
@@ -159,10 +262,16 @@ const filteredGames = computed(() => {
 function resetFilters() {
   searchQuery.value = ''
   selectedFamily.value = 'ALL'
+  selectedInventor.value = 'ALL'
+  selectedSkill.value = 'ALL'
   selectedMechanic.value = 'ALL'
   selectedVisibility.value = 'ALL'
   selectedDecks.value = 'ALL'
   onlyDocumented.value = false
+}
+
+function inventorUrl(slug: string): string {
+  return withBase('/games/inventors/' + slug)
 }
 
 function docUrl(docPath: string | null): string | null {
@@ -184,6 +293,9 @@ function eatscriptUrl(relPath: string | null): string | null {
         <div class="sol-stats">
           <span class="sol-stat-pill"><strong>{{ games.length }}</strong> Playable Games</span>
           <span class="sol-stat-pill"><strong>{{ families.length }}</strong> Families</span>
+          <a :href="withBase('/games/inventors/')" class="sol-stat-pill sol-stat-link">
+            <strong>{{ namedInventorCount }}</strong> Inventors ↗
+          </a>
           <span class="sol-stat-pill sol-stat-brass"><strong>{{ totalDocumented }}</strong> Deep Specs</span>
         </div>
         <div class="sol-results-count">
@@ -196,7 +308,7 @@ function eatscriptUrl(relPath: string | null): string | null {
           v-model="searchQuery"
           type="search"
           class="sol-search-input"
-          placeholder="Search games, historical aliases (e.g. Royal Marriage), or IDs..."
+          placeholder="Search games, inventors (e.g. Parlett), historical aliases, or IDs..."
           aria-label="Search SolEngine games"
         />
 
@@ -207,9 +319,20 @@ function eatscriptUrl(relPath: string | null): string | null {
           </option>
         </select>
 
+        <select v-model="selectedInventor" class="sol-select" aria-label="Filter by inventor">
+          <option value="ALL">All Inventors ({{ inventorOptions.length }})</option>
+          <option v-for="inv in inventorOptions" :key="inv.id" :value="inv.id">
+            {{ inv.name }} ({{ inv.count }})
+          </option>
+        </select>
+
         <select v-model="sortBy" class="sol-select" aria-label="Sort games">
+          <option value="popularity_desc">Sort: Popularity</option>
           <option value="name_asc">Sort: Name (A–Z)</option>
           <option value="name_desc">Sort: Name (Z–A)</option>
+          <option value="skill_desc">Sort: Skill (Highest First)</option>
+          <option value="skill_asc">Sort: Skill (Luck First)</option>
+          <option value="inventor_asc">Sort: Inventor (A–Z)</option>
           <option value="family">Sort: Family (A–Z)</option>
           <option value="decks_asc">Sort: Decks (Fewest)</option>
           <option value="decks_desc">Sort: Decks (Most)</option>
@@ -247,6 +370,30 @@ function eatscriptUrl(relPath: string | null): string | null {
               @click="selectedMechanic = selectedMechanic === m ? 'ALL' : m"
             >
               {{ mechanicLabels[m] || m }}
+            </button>
+          </div>
+        </div>
+
+        <div class="sol-filter-group">
+          <span class="sol-filter-label">Skill Level</span>
+          <div class="sol-chip-row">
+            <button
+              type="button"
+              class="sol-chip"
+              :class="{ active: selectedSkill === 'ALL' }"
+              @click="selectedSkill = 'ALL'"
+            >
+              All
+            </button>
+            <button
+              v-for="s in skillLevels"
+              :key="s"
+              type="button"
+              class="sol-chip"
+              :class="{ active: selectedSkill === s }"
+              @click="selectedSkill = selectedSkill === s ? 'ALL' : s"
+            >
+              {{ skillLabels[s] }}
             </button>
           </div>
         </div>
@@ -349,12 +496,23 @@ function eatscriptUrl(relPath: string | null): string | null {
           </span>
         </div>
 
+        <div v-if="game.inventors && game.inventors.length" class="sol-inventor-row">
+          <span class="sol-aliases-label">by</span>
+          <template v-for="(slug, idx) in game.inventors" :key="slug">
+            <a :href="inventorUrl(slug)" class="sol-inventor-link">{{ getInventorName(slug) }}</a>
+            <span v-if="idx < game.inventors.length - 1">, </span>
+          </template>
+        </div>
+
         <div v-if="game.aliases && game.aliases.length" class="sol-aliases">
           <span class="sol-aliases-label">aka:</span>
           {{ game.aliases.slice(0, 3).join(' · ') }}
         </div>
 
         <div class="sol-meta-tags">
+          <span class="sol-meta-tag sol-meta-skill" :class="`skill-${game.skill_level ?? 3}`">
+            {{ skillLabels[game.skill_level ?? 3] }}
+          </span>
           <span class="sol-meta-tag">{{ game.decks }} {{ game.decks === 1 ? 'Deck' : 'Decks' }}</span>
           <span class="sol-meta-tag">{{ visibilityLabels[game.visibility] || game.visibility }}</span>
           <span class="sol-meta-tag">{{ mechanicLabels[game.mechanic] || game.mechanic }}</span>
@@ -732,5 +890,34 @@ function eatscriptUrl(relPath: string | null): string | null {
   border: 1px dashed var(--vp-c-border);
   border-radius: 10px;
   color: var(--vp-c-text-2);
+}
+
+.sol-stat-link {
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease;
+}
+
+.sol-stat-link:hover {
+  border-color: var(--vp-c-brand-1);
+}
+
+.sol-inventor-row {
+  font-size: 0.8rem;
+  color: var(--vp-c-text-2);
+}
+
+.sol-inventor-link {
+  color: var(--vp-c-brand-1);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.sol-inventor-link:hover {
+  text-decoration: underline;
+}
+
+.sol-meta-skill {
+  border-color: rgba(212, 168, 67, 0.35);
 }
 </style>

@@ -38,6 +38,16 @@ SolEngine is built as a full **Progressive Web App (PWA)** that caches the engin
 
 The native Windows client runs directly on hardware WebGPU (`wgpu-native`) and `miniaudio` with zero browser overhead and instant drag-and-drop support for local `.eats` files.
 
+You can also override any engine setting from the command line when launching the desktop binary:
+
+```powershell
+# List all available setting keys and current values
+.\build\Release\solengine.exe --list-settings
+
+# Launch with specific settings overridden
+.\build\Release\solengine.exe --game freecell --seed 42 --set card_wear=2 --set table_tint=emerald
+```
+
 If you are building from source on Windows, see the build instructions in the [project README](../../README.md#building).
 
 ---

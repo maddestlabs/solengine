@@ -16,6 +16,20 @@ struct Value;
 using HostFunction = std::function<Value(const std::vector<Value>& args,
                                          const std::map<std::string, Value>& kwargs)>;
 
+using RawHostFunction = Value(*)(void* ctx,
+                                 const std::vector<Value>& args,
+                                 const std::map<std::string, Value>& kwargs);
+
+struct NativeMethodEntry {
+    const char* name;
+    RawHostFunction fn;
+};
+
+struct NativeMethodBinding {
+    RawHostFunction fn{nullptr};
+    void* ctx{nullptr};
+};
+
 /**
  * Dynamically-typed Value representation for Eatscript control-plane evaluation.
  * Used for presets, GUI definitions, tracker note structures, and DAW macros.
@@ -203,6 +217,10 @@ public:
 
     void registerFunction(const std::string& name, HostFunction fn);
     void registerMemberFunction(const std::string& objectName, const std::string& methodName, HostFunction fn);
+    void registerNativeFunction(const std::string& name, RawHostFunction fn, void* ctx = nullptr);
+    void registerNativeFunctionTable(const NativeMethodEntry* entries, size_t count, void* ctx = nullptr);
+    void registerNativeMemberFunction(const std::string& objectName, const std::string& methodName, RawHostFunction fn, void* ctx = nullptr);
+    void registerNativeMemberTable(const std::string& objectName, const NativeMethodEntry* entries, size_t count, void* ctx = nullptr);
     [[nodiscard]] HostFunction getMemberFunction(const std::string& objectName, const std::string& methodName) const;
 
     // Evaluation
@@ -235,6 +253,8 @@ private:
     std::map<std::string, Value> globals_;
     std::vector<std::map<std::string, Value>> localScopes_;
     std::map<std::string, std::map<std::string, HostFunction>> memberFunctions_;
+    std::map<std::string, std::map<std::string, NativeMethodBinding>> nativeMemberFunctions_;
+    std::map<std::string, NativeMethodBinding> nativeFunctions_;
     std::vector<std::string> logs_;
     std::string lastError_;
     bool returning_{false};

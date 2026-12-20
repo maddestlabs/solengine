@@ -403,6 +403,195 @@ sol.define_ambience({
     ]
 })
 # ==============================================================================
+# SolEngine Procedural Ambience: Clockwork Cyberpunk (.eats)
+# Bustling futuristic mechanical metropolis (no crowd/voice sounds): deep
+# subterranean turbine & power-grid hum, drifting overhead air-lane traffic,
+# neon transformer ballast buzz, heavy civic clockwork pistons, automated
+# pneumatic relay chatter, street steam-vent releases, distant gantry telemetry
+# servos, light canopy rain mist, Transit Gantry-synced elevated monorail pass,
+# and distant lowpass-muffled spatialized music integration.
+# ==============================================================================
+
+sol.define_ambience({
+    id: "clockwork_cyberpunk",
+    name: "Clockwork Cyberpunk",
+    master_gain: 1.0,
+    acoustics: {
+        preset: "stone_hall",
+        open_air: 0.28,
+        reflection_gain: 0.24,
+        room_size_ms: 46.0,
+        wall_damping_hz: 3200.0,
+        air_cutoff_hz: 14800.0,
+        low_mid_cut_db: -1.0
+    },
+    music_fx: {
+        highpass_hz: 520.0,
+        q: 0.78,
+        azimuth: -36.0,
+        elevation: 16.0,
+        distance: 11.5,
+        stereo_width: 0.32,
+        reverb_send: 0.52,
+        gain: 1.05
+    },
+    layers: [
+        {
+            name: "Rainfall Sheet",
+            type: "noise_bed",
+            color: "pink",
+            filter: "lowpass",
+            cutoff: 2400.0,
+            q: 0.707,
+            gain: 0.34,
+            lfo_rate: 0.08,
+            lfo_depth: 450.0,
+            amp_mod: 0.14
+        },
+        {
+            name: "Overhead Air-Lane Traffic",
+            type: "noise_bed",
+            color: "pink",
+            filter: "bandpass",
+            cutoff: 520.0,
+            q: 1.05,
+            gain: 0.14,
+            lfo_rate: 0.11,
+            lfo_depth: 135.0,
+            amp_mod: 0.22,
+            azimuth: 0.0,
+            elevation: 28.0,
+            distance: 11.0,
+            drift_rate: 0.045,
+            drift_arc: 68.0,
+            reverb_send: 0.45
+        },
+        {
+            name: "Neon Transformer Buzz",
+            type: "noise_bed",
+            color: "pink",
+            filter: "bandpass",
+            cutoff: 120.0,
+            q: 4.5,
+            gain: 0.11,
+            lfo_rate: 0.35,
+            lfo_depth: 6.0,
+            amp_mod: 0.14,
+            azimuth: -52.0,
+            elevation: 12.0,
+            distance: 5.5,
+            reverb_send: 0.24
+        },
+        {
+            name: "Civic Clockwork Drive",
+            type: "gear_train",
+            rate: 3.6,
+            freq_min: 210.0,
+            filter: "lowpass",
+            cutoff: 340.0,
+            q: 1.75,
+            gain: 0.20,
+            lfo_rate: 0.14,
+            lfo_depth: 26.0,
+            amp_mod: 0.16,
+            azimuth: 42.0,
+            elevation: -4.0,
+            distance: 6.8,
+            stereo_spread: 0.34,
+            reverb_send: 0.34
+        },
+        {
+            name: "Pneumatic Relay Chatter",
+            type: "gear_mesh",
+            rate: 11.5,
+            freq_min: 1400.0,
+            freq_max: 3600.0,
+            decay: 0.0046,
+            q: 2.5,
+            gain: 0.085,
+            lfo_rate: 0.28,
+            amp_mod: 0.52,
+            stereo_spread: 0.48,
+            azimuth: 38.0,
+            azimuth_spread: 26.0,
+            elevation: 6.0,
+            elevation_spread: 12.0,
+            distance: 7.5,
+            distance_spread: 1.8,
+            reverb_send: 0.32
+        },
+        {
+            name: "Street Steam Vents",
+            type: "stochastic_grains",
+            rate: 0.085,
+            freq_min: 1650.0,
+            freq_max: 3400.0,
+            attack: 0.32,
+            decay: 0.72,
+            q: 1.25,
+            gain: 0.12,
+            stereo_spread: 0.42,
+            azimuth: -58.0,
+            azimuth_spread: 22.0,
+            elevation: -8.0,
+            elevation_spread: 10.0,
+            distance: 8.0,
+            distance_spread: 2.0,
+            reverb_send: 0.48
+        },
+        {
+            name: "City Sounds",
+            type: "stochastic_grains",
+            rate: 0.35,
+            freq_min: 280.0,
+            freq_max: 760.0,
+            freq_sweep: 0.65,
+            attack: 0.095,
+            decay: 0.22,
+            q: 0.55,
+            gain: 0.16,
+            stereo_spread: 0.86,
+            azimuth: 0.0,
+            azimuth_spread: 75.0,
+            elevation: -18.0,
+            elevation_spread: 8.0,
+            distance: 3.5,
+            distance_spread: 1.8,
+            reverb_send: 0.0
+        },
+        {
+            name: "Canopy Rain Mist",
+            type: "stochastic_grains",
+            rate: 14.0,
+            freq_min: 540.0,
+            freq_max: 1550.0,
+            decay: 0.014,
+            q: 1.4,
+            gain: 0.085,
+            stereo_spread: 0.75,
+            azimuth: 0.0,
+            azimuth_spread: 75.0,
+            elevation: 56.0,
+            elevation_spread: 16.0,
+            distance: 6.5,
+            distance_spread: 1.5,
+            reverb_send: 0.36
+        },
+        {
+            name: "Elevated Monorail (Transit Sync)",
+            type: "transit_pass",
+            sync: "transit",
+            rate: 6.8,
+            freq_min: 155.0,
+            cutoff: 820.0,
+            q: 1.25,
+            gain: 0.62,
+            distance: 3.8,
+            reverb_send: 0.48
+        }
+    ]
+})
+# ==============================================================================
 # SolEngine Procedural Ambience: Deep Vault (.eats)
 # Brooding subterranean hum, dual detuned resonant stone drones, sparse distant
 # iron/chain clinks, sifting masonry dust, and far-off hollow vault groans.
@@ -40521,11 +40710,12 @@ def chronometer_living_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
             ink_b = 0.13
             ink_strength = 0.29
 
-    wx = (fbm(nx * 2.1 + 4.3, ny * 2.1 + 1.7, 3) - 0.5) * 0.28
-    wy = (fbm(nx * 2.1 + 9.8, ny * 2.1 + 6.4, 3) - 0.5) * 0.28
-    patina = (fbm((nx + wx) * 3.0 + 1.5, (ny + wy) * 3.0 + 5.2, 4) - 0.5) * 0.14
-    mottle = (fbm(nx * 11.0 + 7.1, ny * 11.0 + 3.8, 3) - 0.5) * 0.055
-    pebble = (fbm(px * 0.18 + 2.3, py * 0.18 + 8.7, 3) - 0.5) * 0.030
+    # Lightweight distressed leather & slate texture (trimmed octaves for smooth 60+ FPS living animation)
+    wx = (fbm(nx * 2.1 + 4.3, ny * 2.1 + 1.7, 2) - 0.5) * 0.26
+    wy = (fbm(nx * 2.1 + 9.8, ny * 2.1 + 6.4, 2) - 0.5) * 0.26
+    patina = (fbm((nx + wx) * 3.0 + 1.5, (ny + wy) * 3.0 + 5.2, 3) - 0.5) * 0.14
+    mottle = (fbm(nx * 11.0 + 7.1, ny * 11.0 + 3.8, 2) - 0.5) * 0.055
+    pebble = (hash2(floor(px * 0.25), floor(py * 0.25)) - 0.5) * 0.024
     micro = (hash2(px, py) - 0.5) * 0.015
 
     surf_mod = 1.0 + patina + mottle + pebble
@@ -40542,11 +40732,15 @@ def chronometer_living_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     # Gentle meshing angular velocities (calm, hypnotic, never distracting)
     t_slow = time * 0.055
 
-    diag = astrolabe_ring(nx, ny, 0.195, 36.0, 0.018, lw)
-    diag = max(diag, astrolabe_ring(nx, ny, 0.315, 0.0, 0.012, lw_fine) * 0.82)
-    diag = max(diag, astrolabe_ring(nx, ny, 0.430, 72.0, 0.016, lw) * 0.90)
-
     d_c = hypot(nx, ny)
+    diag = 0.0
+    if (abs(d_c - 0.195) < 0.025):
+        diag = max(diag, astrolabe_ring(nx, ny, 0.195, 36.0, 0.018, lw))
+    if (abs(d_c - 0.315) < 0.020):
+        diag = max(diag, astrolabe_ring(nx, ny, 0.315, 0.0, 0.012, lw_fine) * 0.82)
+    if (abs(d_c - 0.430) < 0.025):
+        diag = max(diag, astrolabe_ring(nx, ny, 0.430, 72.0, 0.016, lw) * 0.90)
+
     diag = max(diag, (1.0 - smoothstep(lw_fine * 0.45, lw_fine * 1.45, abs(d_c - 0.64))) * 0.58)
     diag = max(diag, (1.0 - smoothstep(lw_fine * 0.45, lw_fine * 1.45, abs(d_c - 0.88))) * 0.45)
 
@@ -40554,29 +40748,42 @@ def chronometer_living_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     cardinals = orrery_rays(nx, ny, 0.04, 1.50, 4.0, 0.0, lw) * 0.62
     diag = max(diag, max(rays, cardinals))
 
-    star_main = compass_star(nx, ny, 0.235, 4.0, 0.0, lw)
-    star_sub = compass_star(nx, ny, 0.135, 4.0, 0.785398 - t_slow * 0.25, lw_fine) * 0.68
-    diag = max(diag, max(star_main, star_sub))
+    if (d_c < 0.255):
+        star_main = compass_star(nx, ny, 0.235, 4.0, 0.0, lw)
+        diag = max(diag, star_main)
+        if (d_c < 0.155):
+            star_sub = compass_star(nx, ny, 0.135, 4.0, 0.785398 - t_slow * 0.25, lw_fine) * 0.68
+            diag = max(diag, star_sub)
 
-    # Orbital planetary node circles on cardinal & outer meridian intersections
-    n_top = astrolabe_ring(nx, ny + 0.315, 0.022, 0.0, 0.008, lw_fine)
-    n_bot = astrolabe_ring(nx, ny - 0.315, 0.022, 0.0, 0.008, lw_fine)
-    n_lft = astrolabe_ring(nx + 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70
-    n_rgt = astrolabe_ring(nx - 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70
-    n_l2  = astrolabe_ring(nx + 0.490, ny + 0.125, 0.024, 0.0, 0.007, lw_fine) * 0.65
-    diag = max(diag, max(max(n_top, n_bot), max(max(n_lft, n_rgt), n_l2)))
+    # Orbital planetary node circles on cardinal & outer meridian intersections (bounding-radius guarded)
+    if (hypot(nx, ny + 0.315) < 0.036):
+        diag = max(diag, astrolabe_ring(nx, ny + 0.315, 0.022, 0.0, 0.008, lw_fine))
+    if (hypot(nx, ny - 0.315) < 0.036):
+        diag = max(diag, astrolabe_ring(nx, ny - 0.315, 0.022, 0.0, 0.008, lw_fine))
+    if (hypot(nx + 0.640, ny) < 0.064):
+        diag = max(diag, astrolabe_ring(nx + 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70)
+    if (hypot(nx - 0.640, ny) < 0.064):
+        diag = max(diag, astrolabe_ring(nx - 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70)
+    if (hypot(nx + 0.490, ny + 0.125) < 0.038):
+        diag = max(diag, astrolabe_ring(nx + 0.490, ny + 0.125, 0.024, 0.0, 0.007, lw_fine) * 0.65)
 
-    g1 = gear_wire(nx - 0.285, ny + 0.245, 0.102, 28.0, 6.0, 0.22 + t_slow, lw) * 0.92
-    g2 = gear_wire(nx - 0.405, ny - 0.015, 0.112, 32.0, 5.0, 0.51 - t_slow * 0.875, lw) * 0.90
-    g3 = gear_wire(nx - 0.245, ny - 0.225, 0.072, 20.0, 4.0, 0.15 + t_slow * 1.40, lw) * 0.78
-    g4 = gear_wire(nx + 0.265, ny - 0.010, 0.084, 24.0, 5.0, 0.38 - t_slow * 1.16, lw) * 0.85
-    g5 = gear_wire(nx + 0.335, ny - 0.305, 0.080, 22.0, 6.0, 0.12 + t_slow * 1.27, lw) * 0.82
-    g6 = gear_wire(nx + 0.495, ny - 0.265, 0.068, 20.0, 4.0, 0.64 - t_slow * 1.40, lw) * 0.74
-    g7 = gear_wire(nx + 0.175, ny + 0.165, 0.046, 14.0, 4.0, 0.30 - t_slow * 2.00, lw_fine) * 0.75
-    gears = max(max(max(g1, g2), max(g3, g4)), max(max(g5, g6), g7))
-    diag = max(diag, gears)
+    # Bounding-radius early-out around each meshing gear skips ~95% of per-pixel polar trig
+    if (hypot(nx - 0.285, ny + 0.245) < 0.122):
+        diag = max(diag, gear_wire(nx - 0.285, ny + 0.245, 0.102, 28.0, 6.0, 0.22 + t_slow, lw) * 0.92)
+    if (hypot(nx - 0.405, ny - 0.015) < 0.132):
+        diag = max(diag, gear_wire(nx - 0.405, ny - 0.015, 0.112, 32.0, 5.0, 0.51 - t_slow * 0.875, lw) * 0.90)
+    if (hypot(nx - 0.245, ny - 0.225) < 0.090):
+        diag = max(diag, gear_wire(nx - 0.245, ny - 0.225, 0.072, 20.0, 4.0, 0.15 + t_slow * 1.40, lw) * 0.78)
+    if (hypot(nx + 0.265, ny - 0.010) < 0.102):
+        diag = max(diag, gear_wire(nx + 0.265, ny - 0.010, 0.084, 24.0, 5.0, 0.38 - t_slow * 1.16, lw) * 0.85)
+    if (hypot(nx + 0.335, ny - 0.305) < 0.098):
+        diag = max(diag, gear_wire(nx + 0.335, ny - 0.305, 0.080, 22.0, 6.0, 0.12 + t_slow * 1.27, lw) * 0.82)
+    if (hypot(nx + 0.495, ny - 0.265) < 0.086):
+        diag = max(diag, gear_wire(nx + 0.495, ny - 0.265, 0.068, 20.0, 4.0, 0.64 - t_slow * 1.40, lw) * 0.74)
+    if (hypot(nx + 0.175, ny + 0.165) < 0.062):
+        diag = max(diag, gear_wire(nx + 0.175, ny + 0.165, 0.046, 14.0, 4.0, 0.30 - t_slow * 2.00, lw_fine) * 0.75)
 
-    wear = 0.72 + 0.28 * fbm(nx * 9.5 + 3.1, ny * 9.5 + 7.4, 3)
+    wear = 0.72 + 0.28 * fbm(nx * 9.5 + 3.1, ny * 9.5 + 7.4, 2)
     edge_fade = smoothstep(1.38, 0.45, dist)
     foil_mask = clamp(diag * wear * edge_fade * ink_strength, 0.0, 1.0)
 

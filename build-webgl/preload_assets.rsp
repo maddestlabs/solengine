@@ -108,6 +108,7 @@
 --preload-file "C:/git/solengine/ambience/campfire.eats@/ambience/campfire.eats"
 --preload-file "C:/git/solengine/ambience/catacombs.eats@/ambience/catacombs.eats"
 --preload-file "C:/git/solengine/ambience/clockwork_atelier.eats@/ambience/clockwork_atelier.eats"
+--preload-file "C:/git/solengine/ambience/clockwork_cyberpunk.eats@/ambience/clockwork_cyberpunk.eats"
 --preload-file "C:/git/solengine/ambience/deep_vault.eats@/ambience/deep_vault.eats"
 --preload-file "C:/git/solengine/ambience/fireplace.eats@/ambience/fireplace.eats"
 --preload-file "C:/git/solengine/ambience/london_express.eats@/ambience/london_express.eats"

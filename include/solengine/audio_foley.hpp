@@ -9,9 +9,12 @@
 #include <unordered_map>
 #include <algorithm>
 #include <mutex>
+#include <optional>
+#include <string_view>
 #include <thread>
 
 #include "eatsfxr/eatsfxr.hpp"
+#include "solengine/sound_registry.hpp"
 
 namespace eatsbits::eatscript { struct Value; }
 
@@ -46,8 +49,8 @@ namespace FoleySound {
     constexpr uint16_t CardSlide       = Slide;
     constexpr uint16_t Sweep           = Slide;
     constexpr uint16_t CardDrag        = Drag;
-    constexpr uint16_t WoodClick       = Snap;  // UI clicks become tactile Dirac needle snaps
-    constexpr uint16_t FoundationChime = Snap;
+    constexpr uint16_t WoodClick       = SoundHandles::UiClick;
+    constexpr uint16_t FoundationChime = SoundHandles::GameFoundation;
     constexpr uint16_t CardDealSingle  = Deal;
     constexpr uint16_t CardDealAlt     = Deal;
     constexpr uint16_t DealSeries      = Deal;
@@ -205,6 +208,43 @@ struct FoleySoundBank {
     float masterVariance{1.0f};
 };
 
+struct SoundSpec {
+    SoundBackendType backend{SoundBackendType::BuiltinPhysical};
+    uint16_t builtinRoutineId{FoleySound::Snap};
+    std::string aliasTargetId;
+    FoleySoundDef foleyDef{};
+    FoleySequenceDef seqDef{};
+    eatsfxr::Params sfxrParams{};
+    float defaultGain{1.0f};
+    float defaultPitch{1.0f};
+};
+
+struct SoundDescriptor {
+    SoundHandle handle{kInvalidSoundHandle};
+    std::string id;
+    std::string displayName;
+    std::string description;
+    SoundCategory category{SoundCategory::CardFoley};
+    bool isGameScoped{false};
+
+    SoundSpec defaultSpec{};
+    std::optional<SoundSpec> packSpec{};
+    std::optional<SoundSpec> gameSpec{};
+    SoundOverride userOverride{};
+};
+
+struct ResolvedSoundSlot {
+    bool valid{false};
+    bool muted{false};
+    float gainScale{1.0f};
+    float pitchScale{1.0f};
+    SoundSpec spec{};
+};
+
+struct ResolvedSoundTable {
+    std::array<ResolvedSoundSlot, kMaxRegisteredSounds> slots{};
+};
+
 enum class AmbienceLayerType : uint8_t {
     NoiseBed = 0,
     StochasticGrains = 1,
@@ -213,7 +253,8 @@ enum class AmbienceLayerType : uint8_t {
     ClockTick = 4,
     MusicBox = 5,
     GearTrain = 6,
-    GearMesh = 7
+    GearMesh = 7,
+    TransitPass = 8
 };
 
 enum class AmbienceNoiseColor : uint8_t {
@@ -259,6 +300,7 @@ struct AmbienceLayerDef {
     float driftRateHz{0.0f};         // Slow azimuth drift LFO rate for NoiseBed layers (Hz)
     float driftArcDeg{0.0f};         // Azimuth drift excursion (+/- degrees)
     float reverbSend{-1.0f};         // <0 = auto (0 for beds, distance-scaled for grains); 0..1 = explicit send
+    bool syncToTransitGobo{false};   // True for TransitPass / sync:"transit" layers locked to TransitGantry gobo
 
     // Procedural OceanWave parameters (3-layer coupled asymmetric wave synthesis)
     float wavePeriodMin{6.0f};       // Minimum interval between waves (sec)
@@ -314,6 +356,19 @@ struct SpaceAcousticProfile {
     float lowMidCutDb{0.0f};      // Low-shelf cut (<= 0 dB) to strip indoor proximity outdoors
 };
 
+struct MusicSceneEffect {
+    bool enabled{false};
+    float lowpassHz{20000.0f};  // Lowpass cutoff (Hz) for muffled / distant placement
+    float highpassHz{20.0f};    // Optional highpass (Hz) to thin sub-bass over distance
+    float filterQ{0.707f};      // Lowpass Q resonance
+    float azimuthDeg{0.0f};     // Horizontal 3D placement (-180..+180 deg)
+    float elevationDeg{0.0f};   // Vertical 3D placement (-90..+90 deg)
+    float distanceM{2.5f};      // Virtual distance in meters (2.5m = close, 8..20m = distant)
+    float stereoWidth{1.0f};    // 0.0 = mono point source, 1.0 = full stereo
+    float reverbSend{0.0f};     // 0.0..1.0 wet early-reflection / canyon echo tail
+    float gainScale{1.0f};      // Optional loudness trim / makeup gain
+};
+
 struct AmbienceEnvDef {
     std::string id{"off"};
     std::string name{"Off"};
@@ -321,6 +376,7 @@ struct AmbienceEnvDef {
     float masterGain{1.0f};
     std::vector<AmbienceLayerDef> layers;
     SpaceAcousticProfile acoustics{};
+    MusicSceneEffect musicFx{};
 };
 
 struct SoundPackDef {
@@ -373,6 +429,28 @@ public:
 
     void triggerSound(uint16_t soundId, float intensity = 1.0f, float pan = 0.0f, float pitchScale = 1.0f,
                       float posY = 0.55f, float posZ = 0.0f);
+    bool triggerSoundById(std::string_view idOrAlias, float intensity = 1.0f, float pan = 0.0f, float pitchScale = 1.0f,
+                          float posY = 0.55f, float posZ = 0.0f);
+
+    // Unified Sound Registry API (semantic IDs, pack/game overrides, user customization)
+    [[nodiscard]] SoundHandle resolveSoundHandle(std::string_view idOrAlias) const;
+    [[nodiscard]] std::string canonicalSoundId(std::string_view idOrAlias) const;
+    SoundHandle registerSound(const SoundDescriptor& desc);
+    void registerSoundAlias(const std::string& alias, const std::string& canonicalId);
+    bool setPackSoundSpec(std::string_view idOrAlias, const SoundSpec& spec);
+    void clearPackSoundSpecs();
+    SoundHandle setGameSoundSpec(const std::string& id, const SoundSpec& spec,
+                                 const std::string& displayName = "",
+                                 const std::string& description = "",
+                                 SoundCategory category = SoundCategory::GameCustom);
+    void clearGameScopedSounds();
+    void setSoundOverride(const std::string& canonicalId, const SoundOverride& ov);
+    void applySoundOverrides(const std::unordered_map<std::string, SoundOverride>& overrides);
+    void resetSoundOverrides();
+    [[nodiscard]] std::vector<SoundDescriptor> listRegisteredSounds(std::optional<SoundCategory> filter = std::nullopt) const;
+    [[nodiscard]] std::optional<SoundDescriptor> getSoundDescriptor(std::string_view idOrAlias) const;
+    [[nodiscard]] static std::vector<SoundDescriptor> registeredSoundsSnapshot(std::optional<SoundCategory> filter = std::nullopt);
+
     void registerSfxrPreset(const std::string& name, const eatsfxr::Params& params);
     void clearSfxrPresets();
     bool triggerSfxr(const std::string& name, float intensity = 1.0f, float pan = 0.0f, float pitchScale = 1.0f);
@@ -426,6 +504,14 @@ public:
     void resetAmbienceLayerGains() noexcept;
     void setAmbienceRateScale(float scale) noexcept { ambienceRateScale_.store(std::clamp(scale, 0.0f, 3.0f), std::memory_order_relaxed); }
     [[nodiscard]] float getAmbienceRateScale() const noexcept { return ambienceRateScale_.load(std::memory_order_relaxed); }
+
+    // Transit Gantry Gobo Audio Sync (lock-free; drives TransitPass ambience layers in phase with overhead monorail)
+    void setTransitGoboState(bool active, float cyclePhase, float passWindow = 0.08f) noexcept {
+        transitGoboActive_.store(active, std::memory_order_relaxed);
+        transitCyclePhase_.store(cyclePhase, std::memory_order_relaxed);
+        transitPassWindow_.store(std::clamp(passWindow, 0.01f, 0.45f), std::memory_order_relaxed);
+    }
+    [[nodiscard]] bool activeAmbienceSupportsTransitSync() const noexcept;
     void applyAmbienceLayerOverrides(const std::unordered_map<std::string, float>& overrides);
     [[nodiscard]] static const AmbienceEnvDef* findAmbience(const std::string& envId);
 
@@ -781,6 +867,18 @@ private:
     std::array<FoleySoundBank, 2> soundBanks_{};
     std::atomic<uint32_t> activeBankIndex_{0};
 
+    // Unified Sound Registry + wait-free double-buffered ResolvedSoundTable
+    mutable std::recursive_mutex soundRegistryMutex_;
+    std::vector<SoundDescriptor> soundDescriptors_;
+    std::unordered_map<std::string, SoundHandle> soundIdToHandle_;
+    std::unordered_map<std::string, std::string> soundAliases_;
+    std::unordered_map<std::string, SoundOverride> userSoundOverrides_;
+    std::array<ResolvedSoundTable, 2> resolvedSoundTables_{};
+    std::atomic<uint32_t> activeSoundTableIdx_{0};
+    uint32_t lastSoundTableSwapEpoch_{0};
+    void initBuiltinSoundRegistry();
+    void rebuildResolvedSoundTable();
+
     static constexpr size_t kNoiseBufferSize = 96000; // 2.0s at 48kHz
     std::array<std::vector<float>, 2> velvetNoiseBuffers_;
     std::atomic<uint32_t> activeVelvetIdx_{0};
@@ -1053,6 +1151,45 @@ private:
     std::array<float, kMaxAmbienceLayers> ambienceLayerSmoothedGains_{};
     std::atomic<float> ambienceRateScale_{1.0f};
     float ambienceSmoothedRateScale_{1.0f};
+    std::atomic<bool> transitGoboActive_{false};
+    std::atomic<float> transitCyclePhase_{0.0f};
+    std::atomic<float> transitPassWindow_{0.08f};
+
+    // Ambience-driven Music Scene FX DSP state (lowpass, highpass, 3D distant placement, canyon reflections)
+    struct MusicSceneDspState {
+        float wetMix{0.0f};
+        float lastLowpassHz{20000.0f};
+        float lastHighpassHz{20.0f};
+        float lastFilterQ{0.707f};
+        float lastAzimuthDeg{0.0f};
+        float lastElevationDeg{0.0f};
+        float lastDistanceM{2.5f};
+        float lastSampleRate{48000.0f};
+        bool spatialReady{false};
+        BiquadFilter lpL;
+        BiquadFilter lpR;
+        BiquadFilter hpL;
+        BiquadFilter hpR;
+        AmbienceSpatialState spatial;
+        std::array<float, kEarlyReflBufferSize> reflBufL{};
+        std::array<float, kEarlyReflBufferSize> reflBufR{};
+        size_t reflWriteIdx{0};
+        float reflLpL{0.0f};
+        float reflLpR{0.0f};
+        void reset() noexcept {
+            wetMix = 0.0f;
+            spatialReady = false;
+            lpL.reset();
+            lpR.reset();
+            hpL.reset();
+            hpR.reset();
+            spatial.reset();
+            reflBufL.fill(0.0f);
+            reflBufR.fill(0.0f);
+            reflWriteIdx = 0;
+            reflLpL = reflLpR = 0.0f;
+        }
+    } musicSceneDsp_{};
 
     void mixAmbience(float* outInterleavedStereo, uint32_t frameCount, float sampleRate, float ambVol) noexcept;
     void mixMusic(float* outInterleavedStereo, uint32_t frameCount, float sampleRate, float musicVol) noexcept;

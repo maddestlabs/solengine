@@ -242,6 +242,7 @@ void SettingsDialog::applyLivePreview(SolitaireBoard& board, AudioFoleyEngine& f
     } else {
         foley.resetAmbienceLayerGains();
     }
+    foley.applySoundOverrides(s.soundOverrides);
 
     auto& cache = CardTextureCache::instance();
     cache.setCornerStyle(s.cardCorners);
@@ -2953,7 +2954,7 @@ bool SettingsDialog::handleMouseButton(
     if (mouseX >= closeBtnX && mouseX <= closeBtnX + closeBtnSize && mouseY >= closeBtnY && mouseY <= closeBtnY + closeBtnSize) {
         revertLiveState(board, foley);
         close();
-        foley.triggerSound(FoleySound::WoodClick, 0.8f);
+        foley.triggerSound(SoundHandles::UiClose, 0.8f);
         return true;
     }
 
@@ -2981,7 +2982,7 @@ bool SettingsDialog::handleMouseButton(
             if (currentTab_ != t) contentScroller_.reset(0.0f);
             currentTab_ = t;
             editingSeed_ = false;
-            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            foley.triggerSound(SoundHandles::UiTab, 0.75f);
             return true;
         }
     }
@@ -5277,7 +5278,7 @@ bool SettingsDialog::handleMouseButton(
     if (mouseX >= applyBtnX && mouseX <= applyBtnX + applyBtnW && mouseY >= footerY && mouseY <= footerY + applyBtnH) {
         commitSettings();
         close();
-        foley.triggerSound(FoleySound::Sweep, 0.9f);
+        foley.triggerSound(SoundHandles::UiConfirm, 0.9f);
         return true;
     }
 
@@ -5595,7 +5596,7 @@ bool SettingsDialog::handleKey(
     if (key == 257 || key == 335) { // GLFW_KEY_ENTER / KP_ENTER
         commitSettings();
         close();
-        foley.triggerSound(FoleySound::Sweep, 0.9f);
+        foley.triggerSound(SoundHandles::UiConfirm, 0.9f);
         return true;
     }
 

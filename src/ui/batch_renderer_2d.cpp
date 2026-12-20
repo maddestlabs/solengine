@@ -2834,6 +2834,23 @@ public:
             wgpuTextureRelease(wetMapTexture_);
             wetMapTexture_ = nullptr;
         }
+        if (goboMaskBindGroup_) {
+            wgpuBindGroupRelease(goboMaskBindGroup_);
+            goboMaskBindGroup_ = nullptr;
+        }
+        if (goboMaskPipeline_) {
+            wgpuRenderPipelineRelease(goboMaskPipeline_);
+            goboMaskPipeline_ = nullptr;
+        }
+        if (goboMaskView_) {
+            wgpuTextureViewRelease(goboMaskView_);
+            goboMaskView_ = nullptr;
+        }
+        if (goboMaskTexture_) {
+            wgpuTextureDestroy(goboMaskTexture_);
+            wgpuTextureRelease(goboMaskTexture_);
+            goboMaskTexture_ = nullptr;
+        }
         if (fontTextureView_) {
             wgpuTextureViewRelease(fontTextureView_);
             fontTextureView_ = nullptr;
@@ -3075,6 +3092,7 @@ public:
         }
         isFirstBatchOfFrame_ = true;
         wetMapUpdatedThisFrame_ = false;
+        goboMaskUpdatedThisFrame_ = false;
         postFxAppliedThisFrame_ = false;
         postFxRenderedToMsaa_ = false;
         inShadowLayer_ = false;
@@ -3277,6 +3295,10 @@ public:
         if (!wetMapUpdatedThisFrame_ && sceneAtmosphere_[2] > 0.004f) {
             updateWetMapPass(encoder);
             wetMapUpdatedThisFrame_ = true;
+        }
+        if (!goboMaskUpdatedThisFrame_ && sceneAtmosphere_[0] >= 0.5f) {
+            updateGoboMaskPass(encoder);
+            goboMaskUpdatedThisFrame_ = true;
         }
 
         WGPURenderPassColorAttachment colorAttachment{};
@@ -6177,6 +6199,7 @@ private:
             @group(0) @binding(5) var cloudTexture: texture_2d<f32>;
             @group(0) @binding(6) var cloudSampler: sampler;
             @group(0) @binding(7) var wetMapTexture: texture_2d<f32>;
+            @group(0) @binding(8) var goboMaskTexture: texture_2d<f32>;
 
             struct VertexInput {
                 @location(0) position: vec2<f32>,
@@ -6280,123 +6303,10 @@ private:
                 return 1.0 - cloudShadow * mix(0.38, 0.88, cloudOpacity);
             }
 
-            fn goboHash11(p: f32) -> f32 {
-                return fract(sin(p * 127.1 + 311.7) * 43758.5453);
+            fn fastSpecPow(x: f32, p: f32) -> f32 {
+                return select(0.0, exp2(p * (x - 1.0) * 1.442695), x > 0.0001);
             }
 
-            fn goboPalmFrond(p: vec2<f32>, origin: vec2<f32>, angle: f32, scale: f32, bend: f32, phase: f32, t: f32, soft: f32) -> f32 {
-                let sway = sin(t * 0.62 + phase) * 0.055 + sin(t * 1.45 + phase * 1.7) * 0.015;
-                let a = angle + sway;
-                let c = cos(a);
-                let sA = sin(a);
-                let rel = p - origin;
-                let local = vec2<f32>(rel.x * c + rel.y * sA, -rel.x * sA + rel.y * c) / scale;
-                let s = local.x;
-                let sc = clamp(s, 0.0, 1.0);
-                let spineY = bend * sc * sc + sin(t * 0.95 + phase + sc * 2.2) * 0.025 * sc * sc;
-                let dy = local.y - spineY;
-                let ady = abs(dy);
-                let env = sin(sc * 3.14159265) * smoothstep(0.0, 0.08, s) * (1.0 - smoothstep(0.92, 1.02, s));
-                let reach = 0.28 * env;
-                let inLen = smoothstep(-0.02, 0.06, s) * (1.0 - smoothstep(0.94, 1.04, s));
-                let stemW = 0.011 * (1.0 - sc * 0.55);
-                let stemPen = mix(0.004, 0.022, soft);
-                let stemOcc = (1.0 - smoothstep(max(0.0005, stemW - stemPen), stemW + stemPen, ady)) * inLen;
-                let sweepS = s * 15.5 - ady * 7.5;
-                let blade = abs(fract(sweepS) - 0.5);
-                let bladeW = mix(0.24, 0.13, clamp(ady / max(reach, 0.001), 0.0, 1.0));
-                let pen = mix(0.04, 0.22, soft);
-                let inEnv = 1.0 - smoothstep(max(0.001, reach - pen * 0.25), reach + pen * 0.25, ady);
-                let leafOcc = (1.0 - smoothstep(max(0.001, bladeW - pen), bladeW + pen, blade)) * inEnv * inLen;
-                return 1.0 - clamp(max(leafOcc, stemOcc), 0.0, 1.0);
-            }
-        )" + R"(
-            fn goboRainRunner(uv: vec2<f32>, aspect: f32, cols: f32, rows: f32, speed: f32, t: f32, soft: f32) -> vec2<f32> {
-                let gx = uv.x * cols * aspect;
-                let colId = floor(gx);
-                let h1 = goboHash11(colId * 13.7 + cols);
-                let h2 = goboHash11(colId * 29.3 + cols * 2.1);
-                let h3 = goboHash11(colId * 47.9 + rows * 3.3);
-                // Stick-slip gravity: beads cling via surface tension, then release and slide
-                let spd = speed * (0.55 + 0.85 * h1);
-                let rawT = t * spd + h2 * 23.0;
-                let slip = floor(rawT) + smoothstep(0.30, 0.92, fract(rawT));
-                let yScroll = uv.y * rows - slip * 0.48 + h3 * 11.0;
-                let rowId = floor(yScroll);
-                let fy = fract(yScroll);
-                let cellH = goboHash11(colId * 17.3 + rowId * 53.1 + cols * 3.7);
-                let dropActive = select(0.0, 1.0, cellH >= 0.44);
-                let jitterX = (goboHash11(colId * 31.7 + rowId * 19.1) - 0.5) * 0.34;
-                let wiggle = sin(uv.y * 26.0 + h1 * 6.2831853 + rowId * 2.3) * 0.11
-                           + sin(uv.y * 57.0 + h2 * 6.2831853) * 0.045;
-                let fx = fract(gx) - 0.5 - jitterX + wiggle;
-
-                let sizeVar = 0.75 + 0.55 * goboHash11(colId * 41.3 + rowId * 11.7);
-                let cellRatio = (cols * aspect) / max(rows, 0.5);
-                let dyHead = (fy - 0.78) * cellRatio;
-                let dHead = length(vec2<f32>(fx, dyHead * 0.74));
-                // Distant window droplets are smaller than the light source angular diameter,
-                // so they project with a natural optical defocus floor + strong softness blur
-                let rainSoft = clamp(0.32 + soft * 0.68, 0.32, 1.0);
-                let rDrop = (0.16 + 0.09 * rainSoft) * sizeVar;
-                let pen = mix(0.14, 0.36, rainSoft);
-
-                // Soft defocused refractive meniscus shadow + smooth Gaussian caustic bloom
-                let outerM = 1.0 - smoothstep(max(0.001, rDrop - pen * 0.55), rDrop + pen, dHead);
-                let innerH = smoothstep(rDrop * 0.15, rDrop * 0.92, dHead);
-                let headRing = outerM * mix(0.28, 0.85, innerH);
-                let dCaustic = length(vec2<f32>(fx, dyHead - rDrop * 0.24)) / max(rDrop * mix(0.85, 1.45, rainSoft), 0.02);
-                let headCaustic = exp(-dCaustic * dCaustic * 2.2) * mix(0.82, 0.32, rainSoft);
-
-                // Softly blurred beaded wake trail behind the sliding drop
-                let wakeEnv = smoothstep(0.12, 0.72, fy) * (1.0 - smoothstep(0.73, 0.82, fy));
-                let wakeCell = fract(fy * 6.5 + h3 * 7.0) - 0.5;
-                let wakeD = length(vec2<f32>(fx * 2.0, wakeCell * 0.88));
-                let wakeRing = (1.0 - smoothstep(0.05, 0.24 + pen * 0.65, wakeD)) * wakeEnv * 0.40;
-                let wakeCaustic = exp(-wakeD * wakeD * mix(28.0, 10.0, rainSoft)) * wakeEnv * mix(0.38, 0.16, rainSoft);
-
-                return vec2<f32>(max(headRing, wakeRing), max(headCaustic, wakeCaustic)) * dropActive;
-            }
-
-            fn goboStaticMicroDrops(uv: vec2<f32>, aspect: f32, scale: f32, t: f32, soft: f32) -> vec2<f32> {
-                let p = vec2<f32>(uv.x * scale * aspect, uv.y * scale);
-                let id = floor(p);
-                let f = fract(p);
-                let h1 = goboHash11(id.x * 19.3 + id.y * 47.1 + scale);
-                let h2 = goboHash11(id.x * 37.7 + id.y * 13.9 + scale * 1.7);
-                let h3 = goboHash11(id.x * 61.1 + id.y * 29.3);
-                let isDrop = select(0.0, 1.0, h1 >= 0.50);
-                let center = vec2<f32>(0.22 + 0.56 * h2, 0.22 + 0.56 * h3);
-                let dVec = f - center;
-                let d = length(dVec);
-                let life = 0.55 + 0.45 * sin(t * (0.14 + 0.22 * h1) + h2 * 6.2831853);
-                // Tiny static beads optically melt into gentle bokeh as shadow softness increases
-                let rainSoft = clamp(0.36 + soft * 0.64, 0.36, 1.0);
-                let r = (0.11 + 0.14 * h3) * mix(0.85, 1.30, rainSoft) * mix(0.75, 1.0, life);
-                let pen = mix(0.16, 0.40, rainSoft);
-                let ring = (1.0 - smoothstep(max(0.001, r - pen * 0.5), r + pen, d)) * mix(0.35, 0.80, smoothstep(r * 0.15, r * 0.90, d));
-                let dC = length(dVec - vec2<f32>(0.0, r * 0.18)) / max(r * mix(0.95, 1.55, rainSoft), 0.02);
-                let caustic = exp(-dC * dC * 2.4) * mix(0.68, 0.22, rainSoft);
-                let defocusFade = mix(0.85, 0.38, soft);
-                return vec2<f32>(ring, caustic) * isDrop * life * defocusFade;
-            }
-
-            fn goboRainGlassMod(uv: vec2<f32>, aspect: f32, t: f32, soft: f32) -> f32 {
-                let r1 = goboRainRunner(uv, aspect, 30.0, 5.2, 0.62, t, soft);
-                let r2 = goboRainRunner(uv + vec2<f32>(0.37, 0.19), aspect, 48.0, 8.2, 0.44, t, soft);
-                let m1 = goboStaticMicroDrops(uv + vec2<f32>(0.13, 0.29), aspect, 44.0, t, soft);
-                let shadow = clamp(max(r1.x, max(r2.x * 0.72, m1.x * 0.52)), 0.0, 1.0);
-                let caustic = clamp(max(r1.y, max(r2.y * 0.68, m1.y * 0.48)), 0.0, 1.0);
-                return clamp(1.0 - shadow * mix(0.38, 0.18, soft) + caustic * mix(0.30, 0.12, soft), 0.55, 1.32);
-            }
-
-            fn goboCausticLayer(uv: vec2<f32>, t: f32) -> f32 {
-                let p = uv + vec2<f32>(sin(uv.y * 1.3 + t * 0.9), cos(uv.x * 1.3 - t * 0.8)) * 0.48;
-                let q = p + vec2<f32>(cos(p.y * 1.9 - t * 1.1), sin(p.x * 1.9 + t * 0.7)) * 0.36;
-                let w = abs(sin(q.x) + cos(q.y));
-                return clamp(1.0 - w * 0.55, 0.0, 1.0);
-            }
-        )" + R"(
             fn evalGoboMaskBoard(boardPos: vec2<f32>, zOffset: f32, includeClouds: bool) -> f32 {
                 let goboType = uniforms.sceneAtmosphere.x;
                 let cloudOpacity = clamp(uniforms.cloudParams.x, 0.0, 1.0);
@@ -6404,399 +6314,11 @@ private:
                     return 1.0;
                 }
                 let baseProj = projectGoboUVBoard(boardPos, zOffset);
-                let soft = clamp(uniforms.sceneAtmosphere.y, 0.05, 1.0);
-                let aspect = uniforms.viewport.x / max(uniforms.viewport.y, 1.0);
-
-                // Apply user gobo offset, aspect-corrected rotation, and zoom scale
-                let gOffset = uniforms.goboTransform.xy;
-                let gScale = max(uniforms.goboTransform.z, 0.1);
-                let gRot = uniforms.goboTransform.w;
-                var gp = baseProj - vec2<f32>(0.5, 0.5) - gOffset;
-                if (abs(gRot) > 0.0005) {
-                    let rc = cos(gRot);
-                    let rs = sin(gRot);
-                    let ap = vec2<f32>(gp.x * aspect, gp.y);
-                    let rp = vec2<f32>(ap.x * rc - ap.y * rs, ap.x * rs + ap.y * rc);
-                    gp = vec2<f32>(rp.x / aspect, rp.y);
-                }
-                let proj = gp / gScale + vec2<f32>(0.5, 0.5);
-
                 var goboMask = 1.0;
-                if (goboType >= 0.5 && goboType < 1.5) {
-                    // 1: Window Frame & Mullions (diagonal sunlit panes)
-                    let c = cos(0.46);
-                    let s = sin(0.46);
-                    let p = proj - vec2<f32>(0.5, 0.5);
-                    let rp = vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c) + vec2<f32>(0.5, 0.5);
-                    let pen = mix(0.014, 0.09, soft);
-                    let barX = abs(fract(rp.x * 2.15 + 0.12) - 0.5);
-                    let barY = abs(fract(rp.y * 1.65 + 0.20) - 0.5);
-                    let mx = smoothstep(0.065 - pen, 0.065 + pen, barX);
-                    let my = smoothstep(0.055 - pen, 0.055 + pen, barY);
-                    // Outer casement frame falloff near edges
-                    let frameDist = max(abs(rp.x - 0.5) * 1.15, abs(rp.y - 0.5) * 1.35);
-                    let outer = 1.0 - smoothstep(0.46 - pen * 1.5, 0.56 + pen * 1.5, frameDist);
-                    goboMask = clamp(mx * my * outer, 0.0, 1.0);
-                } else if (goboType >= 1.5 && goboType < 2.5) {
-                    // 2: Venetian Blinds (angled parallel slats)
-                    let pen = mix(0.025, 0.16, soft);
-                    let p = proj - vec2<f32>(0.5, 0.5);
-                    let slatCoord = dot(p, vec2<f32>(0.42, 0.91)) * 8.5;
-                    let slat = abs(fract(slatCoord) - 0.5);
-                    goboMask = smoothstep(0.18 - pen, 0.18 + pen, slat);
-                } else if (goboType >= 2.5 && goboType < 3.5) {
-                    // 3: Animated Tree Canopy (2-layer swaying branches & dappled foliage)
-                    let t = uniforms.time;
-                    // Gentle natural breeze gust envelope (~10-12s period)
-                    let gust = 0.62 + 0.38 * sin(t * 0.52 + sin(t * 0.23) * 1.4);
-
-                    // Upper canopy: slower, broader branch sway + subtle local flex
-                    let sway1 = vec2<f32>(
-                        sin(t * 0.66) * 0.015 + sin(t * 1.48) * 0.0042,
-                        cos(t * 0.49) * 0.010 + sin(t * 1.19) * 0.0032
-                    ) * gust;
-                    let flex1 = vec2<f32>(
-                        sin(proj.y * 7.2 + t * 1.80),
-                        cos(proj.x * 6.5 + t * 1.58)
-                    ) * (0.0030 * gust);
-                    let uv1 = proj * vec2<f32>(1.12, 0.90) + sway1 + flex1;
-
-                    // Lower canopy: rotated scale, distinct phase, livelier twig flutter
-                    let c2 = cos(0.58);
-                    let s2 = sin(0.58);
-                    let rp2 = vec2<f32>(proj.x * c2 - proj.y * s2, proj.x * s2 + proj.y * c2);
-                    let sway2 = vec2<f32>(
-                        sin(t * 0.91 + 1.7) * 0.011 + sin(t * 2.28 + 0.6) * 0.0038,
-                        cos(t * 0.74 + 2.4) * 0.0085 + cos(t * 1.98) * 0.0028
-                    ) * gust;
-                    let flex2 = vec2<f32>(
-                        cos(proj.x * 10.8 - t * 2.55),
-                        sin(proj.y * 10.2 + t * 2.25)
-                    ) * (0.0026 * gust);
-                    let uv2 = rp2 * vec2<f32>(1.36, 1.16) + vec2<f32>(0.37, 0.61) + sway2 + flex2;
-
-                    // Hardware trilinear mip-LOD blur: soft even at minimum, ultra-dreamy at max
-                    let softT = clamp((soft - 0.05) / 0.95, 0.0, 1.0);
-                    let lodUpper = mix(1.55, 4.55, softT);
-                    let lodLower = mix(1.30, 4.25, softT);
-                    let lodFine  = mix(1.20, 4.00, softT);
-
-                    let upperOcc = textureSampleLevel(cloudTexture, cloudSampler, uv1, lodUpper).g;
-                    let lowerOcc = textureSampleLevel(cloudTexture, cloudSampler, uv2, lodLower).b;
-                    let fineOcc  = textureSampleLevel(cloudTexture, cloudSampler, uv2 * 1.48 - sway1 * 0.45, lodFine).a;
-
-                    // Combined leaf/branch occlusion so sunlit dapples organically open & shimmer
-                    let occ = clamp(max(upperOcc, lowerOcc * 0.88) + fineOcc * 0.22, 0.0, 1.0);
-                    let thresh = mix(0.42, 0.34, softT);
-                    let pen = mix(0.18, 0.42, softT);
-                    goboMask = 1.0 - smoothstep(thresh - pen, thresh + pen, occ);
-                } else if (goboType >= 3.5 && goboType < 4.5) {
-                    // 4: Dungeon Grate & Pointed Gothic Arch
-                    let c = cos(0.24);
-                    let s = sin(0.24);
-                    let ap = vec2<f32>((proj.x - 0.5) * aspect, proj.y - 0.5);
-                    let rp = vec2<f32>(ap.x * c - ap.y * s, ap.x * s + ap.y * c);
-                    let archDist = length(vec2<f32>(abs(rp.x) + 0.18, min(rp.y, 0.04) - 0.04)) - 0.62;
-                    let openingSdf = max(archDist, rp.y - 0.44);
-                    let archPen = mix(0.012, 0.085, soft);
-                    let archOpen = 1.0 - smoothstep(-archPen, archPen, openingSdf);
-                    let barPen = mix(0.018, 0.11, soft);
-                    let vBar = abs(fract(rp.x * 5.8 + 0.5) - 0.5);
-                    let hBar = abs(fract(rp.y * 3.4 + 0.35) - 0.5);
-                    let vx = smoothstep(max(0.002, 0.078 - barPen), 0.078 + barPen, vBar);
-                    let hy = smoothstep(max(0.002, 0.055 - barPen), 0.055 + barPen, hBar);
-                    goboMask = clamp(archOpen * vx * hy, 0.0, 1.0);
-                } else if (goboType >= 4.5 && goboType < 5.5) {
-                    // 5: Swaying Tropical Palm Fronds
-                    let t = uniforms.time;
-                    let ap = vec2<f32>(proj.x * aspect, proj.y);
-                    let f1 = goboPalmFrond(ap, vec2<f32>(-0.08 * aspect, -0.06), 0.58, 1.18, 0.18, 0.0, t, soft);
-                    let f2 = goboPalmFrond(ap, vec2<f32>(1.08 * aspect, 0.06), 2.52, 1.12, -0.16, 2.1, t, soft);
-                    let f3 = goboPalmFrond(ap, vec2<f32>(-0.04 * aspect, 0.62), -0.26, 0.92, 0.15, 4.3, t, soft);
-                    goboMask = min(f1, min(f2, f3));
-                } else if (goboType >= 5.5 && goboType < 6.5) {
-                    // 6: Rain on Glass (refractive lens caustics, stick-slip rivulets & static condensation beads)
-                    let t = uniforms.time;
-                    let c = cos(0.18);
-                    let s = sin(0.18);
-                    let p = proj - vec2<f32>(0.5, 0.5);
-                    let rp = vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c) + vec2<f32>(0.5, 0.5);
-                    let rainMod = goboRainGlassMod(rp, aspect, t, soft);
-                    // Subtle window frame mullion behind the rain
-                    let pen = mix(0.020, 0.10, soft);
-                    let barX = abs(fract(rp.x * 1.85 + 0.15) - 0.5);
-                    let barY = abs(fract(rp.y * 1.35 + 0.22) - 0.5);
-                    let frame = mix(0.35, 1.0, smoothstep(max(0.002, 0.045 - pen), 0.045 + pen, barX) *
-                                               smoothstep(max(0.002, 0.040 - pen), 0.040 + pen, barY));
-                    goboMask = clamp(frame * rainMod, 0.0, 1.38);
-                } else if (goboType >= 6.5 && goboType < 7.5) {
-                    // 7: Overhead Ceiling Fan (slowly rotating 5-blade paddle sweep)
-                    let hubPos = vec2<f32>(0.53, 0.44);
-                    let fp = vec2<f32>((proj.x - hubPos.x) * aspect, proj.y - hubPos.y);
-                    let r = length(fp);
-                    let ang = atan2(fp.y, fp.x) - uniforms.time * 0.58;
-                    let sector = abs(fract(ang * 5.0 / 6.2831853) - 0.5) * (6.2831853 / 5.0);
-                    let bladeDist = sector * r;
-                    let halfW = mix(0.022, 0.074, smoothstep(0.08, 0.58, r));
-                    let pen = mix(0.015, 0.085, soft);
-                    let inBladeW = 1.0 - smoothstep(max(0.002, halfW - pen), halfW + pen, bladeDist);
-                    let inBladeR = smoothstep(0.05, 0.10, r) * (1.0 - smoothstep(max(0.05, 0.64 - pen), 0.64 + pen, r));
-                    let hubOcc = 1.0 - smoothstep(max(0.005, 0.085 - pen), 0.085 + pen, r);
-                    let fanOcc = clamp(max(hubOcc, inBladeW * inBladeR), 0.0, 1.0);
-                    goboMask = 1.0 - fanOcc * mix(0.92, 0.72, soft);
-                } else if (goboType >= 7.5 && goboType < 8.5) {
-                    // 8: Animated Water Caustics (dual-layer domain-warped light web)
-                    let t = uniforms.time;
-                    let ap = vec2<f32>(proj.x * aspect, proj.y);
-                    let c1 = goboCausticLayer(ap * 9.5 + vec2<f32>(t * 0.35, t * 0.22), t * 0.85);
-                    let c2 = goboCausticLayer(ap * 13.5 + vec2<f32>(-t * 0.28 + 3.1, t * 0.31 + 1.7), t * 1.05);
-                    let web = clamp(c1 * c1 * 0.65 + c2 * c2 * 0.55, 0.0, 1.0);
-                    let lo = mix(0.22, 0.06, soft);
-                    let hi = mix(0.72, 0.94, soft);
-                    goboMask = mix(0.28, 1.0, smoothstep(lo, hi, web));
-                } else if (goboType >= 8.5 && goboType < 9.5) {
-                    // 9: Trellis / Pergola Lattice (diagonal diamond arbor + overhead rafters)
-                    let c = cos(0.22);
-                    let s = sin(0.22);
-                    let tp = vec2<f32>((proj.x - 0.5) * aspect, proj.y - 0.5);
-                    let rp = vec2<f32>(tp.x * c - tp.y * s, tp.x * s + tp.y * c);
-                    let pen = mix(0.020, 0.13, soft);
-                    let d1 = abs(fract((rp.x + rp.y) * 4.6) - 0.5);
-                    let d2 = abs(fract((rp.x - rp.y) * 4.6) - 0.5);
-                    let m1 = smoothstep(max(0.002, 0.085 - pen), 0.085 + pen, d1);
-                    let m2 = smoothstep(max(0.002, 0.085 - pen), 0.085 + pen, d2);
-                    let beam = abs(fract(rp.y * 1.75 + 0.25) - 0.5);
-                    let mb = smoothstep(max(0.002, 0.075 - pen * 0.8), 0.075 + pen * 0.8, beam);
-                    goboMask = clamp(m1 * m2 * mb, 0.0, 1.0);
-                } else if (goboType >= 9.5 && goboType < 10.5) {
-                    // 10: Sheer Curtain (billowing translucent lace along left edge)
-                    let t = uniforms.time;
-                    let billow = sin(proj.y * 3.8 - t * 0.85) * 0.065 + sin(proj.y * 7.4 + t * 0.52) * 0.025;
-                    let hemX = 0.44 - proj.y * 0.14 + billow;
-                    let hemPen = mix(0.025, 0.14, soft);
-                    let insideCurtain = 1.0 - smoothstep(hemX - hemPen, hemX + hemPen, proj.x);
-                    let pleatCoord = (proj.x - billow * 0.7) * 24.0 + sin(proj.y * 4.5 - t * 0.85) * 1.4;
-                    let pleat = 0.5 + 0.5 * sin(pleatCoord);
-                    let lace1 = abs(fract((proj.x * aspect + proj.y) * 22.0 + billow * 3.0) - 0.5);
-                    let lace2 = abs(fract((proj.x * aspect - proj.y) * 22.0 + billow * 3.0) - 0.5);
-                    let mesh = smoothstep(0.06, 0.20, min(lace1, lace2));
-                    let meshFade = mix(mesh, 0.65, soft * 0.75);
-                    let curtainTrans = mix(0.38, 0.82, pleat * 0.65 + meshFade * 0.35);
-                    goboMask = mix(1.0, curtainTrans, insideCurtain);
-                } else if (goboType >= 10.5 && goboType < 11.5) {
-                    // 11: Hanging Lamp / Pendant Pool (focused billiard shade with gentle sway)
-                    let t = uniforms.time;
-                    let sway = vec2<f32>(sin(t * 0.72) * 0.022, cos(t * 0.54) * 0.014);
-                    let lp = (proj - (vec2<f32>(0.5, 0.48) + sway)) * vec2<f32>(aspect * 0.68, 1.0);
-                    let r = length(lp);
-                    let pen = mix(0.04, 0.28, soft);
-                    let pool = 1.0 - smoothstep(max(0.05, 0.46 - pen), 0.46 + pen, r);
-                    goboMask = mix(0.12, 1.0, pool);
-                } else if (goboType >= 11.5 && goboType < 12.5) {
-                    // 12: Cathedral Rose Window (ornate radial stained-glass tracery)
-                    let rp0 = vec2<f32>((proj.x - 0.5) * aspect, proj.y - 0.5);
-                    let r = length(rp0);
-                    let ang = atan2(rp0.y, rp0.x) + 0.12;
-                    let pen = mix(0.008, 0.055, soft);
-                    let outer = 1.0 - smoothstep(max(0.05, 0.55 - pen), 0.55 + pen, r);
-                    let ring1 = smoothstep(max(0.002, 0.016 - pen), 0.016 + pen, abs(r - 0.13));
-                    let ring2 = smoothstep(max(0.002, 0.018 - pen), 0.018 + pen, abs(r - 0.32));
-                    let ring3 = smoothstep(max(0.002, 0.022 - pen), 0.022 + pen, abs(r - 0.53));
-                    let spokeAng = abs(fract(ang * 12.0 / 6.2831853) - 0.5) * (6.2831853 / 12.0);
-                    let spokeDist = spokeAng * r;
-                    let spokes = mix(1.0, smoothstep(max(0.002, 0.012 - pen), 0.012 + pen, spokeDist), smoothstep(0.10, 0.14, r));
-                    let petalWave = 0.42 + 0.075 * abs(sin(ang * 6.0));
-                    let petalRing = smoothstep(max(0.002, 0.014 - pen), 0.014 + pen, abs(r - petalWave));
-                    let hubSpoke = abs(fract(ang * 6.0 / 6.2831853) - 0.5) * (6.2831853 / 6.0) * r;
-                    let hubMask = mix(smoothstep(max(0.002, 0.009 - pen), 0.009 + pen, hubSpoke), 1.0, smoothstep(0.11, 0.14, r));
-                    goboMask = clamp(outer * ring1 * ring2 * ring3 * spokes * petalRing * hubMask, 0.0, 1.0);
+                if (goboType >= 0.5) {
+                    let gUV = clamp((baseProj + vec2<f32>(0.20, 0.20)) * (1.0 / 1.40), vec2<f32>(0.0), vec2<f32>(1.0));
+                    goboMask = textureSampleLevel(goboMaskTexture, fontSampler, gUV, 0.0).r * 1.5;
                 }
-        )" + R"(
-                else if (goboType >= 12.5 && goboType < 13.5) {
-                    // 13: Railway Carriage Window with speed-coupled scrolling exterior shadows
-                    let phase = uniforms.goboMotion.x;
-                    let spd = abs(uniforms.goboMotion.y);
-                    let biome = clamp(uniforms.goboMotion.z, 0.0, 2.0);
-                    let tunnel = clamp(uniforms.goboMotion.w, 0.0, 1.0);
-                    let motionAmt = clamp(spd, 0.0, 1.5);
-                    let pen = mix(0.012, 0.075, soft);
-                    let blurX = pen + motionAmt * 0.024;
-
-                    // Subtle carriage rail sway while moving; settles dead still at depot stop
-                    let joltX = sin(uniforms.time * 13.7) * 0.0022 * min(motionAmt, 1.0);
-                    let joltY = (sin(uniforms.time * 19.3) * 0.0028 + sin(uniforms.time * 6.4) * 0.0022) * min(motionAmt, 1.0);
-                    let cAng = cos(0.22);
-                    let sAng = sin(0.22);
-                    let p0 = proj - vec2<f32>(0.5 + joltX, 0.5 + joltY);
-                    let rp = vec2<f32>(p0.x * cAng - p0.y * sAng, p0.x * sAng + p0.y * cAng);
-
-                    // Stationary Victorian railway carriage window frame (rounded-corner arch + upper transom bar)
-                    // Keep warm ambient carriage fill outside the sunlit window so table textures stay legible
-                    let winHalf = vec2<f32>(0.46, 0.38);
-                    let cornerR = 0.085;
-                    let qWin = abs(rp) - (winHalf - vec2<f32>(cornerR, cornerR));
-                    let winSdf = length(max(qWin, vec2<f32>(0.0, 0.0))) + min(max(qWin.x, qWin.y), 0.0) - cornerR;
-                    let windowAperture = 1.0 - smoothstep(-pen, pen * 1.6, winSdf);
-                    let transomBar = smoothstep(0.018 - pen * 0.5, 0.018 + pen, abs(rp.y + 0.16));
-                    let sideMullion = smoothstep(0.014 - pen * 0.5, 0.014 + pen, abs(abs(rp.x) - 0.30));
-                    let carriageFill = mix(0.42, 1.0, windowAperture);
-                    let frameMask = clamp(carriageFill * mix(0.48, 1.0, transomBar) * mix(0.60, 1.0, sideMullion), 0.0, 1.0);
-
-                    // 1) Near-field telegraph poles / iron gantry posts whipping past
-                    let poleX = rp.x + phase * 1.35;
-                    let poleCell = abs(fract(poleX * 0.85) - 0.5);
-                    let poleBar = smoothstep(0.022 - blurX * 0.4, 0.022 + blurX * 1.1, poleCell);
-                    // Crossbar near top of telegraph pole
-                    let crossY = smoothstep(0.018, 0.045, abs(rp.y + 0.16));
-                    let crossX = smoothstep(0.085, 0.085 + blurX, poleCell);
-                    let poleShadow = min(poleBar, max(crossY, crossX));
-
-                    // 2) Countryside trees & hedgerows (biome 0)
-                    let treeX = rp.x + phase * 0.58;
-                    let canopyH = -0.02 + 0.18 * sin(treeX * 2.7) + 0.11 * sin(treeX * 6.3 + 1.1) + 0.06 * sin(treeX * 13.7 + 2.4);
-                    let dapple = 0.5 + 0.5 * sin(treeX * 17.0 + rp.y * 9.0) * cos(treeX * 11.0 - rp.y * 14.0);
-                    let treeEdge = smoothstep(canopyH - blurX * 1.8, canopyH + blurX * 1.8, rp.y);
-                    let treeMask = mix(mix(0.18, 0.48, dapple), 1.0, treeEdge);
-
-                    // 3) Victorian urban viaduct arches & chimney silhouettes (biome 1)
-                    let archX = rp.x + phase * 0.72;
-                    let archCell = fract(archX * 1.4) - 0.5;
-                    let archHeight = -0.10 + 0.24 * sqrt(max(0.0, 0.25 - archCell * archCell));
-                    let pillarMask = smoothstep(0.36 - blurX, 0.44 + blurX, abs(archCell));
-                    let archOpening = smoothstep(archHeight - blurX, archHeight + blurX, rp.y);
-                    let viaductMask = mix(0.20, 1.0, archOpening * (1.0 - pillarMask * 0.78));
-
-                    // 4) Station glass-and-iron roof trusses (biome 2)
-                    let trussX = rp.x + phase * 0.35;
-                    let girder = smoothstep(0.045 - pen, 0.045 + pen * 1.3, abs(fract(trussX * 2.2) - 0.5));
-                    let purlin = smoothstep(0.025 - pen, 0.025 + pen * 1.2, abs(fract(rp.y * 3.8 + 0.2) - 0.5));
-                    let stationMask = mix(0.28, 1.0, girder * purlin);
-
-                    // Blend exterior biome smoothly
-                    let b01 = mix(treeMask, viaductMask, clamp(biome, 0.0, 1.0));
-                    let exteriorMask = mix(b01, stationMask, clamp(biome - 1.0, 0.0, 1.0));
-                    let daylightMask = clamp(frameMask * mix(0.24, 1.0, poleShadow) * exteriorMask, 0.0, 1.0);
-
-                    // 5) Underground / Tunnel mode: darkens exterior & sweeps periodic warm tunnel wall lamps
-                    let lampCell = abs(fract((rp.x + phase * 1.65) * 0.65) - 0.5);
-                    let lampBeam = 1.0 - smoothstep(0.06, 0.22 + motionAmt * 0.06, lampCell);
-                    let tunnelMask = clamp(frameMask * (0.08 + 0.85 * lampBeam), 0.0, 1.0);
-
-                    goboMask = mix(daylightMask, tunnelMask, tunnel);
-                }
-        )" + R"(
-                else if (goboType >= 13.5 && goboType < 14.5) {
-                    // 14: Neon Atelier Window (Neo-Victorian arched iron casement + brass fan rosette + rain rivulets + steam + street bustle)
-                    let t = uniforms.time;
-                    let pen = mix(0.008, 0.055, soft);
-                    let cA = cos(0.14);
-                    let sA = sin(0.14);
-                    let p0 = proj - vec2<f32>(0.50, 0.50);
-                    let rp = vec2<f32>(p0.x * cA - p0.y * sA, p0.x * sA + p0.y * cA);
-                    let ap = vec2<f32>(rp.x * aspect, rp.y);
-
-                    // 1) Tall Arched Victorian Industrial Window Aperture
-                    let halfW = 0.44 * aspect;
-                    let archSpringY = -0.10;
-                    let archR = halfW;
-                    let inRect = (1.0 - smoothstep(halfW - pen, halfW + pen, abs(ap.x)))
-                               * (1.0 - smoothstep(0.46 - pen, 0.46 + pen, ap.y));
-                    let archDist = length(vec2<f32>(ap.x, min(ap.y - archSpringY, 0.0))) - archR;
-                    let inArch = 1.0 - smoothstep(-pen, pen * 1.4, archDist);
-                    let winOpen = clamp(min(inRect, inArch), 0.0, 1.0);
-
-                    // 2) Riveted Wrought-Iron Mullions & Transoms
-                    let mulV1 = smoothstep(max(0.002, 0.015 - pen * 0.5), 0.015 + pen, abs(abs(ap.x) - halfW * 0.36));
-                    let mulH1 = smoothstep(max(0.002, 0.017 - pen * 0.5), 0.017 + pen, abs(ap.y - archSpringY));
-                    let mulH2 = smoothstep(max(0.002, 0.013 - pen * 0.5), 0.013 + pen, abs(ap.y - 0.18));
-                    let frameIron = mulV1 * mulH1 * mulH2;
-
-                    // 3) Refractive Raindrop Caustics & Stick-Slip Rivulets on the exterior glass
-                    let rainUV = rp + vec2<f32>(0.5, 0.5);
-                    let rainMod = goboRainGlassMod(rainUV, aspect, t, soft);
-
-                    // 4) Rising Humid Street Steam Wisps across lower panes
-                    let stP = vec2<f32>(ap.x * 3.8 + sin(ap.y * 5.0 - t * 0.9) * 0.35, ap.y * 2.6 + t * 0.28);
-                    let steamRaw = (0.5 + 0.5 * sin(stP.x * 2.1 + stP.y * 1.4)) * (0.5 + 0.5 * cos(stP.x * 3.4 - stP.y * 2.3 + t * 0.5));
-                    let steamHeight = smoothstep(-0.12, 0.38, ap.y);
-                    let steamOcc = smoothstep(0.32, 0.86, steamRaw) * steamHeight * 0.34;
-
-                    // 5) Bustling Street Silhouettes (passing elevated traffic & pedestrians outside)
-                    let carPos = fract((ap.x + t * 0.26) * 0.34) - 0.5;
-                    let carY = smoothstep(0.05, 0.14, ap.y) * (1.0 - smoothstep(0.24, 0.36, ap.y));
-                    let carBody = (1.0 - smoothstep(0.08, 0.14 + pen * 2.0, abs(carPos))) * carY;
-                    let pedPos = fract((ap.x - t * 0.09) * 0.95) - 0.5;
-                    let pedY = smoothstep(0.20, 0.30, ap.y);
-                    let pedSil = (1.0 - smoothstep(0.04, 0.09 + pen * 2.0, abs(pedPos))) * pedY * 0.55;
-                    let streetOcc = clamp(max(carBody * 0.52, pedSil), 0.0, 0.62);
-
-                    let wallFill = mix(0.24, 1.0, winOpen);
-                    let ironMask = mix(0.22, 1.0, frameIron);
-                    let glassEffects = rainMod * (1.0 - steamOcc) * (1.0 - streetOcc);
-                    goboMask = clamp(wallFill * ironMask * glassEffects, 0.0, 1.38);
-                } else if (goboType >= 14.5) {
-                    // 15: Transit Gantry (Overhead riveted iron trusswork, steam pipes, rain canopy & passing elevated monorail)
-                    let t = uniforms.time;
-                    let pen = mix(0.008, 0.052, soft);
-                    let cG = cos(-0.24);
-                    let sG = sin(-0.24);
-                    let p0 = proj - vec2<f32>(0.50, 0.50);
-                    let rp = vec2<f32>(p0.x * cG - p0.y * sG, p0.x * sG + p0.y * cG);
-
-                    // 1) Primary Overhead Box Girders & X-Braced Riveted Iron Trusswork
-                    let bandY = abs(rp.y);
-                    let chordTop = smoothstep(max(0.002, 0.024 - pen * 0.5), 0.024 + pen, abs(bandY - 0.24));
-                    let chordBot = smoothstep(max(0.002, 0.018 - pen * 0.5), 0.018 + pen, abs(bandY - 0.05));
-                    // X-bracing inside the truss corridor (0.05 < |y| < 0.24)
-                    let inTruss = smoothstep(0.04, 0.06, bandY) * (1.0 - smoothstep(0.23, 0.25, bandY));
-                    let tx = fract(rp.x * 4.2) - 0.5;
-                    let ty = (bandY - 0.145) / 0.19;
-                    let diag1 = smoothstep(max(0.002, 0.042 - pen), 0.042 + pen * 1.5, abs(tx - ty));
-                    let diag2 = smoothstep(max(0.002, 0.042 - pen), 0.042 + pen * 1.5, abs(tx + ty));
-                    let trussX = mix(1.0, min(diag1, diag2), inTruss);
-
-                    // 2) Parallel Steampunk Steam Pipes & Valve Wheel Silhouette
-                    let pipe1 = smoothstep(max(0.002, 0.014 - pen * 0.5), 0.014 + pen, abs(rp.y + 0.34));
-                    let pipe2 = smoothstep(max(0.002, 0.011 - pen * 0.5), 0.011 + pen, abs(rp.y + 0.38));
-                    let valveP = vec2<f32>((rp.x - 0.22) * aspect, rp.y + 0.36);
-                    let vR = length(valveP);
-                    let vRim = smoothstep(max(0.002, 0.010 - pen * 0.4), 0.010 + pen, abs(vR - 0.058));
-                    let vAng = atan2(valveP.y, valveP.x);
-                    let vSpoke = mix(smoothstep(max(0.002, 0.008 - pen * 0.4), 0.008 + pen, abs(sin(vAng * 2.0)) * max(vR, 0.001)), 1.0, smoothstep(0.055, 0.065, vR));
-                    let pipesMask = pipe1 * pipe2 * vRim * vSpoke;
-
-                    // 3) Corrugated Glass Canopy Ribs
-                    let canopyRib = mix(0.84, 1.0, smoothstep(0.012, 0.032 + pen, abs(fract(rp.x * 6.5) - 0.5)));
-
-                    // 4) Brisk Overhead Elevated Monorail / Air-Tram Pass (~2.2s whoosh every ~28s)
-                    let trainCycle = fract(t / 28.0);
-                    let passWindow = 0.08; // ~2.24s active pass, ~25.76s quiet delay between trains
-                    var trainOcc = 0.0;
-                    if (trainCycle < passWindow) {
-                        let passU = trainCycle / passWindow;
-                        let trainHeadX = mix(-1.25, 2.35, passU);
-                        let relX = rp.x - trainHeadX;
-                        let inTrainLen = step(-1.15, relX) * step(relX, 0.0);
-                        let inTrackY = 1.0 - smoothstep(0.11, 0.15 + pen * 1.6, abs(rp.y - 0.02));
-                        let carSeg = fract(-relX * 3.4);
-                        // Motion-blurred coupler gap + lit passenger window strip
-                        let couplerGap = smoothstep(0.02, 0.10, carSeg) * (1.0 - smoothstep(0.90, 0.98, carSeg));
-                        let winSlotX = smoothstep(0.12, 0.22, carSeg) * (1.0 - smoothstep(0.78, 0.88, carSeg));
-                        let winSlotY = 1.0 - smoothstep(0.026, 0.044 + pen, abs(rp.y - 0.02));
-                        let litWindow = winSlotX * winSlotY * 0.74;
-                        trainOcc = inTrainLen * inTrackY * couplerGap * (1.0 - litWindow) * 0.78;
-                    }
-
-                    // 5) Rising Street Steam Vent Plume on left side
-                    let ventMask = 1.0 - smoothstep(0.10, 0.52, abs(rp.x + 0.34));
-                    let stWave = (0.5 + 0.5 * sin(rp.x * 11.0 + rp.y * 7.0 + t * 1.3))
-                               * (0.5 + 0.5 * cos(rp.x * 6.5 - rp.y * 9.5 - t * 0.9));
-                    let steamOcc = ventMask * smoothstep(0.28, 0.85, stWave) * 0.36;
-
-                    let steelMask = mix(0.20, 1.0, chordTop * chordBot * trussX * pipesMask);
-                    goboMask = clamp(steelMask * canopyRib * (1.0 - trainOcc) * (1.0 - steamOcc), 0.0, 1.0);
-                }
-
                 if (includeClouds && cloudOpacity > 0.005) {
                     goboMask = goboMask * evalCloudMaskAtProj(baseProj);
                 }
@@ -7530,26 +7052,28 @@ private:
                                 if (aPosR.w > 0.0 && aColP.w > 0.001) {
                                     let dxyA = litBoardPos - aPosR.xy;
                                     let d2 = dot(dxyA, dxyA) * aPosR.w;
-                                    var att = (1.0 / (1.0 + 1.45 * d2)) * smoothstep(3.8, 0.20, d2);
-                                    let aSpot = uniforms.accentSpotParams[ai];
-                                    if (aSpot.w > 0.001) {
-                                        let rayFromL = normalize(vec3<f32>(dxyA, -max(80.0, aPosR.z)));
-                                        let spotAim3D = normalize(vec3<f32>(aSpot.xy * 0.65, -1.0));
-                                        let cone = smoothstep(aSpot.z, aSpot.w, dot(rayFromL, spotAim3D));
-                                        att = att * cone * cone;
-                                    }
-                                    let aPow = aColP.w * att;
-                                    if (aPow > 0.002) {
-                                        let toA = vec3<f32>(aPosR.xy - in.worldPos, max(80.0, aPosR.z));
-                                        let lDirA = normalize(toA);
-                                        let hDirA = normalize(lDirA + viewDir);
-                                        let nDotLA = max(0.0, dot(cardNorm, lDirA));
-                                        let nDotHA = max(0.0, dot(cardNorm, hDirA));
-                                        accentDiffuse = accentDiffuse + aColP.rgb * (aPow * (0.38 + 0.62 * nDotLA) * 0.36);
-                                        let sCrispA = pow(nDotHA, specPower);
-                                        let sSatinA = pow(nDotHA, satinPower) * satinMix;
-                                        let sIntA = (sCrispA * (0.85 + fresnel * fresnelBoost) + sSatinA) * specScale * wearGloss * aPow * 0.90;
-                                        accentSpec = accentSpec + (aColP.rgb * cardSpecBase) * sIntA;
+                                    if (d2 < 3.8) {
+                                        var att = (1.0 / (1.0 + 1.45 * d2)) * smoothstep(3.8, 0.20, d2);
+                                        let aSpot = uniforms.accentSpotParams[ai];
+                                        if (aSpot.w > 0.001) {
+                                            let rayFromL = normalize(vec3<f32>(dxyA, -max(80.0, aPosR.z)));
+                                            let spotAim3D = normalize(vec3<f32>(aSpot.xy * 0.65, -1.0));
+                                            let cone = smoothstep(aSpot.z, aSpot.w, dot(rayFromL, spotAim3D));
+                                            att = att * cone * cone;
+                                        }
+                                        let aPow = aColP.w * att;
+                                        if (aPow > 0.002) {
+                                            let toA = vec3<f32>(aPosR.xy - in.worldPos, max(80.0, aPosR.z));
+                                            let lDirA = normalize(toA);
+                                            let hDirA = normalize(lDirA + viewDir);
+                                            let nDotLA = max(0.0, dot(cardNorm, lDirA));
+                                            let nDotHA = max(0.0, dot(cardNorm, hDirA));
+                                            accentDiffuse = accentDiffuse + aColP.rgb * (aPow * (0.38 + 0.62 * nDotLA) * 0.36);
+                                            let sCrispA = fastSpecPow(nDotHA, specPower);
+                                            let sSatinA = fastSpecPow(nDotHA, satinPower) * satinMix;
+                                            let sIntA = (sCrispA * (0.85 + fresnel * fresnelBoost) + sSatinA) * specScale * wearGloss * aPow * 0.90;
+                                            accentSpec = accentSpec + (aColP.rgb * cardSpecBase) * sIntA;
+                                        }
                                     }
                                 }
                             }
@@ -7727,24 +7251,29 @@ private:
                                 if (aPosR.w > 0.0 && aColP.w > 0.001) {
                                     let dxyA = litBoardPos - aPosR.xy;
                                     let d2 = dot(dxyA, dxyA) * aPosR.w;
-                                    var att = (1.0 / (1.0 + 1.35 * d2)) * smoothstep(3.8, 0.20, d2);
-                                    let aSpot = uniforms.accentSpotParams[ai];
-                                    if (aSpot.w > 0.001) {
-                                        let rayFromL = normalize(vec3<f32>(dxyA, -max(80.0, aPosR.z)));
-                                        let spotAim3D = normalize(vec3<f32>(aSpot.xy * 0.65, -1.0));
-                                        let cone = smoothstep(aSpot.z, aSpot.w, dot(rayFromL, spotAim3D));
-                                        att = att * cone * cone;
-                                    }
-                                    let aPow = aColP.w * att;
-                                    if (aPow > 0.002) {
-                                        let toA = vec3<f32>(aPosR.xy - litBoardPos, max(80.0, aPosR.z));
-                                        let lDirA = normalize(toA);
-                                        let hDirA = normalize(lDirA + viewDirT);
-                                        let nDotLA = max(0.0, dot(tableAccentNorm, lDirA));
-                                        let nDotHA = max(0.0, dot(tableAccentNorm, hDirA));
-                                        accentDiffuse = accentDiffuse + aColP.rgb * (aPow * (0.42 + 0.58 * nDotLA) * 0.62);
-                                        let sA = (pow(nDotHA, tableAccentSpecPow) * 0.72 + pow(nDotHA, 12.0) * 0.28) * tableAccentSpecScale * aPow;
-                                        accentSpec = accentSpec + aColP.rgb * sA;
+                                    if (d2 < 3.8) {
+                                        var att = (1.0 / (1.0 + 1.35 * d2)) * smoothstep(3.8, 0.20, d2);
+                                        let aSpot = uniforms.accentSpotParams[ai];
+                                        if (aSpot.w > 0.001) {
+                                            let rayFromL = normalize(vec3<f32>(dxyA, -max(80.0, aPosR.z)));
+                                            let spotAim3D = normalize(vec3<f32>(aSpot.xy * 0.65, -1.0));
+                                            let cone = smoothstep(aSpot.z, aSpot.w, dot(rayFromL, spotAim3D));
+                                            att = att * cone * cone;
+                                        }
+                                        let aPow = aColP.w * att;
+                                        if (aPow > 0.002) {
+                                            let toA = vec3<f32>(aPosR.xy - litBoardPos, max(80.0, aPosR.z));
+                                            let lDirA = normalize(toA);
+                                            let hDirA = normalize(lDirA + viewDirT);
+                                            let nDotLA = max(0.0, dot(tableAccentNorm, lDirA));
+                                            let nDotHA = max(0.0, dot(tableAccentNorm, hDirA));
+                                            accentDiffuse = accentDiffuse + aColP.rgb * (aPow * (0.42 + 0.58 * nDotLA) * 0.62);
+                                            let h2 = nDotHA * nDotHA;
+                                            let h4 = h2 * h2;
+                                            let h12 = h4 * h4 * h4;
+                                            let sA = (fastSpecPow(nDotHA, tableAccentSpecPow) * 0.72 + h12 * 0.28) * tableAccentSpecScale * aPow;
+                                            accentSpec = accentSpec + aColP.rgb * sA;
+                                        }
                                     }
                                 }
                             }
@@ -8459,8 +7988,580 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         fillGpuUniforms(initUbo, static_cast<float>(width_), static_cast<float>(height_));
         wgpuQueueWriteBuffer(queue_, uniformBuffer_, 0, &initUbo, sizeof(initUbo));
 
-        // Bind group matching layout (font texture, sampler, uniforms, rgba card atlas, bg texture, cloud texture/sampler, wetMapTexture)
-        WGPUBindGroupEntry entries[8]{};
+        // 6. Create 1024x576 offscreen R8Unorm Gobo Mask texture + single-triangle pre-pass pipeline
+        {
+            WGPUTextureDescriptor gDesc{};
+            gDesc.dimension = WGPUTextureDimension_2D;
+            gDesc.size = WGPUExtent3D{ 1024, 576, 1 };
+            gDesc.format = WGPUTextureFormat_R8Unorm;
+            gDesc.usage = WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_TextureBinding;
+            gDesc.mipLevelCount = 1;
+            gDesc.sampleCount = 1;
+            goboMaskTexture_ = wgpuDeviceCreateTexture(device_, &gDesc);
+            if (!goboMaskTexture_) return;
+            WGPUTextureViewDescriptor gvDesc{};
+            gvDesc.format = WGPUTextureFormat_R8Unorm;
+            gvDesc.dimension = WGPUTextureViewDimension_2D;
+            gvDesc.baseMipLevel = 0;
+            gvDesc.mipLevelCount = 1;
+            gvDesc.baseArrayLayer = 0;
+            gvDesc.arrayLayerCount = 1;
+            gvDesc.aspect = WGPUTextureAspect_All;
+            goboMaskView_ = wgpuTextureCreateView(goboMaskTexture_, &gvDesc);
+
+            const std::string goboWgsl = std::string(R"(
+struct Uniforms {
+    viewport: vec2<f32>,
+    gamma: f32,
+    time: f32,
+    lightPos: vec3<f32>,
+    lightIntensity: f32,
+    lightColor: vec4<f32>,
+    ambientLight: vec4<f32>,
+    sceneAtmosphere: vec4<f32>,
+    steadyLight: vec4<f32>,
+    cameraTransform: vec4<f32>,
+    cloudParams: vec4<f32>,
+    goboTransform: vec4<f32>,
+    tableOverlayParams: vec4<f32>,
+    tableOverlayTransform: vec4<f32>,
+    tableOverlayExtra: vec4<f32>,
+    goboMotion: vec4<f32>,
+    accentMeta: vec4<f32>,
+    accentPosRadius: array<vec4<f32>, 6>,
+    accentColorPower: array<vec4<f32>, 6>,
+    accentSpotParams: array<vec4<f32>, 6>,
+};
+@group(0) @binding(0) var<uniform> uniforms: Uniforms;
+@group(0) @binding(1) var cloudTexture: texture_2d<f32>;
+@group(0) @binding(2) var cloudSampler: sampler;
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = f32((vid << 1u) & 2u);
+    let y = f32(vid & 2u);
+    out.pos = vec4<f32>(x * 2.0 - 1.0, 1.0 - y * 2.0, 0.0, 1.0);
+    out.uv = vec2<f32>(x, y);
+    return out;
+}
+
+fn goboHash11(p: f32) -> f32 {
+    return fract(sin(p * 127.1 + 311.7) * 43758.5453);
+}
+
+fn goboPalmFrond(p: vec2<f32>, origin: vec2<f32>, angle: f32, scale: f32, bend: f32, phase: f32, t: f32, soft: f32) -> f32 {
+    let sway = sin(t * 0.62 + phase) * 0.055 + sin(t * 1.45 + phase * 1.7) * 0.015;
+    let a = angle + sway;
+    let c = cos(a);
+    let sA = sin(a);
+    let rel = p - origin;
+    let local = vec2<f32>(rel.x * c + rel.y * sA, -rel.x * sA + rel.y * c) / scale;
+    let s = local.x;
+    let sc = clamp(s, 0.0, 1.0);
+    let spineY = bend * sc * sc + sin(t * 0.95 + phase + sc * 2.2) * 0.025 * sc * sc;
+    let dy = local.y - spineY;
+    let ady = abs(dy);
+    let env = sin(sc * 3.14159265) * smoothstep(0.0, 0.08, s) * (1.0 - smoothstep(0.92, 1.02, s));
+    let reach = 0.28 * env;
+    let inLen = smoothstep(-0.02, 0.06, s) * (1.0 - smoothstep(0.94, 1.04, s));
+    let stemW = 0.011 * (1.0 - sc * 0.55);
+    let stemPen = mix(0.004, 0.022, soft);
+    let stemOcc = (1.0 - smoothstep(max(0.0005, stemW - stemPen), stemW + stemPen, ady)) * inLen;
+    let sweepS = s * 15.5 - ady * 7.5;
+    let blade = abs(fract(sweepS) - 0.5);
+    let bladeW = mix(0.24, 0.13, clamp(ady / max(reach, 0.001), 0.0, 1.0));
+    let pen = mix(0.04, 0.22, soft);
+    let inEnv = 1.0 - smoothstep(max(0.001, reach - pen * 0.25), reach + pen * 0.25, ady);
+    let leafOcc = (1.0 - smoothstep(max(0.001, bladeW - pen), bladeW + pen, blade)) * inEnv * inLen;
+    return 1.0 - clamp(max(leafOcc, stemOcc), 0.0, 1.0);
+}
+)") + R"(
+fn goboRainRunner(uv: vec2<f32>, aspect: f32, cols: f32, rows: f32, speed: f32, t: f32, soft: f32) -> vec2<f32> {
+    let gx = uv.x * cols * aspect;
+    let colId = floor(gx);
+    let h1 = goboHash11(colId * 13.7 + cols);
+    let h2 = goboHash11(colId * 29.3 + cols * 2.1);
+    let h3 = goboHash11(colId * 47.9 + rows * 3.3);
+    let spd = speed * (0.55 + 0.85 * h1);
+    let rawT = t * spd + h2 * 23.0;
+    let slip = floor(rawT) + smoothstep(0.30, 0.92, fract(rawT));
+    let yScroll = uv.y * rows - slip * 0.48 + h3 * 11.0;
+    let rowId = floor(yScroll);
+    let fy = fract(yScroll);
+    let cellH = goboHash11(colId * 17.3 + rowId * 53.1 + cols * 3.7);
+    let dropActive = select(0.0, 1.0, cellH >= 0.44);
+    let jitterX = (goboHash11(colId * 31.7 + rowId * 19.1) - 0.5) * 0.34;
+    let wiggle = sin(uv.y * 26.0 + h1 * 6.2831853 + rowId * 2.3) * 0.11
+               + sin(uv.y * 57.0 + h2 * 6.2831853) * 0.045;
+    let fx = fract(gx) - 0.5 - jitterX + wiggle;
+
+    let sizeVar = 0.75 + 0.55 * goboHash11(colId * 41.3 + rowId * 11.7);
+    let cellRatio = (cols * aspect) / max(rows, 0.5);
+    let dyHead = (fy - 0.78) * cellRatio;
+    let dHead = length(vec2<f32>(fx, dyHead * 0.74));
+    let rainSoft = clamp(0.32 + soft * 0.68, 0.32, 1.0);
+    let rDrop = (0.16 + 0.09 * rainSoft) * sizeVar;
+    let pen = mix(0.14, 0.36, rainSoft);
+
+    let outerM = 1.0 - smoothstep(max(0.001, rDrop - pen * 0.55), rDrop + pen, dHead);
+    let innerH = smoothstep(rDrop * 0.15, rDrop * 0.92, dHead);
+    let headRing = outerM * mix(0.28, 0.85, innerH);
+    let dCaustic = length(vec2<f32>(fx, dyHead - rDrop * 0.24)) / max(rDrop * mix(0.85, 1.45, rainSoft), 0.02);
+    let headCaustic = exp(-dCaustic * dCaustic * 2.2) * mix(0.82, 0.32, rainSoft);
+
+    let wakeEnv = smoothstep(0.12, 0.72, fy) * (1.0 - smoothstep(0.73, 0.82, fy));
+    let wakeCell = fract(fy * 6.5 + h3 * 7.0) - 0.5;
+    let wakeD = length(vec2<f32>(fx * 2.0, wakeCell * 0.88));
+    let wakeRing = (1.0 - smoothstep(0.05, 0.24 + pen * 0.65, wakeD)) * wakeEnv * 0.40;
+    let wakeCaustic = exp(-wakeD * wakeD * mix(28.0, 10.0, rainSoft)) * wakeEnv * mix(0.38, 0.16, rainSoft);
+
+    return vec2<f32>(max(headRing, wakeRing), max(headCaustic, wakeCaustic)) * dropActive;
+}
+
+fn goboStaticMicroDrops(uv: vec2<f32>, aspect: f32, scale: f32, t: f32, soft: f32) -> vec2<f32> {
+    let p = vec2<f32>(uv.x * scale * aspect, uv.y * scale);
+    let id = floor(p);
+    let f = fract(p);
+    let h1 = goboHash11(id.x * 19.3 + id.y * 47.1 + scale);
+    let h2 = goboHash11(id.x * 37.7 + id.y * 13.9 + scale * 1.7);
+    let h3 = goboHash11(id.x * 61.1 + id.y * 29.3);
+    let isDrop = select(0.0, 1.0, h1 >= 0.50);
+    let center = vec2<f32>(0.22 + 0.56 * h2, 0.22 + 0.56 * h3);
+    let dVec = f - center;
+    let d = length(dVec);
+    let life = 0.55 + 0.45 * sin(t * (0.14 + 0.22 * h1) + h2 * 6.2831853);
+    let rainSoft = clamp(0.36 + soft * 0.64, 0.36, 1.0);
+    let r = (0.11 + 0.14 * h3) * mix(0.85, 1.30, rainSoft) * mix(0.75, 1.0, life);
+    let pen = mix(0.16, 0.40, rainSoft);
+    let ring = (1.0 - smoothstep(max(0.001, r - pen * 0.5), r + pen, d)) * mix(0.35, 0.80, smoothstep(r * 0.15, r * 0.90, d));
+    let dC = length(dVec - vec2<f32>(0.0, r * 0.18)) / max(r * mix(0.95, 1.55, rainSoft), 0.02);
+    let caustic = exp(-dC * dC * 2.4) * mix(0.68, 0.22, rainSoft);
+    let defocusFade = mix(0.85, 0.38, soft);
+    return vec2<f32>(ring, caustic) * isDrop * life * defocusFade;
+}
+
+fn goboRainGlassMod(uv: vec2<f32>, aspect: f32, t: f32, soft: f32) -> f32 {
+    let r1 = goboRainRunner(uv, aspect, 30.0, 5.2, 0.62, t, soft);
+    let r2 = goboRainRunner(uv + vec2<f32>(0.37, 0.19), aspect, 48.0, 8.2, 0.44, t, soft);
+    let m1 = goboStaticMicroDrops(uv + vec2<f32>(0.13, 0.29), aspect, 44.0, t, soft);
+    let shadow = clamp(max(r1.x, max(r2.x * 0.72, m1.x * 0.52)), 0.0, 1.0);
+    let caustic = clamp(max(r1.y, max(r2.y * 0.68, m1.y * 0.48)), 0.0, 1.0);
+    return clamp(1.0 - shadow * mix(0.38, 0.18, soft) + caustic * mix(0.30, 0.12, soft), 0.55, 1.32);
+}
+
+fn goboCausticLayer(uv: vec2<f32>, t: f32) -> f32 {
+    let p = uv + vec2<f32>(sin(uv.y * 1.3 + t * 0.9), cos(uv.x * 1.3 - t * 0.8)) * 0.48;
+    let q = p + vec2<f32>(cos(p.y * 1.9 - t * 1.1), sin(p.x * 1.9 + t * 0.7)) * 0.36;
+    let w = abs(sin(q.x) + cos(q.y));
+    return clamp(1.0 - w * 0.55, 0.0, 1.0);
+}
+)" + R"(
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let goboType = uniforms.sceneAtmosphere.x;
+    if (goboType < 0.5) {
+        return vec4<f32>(1.0 / 1.5, 0.0, 0.0, 1.0);
+    }
+    let baseProj = in.uv * 1.40 - vec2<f32>(0.20, 0.20);
+    let soft = clamp(uniforms.sceneAtmosphere.y, 0.05, 1.0);
+    let aspect = uniforms.viewport.x / max(uniforms.viewport.y, 1.0);
+
+    let gOffset = uniforms.goboTransform.xy;
+    let gScale = max(uniforms.goboTransform.z, 0.1);
+    let gRot = uniforms.goboTransform.w;
+    var gp = baseProj - vec2<f32>(0.5, 0.5) - gOffset;
+    if (abs(gRot) > 0.0005) {
+        let rc = cos(gRot);
+        let rs = sin(gRot);
+        let ap = vec2<f32>(gp.x * aspect, gp.y);
+        let rp = vec2<f32>(ap.x * rc - ap.y * rs, ap.x * rs + ap.y * rc);
+        gp = vec2<f32>(rp.x / aspect, rp.y);
+    }
+    let proj = gp / gScale + vec2<f32>(0.5, 0.5);
+
+    var goboMask = 1.0;
+    if (goboType >= 0.5 && goboType < 1.5) {
+        let c = cos(0.46);
+        let s = sin(0.46);
+        let p = proj - vec2<f32>(0.5, 0.5);
+        let rp = vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c) + vec2<f32>(0.5, 0.5);
+        let pen = mix(0.014, 0.09, soft);
+        let barX = abs(fract(rp.x * 2.15 + 0.12) - 0.5);
+        let barY = abs(fract(rp.y * 1.65 + 0.20) - 0.5);
+        let mx = smoothstep(0.065 - pen, 0.065 + pen, barX);
+        let my = smoothstep(0.055 - pen, 0.055 + pen, barY);
+        let frameDist = max(abs(rp.x - 0.5) * 1.15, abs(rp.y - 0.5) * 1.35);
+        let outer = 1.0 - smoothstep(0.46 - pen * 1.5, 0.56 + pen * 1.5, frameDist);
+        goboMask = clamp(mx * my * outer, 0.0, 1.0);
+    } else if (goboType >= 1.5 && goboType < 2.5) {
+        let pen = mix(0.025, 0.16, soft);
+        let p = proj - vec2<f32>(0.5, 0.5);
+        let slatCoord = dot(p, vec2<f32>(0.42, 0.91)) * 8.5;
+        let slat = abs(fract(slatCoord) - 0.5);
+        goboMask = smoothstep(0.18 - pen, 0.18 + pen, slat);
+    } else if (goboType >= 2.5 && goboType < 3.5) {
+        let t = uniforms.time;
+        let gust = 0.62 + 0.38 * sin(t * 0.52 + sin(t * 0.23) * 1.4);
+        let sway1 = vec2<f32>(
+            sin(t * 0.66) * 0.015 + sin(t * 1.48) * 0.0042,
+            cos(t * 0.49) * 0.010 + sin(t * 1.19) * 0.0032
+        ) * gust;
+        let flex1 = vec2<f32>(
+            sin(proj.y * 7.2 + t * 1.80),
+            cos(proj.x * 6.5 + t * 1.58)
+        ) * (0.0030 * gust);
+        let uv1 = proj * vec2<f32>(1.12, 0.90) + sway1 + flex1;
+
+        let c2 = cos(0.58);
+        let s2 = sin(0.58);
+        let rp2 = vec2<f32>(proj.x * c2 - proj.y * s2, proj.x * s2 + proj.y * c2);
+        let sway2 = vec2<f32>(
+            sin(t * 0.91 + 1.7) * 0.011 + sin(t * 2.28 + 0.6) * 0.0038,
+            cos(t * 0.74 + 2.4) * 0.0085 + cos(t * 1.98) * 0.0028
+        ) * gust;
+        let flex2 = vec2<f32>(
+            cos(proj.x * 10.8 - t * 2.55),
+            sin(proj.y * 10.2 + t * 2.25)
+        ) * (0.0026 * gust);
+        let uv2 = rp2 * vec2<f32>(1.36, 1.16) + vec2<f32>(0.37, 0.61) + sway2 + flex2;
+
+        let softT = clamp((soft - 0.05) / 0.95, 0.0, 1.0);
+        let lodUpper = mix(1.55, 4.55, softT);
+        let lodLower = mix(1.30, 4.25, softT);
+        let lodFine  = mix(1.20, 4.00, softT);
+
+        let upperOcc = textureSampleLevel(cloudTexture, cloudSampler, uv1, lodUpper).g;
+        let lowerOcc = textureSampleLevel(cloudTexture, cloudSampler, uv2, lodLower).b;
+        let fineOcc  = textureSampleLevel(cloudTexture, cloudSampler, uv2 * 1.48 - sway1 * 0.45, lodFine).a;
+
+        let occ = clamp(max(upperOcc, lowerOcc * 0.88) + fineOcc * 0.22, 0.0, 1.0);
+        let thresh = mix(0.42, 0.34, softT);
+        let pen = mix(0.18, 0.42, softT);
+        goboMask = 1.0 - smoothstep(thresh - pen, thresh + pen, occ);
+    } else if (goboType >= 3.5 && goboType < 4.5) {
+        let c = cos(0.24);
+        let s = sin(0.24);
+        let ap = vec2<f32>((proj.x - 0.5) * aspect, proj.y - 0.5);
+        let rp = vec2<f32>(ap.x * c - ap.y * s, ap.x * s + ap.y * c);
+        let archDist = length(vec2<f32>(abs(rp.x) + 0.18, min(rp.y, 0.04) - 0.04)) - 0.62;
+        let openingSdf = max(archDist, rp.y - 0.44);
+        let archPen = mix(0.012, 0.085, soft);
+        let archOpen = 1.0 - smoothstep(-archPen, archPen, openingSdf);
+        let barPen = mix(0.018, 0.11, soft);
+        let vBar = abs(fract(rp.x * 5.8 + 0.5) - 0.5);
+        let hBar = abs(fract(rp.y * 3.4 + 0.35) - 0.5);
+        let vx = smoothstep(max(0.002, 0.078 - barPen), 0.078 + barPen, vBar);
+        let hy = smoothstep(max(0.002, 0.055 - barPen), 0.055 + barPen, hBar);
+        goboMask = clamp(archOpen * vx * hy, 0.0, 1.0);
+    } else if (goboType >= 4.5 && goboType < 5.5) {
+        let t = uniforms.time;
+        let ap = vec2<f32>(proj.x * aspect, proj.y);
+        let f1 = goboPalmFrond(ap, vec2<f32>(-0.08 * aspect, -0.06), 0.58, 1.18, 0.18, 0.0, t, soft);
+        let f2 = goboPalmFrond(ap, vec2<f32>(1.08 * aspect, 0.06), 2.52, 1.12, -0.16, 2.1, t, soft);
+        let f3 = goboPalmFrond(ap, vec2<f32>(-0.04 * aspect, 0.62), -0.26, 0.92, 0.15, 4.3, t, soft);
+        goboMask = min(f1, min(f2, f3));
+    } else if (goboType >= 5.5 && goboType < 6.5) {
+        let t = uniforms.time;
+        let c = cos(0.18);
+        let s = sin(0.18);
+        let p = proj - vec2<f32>(0.5, 0.5);
+        let rp = vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c) + vec2<f32>(0.5, 0.5);
+        let rainMod = goboRainGlassMod(rp, aspect, t, soft);
+        let pen = mix(0.020, 0.10, soft);
+        let barX = abs(fract(rp.x * 1.85 + 0.15) - 0.5);
+        let barY = abs(fract(rp.y * 1.35 + 0.22) - 0.5);
+        let frame = mix(0.35, 1.0, smoothstep(max(0.002, 0.045 - pen), 0.045 + pen, barX) *
+                                   smoothstep(max(0.002, 0.040 - pen), 0.040 + pen, barY));
+        goboMask = clamp(frame * rainMod, 0.0, 1.38);
+    } else if (goboType >= 6.5 && goboType < 7.5) {
+        let hubPos = vec2<f32>(0.53, 0.44);
+        let fp = vec2<f32>((proj.x - hubPos.x) * aspect, proj.y - hubPos.y);
+        let r = length(fp);
+        let ang = atan2(fp.y, fp.x) - uniforms.time * 0.58;
+        let sector = abs(fract(ang * 5.0 / 6.2831853) - 0.5) * (6.2831853 / 5.0);
+        let bladeDist = sector * r;
+        let halfW = mix(0.022, 0.074, smoothstep(0.08, 0.58, r));
+        let pen = mix(0.015, 0.085, soft);
+        let inBladeW = 1.0 - smoothstep(max(0.002, halfW - pen), halfW + pen, bladeDist);
+        let inBladeR = smoothstep(0.05, 0.10, r) * (1.0 - smoothstep(max(0.05, 0.64 - pen), 0.64 + pen, r));
+        let hubOcc = 1.0 - smoothstep(max(0.005, 0.085 - pen), 0.085 + pen, r);
+        let fanOcc = clamp(max(hubOcc, inBladeW * inBladeR), 0.0, 1.0);
+        goboMask = 1.0 - fanOcc * mix(0.92, 0.72, soft);
+    } else if (goboType >= 7.5 && goboType < 8.5) {
+        let t = uniforms.time;
+        let ap = vec2<f32>(proj.x * aspect, proj.y);
+        let c1 = goboCausticLayer(ap * 9.5 + vec2<f32>(t * 0.35, t * 0.22), t * 0.85);
+        let c2 = goboCausticLayer(ap * 13.5 + vec2<f32>(-t * 0.28 + 3.1, t * 0.31 + 1.7), t * 1.05);
+        let web = clamp(c1 * c1 * 0.65 + c2 * c2 * 0.55, 0.0, 1.0);
+        let lo = mix(0.22, 0.06, soft);
+        let hi = mix(0.72, 0.94, soft);
+        goboMask = mix(0.28, 1.0, smoothstep(lo, hi, web));
+    } else if (goboType >= 8.5 && goboType < 9.5) {
+        let c = cos(0.22);
+        let s = sin(0.22);
+        let tp = vec2<f32>((proj.x - 0.5) * aspect, proj.y - 0.5);
+        let rp = vec2<f32>(tp.x * c - tp.y * s, tp.x * s + tp.y * c);
+        let pen = mix(0.020, 0.13, soft);
+        let d1 = abs(fract((rp.x + rp.y) * 4.6) - 0.5);
+        let d2 = abs(fract((rp.x - rp.y) * 4.6) - 0.5);
+        let m1 = smoothstep(max(0.002, 0.085 - pen), 0.085 + pen, d1);
+        let m2 = smoothstep(max(0.002, 0.085 - pen), 0.085 + pen, d2);
+        let beam = abs(fract(rp.y * 1.75 + 0.25) - 0.5);
+        let mb = smoothstep(max(0.002, 0.075 - pen * 0.8), 0.075 + pen * 0.8, beam);
+        goboMask = clamp(m1 * m2 * mb, 0.0, 1.0);
+    } else if (goboType >= 9.5 && goboType < 10.5) {
+        let t = uniforms.time;
+        let billow = sin(proj.y * 3.8 - t * 0.85) * 0.065 + sin(proj.y * 7.4 + t * 0.52) * 0.025;
+        let hemX = 0.44 - proj.y * 0.14 + billow;
+        let hemPen = mix(0.025, 0.14, soft);
+        let insideCurtain = 1.0 - smoothstep(hemX - hemPen, hemX + hemPen, proj.x);
+        let pleatCoord = (proj.x - billow * 0.7) * 24.0 + sin(proj.y * 4.5 - t * 0.85) * 1.4;
+        let pleat = 0.5 + 0.5 * sin(pleatCoord);
+        let lace1 = abs(fract((proj.x * aspect + proj.y) * 22.0 + billow * 3.0) - 0.5);
+        let lace2 = abs(fract((proj.x * aspect - proj.y) * 22.0 + billow * 3.0) - 0.5);
+        let mesh = smoothstep(0.06, 0.20, min(lace1, lace2));
+        let meshFade = mix(mesh, 0.65, soft * 0.75);
+        let curtainTrans = mix(0.38, 0.82, pleat * 0.65 + meshFade * 0.35);
+        goboMask = mix(1.0, curtainTrans, insideCurtain);
+    } else if (goboType >= 10.5 && goboType < 11.5) {
+        let t = uniforms.time;
+        let sway = vec2<f32>(sin(t * 0.72) * 0.022, cos(t * 0.54) * 0.014);
+        let lp = (proj - (vec2<f32>(0.5, 0.48) + sway)) * vec2<f32>(aspect * 0.68, 1.0);
+        let r = length(lp);
+        let pen = mix(0.04, 0.28, soft);
+        let pool = 1.0 - smoothstep(max(0.05, 0.46 - pen), 0.46 + pen, r);
+        goboMask = mix(0.12, 1.0, pool);
+    } else if (goboType >= 11.5 && goboType < 12.5) {
+        let rp0 = vec2<f32>((proj.x - 0.5) * aspect, proj.y - 0.5);
+        let r = length(rp0);
+        let ang = atan2(rp0.y, rp0.x) + 0.12;
+        let pen = mix(0.008, 0.055, soft);
+        let outer = 1.0 - smoothstep(max(0.05, 0.55 - pen), 0.55 + pen, r);
+        let ring1 = smoothstep(max(0.002, 0.016 - pen), 0.016 + pen, abs(r - 0.13));
+        let ring2 = smoothstep(max(0.002, 0.018 - pen), 0.018 + pen, abs(r - 0.32));
+        let ring3 = smoothstep(max(0.002, 0.022 - pen), 0.022 + pen, abs(r - 0.53));
+        let spokeAng = abs(fract(ang * 12.0 / 6.2831853) - 0.5) * (6.2831853 / 12.0);
+        let spokeDist = spokeAng * r;
+        let spokes = mix(1.0, smoothstep(max(0.002, 0.012 - pen), 0.012 + pen, spokeDist), smoothstep(0.10, 0.14, r));
+        let petalWave = 0.42 + 0.075 * abs(sin(ang * 6.0));
+        let petalRing = smoothstep(max(0.002, 0.014 - pen), 0.014 + pen, abs(r - petalWave));
+        let hubSpoke = abs(fract(ang * 6.0 / 6.2831853) - 0.5) * (6.2831853 / 6.0) * r;
+        let hubMask = mix(smoothstep(max(0.002, 0.009 - pen), 0.009 + pen, hubSpoke), 1.0, smoothstep(0.11, 0.14, r));
+        goboMask = clamp(outer * ring1 * ring2 * ring3 * spokes * petalRing * hubMask, 0.0, 1.0);
+    }
+)" + R"(
+    else if (goboType >= 12.5 && goboType < 13.5) {
+        let phase = uniforms.goboMotion.x;
+        let spd = abs(uniforms.goboMotion.y);
+        let biome = clamp(uniforms.goboMotion.z, 0.0, 2.0);
+        let tunnel = clamp(uniforms.goboMotion.w, 0.0, 1.0);
+        let motionAmt = clamp(spd, 0.0, 1.5);
+        let pen = mix(0.012, 0.075, soft);
+        let blurX = pen + motionAmt * 0.024;
+        let joltX = sin(uniforms.time * 13.7) * 0.0022 * min(motionAmt, 1.0);
+        let joltY = (sin(uniforms.time * 19.3) * 0.0028 + sin(uniforms.time * 6.4) * 0.0022) * min(motionAmt, 1.0);
+        let cAng = cos(0.22);
+        let sAng = sin(0.22);
+        let p0 = proj - vec2<f32>(0.5 + joltX, 0.5 + joltY);
+        let rp = vec2<f32>(p0.x * cAng - p0.y * sAng, p0.x * sAng + p0.y * cAng);
+
+        let winHalf = vec2<f32>(0.46, 0.38);
+        let cornerR = 0.085;
+        let qWin = abs(rp) - (winHalf - vec2<f32>(cornerR, cornerR));
+        let winSdf = length(max(qWin, vec2<f32>(0.0, 0.0))) + min(max(qWin.x, qWin.y), 0.0) - cornerR;
+        let windowAperture = 1.0 - smoothstep(-pen, pen * 1.6, winSdf);
+        let transomBar = smoothstep(0.018 - pen * 0.5, 0.018 + pen, abs(rp.y + 0.16));
+        let sideMullion = smoothstep(0.014 - pen * 0.5, 0.014 + pen, abs(abs(rp.x) - 0.30));
+        let carriageFill = mix(0.42, 1.0, windowAperture);
+        let frameMask = clamp(carriageFill * mix(0.48, 1.0, transomBar) * mix(0.60, 1.0, sideMullion), 0.0, 1.0);
+
+        let poleX = rp.x + phase * 1.35;
+        let poleCell = abs(fract(poleX * 0.85) - 0.5);
+        let poleBar = smoothstep(0.022 - blurX * 0.4, 0.022 + blurX * 1.1, poleCell);
+        let crossY = smoothstep(0.018, 0.045, abs(rp.y + 0.16));
+        let crossX = smoothstep(0.085, 0.085 + blurX, poleCell);
+        let poleShadow = min(poleBar, max(crossY, crossX));
+
+        let treeX = rp.x + phase * 0.58;
+        let canopyH = -0.02 + 0.18 * sin(treeX * 2.7) + 0.11 * sin(treeX * 6.3 + 1.1) + 0.06 * sin(treeX * 13.7 + 2.4);
+        let dapple = 0.5 + 0.5 * sin(treeX * 17.0 + rp.y * 9.0) * cos(treeX * 11.0 - rp.y * 14.0);
+        let treeEdge = smoothstep(canopyH - blurX * 1.8, canopyH + blurX * 1.8, rp.y);
+        let treeMask = mix(mix(0.18, 0.48, dapple), 1.0, treeEdge);
+
+        let archX = rp.x + phase * 0.72;
+        let archCell = fract(archX * 1.4) - 0.5;
+        let archHeight = -0.10 + 0.24 * sqrt(max(0.0, 0.25 - archCell * archCell));
+        let pillarMask = smoothstep(0.36 - blurX, 0.44 + blurX, abs(archCell));
+        let archOpening = smoothstep(archHeight - blurX, archHeight + blurX, rp.y);
+        let viaductMask = mix(0.20, 1.0, archOpening * (1.0 - pillarMask * 0.78));
+
+        let trussX = rp.x + phase * 0.35;
+        let girder = smoothstep(0.045 - pen, 0.045 + pen * 1.3, abs(fract(trussX * 2.2) - 0.5));
+        let purlin = smoothstep(0.025 - pen, 0.025 + pen * 1.2, abs(fract(rp.y * 3.8 + 0.2) - 0.5));
+        let stationMask = mix(0.28, 1.0, girder * purlin);
+
+        let b01 = mix(treeMask, viaductMask, clamp(biome, 0.0, 1.0));
+        let exteriorMask = mix(b01, stationMask, clamp(biome - 1.0, 0.0, 1.0));
+        let daylightMask = clamp(frameMask * mix(0.24, 1.0, poleShadow) * exteriorMask, 0.0, 1.0);
+
+        let lampCell = abs(fract((rp.x + phase * 1.65) * 0.65) - 0.5);
+        let lampBeam = 1.0 - smoothstep(0.06, 0.22 + motionAmt * 0.06, lampCell);
+        let tunnelMask = clamp(frameMask * (0.08 + 0.85 * lampBeam), 0.0, 1.0);
+
+        goboMask = mix(daylightMask, tunnelMask, tunnel);
+    } else if (goboType >= 13.5 && goboType < 14.5) {
+        let t = uniforms.time;
+        let pen = mix(0.008, 0.055, soft);
+        let cA = cos(0.14);
+        let sA = sin(0.14);
+        let p0 = proj - vec2<f32>(0.50, 0.50);
+        let rp = vec2<f32>(p0.x * cA - p0.y * sA, p0.x * sA + p0.y * cA);
+        let ap = vec2<f32>(rp.x * aspect, rp.y);
+
+        let halfW = 0.44 * aspect;
+        let archSpringY = -0.10;
+        let archR = halfW;
+        let inRect = (1.0 - smoothstep(halfW - pen, halfW + pen, abs(ap.x)))
+                   * (1.0 - smoothstep(0.46 - pen, 0.46 + pen, ap.y));
+        let archDist = length(vec2<f32>(ap.x, min(ap.y - archSpringY, 0.0))) - archR;
+        let inArch = 1.0 - smoothstep(-pen, pen * 1.4, archDist);
+        let winOpen = clamp(min(inRect, inArch), 0.0, 1.0);
+
+        let mulV1 = smoothstep(max(0.002, 0.015 - pen * 0.5), 0.015 + pen, abs(abs(ap.x) - halfW * 0.36));
+        let mulH1 = smoothstep(max(0.002, 0.017 - pen * 0.5), 0.017 + pen, abs(ap.y - archSpringY));
+        let mulH2 = smoothstep(max(0.002, 0.013 - pen * 0.5), 0.013 + pen, abs(ap.y - 0.18));
+        let frameIron = mulV1 * mulH1 * mulH2;
+
+        let rainUV = rp + vec2<f32>(0.5, 0.5);
+        let rainMod = goboRainGlassMod(rainUV, aspect, t, soft);
+
+        let stP = vec2<f32>(ap.x * 3.8 + sin(ap.y * 5.0 - t * 0.9) * 0.35, ap.y * 2.6 + t * 0.28);
+        let steamRaw = (0.5 + 0.5 * sin(stP.x * 2.1 + stP.y * 1.4)) * (0.5 + 0.5 * cos(stP.x * 3.4 - stP.y * 2.3 + t * 0.5));
+        let steamHeight = smoothstep(-0.12, 0.38, ap.y);
+        let steamOcc = smoothstep(0.32, 0.86, steamRaw) * steamHeight * 0.34;
+
+        let carPos = fract((ap.x + t * 0.26) * 0.34) - 0.5;
+        let carY = smoothstep(0.05, 0.14, ap.y) * (1.0 - smoothstep(0.24, 0.36, ap.y));
+        let carBody = (1.0 - smoothstep(0.08, 0.14 + pen * 2.0, abs(carPos))) * carY;
+        let pedPos = fract((ap.x - t * 0.09) * 0.95) - 0.5;
+        let pedY = smoothstep(0.20, 0.30, ap.y);
+        let pedSil = (1.0 - smoothstep(0.04, 0.09 + pen * 2.0, abs(pedPos))) * pedY * 0.55;
+        let streetOcc = clamp(max(carBody * 0.52, pedSil), 0.0, 0.62);
+
+        let wallFill = mix(0.24, 1.0, winOpen);
+        let ironMask = mix(0.22, 1.0, frameIron);
+        let glassEffects = rainMod * (1.0 - steamOcc) * (1.0 - streetOcc);
+        goboMask = clamp(wallFill * ironMask * glassEffects, 0.0, 1.38);
+    } else if (goboType >= 14.5) {
+        let t = uniforms.time;
+        let pen = mix(0.008, 0.052, soft);
+        let cG = cos(-0.24);
+        let sG = sin(-0.24);
+        let p0 = proj - vec2<f32>(0.50, 0.50);
+        let rp = vec2<f32>(p0.x * cG - p0.y * sG, p0.x * sG + p0.y * cG);
+
+        let bandY = abs(rp.y);
+        let chordTop = smoothstep(max(0.002, 0.024 - pen * 0.5), 0.024 + pen, abs(bandY - 0.24));
+        let chordBot = smoothstep(max(0.002, 0.018 - pen * 0.5), 0.018 + pen, abs(bandY - 0.05));
+        let inTruss = smoothstep(0.04, 0.06, bandY) * (1.0 - smoothstep(0.23, 0.25, bandY));
+        let tx = fract(rp.x * 4.2) - 0.5;
+        let ty = (bandY - 0.145) / 0.19;
+        let diag1 = smoothstep(max(0.002, 0.042 - pen), 0.042 + pen * 1.5, abs(tx - ty));
+        let diag2 = smoothstep(max(0.002, 0.042 - pen), 0.042 + pen * 1.5, abs(tx + ty));
+        let trussX = mix(1.0, min(diag1, diag2), inTruss);
+
+        let pipe1 = smoothstep(max(0.002, 0.014 - pen * 0.5), 0.014 + pen, abs(rp.y + 0.34));
+        let pipe2 = smoothstep(max(0.002, 0.011 - pen * 0.5), 0.011 + pen, abs(rp.y + 0.38));
+        let valveP = vec2<f32>((rp.x - 0.22) * aspect, rp.y + 0.36);
+        let vR = length(valveP);
+        let vRim = smoothstep(max(0.002, 0.010 - pen * 0.4), 0.010 + pen, abs(vR - 0.058));
+        let vAng = atan2(valveP.y, valveP.x);
+        let vSpoke = mix(smoothstep(max(0.002, 0.008 - pen * 0.4), 0.008 + pen, abs(sin(vAng * 2.0)) * max(vR, 0.001)), 1.0, smoothstep(0.055, 0.065, vR));
+        let pipesMask = pipe1 * pipe2 * vRim * vSpoke;
+
+        let canopyRib = mix(0.84, 1.0, smoothstep(0.012, 0.032 + pen, abs(fract(rp.x * 6.5) - 0.5)));
+
+        let trainCycle = fract(t / 28.0);
+        let passWindow = 0.08;
+        var trainOcc = 0.0;
+        if (trainCycle < passWindow) {
+            let passU = trainCycle / passWindow;
+            let trainHeadX = mix(-1.25, 2.35, passU);
+            let relX = rp.x - trainHeadX;
+            let inTrainLen = step(-1.15, relX) * step(relX, 0.0);
+            let inTrackY = 1.0 - smoothstep(0.11, 0.15 + pen * 1.6, abs(rp.y - 0.02));
+            let carSeg = fract(-relX * 3.4);
+            let couplerGap = smoothstep(0.02, 0.10, carSeg) * (1.0 - smoothstep(0.90, 0.98, carSeg));
+            let winSlotX = smoothstep(0.12, 0.22, carSeg) * (1.0 - smoothstep(0.78, 0.88, carSeg));
+            let winSlotY = 1.0 - smoothstep(0.026, 0.044 + pen, abs(rp.y - 0.02));
+            let litWindow = winSlotX * winSlotY * 0.74;
+            trainOcc = inTrainLen * inTrackY * couplerGap * (1.0 - litWindow) * 0.78;
+        }
+
+        let ventMask = 1.0 - smoothstep(0.10, 0.52, abs(rp.x + 0.34));
+        let stWave = (0.5 + 0.5 * sin(rp.x * 11.0 + rp.y * 7.0 + t * 1.3))
+                   * (0.5 + 0.5 * cos(rp.x * 6.5 - rp.y * 9.5 - t * 0.9));
+        let steamOcc = ventMask * smoothstep(0.28, 0.85, stWave) * 0.36;
+
+        let steelMask = mix(0.20, 1.0, chordTop * chordBot * trussX * pipesMask);
+        goboMask = clamp(steelMask * canopyRib * (1.0 - trainOcc) * (1.0 - steamOcc), 0.0, 1.0);
+    }
+    return vec4<f32>(clamp(goboMask * (1.0 / 1.5), 0.0, 1.0), 0.0, 0.0, 1.0);
+}
+)";
+            WGPUShaderSourceWGSL gWgsl{};
+            gWgsl.chain.sType = WGPUSType_ShaderSourceWGSL;
+            gWgsl.code = makeWgpuStringView(goboWgsl.c_str());
+            WGPUShaderModuleDescriptor gSmDesc{};
+            gSmDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&gWgsl);
+            WGPUShaderModule gMod = wgpuDeviceCreateShaderModule(device_, &gSmDesc);
+            if (gMod) {
+                WGPUColorTargetState gTarget{};
+                gTarget.format = WGPUTextureFormat_R8Unorm;
+                gTarget.writeMask = WGPUColorWriteMask_All;
+                WGPUFragmentState gFrag{};
+                gFrag.module = gMod;
+                gFrag.entryPoint = makeWgpuStringView("fs_main");
+                gFrag.targetCount = 1;
+                gFrag.targets = &gTarget;
+                WGPURenderPipelineDescriptor gPl{};
+                gPl.vertex.module = gMod;
+                gPl.vertex.entryPoint = makeWgpuStringView("vs_main");
+                gPl.primitive.topology = WGPUPrimitiveTopology_TriangleList;
+                gPl.multisample.count = 1;
+                gPl.multisample.mask = 0xFFFFFFFF;
+                gPl.fragment = &gFrag;
+                goboMaskPipeline_ = wgpuDeviceCreateRenderPipeline(device_, &gPl);
+                wgpuShaderModuleRelease(gMod);
+                if (goboMaskPipeline_) {
+                    WGPUBindGroupLayout gBgl = wgpuRenderPipelineGetBindGroupLayout(goboMaskPipeline_, 0);
+                    WGPUBindGroupEntry gEntries[3]{};
+                    gEntries[0].binding = 0;
+                    gEntries[0].buffer = uniformBuffer_;
+                    gEntries[0].offset = 0;
+                    gEntries[0].size = sizeof(GpuUniforms);
+                    gEntries[1].binding = 1;
+                    gEntries[1].textureView = cloudTextureView_;
+                    gEntries[2].binding = 2;
+                    gEntries[2].sampler = cloudSampler_;
+                    WGPUBindGroupDescriptor gBgDesc{};
+                    gBgDesc.layout = gBgl;
+                    gBgDesc.entryCount = 3;
+                    gBgDesc.entries = gEntries;
+                    goboMaskBindGroup_ = wgpuDeviceCreateBindGroup(device_, &gBgDesc);
+                    wgpuBindGroupLayoutRelease(gBgl);
+                }
+            }
+        }
+
+        // Bind group matching layout (font texture, sampler, uniforms, rgba card atlas, bg texture, cloud texture/sampler, wetMapTexture, goboMaskTexture)
+        WGPUBindGroupEntry entries[9]{};
         entries[0].binding = 0;
         entries[0].textureView = fontTextureView_;
         entries[1].binding = 1;
@@ -8479,12 +8580,14 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         entries[6].sampler = cloudSampler_;
         entries[7].binding = 7;
         entries[7].textureView = wetMapView_;
+        entries[8].binding = 8;
+        entries[8].textureView = goboMaskView_;
 
         WGPUBindGroupDescriptor bgDesc{};
         if (pipeline1x_) {
             WGPUBindGroupLayout bgLayout1x = wgpuRenderPipelineGetBindGroupLayout(pipeline1x_, 0);
             bgDesc.layout = bgLayout1x;
-            bgDesc.entryCount = 8;
+            bgDesc.entryCount = 9;
             bgDesc.entries = entries;
             bindGroup1x_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
             wgpuBindGroupLayoutRelease(bgLayout1x);
@@ -8493,7 +8596,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         if (pipeline4x_) {
             WGPUBindGroupLayout bgLayout4x = wgpuRenderPipelineGetBindGroupLayout(pipeline4x_, 0);
             bgDesc.layout = bgLayout4x;
-            bgDesc.entryCount = 8;
+            bgDesc.entryCount = 9;
             bgDesc.entries = entries;
             bindGroup4x_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
             wgpuBindGroupLayoutRelease(bgLayout4x);
@@ -8501,9 +8604,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
         if (shadowPipeline1x_) {
             WGPUBindGroupLayout bgLayoutShadow = wgpuRenderPipelineGetBindGroupLayout(shadowPipeline1x_, 0);
-            WGPUBindGroupEntry shadowEntries[3] = { entries[2], entries[5], entries[6] };
+            WGPUBindGroupEntry shadowEntries[5] = { entries[1], entries[2], entries[5], entries[6], entries[8] };
             bgDesc.layout = bgLayoutShadow;
-            bgDesc.entryCount = 3;
+            bgDesc.entryCount = 5;
             bgDesc.entries = shadowEntries;
             shadowBindGroup1x_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
             wgpuBindGroupLayoutRelease(bgLayoutShadow);
@@ -8692,6 +8795,45 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         if (pass) {
             wgpuRenderPassEncoderSetPipeline(pass, wetMapPipeline_);
             wgpuRenderPassEncoderSetBindGroup(pass, 0, wetMapBindGroup_, 0, nullptr);
+            wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);
+            wgpuRenderPassEncoderEnd(pass);
+            wgpuRenderPassEncoderRelease(pass);
+        }
+    }
+
+    void updateGoboMaskPass(WGPUCommandEncoder encoder) {
+        if (!encoder || !device_ || !goboMaskPipeline_ || !goboMaskBindGroup_ || !goboMaskView_) return;
+        const int gType = static_cast<int>(std::round(sceneAtmosphere_[0]));
+        const float aspect = static_cast<float>(width_) / std::max(1.0f, static_cast<float>(height_));
+        const bool isStaticGobo = (gType == 1 || gType == 2 || gType == 4 || gType == 9 || gType == 12);
+        const bool paramsSame = (gType == lastGoboType_) &&
+            (std::abs(sceneAtmosphere_[1] - lastGoboSoft_) < 1e-4f) &&
+            (std::abs(aspect - lastGoboAspect_) < 1e-4f) &&
+            (std::abs(goboTransform_[0] - lastGoboTransform_[0]) < 1e-4f) &&
+            (std::abs(goboTransform_[1] - lastGoboTransform_[1]) < 1e-4f) &&
+            (std::abs(goboTransform_[2] - lastGoboTransform_[2]) < 1e-4f) &&
+            (std::abs(goboTransform_[3] - lastGoboTransform_[3]) < 1e-4f);
+        if (isStaticGobo && paramsSame) {
+            return;
+        }
+        lastGoboType_ = gType;
+        lastGoboSoft_ = sceneAtmosphere_[1];
+        lastGoboAspect_ = aspect;
+        for (int i = 0; i < 4; ++i) lastGoboTransform_[i] = goboTransform_[i];
+
+        WGPURenderPassColorAttachment att{};
+        att.view = goboMaskView_;
+        att.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+        att.loadOp = WGPULoadOp_Clear;
+        att.storeOp = WGPUStoreOp_Store;
+        att.clearValue = WGPUColor{ 1.0 / 1.5, 0.0, 0.0, 1.0 };
+        WGPURenderPassDescriptor rpDesc{};
+        rpDesc.colorAttachmentCount = 1;
+        rpDesc.colorAttachments = &att;
+        WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(encoder, &rpDesc);
+        if (pass) {
+            wgpuRenderPassEncoderSetPipeline(pass, goboMaskPipeline_);
+            wgpuRenderPassEncoderSetBindGroup(pass, 0, goboMaskBindGroup_, 0, nullptr);
             wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);
             wgpuRenderPassEncoderEnd(pass);
             wgpuRenderPassEncoderRelease(pass);
@@ -9016,6 +9158,17 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
     float lastWetMapTime_{-10.0f};
     float lastWetMapRain_{-1.0f};
     float lastWetMapLacquer_{-1.0f};
+
+    // 1024x576 offscreen R8Unorm Gobo Mask pre-pass resources (evaluated once per frame, sampled by tabletop/shadows/cards/rain)
+    WGPUTexture goboMaskTexture_{nullptr};
+    WGPUTextureView goboMaskView_{nullptr};
+    WGPURenderPipeline goboMaskPipeline_{nullptr};
+    WGPUBindGroup goboMaskBindGroup_{nullptr};
+    bool goboMaskUpdatedThisFrame_{false};
+    int lastGoboType_{-1};
+    float lastGoboSoft_{-1.0f};
+    float lastGoboAspect_{-1.0f};
+    float lastGoboTransform_[4]{0.0f, 0.0f, 1.0f, 0.0f};
     std::string cachedPostFxWgsl_;
     const char* cachedPostFxPtr_{nullptr};
     size_t cachedPostFxLen_{0};

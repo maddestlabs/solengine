@@ -44,12 +44,13 @@ STRING_KEYS = [
     "tableau_build", "empty_tableau", "move_group", "foundation_mode",
     "auto_refill_tableau", "ribbon_rule", "description", "stock_deal_mode", "deck", "default_deck",
     "theme", "default_theme", "postfx", "ambience", "sound_pack", "preset",
-    "series_id", "series_name",
+    "series_id", "series_name", "inventor", "author",
 ]
 INT_KEYS = [
     "decks", "deck_cards", "suit_count", "jokers", "grid_cols",
     "tableaus", "foundations", "freecells", "stock_deal_count",
     "max_redeals", "demo_seed", "series_order",
+    "skill_level", "win_chance", "popularity",
 ]
 BOOL_KEYS = [
     "wrap_ranks", "king_dead_end", "exclude_red_royals",
@@ -57,7 +58,7 @@ BOOL_KEYS = [
     "allow_undo", "tableau_all_face_up", "foundation_starter_card",
 ]
 LIST_KEYS = [
-    "tags", "exclude_ranks", "tableau_deal_counts", "demo_seeds",
+    "tags", "exclude_ranks", "tableau_deal_counts", "demo_seeds", "inventors",
 ]
 
 
@@ -100,10 +101,74 @@ def extract_games_from_file(path: str):
     return entries
 
 
+def load_catalog_enrichment():
+    catalog_by_id = {}
+    inventors_by_id = {}
+
+    inv_path = os.path.join("docs", "games", "inventors.json")
+    if os.path.exists(inv_path):
+        with open(inv_path, "r", encoding="utf-8") as f:
+            inv_data = json.load(f)
+        for inv in inv_data.get("inventors", []):
+            inventors_by_id[inv["id"]] = inv
+
+    cat_path = os.path.join("docs", "games", "catalog.json")
+    if os.path.exists(cat_path):
+        with open(cat_path, "r", encoding="utf-8") as f:
+            cat_data = json.load(f)
+        for g in cat_data.get("games", []):
+            catalog_by_id[g["id"]] = g
+
+    return catalog_by_id, inventors_by_id
+
+
+def enrich_manifest_entry(item: dict, catalog_by_id: dict, inventors_by_id: dict):
+    gid = item.get("id", "")
+    cat = catalog_by_id.get(gid, {})
+
+    # Resolve inventors list (explicit .eats override > catalog.json > traditional)
+    inv_slugs = item.get("inventors")
+    if not inv_slugs:
+        single = item.pop("inventor", None) or item.pop("author", None)
+        if single:
+            inv_slugs = [single]
+        else:
+            inv_slugs = cat.get("inventors") or ["traditional"]
+    else:
+        item.pop("inventor", None)
+        item.pop("author", None)
+
+    names = []
+    sort_keys = []
+    for slug in inv_slugs:
+        rec = inventors_by_id.get(slug)
+        if rec:
+            names.append(rec["name"])
+            sort_keys.append(rec.get("sort_name") or rec["name"])
+        else:
+            names.append(str(slug))
+            sort_keys.append(str(slug))
+
+    item["inventors"] = inv_slugs
+    item["inventor_names"] = names
+    item["inventor_sort"] = sort_keys[0] if sort_keys else "zzzz_Traditional"
+
+    if "skill_level" not in item and "skill_level" in cat:
+        item["skill_level"] = int(cat["skill_level"])
+    if "win_chance" not in item and "win_chance" in cat:
+        item["win_chance"] = int(cat["win_chance"])
+    if "popularity" not in item and "popularity" in cat:
+        item["popularity"] = int(cat["popularity"])
+
+
 def main():
+    catalog_by_id, inventors_by_id = load_catalog_enrichment()
+
     games = []
     for path in sorted(glob.glob("games/*.eats")):
-        games.extend(extract_games_from_file(path))
+        for entry in extract_games_from_file(path):
+            enrich_manifest_entry(entry, catalog_by_id, inventors_by_id)
+            games.append(entry)
 
     manifest = {
         "schema_version": 1,

@@ -156,14 +156,16 @@ Play 200+ SolEngine games directly in your terminal (or over SSH) with full GUI-
 | **Auto-Play Step Back / Forward** | **`[`** / **`]`** |
 | **Cycle Auto-Play Speed** | **`F`** |
 | **Help & Rules Sidebar** | **`F1`** |
+| **Statistics & Graphs** | **`F2`** (win rates, streaks, progression charts, Top-10 records & clickable seed replay) |
+| **Toggle HUD / Info Card** | **`I`** |
 | **Close Overlay / Stop Auto-Play / Open Settings** | **`Esc`** (closes open dialog/popover or stops Auto-Play; opens Settings on a clean board) |
 
 ### Menus, Move Palette & Scene Hotkeys
 | Action | Key |
 | :--- | :--- |
-| **Command & Move Palette** | **`Ctrl + K`** or **`Ctrl + P`** (fuzzy-search actions, games, themes, decks, settings, AND live board moves; `Tab` filters category, `Shift + Enter` keeps open) |
+| **Command & Move Palette** | **`Ctrl + K`** or **`Ctrl + P`** (fuzzy-search actions, games, themes, decks, live board moves, and **all engine settings** with inline visual sliders, searchable option pickers & Reset to Default; `Tab` filters category, `Shift + Enter` keeps open) |
 | **Quick Move Palette** | **`M`** (opens the translucent Command Palette pre-filled with `m` — type shorthand like `mjc`, `m10d`, `mjc qh`, `mjc f`, `m3 7`, or natural language like `move jack of clubs`, `where is as`, `draw`) |
-| **Game Browser** | **`G`** (`Up`/`Down` to select, `Enter` to launch, `Backspace` to edit search, `Esc` to close) |
+| **Game Browser** | **`G`** (`Up`/`Down` to select, `Enter` to launch, `Backspace` to edit search, `Esc` to close; switch between **Classic** 5-game live showcase and **Library** full searchable catalog with Inventor & Skill filters) |
 | **Settings Dialog** | **`O`** or **`Esc`** (`Tab` to switch tabs, `Enter` to apply, `Esc` to cancel) |
 | **Deal Seed Dialog** | **`Shift + 3`** (`#`) (`Ctrl+C` / `Ctrl+V` to copy/paste seed, `Enter` to deal) |
 | **Quick-Switch Variants** | **`1`** Klondike (Draw 1), **`2`** Klondike (Draw 3), **`3`** FreeCell, **`4`**–**`6`** Spider (1/2/4 Suits), **`7`** Golf |

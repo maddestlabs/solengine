@@ -307,7 +307,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Royal_Marriage"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Royal_Marriage",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 2,
+      "popularity": 46
     },
     {
       "id": "accordion_32",
@@ -334,7 +340,13 @@
       "era": "modern",
       "parent_game": "accordion",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 2,
+      "popularity": 32
     },
     {
       "id": "accordion",
@@ -365,7 +377,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Accordion_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Accordion_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 1,
+      "popularity": 78
     },
     {
       "id": "bakers_dozen",
@@ -399,7 +417,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Baker%27s_Dozen_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Baker%27s_Dozen_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 86
     },
     {
       "id": "canfield",
@@ -429,7 +453,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Canfield_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Canfield_%28solitaire%29",
+      "inventors": [
+        "richard_canfield"
+      ],
+      "skill_level": 2,
+      "win_chance": 2,
+      "popularity": 87
     },
     {
       "id": "rainbow",
@@ -457,7 +487,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Rainbow_Canfield_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Rainbow_Canfield_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 60
     },
     {
       "id": "la_belle_lucie",
@@ -487,7 +523,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/La_Belle_Lucie"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/La_Belle_Lucie",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 75
     },
     {
       "id": "the_fan",
@@ -515,7 +557,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/The_Fan_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/The_Fan_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 46
     },
     {
       "id": "forty_thieves",
@@ -545,7 +593,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Napoleon_at_St_Helena"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Napoleon_at_St_Helena",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 1,
+      "popularity": 88
     },
     {
       "id": "freecell",
@@ -589,7 +643,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/FreeCell"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/FreeCell",
+      "inventors": [
+        "paul_alfille"
+      ],
+      "skill_level": 5,
+      "win_chance": 5,
+      "popularity": 98
     },
     {
       "id": "bakers_game",
@@ -632,7 +692,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Baker%27s_Game"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Baker%27s_Game",
+      "inventors": [
+        "c_l_baker"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 84
     },
     {
       "id": "eight_off",
@@ -674,7 +740,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Eight_Off"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Eight_Off",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 5,
+      "popularity": 81
     },
     {
       "id": "seahaven_towers",
@@ -717,7 +789,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Seahaven_Towers_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Seahaven_Towers_%28solitaire%29",
+      "inventors": [
+        "art_cabral"
+      ],
+      "skill_level": 5,
+      "win_chance": 5,
+      "popularity": 79
     },
     {
       "id": "golf",
@@ -746,7 +824,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Golf_%28Patience%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Golf_%28Patience%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 91
     },
     {
       "id": "tri_peaks",
@@ -775,7 +859,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Tri_Peaks_%28game%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Tri_Peaks_%28game%29",
+      "inventors": [
+        "robert_hogue"
+      ],
+      "skill_level": 2,
+      "win_chance": 4,
+      "popularity": 94
     },
     {
       "id": "clockwork_dial",
@@ -804,7 +894,13 @@
       "era": null,
       "parent_game": null,
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 37
     },
     {
       "id": "black_hole",
@@ -834,7 +930,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Black_Hole_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Black_Hole_%28solitaire%29",
+      "inventors": [
+        "david_parlett"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 82
     },
     {
       "id": "klondike_draw_1",
@@ -878,7 +980,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Klondike_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Klondike_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 4,
+      "popularity": 100
     },
     {
       "id": "klondike_draw_3",
@@ -922,7 +1030,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 99
     },
     {
       "id": "easthaven",
@@ -965,7 +1079,14 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Easthaven_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Easthaven_%28solitaire%29",
+      "inventors": [
+        "albert_morehead",
+        "geoffrey_mott_smith"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 70
     },
     {
       "id": "memory",
@@ -997,7 +1118,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Concentration_%28card_game%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Concentration_%28card_game%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 5,
+      "popularity": 77
     },
     {
       "id": "memory_4x4",
@@ -1024,7 +1151,13 @@
       "era": "modern",
       "parent_game": "memory",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 5,
+      "popularity": 32
     },
     {
       "id": "memory_13x4",
@@ -1052,7 +1185,13 @@
       "era": "origins",
       "parent_game": "memory",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 5,
+      "popularity": 32
     },
     {
       "id": "memory_figure8",
@@ -1081,7 +1220,13 @@
       "era": null,
       "parent_game": null,
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 32
     },
     {
       "id": "clockwork_memory",
@@ -1109,7 +1254,13 @@
       "era": null,
       "parent_game": null,
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 32
     },
     {
       "id": "pyramid",
@@ -1145,7 +1296,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Pyramid_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Pyramid_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 2,
+      "popularity": 92
     },
     {
       "id": "giza",
@@ -1173,7 +1330,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Giza_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Giza_%28solitaire%29",
+      "inventors": [
+        "michael_keller"
+      ],
+      "skill_level": 5,
+      "win_chance": 3,
+      "popularity": 69
     },
     {
       "id": "scorpion",
@@ -1202,7 +1365,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Scorpion_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Scorpion_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 85
     },
     {
       "id": "wasp",
@@ -1230,7 +1399,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Wasp_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Wasp_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 69
     },
     {
       "id": "scoundrel",
@@ -1259,7 +1434,14 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "zach_gage",
+        "kurt_bieg"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 89
     },
     {
       "id": "scoundrel_in_training",
@@ -1288,7 +1470,15 @@
       "era": "modern",
       "parent_game": "scoundrel",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "zach_gage",
+        "kurt_bieg",
+        "solengine"
+      ],
+      "skill_level": 3,
+      "win_chance": 4,
+      "popularity": 32
     },
     {
       "id": "block_ten",
@@ -1317,7 +1507,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Block_10_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Block_10_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "elevens",
@@ -1346,7 +1542,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Elevens"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Elevens",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 2,
+      "popularity": 65
     },
     {
       "id": "thirteens",
@@ -1376,7 +1578,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Good_Thirteen"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Good_Thirteen",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 64
     },
     {
       "id": "fourteens",
@@ -1406,7 +1614,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Fourteen_Out"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Fourteen_Out",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 64
     },
     {
       "id": "simple_pairs",
@@ -1434,7 +1648,13 @@
       "era": null,
       "parent_game": null,
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 2,
+      "popularity": 36
     },
     {
       "id": "monte_carlo",
@@ -1464,7 +1684,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Monte_Carlo_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Monte_Carlo_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 2,
+      "popularity": 72
     },
     {
       "id": "nestor",
@@ -1492,7 +1718,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Nestor_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Nestor_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "doublets",
@@ -1521,7 +1753,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Doublets_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Doublets_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "spider_1_suit",
@@ -1550,7 +1788,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 5,
+      "popularity": 97
     },
     {
       "id": "spider_2_suits",
@@ -1579,7 +1823,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 95
     },
     {
       "id": "spider_4_suits",
@@ -1609,7 +1859,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Spider_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Spider_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 96
     },
     {
       "id": "spiderette",
@@ -1637,7 +1893,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Spiderette"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Spiderette",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 76
     },
     {
       "id": "yukon",
@@ -1680,7 +1942,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Yukon_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Yukon_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 90
     },
     {
       "id": "russian_solitaire",
@@ -1723,7 +1991,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Russian_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Russian_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 78
     },
     {
       "id": "cruel",
@@ -1772,7 +2046,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Cruel_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Cruel_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 71
     },
     {
       "id": "gaps",
@@ -1835,7 +2115,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Gaps"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Gaps",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 73
     },
     {
       "id": "calculation",
@@ -1880,7 +2166,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Broken_Intervals"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Broken_Intervals",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 80
     },
     {
       "id": "flower_garden",
@@ -1926,7 +2218,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Flower_Garden_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Flower_Garden_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 75
     },
     {
       "id": "aces_up",
@@ -1973,7 +2271,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Aces_Up"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Aces_Up",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 1,
+      "popularity": 77
     },
     {
       "id": "poker_squares",
@@ -2015,7 +2319,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Poker_Squares"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Poker_Squares",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 76
     },
     {
       "id": "penguin",
@@ -2060,7 +2370,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Penguin_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Penguin_%28solitaire%29",
+      "inventors": [
+        "david_parlett"
+      ],
+      "skill_level": 5,
+      "win_chance": 5,
+      "popularity": 72
     },
     {
       "id": "auld_lang_syne",
@@ -2105,7 +2421,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Auld_Lang_Syne_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Auld_Lang_Syne_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 1,
+      "popularity": 58
     },
     {
       "id": "bowling_solitaire",
@@ -2134,7 +2456,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Bowling_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Bowling_%28solitaire%29",
+      "inventors": [
+        "sid_sackson"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 68
     },
     {
       "id": "saratoga_canfield",
@@ -2161,7 +2489,13 @@
       "era": "victorian",
       "parent_game": "canfield",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "richard_canfield"
+      ],
+      "skill_level": 2,
+      "win_chance": 1,
+      "popularity": 61
     },
     {
       "id": "cribbage_squares",
@@ -2190,7 +2524,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Cribbage_Squares"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Cribbage_Squares",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 62
     },
     {
       "id": "fifty_two_card_pickup",
@@ -2218,7 +2558,13 @@
       "era": null,
       "parent_game": null,
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 5,
+      "popularity": 60
     },
     {
       "id": "solitaire_forge",
@@ -2246,7 +2592,13 @@
       "era": "modern",
       "parent_game": null,
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "solengine"
+      ],
+      "skill_level": 3,
+      "win_chance": 4,
+      "popularity": 66
     },
     {
       "id": "free_table",
@@ -2270,7 +2622,13 @@
       "era": "modern",
       "parent_game": null,
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "solengine"
+      ],
+      "skill_level": 1,
+      "win_chance": 5,
+      "popularity": 66
     },
     {
       "id": "tri_peaks_infinite",
@@ -2299,7 +2657,14 @@
       "era": "modern",
       "parent_game": "tri_peaks",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "robert_hogue",
+        "solengine"
+      ],
+      "skill_level": 2,
+      "win_chance": 4,
+      "popularity": 67
     },
     {
       "id": "black_hole_infinite",
@@ -2334,7 +2699,14 @@
       "era": "modern",
       "parent_game": "black_hole",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "david_parlett",
+        "solengine"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 67
     },
     {
       "id": "klondike_vegas",
@@ -2363,7 +2735,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Las_Vegas_Solitaire"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Las_Vegas_Solitaire",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 76
     },
     {
       "id": "london_express",
@@ -2390,7 +2768,13 @@
       "era": "modern",
       "parent_game": null,
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 32
     },
     {
       "id": "card_mahjong_infinite",
@@ -2420,7 +2804,13 @@
       "era": "modern",
       "parent_game": null,
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "solengine"
+      ],
+      "skill_level": 3,
+      "win_chance": 4,
+      "popularity": 67
     },
     {
       "id": "memory_infinite",
@@ -2449,7 +2839,13 @@
       "era": "modern",
       "parent_game": "memory",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "solengine"
+      ],
+      "skill_level": 3,
+      "win_chance": 5,
+      "popularity": 40
     },
     {
       "id": "buried_memory",
@@ -2477,7 +2873,13 @@
       "era": "modern",
       "parent_game": "memory",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "solengine"
+      ],
+      "skill_level": 3,
+      "win_chance": 5,
+      "popularity": 32
     },
     {
       "id": "buried_memory_infinite",
@@ -2505,7 +2907,13 @@
       "era": "modern",
       "parent_game": "buried_memory",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "solengine"
+      ],
+      "skill_level": 3,
+      "win_chance": 5,
+      "popularity": 40
     },
     {
       "id": "peradventure",
@@ -2532,7 +2940,13 @@
       "era": "modern",
       "parent_game": null,
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 32
     },
     {
       "id": "relaxed_pyramid",
@@ -2558,7 +2972,13 @@
       "era": "computer_era",
       "parent_game": "pyramid",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 61
     },
     {
       "id": "tuts_tomb",
@@ -2594,7 +3014,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/King_Tut_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/King_Tut_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 2,
+      "popularity": 61
     },
     {
       "id": "apophis",
@@ -2623,7 +3049,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Apophis_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Apophis_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "triangle",
@@ -2652,7 +3084,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Triangle_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Triangle_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "thirteens_infinite",
@@ -2680,7 +3118,13 @@
       "era": "modern",
       "parent_game": "pyramid",
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "solengine"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 45
     },
     {
       "id": "sir_tommy",
@@ -2717,7 +3161,13 @@
         "wikipedia",
         "hardwood"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Old_Patience_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Old_Patience_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 63
     },
     {
       "id": "tam_o_shanter",
@@ -2752,7 +3202,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Tam_O%27Shanter_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Tam_O%27Shanter_%28solitaire%29",
+      "inventors": [
+        "mary_whitmore_jones"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "windmill",
@@ -2783,7 +3239,13 @@
       "compilations": [
         "wikipedia"
       ],
-      "wikipedia_url": "https://en.wikipedia.org/wiki/Propeller_%28solitaire%29"
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Propeller_%28solitaire%29",
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 64
     },
     {
       "id": "napoleons_tomb",
@@ -2816,7 +3278,13 @@
       "era": "victorian",
       "parent_game": null,
       "compilations": [],
-      "wikipedia_url": null
+      "wikipedia_url": null,
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 2,
+      "popularity": 64
     },
     {
       "id": "aces_and_kings",
@@ -2842,7 +3310,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "thomas_warfield"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 66
     },
     {
       "id": "aces_square",
@@ -2870,7 +3344,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "acme",
@@ -2899,7 +3379,13 @@
       "references": [
         "BVSSolitaire",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "acquaintance",
@@ -2925,7 +3411,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "addiction",
@@ -2953,7 +3445,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "agnes",
@@ -2985,7 +3483,13 @@
         "Parlett1979",
         "GoodsolPGS",
         "WolterSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "alaska",
@@ -3014,7 +3518,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 68
     },
     {
       "id": "algerian",
@@ -3042,7 +3552,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 62
     },
     {
       "id": "alhambra",
@@ -3069,7 +3585,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 62
     },
     {
       "id": "amazons",
@@ -3097,7 +3619,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "american_toad",
@@ -3126,7 +3654,13 @@
       "references": [
         "BVSSolitaire",
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "appreciate",
@@ -3152,7 +3686,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "archway",
@@ -3179,7 +3719,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "david_parlett"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 56
     },
     {
       "id": "australian_patience",
@@ -3208,7 +3754,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "babette",
@@ -3234,7 +3786,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "backbone",
@@ -3261,7 +3819,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 56
     },
     {
       "id": "baroness",
@@ -3292,7 +3856,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "batsford",
@@ -3322,7 +3892,13 @@
         "Parlett1979",
         "BVSSolitaire",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "ernest_bergholt"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "beetle",
@@ -3351,7 +3927,13 @@
       "references": [
         "BVSSolitaire",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "beleaguered_castle",
@@ -3386,7 +3968,13 @@
         "Cadogan1870",
         "Dick1883",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 3,
+      "popularity": 83
     },
     {
       "id": "belvedere",
@@ -3412,7 +4000,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "betsy_ross",
@@ -3442,7 +4036,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "big_ben",
@@ -3471,7 +4071,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "big_forty",
@@ -3500,7 +4106,13 @@
       "references": [
         "GoodsolPGS",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 55
     },
     {
       "id": "big_harp",
@@ -3531,7 +4143,13 @@
       "references": [
         "GoodsolPGS",
         "WolterSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "birthday",
@@ -3559,7 +4177,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "bisley",
@@ -3588,7 +4212,13 @@
       "references": [
         "Parlett1979",
         "BVSSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 71
     },
     {
       "id": "blockade",
@@ -3614,7 +4244,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "box_kite",
@@ -3640,7 +4276,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "braid",
@@ -3670,7 +4312,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "brigade",
@@ -3699,7 +4347,13 @@
       "references": [
         "Parlett1979",
         "MoreheadMottSmith1949"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "bristol",
@@ -3729,7 +4383,13 @@
       "references": [
         "BVSSolitaire",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 56
     },
     {
       "id": "british_constitution",
@@ -3757,7 +4417,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "british_square",
@@ -3783,7 +4449,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "busy_aces",
@@ -3812,7 +4484,13 @@
       "references": [
         "GoodsolPGS",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "chameleon",
@@ -3841,7 +4519,13 @@
       "references": [
         "BVSSolitaire",
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "capricieuse",
@@ -3870,7 +4554,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "carpet",
@@ -3898,7 +4588,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "carthage",
@@ -3924,7 +4620,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "casket",
@@ -3950,7 +4652,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "castles_in_spain",
@@ -3979,7 +4687,13 @@
       "references": [
         "BVSSolitaire",
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 50
     },
     {
       "id": "chessboard",
@@ -4008,7 +4722,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "cicely",
@@ -4034,7 +4754,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "citadel",
@@ -4063,7 +4789,13 @@
       "references": [
         "MoreheadMottSmith1949",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 50
     },
     {
       "id": "clock_patience",
@@ -4094,7 +4826,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 1,
+      "popularity": 75
     },
     {
       "id": "colorado",
@@ -4120,7 +4858,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "colours",
@@ -4146,7 +4890,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "congress",
@@ -4178,7 +4928,13 @@
         "GoodsolPGS",
         "BVSSolitaire",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "contradance",
@@ -4207,7 +4963,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "corner_card",
@@ -4234,7 +4996,13 @@
         "superseded_by": "four_seasons"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "corner_patience",
@@ -4261,7 +5029,13 @@
         "superseded_by": "four_corners"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "corners",
@@ -4288,7 +5062,13 @@
         "superseded_by": "four_seasons"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "corona",
@@ -4319,7 +5099,13 @@
       "references": [
         "BVSSolitaire",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "crazy_quilt",
@@ -4345,7 +5131,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "crescent",
@@ -4374,7 +5166,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 74
     },
     {
       "id": "cribbage_solitaire",
@@ -4402,7 +5200,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "curds_and_whey",
@@ -4428,7 +5232,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "david_parlett"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "czarina",
@@ -4456,7 +5266,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "decade",
@@ -4484,7 +5300,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "deuces",
@@ -4515,7 +5337,13 @@
       "references": [
         "MoreheadMottSmith1949",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "devils_grip",
@@ -4541,7 +5369,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "diplomat",
@@ -4570,7 +5404,13 @@
       "references": [
         "Parlett1979",
         "BVSSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "double_canfield",
@@ -4599,7 +5439,13 @@
       "references": [
         "SolitaireForever2",
         "WolterSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "downing_street",
@@ -4625,7 +5471,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "dress_parade",
@@ -4651,7 +5503,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "duchess",
@@ -4682,7 +5540,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "eagle_wing",
@@ -4713,7 +5577,13 @@
       "references": [
         "BVSSolitaire",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "eight_cards",
@@ -4741,7 +5611,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "eighteens",
@@ -4770,7 +5646,13 @@
       "references": [
         "MoreheadMottSmith1949",
         "WolterSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "emperor",
@@ -4799,7 +5681,13 @@
       "references": [
         "Parlett1979",
         "MoreheadMottSmith1949"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "emperor_of_germany",
@@ -4826,7 +5714,13 @@
         "superseded_by": "sultan"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "escalator",
@@ -4853,7 +5747,13 @@
         "superseded_by": "pyramid_golf"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 51
     },
     {
       "id": "exit",
@@ -4884,7 +5784,13 @@
       "references": [
         "BVSSolitaire",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "faerie_queen",
@@ -4912,7 +5818,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "fifteens",
@@ -4941,7 +5853,13 @@
       "references": [
         "WolterSolitaire",
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "five_piles",
@@ -4968,7 +5886,13 @@
         "superseded_by": "baroness"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "florentine_patience",
@@ -4994,7 +5918,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "fly",
@@ -5023,7 +5953,13 @@
       "references": [
         "Parlett1979",
         "WolterSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 4,
+      "popularity": 50
     },
     {
       "id": "following",
@@ -5049,7 +5985,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "fortress",
@@ -5079,7 +6021,13 @@
         "Dick1883",
         "Parlett1979",
         "BVSSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "fortunes_favor",
@@ -5107,7 +6055,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "four_corners",
@@ -5137,7 +6091,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "four_seasons",
@@ -5168,7 +6128,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 56
     },
     {
       "id": "four_winds",
@@ -5194,7 +6160,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "frog",
@@ -5226,7 +6198,13 @@
       "references": [
         "Parlett1979",
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "frustration",
@@ -5252,7 +6230,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "gargantua",
@@ -5282,7 +6266,13 @@
         "MoreheadMottSmith1949",
         "Parlett1979",
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "gate",
@@ -5311,7 +6301,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "gavotte",
@@ -5337,7 +6333,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "gay_gordons",
@@ -5364,7 +6366,13 @@
         "superseded_by": "exit"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "german_clock",
@@ -5392,7 +6400,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "german_patience",
@@ -5418,7 +6432,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "giant",
@@ -5447,7 +6467,13 @@
       "references": [
         "BVSSolitaire",
         "WolterSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "glencoe",
@@ -5473,7 +6499,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "good_measure",
@@ -5502,7 +6534,13 @@
       "references": [
         "BVSSolitaire",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "grampus",
@@ -5529,7 +6567,13 @@
         "superseded_by": "stalactites"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 51
     },
     {
       "id": "granada",
@@ -5555,7 +6599,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "grand_duchess",
@@ -5583,7 +6633,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "grandfathers_clock",
@@ -5610,7 +6666,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 3,
+      "popularity": 56
     },
     {
       "id": "grandfathers_patience",
@@ -5636,7 +6698,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "grandmothers_patience",
@@ -5664,7 +6732,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "harp",
@@ -5693,7 +6767,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "heads_and_tails",
@@ -5719,7 +6799,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "herring_bone",
@@ -5746,7 +6832,13 @@
         "superseded_by": "braid"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "herz_zu_herz",
@@ -5774,7 +6866,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "hide_and_seek",
@@ -5802,7 +6900,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "hit_or_miss",
@@ -5832,7 +6936,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 1,
+      "popularity": 50
     },
     {
       "id": "house_in_the_woods",
@@ -5861,7 +6971,13 @@
       "references": [
         "BVSSolitaire",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "house_on_the_hill",
@@ -5890,7 +7006,13 @@
       "references": [
         "SolitaireForever2",
         "BVSSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "imaginary_thirteen",
@@ -5916,7 +7038,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "imperial_guards",
@@ -5942,7 +7070,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "indian",
@@ -5971,7 +7105,13 @@
       "references": [
         "MoreheadMottSmith1949",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "indian_carpet",
@@ -5999,7 +7139,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "interregnum",
@@ -6027,7 +7173,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "intrigue",
@@ -6053,7 +7205,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "josephine",
@@ -6083,7 +7241,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 61
     },
     {
       "id": "jubilee",
@@ -6109,7 +7273,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "king_albert",
@@ -6141,7 +7311,13 @@
       "references": [
         "MoreheadMottSmith1949",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 3,
+      "popularity": 61
     },
     {
       "id": "kings_audience",
@@ -6169,7 +7345,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "kings_in_the_corners",
@@ -6197,7 +7379,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "kingsdown_eights",
@@ -6223,7 +7411,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "knockout",
@@ -6251,7 +7445,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "la_chatelaine",
@@ -6278,7 +7478,13 @@
         "superseded_by": "lady_of_the_manor"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "la_croix_dhonneur",
@@ -6306,7 +7512,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "labyrinth",
@@ -6332,7 +7544,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "lady_betty",
@@ -6358,7 +7576,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "lady_of_the_manor",
@@ -6387,7 +7611,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 56
     },
     {
       "id": "laggard_lady",
@@ -6413,7 +7643,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "last_chance",
@@ -6439,7 +7675,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "leonis_own",
@@ -6467,7 +7709,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "limited",
@@ -6496,7 +7744,13 @@
       "references": [
         "MoreheadMottSmith1949",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "little_milligan",
@@ -6522,7 +7776,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "little_spider",
@@ -6548,7 +7808,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "little_windmill",
@@ -6574,7 +7840,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "long_braid",
@@ -6600,7 +7872,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "louis",
@@ -6626,7 +7904,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "lucas",
@@ -6654,7 +7938,13 @@
       "other_engines": {},
       "references": [
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "maria",
@@ -6683,7 +7973,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "martha",
@@ -6712,7 +8008,13 @@
       "references": [
         "Parlett1979",
         "MoreheadMottSmith1949"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "matrimony",
@@ -6738,7 +8040,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "maze",
@@ -6766,7 +8074,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "millie",
@@ -6794,7 +8108,13 @@
       "other_engines": {},
       "references": [
         "WolterSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "milligan_cell",
@@ -6820,7 +8140,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "milligan_harp",
@@ -6846,7 +8172,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "milligan_yukon",
@@ -6872,7 +8204,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "miss_milligan",
@@ -6901,7 +8239,13 @@
       "references": [
         "Parlett1979",
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 68
     },
     {
       "id": "montana",
@@ -6929,7 +8273,13 @@
         "superseded_by": "gaps"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 52
     },
     {
       "id": "moojub",
@@ -6955,7 +8305,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "mount_olympus",
@@ -6981,7 +8337,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "mrs_mop",
@@ -7010,7 +8372,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "charles_jewell"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 65
     },
     {
       "id": "napoleons_square",
@@ -7041,7 +8409,13 @@
       "references": [
         "Dick1883",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "narcotic",
@@ -7068,7 +8442,13 @@
         "superseded_by": "perpetual_motion"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "nine_across",
@@ -7096,7 +8476,13 @@
       "other_engines": {},
       "references": [
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "ninety_one",
@@ -7122,7 +8508,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "nivernaise",
@@ -7151,7 +8543,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "number_ten",
@@ -7180,7 +8578,13 @@
       "references": [
         "GoodsolPGS",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "numerica",
@@ -7207,7 +8611,13 @@
         "superseded_by": "sir_tommy"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "odd_and_even",
@@ -7233,7 +8643,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "old_fashioned",
@@ -7259,7 +8675,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "old_mole",
@@ -7286,7 +8708,13 @@
         "superseded_by": "stalactites"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 51
     },
     {
       "id": "one234",
@@ -7312,7 +8740,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "osmosis",
@@ -7338,7 +8772,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 70
     },
     {
       "id": "parallels",
@@ -7366,7 +8806,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "parisienne",
@@ -7394,7 +8840,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "pas_de_deux",
@@ -7420,7 +8872,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "patriarchs",
@@ -7446,7 +8904,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "perpetual_motion",
@@ -7474,7 +8938,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 2,
+      "popularity": 61
     },
     {
       "id": "perseverance",
@@ -7503,7 +8973,13 @@
       "references": [
         "Parlett1979",
         "WolterSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "persian_patience",
@@ -7531,7 +9007,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "persian_rug",
@@ -7557,7 +9039,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "pharaohs_grave",
@@ -7583,7 +9071,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "picture_gallery",
@@ -7609,7 +9103,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "picture_patience",
@@ -7635,7 +9135,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "pigtail",
@@ -7662,7 +9168,13 @@
         "superseded_by": "braid"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "portuguese_solitaire",
@@ -7691,7 +9203,13 @@
       "references": [
         "WolterSolitaire",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 50
     },
     {
       "id": "precedence",
@@ -7720,7 +9238,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "puss_in_the_corner",
@@ -7748,7 +9272,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "putt_putt",
@@ -7776,7 +9306,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "pyramid_golf",
@@ -7804,7 +9340,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "pyramide",
@@ -7831,7 +9373,13 @@
         "superseded_by": "big_harp"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 51
     },
     {
       "id": "paeckchen",
@@ -7859,7 +9407,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "quadrille",
@@ -7887,7 +9441,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "queen_of_italy",
@@ -7914,7 +9474,13 @@
         "superseded_by": "terrace"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "queens_audience",
@@ -7941,7 +9507,13 @@
         "superseded_by": "kings_audience"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "raglan",
@@ -7970,7 +9542,13 @@
       "references": [
         "Parlett1979",
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "rank_and_file",
@@ -7999,7 +9577,13 @@
       "references": [
         "GoodsolPGS",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "red_and_black",
@@ -8028,7 +9612,13 @@
       "references": [
         "GoodsolPGS",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 55
     },
     {
       "id": "roosevelt_at_san_juan",
@@ -8059,7 +9649,13 @@
       "references": [
         "SolitaireForever2",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "rosamunds_bower",
@@ -8087,7 +9683,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "rouge_et_noir",
@@ -8113,7 +9715,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "royal_cotillion",
@@ -8139,7 +9747,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "royal_flush",
@@ -8165,7 +9779,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 1,
+      "popularity": 50
     },
     {
       "id": "royal_rendezvous",
@@ -8193,7 +9813,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "salic_law",
@@ -8219,7 +9845,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "seven_devils",
@@ -8245,7 +9877,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 1,
+      "popularity": 55
     },
     {
       "id": "shamrocks",
@@ -8275,7 +9913,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 61
     },
     {
       "id": "simple_simon",
@@ -8305,7 +9949,13 @@
         "PySolFC",
         "GoodsolPGS",
         "BlakeGent2019"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 65
     },
     {
       "id": "simplicity",
@@ -8331,7 +9981,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "six_by_six",
@@ -8357,7 +10013,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "sixes_and_sevens",
@@ -8383,7 +10045,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "sixty_thieves",
@@ -8412,7 +10080,13 @@
       "references": [
         "WolterSolitaire",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "sly_fox",
@@ -8441,7 +10115,13 @@
       "references": [
         "Parlett1979",
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "spaces",
@@ -8468,7 +10148,13 @@
         "superseded_by": "gaps"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "spanish_patience",
@@ -8497,7 +10183,13 @@
       "references": [
         "BVSSolitaire",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 5,
+      "popularity": 50
     },
     {
       "id": "spiderwort",
@@ -8525,7 +10217,13 @@
       "other_engines": {},
       "references": [
         "BVSSolitaire"
-      ]
+      ],
+      "inventors": [
+        "boris_sandberg"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "square",
@@ -8552,7 +10250,13 @@
         "superseded_by": "napoleons_square"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 51
     },
     {
       "id": "st_helena",
@@ -8578,7 +10282,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 60
     },
     {
       "id": "stalactites",
@@ -8610,7 +10320,13 @@
       "references": [
         "BVSSolitaire",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 4,
+      "popularity": 55
     },
     {
       "id": "stonewall",
@@ -8639,7 +10355,13 @@
       "references": [
         "Parlett1979",
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "storehouse",
@@ -8671,7 +10393,13 @@
       "references": [
         "Parlett1979",
         "BVSSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "strategy",
@@ -8700,7 +10428,13 @@
       "references": [
         "Parlett1979",
         "MoreheadMottSmith1949"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "streets",
@@ -8729,7 +10463,13 @@
       "references": [
         "SolitaireForever2",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 2,
+      "popularity": 55
     },
     {
       "id": "streets_and_alleys",
@@ -8758,7 +10498,13 @@
       "references": [
         "Dick1883",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 3,
+      "popularity": 62
     },
     {
       "id": "sultan",
@@ -8787,7 +10533,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 2,
+      "popularity": 63
     },
     {
       "id": "super_flower_garden",
@@ -8816,7 +10568,13 @@
       "references": [
         "SolitaireForever2",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 50
     },
     {
       "id": "superior_canfield",
@@ -8845,7 +10603,13 @@
       "references": [
         "GoodsolPGS",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "tableau",
@@ -8871,7 +10635,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "tens",
@@ -8902,7 +10672,13 @@
       "references": [
         "Parlett1979",
         "WolterSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "terrace",
@@ -8931,7 +10707,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 63
     },
     {
       "id": "the_clock",
@@ -8958,7 +10740,13 @@
         "superseded_by": "german_clock"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "the_plot",
@@ -8984,7 +10772,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "thirteen_down",
@@ -9011,7 +10805,13 @@
         "superseded_by": "eagle_wing"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 51
     },
     {
       "id": "thirteen_up",
@@ -9038,7 +10838,13 @@
         "superseded_by": "storehouse"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 51
     },
     {
       "id": "three_blind_mice",
@@ -9067,7 +10873,13 @@
       "references": [
         "BVSSolitaire",
         "SolitaireForever2"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "three_shuffles_and_a_draw",
@@ -9096,7 +10908,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "thumb_and_pouch",
@@ -9126,7 +10944,13 @@
         "MoreheadMottSmith1949",
         "Parlett1979",
         "BVSSolitaire"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 4,
+      "popularity": 55
     },
     {
       "id": "tournament",
@@ -9154,7 +10978,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "tower_of_hanoy",
@@ -9182,7 +11012,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "tower_of_pisa",
@@ -9209,7 +11045,13 @@
         "superseded_by": "tower_of_hanoy"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "travellers",
@@ -9236,7 +11078,13 @@
         "superseded_by": "clock_patience"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "trefoil",
@@ -9265,7 +11113,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "twenty",
@@ -9293,7 +11147,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "vanishing_cross",
@@ -9320,7 +11180,13 @@
         "superseded_by": "four_seasons"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 2,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "vertical",
@@ -9346,7 +11212,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 5,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "virginia_reel",
@@ -9372,7 +11244,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 2,
+      "popularity": 50
     },
     {
       "id": "watch",
@@ -9400,7 +11278,13 @@
         "seed_status": "not_applicable"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 1,
+      "win_chance": 1,
+      "popularity": 50
     },
     {
       "id": "weavers",
@@ -9427,7 +11311,13 @@
         "superseded_by": "leonis_own"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 46
     },
     {
       "id": "westcliff",
@@ -9456,7 +11346,13 @@
       "references": [
         "Jones1911",
         "Parlett1979"
-      ]
+      ],
+      "inventors": [
+        "mary_whitmore_jones"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "whitehead",
@@ -9486,7 +11382,13 @@
         "MoreheadMottSmith1949",
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 55
     },
     {
       "id": "wildflower",
@@ -9515,7 +11417,13 @@
       "references": [
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 50
     },
     {
       "id": "will_o_the_wisp",
@@ -9545,7 +11453,14 @@
         "MoreheadMottSmith1949",
         "Parlett1979",
         "GoodsolPGS"
-      ]
+      ],
+      "inventors": [
+        "albert_morehead",
+        "geoffrey_mott_smith"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 65
     },
     {
       "id": "zodiac",
@@ -9571,7 +11486,13 @@
         "seed_status": "verified"
       },
       "other_engines": {},
-      "references": []
+      "references": [],
+      "inventors": [
+        "traditional"
+      ],
+      "skill_level": 3,
+      "win_chance": 3,
+      "popularity": 50
     }
   ]
 }

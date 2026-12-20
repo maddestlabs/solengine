@@ -4,6 +4,7 @@
 #include "solengine/solitaire_types.hpp"
 #include "solengine/game_definition.hpp"
 #include "solengine/script_rule_engine.hpp"
+#include "solengine/card_layout_codec.hpp"
 #include <array>
 #include <cstdint>
 #include <string>
@@ -207,6 +208,8 @@ public:
     int sandboxSpawnDeck(bool jokersOnly = false);
     bool sandboxGatherAll(bool shuffleAfter = false);
     bool sandboxLoadGameLayout(const SolitaireGameDef& templateDef, uint32_t layoutSeed);
+    [[nodiscard]] CardLayoutDoc exportCardLayout(const std::string& name = "", bool includeCards = true) const;
+    bool sandboxLoadCardLayout(const CardLayoutDoc& doc, uint32_t dealSeed = 0u);
     void sandboxRefreshHud();
 
     [[nodiscard]] const std::vector<Pile>& piles() const noexcept { return piles_; }

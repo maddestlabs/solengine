@@ -300,12 +300,14 @@ bool EatsPackageLoader::loadSource(const std::string& source,
         for (const char* m : {"define_theme", "set_theme", "create_theme", "define_deck",
                               "set_deck", "set_emsh_deck", "set_background", "set_corner_radius",
                               "define_ambience", "define_sound_pack", "define_postfx",
-                              "set_postfx", "define_preset", "define_music", "define_playlist"}) {
+                              "set_postfx", "define_preset", "define_music", "define_playlist",
+                              "get_setting", "set_setting", "list_settings"}) {
             ev.registerMemberFunction("sol", m, noop);
         }
         ev.registerMemberFunction("ambience", "define_environment", noop);
         for (const char* m : {"set_master_volume", "set_master_variance", "set_physical_params",
-                              "define_sound", "define_sequence", "apply_preset", "embed_sound",
+                              "define_sound", "map_sound", "register_sound", "list_sounds", "play",
+                              "define_sequence", "apply_preset", "embed_sound",
                               "embed_sample", "clear_embeds", "clear_embedded"}) {
             ev.registerMemberFunction("audio", m, noop);
         }

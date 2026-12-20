@@ -49,8 +49,8 @@ STALE_COUNT_RE = re.compile(
     re.IGNORECASE,
 )
 
-MEMBER_FN_RE = re.compile(r'registerMemberFunction\(\s*"([a-zA-Z_]\w*)"\s*,\s*"([a-zA-Z_]\w*)"')
-GLOBAL_FN_RE = re.compile(r'registerFunction\(\s*"([a-zA-Z_]\w*)"')
+MEMBER_FN_RE = re.compile(r'register(?:Native)?MemberFunction\(\s*"([a-zA-Z_]\w*)"\s*,\s*"([a-zA-Z_]\w*)"')
+GLOBAL_FN_RE = re.compile(r'register(?:Native)?Function\(\s*"([a-zA-Z_]\w*)"')
 
 
 def natural_key(text: str):

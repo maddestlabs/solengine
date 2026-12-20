@@ -8,12 +8,9 @@
 - stat cards and badges look terrible in 360p mode and visuals are disparate across higher res and this low res mode. can we based sizes of elements on our monospace font's metrics when in lower res modes?
 
 - card throwing game
+- from PySol, filter by author/inventor
 
 - to make the engine more useful, allow export of seeded layout + move list from auto-play/solver. We should work toward unifying layouts throughout solitaire games and engiens by providing a robust text-based format.
-
-- cyberpunk theme: cybersteampunk. need audio synced with background theme events. Need a fuller city sounds, currently using rain ambience.
-
-- Auto-finish set as a default. Slow down Auto-finish, it's far too fast.
 
 - User needs to be able to override all sounds via sound sets. Can user override Scoundrel and TriPeaks Infinite sounds?
 

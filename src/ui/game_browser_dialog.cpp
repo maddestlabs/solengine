@@ -47,8 +47,12 @@ static constexpr FilterOptionDef kVisibilityOptions[] = {
 };
 
 static constexpr GameSortMode kSortModes[] = {
+    GameSortMode::PopularityDesc,
     GameSortMode::NameAsc,
     GameSortMode::NameDesc,
+    GameSortMode::SkillDesc,
+    GameSortMode::SkillAsc,
+    GameSortMode::InventorAsc,
     GameSortMode::FamilyAsc,
     GameSortMode::DecksAsc,
     GameSortMode::DecksDesc,
@@ -119,6 +123,10 @@ SvgIconId iconForSortMode(GameSortMode mode) {
         case GameSortMode::DecksDesc:      return SvgIconId::SortDesc;
         case GameSortMode::FavoritesFirst: return SvgIconId::Star;
         case GameSortMode::RecentlyPlayed: return SvgIconId::ClockRecent;
+        case GameSortMode::PopularityDesc: return SvgIconId::Star;
+        case GameSortMode::SkillDesc:      return SvgIconId::SortDesc;
+        case GameSortMode::SkillAsc:       return SvgIconId::SortAsc;
+        case GameSortMode::InventorAsc:    return SvgIconId::SortAsc;
     }
     return SvgIconId::Sort;
 }
@@ -135,6 +143,10 @@ std::string sortPillLabel(GameSortMode mode, bool isMobile) {
         case GameSortMode::DecksDesc:      return "Sort: Cards (Most)";
         case GameSortMode::FavoritesFirst: return "Sort: Favorites";
         case GameSortMode::RecentlyPlayed: return "Sort: Recent";
+        case GameSortMode::PopularityDesc: return "Sort: Popularity";
+        case GameSortMode::SkillDesc:      return "Sort: Skill (High)";
+        case GameSortMode::SkillAsc:       return "Sort: Skill (Luck)";
+        case GameSortMode::InventorAsc:    return "Sort: Inventor";
     }
     return "Sort: Name (A-Z)";
 }
@@ -408,6 +420,8 @@ bool GameBrowserDialog::hasActiveFilters() const noexcept {
     return !searchQuery_.empty() ||
            (selectedCategory_ != "POPULAR" && selectedCategory_ != "ALL") ||
            selectedFamily_ != "ALL" ||
+           selectedInventor_ != "ALL" ||
+           selectedSkill_ != 0 ||
            selectedMechanic_ != "ALL" ||
            selectedVisibility_ != "ALL" ||
            selectedDecks_ != 0;
@@ -417,6 +431,9 @@ void GameBrowserDialog::resetAllFilters() {
     searchQuery_.clear();
     selectedCategory_ = "POPULAR";
     selectedFamily_ = "ALL";
+    selectedInventor_ = "ALL";
+    selectedInventorLabel_ = "Inventor";
+    selectedSkill_ = 0;
     selectedMechanic_ = "ALL";
     selectedVisibility_ = "ALL";
     selectedDecks_ = 0;
@@ -427,7 +444,7 @@ void GameBrowserDialog::resetAllFilters() {
 
 void GameBrowserDialog::openFamilyPicker() {
     auto& reg = GameRegistry::instance();
-    const auto allMatches = reg.search(searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, "ALL", selectedDecks_);
+    const auto allMatches = reg.search(searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, "ALL", selectedDecks_, selectedInventor_, selectedSkill_);
     std::unordered_map<std::string, int> counts;
     std::unordered_map<std::string, const SolitaireGameDef*> repDef;
     for (const auto& g : allMatches) {
@@ -471,9 +488,90 @@ void GameBrowserDialog::openFamilyPicker() {
     optionPicker_.open("Filter by Family", std::move(items), selectedIdx);
 }
 
+void GameBrowserDialog::openInventorPicker() {
+    auto& reg = GameRegistry::instance();
+    const auto allMatches = reg.search(searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, selectedFamily_, selectedDecks_, "ALL", selectedSkill_);
+    std::unordered_map<std::string, int> counts;
+    std::unordered_map<std::string, const SolitaireGameDef*> repDef;
+    for (const auto& g : allMatches) {
+        for (const auto& slug : g.inventors) {
+            const std::string key = toLowerAscii(slug);
+            ++counts[key];
+            if (repDef.find(key) == repDef.end()) {
+                repDef[key] = reg.findById(g.id);
+            }
+        }
+    }
+
+    std::vector<OptionListItem> items;
+    std::vector<std::pair<std::string, std::string>> values;
+    items.push_back({"All Inventors", std::to_string(allMatches.size()), SvgIconId::GameType, nullptr});
+    values.push_back({"ALL", "Inventor"});
+    int selectedIdx = 0;
+
+    const std::string curLow = toLowerAscii(selectedInventor_);
+    for (const auto& [slug, name] : reg.inventors()) {
+        const std::string key = toLowerAscii(slug);
+        const auto it = counts.find(key);
+        const int cnt = (it != counts.end()) ? it->second : 0;
+        const bool isSel = (key == curLow);
+        if (cnt == 0 && !isSel) continue;
+        if (isSel) selectedIdx = static_cast<int>(items.size());
+        const auto repIt = repDef.find(key);
+        const SolitaireGameDef* previewPtr = (repIt != repDef.end()) ? repIt->second : nullptr;
+        items.push_back({name, std::to_string(cnt), SvgIconId::GameType, previewPtr});
+        values.push_back({slug, name});
+    }
+
+    pendingOptionApply_ = [this, values = std::move(values)](int idx) {
+        if (idx >= 0 && idx < static_cast<int>(values.size())) {
+            selectedInventor_ = values[static_cast<size_t>(idx)].first;
+            selectedInventorLabel_ = values[static_cast<size_t>(idx)].second;
+            scroller_.reset(0.0f);
+            highlightedIndex_ = 0;
+            updateFilter(false);
+        }
+    };
+    optionPicker_.open("Filter by Inventor", std::move(items), selectedIdx);
+}
+
+void GameBrowserDialog::openSkillPicker() {
+    auto& reg = GameRegistry::instance();
+    const auto allMatches = reg.search(searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, selectedFamily_, selectedDecks_, selectedInventor_, 0);
+    std::unordered_map<int, int> counts;
+    for (const auto& g : allMatches) {
+        ++counts[static_cast<int>(g.skillLevel)];
+    }
+
+    std::vector<OptionListItem> items;
+    std::vector<int> values;
+    items.push_back({"All Skill Levels", std::to_string(allMatches.size()), SvgIconId::Star, nullptr});
+    values.push_back(0);
+    int selectedIdx = 0;
+
+    for (int s = 1; s <= 5; ++s) {
+        const int cnt = counts.count(s) ? counts[s] : 0;
+        const bool isSel = (selectedSkill_ == s);
+        if (cnt == 0 && !isSel) continue;
+        if (isSel) selectedIdx = static_cast<int>(items.size());
+        items.push_back({skillLevelLabel(static_cast<uint8_t>(s)), std::to_string(cnt), SvgIconId::Star, nullptr});
+        values.push_back(s);
+    }
+
+    pendingOptionApply_ = [this, values = std::move(values)](int idx) {
+        if (idx >= 0 && idx < static_cast<int>(values.size())) {
+            selectedSkill_ = values[static_cast<size_t>(idx)];
+            scroller_.reset(0.0f);
+            highlightedIndex_ = 0;
+            updateFilter(false);
+        }
+    };
+    optionPicker_.open("Filter by Skill Level", std::move(items), selectedIdx);
+}
+
 void GameBrowserDialog::openMechanicPicker() {
     auto& reg = GameRegistry::instance();
-    const auto allMatches = reg.search(searchQuery_, selectedCategory_, "ALL", selectedVisibility_, selectedFamily_, selectedDecks_);
+    const auto allMatches = reg.search(searchQuery_, selectedCategory_, "ALL", selectedVisibility_, selectedFamily_, selectedDecks_, selectedInventor_, selectedSkill_);
     std::unordered_map<std::string, int> counts;
     for (const auto& g : allMatches) {
         ++counts[toLowerAscii(g.mechanic)];
@@ -508,7 +606,7 @@ void GameBrowserDialog::openMechanicPicker() {
 
 void GameBrowserDialog::openVisibilityPicker() {
     auto& reg = GameRegistry::instance();
-    const auto allMatches = reg.search(searchQuery_, selectedCategory_, selectedMechanic_, "ALL", selectedFamily_, selectedDecks_);
+    const auto allMatches = reg.search(searchQuery_, selectedCategory_, selectedMechanic_, "ALL", selectedFamily_, selectedDecks_, selectedInventor_, selectedSkill_);
     std::unordered_map<std::string, int> counts;
     for (const auto& g : allMatches) {
         std::string v = toLowerAscii(g.visibility);
@@ -546,7 +644,7 @@ void GameBrowserDialog::openVisibilityPicker() {
 
 void GameBrowserDialog::openDecksPicker() {
     auto& reg = GameRegistry::instance();
-    const auto allMatches = reg.search(searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, selectedFamily_, 0);
+    const auto allMatches = reg.search(searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, selectedFamily_, 0, selectedInventor_, selectedSkill_);
     std::unordered_map<int, int> counts;
     for (const auto& g : allMatches) {
         ++counts[static_cast<int>(g.decks)];
@@ -614,7 +712,7 @@ void GameBrowserDialog::updateFilter(bool preserveHighlight) {
 
     pendingScrollToHighlighted_ = false;
     filteredGames_ = GameRegistry::instance().search(
-        searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, selectedFamily_, selectedDecks_);
+        searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, selectedFamily_, selectedDecks_, selectedInventor_, selectedSkill_);
 
     const std::string lowerQuery = toLowerAscii(searchQuery_);
     const bool hasQuery = !lowerQuery.empty();
@@ -681,6 +779,25 @@ void GameBrowserDialog::updateFilter(bool preserveHighlight) {
                     const size_t ra = (ia != recentRank.end()) ? ia->second : std::numeric_limits<size_t>::max();
                     const size_t rb = (ib != recentRank.end()) ? ib->second : std::numeric_limits<size_t>::max();
                     if (ra != rb) return ra < rb;
+                    break;
+                }
+                case GameSortMode::PopularityDesc: {
+                    if (a.popularity != b.popularity) return a.popularity > b.popularity;
+                    break;
+                }
+                case GameSortMode::SkillDesc: {
+                    if (a.skillLevel != b.skillLevel) return a.skillLevel > b.skillLevel;
+                    if (a.popularity != b.popularity) return a.popularity > b.popularity;
+                    break;
+                }
+                case GameSortMode::SkillAsc: {
+                    if (a.skillLevel != b.skillLevel) return a.skillLevel < b.skillLevel;
+                    if (a.popularity != b.popularity) return a.popularity > b.popularity;
+                    break;
+                }
+                case GameSortMode::InventorAsc: {
+                    const int icmp = naturalCompare(a.inventorSort, b.inventorSort);
+                    if (icmp != 0) return icmp < 0;
                     break;
                 }
             }
@@ -1533,11 +1650,15 @@ void GameBrowserDialog::render(
     };
 
     const bool famActive = (selectedFamily_ != "ALL");
+    const bool invActive = (selectedInventor_ != "ALL");
+    const bool skillActive = (selectedSkill_ != 0);
     const bool mechActive = (selectedMechanic_ != "ALL");
     const bool visActive = (selectedVisibility_ != "ALL");
     const bool decksActive = (selectedDecks_ != 0);
 
     const std::string famText = famActive ? selectedFamily_ : "Family";
+    const std::string invText = invActive ? selectedInventorLabel_ : "Inventor";
+    const std::string skillText = skillActive ? std::string(skillLevelLabel(static_cast<uint8_t>(selectedSkill_))) : "Skill";
     const std::string mechText = mechActive ? std::string(mechanicDisplayLabel(selectedMechanic_)) : "Type";
     const std::string visText = visActive ? std::string(visibilityDisplayLabel(selectedVisibility_)) : "Info";
     const std::string decksText = decksActive ? (std::to_string(selectedDecks_) + (selectedDecks_ == 1 ? " Deck" : " Decks")) : "Decks";
@@ -1558,6 +1679,8 @@ void GameBrowserDialog::render(
     };
 
     placePill(familyPickerRect_, SvgIconId::FamilyTree, famText, famActive, false);
+    placePill(inventorPickerRect_, SvgIconId::GameType, invText, invActive, false);
+    placePill(skillPickerRect_, SvgIconId::Star, skillText, skillActive, true);
     placePill(mechanicPickerRect_, iconForMechanic(selectedMechanic_), mechText, mechActive, false);
     placePill(visibilityPickerRect_, iconForVisibility(selectedVisibility_), visText, visActive, true);
     placePill(decksPickerRect_, SvgIconId::DeckStack, decksText, decksActive, false);
@@ -2243,6 +2366,16 @@ bool GameBrowserDialog::handleMouseButton(
         // 3b. Check compact filter & sort picker pills
         if (familyPickerRect_.contains(mouseX, mouseY)) {
             openFamilyPicker();
+            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            return true;
+        }
+        if (inventorPickerRect_.contains(mouseX, mouseY)) {
+            openInventorPicker();
+            foley.triggerSound(FoleySound::WoodClick, 0.75f);
+            return true;
+        }
+        if (skillPickerRect_.contains(mouseX, mouseY)) {
+            openSkillPicker();
             foley.triggerSound(FoleySound::WoodClick, 0.75f);
             return true;
         }

@@ -174,6 +174,7 @@ AudioFoleyEngine::AudioFoleyEngine() {
     populateDefaultBank(soundBanks_[0]);
     soundBanks_[1] = soundBanks_[0];
     activeBankIndex_.store(0, std::memory_order_relaxed);
+    initBuiltinSoundRegistry();
     for (size_t i = 0; i < kMaxAmbienceLayers; ++i) {
         ambienceLayerGains_[i].store(1.0f, std::memory_order_relaxed);
         ambienceLayerSmoothedGains_[i] = 1.0f;
@@ -433,6 +434,7 @@ void AudioFoleyEngine::resetToDefaults() {
     masterVariance_.store(1.0f, std::memory_order_relaxed);
     activeBankIndex_.store(inactiveIdx, std::memory_order_release);
     lastBankSwapEpoch_ = audioCallbackEpoch_.load(std::memory_order_acquire);
+    clearPackSoundSpecs();
 }
 
 void AudioFoleyEngine::setPhysicalParams(const PhysicalAcousticParams& params) {
@@ -445,6 +447,7 @@ void AudioFoleyEngine::setPhysicalParams(const PhysicalAcousticParams& params) {
     regenerateVelvetBuffer(params.velvetDensity);
     activeBankIndex_.store(inactiveIdx, std::memory_order_release);
     lastBankSwapEpoch_ = audioCallbackEpoch_.load(std::memory_order_acquire);
+    clearPackSoundSpecs();
 }
 
 PhysicalAcousticParams AudioFoleyEngine::getPhysicalParams() const noexcept {
@@ -607,7 +610,7 @@ void AudioFoleyEngine::handleTrigger(uint16_t soundId, float intensity, float pa
     const auto& bank = soundBanks_[activeBankIndex_.load(std::memory_order_acquire)];
     const float varScale = masterVariance_.load(std::memory_order_relaxed);
     const auto& pp = bank.physicalParams;
-    const float trigPitch = std::clamp(pitchScale, 0.55f, 1.85f);
+    float trigPitch = std::clamp(pitchScale, 0.55f, 1.85f);
 
     // Helper to spawn a procedural Snap voice
     auto makeSnapVoice = [&](float delay, float amp, float pitchMod = 1.0f, float voicePan = 0.0f) noexcept -> Voice {
@@ -1178,32 +1181,78 @@ void AudioFoleyEngine::handleTrigger(uint16_t soundId, float intensity, float pa
         }
     };
 
-    // 1. Custom Procedural DSP & Modal Resonator Layer Fast-Path (audio.define_sound):
-    // If the active Eatscript soundpack defined custom procedural synth layers or modal physics,
-    // they take highest priority over default routines:
-    if (soundId < FoleySound::MaxCoreSounds && bank.coreSounds[soundId].hasModalResonators) {
-        dispatchModalSound(bank.coreSounds[soundId], intensity, pan + bank.coreSounds[soundId].panBase);
-        return;
-    }
-    for (const auto& cDef : bank.customSounds) {
-        if (cDef.soundId == soundId) {
-            if (cDef.hasModalResonators) {
-                dispatchModalSound(cDef, intensity, pan + cDef.panBase);
-                return;
-            }
-            allocateVoice(makeCustomVoice(cDef, 0.0f, intensity, pan + cDef.panBase));
+    // 0. Unified SoundRegistry wait-free dispatch (ResolvedSoundTable):
+    // Applies user mute/gain/remap, active game specs, and active sound pack specs in O(1).
+    const auto& soundTable = resolvedSoundTables_[activeSoundTableIdx_.load(std::memory_order_acquire)];
+    if (soundId < kMaxRegisteredSounds && soundTable.slots[soundId].valid) {
+        const auto& slot = soundTable.slots[soundId];
+        if (slot.muted || slot.gainScale <= 0.0001f) {
             return;
         }
-    }
-    if (soundId < FoleySound::MaxCoreSounds && bank.coreSounds[soundId].isCustom) {
-        allocateVoice(makeCustomVoice(bank.coreSounds[soundId], 0.0f, intensity, pan + bank.coreSounds[soundId].panBase));
-        return;
-    }
+        intensity *= slot.gainScale;
+        pitchScale = std::clamp(pitchScale * slot.pitchScale, 0.25f, 4.0f);
+        trigPitch = std::clamp(pitchScale, 0.55f, 1.85f);
 
-    // Apply per-sound gain/pan overrides if configured on a non-custom core sound
-    if (soundId < FoleySound::MaxCoreSounds) {
-        intensity *= bank.coreSounds[soundId].gainBase;
-        pan = std::clamp(pan + bank.coreSounds[soundId].panBase, -1.0f, 1.0f);
+        switch (slot.spec.backend) {
+            case SoundBackendType::EatSfxr: {
+                const uint8_t sfxSlot = static_cast<uint8_t>(nextSfxrSlot_ % kMaxSfxrVoices);
+                nextSfxrSlot_ = static_cast<uint8_t>((sfxSlot + 1) % kMaxSfxrVoices);
+                sfxrVoices_[sfxSlot].start(slot.spec.sfxrParams, sr, pitchScale, intensity, nextRng());
+
+                Voice v{};
+                v.reset();
+                v.active = true;
+                v.type = VoiceType::EatSfxr;
+                v.soundId = soundId;
+                v.sfxrSlot = sfxSlot;
+                v.durationSec = 2.0f;
+                v.intensity = intensity;
+                v.pitchMod = pitchScale;
+                v.pan = std::clamp(pan, -1.0f, 1.0f);
+                allocateVoice(v);
+                return;
+            }
+            case SoundBackendType::Modal: {
+                dispatchModalSound(slot.spec.foleyDef, intensity, pan + slot.spec.foleyDef.panBase);
+                return;
+            }
+            case SoundBackendType::CustomDSP: {
+                allocateVoice(makeCustomVoice(slot.spec.foleyDef, 0.0f, intensity, pan + slot.spec.foleyDef.panBase));
+                return;
+            }
+            case SoundBackendType::BuiltinPhysical:
+            case SoundBackendType::Sequence:
+            case SoundBackendType::Alias: {
+                intensity *= slot.spec.foleyDef.gainBase;
+                pan = std::clamp(pan + slot.spec.foleyDef.panBase, -1.0f, 1.0f);
+                soundId = slot.spec.builtinRoutineId;
+                break;
+            }
+        }
+    } else {
+        // Legacy fallback for any unregistered IDs outside SoundRegistry
+        if (soundId < FoleySound::MaxCoreSounds && bank.coreSounds[soundId].hasModalResonators) {
+            dispatchModalSound(bank.coreSounds[soundId], intensity, pan + bank.coreSounds[soundId].panBase);
+            return;
+        }
+        for (const auto& cDef : bank.customSounds) {
+            if (cDef.soundId == soundId) {
+                if (cDef.hasModalResonators) {
+                    dispatchModalSound(cDef, intensity, pan + cDef.panBase);
+                    return;
+                }
+                allocateVoice(makeCustomVoice(cDef, 0.0f, intensity, pan + cDef.panBase));
+                return;
+            }
+        }
+        if (soundId < FoleySound::MaxCoreSounds && bank.coreSounds[soundId].isCustom) {
+            allocateVoice(makeCustomVoice(bank.coreSounds[soundId], 0.0f, intensity, pan + bank.coreSounds[soundId].panBase));
+            return;
+        }
+        if (soundId < FoleySound::MaxCoreSounds) {
+            intensity *= bank.coreSounds[soundId].gainBase;
+            pan = std::clamp(pan + bank.coreSounds[soundId].panBase, -1.0f, 1.0f);
+        }
     }
 
     // 2. HD Physical Procedural Synthesis Routines (Built-in LPC-16, Dirac snaps, 2-stage touchdown, discrete riffle):
@@ -1427,13 +1476,22 @@ void AudioFoleyEngine::registerSfxrPreset(const std::string& name, const eatsfxr
     if (name.empty()) return;
     std::string key = name;
     for (char& c : key) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    std::lock_guard<std::mutex> lock(sfxrPresetMutex_);
-    sfxrPresets_[std::move(key)] = params;
+    {
+        std::lock_guard<std::mutex> lock(sfxrPresetMutex_);
+        sfxrPresets_[key] = params;
+    }
+    SoundSpec spec{};
+    spec.backend = SoundBackendType::EatSfxr;
+    spec.sfxrParams = params;
+    setGameSoundSpec(key, spec);
 }
 
 void AudioFoleyEngine::clearSfxrPresets() {
-    std::lock_guard<std::mutex> lock(sfxrPresetMutex_);
-    sfxrPresets_.clear();
+    {
+        std::lock_guard<std::mutex> lock(sfxrPresetMutex_);
+        sfxrPresets_.clear();
+    }
+    clearGameScopedSounds();
 }
 
 void AudioFoleyEngine::triggerSfxrParams(const eatsfxr::Params& params, float intensity, float pan, float pitchScale) {
@@ -1452,6 +1510,12 @@ void AudioFoleyEngine::triggerSfxrParams(const eatsfxr::Params& params, float in
 
 bool AudioFoleyEngine::triggerSfxr(const std::string& name, float intensity, float pan, float pitchScale) {
     if (name.empty()) return false;
+    // Prefer unified SoundRegistry so sound packs & user overrides (volume/mute/remap) apply seamlessly
+    SoundHandle h = resolveSoundHandle(name);
+    if (h != kInvalidSoundHandle) {
+        triggerSound(h, intensity, pan, pitchScale);
+        return true;
+    }
     std::string key = name;
     for (char& c : key) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     {
@@ -1462,14 +1526,6 @@ bool AudioFoleyEngine::triggerSfxr(const std::string& name, float intensity, flo
             return true;
         }
     }
-    // Built-in EatSfxr presets available to all games out-of-the-box
-    if (key == "streak" || key == "powerup") { triggerSfxrParams(eatsfxr::presetStreak(), intensity, pan, pitchScale); return true; }
-    if (key == "slash")                      { triggerSfxrParams(eatsfxr::presetSlash(),  intensity, pan, pitchScale); return true; }
-    if (key == "hurt" || key == "hit" || key == "damage") { triggerSfxrParams(eatsfxr::presetHurt(), intensity, pan, pitchScale); return true; }
-    if (key == "heal" || key == "potion")    { triggerSfxrParams(eatsfxr::presetHeal(),   intensity, pan, pitchScale); return true; }
-    if (key == "equip" || key == "weapon")   { triggerSfxrParams(eatsfxr::presetEquip(),  intensity, pan, pitchScale); return true; }
-    if (key == "flee" || key == "whoosh")    { triggerSfxrParams(eatsfxr::presetFlee(),   intensity, pan, pitchScale); return true; }
-    if (key == "defeat" || key == "gameover") { triggerSfxrParams(eatsfxr::presetDefeat(), intensity, pan, pitchScale); return true; }
     return false;
 }
 
@@ -2294,21 +2350,12 @@ bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
         return { defBase, defDev };
     };
 
-    auto mapSoundName = [](const std::string& name) -> uint16_t {
-        std::string lower;
-        for (char c : name) lower += static_cast<char>(std::tolower(c));
-        if (lower == "snap" || lower == "tap" || lower == "cardsnap" || lower == "card_snap" || lower == "cardtap" || lower == "card_tap" || lower == "woodclick" || lower == "wood_click") return FoleySound::Snap;
-        if (lower == "deal" || lower == "cardslide" || lower == "card_deal" || lower == "card_deal_series" || lower == "deal_series" || lower == "single" || lower == "card_single") return FoleySound::Deal;
-        if (lower == "place" || lower == "drop" || lower == "cardplace" || lower == "card_place" || lower == "carddrop" || lower == "card_drop" || lower == "authentic_place") return FoleySound::Place;
-        if (lower == "shuffle" || lower == "deckshuffle" || lower == "deck_shuffle" || lower == "riffle") return FoleySound::Shuffle;
-        if (lower == "texas_pitch" || lower == "texaspitch" || lower == "flurry" || lower == "deal_flurry") return FoleySound::TexasPitch;
-        if (lower == "flip" || lower == "turnover") return FoleySound::Flip;
-        if (lower == "slide" || lower == "sweep") return FoleySound::Slide;
-        if (lower == "drag" || lower == "carddrag" || lower == "card_drag") return FoleySound::Drag;
-        if (lower == "spectre" || lower == "spectrewhisper" || lower == "spectre_whisper") return FoleySound::SpectreWhisper;
-        if (lower == "streak" || lower == "streakchime" || lower == "streak_chime" || lower == "powerup") return FoleySound::Streak;
-        return 0xFFFF;
+    auto mapSoundName = [this](const std::string& name) -> uint16_t {
+        SoundHandle h = resolveSoundHandle(name);
+        return (h != kInvalidSoundHandle) ? h : 0xFFFFu;
     };
+
+    std::vector<std::pair<std::string, SoundSpec>> pendingPackSpecs;
 
     eatsbits::eatscript::Evaluator evaluator;
 
@@ -2322,6 +2369,9 @@ bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
             sId = mapSoundName(soundName);
         } else if (args[0].isNumber()) {
             sId = static_cast<uint16_t>(args[0].asInt());
+            if (auto desc = getSoundDescriptor(std::to_string(sId)); desc) {
+                soundName = desc->id;
+            }
         }
 
         const eatsbits::eatscript::Value* opts = nullptr;
@@ -2532,6 +2582,57 @@ bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
             }
         }
 
+        // Build unified SoundSpec for SoundRegistry
+        SoundSpec packSpec{};
+        if (opts->hasKey("remap") && opts->get("remap").isString()) {
+            packSpec.backend = SoundBackendType::Alias;
+            packSpec.aliasTargetId = opts->get("remap").asString();
+            packSpec.defaultGain = soundDef.gainBase;
+        } else if (opts->hasKey("sfxr")) {
+            packSpec.backend = SoundBackendType::EatSfxr;
+            if (opts->get("sfxr").isString()) {
+                packSpec.sfxrParams = eatsfxr::fromKeyValueString(opts->get("sfxr").asString());
+            } else if (opts->get("sfxr").isDict()) {
+                std::string kv;
+                for (const auto& [k, v] : opts->get("sfxr").asDict()) {
+                    if (!kv.empty()) kv.push_back(';');
+                    kv += k;
+                    kv.push_back('=');
+                    kv += v.isString() ? v.asString() : std::to_string(v.asNumber(0.0));
+                }
+                packSpec.sfxrParams = eatsfxr::fromKeyValueString(kv);
+            }
+            packSpec.defaultGain = soundDef.gainBase;
+        } else if (soundDef.hasModalResonators) {
+            packSpec.backend = SoundBackendType::Modal;
+            packSpec.foleyDef = soundDef;
+        } else if (soundDef.numLayers > 0) {
+            packSpec.backend = SoundBackendType::CustomDSP;
+            packSpec.foleyDef = soundDef;
+        } else {
+            // Parameter-only override preserving built-in physical routine
+            packSpec.backend = SoundBackendType::BuiltinPhysical;
+            packSpec.builtinRoutineId = (sId < FoleySound::MaxCoreSounds) ? sId : FoleySound::Snap;
+            if (auto existing = getSoundDescriptor(soundName); existing) {
+                packSpec = existing->defaultSpec;
+            }
+            if (opts->hasKey("gain") || opts->hasKey("volume")) {
+                packSpec.foleyDef.gainBase = soundDef.gainBase;
+                packSpec.foleyDef.gainDev = soundDef.gainDev;
+            }
+            if (opts->hasKey("pan")) {
+                packSpec.foleyDef.panBase = soundDef.panBase;
+                packSpec.foleyDef.panDev = soundDef.panDev;
+            }
+            if (opts->hasKey("duration")) {
+                packSpec.foleyDef.durationBase = soundDef.durationBase;
+                packSpec.foleyDef.durationDev = soundDef.durationDev;
+            }
+        }
+        if (!soundName.empty()) {
+            pendingPackSpecs.emplace_back(soundName, std::move(packSpec));
+        }
+
         if (sId < FoleySound::MaxCoreSounds) {
             if (soundDef.numLayers == 0 && !soundDef.hasModalResonators) {
                 // Parameter-only override: preserve built-in physical routine while applying gain/pan/duration
@@ -2553,6 +2654,21 @@ bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
             }
             if (!found) targetBank.customSounds.push_back(soundDef);
         }
+        return eatsbits::eatscript::Value(true);
+    };
+
+    auto mapSoundFn = [&](const std::vector<eatsbits::eatscript::Value>& args,
+                          const std::map<std::string, eatsbits::eatscript::Value>&) -> eatsbits::eatscript::Value {
+        if (args.size() < 2 || !args[0].isString() || !args[1].isString()) {
+            return eatsbits::eatscript::Value(false);
+        }
+        SoundSpec spec{};
+        spec.backend = SoundBackendType::Alias;
+        spec.aliasTargetId = args[1].asString();
+        if (args.size() >= 3 && args[2].isNumber()) {
+            spec.defaultGain = std::clamp(args[2].asFloat(1.0f), 0.0f, 2.0f);
+        }
+        pendingPackSpecs.emplace_back(args[0].asString(), std::move(spec));
         return eatsbits::eatscript::Value(true);
     };
 
@@ -2711,7 +2827,35 @@ bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
     evaluator.registerMemberFunction("audio", "embed_sample", embedNoop);
     evaluator.registerMemberFunction("audio", "clear_embedded_sounds", embedNoop);
     evaluator.registerMemberFunction("audio", "clear_embeds", embedNoop);
+    auto listSoundsFn = [&](const std::vector<eatsbits::eatscript::Value>& args,
+                            const std::map<std::string, eatsbits::eatscript::Value>&) -> eatsbits::eatscript::Value {
+        std::optional<SoundCategory> filter;
+        if (!args.empty() && args[0].isString()) {
+            std::string c = args[0].asString();
+            for (char& ch : c) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (c == "ui") filter = SoundCategory::UI;
+            else if (c == "cards" || c == "card" || c == "foley") filter = SoundCategory::CardFoley;
+            else if (c == "gameplay" || c == "game" || c == "events") filter = SoundCategory::GameEvent;
+            else if (c == "game_sfx" || c == "sfx" || c == "custom") filter = SoundCategory::GameCustom;
+        }
+        std::vector<eatsbits::eatscript::Value> list;
+        for (const auto& d : listRegisteredSounds(filter)) {
+            std::map<std::string, eatsbits::eatscript::Value> entry;
+            entry["id"] = eatsbits::eatscript::Value(d.id);
+            entry["name"] = eatsbits::eatscript::Value(d.displayName);
+            entry["category"] = eatsbits::eatscript::Value(std::string(soundCategoryId(d.category)));
+            entry["description"] = eatsbits::eatscript::Value(d.description);
+            entry["muted"] = eatsbits::eatscript::Value(d.userOverride.muted);
+            entry["gain"] = eatsbits::eatscript::Value(static_cast<double>(d.userOverride.gain));
+            entry["remap"] = eatsbits::eatscript::Value(d.userOverride.remapTo);
+            list.emplace_back(std::move(entry));
+        }
+        return eatsbits::eatscript::Value(std::move(list));
+    };
+
     evaluator.registerMemberFunction("audio", "define_sound", defineSoundFn);
+    evaluator.registerMemberFunction("audio", "map_sound", mapSoundFn);
+    evaluator.registerMemberFunction("audio", "list_sounds", listSoundsFn);
     evaluator.registerMemberFunction("audio", "define_sequence", defineSeqFn);
     evaluator.registerMemberFunction("audio", "set_master_variance", setVarianceFn);
     evaluator.registerMemberFunction("audio", "set_master_volume", setVolumeFn);
@@ -2723,6 +2867,7 @@ bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
     evaluator.registerFunction("clear_embedded_sounds", embedNoop);
     evaluator.registerFunction("clear_embeds", embedNoop);
     evaluator.registerFunction("define_sound", defineSoundFn);
+    evaluator.registerFunction("map_sound", mapSoundFn);
     evaluator.registerFunction("define_sequence", defineSeqFn);
     evaluator.registerFunction("set_master_variance", setVarianceFn);
     evaluator.registerFunction("set_master_volume", setVolumeFn);
@@ -2743,10 +2888,15 @@ bool AudioFoleyEngine::loadFromEatsScript(const std::string& script) {
     std::cout << "[SolEngine Audio] Successfully loaded custom audio soundpack. Master variance: "
               << targetBank.masterVariance << std::endl;
 
-    // Atomically flip active bank
+    // Atomically flip active bank and commit pack overrides to SoundRegistry
     masterVariance_.store(targetBank.masterVariance, std::memory_order_relaxed);
     activeBankIndex_.store(inactiveIdx, std::memory_order_release);
     lastBankSwapEpoch_ = audioCallbackEpoch_.load(std::memory_order_acquire);
+
+    clearPackSoundSpecs();
+    for (const auto& [name, spec] : pendingPackSpecs) {
+        setPackSoundSpec(name, spec);
+    }
     return true;
 }
 
@@ -2955,6 +3105,11 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
             } else if (typeStr == "gear_mesh" || typeStr == "gear_grit" || typeStr == "ratchet") {
                 layer.type = AmbienceLayerType::GearMesh;
                 ++grainCount;
+            } else if (typeStr == "transit_pass" || typeStr == "monorail_pass" || typeStr == "transit" || typeStr == "air_tram") {
+                layer.type = AmbienceLayerType::TransitPass;
+                layer.syncToTransitGobo = true;
+                layer.spatialEnabled = true;
+                ++noiseCount;
             } else {
                 layer.type = AmbienceLayerType::NoiseBed;
                 ++noiseCount;
@@ -2978,6 +3133,8 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
                     layer.name = "Brass Gear Train";
                 } else if (layer.type == AmbienceLayerType::GearMesh) {
                     layer.name = "Gear Mesh Grit";
+                } else if (layer.type == AmbienceLayerType::TransitPass) {
+                    layer.name = "Elevated Transit Pass";
                 } else {
                     layer.name = "Noise Bed " + std::to_string(noiseCount);
                 }
@@ -3128,6 +3285,13 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
             if (item.hasKey("spatial")) {
                 layer.spatialEnabled = item.get("spatial").asBoolean(layer.spatialEnabled);
             }
+            if (item.hasKey("sync") && item.get("sync").isString()) {
+                std::string syncStr = item.get("sync").asString();
+                for (char& c : syncStr) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                if (syncStr == "transit" || syncStr == "transit_gantry" || syncStr == "monorail") {
+                    layer.syncToTransitGobo = true;
+                }
+            }
 
             parsedEnv.layers.push_back(layer);
         }
@@ -3165,7 +3329,39 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
         parsedEnv.acoustics = inferSpaceAcoustics(parsedEnv.id);
     }
 
+    // Optional ambience-driven Music Scene FX (muffled/distant/spatialized music integrated into the scene)
+    parsedEnv.musicFx = MusicSceneEffect{};
+    if (d.hasKey("music_fx") && d.get("music_fx").isDict()) {
+        const auto& mf = d.get("music_fx");
+        MusicSceneEffect fx{};
+        fx.enabled = true;
+        if (mf.hasKey("enabled")) fx.enabled = mf.get("enabled").asBoolean(true);
+        if (mf.hasKey("lowpass_hz")) fx.lowpassHz = std::clamp(mf.get("lowpass_hz").asFloat(20000.0f), 180.0f, 20000.0f);
+        else if (mf.hasKey("cutoff")) fx.lowpassHz = std::clamp(mf.get("cutoff").asFloat(20000.0f), 180.0f, 20000.0f);
+        if (mf.hasKey("highpass_hz")) fx.highpassHz = std::clamp(mf.get("highpass_hz").asFloat(20.0f), 20.0f, 6000.0f);
+        if (mf.hasKey("q")) fx.filterQ = std::clamp(mf.get("q").asFloat(0.707f), 0.35f, 4.0f);
+        if (mf.hasKey("azimuth")) fx.azimuthDeg = std::clamp(mf.get("azimuth").asFloat(0.0f), -180.0f, 180.0f);
+        if (mf.hasKey("elevation")) fx.elevationDeg = std::clamp(mf.get("elevation").asFloat(0.0f), -90.0f, 90.0f);
+        if (mf.hasKey("distance")) fx.distanceM = std::clamp(mf.get("distance").asFloat(2.5f), 0.8f, 40.0f);
+        if (mf.hasKey("stereo_width")) fx.stereoWidth = std::clamp(mf.get("stereo_width").asFloat(1.0f), 0.0f, 1.0f);
+        if (mf.hasKey("reverb_send")) fx.reverbSend = std::clamp(mf.get("reverb_send").asFloat(0.0f), 0.0f, 1.0f);
+        if (mf.hasKey("gain")) fx.gainScale = std::clamp(mf.get("gain").asFloat(1.0f), 0.1f, 2.0f);
+        parsedEnv.musicFx = fx;
+    }
+
     return !parsedEnv.layers.empty();
+}
+
+bool AudioFoleyEngine::activeAmbienceSupportsTransitSync() const noexcept {
+    if (!ambienceEnabled_.load(std::memory_order_acquire)) return false;
+    const uint32_t bankIdx = activeAmbienceBankIdx_.load(std::memory_order_acquire) & 1u;
+    const AmbienceEnvDef& env = ambienceBanks_[bankIdx];
+    for (const auto& layer : env.layers) {
+        if (layer.syncToTransitGobo || layer.type == AmbienceLayerType::TransitPass) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void AudioFoleyEngine::setSurfaceMaterialFromTheme(const std::string& themeSlug) noexcept {
@@ -4824,6 +5020,95 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                         }
                     }
                 }
+            } else if (layer.type == AmbienceLayerType::TransitPass) {
+                // Overhead Elevated Monorail / Air-Tram Flyby synchronized with TransitGantry shadow gobo
+                if (layerGain <= 0.001f || !transitGoboActive_.load(std::memory_order_relaxed)) {
+                    bed.gearChugEnv *= 0.995f;
+                    continue;
+                }
+                const float cyclePhase = transitCyclePhase_.load(std::memory_order_relaxed);
+                const float passWindow = transitPassWindow_.load(std::memory_order_relaxed);
+                // Center acoustic peak dead-on the visual shadow pass [0..passWindow] with smooth approach/recede wings
+                const float passCenter = passWindow * 0.5f;
+                float delta = cyclePhase - passCenter;
+                if (delta > 0.5f) delta -= 1.0f;
+                if (delta < -0.5f) delta += 1.0f;
+                const float halfSpan = std::max(0.05f, passWindow * 1.18f);
+                const float u = delta / halfSpan; // -1 (approaching left) .. 0 (overhead) .. +1 (receding right)
+
+                const bool inPass = (std::abs(u) < 1.0f);
+                const float targetEnv = inPass ? ((1.0f - u * u) * (1.0f - u * u)) : 0.0f;
+                bed.gearChugEnv += (targetEnv - bed.gearChugEnv) * std::min(1.0f, dt * 16.0f);
+                if (bed.gearChugEnv <= 0.0004f && !inPass) {
+                    continue;
+                }
+
+                const float uClamped = std::clamp(u, -1.0f, 1.0f);
+                const float doppler = 1.0f - 0.145f * std::tanh(uClamped * 2.6f);
+                const bool isControlTick = ((bed.subCounter++ & 31) == 0);
+                if (isControlTick) {
+                    const float ctrlDt = 32.0f * dt;
+                    // Smoothly sweep 3D binaural position from left (-78 deg) -> overhead (0 deg, +62 deg elev) -> right (+78 deg)
+                    const float curAz = uClamped * 78.0f;
+                    const float curEl = 16.0f + 46.0f * (1.0f - uClamped * uClamped);
+                    const float baseDist = std::clamp(layer.distanceM, 2.0f, 16.0f);
+                    const float curDist = baseDist * (1.0f + 2.4f * uClamped * uClamped);
+                    configureSpatial(bed.spatial, curAz, curEl, curDist,
+                                     (layer.reverbSend >= 0.0f) ? layer.reverbSend : 0.44f, true);
+                    bed.spatialInitialized = true;
+
+                    // Whoosh bandpass sweeps upward as train approaches, drops via Doppler as it recedes
+                    const float whooshCut = std::clamp((layer.cutoff * 0.45f + layer.cutoff * 0.85f * bed.gearChugEnv) * doppler,
+                                                       140.0f, sampleRate * 0.36f);
+                    bed.filterL.c = makeBandpass(whooshCut, std::clamp(layer.q, 0.6f, 2.8f), sampleRate);
+                    // Metallic rail-car coupler clack resonant filter
+                    const float clackCut = std::clamp(740.0f * doppler, 260.0f, sampleRate * 0.34f);
+                    bed.filterR.c = makeBandpass(clackCut, 2.6f, sampleRate);
+                    // Deep viaduct iron rumble lowpass
+                    bed.gearOutLp.c = makeLowpass(std::clamp(115.0f + 55.0f * bed.gearChugEnv, 70.0f, 260.0f), 0.85f, sampleRate);
+
+                    // Rhythmic rail-car coupler clack cadence (~6.8 Hz * doppler) matching the segmented shadow cars
+                    bed.stepTimerSec -= ctrlDt;
+                    if (inPass && bed.stepTimerSec <= 0.0f) {
+                        const float carRate = std::clamp(layer.rate, 2.5f, 16.0f) * doppler;
+                        bed.stepTimerSec = (1.0f / carRate) * (0.94f + 0.12f * rand01());
+                        bed.gearClackEnv = std::min(1.25f, bed.gearClackEnv * 0.2f + (0.65f + 0.35f * rand01()));
+                    }
+                }
+
+                const float w = nextNoise();
+                bed.pinkL0 = 0.99765f * bed.pinkL0 + w * 0.0990460f;
+                bed.pinkL1 = 0.96300f * bed.pinkL1 + w * 0.2965164f;
+                bed.pinkL2 = 0.57000f * bed.pinkL2 + w * 1.0526913f;
+                const float pink = (bed.pinkL0 + bed.pinkL1 + bed.pinkL2 + w * 0.1848f) * 0.18f;
+                bed.brownL = std::clamp((bed.brownL + w * 0.045f) * 0.9965f, -1.0f, 1.0f);
+
+                // Electric traction motor dual-harmonic whine with smooth Doppler shift
+                const float motorBase = std::clamp(layer.freqMin, 90.0f, 420.0f) * doppler;
+                bed.gearThumpPhase += kTwoPi * motorBase * dt;
+                if (bed.gearThumpPhase >= kTwoPi) bed.gearThumpPhase -= kTwoPi;
+                bed.lfoPhase1 += kTwoPi * (motorBase * 2.006f) * dt;
+                if (bed.lfoPhase1 >= kTwoPi) bed.lfoPhase1 -= kTwoPi;
+                const float motorWhine = (std::sin(bed.gearThumpPhase) * 0.62f +
+                                          std::sin(bed.lfoPhase1) * 0.26f +
+                                          std::sin(bed.gearThumpPhase * 3.0f) * 0.09f) * 0.16f;
+
+                bed.gearClackEnv *= (1.0f - std::min(0.5f, dt * 42.0f));
+                const float rumble = bed.gearOutLp.process(bed.brownL * 1.8f) * 0.78f;
+                const float whoosh = bed.filterL.process(pink) * 0.92f;
+                const float clack = bed.filterR.process(pink) * bed.gearClackEnv * 0.55f;
+
+                const float mono = (rumble + whoosh + motorWhine + clack) * bed.gearChugEnv * layer.gain * layerGain;
+                float spL = 0.0f, spR = 0.0f;
+                processSpatial(bed.spatial, mono, spL, spR);
+                const float outL = spL * 0.86f + mono * 0.14f * bed.spatial.distAtten;
+                const float outR = spR * 0.86f + mono * 0.14f * bed.spatial.distAtten;
+                ambL += outL;
+                ambR += outR;
+                if (hasEarlyRefl && bed.spatial.reverbSend > 0.001f) {
+                    reflInL += outL * bed.spatial.reverbSend;
+                    reflInR += outR * bed.spatial.reverbSend;
+                }
             } else {
                 // StochasticGrains / ChirpSpawner: skip spawning when layer is muted
                 if (layerGain <= 0.001f) {
@@ -5590,6 +5875,83 @@ void AudioFoleyEngine::mixMusic(float* outInterleavedStereo, uint32_t frameCount
     // loop=0 loops a single track forever; loop=1 finishes after 1 full cycle to advance playlist
     const int loopLimit = musicSingleTrackLoop_.load(std::memory_order_relaxed) ? 0 : 1;
 
+    // Ambience-driven Music Scene FX (lock-free read from active ambience bank)
+    MusicSceneEffect activeFx{};
+    if (ambienceEnabled_.load(std::memory_order_acquire)) {
+        const uint32_t bankIdx = activeAmbienceBankIdx_.load(std::memory_order_acquire) & 1u;
+        activeFx = ambienceBanks_[bankIdx].musicFx;
+    }
+    const float targetFxMix = activeFx.enabled ? 1.0f : 0.0f;
+    const float fxMixStep = std::min(1.0f, 1.0f / std::max(1.0f, sampleRate * 0.18f));
+    const float dt = 1.0f / std::max(8000.0f, sampleRate);
+
+    const bool useLp = (activeFx.lowpassHz < 19500.0f);
+    const bool useHp = (activeFx.highpassHz > 22.0f);
+
+    if (activeFx.enabled) {
+        const float lpCut = std::clamp(activeFx.lowpassHz, 180.0f, sampleRate * 0.45f);
+        const float hpCut = std::clamp(activeFx.highpassHz, 20.0f, sampleRate * 0.40f);
+        const float fltQ = std::clamp(activeFx.filterQ, 0.35f, 4.0f);
+        if (!musicSceneDsp_.spatialReady ||
+            std::abs(lpCut - musicSceneDsp_.lastLowpassHz) > 2.0f ||
+            std::abs(hpCut - musicSceneDsp_.lastHighpassHz) > 2.0f ||
+            std::abs(fltQ - musicSceneDsp_.lastFilterQ) > 0.01f ||
+            std::abs(sampleRate - musicSceneDsp_.lastSampleRate) > 1.0f) {
+            if (useLp) {
+                const BiquadCoeffs cLp = makeLowpass(lpCut, fltQ, sampleRate);
+                musicSceneDsp_.lpL.c = cLp;
+                musicSceneDsp_.lpR.c = cLp;
+            }
+            if (useHp) {
+                const BiquadCoeffs cHp = makeHighpass(hpCut, fltQ, sampleRate);
+                musicSceneDsp_.hpL.c = cHp;
+                musicSceneDsp_.hpR.c = cHp;
+            }
+            musicSceneDsp_.lastLowpassHz = lpCut;
+            musicSceneDsp_.lastHighpassHz = hpCut;
+            musicSceneDsp_.lastFilterQ = fltQ;
+            musicSceneDsp_.lastSampleRate = sampleRate;
+        }
+        if (!musicSceneDsp_.spatialReady ||
+            std::abs(activeFx.azimuthDeg - musicSceneDsp_.lastAzimuthDeg) > 0.2f ||
+            std::abs(activeFx.elevationDeg - musicSceneDsp_.lastElevationDeg) > 0.2f ||
+            std::abs(activeFx.distanceM - musicSceneDsp_.lastDistanceM) > 0.05f) {
+            constexpr float kDegToRad = 3.14159265358979323846f / 180.0f;
+            const float azRad = activeFx.azimuthDeg * kDegToRad;
+            const float elRad = activeFx.elevationDeg * kDegToRad;
+            const float sinAz = std::sin(azRad);
+            const float cosEl = std::cos(elRad);
+            const float lat = std::clamp(sinAz * cosEl, -1.0f, 1.0f);
+            const float dist = std::clamp(activeFx.distanceM, 0.8f, 40.0f);
+            // Gentle distance curve so distant music stays audible and atmospheric
+            const float distAtten = std::clamp(std::pow(2.5f / std::max(2.5f, dist), 0.48f), 0.34f, 1.0f);
+            const float panAngle = (lat * 0.5f + 0.5f) * 1.57079632679f;
+            musicSceneDsp_.spatial.gainL = std::cos(panAngle) * distAtten * 1.18f;
+            musicSceneDsp_.spatial.gainR = std::sin(panAngle) * distAtten * 1.18f;
+            musicSceneDsp_.spatial.distAtten = distAtten;
+            const float itdSec = 0.00062f * std::abs(lat);
+            musicSceneDsp_.spatial.itdDelaySamples = std::clamp(itdSec * sampleRate, 0.0f, static_cast<float>(kAmbItdBufferSize - 2));
+            musicSceneDsp_.spatial.itdDelayRight = (lat < 0.0f);
+            const float hsCut = std::clamp(14000.0f - std::abs(lat) * 10200.0f, 2200.0f, 14000.0f);
+            const float hsOmega = kTwoPi * hsCut * dt;
+            musicSceneDsp_.spatial.headShadowAlpha = std::clamp(hsOmega / (1.0f + hsOmega), 0.05f, 0.995f);
+            const float airCut = std::clamp(18000.0f / (1.0f + std::max(0.0f, dist - 2.5f) * 0.14f), 1600.0f, 18000.0f);
+            const float airOmega = kTwoPi * airCut * dt;
+            musicSceneDsp_.spatial.airAlpha = std::clamp(airOmega / (1.0f + airOmega), 0.04f, 0.995f);
+            musicSceneDsp_.spatial.elevTilt = std::clamp(std::sin(elRad) * 0.24f, -0.24f, 0.24f);
+            musicSceneDsp_.lastAzimuthDeg = activeFx.azimuthDeg;
+            musicSceneDsp_.lastElevationDeg = activeFx.elevationDeg;
+            musicSceneDsp_.lastDistanceM = activeFx.distanceM;
+            musicSceneDsp_.spatialReady = true;
+        }
+    }
+
+    const float reflLpAlpha = std::clamp(kTwoPi * 1650.0f * dt, 0.02f, 0.75f);
+    const size_t rTapL0 = std::clamp<size_t>(static_cast<size_t>(sampleRate * 0.019f), 16, kEarlyReflBufferSize - 2);
+    const size_t rTapL1 = std::clamp<size_t>(static_cast<size_t>(sampleRate * 0.043f), 16, kEarlyReflBufferSize - 2);
+    const size_t rTapR0 = std::clamp<size_t>(static_cast<size_t>(sampleRate * 0.027f), 16, kEarlyReflBufferSize - 2);
+    const size_t rTapR1 = std::clamp<size_t>(static_cast<size_t>(sampleRate * 0.059f), 16, kEarlyReflBufferSize - 2);
+
     uint32_t offset = 0;
     while (offset < frameCount) {
         const uint32_t chunk = std::min(kChunkFrames, frameCount - offset);
@@ -5603,11 +5965,93 @@ void AudioFoleyEngine::mixMusic(float* outInterleavedStereo, uint32_t frameCount
         }
         for (uint32_t i = 0; i < chunk; ++i) {
             musicSmoothedGain_ += (targetGain - musicSmoothedGain_) * smoothAlpha;
-            const float l = static_cast<float>(pcmBuf[i * 2 + 0]) * kInvInt16 * musicSmoothedGain_;
-            const float r = static_cast<float>(pcmBuf[i * 2 + 1]) * kInvInt16 * musicSmoothedGain_;
+            if (musicSceneDsp_.wetMix < targetFxMix) {
+                musicSceneDsp_.wetMix = std::min(targetFxMix, musicSceneDsp_.wetMix + fxMixStep);
+            } else if (musicSceneDsp_.wetMix > targetFxMix) {
+                musicSceneDsp_.wetMix = std::max(targetFxMix, musicSceneDsp_.wetMix - fxMixStep);
+            }
+
+            const float dryL = static_cast<float>(pcmBuf[i * 2 + 0]) * kInvInt16 * musicSmoothedGain_;
+            const float dryR = static_cast<float>(pcmBuf[i * 2 + 1]) * kInvInt16 * musicSmoothedGain_;
+            float outL = dryL;
+            float outR = dryR;
+
+            if (musicSceneDsp_.wetMix > 0.0005f && musicSceneDsp_.spatialReady) {
+                // 1. Mid/Side stereo narrowing for realistic distant localization
+                const float mid = 0.5f * (dryL + dryR);
+                const float side = 0.5f * (dryL - dryR) * activeFx.stereoWidth;
+                float fxL = mid + side;
+                float fxR = mid - side;
+
+                // 2. 2-pole stereo highpass (distant PA / speaker bass roll-off)
+                if (useHp) {
+                    fxL = musicSceneDsp_.hpL.process(fxL);
+                    fxR = musicSceneDsp_.hpR.process(fxR);
+                }
+
+                // 3. 2-pole stereo lowpass (optional muffling when lowpass_hz < 19.5 kHz)
+                if (useLp) {
+                    fxL = musicSceneDsp_.lpL.process(fxL);
+                    fxR = musicSceneDsp_.lpR.process(fxR);
+                }
+
+                // 4. 3D binaural placement (ITD + head-shadow LP + elevation + distance attenuation)
+                auto& sp = musicSceneDsp_.spatial;
+                const float mono = 0.5f * (fxL + fxR);
+                const float sideFilt = 0.5f * (fxL - fxR);
+                float s = mono;
+                if (std::abs(sp.elevTilt) > 0.01f) {
+                    s = mono + sp.elevTilt * (mono - sp.prevSample);
+                }
+                sp.prevSample = mono;
+                if (sp.airAlpha < 0.995f) {
+                    sp.airLp += sp.airAlpha * (s - sp.airLp);
+                    s = sp.airLp;
+                }
+                sp.itdBuf[sp.itdWriteIdx] = s;
+                float farSample = s;
+                if (sp.itdDelaySamples > 0.05f) {
+                    const uint8_t dInt = static_cast<uint8_t>(sp.itdDelaySamples);
+                    const float frac = sp.itdDelaySamples - static_cast<float>(dInt);
+                    const uint8_t idx0 = static_cast<uint8_t>((sp.itdWriteIdx + kAmbItdBufferSize - dInt) & (kAmbItdBufferSize - 1));
+                    const uint8_t idx1 = static_cast<uint8_t>((idx0 + kAmbItdBufferSize - 1) & (kAmbItdBufferSize - 1));
+                    farSample = sp.itdBuf[idx0] + frac * (sp.itdBuf[idx1] - sp.itdBuf[idx0]);
+                }
+                sp.itdWriteIdx = static_cast<uint8_t>((sp.itdWriteIdx + 1) & (kAmbItdBufferSize - 1));
+                if (sp.headShadowAlpha < 0.995f) {
+                    sp.headShadowLp += sp.headShadowAlpha * (farSample - sp.headShadowLp);
+                    farSample = sp.headShadowLp;
+                }
+                float locL = (sp.itdDelayRight ? (s * sp.gainL) : (farSample * sp.gainL)) + sideFilt * sp.distAtten;
+                float locR = (sp.itdDelayRight ? (farSample * sp.gainR) : (s * sp.gainR)) - sideFilt * sp.distAtten;
+
+                // 5. Wet urban-canyon early reflections tail
+                if (activeFx.reverbSend > 0.001f) {
+                    const size_t wIdx = musicSceneDsp_.reflWriteIdx;
+                    musicSceneDsp_.reflBufL[wIdx] = locL;
+                    musicSceneDsp_.reflBufR[wIdx] = locR;
+                    const float rL = 0.56f * musicSceneDsp_.reflBufL[(wIdx + kEarlyReflBufferSize - rTapL0) & (kEarlyReflBufferSize - 1)]
+                                   + 0.44f * musicSceneDsp_.reflBufR[(wIdx + kEarlyReflBufferSize - rTapL1) & (kEarlyReflBufferSize - 1)];
+                    const float rR = 0.56f * musicSceneDsp_.reflBufR[(wIdx + kEarlyReflBufferSize - rTapR0) & (kEarlyReflBufferSize - 1)]
+                                   + 0.44f * musicSceneDsp_.reflBufL[(wIdx + kEarlyReflBufferSize - rTapR1) & (kEarlyReflBufferSize - 1)];
+                    musicSceneDsp_.reflWriteIdx = (wIdx + 1) & (kEarlyReflBufferSize - 1);
+                    musicSceneDsp_.reflLpL += reflLpAlpha * (rL - musicSceneDsp_.reflLpL);
+                    musicSceneDsp_.reflLpR += reflLpAlpha * (rR - musicSceneDsp_.reflLpR);
+                    const float rWet = activeFx.reverbSend * 0.58f;
+                    locL += musicSceneDsp_.reflLpL * rWet;
+                    locR += musicSceneDsp_.reflLpR * rWet;
+                }
+
+                locL *= activeFx.gainScale;
+                locR *= activeFx.gainScale;
+                const float wm = musicSceneDsp_.wetMix;
+                outL = dryL * (1.0f - wm) + locL * wm;
+                outR = dryR * (1.0f - wm) + locR * wm;
+            }
+
             const uint32_t outIdx = (offset + i) * 2;
-            outInterleavedStereo[outIdx + 0] = std::clamp(outInterleavedStereo[outIdx + 0] + l, -0.96f, 0.96f);
-            outInterleavedStereo[outIdx + 1] = std::clamp(outInterleavedStereo[outIdx + 1] + r, -0.96f, 0.96f);
+            outInterleavedStereo[outIdx + 0] = std::clamp(outInterleavedStereo[outIdx + 0] + outL, -0.96f, 0.96f);
+            outInterleavedStereo[outIdx + 1] = std::clamp(outInterleavedStereo[outIdx + 1] + outR, -0.96f, 0.96f);
         }
         offset += chunk;
     }

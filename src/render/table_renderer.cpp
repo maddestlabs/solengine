@@ -9,11 +9,15 @@
 #include "solengine/procedural_background.hpp"
 #include "solengine/postfx_system.hpp"
 #include "solengine/settings_manager.hpp"
+#include "solengine/setting_registry.hpp"
 #include "solengine/session_manager.hpp"
+#include "solengine/card_layout_codec.hpp"
 #include "solengine/campaign_store.hpp"
+#include "solengine/stats_manager.hpp"
 #include "solengine/ui/svg_icon_renderer.hpp"
 #include "solengine/ui/settings_dialog.hpp"
 #include "solengine/ui/seed_dialog.hpp"
+#include "solengine/ui/stats_dialog.hpp"
 #include "solengine/ui/gist_import_dialog.hpp"
 #include "solengine/ui/loading_dialog.hpp"
 #include "solengine/ui/live_demo_stage.hpp"
@@ -50,12 +54,14 @@
 #include <random>
 #ifdef _WIN32
 #include <windows.h>
+#include <commdlg.h>
 #include <shellapi.h>
 #include <wincodec.h>
 #include <io.h>
 #include <fcntl.h>
 #if defined(_MSC_VER)
 #pragma comment(lib, "windowscodecs.lib")
+#pragma comment(lib, "comdlg32.lib")
 #endif
 #endif
 
@@ -143,7 +149,8 @@ enum HudButtonId : int {
     BtnAutoPlayFxMenu = 35,
     BtnJumpEnd = 36,
     BtnCopyMoves = 37,
-    BtnCopyMovesMenu = 38
+    BtnCopyMovesMenu = 38,
+    BtnStatsDialog = 39
 };
 
 struct StatCardButtonHit {
@@ -258,7 +265,8 @@ ClockworkBarLayout computeClockworkBarLayout(
     if (flags & ToolbarItem_GameSelect) {
         sDefs.push_back({ BtnVariant,      "[G]ame Library",           "G" });
     }
-    // Always place Help (?) last before Scale/Configure
+    // Always place Statistics (%) and Help (?) last before Scale/Configure
+    sDefs.push_back({ BtnStatsDialog,      "[F2] Statistics & Graphs", "%" });
     sDefs.push_back({ BtnHelp,             "[F1] Help & Rules",       "?" });
     if (flags & ToolbarItem_Resize) {
         sDefs.push_back({ BtnToolbarResize,"[Scale] Tap: Size / Hold: Config", "⤢" });
@@ -7630,6 +7638,85 @@ void copyTransportTextToClipboard(const std::string& text, GLFWwindow* window) {
 #endif
 }
 
+std::string readTextFromClipboard(GLFWwindow* window) {
+#if !defined(__EMSCRIPTEN__)
+    if (window) {
+        const char* clip = glfwGetClipboardString(window);
+        if (clip) return std::string(clip);
+    }
+#else
+    (void)window;
+#endif
+    return {};
+}
+
+bool promptSaveCardLayoutPath(const std::string& suggestedName, std::string& outPath) {
+    const std::string dir = getSavedCardLayoutsDir();
+#if !defined(__EMSCRIPTEN__)
+    try { std::filesystem::create_directories(dir); } catch (...) {}
+#endif
+    const std::string defaultFile = sanitizeLayoutFilenameSlug(suggestedName) + ".sollayout.json";
+#if defined(_WIN32) && !defined(__EMSCRIPTEN__)
+    char fileBuf[MAX_PATH] = {};
+    const std::string initialFull = (std::filesystem::path(dir) / defaultFile).string();
+    std::snprintf(fileBuf, sizeof(fileBuf), "%s", initialFull.c_str());
+
+    OPENFILENAMEA ofn{};
+    ofn.lStructSize = sizeof(ofn);
+    ofn.lpstrFilter = "Card Layout (*.sollayout.json;*.json)\0*.sollayout.json;*.json\0All Files (*.*)\0*.*\0";
+    ofn.lpstrFile = fileBuf;
+    ofn.nMaxFile = sizeof(fileBuf);
+    ofn.lpstrInitialDir = dir.c_str();
+    ofn.lpstrDefExt = "json";
+    ofn.lpstrTitle = "Save Card Layout (card-layout/1)";
+    ofn.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    if (GetSaveFileNameA(&ofn)) {
+        outPath = std::string(fileBuf);
+        return true;
+    }
+    return false;
+#elif !defined(__EMSCRIPTEN__)
+    outPath = (std::filesystem::path(dir) / defaultFile).string();
+    return true;
+#else
+    (void)defaultFile; (void)outPath;
+    return false;
+#endif
+}
+
+bool promptOpenCardLayoutPath(std::string& outPath) {
+    const std::string dir = getSavedCardLayoutsDir();
+#if !defined(__EMSCRIPTEN__)
+    try { std::filesystem::create_directories(dir); } catch (...) {}
+#endif
+#if defined(_WIN32) && !defined(__EMSCRIPTEN__)
+    char fileBuf[MAX_PATH] = {};
+    OPENFILENAMEA ofn{};
+    ofn.lStructSize = sizeof(ofn);
+    ofn.lpstrFilter = "Card Layout (*.sollayout.json;*.json)\0*.sollayout.json;*.json\0All Files (*.*)\0*.*\0";
+    ofn.lpstrFile = fileBuf;
+    ofn.nMaxFile = sizeof(fileBuf);
+    ofn.lpstrInitialDir = dir.c_str();
+    ofn.lpstrTitle = "Load Card Layout (card-layout/1)";
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    if (GetOpenFileNameA(&ofn)) {
+        outPath = std::string(fileBuf);
+        return true;
+    }
+    return false;
+#elif !defined(__EMSCRIPTEN__)
+    const auto saved = listSavedCardLayouts();
+    if (!saved.empty()) {
+        outPath = saved.front().filePath;
+        return true;
+    }
+    return false;
+#else
+    (void)outPath;
+    return false;
+#endif
+}
+
 } // namespace
 
 #if defined(__EMSCRIPTEN__)
@@ -7836,6 +7923,7 @@ struct InteractiveContext {
     bool prevKeyM = false;
     bool prevKeyEsc = false;
     bool prevKeyF1 = false;
+    bool prevKeyF2 = false;
     bool helpOpen = false;
     int highlightedHelpZone = -1;
     KineticScroller helpScroller{};
@@ -7999,6 +8087,8 @@ struct InteractiveContext {
     bool prevKeyG = false;
     bool prevKeyUp = false;
     bool prevKeyDown = false;
+    bool prevKeyLeft = false;
+    bool prevKeyRight = false;
     bool prevKeySpace = false;
     bool prevKeyP = false;
     bool prevKeyK = false;
@@ -8007,6 +8097,11 @@ struct InteractiveContext {
     bool prevKeyRBracket = false;
     bool prevKeyPageUp = false;
     bool prevKeyPageDown = false;
+    bool prevKeyKpEnter = false;
+    bool prevKeyMinus = false;
+    bool prevKeyEqual = false;
+    bool prevKeyKpAdd = false;
+    bool prevKeyKpSub = false;
     bool prevKeyU = false;
     bool prevKeyB = false;
     bool prevKeyQ = false;
@@ -8248,7 +8343,27 @@ struct InteractiveContext {
 
     SettingsDialog settingsDialog;
     SeedDialog seedDialog;
+    StatsDialog statsDialog;
     GistImportDialog gistImportDialog;
+
+    struct ActiveDealStatsTracker {
+        std::string gameId;
+        std::string gameName;
+        uint8_t variant{0};
+        uint32_t seed{0u};
+        uint32_t layoutSeed{0u};
+        uint32_t lastMoveCount{0u};
+        float lastElapsedSec{0.0f};
+        int32_t lastScore{0};
+        uint32_t undos{0u};
+        uint32_t hints{0u};
+        uint32_t flags{StatsFlag_None};
+        bool wasSandbox{false};
+        bool recorded{false};
+        bool initialized{false};
+    } dealStats;
+    bool nextDealIsSolvable{false};
+    bool nextDealIsCustomSeed{false};
     LoadingDialog loadingDialog;
     GameBrowserDialog gameBrowserDialog;
     CommandRegistry commandRegistry;
@@ -9975,6 +10090,93 @@ struct InteractiveContext {
             }
         } else if (engineAction == "new_layout") {
             dealNewFilteredLayout();
+        } else if (engineAction == "sandbox:save_layout") {
+            if (board.isSandbox()) {
+                const bool templateOnly = window &&
+                    (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
+                     glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS);
+                std::string savePath;
+                if (promptSaveCardLayoutPath("free_table_layout", savePath)) {
+                    const std::string stemName = std::filesystem::path(savePath).stem().string();
+                    const std::string cleanName =
+                        (stemName.size() > 10 && stemName.substr(stemName.size() - 10) == ".sollayout")
+                            ? stemName.substr(0, stemName.size() - 10)
+                            : stemName;
+                    CardLayoutDoc doc = board.exportCardLayout(cleanName, !templateOnly);
+                    std::string err;
+                    if (saveCardLayoutToFile(doc, savePath, &err)) {
+                        scriptToastText = (templateOnly ? "Saved template: " : "Saved layout: ") +
+                                          std::filesystem::path(savePath).filename().string();
+                        scriptToastDuration = 3.2f;
+                        scriptToastRemaining = 3.2f;
+                        foley.triggerSound(FoleySound::Snap, 0.85f);
+                    } else {
+                        scriptToastText = "Save failed: " + err;
+                        scriptToastDuration = 3.5f;
+                        scriptToastRemaining = 3.5f;
+                    }
+                }
+            }
+        } else if (engineAction == "sandbox:load_file") {
+            if (board.isSandbox()) {
+                std::string openPath;
+                if (promptOpenCardLayoutPath(openPath)) {
+                    CardLayoutDoc doc{};
+                    std::string err;
+                    if (loadCardLayoutFromFile(openPath, doc, &err)) {
+                        sandboxSelectedPiles.clear();
+                        if (board.sandboxLoadCardLayout(doc, generateRandomSeed())) {
+                            SessionManager::instance().saveSession(board);
+                            const std::string label = !doc.name.empty()
+                                ? doc.name
+                                : std::filesystem::path(openPath).filename().string();
+                            scriptToastText = "Loaded layout: " + label;
+                            scriptToastDuration = 3.0f;
+                            scriptToastRemaining = 3.0f;
+                            foley.triggerSound(FoleySound::Deal, 0.88f);
+                        }
+                    } else {
+                        scriptToastText = "Invalid layout file: " + err;
+                        scriptToastDuration = 3.6f;
+                        scriptToastRemaining = 3.6f;
+                    }
+                }
+            }
+        } else if (engineAction == "sandbox:copy_layout") {
+            if (board.isSandbox()) {
+                const bool templateOnly = window &&
+                    (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
+                     glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS);
+                CardLayoutDoc doc = board.exportCardLayout("", !templateOnly);
+                copyTransportTextToClipboard(serializeCardLayoutJson(doc), window);
+                scriptToastText = templateOnly
+                    ? "Copied card-layout/1 template JSON to clipboard"
+                    : "Copied card-layout/1 snapshot JSON to clipboard (Shift+Click for template)";
+                scriptToastDuration = 3.2f;
+                scriptToastRemaining = 3.2f;
+                foley.triggerSound(FoleySound::WoodClick, 0.80f);
+            }
+        } else if (engineAction == "sandbox:paste_layout") {
+            if (board.isSandbox()) {
+                const std::string clip = readTextFromClipboard(window);
+                CardLayoutDoc doc{};
+                std::string err;
+                if (parseCardLayoutJson(clip, doc, &err)) {
+                    sandboxSelectedPiles.clear();
+                    if (board.sandboxLoadCardLayout(doc, generateRandomSeed())) {
+                        SessionManager::instance().saveSession(board);
+                        scriptToastText = "Loaded layout from clipboard: " +
+                                          (!doc.name.empty() ? doc.name : std::string("Custom Layout"));
+                        scriptToastDuration = 3.0f;
+                        scriptToastRemaining = 3.0f;
+                        foley.triggerSound(FoleySound::Deal, 0.88f);
+                    }
+                } else {
+                    scriptToastText = "Clipboard is not valid card-layout/1 JSON: " + err;
+                    scriptToastDuration = 3.6f;
+                    scriptToastRemaining = 3.6f;
+                }
+            }
         } else if (engineAction == "sandbox:load_layout") {
             if (board.isSandbox()) {
                 sandboxLayoutPickerMode = true;
@@ -10107,36 +10309,33 @@ struct InteractiveContext {
             } else if (req.action == "play_sound") {
                 std::string s = req.targetId;
                 for (char& ch : s) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-                if (s == "streak" || s == "powerup" || s == "combo") {
+                if (s == "streak" || s == "powerup" || s == "combo" || s == "game.streak") {
                     static constexpr int kMajorSemitones[] = { 0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24 };
                     const int idx = std::clamp(static_cast<int>(std::round(req.param)) - 1, 0, 14);
                     const float pitchScale = std::pow(2.0f, static_cast<float>(kMajorSemitones[idx]) / 12.0f);
                     const float intensity = std::clamp(0.68f + static_cast<float>(idx) * 0.02f, 0.68f, 0.90f);
-                    foley.triggerSound(FoleySound::Streak, intensity, 0.0f, pitchScale);
-                } else if (s == "magic" || s == "tine" || s == "unlock" || s == "treasure" || s == "chime") {
-                    foley.triggerSound(FoleySound::MagicTine, 0.78f);
-                } else if (s == "whisper" || s == "spectre" || s == "curse" || s == "hazard") {
-                    foley.triggerSound(FoleySound::SpectreWhisper, 0.78f);
-                } else if (s == "shuffle" || s == "riffle") {
-                    foley.triggerSound(FoleySound::Shuffle, 0.85f);
-                } else if (s == "deal") {
-                    foley.triggerSound(FoleySound::Deal, 0.85f);
-                } else if (s == "flip") {
-                    foley.triggerSound(FoleySound::Flip, 0.78f);
-                } else if (s == "place" || s == "drop") {
-                    foley.triggerSound(FoleySound::Place, 0.82f);
-                } else if (s == "slide" || s == "sweep") {
-                    foley.triggerSound(FoleySound::Slide, 0.78f);
-                } else if (s == "drag") {
-                    foley.triggerSound(FoleySound::Drag, 0.75f);
+                    foley.triggerSound(SoundHandles::GameStreak, intensity, 0.0f, pitchScale);
                 } else {
-                    if (!foley.triggerSfxr(s, 0.80f, 0.0f, std::max(0.25f, req.param))) {
-                        foley.triggerSound(FoleySound::Snap, 0.80f);
+                    const float pitch = (req.param > 0.0f) ? std::max(0.25f, req.param) : 1.0f;
+                    if (!foley.triggerSoundById(s, 0.80f, 0.0f, pitch)) {
+                        foley.triggerSound(SoundHandles::CardSnap, 0.80f);
                     }
                 }
             } else if (req.action == "define_sfx") {
                 if (!req.targetId.empty() && !req.sfxJson.empty()) {
                     foley.registerSfxrPreset(req.targetId, eatsfxr::fromKeyValueString(req.sfxJson));
+                }
+            } else if (req.action == "register_sound") {
+                if (!req.targetId.empty()) {
+                    SoundSpec spec{};
+                    if (!req.fxTo.empty()) {
+                        spec.backend = SoundBackendType::Alias;
+                        spec.aliasTargetId = req.fxTo;
+                    } else if (!req.sfxJson.empty()) {
+                        spec.backend = SoundBackendType::EatSfxr;
+                        spec.sfxrParams = eatsfxr::fromKeyValueString(req.sfxJson);
+                    }
+                    foley.setGameSoundSpec(req.targetId, spec, req.label, req.fxElement, SoundCategory::GameCustom);
                 }
             } else if (req.action == "play_sfx") {
                 float pan = 0.0f;
@@ -10520,6 +10719,14 @@ struct InteractiveContext {
         seedDialog.onLaunchReplay = [this](const ReplayTrack& track, bool guided) {
             launchReplayTrack(track, guided);
         };
+        StatsManager::instance().ensureLoaded();
+        statsDialog.onReplaySeed = [this](uint32_t s, uint32_t ls, const std::string& gameId) {
+            nextDealIsCustomSeed = true;
+            board.setLayoutSeed(ls);
+            if (seedDialog.onReplayHistory) {
+                seedDialog.onReplayHistory(s, gameId);
+            }
+        };
         gameBrowserDialog.onGameSelected = [this](const SolitaireGameDef& def) {
             if (sandboxLayoutPickerMode && board.isSandbox()) {
                 sandboxLayoutPickerMode = false;
@@ -10629,6 +10836,19 @@ struct InteractiveContext {
         settingsDialog.onApplyPreset = [this](const std::string& presetId, bool perGameScope, const std::string& gameId) {
             startAsyncPreset(presetId, perGameScope, gameId);
         };
+
+        SettingRegistry::instance().setApplyCallback([this](SettingSideEffect effect, const std::string&) {
+            if (effect == SettingSideEffect::ApplyTextures) {
+                applyEffectiveSettings(true);
+            } else if (effect == SettingSideEffect::ApplyRuntime) {
+                applyEffectiveSettings(false);
+                syncAutoPlayProfile();
+            } else if (effect == SettingSideEffect::RestartRequired) {
+                scriptToastText = "Setting saved (takes effect on restart).";
+                scriptToastDuration = 3.0f;
+                scriptToastRemaining = 3.0f;
+            }
+        });
 
         commandPaletteDialog.setRegistry(&commandRegistry);
         commandRegistry.setDynamicProvider(MoveCommandParser::makeProvider(
@@ -10742,6 +10962,11 @@ struct InteractiveContext {
             "play.hint", "Hint", "Highlight the recommended next move",
             "H", "help move clue suggest", CommandCategory::Play, false, nullptr,
             [this](const std::string&) { triggerAction(BtnHint); }
+        });
+        commandRegistry.registerCommand({
+            "game.statistics", "Statistics & Graphs", "View per-game win rates, trends, top records, and match history",
+            "F2", "stats analytics graphs charts history records winrate streak", CommandCategory::Play, false, nullptr,
+            [this](const std::string&) { triggerAction(BtnStatsDialog); }
         });
         commandRegistry.registerCommand({
             "play.autoplay", "Toggle Auto-Play", "Start or stop automated solver playback",
@@ -10929,6 +11154,24 @@ struct InteractiveContext {
             });
         }
 
+        const std::string activePresetId = SettingsManager::instance().activePresetForGame(curGameId);
+        for (const auto& p : SettingsManager::instance().presets()) {
+            const std::string pid = p.id;
+            const std::string pname = p.name.empty() ? p.id : p.name;
+            const std::string pdesc = p.description.empty() ? ("Apply scene preset " + pname) : p.description;
+            commandRegistry.registerCommand({
+                "preset." + pid,
+                "Preset: " + pname,
+                pdesc,
+                "", "preset scene theme look " + pid, CommandCategory::Appearance, false,
+                [activePresetId, pid]() -> std::string { return (pid == activePresetId) ? "Active" : ""; },
+                [this, pid](const std::string&) {
+                    startAsyncPreset(pid, false, activeGameId());
+                    foley.triggerSound(FoleySound::Flip, 0.8f);
+                }
+            });
+        }
+
         // --- SETTINGS COMMANDS ---
         commandRegistry.registerCommand({
             "settings.open", "Open Settings Dialog", "Configure gameplay, visuals, audio, and presets",
@@ -10936,66 +11179,21 @@ struct InteractiveContext {
             [this](const std::string&) { triggerAction(BtnSettings); }
         });
         commandRegistry.registerCommand({
-            "settings.auto_finish", "Toggle Auto-Finish", "Automatically cascade solved cards to foundations",
-            "", "autocomplete cascade finish", CommandCategory::Settings, false,
-            []() { return SettingsManager::instance().settings().autoFinish ? "ON" : "OFF"; },
-            [this](const std::string&) {
-                auto& s = SettingsManager::instance().settings();
-                s.autoFinish = !s.autoFinish;
-                SettingsManager::instance().save();
-                applyEffectiveSettings(false);
-            }
-        });
-        commandRegistry.registerCommand({
-            "settings.guarantee_solvable", "Toggle Guaranteed Solvable Deals", "Ensure new deals are verified winnable",
-            "", "solvable winnable solver", CommandCategory::Settings, false,
-            []() { return SettingsManager::instance().settings().guaranteeSolvable ? "ON" : "OFF"; },
-            [](const std::string&) {
-                auto& s = SettingsManager::instance().settings();
-                s.guaranteeSolvable = !s.guaranteeSolvable;
-                SettingsManager::instance().save();
-            }
-        });
-        commandRegistry.registerCommand({
-            "settings.randomize_deal", "Toggle Randomize on New Deal", "Generate a fresh random seed on each new deal",
-            "", "random seed deal", CommandCategory::Settings, false,
-            []() { return SettingsManager::instance().settings().randomizeOnNewDeal ? "ON" : "OFF"; },
-            [](const std::string&) {
-                auto& s = SettingsManager::instance().settings();
-                s.randomizeOnNewDeal = !s.randomizeOnNewDeal;
-                SettingsManager::instance().save();
-            }
-        });
-        commandRegistry.registerCommand({
-            "settings.table_markings", "Toggle Table Markings", "Show or hide pile outlines and felt markings",
-            "", "outlines guides felt borders", CommandCategory::Settings, false,
-            []() { return SettingsManager::instance().settings().showTableMarkings ? "ON" : "OFF"; },
-            [this](const std::string&) {
-                auto& s = SettingsManager::instance().settings();
-                s.showTableMarkings = !s.showTableMarkings;
-                SettingsManager::instance().save();
-                applyEffectiveSettings(false);
-            }
-        });
-        commandRegistry.registerCommand({
             "settings.stat_cards", "Cycle Stat Cards", "Switch in-game stat cards between Expanded, Compact Pill, and Hidden",
-            "I", "stats hud info card collapse hide show", CommandCategory::Settings, false,
-            []() {
-                const int m = SettingsManager::instance().settings().statCardMode;
-                if (m == 1) return "COMPACT";
-                if (m == 2) return "HIDDEN";
-                return "EXPANDED";
-            },
-            [](const std::string&) {
-                auto& s = SettingsManager::instance().settings();
-                s.statCardMode = (s.statCardMode + 1) % 3;
-                SettingsManager::instance().save();
+            "I", "stats hud info card collapse hide show", CommandCategory::Settings, true,
+            []() { return SettingRegistry::instance().getDisplayValue("display.stat_card_mode"); },
+            [](const std::string& arg) {
+                if (!arg.empty()) {
+                    SettingRegistry::instance().applySettingFromString("display.stat_card_mode", arg, true);
+                } else {
+                    SettingRegistry::instance().cycleAndApply("display.stat_card_mode", 1, true);
+                }
             }
         });
-        commandRegistry.registerCommand({
-            "settings.toolbar_anchor", "Cycle Toolbar Corner", "Move the Clockwork toolbar to the next screen corner",
-            "", "hud dock corner menu", CommandCategory::Settings, false, nullptr,
-            [this](const std::string&) { triggerAction(BtnMenuAnchor); }
+
+        // Auto-register every setting in SettingRegistry for full keyboard-accessible palette control
+        SettingRegistry::instance().registerPaletteCommands(commandRegistry, {
+            "display.stat_card_mode"
         });
 
         struct ResCmdSpec {
@@ -12398,6 +12596,8 @@ struct InteractiveContext {
                 if (autoPlayController.isHistoryMode()) {
                     autoPlayController.stepBackward(board, &foley);
                 } else if (board.undo()) {
+                    ++dealStats.undos;
+                    dealStats.flags |= StatsFlag_UsedUndo;
                     foley.triggerSound(FoleySound::Deal, 0.75f);
                 }
                 break;
@@ -12410,6 +12610,8 @@ struct InteractiveContext {
                 }
                 break;
             case BtnHint: {
+                ++dealStats.hints;
+                dealStats.flags |= StatsFlag_UsedHint;
                 HintMove hm = board.findBestHint();
                 if (hm.valid) {
                     const auto& piles = board.piles();
@@ -12448,6 +12650,7 @@ struct InteractiveContext {
                 if (autoPlayController.isActive()) {
                     autoPlayController.stop();
                 } else {
+                    dealStats.flags |= StatsFlag_UsedAutoPlay;
                     autoPlayController.start(board);
                 }
                 foley.triggerSound(FoleySound::Deal, 0.8f);
@@ -12547,6 +12750,14 @@ struct InteractiveContext {
                     ? board.activeGameDef().name
                     : std::string(SolitaireBoard::variantName(board.variant()));
                 seedDialog.open(board.seed(), gname, activeGameId(), board.layoutSeed(), board.hasScriptConfigure());
+                foley.triggerSound(FoleySound::Flip, 0.8f);
+                break;
+            }
+            case BtnStatsDialog: {
+                const std::string gname = !board.activeGameDef().name.empty()
+                    ? board.activeGameDef().name
+                    : std::string(SolitaireBoard::variantName(board.variant()));
+                statsDialog.open(activeGameId(), gname);
                 foley.triggerSound(FoleySound::Flip, 0.8f);
                 break;
             }
@@ -13179,6 +13390,14 @@ struct InteractiveContext {
             if (leftDown && !prevLeftDown) {
                 gistImportDialog.handleMouseButton(0, 1, uiFmx, uiFmy, window, foley);
             }
+        } else if (statsDialog.isOpen()) {
+            if (leftDown && !prevLeftDown) {
+                statsDialog.handleMouseButton(0, 1, uiFmx, uiFmy, foley);
+            } else if (leftDown) {
+                statsDialog.handleMouseMove(uiFmx, uiFmy);
+            } else if (!leftDown && prevLeftDown) {
+                statsDialog.handleMouseButton(0, 0, uiFmx, uiFmy, foley);
+            }
         } else if (seedDialog.isOpen()) {
             if (leftDown && !prevLeftDown) {
                 seedDialog.handleMouseButton(0, 1, uiFmx, uiFmy, board, foley, window);
@@ -13409,8 +13628,8 @@ struct InteractiveContext {
         }
         const bool modalOpen = loadingDialog.isOpen() || asyncManager.isBusy.load() ||
                                commandPaletteDialog.isOpen() || gistImportDialog.isOpen() ||
-                               seedDialog.isOpen() || gameBrowserDialog.isOpen() ||
-                               settingsDialog.isOpen();
+                               statsDialog.isOpen() || seedDialog.isOpen() ||
+                               gameBrowserDialog.isOpen() || settingsDialog.isOpen();
         s_statHudHit.mouseX = fmx;
         s_statHudHit.mouseY = fmy;
         if (modalOpen) {
@@ -14553,10 +14772,17 @@ struct InteractiveContext {
             if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS) mods |= 2;
             if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) commandPaletteDialog.handleKey(GLFW_KEY_ESCAPE, 1, mods, foley);
             if (edgeKey(GLFW_KEY_ENTER, prevKeyEnter)) commandPaletteDialog.handleKey(GLFW_KEY_ENTER, 1, mods, foley);
+            if (edgeKey(GLFW_KEY_KP_ENTER, prevKeyKpEnter)) commandPaletteDialog.handleKey(GLFW_KEY_KP_ENTER, 1, mods, foley);
             if (edgeKey(GLFW_KEY_BACKSPACE, prevKeyBack)) commandPaletteDialog.handleKey(GLFW_KEY_BACKSPACE, 1, mods, foley);
             if (edgeKey(GLFW_KEY_TAB, prevKeyTab)) commandPaletteDialog.handleKey(GLFW_KEY_TAB, 1, mods, foley);
             if (edgeKey(GLFW_KEY_UP, prevKeyUp)) commandPaletteDialog.handleKey(GLFW_KEY_UP, 1, mods, foley);
             if (edgeKey(GLFW_KEY_DOWN, prevKeyDown)) commandPaletteDialog.handleKey(GLFW_KEY_DOWN, 1, mods, foley);
+            if (edgeKey(GLFW_KEY_LEFT, prevKeyLeft)) commandPaletteDialog.handleKey(GLFW_KEY_LEFT, 1, mods, foley);
+            if (edgeKey(GLFW_KEY_RIGHT, prevKeyRight)) commandPaletteDialog.handleKey(GLFW_KEY_RIGHT, 1, mods, foley);
+            if (edgeKey(GLFW_KEY_MINUS, prevKeyMinus)) commandPaletteDialog.handleKey(GLFW_KEY_MINUS, 1, mods, foley);
+            if (edgeKey(GLFW_KEY_EQUAL, prevKeyEqual)) commandPaletteDialog.handleKey(GLFW_KEY_EQUAL, 1, mods, foley);
+            if (edgeKey(GLFW_KEY_KP_ADD, prevKeyKpAdd)) commandPaletteDialog.handleKey(GLFW_KEY_KP_ADD, 1, mods, foley);
+            if (edgeKey(GLFW_KEY_KP_SUBTRACT, prevKeyKpSub)) commandPaletteDialog.handleKey(GLFW_KEY_KP_SUBTRACT, 1, mods, foley);
             if (edgeKey(GLFW_KEY_PAGE_UP, prevKeyPageUp)) commandPaletteDialog.handleKey(GLFW_KEY_PAGE_UP, 1, mods, foley);
             if (edgeKey(GLFW_KEY_PAGE_DOWN, prevKeyPageDown)) commandPaletteDialog.handleKey(GLFW_KEY_PAGE_DOWN, 1, mods, foley);
             if (edgeKey(GLFW_KEY_K, prevKeyK)) commandPaletteDialog.handleKey(GLFW_KEY_K, 1, mods, foley);
@@ -14569,6 +14795,14 @@ struct InteractiveContext {
             if (edgeKey(GLFW_KEY_ENTER, prevKeyEnter)) gistImportDialog.handleKey(GLFW_KEY_ENTER, 1, mods, window, foley);
             if (edgeKey(GLFW_KEY_BACKSPACE, prevKeyBack)) gistImportDialog.handleKey(GLFW_KEY_BACKSPACE, 1, mods, window, foley);
             if (edgeKey(GLFW_KEY_V, prevKeyV)) gistImportDialog.handleKey(GLFW_KEY_V, 1, mods, window, foley);
+        } else if (statsDialog.isOpen()) {
+            if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) statsDialog.handleKey(GLFW_KEY_ESCAPE, 1, 0, foley);
+            if (edgeKey(GLFW_KEY_1, prevKey1)) statsDialog.handleKey(GLFW_KEY_1, 1, 0, foley);
+            if (edgeKey(GLFW_KEY_2, prevKey2)) statsDialog.handleKey(GLFW_KEY_2, 1, 0, foley);
+            if (edgeKey(GLFW_KEY_3, prevKey3)) statsDialog.handleKey(GLFW_KEY_3, 1, 0, foley);
+            if (edgeKey(GLFW_KEY_4, prevKey4)) statsDialog.handleKey(GLFW_KEY_4, 1, 0, foley);
+            if (edgeKey(GLFW_KEY_LEFT, prevKeyLeft)) statsDialog.handleKey(GLFW_KEY_LEFT, 1, 0, foley);
+            if (edgeKey(GLFW_KEY_RIGHT, prevKeyRight)) statsDialog.handleKey(GLFW_KEY_RIGHT, 1, 0, foley);
         } else if (seedDialog.isOpen()) {
             int mods = 0;
             if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS) mods |= 2;
@@ -14656,6 +14890,9 @@ struct InteractiveContext {
                 }
                 foley.triggerSound(FoleySound::Flip, 0.75f);
             }
+            if (edgeKey(GLFW_KEY_F2, prevKeyF2)) {
+                triggerAction(BtnStatsDialog);
+            }
             if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) {
                 if (helpOpen) {
                     helpOpen = false;
@@ -14687,6 +14924,7 @@ struct InteractiveContext {
                 if (autoPlayController.isActive()) {
                     autoPlayController.togglePlayPause(&board);
                 } else {
+                    dealStats.flags |= StatsFlag_UsedAutoPlay;
                     autoPlayController.start(board);
                 }
             }
@@ -14757,6 +14995,7 @@ struct InteractiveContext {
                 } else if (autoPlayController.isActive()) {
                     autoPlayController.togglePlayPause(&board);
                 } else {
+                    dealStats.flags |= StatsFlag_UsedAutoPlay;
                     autoPlayController.start(board);
                 }
             }
@@ -14913,6 +15152,93 @@ struct InteractiveContext {
             }
         }
         board.updateAnimations(dt);
+        // Track per-deal lifecycle statistics (win / loss / abandon)
+        if (!screensaverActive) {
+            const std::string curGid = activeGameId();
+            const std::string curGname = !board.activeGameDef().name.empty()
+                ? board.activeGameDef().name
+                : std::string(SolitaireBoard::variantName(board.variant()));
+            const uint32_t curSeed = board.seed();
+            const uint32_t curLayoutSeed = board.layoutSeed();
+            const uint32_t curMoves = board.moveCount();
+            const bool dealReset = !dealStats.initialized ||
+                                   curGid != dealStats.gameId ||
+                                   curSeed != dealStats.seed ||
+                                   curLayoutSeed != dealStats.layoutSeed ||
+                                   (dealStats.lastMoveCount > 0u && curMoves == 0u);
+            if (dealReset) {
+                if (dealStats.initialized && !dealStats.recorded && !dealStats.wasSandbox && dealStats.lastMoveCount > 0u) {
+                    MatchRecord abnd;
+                    abnd.gameId = dealStats.gameId;
+                    abnd.gameName = dealStats.gameName;
+                    abnd.variant = dealStats.variant;
+                    abnd.seed = dealStats.seed;
+                    abnd.layoutSeed = dealStats.layoutSeed;
+                    abnd.outcome = MatchOutcome::Abandoned;
+                    abnd.moves = dealStats.lastMoveCount;
+                    abnd.undos = dealStats.undos;
+                    abnd.hints = dealStats.hints;
+                    abnd.durationSec = dealStats.lastElapsedSec;
+                    abnd.score = dealStats.lastScore;
+                    abnd.flags = dealStats.flags;
+                    StatsManager::instance().recordMatch(std::move(abnd));
+                }
+                dealStats = ActiveDealStatsTracker{};
+                dealStats.gameId = curGid;
+                dealStats.gameName = curGname;
+                dealStats.variant = static_cast<uint8_t>(board.variant());
+                dealStats.seed = curSeed;
+                dealStats.layoutSeed = curLayoutSeed;
+                dealStats.wasSandbox = board.isSandbox();
+                if (nextDealIsSolvable || SettingsManager::instance().settings().guaranteeSolvable) {
+                    dealStats.flags |= StatsFlag_SolvableDeal;
+                }
+                if (nextDealIsCustomSeed) {
+                    dealStats.flags |= StatsFlag_CustomSeed;
+                }
+                nextDealIsSolvable = false;
+                nextDealIsCustomSeed = false;
+                dealStats.initialized = true;
+            }
+            dealStats.lastMoveCount = curMoves;
+            dealStats.lastElapsedSec = board.elapsedSeconds();
+            dealStats.lastScore = board.score();
+            if (!dealStats.recorded && !board.isSandbox()) {
+                if (board.isVictory()) {
+                    MatchRecord winRec;
+                    winRec.gameId = dealStats.gameId;
+                    winRec.gameName = dealStats.gameName;
+                    winRec.variant = dealStats.variant;
+                    winRec.seed = dealStats.seed;
+                    winRec.layoutSeed = dealStats.layoutSeed;
+                    winRec.outcome = MatchOutcome::Won;
+                    winRec.moves = curMoves;
+                    winRec.undos = dealStats.undos;
+                    winRec.hints = dealStats.hints;
+                    winRec.durationSec = board.elapsedSeconds();
+                    winRec.score = board.score();
+                    winRec.flags = dealStats.flags;
+                    StatsManager::instance().recordMatch(std::move(winRec));
+                    dealStats.recorded = true;
+                } else if (board.gameStatus() == GameStatus::Defeat) {
+                    MatchRecord lossRec;
+                    lossRec.gameId = dealStats.gameId;
+                    lossRec.gameName = dealStats.gameName;
+                    lossRec.variant = dealStats.variant;
+                    lossRec.seed = dealStats.seed;
+                    lossRec.layoutSeed = dealStats.layoutSeed;
+                    lossRec.outcome = MatchOutcome::Lost;
+                    lossRec.moves = curMoves;
+                    lossRec.undos = dealStats.undos;
+                    lossRec.hints = dealStats.hints;
+                    lossRec.durationSec = board.elapsedSeconds();
+                    lossRec.score = board.score();
+                    lossRec.flags = dealStats.flags;
+                    StatsManager::instance().recordMatch(std::move(lossRec));
+                    dealStats.recorded = true;
+                }
+            }
+        }
         victoryAudio.update(board, foley, static_cast<float>(width), static_cast<float>(height), dt, victoryGather.active);
         {
             std::array<float, 32> dealPans{};
@@ -15167,6 +15493,15 @@ struct InteractiveContext {
                                      activeCfg.tableOverlaySurfaceBlend,
                                      activeCfg.tableOverlayBlur);
             renderer.setShaderTime(static_cast<float>(now));
+            const bool transitSyncActive = (activeCfg.shadowGobo == ShadowGobo::TransitGantry) &&
+                                           foley.activeAmbienceSupportsTransitSync();
+            if (transitSyncActive) {
+                const double cyc = std::fmod(now / 28.0, 1.0);
+                const float cyclePhase = static_cast<float>((cyc < 0.0) ? (cyc + 1.0) : cyc);
+                foley.setTransitGoboState(true, cyclePhase, 0.08f);
+            } else {
+                foley.setTransitGoboState(false, 0.0f, 0.08f);
+            }
             if (eatsbits::ui::isGpuBackend(renderer.getBackendType())) {
                 auto& cardCache = CardTextureCache::instance();
                 if (cardCache.isAtlasDirty()) {
@@ -15927,6 +16262,11 @@ struct InteractiveContext {
                 ThemePalette pal = getPalette(board.tableTheme());
                 seedDialog.render(renderer, static_cast<float>(width), static_cast<float>(height), uiFmx, uiFmy, pal, static_cast<float>(now), window);
             }
+            if (statsDialog.isOpen()) {
+                statsDialog.update(dt);
+                ThemePalette pal = getPalette(board.tableTheme());
+                statsDialog.render(renderer, static_cast<float>(width), static_cast<float>(height), uiFmx, uiFmy, pal, static_cast<float>(now));
+            }
             if (gameBrowserDialog.isOpen()) {
                 gameBrowserDialog.update(dt);
                 ThemePalette pal = getPalette(board.tableTheme());
@@ -16615,6 +16955,8 @@ int TableRenderer::runInteractiveWindow(
             s_activeContext->settingsDialog.handleScroll(static_cast<float>(yoffset));
         } else if (s_activeContext->seedDialog.isOpen()) {
             s_activeContext->seedDialog.handleScroll(static_cast<float>(yoffset));
+        } else if (s_activeContext->statsDialog.isOpen()) {
+            s_activeContext->statsDialog.handleScroll(static_cast<float>(yoffset));
         } else if (s_activeContext->helpOpen) {
             HelpOddsInfo oddsSnap;
             { std::lock_guard<std::mutex> lk(s_activeContext->oddsMutex); oddsSnap = s_activeContext->helpOdds; }
@@ -16732,6 +17074,7 @@ int TableRenderer::runInteractiveWindow(
         std::cerr << "[SolEngine] Failed to initialize 2D batch renderer.\n";
         glfwDestroyWindow(window);
         glfwTerminate();
+        SettingRegistry::instance().setApplyCallback(nullptr);
         s_activeContext.reset();
         return 1;
     }
@@ -17363,6 +17706,17 @@ bool solengine_apply_web_launch_params(const char* jsonStr) {
             }
         }
     }
+    if (root["settings"].isObject()) {
+        for (const auto& [k, v] : root["settings"].asObject()) {
+            if (v.isBool()) {
+                solengine::SettingRegistry::instance().applySetting(k, solengine::SettingValue(v.asBool()), false);
+            } else if (v.isNumber()) {
+                solengine::SettingRegistry::instance().applySetting(k, solengine::SettingValue(v.asDouble()), false);
+            } else if (v.isString()) {
+                solengine::SettingRegistry::instance().applySettingFromString(k, v.asString(), false);
+            }
+        }
+    }
     return ctx.applyLaunchOverrides(ov);
 }
 
@@ -17417,5 +17771,35 @@ void solengine_set_search_query(const char* text) {
     }
 }
 #endif
+
+#if defined(__EMSCRIPTEN__)
+EMSCRIPTEN_KEEPALIVE
+#endif
+const char* solengine_get_setting(const char* key) {
+    static thread_local std::string sBuf;
+    sBuf.clear();
+    if (!key || !*key) return sBuf.c_str();
+    auto val = solengine::SettingRegistry::instance().get(key);
+    if (!val) return sBuf.c_str();
+    sBuf = val->asString();
+    return sBuf.c_str();
+}
+
+#if defined(__EMSCRIPTEN__)
+EMSCRIPTEN_KEEPALIVE
+#endif
+bool solengine_set_setting(const char* key, const char* value) {
+    if (!key || !*key || !value) return false;
+    return solengine::SettingRegistry::instance().applySettingFromString(key, value, true);
+}
+
+#if defined(__EMSCRIPTEN__)
+EMSCRIPTEN_KEEPALIVE
+#endif
+const char* solengine_list_settings_json() {
+    static thread_local std::string sBuf;
+    sBuf = solengine::SettingRegistry::instance().toJsonList();
+    return sBuf.c_str();
+}
 
 } // extern "C"

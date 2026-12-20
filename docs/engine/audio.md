@@ -42,6 +42,16 @@ def configure():
 
 You can also bind custom samples via `audio.embed_sound(event_id, base64_or_path)`, compose riffles/fanfares with `audio.define_sequence(event_id, steps)`, or tune card stiffness & table damping with `audio.set_physical_params(...)`.
 
+### Unified Sound Registry & Per-Sound Overrides
+
+All engine, UI, gameplay, and custom game sounds route through a unified **SoundRegistry** organized into canonical namespaces:
+- **`card.*`** — Core card foley (`card.snap`, `card.deal`, `card.place`, `card.shuffle`, `card.flip`, `card.slide`, `card.drag`, `card.texas_pitch`)
+- **`ui.*`** — Dedicated interface cues (`ui.click`, `ui.confirm`, `ui.cancel`, `ui.tab`, `ui.slider`, `ui.open`, `ui.close`, `ui.keypad`)
+- **`game.*`** — Gameplay milestones (`game.foundation`, `game.streak`, `game.magic_tine`, `game.spectre_whisper`)
+- **`sfx.*`** — Built-in arcade/EatSfxr presets (`sfx.slash`, `sfx.hurt`, `sfx.heal`, `sfx.equip`, `sfx.flee`, `sfx.defeat`) and game-scoped sounds registered via `audio.register_sound(id, params)` or `define_sfx(id, params)`
+
+Sound packs can override any canonical ID (including game-specific SFX), alias sounds with `audio.map_sound(id, target_id)`, inspect available IDs with `audio.list_sounds()`, and trigger sounds via `audio.play(id, ...)`. Players can also mute, scale volume, or remap any sound individually in **Settings → Audio**.
+
 ---
 
 ## Procedural Ambience (`sol.define_ambience`)

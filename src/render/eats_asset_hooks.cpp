@@ -6,6 +6,7 @@
 #include "solengine/procedural_background.hpp"
 #include "solengine/script_rule_engine.hpp"
 #include "solengine/settings_manager.hpp"
+#include "solengine/setting_registry.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 #include "eatsbits/eatscript/wgsl_transpiler.hpp"
 #include "eatsbits/ui/base64.hpp"
@@ -189,7 +190,8 @@ void attachRenderEatsAssetHooks(
             return Value(true);
         });
     for (const char* m : {"set_master_volume", "set_master_variance", "set_physical_params",
-                          "define_sound", "define_sequence", "apply_preset", "embed_sound",
+                          "define_sound", "map_sound", "register_sound", "list_sounds", "play",
+                          "define_sequence", "apply_preset", "embed_sound",
                           "embed_sample", "clear_embeds", "clear_embedded"}) {
         ev.registerMemberFunction("audio", m, noop);
     }
@@ -324,22 +326,9 @@ void attachRenderEatsAssetHooks(
             }
             if (d.hasKey("card_wear")) p.cardWear = static_cast<CardWearLevel>(std::clamp(d.get("card_wear").asInt(1), 0, static_cast<int>(CardWearLevel::Count) - 1));
             if (d.hasKey("card_stock")) p.cardStock = static_cast<CardStock>(std::clamp(d.get("card_stock").asInt(1), 0, static_cast<int>(CardStock::Count) - 1));
-            if (d.hasKey("card_color_mode")) p.cardColorMode = static_cast<CardColorMode>(std::clamp(d.get("card_color_mode").asInt(0), 0, static_cast<int>(CardColorMode::Count) - 1));
             if (d.hasKey("card_style_id")) p.cardStyleId = d.get("card_style_id").asString();
             else if (d.hasKey("card_style")) p.cardStyleId = d.get("card_style").asString();
             if (d.hasKey("card_style_option")) p.cardStyleOption = d.get("card_style_option").asString();
-            if ((!p.cardStyleId || *p.cardStyleId == "none") && p.cardColorMode && *p.cardColorMode != CardColorMode::None) {
-                static constexpr const char* kLegacyMap[] = {
-                    "", "four_color", "dark_invert", "noir_red", "noir_gold",
-                    "monochrome", "warm_sepia", "colorblind_safe", "high_contrast"
-                };
-                int cm = static_cast<int>(*p.cardColorMode);
-                if (cm > 0 && cm < 9) {
-                    p.cardStyleId = "color_effects";
-                    p.cardStyleOption = kLegacyMap[cm];
-                }
-                p.cardColorMode = CardColorMode::None;
-            }
             if (!p.cardStyleId && d.hasKey("deck")) {
                 p.cardStyleId = "none";
                 p.cardStyleOption = "";
@@ -372,6 +361,16 @@ void attachRenderEatsAssetHooks(
             if (d.hasKey("ambience_volume")) p.ambienceVolume = std::clamp(d.get("ambience_volume").asFloat(0.55f), 0.0f, 1.0f);
             if (d.hasKey("music")) p.musicId = d.get("music").asString();
             if (d.hasKey("music_volume")) p.musicVolume = std::clamp(d.get("music_volume").asFloat(0.45f), 0.0f, 1.0f);
+            if (d.hasKey("stock_position")) {
+                p.stockPosition = static_cast<StockPosition>(std::clamp(d.get("stock_position").asInt(0), 0, 3));
+            }
+            if (d.hasKey("auto_finish")) {
+                p.autoFinish = d.get("auto_finish").asBoolean(true);
+            }
+            if (d.hasKey("victory_anim")) {
+                p.victoryAnimOverride = static_cast<VictoryAnimOverride>(
+                    std::clamp(d.get("victory_anim").asInt(0), 0, static_cast<int>(VictoryAnimOverride::Fireworks)));
+            }
             if (d.hasKey("rain_intensity")) p.rainIntensity = std::clamp(d.get("rain_intensity").asFloat(0.0f), 0.0f, 1.0f);
             else if (d.hasKey("rain")) p.rainIntensity = std::clamp(d.get("rain").asFloat(0.0f), 0.0f, 1.0f);
             if (d.hasKey("snow_intensity")) p.snowIntensity = std::clamp(d.get("snow_intensity").asFloat(0.0f), 0.0f, 1.0f);
@@ -531,6 +530,36 @@ void attachRenderEatsAssetHooks(
             outResult.musicPlaylistIds.push_back(pl.id);
             return Value(true);
         });
+
+    // 11. Unified Settings API: sol.get_setting(key), sol.set_setting(key, value), sol.list_settings()
+    static constexpr eatsbits::eatscript::NativeMethodEntry kSettingMethods[] = {
+        {"get_setting", +[](void*, const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+            if (args.empty() || !args[0].isString()) return Value();
+            auto val = SettingRegistry::instance().get(args[0].asString());
+            if (!val) return Value();
+            if (val->isBool()) return Value(val->asBool());
+            if (val->isInt()) return Value(static_cast<double>(val->asInt()));
+            if (val->isDouble()) return Value(val->asDouble());
+            return Value(val->asString());
+        }},
+        {"set_setting", +[](void*, const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+            if (args.size() < 2 || !args[0].isString()) return Value(false);
+            const std::string key = args[0].asString();
+            const Value& v = args[1];
+            if (v.isBoolean()) return Value(SettingRegistry::instance().applySetting(key, SettingValue(v.asBoolean()), true));
+            if (v.isNumber()) return Value(SettingRegistry::instance().applySetting(key, SettingValue(v.asNumber()), true));
+            if (v.isString()) return Value(SettingRegistry::instance().applySettingFromString(key, v.asString(), true));
+            return Value(false);
+        }},
+        {"list_settings", +[](void*, const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+            std::vector<Value> list;
+            const auto descs = SettingRegistry::instance().descriptors();
+            list.reserve(descs.size());
+            for (const auto& d : descs) list.emplace_back(d.key);
+            return Value(std::move(list));
+        }}
+    };
+    ev.registerNativeMemberTable("sol", kSettingMethods, sizeof(kSettingMethods) / sizeof(kSettingMethods[0]), nullptr);
 }
 
 } // namespace

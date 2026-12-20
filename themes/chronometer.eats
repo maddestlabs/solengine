@@ -177,11 +177,12 @@ def chronometer_living_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
             ink_b = 0.13
             ink_strength = 0.29
 
-    wx = (fbm(nx * 2.1 + 4.3, ny * 2.1 + 1.7, 3) - 0.5) * 0.28
-    wy = (fbm(nx * 2.1 + 9.8, ny * 2.1 + 6.4, 3) - 0.5) * 0.28
-    patina = (fbm((nx + wx) * 3.0 + 1.5, (ny + wy) * 3.0 + 5.2, 4) - 0.5) * 0.14
-    mottle = (fbm(nx * 11.0 + 7.1, ny * 11.0 + 3.8, 3) - 0.5) * 0.055
-    pebble = (fbm(px * 0.18 + 2.3, py * 0.18 + 8.7, 3) - 0.5) * 0.030
+    # Lightweight distressed leather & slate texture (trimmed octaves for smooth 60+ FPS living animation)
+    wx = (fbm(nx * 2.1 + 4.3, ny * 2.1 + 1.7, 2) - 0.5) * 0.26
+    wy = (fbm(nx * 2.1 + 9.8, ny * 2.1 + 6.4, 2) - 0.5) * 0.26
+    patina = (fbm((nx + wx) * 3.0 + 1.5, (ny + wy) * 3.0 + 5.2, 3) - 0.5) * 0.14
+    mottle = (fbm(nx * 11.0 + 7.1, ny * 11.0 + 3.8, 2) - 0.5) * 0.055
+    pebble = (hash2(floor(px * 0.25), floor(py * 0.25)) - 0.5) * 0.024
     micro = (hash2(px, py) - 0.5) * 0.015
 
     surf_mod = 1.0 + patina + mottle + pebble
@@ -198,11 +199,15 @@ def chronometer_living_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     # Gentle meshing angular velocities (calm, hypnotic, never distracting)
     t_slow = time * 0.055
 
-    diag = astrolabe_ring(nx, ny, 0.195, 36.0, 0.018, lw)
-    diag = max(diag, astrolabe_ring(nx, ny, 0.315, 0.0, 0.012, lw_fine) * 0.82)
-    diag = max(diag, astrolabe_ring(nx, ny, 0.430, 72.0, 0.016, lw) * 0.90)
-
     d_c = hypot(nx, ny)
+    diag = 0.0
+    if (abs(d_c - 0.195) < 0.025):
+        diag = max(diag, astrolabe_ring(nx, ny, 0.195, 36.0, 0.018, lw))
+    if (abs(d_c - 0.315) < 0.020):
+        diag = max(diag, astrolabe_ring(nx, ny, 0.315, 0.0, 0.012, lw_fine) * 0.82)
+    if (abs(d_c - 0.430) < 0.025):
+        diag = max(diag, astrolabe_ring(nx, ny, 0.430, 72.0, 0.016, lw) * 0.90)
+
     diag = max(diag, (1.0 - smoothstep(lw_fine * 0.45, lw_fine * 1.45, abs(d_c - 0.64))) * 0.58)
     diag = max(diag, (1.0 - smoothstep(lw_fine * 0.45, lw_fine * 1.45, abs(d_c - 0.88))) * 0.45)
 
@@ -210,29 +215,42 @@ def chronometer_living_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     cardinals = orrery_rays(nx, ny, 0.04, 1.50, 4.0, 0.0, lw) * 0.62
     diag = max(diag, max(rays, cardinals))
 
-    star_main = compass_star(nx, ny, 0.235, 4.0, 0.0, lw)
-    star_sub = compass_star(nx, ny, 0.135, 4.0, 0.785398 - t_slow * 0.25, lw_fine) * 0.68
-    diag = max(diag, max(star_main, star_sub))
+    if (d_c < 0.255):
+        star_main = compass_star(nx, ny, 0.235, 4.0, 0.0, lw)
+        diag = max(diag, star_main)
+        if (d_c < 0.155):
+            star_sub = compass_star(nx, ny, 0.135, 4.0, 0.785398 - t_slow * 0.25, lw_fine) * 0.68
+            diag = max(diag, star_sub)
 
-    # Orbital planetary node circles on cardinal & outer meridian intersections
-    n_top = astrolabe_ring(nx, ny + 0.315, 0.022, 0.0, 0.008, lw_fine)
-    n_bot = astrolabe_ring(nx, ny - 0.315, 0.022, 0.0, 0.008, lw_fine)
-    n_lft = astrolabe_ring(nx + 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70
-    n_rgt = astrolabe_ring(nx - 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70
-    n_l2  = astrolabe_ring(nx + 0.490, ny + 0.125, 0.024, 0.0, 0.007, lw_fine) * 0.65
-    diag = max(diag, max(max(n_top, n_bot), max(max(n_lft, n_rgt), n_l2)))
+    # Orbital planetary node circles on cardinal & outer meridian intersections (bounding-radius guarded)
+    if (hypot(nx, ny + 0.315) < 0.036):
+        diag = max(diag, astrolabe_ring(nx, ny + 0.315, 0.022, 0.0, 0.008, lw_fine))
+    if (hypot(nx, ny - 0.315) < 0.036):
+        diag = max(diag, astrolabe_ring(nx, ny - 0.315, 0.022, 0.0, 0.008, lw_fine))
+    if (hypot(nx + 0.640, ny) < 0.064):
+        diag = max(diag, astrolabe_ring(nx + 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70)
+    if (hypot(nx - 0.640, ny) < 0.064):
+        diag = max(diag, astrolabe_ring(nx - 0.640, ny, 0.048, 0.0, 0.007, lw_fine) * 0.70)
+    if (hypot(nx + 0.490, ny + 0.125) < 0.038):
+        diag = max(diag, astrolabe_ring(nx + 0.490, ny + 0.125, 0.024, 0.0, 0.007, lw_fine) * 0.65)
 
-    g1 = gear_wire(nx - 0.285, ny + 0.245, 0.102, 28.0, 6.0, 0.22 + t_slow, lw) * 0.92
-    g2 = gear_wire(nx - 0.405, ny - 0.015, 0.112, 32.0, 5.0, 0.51 - t_slow * 0.875, lw) * 0.90
-    g3 = gear_wire(nx - 0.245, ny - 0.225, 0.072, 20.0, 4.0, 0.15 + t_slow * 1.40, lw) * 0.78
-    g4 = gear_wire(nx + 0.265, ny - 0.010, 0.084, 24.0, 5.0, 0.38 - t_slow * 1.16, lw) * 0.85
-    g5 = gear_wire(nx + 0.335, ny - 0.305, 0.080, 22.0, 6.0, 0.12 + t_slow * 1.27, lw) * 0.82
-    g6 = gear_wire(nx + 0.495, ny - 0.265, 0.068, 20.0, 4.0, 0.64 - t_slow * 1.40, lw) * 0.74
-    g7 = gear_wire(nx + 0.175, ny + 0.165, 0.046, 14.0, 4.0, 0.30 - t_slow * 2.00, lw_fine) * 0.75
-    gears = max(max(max(g1, g2), max(g3, g4)), max(max(g5, g6), g7))
-    diag = max(diag, gears)
+    # Bounding-radius early-out around each meshing gear skips ~95% of per-pixel polar trig
+    if (hypot(nx - 0.285, ny + 0.245) < 0.122):
+        diag = max(diag, gear_wire(nx - 0.285, ny + 0.245, 0.102, 28.0, 6.0, 0.22 + t_slow, lw) * 0.92)
+    if (hypot(nx - 0.405, ny - 0.015) < 0.132):
+        diag = max(diag, gear_wire(nx - 0.405, ny - 0.015, 0.112, 32.0, 5.0, 0.51 - t_slow * 0.875, lw) * 0.90)
+    if (hypot(nx - 0.245, ny - 0.225) < 0.090):
+        diag = max(diag, gear_wire(nx - 0.245, ny - 0.225, 0.072, 20.0, 4.0, 0.15 + t_slow * 1.40, lw) * 0.78)
+    if (hypot(nx + 0.265, ny - 0.010) < 0.102):
+        diag = max(diag, gear_wire(nx + 0.265, ny - 0.010, 0.084, 24.0, 5.0, 0.38 - t_slow * 1.16, lw) * 0.85)
+    if (hypot(nx + 0.335, ny - 0.305) < 0.098):
+        diag = max(diag, gear_wire(nx + 0.335, ny - 0.305, 0.080, 22.0, 6.0, 0.12 + t_slow * 1.27, lw) * 0.82)
+    if (hypot(nx + 0.495, ny - 0.265) < 0.086):
+        diag = max(diag, gear_wire(nx + 0.495, ny - 0.265, 0.068, 20.0, 4.0, 0.64 - t_slow * 1.40, lw) * 0.74)
+    if (hypot(nx + 0.175, ny + 0.165) < 0.062):
+        diag = max(diag, gear_wire(nx + 0.175, ny + 0.165, 0.046, 14.0, 4.0, 0.30 - t_slow * 2.00, lw_fine) * 0.75)
 
-    wear = 0.72 + 0.28 * fbm(nx * 9.5 + 3.1, ny * 9.5 + 7.4, 3)
+    wear = 0.72 + 0.28 * fbm(nx * 9.5 + 3.1, ny * 9.5 + 7.4, 2)
     edge_fade = smoothstep(1.38, 0.45, dist)
     foil_mask = clamp(diag * wear * edge_fade * ink_strength, 0.0, 1.0)
 

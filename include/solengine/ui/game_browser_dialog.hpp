@@ -118,6 +118,8 @@ private:
     void rebuildQuickLaunchStrip();
     [[nodiscard]] const SolitaireGameDef* activeClassicGameDef() const;
     void openFamilyPicker();
+    void openInventorPicker();
+    void openSkillPicker();
     void openMechanicPicker();
     void openVisibilityPicker();
     void openDecksPicker();
@@ -139,6 +141,9 @@ private:
     std::string searchQuery_{""};
     std::string selectedCategory_{"POPULAR"};
     std::string selectedFamily_{"ALL"};
+    std::string selectedInventor_{"ALL"};
+    std::string selectedInventorLabel_{"Inventor"};
+    int selectedSkill_{0};
     std::string selectedMechanic_{"ALL"};
     std::string selectedVisibility_{"ALL"};
     int selectedDecks_{0};
@@ -186,6 +191,8 @@ private:
     std::vector<ChipHitRect> tabChipRects_;
     RectF resetFiltersRect_{};
     RectF familyPickerRect_{};
+    RectF inventorPickerRect_{};
+    RectF skillPickerRect_{};
     RectF mechanicPickerRect_{};
     RectF visibilityPickerRect_{};
     RectF decksPickerRect_{};

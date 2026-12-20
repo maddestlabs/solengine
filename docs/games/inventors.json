@@ -1,0 +1,227 @@
+{
+  "schema_version": 1,
+  "description": "Normalized registry of solitaire inventors, designers, and historical codifiers referenced by SolEngine's Game Library and VitePress documentation.",
+  "inventors": [
+    {
+      "id": "paul_alfille",
+      "name": "Paul Alfille",
+      "sort_name": "Alfille, Paul",
+      "era": "computer_era",
+      "years": "b. 1955",
+      "nationality": "American",
+      "bio": "Medical student at the University of Illinois who invented FreeCell in 1978 on the PLATO networked computer system by adapting C. L. Baker's same-suit patience to alternating-color building.",
+      "links": [
+        { "label": "Wikipedia — FreeCell", "url": "https://en.wikipedia.org/wiki/FreeCell" }
+      ]
+    },
+    {
+      "id": "c_l_baker",
+      "name": "C. L. Baker",
+      "sort_name": "Baker, C. L.",
+      "era": "mid_century",
+      "years": "20th century",
+      "nationality": "American",
+      "bio": "Creator of Baker's Game, popularized by Martin Gardner in his June 1968 Scientific American Mathematical Games column and directly inspiring Paul Alfille's FreeCell.",
+      "links": [
+        { "label": "Wikipedia — Baker's Game", "url": "https://en.wikipedia.org/wiki/Baker%27s_Game" }
+      ]
+    },
+    {
+      "id": "ernest_bergholt",
+      "name": "Ernest Bergholt",
+      "sort_name": "Bergholt, Ernest",
+      "era": "golden_age",
+      "years": "1866–1925",
+      "nationality": "British",
+      "bio": "Prolific early 20th-century English card-game authority and author of A New Book of Patience Games (1915), known for inventing strategic two-deck patiences including Batsford.",
+      "links": []
+    },
+    {
+      "id": "kurt_bieg",
+      "name": "Kurt Bieg",
+      "sort_name": "Bieg, Kurt",
+      "era": "modern",
+      "years": "Contemporary",
+      "nationality": "American",
+      "bio": "Independent game designer and co-creator (with Zach Gage) of Scoundrel (2011), the minimalist single-deck tabletop roguelike solitaire.",
+      "links": []
+    },
+    {
+      "id": "art_cabral",
+      "name": "Art Cabral",
+      "sort_name": "Cabral, Art",
+      "era": "computer_era",
+      "years": "Contemporary",
+      "nationality": "American",
+      "bio": "Software engineer who designed Seahaven Towers in 1988 for Silicon Graphics workstations, pairing FreeCell's four reserve cells with strict same-suit building and King-only empty columns.",
+      "links": [
+        { "label": "Wikipedia — Seahaven Towers", "url": "https://en.wikipedia.org/wiki/Seahaven_Towers" }
+      ]
+    },
+    {
+      "id": "richard_canfield",
+      "name": "Richard A. Canfield",
+      "sort_name": "Canfield, Richard A.",
+      "era": "victorian",
+      "years": "1855–1914",
+      "nationality": "American",
+      "bio": "Proprietor of the famous Saratoga Club casino in Saratoga Springs, New York, who popularized the bankroll solitaire bearing his name in the 1890s (buying the deck for $52 and paying $5 per foundation card).",
+      "links": [
+        { "label": "Wikipedia — Richard Canfield", "url": "https://en.wikipedia.org/wiki/Richard_Canfield" }
+      ]
+    },
+    {
+      "id": "zach_gage",
+      "name": "Zach Gage",
+      "sort_name": "Gage, Zach",
+      "era": "modern",
+      "years": "b. 1985",
+      "nationality": "American",
+      "bio": "Independent game designer, artist, and co-creator (with Kurt Bieg) of Scoundrel (2011), as well as acclaimed digital card and word games.",
+      "links": [
+        { "label": "Wikipedia — Zach Gage", "url": "https://en.wikipedia.org/wiki/Zach_Gage" }
+      ]
+    },
+    {
+      "id": "robert_hogue",
+      "name": "Robert Hogue",
+      "sort_name": "Hogue, Robert",
+      "era": "computer_era",
+      "years": "Contemporary",
+      "nationality": "American",
+      "bio": "Creator of TriPeaks (1989), which became a worldwide phenomenon after its inclusion in Microsoft Entertainment Pack 3 (1991) and Microsoft Solitaire Collection.",
+      "links": [
+        { "label": "Wikipedia — Tri Peaks", "url": "https://en.wikipedia.org/wiki/Tri_Peaks_(game)" }
+      ]
+    },
+    {
+      "id": "charles_jewell",
+      "name": "Charles Jewell",
+      "sort_name": "Jewell, Charles",
+      "era": "mid_century",
+      "years": "20th century",
+      "nationality": "British",
+      "bio": "British patience inventor credited with Mrs. Mop, the open-information two-deck Spider variant where all 104 cards are dealt face-up at the start.",
+      "links": []
+    },
+    {
+      "id": "michael_keller",
+      "name": "Michael Keller",
+      "sort_name": "Keller, Michael",
+      "era": "computer_era",
+      "years": "Contemporary",
+      "nationality": "American",
+      "bio": "Solitaire researcher, historian, and founder of Solitaire Laboratory. Designer of Giza (the open-information Pyramid puzzle) and author of the definitive FreeCell FAQ.",
+      "links": [
+        { "label": "Solitaire Laboratory", "url": "https://www.solitairelaboratory.com/" }
+      ]
+    },
+    {
+      "id": "albert_morehead",
+      "name": "Albert H. Morehead",
+      "sort_name": "Morehead, Albert H.",
+      "era": "golden_age",
+      "years": "1909–1966",
+      "nationality": "American",
+      "bio": "Bridge editor for The New York Times and co-author (with Geoffrey Mott-Smith) of The Complete Book of Solitaire and Patience Games (1949), introducing or codifying classics including Will o' the Wisp and Easthaven.",
+      "links": [
+        { "label": "Wikipedia — Albert H. Morehead", "url": "https://en.wikipedia.org/wiki/Albert_H._Morehead" }
+      ]
+    },
+    {
+      "id": "geoffrey_mott_smith",
+      "name": "Geoffrey Mott-Smith",
+      "sort_name": "Mott-Smith, Geoffrey",
+      "era": "golden_age",
+      "years": "1902–1960",
+      "nationality": "American",
+      "bio": "Games writer, cryptographer, and co-author (with Albert H. Morehead) of The Complete Book of Solitaire and Patience Games (1949), a foundational mid-century solitaire reference.",
+      "links": [
+        { "label": "Wikipedia — Geoffrey Mott-Smith", "url": "https://en.wikipedia.org/wiki/Geoffrey_Mott-Smith" }
+      ]
+    },
+    {
+      "id": "david_parlett",
+      "name": "David Parlett",
+      "sort_name": "Parlett, David",
+      "era": "mid_century",
+      "years": "b. 1939",
+      "nationality": "British",
+      "bio": "Renowned British card-game historian, board-game designer (Hare and Tortoise), and author of The Penguin Book of Patience (1979). Inventor of Black Hole, Penguin, Curds and Whey, Archway, and many other modern classics.",
+      "links": [
+        { "label": "Parlett Games", "url": "https://www.parlettgames.uk/" },
+        { "label": "Wikipedia — David Parlett", "url": "https://en.wikipedia.org/wiki/David_Parlett" }
+      ]
+    },
+    {
+      "id": "sid_sackson",
+      "name": "Sid Sackson",
+      "sort_name": "Sackson, Sid",
+      "era": "mid_century",
+      "years": "1920–2002",
+      "nationality": "American",
+      "bio": "Legendary American board and card game designer (Acquire, Can't Stop) and author of A Gamut of Games (1969), where he introduced Bowling Solitaire.",
+      "links": [
+        { "label": "Wikipedia — Sid Sackson", "url": "https://en.wikipedia.org/wiki/Sid_Sackson" }
+      ]
+    },
+    {
+      "id": "boris_sandberg",
+      "name": "Boris Sandberg",
+      "sort_name": "Sandberg, Boris",
+      "era": "modern",
+      "years": "Contemporary",
+      "nationality": "Unknown",
+      "bio": "Modern solitaire designer credited with Spiderwort, a three-deck (156-card) Spider variant.",
+      "links": []
+    },
+    {
+      "id": "thomas_warfield",
+      "name": "Thomas Warfield",
+      "sort_name": "Warfield, Thomas",
+      "era": "computer_era",
+      "years": "Contemporary",
+      "nationality": "American",
+      "bio": "Founder of Goodsol Development and creator of Pretty Good Solitaire (1995–present), as well as the inventor of Aces and Kings and dozens of popular modern solitaire variants.",
+      "links": [
+        { "label": "Goodsol / Pretty Good Solitaire", "url": "https://www.goodsol.com/" }
+      ]
+    },
+    {
+      "id": "mary_whitmore_jones",
+      "name": "Mary Whitmore Jones",
+      "sort_name": "Whitmore Jones, Mary",
+      "era": "victorian",
+      "years": "1823–1915",
+      "nationality": "British",
+      "bio": "Pioneering Victorian author of the five-volume Games of Patience for One or More Players (1888–1900), who documented and originated numerous classic British patiences including Tam O'Shanter and Westcliff.",
+      "links": [
+        { "label": "Wikipedia — Mary Whitmore Jones", "url": "https://en.wikipedia.org/wiki/Mary_Whitmore_Jones" }
+      ]
+    },
+    {
+      "id": "solengine",
+      "name": "SolEngine Originals",
+      "sort_name": "SolEngine Originals",
+      "era": "modern",
+      "years": "2026–present",
+      "nationality": "SolEngine",
+      "is_special": true,
+      "bio": "Original solitaire modes, procedural/infinite adaptations, and tabletop sandboxes designed specifically for SolEngine.",
+      "links": [
+        { "label": "SolEngine", "url": "https://solitaireengine.org/" }
+      ]
+    },
+    {
+      "id": "traditional",
+      "name": "Traditional / Folk",
+      "sort_name": "zzzz_Traditional",
+      "era": "origins",
+      "years": "Historical",
+      "nationality": "International",
+      "is_special": true,
+      "bio": "Classic patience and solitaire games of traditional, anonymous, or folk origin passed down through 18th–20th century compendiums.",
+      "links": []
+    }
+  ]
+}

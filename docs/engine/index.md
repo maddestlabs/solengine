@@ -48,6 +48,8 @@ These deep-dive architecture specs live under `docs/pipelines/` and `docs/design
 | **Themes & Backgrounds** | Procedural felt shaders, lighting, gobos | [THEME_PIPELINE.md](../pipelines/THEME_PIPELINE.md) · [EATSCRIPT_BACKGROUND_PIPELINE.md](../pipelines/EATSCRIPT_BACKGROUND_PIPELINE.md) |
 | **Auto-Play, Replays & Tutorials** | Solvable deals, solver heuristics, screensaver & transport | [AUTOPLAY_REPLAY_AND_TUTORIAL_PIPELINE.md](../pipelines/AUTOPLAY_REPLAY_AND_TUTORIAL_PIPELINE.md) |
 | **Audio & Foley Resynthesis** | Procedural card snaps, shuffles, and ambience | [FOLEY_RESYNTHESIS_PIPELINE.md](../pipelines/FOLEY_RESYNTHESIS_PIPELINE.md) |
+| **Statistics & Analytics** | Per-game history, IndexedDB persistence, GPU charts & seed replay | [STATISTICS_PIPELINE.md](../pipelines/STATISTICS_PIPELINE.md) |
+| **Open Card Layout Format** | Portable `card-layout/1` JSON blueprints & tabletop snapshots | [CARD_LAYOUT_SPEC.md](../design/CARD_LAYOUT_SPEC.md) |
 | **Procedural Art & Solitaire** | Procedural baroque artwork & rule generation | [PROCEDURAL_PIPELINE.md](../pipelines/PROCEDURAL_PIPELINE.md) · [PROCGEN_SOLITAIRE.md](../design/PROCGEN_SOLITAIRE.md) |
 | **Stories Engine** | Narrative progression & multi-game series | [STORIES_ENGINE.md](../design/STORIES_ENGINE.md) |
 

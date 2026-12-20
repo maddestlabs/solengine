@@ -654,6 +654,29 @@ void GameRegistry::scanDirectory(const std::string& gamesDir) {
                         if (const JsonVal* sid = item.get("series_id")) def.seriesId = toLowerAsciiLocal(sid->asStr());
                         if (const JsonVal* sn = item.get("series_name")) def.seriesName = sn->asStr();
                         def.seriesOrder = item.get("series_order") ? item.get("series_order")->asInt(0) : 0;
+                        if (const JsonVal* invs = item.get("inventors"); invs && invs->kind == JsonVal::Kind::Arr) {
+                            for (const auto& iv : invs->arr) {
+                                std::string s = toLowerAsciiLocal(iv.asStr());
+                                if (!s.empty()) def.inventors.push_back(std::move(s));
+                            }
+                        }
+                        if (const JsonVal* inames = item.get("inventor_names"); inames && inames->kind == JsonVal::Kind::Arr) {
+                            for (const auto& iv : inames->arr) {
+                                std::string s = iv.asStr();
+                                if (!s.empty()) def.inventorNames.push_back(std::move(s));
+                            }
+                        }
+                        if (const JsonVal* isort = item.get("inventor_sort")) {
+                            std::string s = isort->asStr();
+                            if (!s.empty()) def.inventorSort = std::move(s);
+                        }
+                        if (def.inventors.empty()) {
+                            def.inventors.push_back("traditional");
+                            def.inventorNames.push_back("Traditional / Folk");
+                        }
+                        def.skillLevel = static_cast<uint8_t>(std::clamp(item.get("skill_level") ? item.get("skill_level")->asInt(3) : 3, 1, 5));
+                        def.winChance = static_cast<uint8_t>(std::clamp(item.get("win_chance") ? item.get("win_chance")->asInt(3) : 3, 1, 5));
+                        def.popularity = static_cast<uint8_t>(std::clamp(item.get("popularity") ? item.get("popularity")->asInt(35) : 35, 1, 100));
 
                         def.filePath = (std::filesystem::path(targetDir) / file).string();
                         def.isScripted = true;
@@ -1187,6 +1210,17 @@ int effectiveCardCount(const SolitaireGameDef& def) noexcept {
     return total;
 }
 
+const char* skillLevelLabel(uint8_t level) noexcept {
+    switch (level) {
+        case 1: return "Pure Luck";
+        case 2: return "Mostly Luck";
+        case 3: return "Balanced";
+        case 4: return "Mostly Skill";
+        case 5: return "Pure Skill";
+        default: return "Balanced";
+    }
+}
+
 const char* gameSortModeKey(GameSortMode mode) noexcept {
     switch (mode) {
         case GameSortMode::NameAsc:        return "name_asc";
@@ -1196,17 +1230,25 @@ const char* gameSortModeKey(GameSortMode mode) noexcept {
         case GameSortMode::DecksDesc:      return "decks_desc";
         case GameSortMode::FavoritesFirst: return "favorites";
         case GameSortMode::RecentlyPlayed: return "recent";
+        case GameSortMode::PopularityDesc: return "popularity";
+        case GameSortMode::SkillDesc:      return "skill_desc";
+        case GameSortMode::SkillAsc:       return "skill_asc";
+        case GameSortMode::InventorAsc:    return "inventor_asc";
     }
     return "name_asc";
 }
 
 GameSortMode gameSortModeFromKey(const std::string& key) noexcept {
-    if (key == "name_desc")  return GameSortMode::NameDesc;
-    if (key == "family_asc") return GameSortMode::FamilyAsc;
-    if (key == "decks_asc")  return GameSortMode::DecksAsc;
-    if (key == "decks_desc") return GameSortMode::DecksDesc;
-    if (key == "favorites")  return GameSortMode::FavoritesFirst;
-    if (key == "recent")     return GameSortMode::RecentlyPlayed;
+    if (key == "name_desc")    return GameSortMode::NameDesc;
+    if (key == "family_asc")   return GameSortMode::FamilyAsc;
+    if (key == "decks_asc")    return GameSortMode::DecksAsc;
+    if (key == "decks_desc")   return GameSortMode::DecksDesc;
+    if (key == "favorites")    return GameSortMode::FavoritesFirst;
+    if (key == "recent")       return GameSortMode::RecentlyPlayed;
+    if (key == "popularity")   return GameSortMode::PopularityDesc;
+    if (key == "skill_desc")   return GameSortMode::SkillDesc;
+    if (key == "skill_asc")    return GameSortMode::SkillAsc;
+    if (key == "inventor_asc") return GameSortMode::InventorAsc;
     return GameSortMode::NameAsc;
 }
 
@@ -1219,6 +1261,10 @@ const char* gameSortModeLabel(GameSortMode mode) noexcept {
         case GameSortMode::DecksDesc:      return "Decks / Cards";
         case GameSortMode::FavoritesFirst: return "Favorites First";
         case GameSortMode::RecentlyPlayed: return "Recently Played";
+        case GameSortMode::PopularityDesc: return "Popularity";
+        case GameSortMode::SkillDesc:      return "Skill (Highest)";
+        case GameSortMode::SkillAsc:       return "Skill (Luck First)";
+        case GameSortMode::InventorAsc:    return "Inventor (A-Z)";
     }
     return "Name (A-Z)";
 }
@@ -1232,6 +1278,10 @@ const char* gameSortModeShortLabel(GameSortMode mode) noexcept {
         case GameSortMode::DecksDesc:      return "Cards -";
         case GameSortMode::FavoritesFirst: return "Favs";
         case GameSortMode::RecentlyPlayed: return "Recent";
+        case GameSortMode::PopularityDesc: return "Popular";
+        case GameSortMode::SkillDesc:      return "Skill -";
+        case GameSortMode::SkillAsc:       return "Skill +";
+        case GameSortMode::InventorAsc:    return "Inventor";
     }
     return "A-Z";
 }
@@ -1245,6 +1295,10 @@ const char* gameSortModeBadge(GameSortMode mode) noexcept {
         case GameSortMode::DecksDesc:      return "Most";
         case GameSortMode::FavoritesFirst: return "";
         case GameSortMode::RecentlyPlayed: return "";
+        case GameSortMode::PopularityDesc: return "Top";
+        case GameSortMode::SkillDesc:      return "Pure Skill";
+        case GameSortMode::SkillAsc:       return "Pure Luck";
+        case GameSortMode::InventorAsc:    return "A-Z";
     }
     return "";
 }
@@ -1255,7 +1309,9 @@ std::vector<SolitaireGameDef> GameRegistry::search(
     const std::string& mechanic,
     const std::string& visibility,
     const std::string& family,
-    int decks
+    int decks,
+    const std::string& inventor,
+    int skillLevel
 ) const {
     std::vector<SolitaireGameDef> results;
     std::string q = toLowerStr(query);
@@ -1263,6 +1319,7 @@ std::vector<SolitaireGameDef> GameRegistry::search(
     std::string mech = toLowerStr(mechanic);
     std::string vis = toLowerStr(visibility);
     std::string fam = toLowerStr(family);
+    std::string inv = toLowerStr(inventor);
 
     for (const auto& g : games_) {
         if (cat == "favorites") {
@@ -1286,6 +1343,16 @@ std::vector<SolitaireGameDef> GameRegistry::search(
             continue;
         }
         if (decks > 0 && static_cast<int>(g.decks) != decks) {
+            continue;
+        }
+        if (inv != "all" && !inv.empty()) {
+            bool invMatch = false;
+            for (const auto& slug : g.inventors) {
+                if (toLowerStr(slug) == inv) { invMatch = true; break; }
+            }
+            if (!invMatch) continue;
+        }
+        if (skillLevel > 0 && static_cast<int>(g.skillLevel) != skillLevel) {
             continue;
         }
         if (mech != "all" && !mech.empty() && toLowerStr(g.mechanic) != mech) {
@@ -1314,6 +1381,11 @@ std::vector<SolitaireGameDef> GameRegistry::search(
             }
         }
         if (!matched) {
+            for (const auto& iname : g.inventorNames) {
+                if (toLowerStr(iname).find(q) != std::string::npos) { matched = true; break; }
+            }
+        }
+        if (!matched) {
             for (const auto& tag : g.tags) {
                 if (toLowerStr(tag).find(q) != std::string::npos) { matched = true; break; }
             }
@@ -1323,6 +1395,41 @@ std::vector<SolitaireGameDef> GameRegistry::search(
         }
     }
     return results;
+}
+
+std::vector<std::pair<std::string, std::string>> GameRegistry::inventors() const {
+    struct Entry {
+        std::string slug;
+        std::string name;
+        std::string sortKey;
+        bool isSpecial{false};
+    };
+    std::vector<Entry> list;
+    std::unordered_set<std::string> seen;
+    for (const auto& g : games_) {
+        for (size_t i = 0; i < g.inventors.size(); ++i) {
+            const std::string slug = toLowerStr(g.inventors[i]);
+            if (slug.empty() || !seen.insert(slug).second) continue;
+            std::string name = (i < g.inventorNames.size() && !g.inventorNames[i].empty())
+                                   ? g.inventorNames[i]
+                                   : slug;
+            bool special = (slug == "traditional" || slug == "solengine");
+            std::string sortKey = (i == 0 && !g.inventorSort.empty()) ? g.inventorSort : name;
+            if (slug == "traditional") sortKey = "zzzz_Traditional";
+            else if (slug == "solengine") sortKey = "zzzy_SolEngine";
+            list.push_back({slug, std::move(name), std::move(sortKey), special});
+        }
+    }
+    std::sort(list.begin(), list.end(), [](const Entry& a, const Entry& b) {
+        if (a.isSpecial != b.isSpecial) return !a.isSpecial;
+        return naturalCompare(a.sortKey, b.sortKey) < 0;
+    });
+    std::vector<std::pair<std::string, std::string>> out;
+    out.reserve(list.size());
+    for (auto& e : list) {
+        out.emplace_back(std::move(e.slug), std::move(e.name));
+    }
+    return out;
 }
 
 std::vector<std::string> GameRegistry::families() const {

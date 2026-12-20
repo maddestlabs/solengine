@@ -74,87 +74,46 @@ void Evaluator::registerBuiltins() {
     mathDict["pi"] = Value(std::numbers::pi_v<double>);
     globals_["math"] = Value(mathDict);
 
-    registerMemberFunction("math", "sin", [](const std::vector<Value>& args, const auto&) {
-        return Value(std::sin(args.empty() ? 0.0 : args[0].asNumber()));
-    });
-    registerMemberFunction("math", "cos", [](const std::vector<Value>& args, const auto&) {
-        return Value(std::cos(args.empty() ? 0.0 : args[0].asNumber()));
-    });
-    registerMemberFunction("math", "tanh", [](const std::vector<Value>& args, const auto&) {
-        return Value(std::tanh(args.empty() ? 0.0 : args[0].asNumber()));
-    });
-    registerMemberFunction("math", "floor", [](const std::vector<Value>& args, const auto&) {
-        return Value(std::floor(args.empty() ? 0.0 : args[0].asNumber()));
-    });
-    registerMemberFunction("math", "sqrt", [](const std::vector<Value>& args, const auto&) {
-        return Value(std::sqrt(args.empty() ? 0.0 : args[0].asNumber()));
-    });
-    registerMemberFunction("math", "atan2", [](const std::vector<Value>& args, const auto&) {
-        double y = args.size() > 0 ? args[0].asNumber() : 0.0;
-        double x = args.size() > 1 ? args[1].asNumber() : 1.0;
-        return Value(std::atan2(y, x));
-    });
-    registerMemberFunction("math", "exp", [](const std::vector<Value>& args, const auto&) {
-        return Value(std::exp(args.empty() ? 0.0 : args[0].asNumber()));
-    });
-    registerMemberFunction("math", "random", [rng = solengine::DeterministicRng{42u}](const auto&, const auto&) mutable {
-        return Value(rng.nextDouble01());
-    });
+    using Args = const std::vector<Value>&;
+    using Kwargs = const std::map<std::string, Value>&;
 
-    // Global Math Helpers
-    registerFunction("sin", [](const auto& args, const auto&) {
-        return Value(std::sin(args.empty() ? 0.0 : args[0].asNumber()));
-    });
-    registerFunction("cos", [](const auto& args, const auto&) {
-        return Value(std::cos(args.empty() ? 0.0 : args[0].asNumber()));
-    });
-    registerFunction("sqrt", [](const auto& args, const auto&) {
-        return Value(std::sqrt(args.empty() ? 0.0 : args[0].asNumber()));
-    });
-    registerFunction("atan2", [](const auto& args, const auto&) {
-        double y = args.size() > 0 ? args[0].asNumber() : 0.0;
-        double x = args.size() > 1 ? args[1].asNumber() : 1.0;
-        return Value(std::atan2(y, x));
-    });
-    registerFunction("tanh", [](const auto& args, const auto&) {
-        return Value(std::tanh(args.empty() ? 0.0 : args[0].asNumber()));
-    });
-    registerFunction("abs", [](const auto& args, const auto&) {
-        return Value(std::abs(args.empty() ? 0.0 : args[0].asNumber()));
-    });
-    registerFunction("min", [](const auto& args, const auto&) {
-        if (args.empty()) return Value(0.0);
-        double m = args[0].asNumber();
-        for (size_t i = 1; i < args.size(); ++i) m = std::min(m, args[i].asNumber());
+    static constexpr RawHostFunction kSin   = +[](void*, Args a, Kwargs) -> Value { return Value(std::sin(a.empty() ? 0.0 : a[0].asNumber())); };
+    static constexpr RawHostFunction kCos   = +[](void*, Args a, Kwargs) -> Value { return Value(std::cos(a.empty() ? 0.0 : a[0].asNumber())); };
+    static constexpr RawHostFunction kTanh  = +[](void*, Args a, Kwargs) -> Value { return Value(std::tanh(a.empty() ? 0.0 : a[0].asNumber())); };
+    static constexpr RawHostFunction kFloor = +[](void*, Args a, Kwargs) -> Value { return Value(std::floor(a.empty() ? 0.0 : a[0].asNumber())); };
+    static constexpr RawHostFunction kSqrt  = +[](void*, Args a, Kwargs) -> Value { return Value(std::sqrt(a.empty() ? 0.0 : a[0].asNumber())); };
+    static constexpr RawHostFunction kExp   = +[](void*, Args a, Kwargs) -> Value { return Value(std::exp(a.empty() ? 0.0 : a[0].asNumber())); };
+    static constexpr RawHostFunction kAtan2 = +[](void*, Args a, Kwargs) -> Value {
+        return Value(std::atan2(a.size() > 0 ? a[0].asNumber() : 0.0, a.size() > 1 ? a[1].asNumber() : 1.0));
+    };
+    static constexpr RawHostFunction kAbs   = +[](void*, Args a, Kwargs) -> Value { return Value(std::abs(a.empty() ? 0.0 : a[0].asNumber())); };
+    static constexpr RawHostFunction kMin   = +[](void*, Args a, Kwargs) -> Value {
+        if (a.empty()) return Value(0.0);
+        double m = a[0].asNumber();
+        for (size_t i = 1; i < a.size(); ++i) m = std::min(m, a[i].asNumber());
         return Value(m);
-    });
-    registerFunction("max", [](const auto& args, const auto&) {
-        if (args.empty()) return Value(0.0);
-        double m = args[0].asNumber();
-        for (size_t i = 1; i < args.size(); ++i) m = std::max(m, args[i].asNumber());
+    };
+    static constexpr RawHostFunction kMax   = +[](void*, Args a, Kwargs) -> Value {
+        if (a.empty()) return Value(0.0);
+        double m = a[0].asNumber();
+        for (size_t i = 1; i < a.size(); ++i) m = std::max(m, a[i].asNumber());
         return Value(m);
-    });
-    registerFunction("clamp", [](const auto& args, const auto&) {
-        if (args.size() < 3) return Value(args.empty() ? 0.0 : args[0].asNumber());
-        return Value(std::clamp(args[0].asNumber(), args[1].asNumber(), args[2].asNumber()));
-    });
-    registerFunction("str", [](const auto& args, const auto&) {
-        return Value(args.empty() ? std::string() : args[0].toString());
-    });
-    registerFunction("int", [](const auto& args, const auto&) {
-        return Value(static_cast<double>(args.empty() ? 0 : args[0].asInt(0)));
-    });
-    registerFunction("len", [](const auto& args, const auto&) {
-        if (args.empty()) return Value(0.0);
-        const auto& v = args[0];
+    };
+    static constexpr RawHostFunction kClamp = +[](void*, Args a, Kwargs) -> Value {
+        if (a.size() < 3) return Value(a.empty() ? 0.0 : a[0].asNumber());
+        return Value(std::clamp(a[0].asNumber(), a[1].asNumber(), a[2].asNumber()));
+    };
+    static constexpr RawHostFunction kStr   = +[](void*, Args a, Kwargs) -> Value { return Value(a.empty() ? std::string() : a[0].toString()); };
+    static constexpr RawHostFunction kInt   = +[](void*, Args a, Kwargs) -> Value { return Value(static_cast<double>(a.empty() ? 0 : a[0].asInt(0))); };
+    static constexpr RawHostFunction kLen   = +[](void*, Args a, Kwargs) -> Value {
+        if (a.empty()) return Value(0.0);
+        const auto& v = a[0];
         if (v.isString()) return Value(static_cast<double>(v.asString().size()));
         if (v.isList()) return Value(static_cast<double>(v.asList().size()));
         if (v.isDict()) return Value(static_cast<double>(v.asDict().size()));
         return Value(0.0);
-    });
-
-    // eat.param(...) constructor
-    auto eatParamFn = [](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) -> Value {
+    };
+    static constexpr RawHostFunction kEatParam = +[](void*, Args args, Kwargs kwargs) -> Value {
         std::string name = resolveArg(args, kwargs, 0, "name", Value("Param")).asString();
         double minVal = resolveArg(args, kwargs, 1, "min", Value(0.0)).asNumber();
         double maxVal = resolveArg(args, kwargs, 2, "max", Value(1.0)).asNumber();
@@ -162,7 +121,6 @@ void Evaluator::registerBuiltins() {
         double step = resolveArg(args, kwargs, 4, "step", Value(0.0)).asNumber();
         std::string unit = resolveArg(args, kwargs, 5, "unit", Value("")).asString();
         bool allowVar = resolveArg(args, kwargs, 6, "allow_variance", Value(true)).asBoolean(true);
-
         std::map<std::string, Value> p;
         p["name"] = Value(name);
         p["min"] = Value(minVal);
@@ -174,8 +132,23 @@ void Evaluator::registerBuiltins() {
         return Value(p);
     };
 
-    registerMemberFunction("eat", "param", eatParamFn);
-    registerFunction("param", eatParamFn);
+    static constexpr NativeMethodEntry kMathBuiltins[] = {
+        {"sin", kSin}, {"cos", kCos}, {"tanh", kTanh}, {"floor", kFloor},
+        {"sqrt", kSqrt}, {"atan2", kAtan2}, {"exp", kExp}
+    };
+    static constexpr NativeMethodEntry kGlobalBuiltins[] = {
+        {"sin", kSin}, {"cos", kCos}, {"sqrt", kSqrt}, {"atan2", kAtan2},
+        {"tanh", kTanh}, {"abs", kAbs}, {"min", kMin}, {"max", kMax},
+        {"clamp", kClamp}, {"str", kStr}, {"int", kInt}, {"len", kLen},
+        {"param", kEatParam}
+    };
+
+    registerNativeMemberTable("math", kMathBuiltins, sizeof(kMathBuiltins) / sizeof(kMathBuiltins[0]));
+    registerMemberFunction("math", "random", [rng = solengine::DeterministicRng{42u}](const auto&, const auto&) mutable {
+        return Value(rng.nextDouble01());
+    });
+    registerNativeFunctionTable(kGlobalBuiltins, sizeof(kGlobalBuiltins) / sizeof(kGlobalBuiltins[0]));
+    registerNativeMemberFunction("eat", "param", kEatParam);
 
     // Initial namespace objects
     globals_["eat"] = Value(std::map<std::string, Value>{});
@@ -187,6 +160,7 @@ void Evaluator::setVariable(const std::string& name, Value val) {
         localScopes_.back()[name] = std::move(val);
         return;
     }
+    nativeFunctions_.erase(name);
     globals_[name] = std::move(val);
 }
 
@@ -197,6 +171,13 @@ Value Evaluator::getVariable(const std::string& name) const {
     }
     auto it = globals_.find(name);
     if (it != globals_.end()) return it->second;
+    auto nit = nativeFunctions_.find(name);
+    if (nit != nativeFunctions_.end() && nit->second.fn) {
+        const NativeMethodBinding binding = nit->second;
+        return Value(HostFunction([binding](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) {
+            return binding.fn(binding.ctx, args, kwargs);
+        }));
+    }
     return Value();
 }
 
@@ -204,18 +185,67 @@ bool Evaluator::hasVariable(const std::string& name) const {
     if (!localScopes_.empty() && localScopes_.back().find(name) != localScopes_.back().end()) {
         return true;
     }
-    return globals_.find(name) != globals_.end();
+    return globals_.find(name) != globals_.end() || nativeFunctions_.find(name) != nativeFunctions_.end();
 }
 
 void Evaluator::registerFunction(const std::string& name, HostFunction fn) {
+    nativeFunctions_.erase(name);
     globals_[name] = Value(std::move(fn));
 }
 
 void Evaluator::registerMemberFunction(const std::string& objectName, const std::string& methodName, HostFunction fn) {
+    if (auto objIt = nativeMemberFunctions_.find(objectName); objIt != nativeMemberFunctions_.end()) {
+        objIt->second.erase(methodName);
+    }
     memberFunctions_[objectName][methodName] = std::move(fn);
 }
 
+void Evaluator::registerNativeFunction(const std::string& name, RawHostFunction fn, void* ctx) {
+    if (!fn) return;
+    globals_.erase(name);
+    nativeFunctions_[name] = NativeMethodBinding{fn, ctx};
+}
+
+void Evaluator::registerNativeFunctionTable(const NativeMethodEntry* entries, size_t count, void* ctx) {
+    if (!entries) return;
+    for (size_t i = 0; i < count; ++i) {
+        if (entries[i].name && entries[i].fn) {
+            registerNativeFunction(entries[i].name, entries[i].fn, ctx);
+        }
+    }
+}
+
+void Evaluator::registerNativeMemberFunction(const std::string& objectName, const std::string& methodName, RawHostFunction fn, void* ctx) {
+    if (!fn) return;
+    if (auto objIt = memberFunctions_.find(objectName); objIt != memberFunctions_.end()) {
+        objIt->second.erase(methodName);
+    }
+    nativeMemberFunctions_[objectName][methodName] = NativeMethodBinding{fn, ctx};
+}
+
+void Evaluator::registerNativeMemberTable(const std::string& objectName, const NativeMethodEntry* entries, size_t count, void* ctx) {
+    if (!entries) return;
+    auto& target = nativeMemberFunctions_[objectName];
+    auto mIt = memberFunctions_.find(objectName);
+    for (size_t i = 0; i < count; ++i) {
+        if (entries[i].name && entries[i].fn) {
+            if (mIt != memberFunctions_.end()) mIt->second.erase(entries[i].name);
+            target[entries[i].name] = NativeMethodBinding{entries[i].fn, ctx};
+        }
+    }
+}
+
 HostFunction Evaluator::getMemberFunction(const std::string& objectName, const std::string& methodName) const {
+    auto nObjIt = nativeMemberFunctions_.find(objectName);
+    if (nObjIt != nativeMemberFunctions_.end()) {
+        auto mIt = nObjIt->second.find(methodName);
+        if (mIt != nObjIt->second.end() && mIt->second.fn) {
+            const NativeMethodBinding binding = mIt->second;
+            return [binding](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) {
+                return binding.fn(binding.ctx, args, kwargs);
+            };
+        }
+    }
     auto objIt = memberFunctions_.find(objectName);
     if (objIt != memberFunctions_.end()) {
         auto mIt = objIt->second.find(methodName);
@@ -474,12 +504,8 @@ Value Evaluator::evalExpr(Expr* expr) {
         // Namespace or property lookup: e.g. eat.daw, math.pi, dict["key"]
         if (auto* baseId = ast_cast<IdentifierExpr>(mem->object.get())) {
             // Check member functions first: e.g. math.sin
-            auto objIt = memberFunctions_.find(baseId->name);
-            if (objIt != memberFunctions_.end()) {
-                auto methodIt = objIt->second.find(mem->member);
-                if (methodIt != objIt->second.end()) {
-                    return Value(methodIt->second);
-                }
+            if (auto fn = getMemberFunction(baseId->name, mem->member)) {
+                return Value(std::move(fn));
             }
         }
 
@@ -606,6 +632,13 @@ Value Evaluator::evalCall(CallExpr* call) {
         if (auto* parentMem = ast_cast<MemberExpr>(mem->object.get())) {
             if (auto* rootId = ast_cast<IdentifierExpr>(parentMem->object.get())) {
                 std::string fullObj = rootId->name + "." + parentMem->member; // e.g. "eat.daw"
+                auto nObjIt = nativeMemberFunctions_.find(fullObj);
+                if (nObjIt != nativeMemberFunctions_.end()) {
+                    auto mIt = nObjIt->second.find(methodName);
+                    if (mIt != nObjIt->second.end() && mIt->second.fn) {
+                        return mIt->second.fn(mIt->second.ctx, args, kwargs);
+                    }
+                }
                 auto objIt = memberFunctions_.find(fullObj);
                 if (objIt != memberFunctions_.end()) {
                     auto methodIt = objIt->second.find(methodName);
@@ -618,6 +651,13 @@ Value Evaluator::evalCall(CallExpr* call) {
 
         // Single object member: e.g. project.set_tempo or eat.param
         if (auto* rootId = ast_cast<IdentifierExpr>(mem->object.get())) {
+            auto nObjIt = nativeMemberFunctions_.find(rootId->name);
+            if (nObjIt != nativeMemberFunctions_.end()) {
+                auto mIt = nObjIt->second.find(methodName);
+                if (mIt != nObjIt->second.end() && mIt->second.fn) {
+                    return mIt->second.fn(mIt->second.ctx, args, kwargs);
+                }
+            }
             auto objIt = memberFunctions_.find(rootId->name);
             if (objIt != memberFunctions_.end()) {
                 auto methodIt = objIt->second.find(methodName);
@@ -625,6 +665,14 @@ Value Evaluator::evalCall(CallExpr* call) {
                     return methodIt->second(args, kwargs);
                 }
             }
+        }
+    }
+
+    // Fast path for direct native global function calls
+    if (auto* idExpr = ast_cast<IdentifierExpr>(call->callee.get())) {
+        auto nIt = nativeFunctions_.find(idExpr->name);
+        if (nIt != nativeFunctions_.end() && nIt->second.fn) {
+            return nIt->second.fn(nIt->second.ctx, args, kwargs);
         }
     }
 

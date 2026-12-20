@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://solengine.dev/schemas/card-layout-v1.schema.json",
+  "title": "Open Card Layout Format (card-layout/1)",
+  "description": "Portable, text-based, card-unit layout and tabletop snapshot specification for solitaire and multiplayer card games.",
+  "type": "object",
+  "required": ["spec", "piles"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional JSON Schema reference."
+    },
+    "spec": {
+      "const": "card-layout/1",
+      "description": "Format version identifier."
+    },
+    "name": {
+      "type": "string",
+      "description": "Human-readable layout title."
+    },
+    "author": {
+      "type": "string",
+      "description": "Creator name or handle."
+    },
+    "description": {
+      "type": "string",
+      "description": "Short summary of the layout or puzzle."
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Searchable keywords."
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["auto", "template", "snapshot"],
+      "default": "auto",
+      "description": "Whether the document is a reusable blueprint (template) or exact card state (snapshot)."
+    },
+    "fit": {
+      "type": "string",
+      "enum": ["uniform", "responsive"],
+      "default": "uniform",
+      "description": "Viewport fitting strategy."
+    },
+    "origin": {
+      "type": "string",
+      "enum": ["center", "top_left"],
+      "default": "center",
+      "description": "Coordinate system origin."
+    },
+    "card_aspect": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 3.0,
+      "default": 1.4,
+      "description": "Card height-to-width ratio in card-width units (cw)."
+    },
+    "decks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 1,
+      "description": "Nominal number of 52-card decks."
+    },
+    "jokers": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 32,
+      "default": 0,
+      "description": "Total Joker count."
+    },
+    "seats": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 1,
+      "description": "Number of player seats around the table (1 for solitaire, clockwise from Seat 0 at South)."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "Optional deterministic RNG seed."
+    },
+    "piles": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/pile" }
+    },
+    "ext": {
+      "type": "object",
+      "description": "Optional namespaced engine-specific extensions."
+    }
+  },
+  "$defs": {
+    "vec2": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number" },
+        { "type": "number" }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "cardToken": {
+      "type": "string",
+      "pattern": "^[~!]?(?:[A2-9TJQKa2-9tjqk][SHDCshdc]|10[SHDCshdc]|[Jj][BRbr])(?:#[1-9][0-9]*)?$",
+      "description": "Playing card token: optional ~ (face-down), Rank+Suit (AS, TD, 10H, KC) or Joker (JB, JR), optional #deckCopy."
+    },
+    "deal": {
+      "type": "object",
+      "required": ["count"],
+      "additionalProperties": false,
+      "properties": {
+        "count": { "type": "integer", "minimum": 0 },
+        "face": {
+          "type": "string",
+          "enum": ["down", "up", "top_up", "pattern"],
+          "default": "down"
+        },
+        "pattern": {
+          "type": "string",
+          "pattern": "^[UDud]*$",
+          "description": "Per-card face pattern bottom-to-top (e.g. 'DDDDU') when face == 'pattern'."
+        }
+      }
+    },
+    "pile": {
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "role": {
+          "type": "string",
+          "enum": [
+            "tableau", "foundation", "stock", "waste", "freecell", "reserve",
+            "hand", "trick", "meld", "discard", "kitty", "loose"
+          ],
+          "default": "tableau"
+        },
+        "owner": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "0-based seat index for player-owned piles; null or omitted for shared table piles."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "owner", "hidden"],
+          "default": "public"
+        },
+        "x": { "type": "number", "description": "Center X in card-width units (cw)." },
+        "y": { "type": "number", "description": "Center Y in card-width units (cw)." },
+        "rot": { "type": "number", "default": 0, "description": "Clockwise rotation in degrees." },
+        "z": { "type": "integer", "default": 0, "description": "Layer / draw priority (higher renders on top)." },
+        "slot": { "type": "boolean", "default": true, "description": "Whether to draw an empty-slot outline." },
+        "fan": { "$ref": "#/$defs/vec2" },
+        "fan_down": { "$ref": "#/$defs/vec2" },
+        "fan_up": { "$ref": "#/$defs/vec2" },
+        "arc": { "type": "number", "default": 0, "description": "Total angular sweep in degrees for arched fans." },
+        "deal": { "$ref": "#/$defs/deal" },
+        "cards": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/cardToken" }
+        },
+        "ext": { "type": "object" }
+      }
+    }
+  }
+}

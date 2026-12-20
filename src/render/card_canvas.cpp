@@ -6084,9 +6084,39 @@ int CardCanvas::parseRank(const std::string& rankStr) {
     }
 }
 
+namespace {
+
+uint32_t resolveColorVal(const eatsbits::eatscript::Value& val) {
+    if (val.isString()) return CardCanvas::parseColor(val.asString());
+    if (val.isList()) {
+        const auto& l = val.asList();
+        if (l.size() >= 3) {
+            float r = l[0].asFloat();
+            float g = l[1].asFloat();
+            float b = l[2].asFloat();
+            float a = (l.size() > 3) ? l[3].asFloat(1.0f) : 1.0f;
+            uint32_t ir = static_cast<uint32_t>(std::clamp(r <= 1.0f ? r * 255.0f : r, 0.0f, 255.0f));
+            uint32_t ig = static_cast<uint32_t>(std::clamp(g <= 1.0f ? g * 255.0f : g, 0.0f, 255.0f));
+            uint32_t ib = static_cast<uint32_t>(std::clamp(b <= 1.0f ? b * 255.0f : b, 0.0f, 255.0f));
+            uint32_t ia = static_cast<uint32_t>(std::clamp(a <= 1.0f ? a * 255.0f : a, 0.0f, 255.0f));
+            return (ia << 24) | (ir << 16) | (ig << 8) | ib;
+        }
+    }
+    return static_cast<uint32_t>(val.asInt(0xFFFFFFFF));
+}
+
+uint32_t parseColorArg(const eatsbits::eatscript::Value& v, uint32_t defVal) {
+    if (v.isString()) return CardCanvas::parseColor(v.asString());
+    if (v.isNumber()) return static_cast<uint32_t>(v.asInt(static_cast<int>(defVal)));
+    return defVal;
+}
+
+} // namespace
+
 void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanvas* canvas) {
     // 0. General canvas properties & clear
-    eval.registerMemberFunction("ctx", "clear", [canvas](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "clear", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         uint32_t col = 0;
         if (!args.empty()) {
@@ -6094,60 +6124,47 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         }
         canvas->clear(col);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "set_corner_radius", [canvas](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "set_corner_radius", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.empty()) return eatsbits::eatscript::Value(false);
         canvas->setCornerRadius(args[0].asFloat(0.0f));
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "width", [canvas](const auto&, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "width", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& , const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         return eatsbits::eatscript::Value(canvas ? static_cast<double>(canvas->width()) : 0.0);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "height", [canvas](const auto&, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "height", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& , const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         return eatsbits::eatscript::Value(canvas ? static_cast<double>(canvas->height()) : 0.0);
-    });
-
-    auto resolveColorVal = [](const eatsbits::eatscript::Value& val) -> uint32_t {
-        if (val.isString()) return CardCanvas::parseColor(val.asString());
-        if (val.isList()) {
-            const auto& l = val.asList();
-            if (l.size() >= 3) {
-                float r = l[0].asFloat();
-                float g = l[1].asFloat();
-                float b = l[2].asFloat();
-                float a = (l.size() > 3) ? l[3].asFloat(1.0f) : 1.0f;
-                uint32_t ir = static_cast<uint32_t>(std::clamp(r <= 1.0f ? r * 255.0f : r, 0.0f, 255.0f));
-                uint32_t ig = static_cast<uint32_t>(std::clamp(g <= 1.0f ? g * 255.0f : g, 0.0f, 255.0f));
-                uint32_t ib = static_cast<uint32_t>(std::clamp(b <= 1.0f ? b * 255.0f : b, 0.0f, 255.0f));
-                uint32_t ia = static_cast<uint32_t>(std::clamp(a <= 1.0f ? a * 255.0f : a, 0.0f, 255.0f));
-                return (ia << 24) | (ir << 16) | (ig << 8) | ib;
-            }
-        }
-        return static_cast<uint32_t>(val.asInt(0xFFFFFFFF));
-    };
+    }, canvas);
 
     // 1. ctx.fill_rect(x, y, w, h, color)
-    eval.registerMemberFunction("ctx", "fill_rect", [canvas, resolveColorVal](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "fill_rect", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 5) return eatsbits::eatscript::Value(false);
         uint32_t col = resolveColorVal(args[4]);
         canvas->fillRect(args[0].asFloat(), args[1].asFloat(), args[2].asFloat(), args[3].asFloat(), col);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 2. ctx.stroke_rect(x, y, w, h, color, width)
-    eval.registerMemberFunction("ctx", "stroke_rect", [canvas, resolveColorVal](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "stroke_rect", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 5) return eatsbits::eatscript::Value(false);
         uint32_t col = resolveColorVal(args[4]);
         float lw = (args.size() > 5) ? args[5].asFloat(1.0f) : 1.0f;
         canvas->strokeRect(args[0].asFloat(), args[1].asFloat(), args[2].asFloat(), args[3].asFloat(), col, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 3. ctx.fill_rounded_rect(x, y, w, h, radius, color)
-    eval.registerMemberFunction("ctx", "fill_rounded_rect", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "fill_rounded_rect", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float x = eatsbits::eatscript::resolveArg(args, kwargs, 0, "x", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
         float y = eatsbits::eatscript::resolveArg(args, kwargs, 1, "y", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
@@ -6159,10 +6176,11 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         uint32_t col = resolveColorVal(colVal);
         canvas->fillRoundedRect(x, y, w, h, rad, col);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 4. ctx.stroke_rounded_rect(x, y, w, h, radius, color, width)
-    eval.registerMemberFunction("ctx", "stroke_rounded_rect", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "stroke_rounded_rect", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float x = eatsbits::eatscript::resolveArg(args, kwargs, 0, "x", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
         float y = eatsbits::eatscript::resolveArg(args, kwargs, 1, "y", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
@@ -6175,62 +6193,69 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float lw = eatsbits::eatscript::resolveArg(args, kwargs, 6, "line_width", eatsbits::eatscript::Value(1.0)).asFloat(1.0f);
         canvas->strokeRoundedRect(x, y, w, h, rad, col, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 5. ctx.fill_circle(cx, cy, radius, color)
-    eval.registerMemberFunction("ctx", "fill_circle", [canvas, resolveColorVal](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "fill_circle", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 4) return eatsbits::eatscript::Value(false);
         uint32_t col = resolveColorVal(args[3]);
         canvas->fillCircle(args[0].asFloat(), args[1].asFloat(), args[2].asFloat(), col);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 6. ctx.stroke_circle(cx, cy, radius, color, width)
-    eval.registerMemberFunction("ctx", "stroke_circle", [canvas, resolveColorVal](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "stroke_circle", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 4) return eatsbits::eatscript::Value(false);
         uint32_t col = resolveColorVal(args[3]);
         float lw = (args.size() > 4) ? args[4].asFloat(1.0f) : 1.0f;
         canvas->strokeCircle(args[0].asFloat(), args[1].asFloat(), args[2].asFloat(), col, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 6b. ctx.fill_oval(cx, cy, rx, ry, color)
-    eval.registerMemberFunction("ctx", "fill_oval", [canvas, resolveColorVal](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "fill_oval", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 5) return eatsbits::eatscript::Value(false);
         uint32_t col = resolveColorVal(args[4]);
         canvas->fillOval(args[0].asFloat(), args[1].asFloat(), args[2].asFloat(), args[3].asFloat(), col);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 6c. ctx.stroke_oval(cx, cy, rx, ry, color, width)
-    eval.registerMemberFunction("ctx", "stroke_oval", [canvas, resolveColorVal](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "stroke_oval", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 5) return eatsbits::eatscript::Value(false);
         uint32_t col = resolveColorVal(args[4]);
         float lw = (args.size() > 5) ? args[5].asFloat(1.0f) : 1.0f;
         canvas->strokeOval(args[0].asFloat(), args[1].asFloat(), args[2].asFloat(), args[3].asFloat(), col, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 6d. ctx.fill_triangle(x0, y0, x1, y1, x2, y2, color)
-    eval.registerMemberFunction("ctx", "fill_triangle", [canvas, resolveColorVal](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "fill_triangle", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 7) return eatsbits::eatscript::Value(false);
         uint32_t col = resolveColorVal(args[6]);
         canvas->fillTriangle(args[0].asFloat(), args[1].asFloat(), args[2].asFloat(), args[3].asFloat(),
                              args[4].asFloat(), args[5].asFloat(), col);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 7. ctx.draw_line(x0, y0, x1, y1, color, width)
-    eval.registerMemberFunction("ctx", "draw_line", [canvas, resolveColorVal](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "draw_line", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 5) return eatsbits::eatscript::Value(false);
         uint32_t col = resolveColorVal(args[4]);
         float lw = (args.size() > 5) ? args[5].asFloat(1.0f) : 1.0f;
         canvas->drawLine(args[0].asFloat(), args[1].asFloat(), args[2].asFloat(), args[3].asFloat(), col, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 8. ctx.draw_svg(svg_xml, x, y, w, h)
-    eval.registerMemberFunction("ctx", "draw_svg", [canvas](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "draw_svg", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.empty()) return eatsbits::eatscript::Value(false);
         float x = (args.size() > 1) ? args[1].asFloat(0.0f) : 0.0f;
         float y = (args.size() > 2) ? args[2].asFloat(0.0f) : 0.0f;
@@ -6238,75 +6263,89 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float h = (args.size() > 4) ? args[4].asFloat(-1.0f) : -1.0f;
         canvas->drawSvg(args[0].asString(), x, y, w, h);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 9. ctx.draw_svg_path(path_d, cx, cy, scale, color)
-    eval.registerMemberFunction("ctx", "draw_svg_path", [canvas](const auto& args, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "draw_svg_path", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 5) return eatsbits::eatscript::Value(false);
         uint32_t col = args[4].isString() ? CardCanvas::parseColor(args[4].asString()) : static_cast<uint32_t>(args[4].asInt());
         canvas->drawSvgPath(args[0].asString(), args[1].asFloat(), args[2].asFloat(), args[3].asFloat(), col);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 10. Transforms
-    eval.registerMemberFunction("ctx", "push", [canvas](const auto&, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "push", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& , const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas) canvas->push();
         return eatsbits::eatscript::Value(true);
-    });
-    eval.registerMemberFunction("ctx", "pop", [canvas](const auto&, const auto&) {
+    }, canvas);
+    eval.registerNativeMemberFunction("ctx", "pop", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& , const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas) canvas->pop();
         return eatsbits::eatscript::Value(true);
-    });
-    eval.registerMemberFunction("ctx", "translate", [canvas](const auto& args, const auto&) {
+    }, canvas);
+    eval.registerNativeMemberFunction("ctx", "translate", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas && args.size() >= 2) canvas->translate(args[0].asFloat(), args[1].asFloat());
         return eatsbits::eatscript::Value(true);
-    });
-    eval.registerMemberFunction("ctx", "rotate", [canvas](const auto& args, const auto&) {
+    }, canvas);
+    eval.registerNativeMemberFunction("ctx", "rotate", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas && !args.empty()) canvas->rotateDegrees(args[0].asFloat());
         return eatsbits::eatscript::Value(true);
-    });
-    eval.registerMemberFunction("ctx", "rotate_degrees", [canvas](const auto& args, const auto&) {
+    }, canvas);
+    eval.registerNativeMemberFunction("ctx", "rotate_degrees", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas && !args.empty()) canvas->rotateDegrees(args[0].asFloat());
         return eatsbits::eatscript::Value(true);
-    });
-    eval.registerMemberFunction("ctx", "scale", [canvas](const auto& args, const auto&) {
+    }, canvas);
+    eval.registerNativeMemberFunction("ctx", "scale", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas && args.size() >= 2) canvas->scale(args[0].asFloat(), args[1].asFloat());
         return eatsbits::eatscript::Value(true);
-    });
-    eval.registerMemberFunction("ctx", "rotate_180", [canvas](const auto&, const auto&) {
+    }, canvas);
+    eval.registerNativeMemberFunction("ctx", "rotate_180", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& , const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas) canvas->rotate180();
         return eatsbits::eatscript::Value(true);
-    });
-    eval.registerMemberFunction("ctx", "flip_x", [canvas](const auto&, const auto&) {
+    }, canvas);
+    eval.registerNativeMemberFunction("ctx", "flip_x", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& , const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas) canvas->flipX();
         return eatsbits::eatscript::Value(true);
-    });
-    eval.registerMemberFunction("ctx", "flip_y", [canvas](const auto&, const auto&) {
+    }, canvas);
+    eval.registerNativeMemberFunction("ctx", "flip_y", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& , const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas) canvas->flipY();
         return eatsbits::eatscript::Value(true);
-    });
-    eval.registerMemberFunction("ctx", "set_opacity", [canvas](const auto& args, const auto&) {
+    }, canvas);
+    eval.registerNativeMemberFunction("ctx", "set_opacity", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas && !args.empty()) canvas->setOpacity(args[0].asFloat());
         return eatsbits::eatscript::Value(true);
-    });
-    eval.registerMemberFunction("ctx", "set_tint", [canvas](const auto& args, const auto&) {
+    }, canvas);
+    eval.registerNativeMemberFunction("ctx", "set_tint", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas && !args.empty()) {
             uint32_t col = args[0].isString() ? CardCanvas::parseColor(args[0].asString()) : static_cast<uint32_t>(args[0].asInt());
             canvas->setTint(col);
         }
         return eatsbits::eatscript::Value(true);
-    });
-    eval.registerMemberFunction("ctx", "set_corner_radius", [canvas](const auto& args, const auto& kwargs) {
+    }, canvas);
+    eval.registerNativeMemberFunction("ctx", "set_corner_radius", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas) {
             float r = eatsbits::eatscript::resolveArg(args, kwargs, 0, "radius", eatsbits::eatscript::Value(24.0)).asFloat(24.0f);
             canvas->setCornerRadius(r);
             CardTextureCache::instance().setDeckCornerRadius(r);
         }
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 11. High-Level Classic Deck Functions
-    auto drawSuitFn = [canvas](const auto& args, const auto&) {
+    eatsbits::eatscript::RawHostFunction drawSuitFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 4) return eatsbits::eatscript::Value(false);
         Suit s = CardCanvas::parseSuit(args[0].asString());
         uint32_t col = (args.size() > 4) ? (args[4].isString() ? CardCanvas::parseColor(args[4].asString()) : static_cast<uint32_t>(args[4].asInt())) : 0;
@@ -6314,7 +6353,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto drawCornerIndicesFn = [canvas](const auto& args, const auto& kwargs) {
+    eatsbits::eatscript::RawHostFunction drawCornerIndicesFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto rankVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "rank", eatsbits::eatscript::Value("A"));
         auto suitVal = eatsbits::eatscript::resolveArg(args, kwargs, 1, "suit", eatsbits::eatscript::Value("spades"));
@@ -6327,7 +6367,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto drawPipLayoutFn = [canvas](const auto& args, const auto& kwargs) {
+    eatsbits::eatscript::RawHostFunction drawPipLayoutFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto rankVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "rank", eatsbits::eatscript::Value("1"));
         int r = rankVal.isString() ? CardCanvas::parseRank(rankVal.asString()) : rankVal.asInt();
@@ -6342,7 +6383,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto drawCourtFn = [canvas](const auto& args, const auto& kwargs) {
+    eatsbits::eatscript::RawHostFunction drawCourtFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto rankVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "rank", eatsbits::eatscript::Value("K"));
         auto suitVal = eatsbits::eatscript::resolveArg(args, kwargs, 1, "suit", eatsbits::eatscript::Value("spades"));
@@ -6358,7 +6400,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto drawCardFaceFn = [canvas](const auto& args, const auto& kwargs) {
+    eatsbits::eatscript::RawHostFunction drawCardFaceFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto rankVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "rank", eatsbits::eatscript::Value("A"));
         auto suitVal = eatsbits::eatscript::resolveArg(args, kwargs, 1, "suit", eatsbits::eatscript::Value("spades"));
@@ -6372,7 +6415,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto drawRankFn = [canvas](const auto& args, const auto& kwargs) {
+    eatsbits::eatscript::RawHostFunction drawRankFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto rankVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "rank", eatsbits::eatscript::Value("A"));
         float x = eatsbits::eatscript::resolveArg(args, kwargs, 1, "x", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
@@ -6384,7 +6428,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto drawTextFn = [canvas](const auto& args, const auto& kwargs) {
+    eatsbits::eatscript::RawHostFunction drawTextFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto textVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "text", eatsbits::eatscript::Value(""));
         float x = eatsbits::eatscript::resolveArg(args, kwargs, 1, "x", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
@@ -6398,8 +6443,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto drawPixelSpriteFn = [canvas](const std::vector<eatsbits::eatscript::Value>& args,
-                                      const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+    eatsbits::eatscript::RawHostFunction drawPixelSpriteFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.empty()) return eatsbits::eatscript::Value(false);
         std::vector<std::string> lines;
         const auto& spriteVal = args[0];
@@ -6446,17 +6491,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto parseColorArg = [](const eatsbits::eatscript::Value& v, uint32_t defVal) -> uint32_t {
-        if (v.isString()) {
-            const std::string s = v.asString();
-            return s.empty() ? defVal : CardCanvas::parseColor(s);
-        }
-        if (v.isNumber()) return static_cast<uint32_t>(v.asInt(static_cast<int>(defVal)));
-        return defVal;
-    };
-
-    auto drawPixelCardBaseFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
-                                                       const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+    eatsbits::eatscript::RawHostFunction drawPixelCardBaseFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         int w = eatsbits::eatscript::resolveArg(args, kwargs, 0, "w", eatsbits::eatscript::Value(canvas->width())).asInt(canvas->width());
         int h = eatsbits::eatscript::resolveArg(args, kwargs, 1, "h", eatsbits::eatscript::Value(canvas->height())).asInt(canvas->height());
@@ -6469,8 +6505,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto drawPixelRankFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
-                                                   const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+    eatsbits::eatscript::RawHostFunction drawPixelRankFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.empty()) return eatsbits::eatscript::Value(false);
         std::string rank = args[0].asString();
         int cx = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cx", eatsbits::eatscript::Value(0)).asInt(0);
@@ -6484,8 +6520,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto drawPixelSuitFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
-                                                   const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+    eatsbits::eatscript::RawHostFunction drawPixelSuitFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.empty()) return eatsbits::eatscript::Value(false);
         Suit suit = CardCanvas::parseSuit(args[0].asString());
         int cx = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cx", eatsbits::eatscript::Value(0)).asInt(0);
@@ -6497,8 +6533,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto drawPixelIndicesFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
-                                                      const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+    eatsbits::eatscript::RawHostFunction drawPixelIndicesFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 2) return eatsbits::eatscript::Value(false);
         std::string rank = args[0].asString();
         Suit suit = CardCanvas::parseSuit(args[1].asString());
@@ -6517,8 +6553,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(out);
     };
 
-    auto drawPixelPipsFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
-                                                   const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+    eatsbits::eatscript::RawHostFunction drawPixelPipsFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 2) return eatsbits::eatscript::Value(false);
         int rank = args[0].isNumber() ? args[0].asInt(1) : CardCanvas::parseRank(args[0].asString());
         Suit suit = CardCanvas::parseSuit(args[1].asString());
@@ -6529,8 +6565,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    auto drawPixelBitmapFn = [canvas, parseColorArg](const std::vector<eatsbits::eatscript::Value>& args,
-                                                     const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+    eatsbits::eatscript::RawHostFunction drawPixelBitmapFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.empty() || !args[0].isString()) return eatsbits::eatscript::Value(false);
         int cx = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cx", eatsbits::eatscript::Value(canvas->width() / 2)).asInt(canvas->width() / 2);
         int cy = eatsbits::eatscript::resolveArg(args, kwargs, 2, "cy", eatsbits::eatscript::Value(canvas->height() / 2)).asInt(canvas->height() / 2);
@@ -6559,38 +6595,39 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
     };
 
     eval.setVariable("classic_deck", eatsbits::eatscript::Value(std::map<std::string, eatsbits::eatscript::Value>{}));
-    eval.registerMemberFunction("classic_deck", "draw_suit", drawSuitFn);
-    eval.registerMemberFunction("classic_deck", "draw_corner_indices", drawCornerIndicesFn);
-    eval.registerMemberFunction("classic_deck", "draw_pip_layout", drawPipLayoutFn);
-    eval.registerMemberFunction("classic_deck", "draw_court", drawCourtFn);
-    eval.registerMemberFunction("classic_deck", "draw_card_face", drawCardFaceFn);
-    eval.registerMemberFunction("classic_deck", "draw_rank", drawRankFn);
-    eval.registerMemberFunction("classic_deck", "draw_text", drawTextFn);
-    eval.registerMemberFunction("classic_deck", "draw_pixel_sprite", drawPixelSpriteFn);
-    eval.registerMemberFunction("classic_deck", "draw_pixel_card_base", drawPixelCardBaseFn);
-    eval.registerMemberFunction("classic_deck", "draw_pixel_rank", drawPixelRankFn);
-    eval.registerMemberFunction("classic_deck", "draw_pixel_suit", drawPixelSuitFn);
-    eval.registerMemberFunction("classic_deck", "draw_pixel_indices", drawPixelIndicesFn);
-    eval.registerMemberFunction("classic_deck", "draw_pixel_pips", drawPixelPipsFn);
-    eval.registerMemberFunction("classic_deck", "draw_pixel_bitmap", drawPixelBitmapFn);
+    eval.registerNativeMemberFunction("classic_deck", "draw_suit", drawSuitFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_corner_indices", drawCornerIndicesFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_pip_layout", drawPipLayoutFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_court", drawCourtFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_card_face", drawCardFaceFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_rank", drawRankFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_text", drawTextFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_pixel_sprite", drawPixelSpriteFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_pixel_card_base", drawPixelCardBaseFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_pixel_rank", drawPixelRankFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_pixel_suit", drawPixelSuitFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_pixel_indices", drawPixelIndicesFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_pixel_pips", drawPixelPipsFn, canvas);
+    eval.registerNativeMemberFunction("classic_deck", "draw_pixel_bitmap", drawPixelBitmapFn, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_suit", drawSuitFn);
-    eval.registerMemberFunction("ctx", "draw_corner_indices", drawCornerIndicesFn);
-    eval.registerMemberFunction("ctx", "draw_pip_layout", drawPipLayoutFn);
-    eval.registerMemberFunction("ctx", "draw_court", drawCourtFn);
-    eval.registerMemberFunction("ctx", "draw_card_face", drawCardFaceFn);
-    eval.registerMemberFunction("ctx", "draw_rank", drawRankFn);
-    eval.registerMemberFunction("ctx", "draw_text", drawTextFn);
-    eval.registerMemberFunction("ctx", "draw_pixel_sprite", drawPixelSpriteFn);
-    eval.registerMemberFunction("ctx", "draw_pixel_card_base", drawPixelCardBaseFn);
-    eval.registerMemberFunction("ctx", "draw_pixel_rank", drawPixelRankFn);
-    eval.registerMemberFunction("ctx", "draw_pixel_suit", drawPixelSuitFn);
-    eval.registerMemberFunction("ctx", "draw_pixel_indices", drawPixelIndicesFn);
-    eval.registerMemberFunction("ctx", "draw_pixel_pips", drawPixelPipsFn);
-    eval.registerMemberFunction("ctx", "draw_pixel_bitmap", drawPixelBitmapFn);
+    eval.registerNativeMemberFunction("ctx", "draw_suit", drawSuitFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_corner_indices", drawCornerIndicesFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_pip_layout", drawPipLayoutFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_court", drawCourtFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_card_face", drawCardFaceFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_rank", drawRankFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_text", drawTextFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_pixel_sprite", drawPixelSpriteFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_pixel_card_base", drawPixelCardBaseFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_pixel_rank", drawPixelRankFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_pixel_suit", drawPixelSuitFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_pixel_indices", drawPixelIndicesFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_pixel_pips", drawPixelPipsFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "draw_pixel_bitmap", drawPixelBitmapFn, canvas);
 
     // 12. Ovals
-    eval.registerMemberFunction("ctx", "fill_oval", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "fill_oval", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(0.0)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(0.0)).asFloat();
@@ -6600,9 +6637,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         uint32_t col = colVal.isString() ? CardCanvas::parseColor(colVal.asString()) : static_cast<uint32_t>(colVal.asInt(0xFFFFFFFF));
         canvas->fillOval(cx, cy, rx, ry, col);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "stroke_oval", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "stroke_oval", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(0.0)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(0.0)).asFloat();
@@ -6613,24 +6651,27 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float lw = eatsbits::eatscript::resolveArg(args, kwargs, 5, "line_width", eatsbits::eatscript::Value(1.0)).asFloat(1.0f);
         canvas->strokeOval(cx, cy, rx, ry, col, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 13. Symmetry Scope
-    eval.registerMemberFunction("ctx", "begin_symmetry", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "begin_symmetry", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         bool mx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "mirror_x", eatsbits::eatscript::Value(true)).asBoolean(true);
         bool my = eatsbits::eatscript::resolveArg(args, kwargs, 1, "mirror_y", eatsbits::eatscript::Value(true)).asBoolean(true);
         canvas->beginSymmetry(mx, my);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "end_symmetry", [canvas](const auto&, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "end_symmetry", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& , const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas) canvas->endSymmetry();
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // 14. Baroque Architectural Primitives
-    eval.registerMemberFunction("ctx", "draw_volute", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_volute", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(0.0)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(0.0)).asFloat();
@@ -6644,9 +6685,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->drawVolute(cx, cy, r, turns, aStart, col, width, prof);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_acanthus", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_acanthus", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float x1 = 0.0f, y1 = 0.0f, x2 = 100.0f, y2 = 100.0f;
         if (kwargs.find("from") != kwargs.end()) {
@@ -6675,9 +6717,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->drawAcanthus(x1, y1, x2, y2, lobes, curlDir, col, sCol, sWidth);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "repeat_beads", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "repeat_beads", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float inset = eatsbits::eatscript::resolveArg(args, kwargs, 0, "inset", eatsbits::eatscript::Value(12.0)).asFloat(12.0f);
         float radius = eatsbits::eatscript::resolveArg(args, kwargs, 1, "radius", eatsbits::eatscript::Value(3.5)).asFloat(3.5f);
@@ -6687,9 +6730,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->repeatBeads(inset, radius, spacing, col);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "stroke_cartouche", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "stroke_cartouche", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(0.0)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(0.0)).asFloat();
@@ -6702,9 +6746,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->strokeCartouche(cx, cy, rx, ry, style, col, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_ornate_suit", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_ornate_suit", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto sVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "suit", eatsbits::eatscript::Value("spades"));
         Suit s = CardCanvas::parseSuit(sVal.asString());
@@ -6718,9 +6763,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->drawOrnateSuit(s, cx, cy, sz, bodyCol, filigreeCol);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_baroque_corner", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_baroque_corner", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float x = eatsbits::eatscript::resolveArg(args, kwargs, 0, "x", eatsbits::eatscript::Value(0.0)).asFloat();
         float y = eatsbits::eatscript::resolveArg(args, kwargs, 1, "y", eatsbits::eatscript::Value(0.0)).asFloat();
@@ -6732,9 +6778,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->drawBaroqueCorner(x, y, sz, gCol, aCol);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_baroque_cartouche", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_baroque_cartouche", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(0.0)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(0.0)).asFloat();
@@ -6748,9 +6795,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->drawBaroqueCartouche(cx, cy, rx, ry, gCol, aCol, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_baroque_crest", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_baroque_crest", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(0.0)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(0.0)).asFloat();
@@ -6763,9 +6811,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->drawBaroqueCrest(cx, cy, sz, gCol, aCol, flipY);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_baroque_spade", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_baroque_spade", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(0.0)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(0.0)).asFloat();
@@ -6779,9 +6828,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->drawBaroqueSpade(cx, cy, sz, bCol, fCol, aCol);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_baroque_under_foliage", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_baroque_under_foliage", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(0.0)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(0.0)).asFloat();
@@ -6794,34 +6844,39 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->drawBaroqueUnderFoliage(cx, cy, rx, ry, fCol, hCol);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "set_elevation", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "set_elevation", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float zBase = eatsbits::eatscript::resolveArg(args, kwargs, 0, "z_base", eatsbits::eatscript::Value(0.75)).asFloat(0.75f);
         float bulge = eatsbits::eatscript::resolveArg(args, kwargs, 1, "bulge", eatsbits::eatscript::Value(1.0)).asFloat(1.0f);
         canvas->setElevation(zBase, bulge);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "reset_elevation", [canvas](const auto&, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "reset_elevation", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& , const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas) canvas->resetElevation();
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "set_material", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "set_material", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         std::string mat = eatsbits::eatscript::resolveArg(args, kwargs, 0, "material", eatsbits::eatscript::Value("auto")).asString();
         canvas->setMaterial(mat);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "reset_material", [canvas](const auto&, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "reset_material", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& , const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas) canvas->resetMaterial();
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "begin_radial_symmetry", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "begin_radial_symmetry", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         int nFold = eatsbits::eatscript::resolveArg(args, kwargs, 0, "n_fold", eatsbits::eatscript::Value(8)).asInt(8);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cx", eatsbits::eatscript::Value(-1.0)).asFloat(-1.0f);
@@ -6829,14 +6884,16 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         bool mir = eatsbits::eatscript::resolveArg(args, kwargs, 3, "mirror_sectors", eatsbits::eatscript::Value(false)).asBoolean(false);
         canvas->beginRadialSymmetry(nFold, cx, cy, mir);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "end_radial_symmetry", [canvas](const auto&, const auto&) {
+    eval.registerNativeMemberFunction("ctx", "end_radial_symmetry", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& , const std::map<std::string, eatsbits::eatscript::Value>& ) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (canvas) canvas->endRadialSymmetry();
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_baroque_arch", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_baroque_arch", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(180.0)).asFloat(180.0f);
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(252.0)).asFloat(252.0f);
@@ -6850,9 +6907,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float lw = eatsbits::eatscript::resolveArg(args, kwargs, 7, "line_width", eatsbits::eatscript::Value(2.6)).asFloat(2.6f);
         canvas->drawBaroqueArch(cx, cy, rx, ry, style, gCol, aCol, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_gem_pip", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_gem_pip", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto sVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "suit", eatsbits::eatscript::Value("hearts"));
         Suit s = CardCanvas::parseSuit(sVal.asString());
@@ -6866,9 +6924,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         std::string style = eatsbits::eatscript::resolveArg(args, kwargs, 6, "style", eatsbits::eatscript::Value("auto")).asString();
         canvas->drawGemPip(s, cx, cy, sz, gemCol, gCol, style);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_pip_trellis", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_pip_trellis", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto rVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "rank", eatsbits::eatscript::Value("2"));
         int r = rVal.isString() ? CardCanvas::parseRank(rVal.asString()) : rVal.asInt(2);
@@ -6882,9 +6941,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         uint32_t silCol = silVal.isString() ? CardCanvas::parseColor(silVal.asString()) : static_cast<uint32_t>(silVal.asInt(0xFF6E737B));
         canvas->drawPipTrellis(r, s, w, h, gCol, silCol);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_baroque_court_bust", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_baroque_court_bust", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         std::string rStr = eatsbits::eatscript::resolveArg(args, kwargs, 0, "rank", eatsbits::eatscript::Value("K")).asString();
         auto sVal = eatsbits::eatscript::resolveArg(args, kwargs, 1, "suit", eatsbits::eatscript::Value("spades"));
@@ -6901,9 +6961,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         uint32_t gemCol = gemVal.isString() ? CardCanvas::parseColor(gemVal.asString()) : static_cast<uint32_t>(gemVal.asInt(0xFFA80C18));
         canvas->drawBaroqueCourtBust(rStr, s, cx, cy, rx, ry, gCol, silCol, gemCol);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_sculpted_svg", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_sculpted_svg", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.empty()) return eatsbits::eatscript::Value(false);
         std::string xml = eatsbits::eatscript::resolveArg(args, kwargs, 0, "svg_xml", eatsbits::eatscript::Value("")).asString();
         float x = eatsbits::eatscript::resolveArg(args, kwargs, 1, "x", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
@@ -6915,9 +6976,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float bulge = eatsbits::eatscript::resolveArg(args, kwargs, 7, "bulge", eatsbits::eatscript::Value(1.15)).asFloat(1.15f);
         canvas->drawSculptedSvg(xml, x, y, w, h, zMin, zMax, bulge);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "apply_finish", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "apply_finish", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         std::string style = eatsbits::eatscript::resolveArg(args, kwargs, 0, "style", eatsbits::eatscript::Value("relief")).asString();
         float az = eatsbits::eatscript::resolveArg(args, kwargs, 1, "light_azimuth", eatsbits::eatscript::Value(135.0)).asFloat(135.0f);
@@ -6933,9 +6995,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->applyFinish(style, az, el, ao, depth, patCol, hlCol, grain, bleed);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    auto applyFilterFn = [canvas](const auto& args, const auto& kwargs) {
+    eatsbits::eatscript::RawHostFunction applyFilterFn = +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         std::string effect = eatsbits::eatscript::resolveArg(args, kwargs, 0, "effect", eatsbits::eatscript::Value("toon")).asString();
         float intensity = eatsbits::eatscript::resolveArg(args, kwargs, 1, "intensity", eatsbits::eatscript::Value(1.0)).asFloat(1.0f);
@@ -6971,8 +7034,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         return eatsbits::eatscript::Value(true);
     };
 
-    eval.registerMemberFunction("ctx", "apply_filter", applyFilterFn);
-    eval.registerMemberFunction("ctx", "apply_post_process", applyFilterFn);
+    eval.registerNativeMemberFunction("ctx", "apply_filter", applyFilterFn, canvas);
+    eval.registerNativeMemberFunction("ctx", "apply_post_process", applyFilterFn, canvas);
 
     auto applyShaderFn = [&eval, canvas](const auto& args, const auto& kwargs) {
         if (!canvas) return eatsbits::eatscript::Value(false);
@@ -7013,7 +7076,8 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
     eval.registerMemberFunction("ctx", "apply_shader", applyShaderFn);
     eval.registerMemberFunction("ctx", "draw_shader", applyShaderFn);
 
-    eval.registerMemberFunction("ctx", "set_light_source", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "set_light_source", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float x = eatsbits::eatscript::resolveArg(args, kwargs, 0, "x", eatsbits::eatscript::Value(static_cast<double>(canvas->width()) * 0.5)).asFloat();
         float y = eatsbits::eatscript::resolveArg(args, kwargs, 1, "y", eatsbits::eatscript::Value(static_cast<double>(canvas->height()) * 0.28)).asFloat();
@@ -7021,9 +7085,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float intensity = eatsbits::eatscript::resolveArg(args, kwargs, 3, "intensity", eatsbits::eatscript::Value(1.0)).asFloat(1.0f);
         canvas->setLightSource(x, y, z, intensity);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_svg", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_svg", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto svgVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "svg", eatsbits::eatscript::Value(""));
         if (!svgVal.isString()) return eatsbits::eatscript::Value(false);
@@ -7033,9 +7098,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float h = eatsbits::eatscript::resolveArg(args, kwargs, 4, "h", eatsbits::eatscript::Value(-1.0)).asFloat(-1.0f);
         canvas->drawSvg(svgVal.asString(), x, y, w, h);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_svg_file", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_svg_file", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto pathVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "path", eatsbits::eatscript::Value(""));
         if (!pathVal.isString()) return eatsbits::eatscript::Value(false);
@@ -7046,9 +7112,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         bool cover = eatsbits::eatscript::resolveArg(args, kwargs, 5, "cover", eatsbits::eatscript::Value(true)).asInt(1) != 0;
         canvas->drawSvgFile(pathVal.asString(), x, y, w, h, cover);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_vector", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_vector", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto vecVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "data", eatsbits::eatscript::Value(""));
         if (!vecVal.isString()) return eatsbits::eatscript::Value(false);
@@ -7059,9 +7126,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         bool cover = eatsbits::eatscript::resolveArg(args, kwargs, 5, "cover", eatsbits::eatscript::Value(false)).asInt(0) != 0;
         canvas->drawVector(vecVal.asString(), x, y, w, h, cover);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_vector_file", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_vector_file", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto pathVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "path", eatsbits::eatscript::Value(""));
         if (!pathVal.isString()) return eatsbits::eatscript::Value(false);
@@ -7072,9 +7140,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         bool cover = eatsbits::eatscript::resolveArg(args, kwargs, 5, "cover", eatsbits::eatscript::Value(true)).asInt(1) != 0;
         canvas->drawVectorFile(pathVal.asString(), x, y, w, h, cover);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_sculpted_vector", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_sculpted_vector", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto vecVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "data", eatsbits::eatscript::Value(""));
         if (!vecVal.isString()) return eatsbits::eatscript::Value(false);
@@ -7087,9 +7156,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float bulge = eatsbits::eatscript::resolveArg(args, kwargs, 7, "bulge", eatsbits::eatscript::Value(1.15)).asFloat(1.15f);
         canvas->drawSculptedVector(vecVal.asString(), x, y, w, h, zMin, zMax, bulge);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_image_file", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_image_file", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto pathVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "path", eatsbits::eatscript::Value(""));
         if (!pathVal.isString()) return eatsbits::eatscript::Value(false);
@@ -7100,9 +7170,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         bool cover = eatsbits::eatscript::resolveArg(args, kwargs, 5, "cover", eatsbits::eatscript::Value(true)).asInt(1) != 0;
         canvas->drawImageFile(pathVal.asString(), x, y, w, h, cover);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_tiled_detail", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_tiled_detail", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto pathVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "path", eatsbits::eatscript::Value(""));
         if (!pathVal.isString()) return eatsbits::eatscript::Value(false);
@@ -7110,9 +7181,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float strength = eatsbits::eatscript::resolveArg(args, kwargs, 2, "strength", eatsbits::eatscript::Value(0.65)).asFloat(0.65f);
         canvas->drawTiledDetailFile(pathVal.asString(), tileSize, strength);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "apply_gradient_lut", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "apply_gradient_lut", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto minVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "mineral_map", eatsbits::eatscript::Value(""));
         auto lutVal = eatsbits::eatscript::resolveArg(args, kwargs, 1, "lut", eatsbits::eatscript::Value(""));
@@ -7122,9 +7194,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float tileSize = eatsbits::eatscript::resolveArg(args, kwargs, 4, "tile_size", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
         canvas->applyGradientLut(minVal.asString(), lutVal.asString(), noiseAmp, cover, tileSize);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_mineral_b64", [canvas](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_mineral_b64", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         auto b64Val = eatsbits::eatscript::resolveArg(args, kwargs, 0, "data", eatsbits::eatscript::Value(""));
         if (!b64Val.isString()) return eatsbits::eatscript::Value(false);
@@ -7133,9 +7206,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float tileSize = eatsbits::eatscript::resolveArg(args, kwargs, 3, "tile_size", eatsbits::eatscript::Value(512.0)).asFloat(512.0f);
         canvas->drawMineralB64(b64Val.asString(), noiseAmp, cover, tileSize);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_marble", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_marble", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         CardCanvas::MarbleParams p;
 
@@ -7197,10 +7271,11 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
 
         canvas->drawMarble(p);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
     // Horological & Clockwork Drafting Primitives
-    eval.registerMemberFunction("ctx", "draw_gear", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_gear", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(canvas->width() * 0.5)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(canvas->height() * 0.5)).asFloat();
@@ -7214,9 +7289,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         bool dashed = eatsbits::eatscript::resolveArg(args, kwargs, 8, "dashed_pitch", eatsbits::eatscript::Value(true)).asInt(1) != 0;
         canvas->drawGear(cx, cy, r, teeth, spokes, ang, col, lw, dashed);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_astrolabe_ring", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_astrolabe_ring", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(canvas->width() * 0.5)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(canvas->height() * 0.5)).asFloat();
@@ -7228,9 +7304,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float lw = eatsbits::eatscript::resolveArg(args, kwargs, 6, "line_width", eatsbits::eatscript::Value(1.2)).asFloat(1.2f);
         canvas->drawAstrolabeRing(cx, cy, r, ticks, bw, col, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_compass_rose", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_compass_rose", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(canvas->width() * 0.5)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(canvas->height() * 0.5)).asFloat();
@@ -7242,9 +7319,10 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float lw = eatsbits::eatscript::resolveArg(args, kwargs, 6, "line_width", eatsbits::eatscript::Value(1.4)).asFloat(1.4f);
         canvas->drawCompassRose(cx, cy, r, pts, ang, col, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 
-    eval.registerMemberFunction("ctx", "draw_orrery_rays", [canvas, resolveColorVal](const auto& args, const auto& kwargs) {
+    eval.registerNativeMemberFunction("ctx", "draw_orrery_rays", +[](void* _ctx, const std::vector<eatsbits::eatscript::Value>& args, const std::map<std::string, eatsbits::eatscript::Value>& kwargs) -> eatsbits::eatscript::Value {
+        auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas) return eatsbits::eatscript::Value(false);
         float cx = eatsbits::eatscript::resolveArg(args, kwargs, 0, "cx", eatsbits::eatscript::Value(canvas->width() * 0.5)).asFloat();
         float cy = eatsbits::eatscript::resolveArg(args, kwargs, 1, "cy", eatsbits::eatscript::Value(canvas->height() * 0.5)).asFloat();
@@ -7257,7 +7335,7 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float lw = eatsbits::eatscript::resolveArg(args, kwargs, 7, "line_width", eatsbits::eatscript::Value(1.0)).asFloat(1.0f);
         canvas->drawOrreryRays(cx, cy, rIn, rOut, cnt, ang, col, lw);
         return eatsbits::eatscript::Value(true);
-    });
+    }, canvas);
 }
 
 void CardCanvas::drawGear(float cx, float cy, float radius, int teeth, int spokes,
