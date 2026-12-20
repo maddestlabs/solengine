@@ -5262,8 +5262,11 @@ bool SettingsDialog::handleMouseButton(
             auto savedPresetOrder = SettingsManager::instance().settings().presetOrder;
             auto savedProfiles = SettingsManager::instance().settings().gameProfiles;
             auto savedFavs = SettingsManager::instance().settings().favorites;
-            selectedPresetId_.clear();
             tempSettings_ = AppSettings{};
+            selectedPresetId_ = tempSettings_.defaultPresetId;
+            if (const auto* dp = SettingsManager::instance().findPreset(selectedPresetId_)) {
+                SettingsManager::applyProfileToSettings(dp->profile, tempSettings_);
+            }
             tempSettings_.gamePresets = std::move(savedGamePresets);
             tempSettings_.presetOrder = std::move(savedPresetOrder);
             tempSettings_.gameProfiles = std::move(savedProfiles);

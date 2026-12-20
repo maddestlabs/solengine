@@ -227,7 +227,7 @@ struct AppSettings {
         "yukon"
     };
     std::vector<std::string> recentGameIds;
-    std::string defaultPresetId;
+    std::string defaultPresetId{"minimal_elegant"};
     std::vector<std::string> presetOrder;
     std::unordered_map<std::string, std::string> gamePresets;
     std::unordered_map<std::string, GameSceneProfile> gameProfiles;

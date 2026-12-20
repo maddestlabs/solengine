@@ -105,14 +105,15 @@ jobs:
           cp -f build-webgl/icon-512-maskable.png dist/webgl/
           cp -f build-webgl/solengine_logo.svg dist/webgl/
 
-          # Stage on-demand decks, themes, games, sounds, postfx, ambience, and lazy-loaded tracker music
-          mkdir -p dist/decks dist/themes dist/games dist/sounds dist/postfx dist/ambience
+          # Stage on-demand decks, themes, games, sounds, postfx, ambience, presets, and lazy-loaded tracker music
+          mkdir -p dist/decks dist/themes dist/games dist/sounds dist/postfx dist/ambience dist/presets
           cp -rf decks/* dist/decks/
           cp -rf themes/* dist/themes/
           cp -rf games/* dist/games/
           cp -rf sounds/* dist/sounds/
           cp -rf postfx/* dist/postfx/
           cp -rf ambience/* dist/ambience/
+          cp -rf presets/* dist/presets/
           if [ -d music ]; then
             mkdir -p dist/music
             cp -rf music/* dist/music/

@@ -259,7 +259,7 @@ function Sync-WebAssetDir {
     }
 }
 
-$assetDirs = @("decks", "themes", "postfx", "games", "sounds", "ambience")
+$assetDirs = @("decks", "themes", "postfx", "games", "sounds", "ambience", "presets")
 $staticWebDir = Join-Path $rootDir "web"
 foreach ($dirName in $assetDirs) {
     $srcPath = Join-Path $rootDir $dirName
