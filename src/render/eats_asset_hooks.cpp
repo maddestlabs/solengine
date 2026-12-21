@@ -369,7 +369,7 @@ void attachRenderEatsAssetHooks(
             }
             if (d.hasKey("victory_anim")) {
                 p.victoryAnimOverride = static_cast<VictoryAnimOverride>(
-                    std::clamp(d.get("victory_anim").asInt(0), 0, static_cast<int>(VictoryAnimOverride::Fireworks)));
+                    std::clamp(d.get("victory_anim").asInt(0), 0, static_cast<int>(VictoryAnimOverride::DeckDrop)));
             }
             if (d.hasKey("rain_intensity")) p.rainIntensity = std::clamp(d.get("rain_intensity").asFloat(0.0f), 0.0f, 1.0f);
             else if (d.hasKey("rain")) p.rainIntensity = std::clamp(d.get("rain").asFloat(0.0f), 0.0f, 1.0f);

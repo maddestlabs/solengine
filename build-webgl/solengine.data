@@ -403,6 +403,112 @@ sol.define_ambience({
     ]
 })
 # ==============================================================================
+# SolEngine Procedural Ambience: Clockwork Aviary (.eats)
+# Minimalist horological conservatory soundscape designed to pair with
+# Minimal Elegant: warm sunlit conservatory air, sparse crystalline FM
+# automaton songbirds with tiny brass valve clicks perched across the aviary
+# dome, whisper-soft brass gear-train whir, delicate micro-pinion ticks, and
+# a gentle real-system-time regulator escapement.
+# ==============================================================================
+
+sol.define_ambience({
+    id: "clockwork_aviary",
+    name: "Clockwork Aviary",
+    master_gain: 1.0,
+    acoustics: {
+        preset: "warm_room",
+        open_air: 0.14,
+        reflection_gain: 0.17,
+        room_size_ms: 34.0,
+        wall_damping_hz: 3600.0,
+        air_cutoff_hz: 16400.0,
+        low_mid_cut_db: -0.6
+    },
+    layers: [
+        {
+            name: "Conservatory Air",
+            type: "noise_bed",
+            color: "pink",
+            filter: "lowpass",
+            cutoff: 320.0,
+            q: 0.707,
+            gain: 0.16,
+            default_level: 0.20,
+            lfo_rate: 0.07,
+            lfo_depth: 45.0,
+            amp_mod: 0.08
+        },
+        {
+            name: "Clockwork Songbirds",
+            type: "clockwork_bird",
+            rate: 0.17,
+            freq_min: 2093.0,
+            decay: 0.085,
+            gain: 0.34,
+            default_level: 0.20,
+            stereo_spread: 0.85,
+            azimuth: 0.0,
+            azimuth_spread: 95.0,
+            elevation: 36.0,
+            elevation_spread: 18.0,
+            distance: 6.5,
+            distance_spread: 2.5,
+            reverb_send: 0.48
+        },
+        {
+            name: "Brass Gear Whir",
+            type: "gear_train",
+            rate: 4.8,
+            freq_min: 310.0,
+            filter: "lowpass",
+            cutoff: 520.0,
+            q: 2.1,
+            gain: 0.085,
+            lfo_rate: 0.14,
+            lfo_depth: 24.0,
+            amp_mod: 0.12,
+            azimuth: 32.0,
+            elevation: 6.0,
+            distance: 5.5,
+            stereo_spread: 0.25,
+            reverb_send: 0.28
+        },
+        {
+            name: "Micro-Pinion Mesh",
+            type: "gear_mesh",
+            rate: 7.5,
+            freq_min: 2200.0,
+            freq_max: 4400.0,
+            decay: 0.0036,
+            q: 2.8,
+            gain: 0.048,
+            lfo_rate: 0.24,
+            amp_mod: 0.58,
+            stereo_spread: 0.30,
+            azimuth: 38.0,
+            azimuth_spread: 14.0,
+            elevation: 10.0,
+            elevation_spread: 6.0,
+            distance: 5.8,
+            distance_spread: 0.8,
+            reverb_send: 0.26
+        },
+        {
+            name: "Regulator Escapement",
+            type: "clock_tick",
+            rate: 1.0,
+            freq_min: 2320.0,
+            decay: 0.0048,
+            q: 4.4,
+            gain: 0.16,
+            azimuth: 30.0,
+            elevation: 12.0,
+            distance: 4.6,
+            reverb_send: 0.28
+        }
+    ]
+})
+# ==============================================================================
 # SolEngine Procedural Ambience: Clockwork Cyberpunk (.eats)
 # Bustling futuristic mechanical metropolis (no crowd/voice sounds): deep
 # subterranean turbine & power-grid hum, drifting overhead air-lane traffic,
@@ -6375,23 +6481,28 @@ sol.define_game({
 # =============================================================================
 # SolEngine Game Family: Archway & Lady of the Manor (.eats)
 # Consolidated variants:
-#   - Archway (2-deck, 4 Ace-up + 4 King-down, 4x12 open tableau + 13 rank arch packets)
-#   - Lady of the Manor (2-deck, 8 Ace-up any-suit, 4x12 tableau tops up + 12 rank packets)
+#   - Archway (David Parlett's strict 2-deck open patience: 4 Ace-up + 4 King-down
+#     in suit with foundation reversing, 4x12 fanned tableau, 13-packet semi-circular
+#     Arch reserve, single-card empty column spaces, 0 holding cells)
+#   - Relaxed Archway (Ministry of Solitaire variant: same layout & rules, plus
+#     tableau top cards may return to their matching rank Arch packet)
+#   - Lady of the Manor (19th-century ancestor: 8 Ace-up any-suit, 4x12 tableau
+#     tops face-up, 12 rank packets 2-K in an arch)
 # References: [Parlett1979], [BVSSolitaire]
 # =============================================================================
 # Zone Map (layout: "grid", foundations: 8, tableaus: 17, stock: custom):
-#   0..7   : 8 Foundations
-#   8..11  : 4 Tableau columns of 12 cards (48 cards)
-#   12..24 : 13 Rank Arch packets (12=A, 13=2, ..., 24=K; 48 cards sorted by rank)
-#   25..28 : 4 Single-card empty holding spaces (Archway cells, 1 card each)
-#   29     : Hidden scratch/stock pile (empty after deal)
+#   0..3   : 4 Ace Foundations (Archway: 4 Ace-up by suit; LotM: 4 of 8 Ace-up)
+#   4..7   : 4 King Foundations (Archway: 4 King-down by suit; LotM: 4 of 8 Ace-up)
+#   8..11  : 4 Central Tableau columns of 12 cards (48 cards)
+#   12..24 : 13 Rank Arch packets (12=A, 13=2, ..., 18=7 at apex, ..., 24=K)
+#   25     : Hidden scratch/stock pile (empty after deal, placed offscreen)
 
 def arc_extract_rs(rank, suit, to_z):
-    sz = zone_size(29)
+    sz = zone_size(25)
     i = 0
     while i < sz:
-        if card_rank(29, i) == rank and card_suit(29, i) == suit:
-            extract_card(29, i, to_z)
+        if card_rank(25, i) == rank and card_suit(25, i) == suit:
+            extract_card(25, i, to_z)
             flip_card(to_z, 0, True)
             return True
         i = i + 1
@@ -6406,18 +6517,111 @@ def arc_deal():
     c = 8
     while c <= 11:
         k = 0
-        while k < 12 and zone_size(29) > 0:
-            move_cards(29, zone_size(29) - 1, c)
+        while k < 12 and zone_size(25) > 0:
+            move_cards(25, zone_size(25) - 1, c)
             flip_card(c, zone_size(c) - 1, True)
             k = k + 1
         c = c + 1
-    while zone_size(29) > 0:
-        top = zone_size(29) - 1
-        r = card_rank(29, top)
+    while zone_size(25) > 0:
+        top = zone_size(25) - 1
+        r = card_rank(25, top)
         tz = 11 + r
-        move_cards(29, top, tz)
+        move_cards(25, top, tz)
         flip_card(tz, zone_size(tz) - 1, True)
     return True
+
+def arc_layout_common(bw, bh, show_ace_arch):
+    pad_top = max(14.0, get_safe_top() + 10.0)
+    pad_bot = max(54.0, get_safe_bottom() + 44.0)
+    pad_x = max(14.0, max(get_safe_left(), get_safe_right()) + 10.0)
+    avail_w = max(220.0, bw - pad_x * 2.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    cw = clamp(min(avail_w / 11.4, avail_h / 9.2), 28.0, 128.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    rx = cw * 4.35
+    ry = cw * 4.05
+    cx = bw * 0.5
+    # Top of arch (card + outward fan) sits at cy - ry - 0.85 * ch = cy - 5.24 * cw
+    # Bottom of Ace foundations sits at cy + 3.66 * cw
+    total_h = 8.90 * cw
+    cy = pad_top + max(0.0, (avail_h - total_h) * 0.5) + 5.24 * cw
+
+    pi = 3.14159265
+    # 13 Rank Arch packets (12=A on left base -> 18=7 upright at apex -> 24=K on right base)
+    i = 0
+    while i < 13:
+        z = 12 + i
+        if i == 0 and not show_ace_arch:
+            set_zone_pose(z, -2000.0, -2000.0, 0.0, -10)
+            set_zone_show_slot(z, False)
+        else:
+            theta = -pi + (i / 12.0) * pi
+            ang_deg = -90.0 + (i / 12.0) * 180.0
+            px = cx + math.cos(theta) * rx - cw * 0.5
+            py = cy + math.sin(theta) * ry - ch * 0.5
+            set_zone_pose(z, px, py, ang_deg, 1)
+            set_zone_show_slot(z, True)
+            set_zone_fan(z, math.cos(theta), math.sin(theta))
+            set_zone_fan_step(z, ch * 0.11, ch * 0.08)
+        i = i + 1
+
+    # 4 Central Tableau Columns (8..11), fanned downward inside the arch
+    col_gap = max(3.0, cw * 0.18)
+    tab_w = 4.0 * cw + 3.0 * col_gap
+    tab_sx = cx - tab_w * 0.5
+    tab_y = cy - cw * 1.75
+    tab_step = ch * 0.25
+    c = 0
+    while c < 4:
+        z = 8 + c
+        set_zone_pose(z, tab_sx + c * (cw + col_gap), tab_y, 0.0, 2)
+        set_zone_show_slot(z, True)
+        set_zone_fan(z, 0.0, 1.0)
+        set_zone_fan_step(z, tab_step, ch * 0.14)
+        c = c + 1
+
+    # 8 Foundations (0..3 Aces bottom row, 4..7 Kings directly above matching suit)
+    # Left 2x2 block: suits 0, 1; Right 2x2 block: suits 2, 3
+    fgap_x = max(3.0, cw * 0.14)
+    fgap_y = max(3.0, cw * 0.14)
+    block_w = 2.0 * cw + fgap_x
+    side_pad = max(8.0, cw * 0.38)
+    left_fx = tab_sx - side_pad - block_w
+    right_fx = tab_sx + tab_w + side_pad
+    fy_top = cy + cw * 0.72
+    fy_bot = fy_top + ch + fgap_y
+
+    # Left block: suit 0 (col 0), suit 1 (col 1)
+    set_zone_pose(4, left_fx, fy_top, 0.0, 3)
+    set_zone_pose(5, left_fx + cw + fgap_x, fy_top, 0.0, 3)
+    set_zone_pose(0, left_fx, fy_bot, 0.0, 3)
+    set_zone_pose(1, left_fx + cw + fgap_x, fy_bot, 0.0, 3)
+
+    # Right block: suit 2 (col 0), suit 3 (col 1)
+    set_zone_pose(6, right_fx, fy_top, 0.0, 3)
+    set_zone_pose(7, right_fx + cw + fgap_x, fy_top, 0.0, 3)
+    set_zone_pose(2, right_fx, fy_bot, 0.0, 3)
+    set_zone_pose(3, right_fx + cw + fgap_x, fy_bot, 0.0, 3)
+
+    f = 0
+    while f < 8:
+        set_zone_show_slot(f, True)
+        set_zone_fan(f, 0.0, 0.0)
+        f = f + 1
+
+    # Hide unused scratch stock pile (25)
+    set_zone_pose(25, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(25, False)
+    return True
+
+def arc_layout(bw, bh):
+    return arc_layout_common(bw, bh, True)
+
+def lotm_layout(bw, bh):
+    return arc_layout_common(bw, bh, False)
 
 def arc_eval():
     f_cnt = 0
@@ -6426,47 +6630,64 @@ def arc_eval():
         f_cnt = f_cnt + zone_size(z)
         z = z + 1
     empty_t = 0
+    tab_cards = 0
     z = 8
     while z <= 11:
-        if zone_size(z) == 0:
+        sz = zone_size(z)
+        tab_cards = tab_cards + sz
+        if sz == 0:
             empty_t = empty_t + 1
         z = z + 1
-    empty_c = 0
-    z = 25
-    while z <= 28:
-        if zone_size(z) == 0:
-            empty_c = empty_c + 1
-        z = z + 1
-    return f_cnt * 1000 + empty_t * 200 + empty_c * 120
+    return f_cnt * 1000 - tab_cards * 40 + empty_t * 250
 
 def arc_pick(z, i):
+    # Foundations 0..7: top card may reverse to opposite foundation of same suit (base stays intact)
+    if z >= 0 and z <= 7 and zone_size(z) > 1:
+        return i == zone_size(z) - 1
+    # Tableau columns 8..11: only top card is playable
     if z >= 8 and z <= 11 and zone_size(z) > 0:
         return i == zone_size(z) - 1
+    # 13 Arch packets 12..24: any card in the packet is playable
     if z >= 12 and z <= 24 and zone_size(z) > 0:
         return i >= 0 and i < zone_size(z)
-    if z >= 25 and z <= 28 and zone_size(z) > 0:
-        return i == zone_size(z) - 1
     return False
 
-def arc_drop(fz, fi, tz):
+def arc_drop_common(fz, fi, tz, allow_arch_return):
     if fz == tz or not arc_pick(fz, fi):
         return False
     r = card_rank(fz, fi)
     s = card_suit(fz, fi)
+    # Ace foundations (0..3): build up by suit (including reversing from King foundation of same suit)
     if tz >= 0 and tz <= 3:
         tsz = zone_size(tz)
         return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    # King foundations (4..7): build down by suit (including reversing from Ace foundation of same suit)
     if tz >= 4 and tz <= 7:
         tsz = zone_size(tz)
         return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    # Empty tableau column (8..11): single-card space accepting any available tableau or arch card
     if tz >= 8 and tz <= 11:
-        return (fz >= 8 and fz <= 11 or fz >= 25 and fz <= 28) and zone_size(tz) == 0
-    if tz >= 25 and tz <= 28:
-        return fz >= 8 and fz <= 11 and zone_size(tz) == 0
+        return fz >= 8 and fz <= 24 and zone_size(tz) == 0
+    # Relaxed Archway: tableau top card may return to its matching rank Arch packet
+    if allow_arch_return and tz >= 12 and tz <= 24:
+        return fz >= 8 and fz <= 11 and tz == 11 + r
     return False
+
+def arc_drop(fz, fi, tz):
+    return arc_drop_common(fz, fi, tz, False)
+
+def arc_relaxed_drop(fz, fi, tz):
+    return arc_drop_common(fz, fi, tz, True)
 
 def arc_on_drop(fz, fi, tz):
     if not arc_drop(fz, fi, tz):
+        return False
+    extract_card(fz, fi, tz)
+    flip_card(tz, zone_size(tz) - 1, True)
+    return True
+
+def arc_relaxed_on_drop(fz, fi, tz):
+    if not arc_relaxed_drop(fz, fi, tz):
         return False
     extract_card(fz, fi, tz)
     flip_card(tz, zone_size(tz) - 1, True)
@@ -6543,40 +6764,87 @@ sol.define_game({
     category: "POPULAR",
     mechanic: "building",
     visibility: "open",
-    tags: ["classic", "open", "grid", "reserve", "double_deck", "dual_foundation"],
+    tags: ["classic", "open", "reserve", "double_deck", "dual_foundation"],
     layout: "grid",
     tableau_build: "none",
     empty_tableau: "any",
     move_group: "any_face_up",
     foundation_mode: "custom",
-    description: "David Parlett's open two-deck patience. 4 Aces build up and 4 Kings build down in suit from 4 columns of 12, 13 rank-sorted Arch reserve packets (any card playable), and 4 single-card holding spaces.",
+    description: "David Parlett's strict open two-deck patience. 4 Aces build up and 4 Kings build down in suit (with reversing) from 4 fanned columns of 12 and 13 rank-sorted Arch reserve packets arranged overhead.",
     decks: 2,
-    tableaus: 21,
+    tableaus: 17,
     foundations: 8,
     freecells: 0,
     grid_cols: 13,
-    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     tableau_all_face_up: True,
     foundation_starter_card: False,
     stock_deal_mode: "custom",
     stock_deal_count: 0,
     max_redeals: 0,
-    demo_seed: 2,
-    demo_seeds: [2],
+    demo_seed: 1364,
+    demo_seeds: [1364],
     eval_heuristic: arc_eval,
     on_deal: arc_deal,
+    on_layout: arc_layout,
     can_pick: arc_pick,
     can_drop: arc_drop,
     on_drop: arc_on_drop,
+    get_status: arc_status,
+    doc: {
+        meta: [4, "Hard", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 foundations (4 Ace-up, 4 King-down in suit) to hold all 104 cards.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles." },
+            { index: 8, name: "4 Tableau Columns (12 Each)", desc: "All 48 cards face-up; only top cards playable. A cleared column holds at most one available card." },
+            { index: 12, name: "13 Arch Packets (A-K)", desc: "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "relaxed_archway",
+    name: "Relaxed Archway",
+    family: "Archway",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["open", "reserve", "double_deck", "dual_foundation", "relaxed"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "any_face_up",
+    foundation_mode: "custom",
+    description: "Forgiving variant of David Parlett's Archway: same semi-circular 13-packet Arch, 4x12 tableau, and dual foundations, but tableau top cards may return to their matching rank Arch packet.",
+    decks: 2,
+    tableaus: 17,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 13,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: arc_eval,
+    on_deal: arc_deal,
+    on_layout: arc_layout,
+    can_pick: arc_pick,
+    can_drop: arc_relaxed_drop,
+    on_drop: arc_relaxed_on_drop,
     get_status: arc_status,
     doc: {
         meta: [3, "Medium", 1, "Pure Skill", 4, "Strategic"],
         aliases: [],
         goal: ["Build all 8 foundations (4 Ace-up, 4 King-down in suit) to hold all 104 cards.", "No legal moves remain."],
         zones: [
-            { index: 0, name: "Foundations (8)", desc: "4 Aces build up by suit; 4 Kings build down by suit." },
-            { index: 8, name: "4 Tableau Columns (12 Each)", desc: "Only top cards playable; empty columns accept any tableau top." },
-            { index: 12, name: "13 Arch Packets (A-K)", desc: "48 cards sorted by rank; any card in a packet can play to a matching foundation." }
+            { index: 0, name: "Foundations (8)", desc: "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles." },
+            { index: 8, name: "4 Tableau Columns (12 Each)", desc: "All 48 cards face-up; top cards may play to foundations, an empty column, or back to their matching rank Arch packet." },
+            { index: 12, name: "13 Arch Packets (A-K)", desc: "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet." }
         ]
     }
 })
@@ -6588,13 +6856,13 @@ sol.define_game({
     category: "POPULAR",
     mechanic: "building",
     visibility: "half_open",
-    tags: ["classic", "grid", "reserve", "double_deck"],
+    tags: ["classic", "reserve", "double_deck"],
     layout: "grid",
     tableau_build: "none",
     empty_tableau: "none",
     move_group: "single",
     foundation_mode: "rank_up",
-    description: "Also called La Chatelaine. Two-deck ancestor of Archway: 8 Aces build up regardless of suit from 4 face-down-stacked columns of 12 (tops face-up) and rank-sorted reserve packets (2-K).",
+    description: "Also called La Chatelaine. Two-deck ancestor of Archway: 8 Aces build up regardless of suit from 4 face-down-stacked columns of 12 (tops face-up) and 12 rank-sorted Arch reserve packets (2-K).",
     decks: 2,
     tableaus: 17,
     foundations: 8,
@@ -6610,6 +6878,7 @@ sol.define_game({
     demo_seeds: [105],
     eval_heuristic: arc_eval,
     on_deal: lotm_deal,
+    on_layout: lotm_layout,
     can_pick: lotm_pick,
     can_drop: lotm_drop,
     on_turn_end: lotm_te,
@@ -6619,9 +6888,9 @@ sol.define_game({
         aliases: ["La Chatelaine"],
         goal: ["Build all 8 Ace foundations up to King regardless of suit.", "No legal moves remain."],
         zones: [
-            { index: 0, name: "Foundations (8)", desc: "8 Aces; build up from Ace to King regardless of suit." },
+            { index: 0, name: "Foundations (8)", desc: "8 Aces in two flanking 2x2 blocks; build up from Ace to King regardless of suit." },
             { index: 8, name: "4 Tableau Columns (12 Each)", desc: "Top card face-up; uncovered cards flip up automatically." },
-            { index: 13, name: "Rank Reserve Packets (2-K)", desc: "48 cards sorted by rank; top card of each packet is playable." }
+            { index: 13, name: "Rank Arch Packets (2-K)", desc: "48 cards sorted by rank in an overhead arch; top card of each packet is playable." }
         ]
     }
 })
@@ -14961,9 +15230,9 @@ sol.define_game({
     }
 })
 # =============================================================================
-# SolEngine Game: 52 Card Pickup (.eats)
-# The classic prank "game" — a full 52-card deck is dropped from above and
-# scatters randomly across the table. Pick every card up one by one!
+# SolEngine Game Family: 52 Pickup (.eats)
+#   - 52 Pickup (the classic prank — gather all 52 scattered cards)
+#   - 52 Sort   (FreeCell meets 52 Pickup — excavate & sort into 4 foundations)
 # =============================================================================
 # Zone 0       = Reassembled Deck (Pickup Stack)
 # Zones 1..52  = 52 Scattered Cards across the table (random positions, 360 deg
@@ -14995,7 +15264,7 @@ def p52_refresh_card():
     rem = 52 - picked
     if rem < 0:
         rem = 0
-    set_board_card("p52_stats", "52 CARD PICKUP", "top_right")
+    set_board_card("p52_stats", "52 PICKUP", "top_right")
     clear_card_rows("p52_stats")
     add_card_bar("p52_stats", "PICKED UP", picked, 52)
     add_card_row("p52_stats", "REMAINING", str(rem))
@@ -15155,12 +15424,12 @@ def p52_layout(bw, bh):
     return True
 
 doc_victory("Deck Reassembled!", "You actually picked up all 52 cards. Wanna play again?")
-doc_victory_anim("cascade_bounce", source="foundation", count=52, speed=1.15)
+doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
 
 sol.define_game({
     id: "fifty_two_card_pickup",
-    name: "52 Card Pickup",
-    family: "52 Card Pickup",
+    name: "52 Pickup",
+    family: "52 Pickup",
     category: "POPULAR",
     mechanic: "clearing",
     visibility: "open",
@@ -15191,7 +15460,7 @@ sol.define_game({
     get_status: p52_status,
     doc: {
         meta: [1, "Brisk", 1, "Zero Luck", 1, "Pure Silliness"],
-        aliases: ["52-Card Pickup", "Fifty-Two Card Pickup", "Card Pickup"],
+        aliases: ["52 Card Pickup", "52-Card Pickup", "Fifty-Two Card Pickup", "Card Pickup"],
         goal: ["Pick up all 52 scattered cards and return them to the deck.", "You cannot lose — only question why you agreed to play."],
         zones: [
             { index: 0, name: "Pickup Deck", desc: "Your neat reassembled deck. Click any scattered card (or drag it here) to pick it up." }
@@ -15199,6 +15468,282 @@ sol.define_game({
         stats: [
             { key: "PICKED UP", name: "Picked Up", desc: "How many of the 52 scattered cards you have gathered so far." },
             { key: "REMAINING", name: "Remaining", desc: "Stray cards still scattered across the table." }
+        ]
+    }
+})
+
+# =============================================================================
+# SolEngine Game: 52 Sort
+# FreeCell meets 52 Pickup: all 52 cards drop face-up into a messy scatter.
+# Excavate unblocked top cards and build the 4 suit foundations A -> K using
+# 4 FreeCells to temporarily park blockers!
+# =============================================================================
+# Zones 0..3   = 4 Suit Foundations (A -> K by suit)
+# Zones 4..9   = 6 Staging Columns (build down any suit, any card on empty)
+# Zones 10..61 = 52 Scattered Face-Up Cards across the felt (zIndex 1..52)
+
+def s52_compress_staging():
+    ch = get_card_height()
+    if ch <= 0.0:
+        return True
+    base_step = ch * 0.16
+    min_step = max(12.0, ch * 0.085)
+    # Cap total vertical fan extension so stacked runs stay compact above the scattered heap
+    max_span = ch * 0.52
+    fc = 4
+    while fc <= 9:
+        sz = zone_size(fc)
+        step = base_step
+        if sz > 1:
+            needed = (sz - 1) * base_step
+            if needed > max_span:
+                step = max_span / (sz - 1)
+                if step < min_step:
+                    step = min_step
+        set_zone_fan_step(fc, step)
+        fc = fc + 1
+    return True
+
+def s52_on_deal():
+    doc_victory("All 52 Sorted!", "You excavated the entire heap into 4 neat foundations.")
+    doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
+    s52_compress_staging()
+    return True
+
+def s52_on_turn_end():
+    s52_compress_staging()
+    return True
+
+def s52_can_pick(z, i):
+    if z >= 4 and z <= 9:
+        sz = zone_size(z)
+        return sz > 0 and i == sz - 1
+    if z >= 10 and z <= 61:
+        return zone_size(z) > 0 and i == 0 and not is_card_blocked(z, 0)
+    return False
+
+def s52_can_drop(fz, fi, tz):
+    if tz >= 10 or fz < 4 or fz == tz:
+        return False
+    if tz <= 3:
+        if zone_size(fz) <= fi:
+            return False
+        r = card_rank(fz, fi)
+        if zone_size(tz) == 0:
+            if r != 1:
+                return False
+        else:
+            top_i = zone_size(tz) - 1
+            if card_suit(fz, fi) != card_suit(tz, top_i) or r != card_rank(tz, top_i) + 1:
+                return False
+        return s52_can_pick(fz, fi)
+    # tz in 4..9 (6 Staging Columns — build down any suit, any card on empty)
+    if zone_size(fz) <= fi:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        if fz <= 9 and zone_size(fz) == 1:
+            return False
+    else:
+        top_i = tsz - 1
+        if card_rank(fz, fi) != card_rank(tz, top_i) - 1:
+            return False
+    return s52_can_pick(fz, fi)
+
+def s52_on_drop(fz, fi, tz):
+    if not s52_can_drop(fz, fi, tz):
+        return False
+    move_cards(fz, fi, tz)
+    if tz >= 0 and tz <= 3:
+        add_score(15)
+    return True
+
+def s52_find_foundation_for(z, i):
+    f = 0
+    while f <= 3:
+        if s52_can_drop(z, i, f):
+            return f
+        f = f + 1
+    return -1
+
+def s52_find_staging_build(z, i):
+    fc = 4
+    while fc <= 9:
+        if fc != z and zone_size(fc) > 0 and s52_can_drop(z, i, fc):
+            return fc
+        fc = fc + 1
+    return -1
+
+def s52_find_empty_staging():
+    fc = 4
+    while fc <= 9:
+        if zone_size(fc) == 0:
+            return fc
+        fc = fc + 1
+    return -1
+
+def s52_on_card_click(z, i):
+    if not s52_can_pick(z, i):
+        return False
+    tf = s52_find_foundation_for(z, i)
+    if tf != -1:
+        return s52_on_drop(z, i, tf)
+    tb = s52_find_staging_build(z, i)
+    if tb != -1:
+        return s52_on_drop(z, i, tb)
+    if z >= 10:
+        fc = s52_find_empty_staging()
+        if fc != -1:
+            return s52_on_drop(z, i, fc)
+    return False
+
+def s52_eval():
+    f_cards = zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)
+    empty_fc = 0
+    staged = 0
+    build_bonus = 0
+    fc = 4
+    while fc <= 9:
+        sz = zone_size(fc)
+        if sz == 0:
+            empty_fc = empty_fc + 1
+        else:
+            staged = staged + sz
+            if sz > 1:
+                build_bonus = build_bonus + (sz - 1) * 14
+        fc = fc + 1
+    return f_cards * 200 + build_bonus + staged * 6 + empty_fc * 10
+
+def s52_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+def s52_layout(bw, bh):
+    lseed = get_layout_seed()
+
+    pad_top = max(20.0, get_safe_top() + 14.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_left = max(18.0, get_safe_left() + 16.0)
+    pad_right = max(18.0, get_safe_right() + 16.0)
+
+    avail_w = bw - pad_left - pad_right
+    cw = min((avail_w - 110.0) / 10.8, bh / 6.6)
+    if cw < 54.0:
+        cw = 54.0
+    if cw > 112.0:
+        cw = 112.0
+    ch = math.floor(cw * 1.40 + 0.5)
+    set_card_size(cw, ch)
+
+    gap = max(6.0, cw * 0.11)
+
+    # Top-Left: 6 Staging Columns (zones 4..9 — build down any suit, any card on empty)
+    fc = 0
+    while fc < 6:
+        fx = pad_left + fc * (cw + gap)
+        set_zone_pose(4 + fc, fx, pad_top, 0.0, 0)
+        set_zone_fan(4 + fc, 0.0, 1.0)
+        set_zone_fan_step(4 + fc, ch * 0.16)
+        set_zone_show_slot(4 + fc, True)
+        fc = fc + 1
+
+    # Top-Right: 4 Suit Foundations (zones 0..3)
+    f = 0
+    while f < 4:
+        fx = bw - pad_right - (4 - f) * cw - (3 - f) * gap
+        set_zone_pose(f, fx, pad_top, 0.0, 0)
+        set_zone_fan(f, 0.0, 0.0)
+        set_zone_show_slot(f, True)
+        f = f + 1
+
+    # Scatter bounding box strictly below the top Staging/Foundation bar (extra room for staging fan)
+    rot_pad = cw * 0.34
+    min_x = pad_left + rot_pad
+    max_x = bw - pad_right - cw - rot_pad
+    min_y = pad_top + ch * 1.28 + 16.0 + rot_pad * 0.5
+    max_y = bh - pad_bot - ch - rot_pad
+    if max_x < min_x + 20.0:
+        max_x = min_x + 20.0
+    if max_y < min_y + 20.0:
+        max_y = min_y + 20.0
+    span_x = max_x - min_x
+    span_y = max_y - min_y
+
+    idx = 0
+    while idx < 52:
+        z = 10 + idx
+        u1 = seed_float(lseed, 100 + idx * 2)
+        u2 = seed_float(lseed, 101 + idx * 2)
+        v1 = seed_float(lseed, 200 + idx * 2)
+        v2 = seed_float(lseed, 201 + idx * 2)
+
+        if (idx % 5) == 0:
+            nx = u1
+            ny = v1
+        else:
+            nx = (u1 + u2) * 0.5
+            ny = (v1 + v2) * 0.5
+
+        px = min_x + nx * span_x
+        py = min_y + ny * span_y
+        if px < min_x:
+            px = min_x
+        if px > max_x:
+            px = max_x
+        if py < min_y:
+            py = min_y
+        if py > max_y:
+            py = max_y
+
+        ang = seed_float(lseed, 300 + idx) * 360.0 - 180.0
+        set_zone_pose(z, px, py, ang, idx + 1)
+        set_zone_fan(z, 0.0, 0.0)
+        set_zone_show_slot(z, False)
+        idx = idx + 1
+
+    s52_compress_staging()
+    return True
+
+sol.define_game({
+    id: "fifty_two_sort",
+    name: "52 Sort",
+    family: "52 Pickup",
+    category: "BUILDER",
+    mechanic: "freecell",
+    visibility: "open",
+    tags: ["scatter", "freecell", "single_deck", "excavation", "novelty"],
+    layout: "scatter",
+    description: "FreeCell meets 52 Pickup. All 52 cards drop face-up into a messy scattered heap — peek at corners of buried Aces and 2s, excavate unblocked top cards, and build the 4 suit foundations A to K using 6 descending staging columns.",
+    decks: 1,
+    suit_count: 4,
+    tableaus: 58,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    stock_deal_mode: "none",
+    supports_solver: True,
+    allow_undo: True,
+    demo_seed: 5,
+    demo_seeds: [5, 6, 17, 33, 41],
+    eval_heuristic: s52_eval,
+    on_deal: s52_on_deal,
+    on_layout: s52_layout,
+    can_pick: s52_can_pick,
+    can_drop: s52_can_drop,
+    on_drop: s52_on_drop,
+    on_card_click: s52_on_card_click,
+    on_turn_end: s52_on_turn_end,
+    get_status: s52_status,
+    doc: {
+        meta: [3, "Medium", 1, "Pure Skill", 4, "Spatial"],
+        aliases: ["Scatter FreeCell", "Scatter Excavation", "52 Card Sort"],
+        goal: ["Excavate all 52 scattered cards and build all 4 suit foundations from Ace to King.", "Only unblocked top cards can be moved; park and stack blockers in descending runs (any suit) across the 6 staging columns while digging for buried Aces and low cards."],
+        zones: [
+            { range: [0, 3], name: "Foundations (1-4)", desc: "Build up by suit from Ace to King." },
+            { range: [4, 9], name: "Staging Columns (1-6)", desc: "Six buildable holding columns (accept any card when empty, or stack down by 1 rank regardless of suit)." },
+            { range: [10, 61], name: "Scattered Heap", desc: "52 face-up cards dropped across the felt. Only unblocked top cards can be picked up." }
         ]
     }
 })
@@ -22158,6 +22703,16 @@ def klondike_can_pick(z, i):
     sz = zone_size(z)
     if sz == 0 or i < 0 or i >= sz:
         return False
+    if z == 1 or (z >= 2 and z <= 5):
+        return i == sz - 1
+    if z >= 6 and z <= 12:
+        return card_face_up(z, i)
+    return False
+
+def vegas_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
     if z == 1:
         return i == sz - 1
     if z >= 6 and z <= 12:
@@ -22166,7 +22721,11 @@ def klondike_can_pick(z, i):
 
 def easthaven_can_pick(z, i):
     sz = zone_size(z)
-    if z < 6 or z > 12 or sz == 0 or i < 0 or i >= sz:
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 2 and z <= 5:
+        return i == sz - 1
+    if z < 6 or z > 12:
         return False
     if not card_face_up(z, i):
         return False
@@ -22186,6 +22745,8 @@ def klondike_can_drop(from_z, i, to_z):
     red = card_is_red(from_z, i)
 
     if to_z >= 2 and to_z <= 5:
+        if from_z >= 2 and from_z <= 5:
+            return False
         if i != sz - 1:
             return False
         fsz = zone_size(to_z)
@@ -22354,6 +22915,8 @@ def kv_can_pick(has_waste, t_start, t_end, pick_mode, wrap, z, i):
         return False
     if has_waste and z == 1:
         return i == sz - 1
+    if z >= 2 and z < t_start:
+        return i == sz - 1
     if z >= t_start and z <= t_end:
         if not card_face_up(z, i):
             return False
@@ -22377,6 +22940,8 @@ def kv_can_drop(f_start, f_end, t_start, t_end, build_mode, empty_mode, wrap, dy
     s = card_suit(from_z, i)
 
     if to_z >= f_start and to_z <= f_end:
+        if from_z >= f_start and from_z <= f_end:
+            return False
         if i != sz - 1:
             return False
         fsz = zone_size(to_z)
@@ -22569,9 +23134,7 @@ def ka_can_pick(z, i):
     sz = zone_size(z)
     if sz == 0 or i != sz - 1:
         return False
-    if z >= 0 and z <= 6:
-        return True
-    if z >= 11 and z <= 19:
+    if z >= 0 and z <= 19:
         return True
     return False
 def ka_can_drop(fz, i, tz):
@@ -22599,6 +23162,10 @@ def ag_can_pick(z, i):
     if z >= 13 and z <= 19:
         sz = zone_size(z)
         return sz > 0 and i == sz - 1
+    if z >= 2 and z <= 5:
+        total = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+        if total <= 1:
+            return False
     return kv_can_pick(False, 6, 12, "alt_color", True, z, i)
 def ag_can_drop(fz, i, tz):
     if tz >= 13 and tz <= 19:
@@ -22775,7 +23342,7 @@ sol.define_game({
     demo_seeds: [25, 26, 33, 37, 41, 42],
     eval_heuristic: klondike_eval,
     on_deal: vegas_on_deal,
-    can_pick: klondike_can_pick,
+    can_pick: vegas_can_pick,
     can_drop: klondike_can_drop,
     on_stock_click: vegas_stock,
     on_turn_end: vegas_on_turn_end,
@@ -25202,6 +25769,7 @@ sol.define_game({
 #   - Memory Infinite (Seeded Procedural Layouts: Curves + Motifs + Symmetry)
 #   - Buried Memory (3-Tier Symmetrical Occluded Memory — Reverse-Dealt Solvable)
 #   - Buried Memory Infinite (Seeded Generative Occluded Memory — Cascades & Compact Pagodas)
+#   - Heap Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory)
 # =============================================================================
 
 # --- Shared Memory Rules ---
@@ -26197,6 +26765,277 @@ sol.define_game({
         stats: [
             { key: "TURNS", name: "Turns", desc: "Total pair-flip attempts taken." },
             { key: "PAIRS", name: "Pairs Found", desc: "Number of matched pairs excavated." }
+        ]
+    }
+})
+
+# --- Heap Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory) ---
+# Zone 0      = Matched Pairs Stack (top-left corner; lifts & drops on victory!)
+# Zones 1..52 = 52 Face-Down Scattered Cards dropped from above across the felt.
+# Match any two unblocked equal-rank cards to peel the heap away layer by layer.
+
+def hm_count_open():
+    open_n = 0
+    z = 1
+    while z <= 52:
+        if zone_size(z) > 0 and not is_card_blocked(z, 0):
+            open_n = open_n + 1
+        z = z + 1
+    return open_n
+
+def hm_cards_match(z1, z2):
+    return card_rank(z1, 0) == card_rank(z2, 0) and card_is_red(z1, 0) == card_is_red(z2, 0)
+
+def hm_has_open_pair():
+    z1 = 1
+    while z1 <= 52:
+        if zone_size(z1) > 0 and not is_card_blocked(z1, 0):
+            z2 = z1 + 1
+            while z2 <= 52:
+                if zone_size(z2) > 0 and not is_card_blocked(z2, 0) and hm_cards_match(z1, z2):
+                    return True
+                z2 = z2 + 1
+        z1 = z1 + 1
+    return False
+
+def hm_refresh_card():
+    pairs = get_stat("PAIRS", 0)
+    turns = get_stat("TURNS", 0)
+    open_n = hm_count_open()
+    set_board_card("hm_stats", "HEAP MEMORY", "top_right")
+    clear_card_rows("hm_stats")
+    add_card_bar("hm_stats", "PAIRS", pairs, 26)
+    add_card_row("hm_stats", "OPEN", str(open_n))
+    add_card_row("hm_stats", "TURNS", str(turns))
+    return True
+
+def hm_ensure_solvable():
+    if get_stat("DEALT_SOLVABLE", 0) == 0:
+        deal_solvable_pairs(1, 52, True)
+        set_stat("DEALT_SOLVABLE", 1)
+    return True
+
+def hm_on_deal():
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("TURNS", 0)
+    set_stat("PAIRS", 0)
+    set_stat("DEALT_SOLVABLE", 0)
+    doc_victory("Heap Cleared!", "You remembered your way through all 26 scattered pairs.")
+    doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
+    hm_refresh_card()
+    return True
+
+def hm_turn_end():
+    hm_ensure_solvable()
+    hm_refresh_card()
+    return True
+
+def hm_collect_pair():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        move_cards(z1, 0, 0)
+    if z2 >= 1 and zone_size(z2) > 0:
+        move_cards(z2, 0, 0)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("PAIRS", get_stat("PAIRS", 0) + 1)
+    add_score(25)
+    hm_refresh_card()
+    return True
+
+def hm_flip_pair_down():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        flip_card(z1, 0, False)
+    if z2 >= 1 and zone_size(z2) > 0:
+        flip_card(z2, 0, False)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    hm_refresh_card()
+    return True
+
+def hm_on_card_click(z, i):
+    hm_ensure_solvable()
+    if z < 1 or z > 52 or zone_size(z) == 0 or card_face_up(z, 0):
+        return False
+    if is_card_blocked(z, 0):
+        return False
+    if get_stat("SECOND_Z", -1) != -1:
+        return False
+    first_z = get_stat("FIRST_Z", -1)
+    if first_z == -1:
+        flip_card(z, 0, True)
+        set_stat("FIRST_Z", z)
+        return True
+    if first_z == z:
+        return False
+    flip_card(z, 0, True)
+    set_stat("SECOND_Z", z)
+    set_stat("TURNS", get_stat("TURNS", 0) + 1)
+    hm_refresh_card()
+    if hm_cards_match(first_z, z):
+        schedule_action(0.45, "hm_collect_pair", True)
+    else:
+        schedule_action(0.85, "hm_flip_pair_down", True)
+    return True
+
+def hm_on_demo_step():
+    hm_ensure_solvable()
+    if get_stat("SECOND_Z", -1) != -1:
+        return False
+    first_z = get_stat("FIRST_Z", -1)
+    if first_z != -1 and zone_size(first_z) > 0:
+        z = 1
+        while z <= 52:
+            if z != first_z and zone_size(z) > 0 and not card_face_up(z, 0) and not is_card_blocked(z, 0) and hm_cards_match(first_z, z):
+                return hm_on_card_click(z, 0)
+            z = z + 1
+        return False
+    # Because all 26 (rank, color) pairs are unique and reverse-dealt, ANY open matching pair is deadlock-free!
+    z1 = 52
+    while z1 >= 1:
+        if zone_size(z1) > 0 and not card_face_up(z1, 0) and not is_card_blocked(z1, 0):
+            z2 = z1 - 1
+            while z2 >= 1:
+                if zone_size(z2) > 0 and not card_face_up(z2, 0) and not is_card_blocked(z2, 0) and hm_cards_match(z1, z2):
+                    return hm_on_card_click(z1, 0)
+                z2 = z2 - 1
+        z1 = z1 - 1
+    return False
+
+def hm_status():
+    if zone_size(0) >= 52:
+        return "victory"
+    return "playing"
+
+def hm_layout(bw, bh):
+    lseed = get_layout_seed()
+
+    pad_top = max(20.0, get_safe_top() + 16.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_left = max(18.0, get_safe_left() + 16.0)
+    pad_right = max(18.0, get_safe_right() + 16.0)
+
+    cw = min(bw / 10.5, bh / 6.8)
+    if cw < 62.0:
+        cw = 62.0
+    if cw > 124.0:
+        cw = 124.0
+    ch = math.floor(cw * 1.40 + 0.5)
+    set_card_size(cw, ch)
+
+    # Zone 0: Neat Matched Pairs stack parked top-left
+    set_zone_pose(0, pad_left, pad_top, 0.0, 0)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_show_slot(0, True)
+
+    rot_pad = cw * 0.35
+    min_x = pad_left + rot_pad
+    max_x = bw - pad_right - cw - rot_pad
+    min_y = pad_top + rot_pad
+    max_y = bh - pad_bot - ch - rot_pad
+    if max_x < min_x + 20.0:
+        max_x = min_x + 20.0
+    if max_y < min_y + 20.0:
+        max_y = min_y + 20.0
+    span_x = max_x - min_x
+    span_y = max_y - min_y
+
+    deck_clear_x = pad_left + cw + 24.0
+    deck_clear_y = pad_top + ch + 18.0
+    hud_clear_x = bw - pad_right - max(230.0, cw * 2.1)
+    hud_clear_y = pad_top + 150.0
+
+    z = 1
+    while z <= 52:
+        u1 = seed_float(lseed, 100 + z * 2)
+        u2 = seed_float(lseed, 101 + z * 2)
+        v1 = seed_float(lseed, 200 + z * 2)
+        v2 = seed_float(lseed, 201 + z * 2)
+
+        if (z % 5) == 0:
+            nx = u1
+            ny = v1
+        else:
+            nx = (u1 + u2) * 0.5
+            ny = (v1 + v2) * 0.5
+
+        px = min_x + nx * span_x
+        py = min_y + ny * span_y
+
+        if px < deck_clear_x and py < deck_clear_y:
+            if (z % 2) == 0:
+                px = deck_clear_x + seed_float(lseed, 400 + z) * (span_x * 0.25)
+            else:
+                py = deck_clear_y + seed_float(lseed, 450 + z) * (span_y * 0.25)
+
+        if px + cw > hud_clear_x and py < hud_clear_y:
+            if (z % 2) == 0:
+                px = hud_clear_x - cw - 12.0 - seed_float(lseed, 500 + z) * (span_x * 0.20)
+            else:
+                py = hud_clear_y + 12.0 + seed_float(lseed, 550 + z) * (span_y * 0.25)
+
+        if px < min_x:
+            px = min_x
+        if px > max_x:
+            px = max_x
+        if py < min_y:
+            py = min_y
+        if py > max_y:
+            py = max_y
+
+        ang = seed_float(lseed, 300 + z) * 360.0 - 180.0
+        set_zone_pose(z, px, py, ang, z)
+        set_zone_fan(z, 0.0, 0.0)
+        set_zone_show_slot(z, False)
+        z = z + 1
+
+    return True
+
+sol.define_game({
+    id: "heap_memory",
+    name: "Heap Memory",
+    family: "Memory",
+    category: "MATCHING",
+    mechanic: "matching",
+    visibility: "closed",
+    tags: ["memory", "pairs", "scatter", "full_deck", "novelty"],
+    layout: "scatter",
+    description: "Full 52-card face-down Memory dealt from a dropped deck scatter. Flip any two unblocked cards of matching rank and color (26 unique pairs) to peel away the heap layer by layer — reverse-dealt so every scattered spill is 100% deadlock-free and winnable.",
+    decks: 1,
+    suit_count: 4,
+    tableaus: 52,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    stock_deal_mode: "none",
+    supports_solver: False,
+    allow_undo: False,
+    demo_seed: 2026,
+    demo_seeds: [2026, 1, 7, 13, 25, 42, 52],
+    on_deal: hm_on_deal,
+    on_layout: hm_layout,
+    can_pick: memory_can_pick,
+    can_drop: memory_can_drop,
+    on_card_click: hm_on_card_click,
+    on_turn_end: hm_turn_end,
+    on_demo_step: hm_on_demo_step,
+    get_status: hm_status,
+    doc: {
+        meta: [3, "Medium", 1, "Pure Memory", 3, "Focus"],
+        aliases: ["Scatter Memory", "Messy Memory", "Scattered Concentration"],
+        goal: ["Excavate and match all 26 unique rank-and-color pairs (Red with Red, Black with Black) from the dropped 52-card heap.", "Only unblocked top cards can be flipped; every deal is reverse-dealt to be 100% deadlock-free."],
+        zones: [
+            { index: 0, name: "Matched Pairs", desc: "Your neat stack of collected rank-and-color pairs." }
+        ],
+        stats: [
+            { key: "TURNS", name: "Turns", desc: "Total pair-flip attempts taken." },
+            { key: "PAIRS", name: "Pairs Found", desc: "Number of matched pairs excavated (out of 26)." },
+            { key: "OPEN", name: "Open Cards", desc: "Unblocked face-down cards currently available to flip." }
         ]
     }
 })
@@ -40128,7 +40967,7 @@ sol.define_preset({
     show_table_markings: true,
     sound_pack: "default",
     foley_volume: 0.346975,
-    ambience: "whitenoise",
+    ambience: "clockwork_aviary",
     ambience_volume: 0.441281,
     music: "off",
     music_volume: 0.45,

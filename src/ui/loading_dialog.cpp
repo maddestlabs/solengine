@@ -1,7 +1,7 @@
 #include "solengine/ui/loading_dialog.hpp"
 #include "solengine/table_renderer.hpp"
 #include "solengine/classic_deck_symbols.hpp"
-#include "solengine/ui/svg_icon_renderer.hpp"
+#include "solengine/ui/vector_icon_renderer.hpp"
 #include "eatsbits/ui/glyph/vector_font.hpp"
 #include <GLFW/glfw3.h>
 #include <algorithm>
@@ -78,8 +78,8 @@ void LoadingDialog::render(
     r.drawRoundedRect(dialogX_, dialogY_, dialogW_, headerH, 8.0f, pal.woodR0 + 0.02f, pal.woodG0 + 0.01f, pal.woodB0 + 0.01f, 0.96f, 6);
     r.drawLine(dialogX_, dialogY_ + headerH, dialogX_ + dialogW_, dialogY_ + headerH, pal.trimR, pal.trimG, pal.trimB, 0.55f, 1.0f);
 
-    SvgIconRenderer::instance().renderIcon(
-        r, SvgIconId::CardStock,
+    VectorIconRenderer::instance().renderIcon(
+        r, VectorIconId::CardStock,
         dialogX_ + 16.0f, dialogY_ + 11.0f, 20.0f, 20.0f,
         pal.accentR, pal.accentG, pal.accentB, 1.0f
     );
@@ -184,8 +184,8 @@ void LoadingDialog::render(
             hovered ? 1.0f : 0.70f, hovered ? 1.4f : 1.0f, 4
         );
 
-        SvgIconRenderer::instance().renderIcon(
-            r, SvgIconId::Close,
+        VectorIconRenderer::instance().renderIcon(
+            r, VectorIconId::Close,
             cancelX_ + 14.0f, cancelY_ + 8.0f, 16.0f, 16.0f,
             hovered ? pal.accentR : pal.trimR,
             hovered ? pal.accentG : pal.trimG,

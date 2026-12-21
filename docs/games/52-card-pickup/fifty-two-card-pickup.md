@@ -1,30 +1,30 @@
 ---
 id: "fifty_two_card_pickup"
-name: "52 Card Pickup"
-aka: ["52-Card Pickup", "Fifty-Two Card Pickup", "Card Pickup"]
-family: "52 Card Pickup"
+name: "52 Pickup"
+aka: ["52 Card Pickup", "52-Card Pickup", "Fifty-Two Card Pickup", "Card Pickup"]
+family: "52 Pickup"
 ancestor: null
 decks: 1
 info_type: "open"
 mechanic: "clearing"
 status: "documented"
-eatscript: "../../../games/fifty_two_card_pickup.eats"
+eatscript: "../../../games/fifty_two_pickup.eats"
 video: null
 ---
 
-# 52 Card Pickup
+# 52 Pickup
 
 > **One-line summary:** The classic novelty prank digitized — all 52 cards scatter freely across the table, and you click or drag them back into one neat deck.
 
 | Field | Value |
 | :--- | :--- |
 | **Game ID(s)** | `fifty_two_card_pickup` |
-| **Family** | 52 Card Pickup |
+| **Family** | 52 Pickup |
 | **Decks** | 1 (52 cards) |
 | **Information Model** | Open |
 | **Status** | `documented` · `implemented` |
-| **Eatscript Source** | [games/fifty_two_card_pickup.eats](../../../games/fifty_two_card_pickup.eats#L198) |
-| **Play Online** | [Play 52 Card Pickup](https://solitaireengine.org/?game=fifty_two_card_pickup) |
+| **Eatscript Source** | [games/fifty_two_pickup.eats](../../../games/fifty_two_pickup.eats#L198) |
+| **Play Online** | [Play 52 Pickup](https://solitaireengine.org/?game=fifty_two_card_pickup) |
 
 ---
 
@@ -52,7 +52,7 @@ video: null
 
 ## 3. Eatscript Implementation Mapping
 
-Defined in [games/fifty_two_card_pickup.eats](../../../games/fifty_two_card_pickup.eats#L198).
+Defined in [games/fifty_two_pickup.eats](../../../games/fifty_two_pickup.eats#L198).
 
 - **Zones:** `0` = Pickup Deck (foundation target), `1..52` = scattered single-card tableau slots.
 - **Callbacks:** `p52_on_deal`, `p52_layout`, `p52_can_pick`, `p52_can_drop`, `p52_on_drop`, `p52_on_card_click`, `p52_turn_end`, `p52_on_demo_step`, `p52_status`, `p52_eval`.

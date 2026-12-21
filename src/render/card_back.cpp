@@ -527,7 +527,7 @@ bool CardBackRegistry::loadMemoryBack(CardTexture& outTex, const uint8_t* data, 
     if (!data || size == 0 || cardW <= 0 || cardH <= 0) return false;
     if (format == "svg") {
         std::string svgStr(reinterpret_cast<const char*>(data), size);
-        return loadSvgBack(outTex, svgStr, cardW, cardH);
+        return loadVectorBack(outTex, svgStr, cardW, cardH);
     }
 
     int srcW = 0, srcH = 0, channels = 0;
@@ -547,7 +547,7 @@ bool CardBackRegistry::loadMemoryBack(CardTexture& outTex, const uint8_t* data, 
     return true;
 }
 
-bool CardBackRegistry::loadSvgBack(CardTexture& outTex, const std::string& svgSource, int cardW, int cardH) {
+bool CardBackRegistry::loadVectorBack(CardTexture& outTex, const std::string& svgSource, int cardW, int cardH) {
     if (svgSource.empty() || cardW <= 0 || cardH <= 0) return false;
     // Native EVEC/EVECZ binary vector support (raw SVG/nanosvg removed in favor of tools/svg_to_evec.py)
     const VectorImage* img = VectorImage::parseCached(svgSource);
@@ -1090,11 +1090,11 @@ void CardBackRegistry::scanCompanionBacks(const std::string& decksDir, int cardW
             desc.id = theme + "_" + backName;
             desc.displayName = cleanNameFromId(backName);
             desc.deckOrigin = theme;
-            desc.type = (ext == ".svg") ? CardBackType::Svg : CardBackType::Bitmap;
+            desc.type = (ext == ".svg") ? CardBackType::Vector : CardBackType::Bitmap;
 
             bool ok = false;
             if (ext == ".svg") {
-                ok = loadSvgBack(desc.baseTexture, entry.path().string(), cardW, cardH);
+                ok = loadVectorBack(desc.baseTexture, entry.path().string(), cardW, cardH);
             } else {
                 ok = loadBitmapBack(desc.baseTexture, entry.path().string(), cardW, cardH);
             }

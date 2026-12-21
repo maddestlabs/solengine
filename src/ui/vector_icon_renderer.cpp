@@ -1,8 +1,10 @@
-#include "solengine/ui/svg_icon_renderer.hpp"
+#include "solengine/ui/vector_icon_renderer.hpp"
 #include "solengine/game_definition.hpp"
 #include "solengine/vector_binary.hpp"
+#include "eatsbits/ui/glyph/vector_font.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <iostream>
 
@@ -542,6 +544,205 @@ void drawStopIcon(
                     cx, cy, radius, baseR, baseG, baseB, hiR, hiG, hiB, alpha, drawShadow);
 }
 
+void drawStatsGaugeIcon(
+    eatsbits::ui::BatchRenderer2D& r,
+    float cx, float cy, float radius,
+    float winRate01, bool hasData,
+    float baseR, float baseG, float baseB,
+    float hiR, float hiG, float hiB,
+    float alpha
+) {
+    if (radius <= 2.0f || alpha <= 0.0f) return;
+    constexpr float kPi = 3.14159265358979323846f;
+    const float clamped = std::clamp(winRate01, 0.0f, 1.0f);
+
+    // 1. Outer recessed ring track (subtle dial bezel)
+    const float ringR = radius * 0.90f;
+    const float ringThick = std::clamp(radius * 0.19f, 1.6f, 3.2f);
+    r.drawArc(cx, cy, ringR, 0.0f, 2.0f * kPi, 0.09f, 0.08f, 0.07f, alpha * 0.85f, ringThick, 28);
+    r.drawArc(cx, cy, ringR, 0.0f, 2.0f * kPi, baseR * 0.55f, baseG * 0.50f, baseB * 0.45f, alpha * 0.35f, ringThick * 0.55f, 28);
+
+    // 2. Live win-rate arc starting at 12 o'clock (-PI/2)
+    if (hasData && clamped > 0.005f) {
+        const float startA = -0.5f * kPi;
+        const float endA = startA + clamped * 2.0f * kPi;
+        // Blend from warm furnace amber (low WR) to luminous emerald-gold (high WR)
+        const float arcR = 0.95f * (1.0f - clamped * 0.52f) + 0.36f * (clamped * 0.52f);
+        const float arcG = 0.58f * (1.0f - clamped * 0.52f) + 0.90f * (clamped * 0.52f);
+        const float arcB = 0.14f * (1.0f - clamped * 0.52f) + 0.48f * (clamped * 0.52f);
+        r.drawArc(cx, cy, ringR, startA, endA, arcR, arcG, arcB, alpha * 0.28f, ringThick + 2.0f, 28);
+        r.drawArc(cx, cy, ringR, startA, endA, arcR, arcG, arcB, alpha * 0.96f, ringThick, 28);
+    }
+
+    // 3. Center 3-bar chiseled histogram (unmistakably "Stats" even at 0% / 0 games)
+    const float barW = std::max(1.8f, radius * 0.22f);
+    const float barGap = std::max(1.2f, radius * 0.12f);
+    const float totalW = barW * 3.0f + barGap * 2.0f;
+    const float baseY = cy + radius * 0.40f;
+    const float maxBarH = radius * 0.82f;
+    const float heights[3] = { maxBarH * 0.46f, maxBarH * 0.96f, maxBarH * 0.68f };
+
+    for (int i = 0; i < 3; ++i) {
+        const float bx = cx - totalW * 0.5f + static_cast<float>(i) * (barW + barGap);
+        const float bh = heights[i];
+        const float by = baseY - bh;
+        // Drop shadow
+        r.drawRoundedRect(bx + 0.9f, by + 1.0f, barW, bh, 0.8f, 0.04f, 0.03f, 0.02f, alpha * 0.80f, 2);
+        // Main brass body
+        r.drawRoundedRect(bx, by, barW, bh, 0.8f, baseR, baseG, baseB, alpha * 0.95f, 2);
+        // Top highlight bevel
+        r.drawRect(bx, by, barW, std::max(1.0f, bh * 0.24f), hiR, hiG, hiB, alpha * 0.85f);
+    }
+    // Subtle baseline under the 3 bars
+    r.drawLine(cx - totalW * 0.56f, baseY + 1.1f, cx + totalW * 0.56f, baseY + 1.1f,
+               hiR, hiG, hiB, alpha * 0.65f, 1.1f);
+}
+
+void drawHudMicroIcon(
+    eatsbits::ui::BatchRenderer2D& r,
+    HudMicroIcon icon,
+    float cx, float cy, float radius,
+    float colR, float colG, float colB,
+    float alpha
+) {
+    if (radius <= 1.0f || alpha <= 0.0f) return;
+    constexpr float kPi = 3.14159265358979323846f;
+    const float s = radius;
+    const float sw = std::clamp(s * 0.24f, 1.0f, 2.0f);
+
+    switch (icon) {
+        case HudMicroIcon::Crown: {
+            // 3-peak crown
+            const float bot = cy + s * 0.55f;
+            const float mid = cy + s * 0.05f;
+            const float top = cy - s * 0.62f;
+            r.drawTriangle(cx - s * 0.78f, bot, cx - s * 0.85f, top + s * 0.25f, cx - s * 0.25f, mid, colR, colG, colB, alpha);
+            r.drawTriangle(cx - s * 0.35f, bot, cx, top, cx + s * 0.35f, bot, colR, colG, colB, alpha);
+            r.drawTriangle(cx + s * 0.78f, bot, cx + s * 0.25f, mid, cx + s * 0.85f, top + s * 0.25f, colR, colG, colB, alpha);
+            r.drawRoundedRect(cx - s * 0.78f, bot - s * 0.24f, s * 1.56f, s * 0.34f, 1.0f, colR, colG, colB, alpha, 2);
+            break;
+        }
+        case HudMicroIcon::MoveArrow: {
+            // Mini card + curved forward arrow
+            r.drawRoundedRectOutline(cx - s * 0.75f, cy - s * 0.60f, s * 0.82f, s * 1.15f, 1.2f, colR, colG, colB, alpha * 0.88f, sw, 2);
+            r.drawLine(cx - s * 0.15f, cy, cx + s * 0.78f, cy, colR, colG, colB, alpha, sw);
+            r.drawLine(cx + s * 0.38f, cy - s * 0.38f, cx + s * 0.80f, cy, colR, colG, colB, alpha, sw);
+            r.drawLine(cx + s * 0.38f, cy + s * 0.38f, cx + s * 0.80f, cy, colR, colG, colB, alpha, sw);
+            break;
+        }
+        case HudMicroIcon::Clock: {
+            r.drawCircleOutline(cx, cy, s * 0.82f, colR, colG, colB, alpha * 0.90f, sw, 18);
+            r.drawLine(cx, cy, cx, cy - s * 0.48f, colR, colG, colB, alpha, sw);
+            r.drawLine(cx, cy, cx + s * 0.38f, cy + s * 0.18f, colR, colG, colB, alpha, sw);
+            break;
+        }
+        case HudMicroIcon::Flame: {
+            r.drawTriangle(cx, cy - s * 0.90f, cx - s * 0.62f, cy + s * 0.25f, cx + s * 0.62f, cy + s * 0.25f, colR, colG, colB, alpha);
+            r.drawCircle(cx, cy + s * 0.26f, s * 0.56f, colR, colG, colB, alpha, 14);
+            r.drawCircle(cx, cy + s * 0.36f, s * 0.26f, 1.0f, 0.94f, 0.70f, alpha * 0.88f, 10);
+            break;
+        }
+        case HudMicroIcon::Heart: {
+            const float rLob = s * 0.44f;
+            r.drawCircle(cx - s * 0.36f, cy - s * 0.20f, rLob, colR, colG, colB, alpha, 12);
+            r.drawCircle(cx + s * 0.36f, cy - s * 0.20f, rLob, colR, colG, colB, alpha, 12);
+            r.drawTriangle(cx - s * 0.76f, cy - s * 0.04f, cx + s * 0.76f, cy - s * 0.04f, cx, cy + s * 0.86f, colR, colG, colB, alpha);
+            break;
+        }
+        case HudMicroIcon::Sword: {
+            // Diagonal blade + crossguard + pommel
+            r.drawLine(cx - s * 0.62f, cy + s * 0.62f, cx + s * 0.72f, cy - s * 0.72f, colR, colG, colB, alpha, sw * 1.25f);
+            r.drawLine(cx - s * 0.50f, cy - s * 0.06f, cx + s * 0.06f, cy + s * 0.50f, colR, colG, colB, alpha, sw * 1.15f);
+            r.drawCircle(cx - s * 0.68f, cy + s * 0.68f, s * 0.18f, colR, colG, colB, alpha, 8);
+            break;
+        }
+        case HudMicroIcon::Shield: {
+            r.drawRoundedRect(cx - s * 0.66f, cy - s * 0.72f, s * 1.32f, s * 0.86f, 1.5f, colR, colG, colB, alpha * 0.90f, 2);
+            r.drawTriangle(cx - s * 0.66f, cy + s * 0.06f, cx + s * 0.66f, cy + s * 0.06f, cx, cy + s * 0.86f, colR, colG, colB, alpha * 0.90f);
+            break;
+        }
+        case HudMicroIcon::Potion: {
+            r.drawRect(cx - s * 0.22f, cy - s * 0.78f, s * 0.44f, s * 0.36f, colR, colG, colB, alpha * 0.88f);
+            r.drawCircle(cx, cy + s * 0.22f, s * 0.58f, colR, colG, colB, alpha, 14);
+            r.drawLine(cx - s * 0.34f, cy - s * 0.78f, cx + s * 0.34f, cy - s * 0.78f, colR, colG, colB, alpha, sw);
+            break;
+        }
+        case HudMicroIcon::Boot: {
+            // Stylized swift retreat / boot silhouette
+            r.drawRoundedRect(cx - s * 0.48f, cy - s * 0.72f, s * 0.54f, s * 1.12f, 1.2f, colR, colG, colB, alpha, 2);
+            r.drawRoundedRect(cx - s * 0.48f, cy + s * 0.14f, s * 1.16f, s * 0.48f, 1.6f, colR, colG, colB, alpha, 2);
+            break;
+        }
+        case HudMicroIcon::Check: {
+            r.drawLine(cx - s * 0.66f, cy + s * 0.06f, cx - s * 0.14f, cy + s * 0.58f, colR, colG, colB, alpha, sw * 1.3f);
+            r.drawLine(cx - s * 0.14f, cy + s * 0.58f, cx + s * 0.72f, cy - s * 0.54f, colR, colG, colB, alpha, sw * 1.3f);
+            break;
+        }
+        case HudMicroIcon::AssistedCheck: {
+            r.drawArc(cx, cy, s * 0.78f, 0.25f * kPi, 1.80f * kPi, colR, colG, colB, alpha * 0.75f, sw * 0.85f, 16);
+            r.drawLine(cx - s * 0.40f, cy + s * 0.04f, cx - s * 0.06f, cy + s * 0.38f, colR, colG, colB, alpha, sw * 1.1f);
+            r.drawLine(cx - s * 0.06f, cy + s * 0.38f, cx + s * 0.48f, cy - s * 0.34f, colR, colG, colB, alpha, sw * 1.1f);
+            break;
+        }
+        case HudMicroIcon::Cross: {
+            r.drawLine(cx - s * 0.58f, cy - s * 0.58f, cx + s * 0.58f, cy + s * 0.58f, colR, colG, colB, alpha, sw * 1.25f);
+            r.drawLine(cx + s * 0.58f, cy - s * 0.58f, cx - s * 0.58f, cy + s * 0.58f, colR, colG, colB, alpha, sw * 1.25f);
+            break;
+        }
+        case HudMicroIcon::Decks: {
+            r.drawRoundedRect(cx - s * 0.72f, cy - s * 0.68f, s * 0.92f, s * 1.18f, 1.2f, colR * 0.65f, colG * 0.65f, colB * 0.65f, alpha * 0.85f, 2);
+            r.drawRoundedRect(cx - s * 0.22f, cy - s * 0.46f, s * 0.92f, s * 1.18f, 1.2f, colR, colG, colB, alpha, 2);
+            break;
+        }
+        case HudMicroIcon::Trophy: {
+            r.drawRoundedRect(cx - s * 0.56f, cy - s * 0.74f, s * 1.12f, s * 0.84f, 2.0f, colR, colG, colB, alpha, 2);
+            r.drawRect(cx - s * 0.14f, cy + s * 0.08f, s * 0.28f, s * 0.44f, colR, colG, colB, alpha);
+            r.drawRoundedRect(cx - s * 0.48f, cy + s * 0.48f, s * 0.96f, s * 0.26f, 1.0f, colR, colG, colB, alpha, 2);
+            break;
+        }
+    }
+}
+
+namespace {
+void drawLayoutVariantMicroBadge(
+    eatsbits::ui::BatchRenderer2D& r,
+    const SolitaireGameDef& def,
+    float x, float y, float w, float h,
+    float accentR, float accentG, float accentB,
+    float alpha
+) {
+    if (w < 17.0f || h < 13.0f || alpha <= 0.0f) return;
+
+    const char* badgeTxt = nullptr;
+    float br = accentR, bg = accentG, bb = accentB;
+    if (def.id.find("vegas") != std::string::npos) {
+        badgeTxt = "$";
+        br = 0.45f; bg = 0.92f; bb = 0.55f;
+    } else if (def.stockDealMode == "waste_draw_3" || def.stockDealCount == 3) {
+        badgeTxt = "3";
+    } else if (def.suitCount == 1) {
+        badgeTxt = "1";
+    } else if (def.suitCount == 2) {
+        badgeTxt = "2";
+        br = 0.94f; bg = 0.48f; bb = 0.42f;
+    } else if (def.decks >= 2 && w >= 24.0f) {
+        badgeTxt = "2";
+    }
+    if (!badgeTxt) return;
+
+    const float bh = std::clamp(h * 0.44f, 8.5f, 13.0f);
+    const float bw = bh;
+    const float bx = x + w - bw - 1.5f;
+    const float by = y + h - bh - 1.5f;
+    r.drawRoundedRect(bx, by, bw, bh, bh * 0.42f, 0.06f, 0.055f, 0.05f, alpha * 0.92f, 3);
+    r.drawRoundedRectOutline(bx, by, bw, bh, bh * 0.42f, br, bg, bb, alpha * 0.90f, 0.9f, 3);
+    const float fSz = std::clamp(bh * 0.72f, 6.2f, 9.2f);
+    const float tw = eatsbits::ui::glyph::getVectorTextWidth(fSz, badgeTxt);
+    eatsbits::ui::glyph::drawVectorText(r, badgeTxt, bx + (bw - tw) * 0.5f, by + (bh - fSz) * 0.5f - 0.3f, fSz,
+                                        br, bg, bb, alpha);
+}
+} // namespace
+
 void drawGameLayoutIcon(
     eatsbits::ui::BatchRenderer2D& r,
     const SolitaireGameDef& def,
@@ -549,17 +750,20 @@ void drawGameLayoutIcon(
     float accentR, float accentG, float accentB,
     float trimR, float trimG, float trimB,
     float alpha,
-    bool detailed
+    bool detailed,
+    bool drawFrame
 ) {
     if (w <= 4.0f || h <= 4.0f || alpha <= 0.0f) return;
 
-    // Subtle tabletop well backdrop
-    const float bgR = 0.05f, bgG = 0.13f, bgB = 0.09f;
-    r.drawRoundedRect(x, y, w, h, detailed ? 5.0f : 3.5f, bgR, bgG, bgB, alpha * 0.90f, 4);
-    r.drawRoundedRectOutline(x, y, w, h, detailed ? 5.0f : 3.5f, trimR, trimG, trimB, alpha * 0.45f, 1.0f, 4);
+    // Subtle tabletop well backdrop (optional; omitted when embedded edge-to-edge inside a framed toolbar badge)
+    if (drawFrame) {
+        const float bgR = 0.05f, bgG = 0.13f, bgB = 0.09f;
+        r.drawRoundedRect(x, y, w, h, detailed ? 5.0f : 3.5f, bgR, bgG, bgB, alpha * 0.90f, 4);
+        r.drawRoundedRectOutline(x, y, w, h, detailed ? 5.0f : 3.5f, trimR, trimG, trimB, alpha * 0.45f, 1.0f, 4);
+    }
 
-    const float padX = std::max(2.0f, w * 0.09f);
-    const float padY = std::max(2.0f, h * 0.10f);
+    const float padX = drawFrame ? std::max(2.0f, w * 0.09f) : std::max(1.5f, w * 0.045f);
+    const float padY = drawFrame ? std::max(2.0f, h * 0.10f) : std::max(1.5f, h * 0.055f);
     const float ix = x + padX;
     const float iy = y + padY;
     const float iw = std::max(4.0f, w - padX * 2.0f);
@@ -609,6 +813,7 @@ void drawGameLayoutIcon(
         drawMiniCard(ix, by, cw, ch * 0.85f, false, false);
         drawMiniCard(ix + cw + 2.0f, by, cw, ch * 0.85f, true, false);
         drawMiniCard(ix + iw - cw, by, cw, ch * 0.85f, false, true);
+        drawLayoutVariantMicroBadge(r, def, x, y, w, h, accentR, accentG, accentB, alpha);
         return;
     }
 
@@ -634,6 +839,60 @@ void drawGameLayoutIcon(
         const float fy = iy + ih - ch;
         drawMiniCard(ix + iw * 0.34f - cw * 0.5f, fy, cw, ch, false, false);
         drawMiniCard(ix + iw * 0.60f - cw * 0.5f, fy, cw, ch, false, true);
+        drawLayoutVariantMicroBadge(r, def, x, y, w, h, accentR, accentG, accentB, alpha);
+        return;
+    }
+
+    if (def.id == "archway" || def.id == "relaxed_archway" || def.id == "lady_of_the_manor") {
+        // Semi-circular overhead arch + 4 central cascades + flanking 2x2 foundation blocks
+        const bool isLotm = (def.id == "lady_of_the_manor");
+        const float rcx = ix + iw * 0.5f;
+        const float rcy = iy + ih * 0.54f;
+        const float rx = iw * 0.41f;
+        const float ry = ih * 0.42f;
+        const float cw = std::clamp(iw * 0.11f, 2.2f, detailed ? 6.8f : 3.8f);
+        const float ch = std::clamp(ih * 0.18f, 2.8f, detailed ? 8.8f : 4.8f);
+        constexpr float kPi = 3.14159265359f;
+        const int archCount = detailed ? 9 : 7;
+        for (int i = 0; i < archCount; ++i) {
+            const float ang = -kPi + kPi * (static_cast<float>(i) / static_cast<float>(archCount - 1));
+            const float px = rcx + std::cos(ang) * rx - cw * 0.5f;
+            const float py = rcy + std::sin(ang) * ry - ch * 0.5f;
+            drawMiniCard(px, py, cw, ch, true, false);
+        }
+        // 4 central tableau cascades inside the arch
+        const float tGap = std::max(1.0f, cw * 0.25f);
+        const float tabW = 4.0f * cw + 3.0f * tGap;
+        const float tabX0 = rcx - tabW * 0.5f;
+        const float tabY0 = iy + ih * 0.36f;
+        const int layers = detailed ? 4 : 2;
+        const float stepY = std::max(1.6f, (iy + ih - ch - tabY0) / static_cast<float>(std::max(1, layers - 1)));
+        for (int c = 0; c < 4; ++c) {
+            const float tx = tabX0 + static_cast<float>(c) * (cw + tGap);
+            for (int k = 0; k < layers; ++k) {
+                const bool faceUp = !isLotm || (k == layers - 1);
+                drawMiniCard(tx, tabY0 + static_cast<float>(k) * stepY, cw, ch, faceUp, false);
+            }
+        }
+        // Flanking foundation blocks at bottom-left and bottom-right
+        const float fw = std::max(2.0f, cw * 0.88f);
+        const float fh = std::max(2.4f, ch * 0.88f);
+        const float fGap = std::max(0.8f, fw * 0.22f);
+        const float fyBot = iy + ih - fh;
+        const float fyTop = fyBot - fh - fGap;
+        const float leftX = ix;
+        const float rightX = ix + iw - (detailed ? (2.0f * fw + fGap) : fw);
+        drawMiniCard(leftX, fyTop, fw, fh, false, true);
+        drawMiniCard(leftX, fyBot, fw, fh, false, true);
+        drawMiniCard(rightX, fyTop, fw, fh, false, true);
+        drawMiniCard(rightX, fyBot, fw, fh, false, true);
+        if (detailed) {
+            drawMiniCard(leftX + fw + fGap, fyTop, fw, fh, false, true);
+            drawMiniCard(leftX + fw + fGap, fyBot, fw, fh, false, true);
+            drawMiniCard(rightX + fw + fGap, fyTop, fw, fh, false, true);
+            drawMiniCard(rightX + fw + fGap, fyBot, fw, fh, false, true);
+        }
+        drawLayoutVariantMicroBadge(r, def, x, y, w, h, accentR, accentG, accentB, alpha);
         return;
     }
 
@@ -654,6 +913,7 @@ void drawGameLayoutIcon(
             drawMiniCard(px, py, cw, ch, (i % 2 == 0), false);
         }
         drawMiniCard(rcx - cw * 0.55f, rcy - ch * 0.55f, cw * 1.1f, ch * 1.1f, false, true);
+        drawLayoutVariantMicroBadge(r, def, x, y, w, h, accentR, accentG, accentB, alpha);
         return;
     }
 
@@ -676,6 +936,7 @@ void drawGameLayoutIcon(
                 drawMiniCard(cx, iy + ch + 2.0f + ch * 0.35f, cw, ch, true, false);
             }
         }
+        drawLayoutVariantMicroBadge(r, def, x, y, w, h, accentR, accentG, accentB, alpha);
         return;
     }
 
@@ -708,6 +969,7 @@ void drawGameLayoutIcon(
                 if (detailed) drawMiniCard(fx + cw * 0.76f, fy, cw, ch, true, false);
             }
         }
+        drawLayoutVariantMicroBadge(r, def, x, y, w, h, accentR, accentG, accentB, alpha);
         return;
     }
 
@@ -744,6 +1006,7 @@ void drawGameLayoutIcon(
                 drawMiniCard(cx, cy, cw, ch, faceUp, false);
             }
         }
+        drawLayoutVariantMicroBadge(r, def, x, y, w, h, accentR, accentG, accentB, alpha);
         return;
     }
 
@@ -820,13 +1083,223 @@ void drawGameLayoutIcon(
             drawMiniCard(cx, tabY + static_cast<float>(l) * stepY, colW, miniH, faceUp, false);
         }
     }
+    drawLayoutVariantMicroBadge(r, def, x, y, w, h, accentR, accentG, accentB, alpha);
+}
+
+float drawGameRuleStrip(
+    eatsbits::ui::BatchRenderer2D& r,
+    const SolitaireGameDef& def,
+    float x, float y, float maxW,
+    float accentR, float accentG, float accentB,
+    float trimR, float trimG, float trimB,
+    float alpha
+) {
+    if (maxW < 80.0f || alpha <= 0.0f) return 0.0f;
+
+    const float pillH = 22.0f;
+    const float gap = 5.0f;
+    const float fontSz = 9.0f;
+    float curX = x;
+    float curY = y;
+
+    auto nextPill = [&](float pillW) -> bool {
+        if (curX + pillW > x + maxW && curX > x) {
+            curX = x;
+            curY += pillH + 4.0f;
+        }
+        r.drawRoundedRect(curX, curY, pillW, pillH, 4.0f, 0.09f, 0.085f, 0.075f, alpha * 0.92f, 3);
+        r.drawRoundedRectOutline(curX, curY, pillW, pillH, 4.0f, trimR, trimG, trimB, alpha * 0.45f, 0.9f, 3);
+        return true;
+    };
+
+    // 1. Decks pill: [mini-deck-icon 1x / 2x]
+    {
+        char buf[16];
+        if (def.deckCards > 0) {
+            std::snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(def.deckCards));
+        } else {
+            std::snprintf(buf, sizeof(buf), "%ux", static_cast<unsigned>(std::max<uint8_t>(1, def.decks)));
+        }
+        const float tw = eatsbits::ui::glyph::getVectorTextWidth(fontSz, buf);
+        const float pw = 22.0f + tw + 6.0f;
+        nextPill(pw);
+        drawHudMicroIcon(r, HudMicroIcon::Decks, curX + 11.0f, curY + pillH * 0.5f, 5.2f,
+                         accentR, accentG, accentB, alpha);
+        eatsbits::ui::glyph::drawVectorText(r, buf, curX + 20.0f, curY + (pillH - fontSz) * 0.5f, fontSz,
+                                            0.94f, 0.91f, 0.84f, alpha);
+        curX += pw + gap;
+    }
+
+    // 2. Tableau build rule pictogram: [↓ ♦♠] (alt_color), [↓ ♠♠] (same_suit), [↓ ★] (any_suit)
+    if (!def.tableauBuild.empty() && def.tableauBuild != "none") {
+        const float pw = 36.0f;
+        nextPill(pw);
+        // Downward build arrow on left
+        const float ax = curX + 8.5f;
+        const float ay = curY + pillH * 0.5f;
+        r.drawLine(ax, ay - 4.5f, ax, ay + 4.5f, accentR, accentG, accentB, alpha, 1.3f);
+        r.drawLine(ax - 3.0f, ay + 1.5f, ax, ay + 4.8f, accentR, accentG, accentB, alpha, 1.3f);
+        r.drawLine(ax + 3.0f, ay + 1.5f, ax, ay + 4.8f, accentR, accentG, accentB, alpha, 1.3f);
+
+        if (def.tableauBuild == "alt_color") {
+            // Red diamond + dark/silver diamond
+            const float d1x = curX + 19.0f, d2x = curX + 28.0f;
+            r.drawTriangle(d1x, ay - 4.2f, d1x + 3.6f, ay, d1x - 3.6f, ay, 0.92f, 0.28f, 0.28f, alpha);
+            r.drawTriangle(d1x, ay + 4.2f, d1x + 3.6f, ay, d1x - 3.6f, ay, 0.92f, 0.28f, 0.28f, alpha);
+            r.drawTriangle(d2x, ay - 4.2f, d2x + 3.6f, ay, d2x - 3.6f, ay, 0.80f, 0.84f, 0.90f, alpha);
+            r.drawTriangle(d2x, ay + 4.2f, d2x + 3.6f, ay, d2x - 3.6f, ay, 0.80f, 0.84f, 0.90f, alpha);
+        } else if (def.tableauBuild == "same_suit") {
+            const float d1x = curX + 19.0f, d2x = curX + 28.0f;
+            r.drawTriangle(d1x, ay - 4.2f, d1x + 3.5f, ay, d1x - 3.5f, ay, accentR, accentG, accentB, alpha);
+            r.drawTriangle(d1x, ay + 4.2f, d1x + 3.5f, ay, d1x - 3.5f, ay, accentR, accentG, accentB, alpha);
+            r.drawTriangle(d2x, ay - 4.2f, d2x + 3.5f, ay, d2x - 3.5f, ay, accentR, accentG, accentB, alpha);
+            r.drawTriangle(d2x, ay + 4.2f, d2x + 3.5f, ay, d2x - 3.5f, ay, accentR, accentG, accentB, alpha);
+        } else {
+            drawStar(r, curX + 23.5f, ay, 4.8f, accentR, accentG, accentB, alpha,
+                     0.98f, 0.94f, 0.82f, alpha * 0.7f, 0.8f);
+        }
+        curX += pw + gap;
+    }
+
+    // 3. Empty tableau column rule: hollow card frame with K / ★ / ×
+    if (!def.emptyTableau.empty()) {
+        const float pw = 24.0f;
+        nextPill(pw);
+        const float cx = curX + pw * 0.5f;
+        const float cy = curY + pillH * 0.5f;
+        r.drawRoundedRectOutline(cx - 5.5f, cy - 7.0f, 11.0f, 14.0f, 1.8f, trimR, trimG, trimB, alpha * 0.75f, 1.0f, 2);
+        if (def.emptyTableau == "king") {
+            const float kw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, "K");
+            eatsbits::ui::glyph::drawVectorText(r, "K", cx - kw * 0.5f, cy - 4.2f, 8.5f, accentR, accentG, accentB, alpha);
+        } else if (def.emptyTableau == "any") {
+            drawStar(r, cx, cy, 3.6f, 0.55f, 0.90f, 0.62f, alpha, 0.9f, 1.0f, 0.9f, alpha * 0.4f, 0.6f);
+        } else {
+            drawHudMicroIcon(r, HudMicroIcon::Cross, cx, cy, 3.6f, 0.88f, 0.36f, 0.32f, alpha * 0.92f);
+        }
+        curX += pw + gap;
+    }
+
+    // 4. Stock / Redeals pill: [↺ ∞] / [↺ N] / [⊘]
+    {
+        const bool hasStock = (!def.stockDealMode.empty() && def.stockDealMode != "none");
+        if (!hasStock) {
+            const float pw = 24.0f;
+            nextPill(pw);
+            const float cx = curX + pw * 0.5f;
+            const float cy = curY + pillH * 0.5f;
+            r.drawCircleOutline(cx, cy, 5.2f, 0.78f, 0.42f, 0.38f, alpha * 0.85f, 1.2f, 16);
+            r.drawLine(cx - 3.6f, cy + 3.6f, cx + 3.6f, cy - 3.6f, 0.78f, 0.42f, 0.38f, alpha * 0.85f, 1.2f);
+            curX += pw + gap;
+        } else {
+            char rbuf[16];
+            if (def.maxRedeals < 0) {
+                std::snprintf(rbuf, sizeof(rbuf), "INF");
+            } else if (def.maxRedeals == 0) {
+                std::snprintf(rbuf, sizeof(rbuf), "1");
+            } else {
+                std::snprintf(rbuf, sizeof(rbuf), "%d", def.maxRedeals + 1);
+            }
+            const float tw = eatsbits::ui::glyph::getVectorTextWidth(fontSz, rbuf);
+            const float pw = 21.0f + tw + 6.0f;
+            nextPill(pw);
+            const float rcx = curX + 10.5f;
+            const float rcy = curY + pillH * 0.5f;
+            r.drawArc(rcx, rcy, 4.5f, 0.4f, 5.4f, accentR, accentG, accentB, alpha, 1.3f, 16);
+            r.drawLine(rcx + 3.2f, rcy - 4.2f, rcx + 4.8f, rcy - 1.5f, accentR, accentG, accentB, alpha, 1.3f);
+            eatsbits::ui::glyph::drawVectorText(r, rbuf, curX + 19.5f, curY + (pillH - fontSz) * 0.5f, fontSz,
+                                                0.94f, 0.91f, 0.84f, alpha);
+            curX += pw + gap;
+        }
+    }
+
+    // 5. Foundation / Wrap pill: [A>K] or [K<>A]
+    if (def.foundations > 0 || def.wrapRanks) {
+        const char* fTxt = def.wrapRanks ? "K<>A" : "A>K";
+        const float tw = eatsbits::ui::glyph::getVectorTextWidth(fontSz, fTxt);
+        const float pw = tw + 12.0f;
+        nextPill(pw);
+        eatsbits::ui::glyph::drawVectorText(r, fTxt, curX + 6.0f, curY + (pillH - fontSz) * 0.5f, fontSz,
+                                            accentR, accentG, accentB, alpha);
+        curX += pw + gap;
+    }
+
+    return (curY - y) + pillH;
+}
+
+void drawSettingsTabIcon(
+    eatsbits::ui::BatchRenderer2D& r,
+    int tabIndex,
+    float cx, float cy, float radius,
+    float colR, float colG, float colB,
+    float alpha
+) {
+    if (radius <= 1.5f || alpha <= 0.0f) return;
+    const float s = radius;
+    const float sw = std::clamp(s * 0.22f, 1.1f, 1.8f);
+
+    switch (tabIndex) {
+        case 0: {
+            // GAME: 3-column miniature solitaire cascade silhouette
+            const float cw = s * 0.46f;
+            const float ch = s * 0.62f;
+            const float gap = s * 0.14f;
+            const float x0 = cx - (cw * 1.5f + gap);
+            const float yTop = cy - s * 0.64f;
+            r.drawRoundedRect(x0, yTop, cw, ch, 1.1f, colR, colG, colB, alpha * 0.92f, 2);
+            r.drawRoundedRect(x0 + cw + gap, yTop, cw, ch, 1.1f, colR * 0.72f, colG * 0.72f, colB * 0.72f, alpha * 0.85f, 2);
+            r.drawRoundedRect(x0 + cw + gap, yTop + s * 0.34f, cw, ch, 1.1f, colR, colG, colB, alpha, 2);
+            r.drawRoundedRect(x0 + (cw + gap) * 2.0f, yTop, cw, ch, 1.1f, colR * 0.65f, colG * 0.65f, colB * 0.65f, alpha * 0.78f, 2);
+            r.drawRoundedRect(x0 + (cw + gap) * 2.0f, yTop + s * 0.34f, cw, ch, 1.1f, colR * 0.82f, colG * 0.82f, colB * 0.82f, alpha * 0.90f, 2);
+            r.drawRoundedRect(x0 + (cw + gap) * 2.0f, yTop + s * 0.68f, cw, ch, 1.1f, colR, colG, colB, alpha, 2);
+            break;
+        }
+        case 1: {
+            // DECK: Overlapping playing cards with diamond pip on front card
+            const float cw = s * 0.92f;
+            const float ch = s * 1.24f;
+            r.drawRoundedRectOutline(cx - s * 0.78f, cy - s * 0.72f, cw, ch, 1.5f, colR, colG, colB, alpha * 0.68f, sw, 2);
+            const float fx = cx - s * 0.16f;
+            const float fy = cy - s * 0.50f;
+            r.drawRoundedRect(fx, fy, cw, ch, 1.5f, colR * 0.20f, colG * 0.18f, colB * 0.16f, alpha * 0.92f, 2);
+            r.drawRoundedRectOutline(fx, fy, cw, ch, 1.5f, colR, colG, colB, alpha, sw, 2);
+            const float dx = fx + cw * 0.5f;
+            const float dy = fy + ch * 0.5f;
+            const float ds = s * 0.26f;
+            r.drawTriangle(dx, dy - ds, dx + ds * 0.8f, dy, dx - ds * 0.8f, dy, colR, colG, colB, alpha);
+            r.drawTriangle(dx, dy + ds, dx + ds * 0.8f, dy, dx - ds * 0.8f, dy, colR, colG, colB, alpha);
+            break;
+        }
+        case 2: {
+            // SCENE: Framed tabletop landscape with lamp/sun orb and horizon mountains
+            r.drawRoundedRectOutline(cx - s * 0.86f, cy - s * 0.68f, s * 1.72f, s * 1.36f, 2.0f, colR, colG, colB, alpha * 0.92f, sw, 2);
+            r.drawCircle(cx + s * 0.36f, cy - s * 0.24f, s * 0.20f, colR, colG, colB, alpha, 12);
+            r.drawTriangle(cx - s * 0.72f, cy + s * 0.52f, cx - s * 0.18f, cy - s * 0.12f, cx + s * 0.34f, cy + s * 0.52f, colR, colG, colB, alpha * 0.88f);
+            r.drawTriangle(cx + s * 0.02f, cy + s * 0.52f, cx + s * 0.42f, cy + s * 0.08f, cx + s * 0.74f, cy + s * 0.52f, colR, colG, colB, alpha * 0.68f);
+            break;
+        }
+        case 3: {
+            // DISPLAY: Monitor bezel + stand
+            r.drawRoundedRectOutline(cx - s * 0.86f, cy - s * 0.72f, s * 1.72f, s * 1.12f, 1.8f, colR, colG, colB, alpha, sw, 2);
+            r.drawLine(cx, cy + s * 0.40f, cx, cy + s * 0.72f, colR, colG, colB, alpha, sw * 1.15f);
+            r.drawLine(cx - s * 0.44f, cy + s * 0.72f, cx + s * 0.44f, cy + s * 0.72f, colR, colG, colB, alpha, sw * 1.15f);
+            break;
+        }
+        case 4:
+        default: {
+            // AUDIO: Clean centered speaker silhouette
+            r.drawRoundedRect(cx - s * 0.62f, cy - s * 0.28f, s * 0.44f, s * 0.56f, 1.0f, colR, colG, colB, alpha, 2);
+            r.drawTriangle(cx - s * 0.22f, cy - s * 0.28f, cx + s * 0.42f, cy - s * 0.72f, cx + s * 0.42f, cy + s * 0.72f, colR, colG, colB, alpha);
+            r.drawTriangle(cx - s * 0.22f, cy - s * 0.28f, cx - s * 0.22f, cy + s * 0.28f, cx + s * 0.42f, cy + s * 0.72f, colR, colG, colB, alpha);
+            break;
+        }
+    }
 }
 
 } // namespace vector_icon
 
-const char* SvgIconRenderer::getStockSvgXml(SvgIconId iconId) noexcept {
+const char* VectorIconRenderer::getStockIconXml(VectorIconId iconId) noexcept {
     switch (iconId) {
-        case SvgIconId::NewDeal:
+        case VectorIconId::NewDeal:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="5" width="11" height="15" rx="2" />
                 <path d="M7 3h9a2 2 0 0 1 2 2v13" />
@@ -834,20 +1307,20 @@ const char* SvgIconRenderer::getStockSvgXml(SvgIconId iconId) noexcept {
                 <path d="M8.5 11l.01 0M8.5 14l.01 0" stroke-width="2.5" />
             </svg>)";
 
-        case SvgIconId::Restart:
+        case VectorIconId::Restart:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
                 <path d="M3 3v5h5" />
             </svg>)";
 
-        case SvgIconId::Variant:
+        case VectorIconId::Variant:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="2" y="7" width="9" height="13" rx="1.5" />
                 <rect x="7" y="5" width="9" height="13" rx="1.5" />
                 <rect x="12" y="3" width="9" height="13" rx="1.5" />
             </svg>)";
 
-        case SvgIconId::Theme:
+        case VectorIconId::Theme:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 2C6.48 2 2 6.48 2 12c0 2.8 1.15 5.33 3 7.14V20a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-1.5c0-.83.67-1.5 1.5-1.5h1.5a5 5 0 0 0 5-5c0-5.52-3.13-10-7-10z" />
                 <circle cx="7.5" cy="10.5" r="1.5" fill="white" />
@@ -855,13 +1328,13 @@ const char* SvgIconRenderer::getStockSvgXml(SvgIconId iconId) noexcept {
                 <circle cx="16.5" cy="10.5" r="1.5" fill="white" />
             </svg>)";
 
-        case SvgIconId::Deck:
+        case VectorIconId::Deck:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="4" y="2" width="16" height="20" rx="2.5" />
                 <path d="M12 6c-2 2.5-4 4-4 6 0 1.66 1.34 3 3 3 .7 0 1.34-.24 1.85-.64l-.85 2.64h2l-.85-2.64c.51.4 1.15.64 1.85.64 1.66 0 3-1.34 3-3 0-2-2-3.5-4-6z" fill="white" />
             </svg>)";
 
-        case SvgIconId::CardStock:
+        case VectorIconId::CardStock:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <polyline points="14 2 14 8 20 8" />
@@ -869,57 +1342,57 @@ const char* SvgIconRenderer::getStockSvgXml(SvgIconId iconId) noexcept {
                 <line x1="8" y1="17" x2="14" y2="17" />
             </svg>)";
 
-        case SvgIconId::CardCorners:
+        case VectorIconId::CardCorners:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="5" />
                 <path d="M8 3A5 5 0 0 0 3 8" stroke-width="3" stroke="#f6c050" />
                 <circle cx="8" cy="8" r="1.5" fill="white" />
             </svg>)";
 
-        case SvgIconId::CardWear:
+        case VectorIconId::CardWear:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 7l1.5 3.5 3.5.5-2.5 2.5.5 3.5-3-1.5-3 1.5.5-3.5-2.5-2.5 3.5-.5z" fill="white" />
             </svg>)";
 
-        case SvgIconId::Undo:
+        case VectorIconId::Undo:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 14L4 9l5-5" />
                 <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v1a5.5 5.5 0 0 1-5.5 5.5H11" />
             </svg>)";
 
-        case SvgIconId::Redo:
+        case VectorIconId::Redo:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M15 14l5-5-5-5" />
                 <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v1A5.5 5.5 0 0 0 9.5 21H13" />
             </svg>)";
 
-        case SvgIconId::Hint:
+        case VectorIconId::Hint:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                 <circle cx="12" cy="12" r="3.5" fill="white" />
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41" stroke-width="1.5" />
             </svg>)";
 
-        case SvgIconId::AutoFinish:
+        case VectorIconId::AutoFinish:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="white" />
             </svg>)";
 
-        case SvgIconId::MenuAnchor:
+        case VectorIconId::MenuAnchor:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2" />
                 <circle cx="7" cy="17" r="2.5" fill="white" />
                 <path d="M12 3v18M3 12h18" stroke-dasharray="2 2" stroke-width="1.2" />
             </svg>)";
 
-        case SvgIconId::Settings:
+        case VectorIconId::Settings:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>)";
 
-        case SvgIconId::Dice:
+        case VectorIconId::Dice:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="3.5" />
                 <circle cx="8" cy="8" r="1.5" fill="white" />
@@ -929,93 +1402,93 @@ const char* SvgIconRenderer::getStockSvgXml(SvgIconId iconId) noexcept {
                 <circle cx="16" cy="16" r="1.5" fill="white" />
             </svg>)";
 
-        case SvgIconId::VolumeHigh:
+        case VectorIconId::VolumeHigh:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="white" />
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                 <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
             </svg>)";
 
-        case SvgIconId::VolumeMute:
+        case VectorIconId::VolumeMute:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="white" />
                 <line x1="23" y1="9" x2="17" y2="15" />
                 <line x1="17" y1="9" x2="23" y2="15" />
             </svg>)";
 
-        case SvgIconId::Close:
+        case VectorIconId::Close:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18" />
                 <line x1="6" y1="6" x2="18" y2="18" />
             </svg>)";
 
-        case SvgIconId::Check:
+        case VectorIconId::Check:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="20 6 9 17 4 12" />
             </svg>)";
 
-        case SvgIconId::Copy:
+        case VectorIconId::Copy:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="9" y="9" width="13" height="13" rx="2" />
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
             </svg>)";
 
-        case SvgIconId::ChevronLeft:
+        case VectorIconId::ChevronLeft:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="15 18 9 12 15 6" />
             </svg>)";
 
-        case SvgIconId::ChevronRight:
+        case VectorIconId::ChevronRight:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="9 18 15 12 9 6" />
             </svg>)";
 
-        case SvgIconId::Star:
+        case VectorIconId::Star:
             return R"(<svg viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
             </svg>)";
 
-        case SvgIconId::StarOutline:
+        case VectorIconId::StarOutline:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
             </svg>)";
 
-        case SvgIconId::Play:
+        case VectorIconId::Play:
             return R"(<svg viewBox="0 0 24 24" fill="white">
                 <polygon points="6 4 20 12 6 20 6 4" />
             </svg>)";
 
-        case SvgIconId::Pause:
+        case VectorIconId::Pause:
             return R"(<svg viewBox="0 0 24 24" fill="white">
                 <rect x="6" y="4" width="4" height="16" rx="1" />
                 <rect x="14" y="4" width="4" height="16" rx="1" />
             </svg>)";
 
-        case SvgIconId::FastForward:
+        case VectorIconId::FastForward:
             return R"(<svg viewBox="0 0 24 24" fill="white">
                 <polygon points="4 5 13 12 4 19 4 5" />
                 <polygon points="12 5 21 12 12 19 12 5" />
             </svg>)";
 
-        case SvgIconId::StepForward:
+        case VectorIconId::StepForward:
             return R"(<svg viewBox="0 0 24 24" fill="white">
                 <polygon points="5 4 15 12 5 20 5 4" />
                 <rect x="16" y="4" width="3" height="16" rx="1" />
             </svg>)";
 
-        case SvgIconId::StepBackward:
+        case VectorIconId::StepBackward:
             return R"(<svg viewBox="0 0 24 24" fill="white">
                 <polygon points="19 20 9 12 19 4 19 20" />
                 <rect x="5" y="4" width="3" height="16" rx="1" />
             </svg>)";
 
-        case SvgIconId::AutoPlay:
+        case VectorIconId::AutoPlay:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <polygon points="10 8 16 12 10 16 10 8" fill="white" stroke="none" />
             </svg>)";
 
-        case SvgIconId::Lightbulb:
+        case VectorIconId::Lightbulb:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 18h6" />
                 <path d="M10 21h4" />
@@ -1024,13 +1497,13 @@ const char* SvgIconRenderer::getStockSvgXml(SvgIconId iconId) noexcept {
                 <path d="M12 6a2 2 0 0 1 2 2" stroke-width="1.2" />
             </svg>)";
 
-        case SvgIconId::Paste:
+        case VectorIconId::Paste:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
                 <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
             </svg>)";
 
-        case SvgIconId::Seed:
+        case VectorIconId::Seed:
             return R"(<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linejoin="round">
                 <polygon points="12,2 20,7 20,17 12,22 4,17 4,7" />
                 <polygon points="12,7 16,12 12,17 8,12" fill="white" />
@@ -1041,17 +1514,17 @@ const char* SvgIconRenderer::getStockSvgXml(SvgIconId iconId) noexcept {
     }
 }
 
-SvgIconRenderer& SvgIconRenderer::instance() {
-    static SvgIconRenderer sInstance;
+VectorIconRenderer& VectorIconRenderer::instance() {
+    static VectorIconRenderer sInstance;
     return sInstance;
 }
 
-SvgIconRenderer::SvgIconRenderer() = default;
+VectorIconRenderer::VectorIconRenderer() = default;
 
-SvgIconRenderer::~SvgIconRenderer() = default;
+VectorIconRenderer::~VectorIconRenderer() = default;
 
-const SvgIconRenderer::CachedIconTexture* SvgIconRenderer::getOrRasterize(SvgIconId id, int targetW, int targetH) {
-    if (id == SvgIconId::None || targetW <= 0 || targetH <= 0) return nullptr;
+const VectorIconRenderer::CachedIconTexture* VectorIconRenderer::getOrRasterize(VectorIconId id, int targetW, int targetH) {
+    if (id == VectorIconId::None || targetW <= 0 || targetH <= 0) return nullptr;
 
     uint64_t key = (static_cast<uint64_t>(id) << 32) | (static_cast<uint64_t>(targetW & 0xFFFF) << 16) | static_cast<uint64_t>(targetH & 0xFFFF);
     auto it = stockCache_.find(key);
@@ -1059,11 +1532,11 @@ const SvgIconRenderer::CachedIconTexture* SvgIconRenderer::getOrRasterize(SvgIco
         return &it->second;
     }
 
-    const char* xml = getStockSvgXml(id);
+    const char* xml = getStockIconXml(id);
     if (!xml || !*xml) return nullptr;
 
     VectorImage img;
-    if (!VectorImage::parseInlineSvg(xml, img)) return nullptr;
+    if (!VectorImage::parseInlineVector(xml, img)) return nullptr;
 
     std::vector<uint8_t> tmpRgba(static_cast<size_t>(targetW * targetH * 4), 0);
     VectorRasterizer::rasterizeToRgba(img, tmpRgba.data(), targetW, targetH,
@@ -1081,7 +1554,7 @@ const SvgIconRenderer::CachedIconTexture* SvgIconRenderer::getOrRasterize(SvgIco
     return &inserted.first->second;
 }
 
-const SvgIconRenderer::CachedIconTexture* SvgIconRenderer::getOrRasterizeXml(const std::string& xml, int targetW, int targetH) {
+const VectorIconRenderer::CachedIconTexture* VectorIconRenderer::getOrRasterizeXml(const std::string& xml, int targetW, int targetH) {
     if (xml.empty() || targetW <= 0 || targetH <= 0) return nullptr;
 
     // Zero-allocation 64-bit FNV-1a hash key combining XML content and target dimensions
@@ -1102,7 +1575,7 @@ const SvgIconRenderer::CachedIconTexture* SvgIconRenderer::getOrRasterizeXml(con
     VectorImage img;
     if (const VectorImage* cachedVec = VectorImage::parseCached(xml)) {
         img = *cachedVec;
-    } else if (!VectorImage::parseInlineSvg(xml, img)) {
+    } else if (!VectorImage::parseInlineVector(xml, img)) {
         return nullptr;
     }
 
@@ -1122,9 +1595,9 @@ const SvgIconRenderer::CachedIconTexture* SvgIconRenderer::getOrRasterizeXml(con
     return &inserted.first->second;
 }
 
-void SvgIconRenderer::renderIcon(
+void VectorIconRenderer::renderIcon(
     eatsbits::ui::BatchRenderer2D& r,
-    SvgIconId iconId,
+    VectorIconId iconId,
     float x,
     float y,
     float w,
@@ -1134,30 +1607,30 @@ void SvgIconRenderer::renderIcon(
     float blue,
     float alpha
 ) {
-    if (iconId == SvgIconId::None || w <= 0.0f || h <= 0.0f || alpha <= 0.0f) return;
+    if (iconId == VectorIconId::None || w <= 0.0f || h <= 0.0f || alpha <= 0.0f) return;
 
     // Fast-path hardware-accelerated procedural 2D vector primitives
-    if (iconId == SvgIconId::Star) {
+    if (iconId == VectorIconId::Star) {
         float cx = x + w * 0.5f;
         float cy = y + h * 0.5f;
         float rad = std::min(w, h) * 0.48f;
         vector_icon::drawStar(r, cx, cy, rad, red, green, blue, alpha, red, green, blue, alpha, 1.2f);
         return;
     }
-    if (iconId == SvgIconId::StarOutline) {
+    if (iconId == VectorIconId::StarOutline) {
         float cx = x + w * 0.5f;
         float cy = y + h * 0.5f;
         float rad = std::min(w, h) * 0.48f;
         vector_icon::drawStar(r, cx, cy, rad, 0.0f, 0.0f, 0.0f, 0.0f, red, green, blue, alpha, 1.5f);
         return;
     }
-    if (iconId == SvgIconId::ChevronLeft) {
+    if (iconId == VectorIconId::ChevronLeft) {
         float cx = x + w * 0.5f;
         float cy = y + h * 0.5f;
         vector_icon::drawChevron(r, cx, cy, std::min(w, h) * 0.65f, 0, red, green, blue, alpha, 2.0f);
         return;
     }
-    if (iconId == SvgIconId::ChevronRight) {
+    if (iconId == VectorIconId::ChevronRight) {
         float cx = x + w * 0.5f;
         float cy = y + h * 0.5f;
         vector_icon::drawChevron(r, cx, cy, std::min(w, h) * 0.65f, 1, red, green, blue, alpha, 2.0f);
@@ -1166,72 +1639,72 @@ void SvgIconRenderer::renderIcon(
     const float hiR = std::min(1.0f, red * 1.25f + 0.12f);
     const float hiG = std::min(1.0f, green * 1.25f + 0.12f);
     const float hiB = std::min(1.0f, blue * 1.25f + 0.12f);
-    if (iconId == SvgIconId::Seed) {
+    if (iconId == VectorIconId::Seed) {
         vector_icon::drawSeedIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                   red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::Variant) {
+    if (iconId == VectorIconId::Variant) {
         vector_icon::drawGameLibraryIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                          red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::NewDeal || iconId == SvgIconId::Play) {
+    if (iconId == VectorIconId::NewDeal || iconId == VectorIconId::Play) {
         vector_icon::drawNewGameIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                      red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::Restart) {
+    if (iconId == VectorIconId::Restart) {
         vector_icon::drawRestartIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                      red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::Undo) {
+    if (iconId == VectorIconId::Undo) {
         vector_icon::drawUndoIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                   red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::Redo) {
+    if (iconId == VectorIconId::Redo) {
         vector_icon::drawRedoIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                   red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::AutoPlay) {
+    if (iconId == VectorIconId::AutoPlay) {
         vector_icon::drawAutoPlayIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                       red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::Help) {
+    if (iconId == VectorIconId::Help) {
         vector_icon::drawHelpIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                   red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::Hint || iconId == SvgIconId::Lightbulb) {
+    if (iconId == VectorIconId::Hint || iconId == VectorIconId::Lightbulb) {
         vector_icon::drawHintIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                   red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::ShowMe) {
+    if (iconId == VectorIconId::ShowMe) {
         vector_icon::drawShowMeIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                     red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::Pause) {
+    if (iconId == VectorIconId::Pause) {
         vector_icon::drawPauseIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                    red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::StepForward) {
+    if (iconId == VectorIconId::StepForward) {
         vector_icon::drawStepForwardIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                          red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::StepBackward) {
+    if (iconId == VectorIconId::StepBackward) {
         vector_icon::drawStepBackwardIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                           red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
     }
-    if (iconId == SvgIconId::Stop) {
+    if (iconId == VectorIconId::Stop) {
         vector_icon::drawStopIcon(r, x + w * 0.5f, y + h * 0.5f, std::min(w, h) * 0.48f,
                                   red, green, blue, hiR, hiG, hiB, alpha, false);
         return;
@@ -1243,14 +1716,14 @@ void SvgIconRenderer::renderIcon(
     const float sz = std::min(w, h);
     const float sw = std::max(1.2f, sz * 0.11f);
 
-    if (iconId == SvgIconId::Infinity) {
+    if (iconId == VectorIconId::Infinity) {
         const float loopR = sz * 0.24f;
         const float offX = sz * 0.23f;
         r.drawCircleOutline(cx - offX, cy, loopR, red, green, blue, alpha, sw, 20);
         r.drawCircleOutline(cx + offX, cy, loopR, red, green, blue, alpha, sw, 20);
         return;
     }
-    if (iconId == SvgIconId::Popular) {
+    if (iconId == VectorIconId::Popular) {
         // Crisp 3-point crown / flame emblem
         const float hw = sz * 0.40f;
         const float hh = sz * 0.34f;
@@ -1261,7 +1734,7 @@ void SvgIconRenderer::renderIcon(
         r.drawRoundedRect(cx - hw, by - 1.5f, hw * 2.0f, std::max(2.0f, sz * 0.14f), 1.0f, red, green, blue, alpha, 2);
         return;
     }
-    if (iconId == SvgIconId::Series) {
+    if (iconId == VectorIconId::Series) {
         // Open book / two-page story emblem
         const float hw = sz * 0.42f;
         const float hh = sz * 0.32f;
@@ -1269,7 +1742,7 @@ void SvgIconRenderer::renderIcon(
         r.drawRoundedRectOutline(cx, cy - hh, hw, hh * 2.0f, 1.5f, red, green, blue, alpha, sw, 2);
         return;
     }
-    if (iconId == SvgIconId::GridView) {
+    if (iconId == VectorIconId::GridView) {
         const float g = sz * 0.10f;
         const float cw = (sz * 0.78f - g) * 0.5f;
         const float sx = cx - (cw + g * 0.5f);
@@ -1283,7 +1756,7 @@ void SvgIconRenderer::renderIcon(
         }
         return;
     }
-    if (iconId == SvgIconId::ListView) {
+    if (iconId == VectorIconId::ListView) {
         const float lx = cx - sz * 0.38f;
         const float rx = cx + sz * 0.38f;
         for (int i = -1; i <= 1; ++i) {
@@ -1293,7 +1766,7 @@ void SvgIconRenderer::renderIcon(
         }
         return;
     }
-    if (iconId == SvgIconId::FamilyTree) {
+    if (iconId == VectorIconId::FamilyTree) {
         const float nr = std::max(1.5f, sz * 0.11f);
         const float topY = cy - sz * 0.28f;
         const float botY = cy + sz * 0.26f;
@@ -1307,14 +1780,14 @@ void SvgIconRenderer::renderIcon(
         r.drawCircle(cx + sz * 0.28f, botY, nr, red, green, blue, alpha, 12);
         return;
     }
-    if (iconId == SvgIconId::GameType) {
+    if (iconId == VectorIconId::GameType) {
         // Diamond suit / tag emblem
         const float hr = sz * 0.38f;
         r.drawTriangle(cx, cy - hr, cx + hr * 0.80f, cy, cx - hr * 0.80f, cy, red, green, blue, alpha);
         r.drawTriangle(cx, cy + hr, cx + hr * 0.80f, cy, cx - hr * 0.80f, cy, red, green, blue, alpha);
         return;
     }
-    if (iconId == SvgIconId::VisibilityOpen || iconId == SvgIconId::VisibilityHalf || iconId == SvgIconId::VisibilityClosed) {
+    if (iconId == VectorIconId::VisibilityOpen || iconId == VectorIconId::VisibilityHalf || iconId == VectorIconId::VisibilityClosed) {
         const float ew = sz * 0.42f;
         const float eh = sz * 0.25f;
         // Eye almond outline via 4 clean line segments
@@ -1323,9 +1796,9 @@ void SvgIconRenderer::renderIcon(
         r.drawLine(cx - ew, cy, cx, cy + eh, red, green, blue, alpha, sw);
         r.drawLine(cx, cy + eh, cx + ew, cy, red, green, blue, alpha, sw);
         const float pr = sz * 0.15f;
-        if (iconId == SvgIconId::VisibilityOpen) {
+        if (iconId == VectorIconId::VisibilityOpen) {
             r.drawCircle(cx, cy, pr, red, green, blue, alpha, 14);
-        } else if (iconId == SvgIconId::VisibilityHalf) {
+        } else if (iconId == VectorIconId::VisibilityHalf) {
             r.drawCircleOutline(cx, cy, pr, red, green, blue, alpha, sw, 14);
             r.drawTriangle(cx, cy - pr, cx, cy + pr, cx - pr, cy, red, green, blue, alpha);
         } else {
@@ -1334,17 +1807,17 @@ void SvgIconRenderer::renderIcon(
         }
         return;
     }
-    if (iconId == SvgIconId::DeckStack) {
+    if (iconId == VectorIconId::DeckStack) {
         const float cw = sz * 0.48f;
         const float ch = sz * 0.62f;
         r.drawRoundedRectOutline(cx - cw * 0.68f, cy - ch * 0.58f, cw, ch, 1.5f, red, green, blue, alpha * 0.65f, sw * 0.9f, 2);
         r.drawRoundedRect(cx - cw * 0.30f, cy - ch * 0.38f, cw, ch, 1.5f, red, green, blue, alpha * 0.92f, 2);
         return;
     }
-    if (iconId == SvgIconId::Sort || iconId == SvgIconId::SortAsc || iconId == SvgIconId::SortDesc) {
+    if (iconId == VectorIconId::Sort || iconId == VectorIconId::SortAsc || iconId == VectorIconId::SortDesc) {
         const float lx = cx - sz * 0.38f;
         const float barMax = sz * 0.48f;
-        const bool asc = (iconId == SvgIconId::SortAsc);
+        const bool asc = (iconId == VectorIconId::SortAsc);
         for (int i = 0; i < 3; ++i) {
             const float ly = cy - sz * 0.26f + static_cast<float>(i) * (sz * 0.26f);
             const float frac = asc ? (0.45f + 0.275f * static_cast<float>(i))
@@ -1363,14 +1836,14 @@ void SvgIconRenderer::renderIcon(
         }
         return;
     }
-    if (iconId == SvgIconId::ClockRecent) {
+    if (iconId == VectorIconId::ClockRecent) {
         const float cr = sz * 0.38f;
         r.drawCircleOutline(cx, cy, cr, red, green, blue, alpha, sw, 20);
         r.drawLine(cx, cy, cx, cy - cr * 0.58f, red, green, blue, alpha, sw);
         r.drawLine(cx, cy, cx + cr * 0.48f, cy + cr * 0.20f, red, green, blue, alpha, sw);
         return;
     }
-    if (iconId == SvgIconId::MechBuilding) {
+    if (iconId == VectorIconId::MechBuilding) {
         // Ascending stacked foundation bars + up arrow
         const float bw = sz * 0.62f;
         r.drawRoundedRect(cx - bw * 0.5f, cy + sz * 0.18f, bw, sz * 0.16f, 1.0f, red, green, blue, alpha, 2);
@@ -1378,7 +1851,7 @@ void SvgIconRenderer::renderIcon(
         r.drawTriangle(cx - sz * 0.22f, cy - sz * 0.12f, cx + sz * 0.22f, cy - sz * 0.12f, cx, cy - sz * 0.38f, red, green, blue, alpha);
         return;
     }
-    if (iconId == SvgIconId::MechClearing) {
+    if (iconId == VectorIconId::MechClearing) {
         // Four-point sparkle / clear burst
         const float rOuter = sz * 0.40f;
         const float rInner = sz * 0.12f;
@@ -1388,7 +1861,7 @@ void SvgIconRenderer::renderIcon(
         r.drawTriangle(cx + rOuter, cy, cx, cy - rInner, cx, cy + rInner, red, green, blue, alpha);
         return;
     }
-    if (iconId == SvgIconId::MechSequence) {
+    if (iconId == VectorIconId::MechSequence) {
         // 3 ascending sequence steps
         const float bw = sz * 0.20f;
         const float gap = sz * 0.08f;
@@ -1400,7 +1873,7 @@ void SvgIconRenderer::renderIcon(
         }
         return;
     }
-    if (iconId == SvgIconId::MechMatching) {
+    if (iconId == VectorIconId::MechMatching) {
         // Two side-by-side identical cards
         const float cw = sz * 0.34f;
         const float ch = sz * 0.56f;
@@ -1408,14 +1881,14 @@ void SvgIconRenderer::renderIcon(
         r.drawRoundedRect(cx + 1.2f, cy - ch * 0.5f, cw, ch, 1.2f, red, green, blue, alpha, 2);
         return;
     }
-    if (iconId == SvgIconId::MechPairing) {
+    if (iconId == VectorIconId::MechPairing) {
         // Two overlapping linked circles / pair
         const float pr = sz * 0.22f;
         r.drawCircleOutline(cx - sz * 0.16f, cy, pr, red, green, blue, alpha, sw, 16);
         r.drawCircleOutline(cx + sz * 0.16f, cy, pr, red, green, blue, alpha, sw, 16);
         return;
     }
-    if (iconId == SvgIconId::MechGrid) {
+    if (iconId == VectorIconId::MechGrid) {
         // 3x3 mini grid dots/squares
         const float cell = sz * 0.18f;
         const float gap = sz * 0.10f;
@@ -1429,7 +1902,7 @@ void SvgIconRenderer::renderIcon(
         }
         return;
     }
-    if (iconId == SvgIconId::MechRpg) {
+    if (iconId == VectorIconId::MechRpg) {
         // Shield emblem
         const float hw = sz * 0.34f;
         const float topY = cy - sz * 0.34f;
@@ -1439,7 +1912,7 @@ void SvgIconRenderer::renderIcon(
         r.drawTriangle(cx - hw, midY - 1.0f, cx + hw, midY - 1.0f, cx, botY, red, green, blue, alpha);
         return;
     }
-    if (iconId == SvgIconId::MechSandbox) {
+    if (iconId == VectorIconId::MechSandbox) {
         // Isometric diamond/cube blocks
         const float hr = sz * 0.36f;
         r.drawTriangle(cx, cy - hr, cx + hr * 0.85f, cy - hr * 0.35f, cx - hr * 0.85f, cy - hr * 0.35f, red, green, blue, alpha);
@@ -1478,7 +1951,7 @@ void SvgIconRenderer::renderIcon(
     r.drawTexturedRoundedRect(x, y, w, h, 0.0f, blitBuffer_.data(), pixelW, pixelH, 1.0f);
 }
 
-void SvgIconRenderer::renderSvgXml(
+void VectorIconRenderer::renderSvgXml(
     eatsbits::ui::BatchRenderer2D& r,
     const std::string& svgXml,
     float x,

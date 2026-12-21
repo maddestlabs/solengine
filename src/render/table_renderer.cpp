@@ -14,7 +14,7 @@
 #include "solengine/card_layout_codec.hpp"
 #include "solengine/campaign_store.hpp"
 #include "solengine/stats_manager.hpp"
-#include "solengine/ui/svg_icon_renderer.hpp"
+#include "solengine/ui/vector_icon_renderer.hpp"
 #include "solengine/ui/settings_dialog.hpp"
 #include "solengine/ui/seed_dialog.hpp"
 #include "solengine/ui/stats_dialog.hpp"
@@ -189,7 +189,7 @@ struct HudButtonRect {
     float h;
     const char* label;
     const char* glyph{""};
-    SvgIconId iconId{SvgIconId::None};
+    VectorIconId iconId{VectorIconId::None};
 };
 
 struct ClockworkBarLayout {
@@ -370,42 +370,22 @@ ClockworkBarLayout computeClockworkBarLayout(
             orbSize,
             sDefs[i].label,
             sDefs[i].glyph,
-            SvgIconId::None
+            VectorIconId::None
         });
     }
 
-    // 1-tap Game Title Pill anchored directly above (or below, for top anchors) the toolbar
+    // 1-tap Icon-Only Active Game Layout Badge anchored directly above (or below, for top anchors) the toolbar.
+    // Same height as the other toolbar medallions (orbSize), edge-to-edge layout preview without inner border/padding.
     {
-        float pillH = 26.0f;
-        float fontSz = 11.0f;
-        float pillPadX = 10.0f;
         float gapY = 5.0f;
         if (s.toolbarScale == ToolbarScale::Compact) {
-            pillH = 22.0f;
-            fontSz = 9.5f;
-            pillPadX = 8.0f;
             gapY = 4.0f;
         } else if (s.toolbarScale == ToolbarScale::Large) {
-            pillH = 30.0f;
-            fontSz = 12.5f;
-            pillPadX = 12.0f;
             gapY = 6.0f;
         }
 
-        std::string gameTitle = board.activeGameDef().name;
-        if (gameTitle.empty()) {
-            if (const auto* def = GameRegistry::instance().findByVariant(board.variant())) {
-                gameTitle = def->name;
-            }
-        }
-        if (gameTitle.empty()) gameTitle = "Solitaire";
-
-        const float textW = eatsbits::ui::glyph::getVectorTextWidth(fontSz, gameTitle.c_str());
-        const float iconSize = fontSz + 2.5f;
-        const float iconSpace = iconSize + 5.0f;
-        const float chevronSpace = 14.0f;
-        const float maxPillW = std::min(std::max(layout.barW, 180.0f), std::max(80.0f, width - 28.0f));
-        const float pillW = std::clamp(textW + pillPadX * 2.0f + iconSpace + chevronSpace, 86.0f, maxPillW);
+        const float pillH = orbSize;
+        const float pillW = isVertical ? orbSize : std::round(orbSize * 1.32f);
 
         const bool isRight = (anchor == MenuAnchor::BottomRight || anchor == MenuAnchor::TopRight);
         const bool isTop = (anchor == MenuAnchor::TopLeft || anchor == MenuAnchor::TopRight);
@@ -428,7 +408,7 @@ ClockworkBarLayout computeClockworkBarLayout(
             pillH,
             "[G]ame Library",
             "",
-            SvgIconId::None
+            VectorIconId::None
         });
     }
 
@@ -461,7 +441,7 @@ std::vector<HudButtonRect> buildTransportButtons(
     constexpr float btnH = 32.0f;
     constexpr float gap = 6.0f;
 
-    auto makeBtn = [](HudButtonId id, float x, float y, float w, float h, const char* label, SvgIconId iconId) -> HudButtonRect {
+    auto makeBtn = [](HudButtonId id, float x, float y, float w, float h, const char* label, VectorIconId iconId) -> HudButtonRect {
         return HudButtonRect{id, x, y, w, h, label, "", iconId};
     };
 
@@ -474,9 +454,9 @@ std::vector<HudButtonRect> buildTransportButtons(
         float curX = barX + 12.0f;
         const float curY = barY + 5.0f;
 
-        btns.push_back(makeBtn(BtnRewindBranch, curX, curY, rewindW, btnH, "REWIND TO LESSON", SvgIconId::None));
+        btns.push_back(makeBtn(BtnRewindBranch, curX, curY, rewindW, btnH, "REWIND TO LESSON", VectorIconId::None));
         curX += rewindW + gap;
-        btns.push_back(makeBtn(BtnTakeOver, curX, curY, exitW, btnH, "EXIT", SvgIconId::None));
+        btns.push_back(makeBtn(BtnTakeOver, curX, curY, exitW, btnH, "EXIT", VectorIconId::None));
         return btns;
     }
 
@@ -511,57 +491,57 @@ std::vector<HudButtonRect> buildTransportButtons(
     float curY = barY + 5.0f;
 
     // 1. Restart Deal / Jump to Start
-    btns.push_back(makeBtn(BtnPlayRestart, curX, curY, btnW, btnH, "", SvgIconId::Restart));
+    btns.push_back(makeBtn(BtnPlayRestart, curX, curY, btnW, btnH, "", VectorIconId::Restart));
     curX += btnW + gap;
 
     // 2. Step Backward (Rewind)
-    btns.push_back(makeBtn(BtnStepBack, curX, curY, btnW, btnH, "", SvgIconId::StepBackward));
+    btns.push_back(makeBtn(BtnStepBack, curX, curY, btnW, btnH, "", VectorIconId::StepBackward));
     curX += btnW + gap;
 
     // 3. Play / Pause
-    SvgIconId playPauseIcon = controller.isPlaying() ? SvgIconId::Pause : SvgIconId::Play;
+    VectorIconId playPauseIcon = controller.isPlaying() ? VectorIconId::Pause : VectorIconId::Play;
     btns.push_back(makeBtn(BtnPlayPause, curX, curY, btnW, btnH, "", playPauseIcon));
     curX += btnW + gap;
 
     // 4. Step Forward
-    btns.push_back(makeBtn(BtnStepFwd, curX, curY, btnW, btnH, "", SvgIconId::StepForward));
+    btns.push_back(makeBtn(BtnStepFwd, curX, curY, btnW, btnH, "", VectorIconId::StepForward));
     curX += btnW + gap;
 
     // 4b. Jump to End (Latest move in History mode)
     if (showJumpEnd) {
-        btns.push_back(makeBtn(BtnJumpEnd, curX, curY, jumpEndW, btnH, "", SvgIconId::FastForward));
+        btns.push_back(makeBtn(BtnJumpEnd, curX, curY, jumpEndW, btnH, "", VectorIconId::FastForward));
         curX += jumpEndW + gap;
     }
 
     // 5. Speed Toggle (1x, 2x, 4x)
-    btns.push_back(makeBtn(BtnSpeedToggle, curX, curY, btnW, btnH, controller.speedLabel(), SvgIconId::None));
+    btns.push_back(makeBtn(BtnSpeedToggle, curX, curY, btnW, btnH, controller.speedLabel(), VectorIconId::None));
     curX += btnW + gap;
 
     // 5b. Guided / Watch Mode Toggle (for replays & tutorials)
     if (showGuidedBtn) {
         btns.push_back(makeBtn(BtnGuidedToggle, curX, curY, guidedW, btnH,
-                               controller.isGuidedMode() ? "GUIDE" : "WATCH", SvgIconId::None));
+                               controller.isGuidedMode() ? "GUIDE" : "WATCH", VectorIconId::None));
         curX += guidedW + gap;
     }
 
     // 5c. Auto-Play FX Split Button (Master toggle + attached upward popover chevron)
     if (showFxSplit) {
-        btns.push_back(makeBtn(BtnAutoPlayFxToggle, curX, curY, fxMainW, btnH, "FX", SvgIconId::None));
+        btns.push_back(makeBtn(BtnAutoPlayFxToggle, curX, curY, fxMainW, btnH, "FX", VectorIconId::None));
         curX += fxMainW;
-        btns.push_back(makeBtn(BtnAutoPlayFxMenu, curX, curY, fxMenuW, btnH, "", SvgIconId::None));
+        btns.push_back(makeBtn(BtnAutoPlayFxMenu, curX, curY, fxMenuW, btnH, "", VectorIconId::None));
         curX += fxMenuW + gap;
     }
 
     // 5d. Export / Copy Moves Split Button (Quick copy text + upward popover chevron)
     if (showCopySplit) {
-        btns.push_back(makeBtn(BtnCopyMoves, curX, curY, copyMainW, btnH, "", SvgIconId::Copy));
+        btns.push_back(makeBtn(BtnCopyMoves, curX, curY, copyMainW, btnH, "", VectorIconId::Copy));
         curX += copyMainW;
-        btns.push_back(makeBtn(BtnCopyMovesMenu, curX, curY, copyMenuW, btnH, "", SvgIconId::None));
+        btns.push_back(makeBtn(BtnCopyMovesMenu, curX, curY, copyMenuW, btnH, "", VectorIconId::None));
         curX += copyMenuW + gap;
     }
 
     // 6. Stop / Take Over
-    btns.push_back(makeBtn(BtnTakeOver, curX, curY, takeOverW, btnH, "", SvgIconId::Stop));
+    btns.push_back(makeBtn(BtnTakeOver, curX, curY, takeOverW, btnH, "", VectorIconId::Stop));
 
     return btns;
 }
@@ -814,8 +794,8 @@ struct Card3DTransform {
 
         const float vx = cx + wx;
         const float vy = cy + wy;
-        // Total elevation off table plane: base elevation cz + 3D tilt pz + ground clearance (2.5px)
-        const float wz = std::max(0.0f, cz + pz) + 2.5f;
+        // Total elevation off table plane: base elevation cz + 3D tilt pz + physical card thickness (0.75px)
+        const float wz = std::max(0.0f, cz + pz) + 0.75f;
 
         // Perspective shadow projection from light (light.x, light.y, light.z) to table plane (z=0)
         const float lightZ = std::max(100.0f, light.z);
@@ -972,7 +952,10 @@ void render3DCard(
         const float vHatX = vx * invH;
         const float vHatY = vy * invH;
 
-        const float feather = 5.0f + std::min(18.0f, xf.cz * 0.22f);
+        const float effElev = std::max(0.0f, xf.cz) + 0.75f;
+        const float shadowLen = std::hypot(scx - xf.cx, scy - xf.cy);
+        const float blur = effElev * 0.40f + std::min(14.0f, shadowLen * 0.28f);
+        const float feather = std::clamp(std::max(2.0f, blur * 1.15f), 2.0f, 24.0f);
         const float totalHalfW = halfWProj + feather;
         const float totalHalfH = halfHProj + feather;
 
@@ -980,7 +963,29 @@ void render3DCard(
         const float foreshorten = std::min(halfWProj / std::max(1.0f, xf.baseW * 0.5f),
                                            halfHProj / std::max(1.0f, xf.baseH * 0.5f));
         const float shadowCornerRad = baseCornerRad * std::clamp(foreshorten, 0.15f, 1.25f);
-        const float sAlpha = std::clamp(0.36f - xf.cz * 0.0022f, 0.14f, 0.36f);
+
+        const float stretchAtten = std::max(0.45f, 1.0f / (1.0f + shadowLen * 0.016f));
+        const float heightFade = std::clamp(1.0f - xf.cz * 0.0042f, 0.42f, 1.0f);
+        const float baseShadowOpacity = 0.32f;
+        const float sAlpha = std::clamp(baseShadowOpacity * light.intensity * stretchAtten * heightFade * 0.62f, 0.05f, 0.34f);
+
+        // Subtle zero-offset contact AO when a 3D card rests nearly flat on the table
+        // (e.g. DeckDrop scattered cards at rest or start/end of 3D flips)
+        const float flatFactor = std::clamp(1.0f - std::abs(std::sin(xf.yaw)) * 4.0f, 0.0f, 1.0f) *
+                                 std::clamp(1.0f - std::abs(std::sin(xf.pitch)) * 4.0f, 0.0f, 1.0f);
+        const float groundedFactor = std::clamp(1.0f - xf.cz * 0.25f, 0.0f, 1.0f) * flatFactor;
+        if (groundedFactor > 0.01f) {
+            const float aoOpacity = std::clamp(baseShadowOpacity * 0.56f * std::clamp(light.intensity, 0.45f, 1.15f), 0.0f, 0.24f) * groundedFactor;
+            const bool hasRoll = std::abs(xf.roll) > 0.0001f;
+            if (hasRoll) {
+                r.setRotation(xf.roll * (180.0f / 3.14159265358979323846f), xf.cx, xf.cy);
+            }
+            r.drawRectContactShadow(xf.cx - xf.baseW * 0.5f, xf.cy - xf.baseH * 0.5f,
+                                    xf.baseW, xf.baseH, baseCornerRad, 2.4f, aoOpacity);
+            if (hasRoll) {
+                r.resetRotation();
+            }
+        }
 
         const float q0x = scx - uHatX * totalHalfW - vHatX * totalHalfH;
         const float q0y = scy - uHatY * totalHalfW - vHatY * totalHalfH;
@@ -1589,13 +1594,20 @@ void drawProceduralCard(
     ScopedCardRotation rotGuard(r, c.angle, x + w * 0.5f, y + h * 0.5f);
 
     // Dynamic drop shadow driven by physical light source & card camber depth:
-    // Emit a single unified shadow at the card's effective elevation so Max-blend
-    // never produces a two-tone step between contact and penumbra silhouettes.
+    // Resting cards sit flush on the table (~0.75px cardstock thickness) with a subtle
+    // zero-offset contact AO rim so they stay grounded at high light heights without
+    // casting detached drop shadows at low grazing light heights.
     if (pass != CardRenderPass::BodyOnly) {
         (void)prevCardX;
         (void)prevCardY;
-        const float shadowElevation = 2.5f + c.elevation + warp.liftZ * 0.65f;
-        const float shadowOpacity = std::clamp(0.32f + (c.elevation + warp.liftZ * 0.4f) * 0.010f, 0.16f, 0.48f);
+        const float shadowElevation = 0.75f + c.elevation + warp.liftZ * 0.22f;
+        const float shadowOpacity = std::clamp(0.32f + (c.elevation + warp.liftZ * 0.35f) * 0.010f, 0.16f, 0.48f);
+
+        const float groundedFactor = std::clamp(1.0f - c.elevation * 0.25f, 0.0f, 1.0f);
+        if (groundedFactor > 0.01f) {
+            const float aoOpacity = std::clamp(shadowOpacity * 0.56f * std::clamp(light.intensity, 0.45f, 1.15f), 0.0f, 0.24f) * groundedFactor;
+            r.drawRectContactShadow(x, y, w, h, radius, 2.4f, aoOpacity);
+        }
         r.drawRectDropShadow(x, y, w, h, radius, shadowElevation, light, shadowOpacity);
     }
     if (pass == CardRenderPass::ShadowOnly) {
@@ -1867,7 +1879,7 @@ void drawCarvedButton(
 ) {
     if (SettingsManager::instance().settings().guiTheme == GuiThemeStyle::ClockworkEngine) {
         clockwork_ui::drawBrassButton(r, b.x, b.y, b.w, b.h, 4.0f, b.label, hovered, highlighted, 10.5f);
-        if (b.iconId != SvgIconId::None) {
+        if (b.iconId != VectorIconId::None) {
             constexpr float iconSize = 16.0f;
             const bool hasLabel = (b.label != nullptr && b.label[0] != '\0');
             float iconX = hasLabel ? (b.x + 6.0f) : (b.x + (b.w - iconSize) * 0.5f);
@@ -1876,7 +1888,7 @@ void drawCarvedButton(
             float iconR = (hovered || highlighted) ? cpal.furnaceCoreR : cpal.brassBrightR;
             float iconG = (hovered || highlighted) ? cpal.furnaceCoreG : cpal.brassBrightG;
             float iconB = (hovered || highlighted) ? cpal.furnaceCoreB : cpal.brassBrightB;
-            SvgIconRenderer::instance().renderIcon(r, b.iconId, iconX, iconY, iconSize, iconSize, iconR, iconG, iconB, 1.0f);
+            VectorIconRenderer::instance().renderIcon(r, b.iconId, iconX, iconY, iconSize, iconSize, iconR, iconG, iconB, 1.0f);
         }
         if (b.id == BtnVariant) {
             // Flanking brass gears beside game variant, matching the clockwork mockup
@@ -1910,14 +1922,14 @@ void drawCarvedButton(
 
     float textOffsetX = 10.0f;
     const bool hasLabel = (b.label != nullptr && b.label[0] != '\0');
-    if (b.iconId != SvgIconId::None) {
+    if (b.iconId != VectorIconId::None) {
         constexpr float iconSize = 16.0f;
         float iconX = hasLabel ? (b.x + 6.0f) : (b.x + (b.w - iconSize) * 0.5f);
         float iconY = b.y + (b.h - iconSize) * 0.5f;
         float iconR = (hovered || highlighted) ? pal.accentR : pal.trimR;
         float iconG = (hovered || highlighted) ? pal.accentG : pal.trimG;
         float iconB = (hovered || highlighted) ? pal.accentB : pal.trimB;
-        SvgIconRenderer::instance().renderIcon(r, b.iconId, iconX, iconY, iconSize, iconSize, iconR, iconG, iconB, 1.0f);
+        VectorIconRenderer::instance().renderIcon(r, b.iconId, iconX, iconY, iconSize, iconSize, iconR, iconG, iconB, 1.0f);
         textOffsetX = 26.0f;
     }
 
@@ -2178,7 +2190,7 @@ void drawTransportBar(
         if (b.id == BtnCopyMoves) {
             HudButtonRect copyBtn = b;
             if (copyFeedbackActive) {
-                copyBtn.iconId = SvgIconId::Check;
+                copyBtn.iconId = VectorIconId::Check;
             }
             drawCarvedButton(r, copyBtn, hov, copyFeedbackActive, pal);
             continue;
@@ -2787,7 +2799,7 @@ HelpSidebarLayout buildHelpSidebarLayout(
     cy += 30.0f;
 
     // 2. Decks & Wrapped Object / Defeat
-    cy += headerStep; // DECKS
+    cy += 28.0f; // Visual Rule Strip (Decks, Build, Empty, Redeals, Foundation)
     const std::string& goalText = !manifest.winGoal.empty() ? manifest.winGoal : def.description;
     if (!goalText.empty()) {
         auto objLines = wrapHelpText("OBJECT: " + goalText, maxTextW, bodySize);
@@ -3016,17 +3028,14 @@ void drawHelpSidebar(
         }
         cy += 30.0f;
 
-        // 2. Decks & Word-Wrapped Object
-        char deckBuf[48];
-        if (def.deckCards > 0) {
-            std::snprintf(deckBuf, sizeof(deckBuf), "DECKS: %u (%u CARDS)",
-                          static_cast<unsigned>(std::max<uint8_t>(1, def.decks)),
-                          static_cast<unsigned>(def.deckCards));
-        } else {
-            std::snprintf(deckBuf, sizeof(deckBuf), "DECKS: %u", static_cast<unsigned>(std::max<uint8_t>(1, def.decks)));
-        }
-        eatsbits::ui::glyph::drawVectorText(r, deckBuf, lx, cy, headerSize, pal.trimR, pal.trimG, pal.trimB, 0.95f);
-        cy += headerStep;
+        // 2. Language-Free Visual Rule Strip (Decks, Tableau Build, Empty Rule, Stock/Redeals, Foundation)
+        const float stripH = vector_icon::drawGameRuleStrip(
+            r, def, lx, cy, maxTextW,
+            pal.accentR, pal.accentG, pal.accentB,
+            pal.trimR, pal.trimG, pal.trimB,
+            0.96f
+        );
+        cy += std::max(28.0f, stripH + 6.0f);
 
         const std::string& goalText = !manifest.winGoal.empty() ? manifest.winGoal : def.description;
         if (!goalText.empty()) {
@@ -3807,6 +3816,7 @@ struct VictorySourceCard {
     float startY{0.0f};
     uint8_t pileIndex{0};
     size_t cardIndexInPile{0};
+    bool origFaceUp{true};
 };
 
 inline float resolveVictoryAmp(float amp, float extent) noexcept {
@@ -3850,10 +3860,21 @@ bool buildVictoryOverrideStage(VictoryAnimOverride mode, VictoryStageSpec& outSp
             outSpec.type = VictoryAnimType::Fireworks;
             outSpec.source = VictoryCardSource::SyntheticDeck;
             break;
+        case VictoryAnimOverride::DeckDrop:
+            outSpec.type = VictoryAnimType::DeckDrop;
+            outSpec.source = VictoryCardSource::Foundation;
+            break;
         default:
             return false;
     }
     return true;
+}
+
+bool boardHasFoundationCards(const SolitaireBoard& board) noexcept {
+    for (const auto& p : board.piles()) {
+        if (p.type == PileType::Foundation && !p.cards.empty()) return true;
+    }
+    return false;
 }
 
 bool shouldHideVictoryPileCard(const SolitaireBoard& board, const Pile& p, size_t cIdx) noexcept {
@@ -3865,6 +3886,11 @@ bool shouldHideVictoryPileCard(const SolitaireBoard& board, const Pile& p, size_
         : SettingsManager::instance().settings().victoryAnimOverride;
     if (buildVictoryOverrideStage(vicOverride, overrideSpec)) {
         if (overrideSpec.source == VictoryCardSource::SyntheticDeck) return false;
+        if (overrideSpec.type == VictoryAnimType::DeckDrop) {
+            if (vTime < overrideSpec.delay) return false;
+            if (overrideSpec.source == VictoryCardSource::AllPiles) return true;
+            return boardHasFoundationCards(board) ? (p.type == PileType::Foundation) : true;
+        }
         if (overrideSpec.source == VictoryCardSource::AllPiles) return vTime >= overrideSpec.delay;
         if (p.type != PileType::Foundation) return false;
         const float tLaunch = (12.0f - static_cast<float>(cIdx)) * 0.16f + static_cast<float>(p.index) * 0.06f;
@@ -3880,6 +3906,16 @@ bool shouldHideVictoryPileCard(const SolitaireBoard& board, const Pile& p, size_
 
     for (const auto& s : stages) {
         if (vTime < s.delay) continue;
+        if (s.type == VictoryAnimType::DeckDrop) {
+            if (s.source == VictoryCardSource::SyntheticDeck) continue;
+            if (s.source == VictoryCardSource::AllPiles) return true;
+            if (boardHasFoundationCards(board)) {
+                if (p.type == PileType::Foundation) return true;
+            } else {
+                return true;
+            }
+            continue;
+        }
         if (s.source == VictoryCardSource::AllPiles) {
             return true;
         }
@@ -3910,6 +3946,7 @@ std::vector<VictorySourceCard> collectVictorySourceCards(
             for (size_t cIdx = 0; cIdx < p.cards.size(); ++cIdx) {
                 VictorySourceCard sc{};
                 sc.card = p.cards[cIdx];
+                sc.origFaceUp = sc.card.faceUp;
                 sc.card.faceUp = true;
                 sc.card.flipAngle = 0.0f;
                 sc.startX = p.x + cw * 0.5f;
@@ -3943,6 +3980,73 @@ std::vector<VictorySourceCard> collectVictorySourceCards(
     return cards;
 }
 
+std::vector<VictorySourceCard> collectDeckDropSourceCards(
+    const SolitaireBoard& board,
+    VictoryCardSource source,
+    float cw,
+    float ch,
+    float width,
+    float height,
+    int32_t countOverride) {
+    std::vector<VictorySourceCard> cards;
+    auto gatherFromBoard = [&](bool foundationsOnly) {
+        for (const auto& p : board.piles()) {
+            if (foundationsOnly && p.type != PileType::Foundation) continue;
+            for (size_t cIdx = 0; cIdx < p.cards.size(); ++cIdx) {
+                VictorySourceCard sc{};
+                sc.card = p.cards[cIdx];
+                sc.origFaceUp = sc.card.faceUp;
+                sc.card.faceUp = true;
+                sc.card.flipAngle = 0.0f;
+                sc.startX = p.x + cw * 0.5f;
+                sc.startY = p.y + ch * 0.5f;
+                sc.pileIndex = p.index;
+                sc.cardIndexInPile = cIdx;
+                cards.push_back(sc);
+            }
+        }
+    };
+
+    if (source == VictoryCardSource::Foundation) {
+        gatherFromBoard(true);
+        if (cards.empty()) {
+            gatherFromBoard(false);
+        }
+    } else if (source == VictoryCardSource::AllPiles) {
+        gatherFromBoard(false);
+    }
+
+    if (cards.empty() || source == VictoryCardSource::SyntheticDeck) {
+        cards.clear();
+        const size_t total = (countOverride > 0) ? static_cast<size_t>(countOverride) : 52u;
+        cards.reserve(total);
+        for (size_t i = 0; i < total; ++i) {
+            const size_t stackIdx = (i / 13u) % 4u;
+            const size_t cardInStack = i % 13u;
+            VictorySourceCard sc{};
+            sc.card.suit = static_cast<Suit>(stackIdx);
+            sc.card.rank = static_cast<Rank>(1u + cardInStack);
+            sc.card.faceUp = true;
+            sc.card.flipAngle = 0.0f;
+            sc.startX = width * (0.26f + static_cast<float>(stackIdx) * 0.16f);
+            sc.startY = height * 0.24f;
+            sc.pileIndex = static_cast<uint8_t>(stackIdx);
+            sc.cardIndexInPile = cardInStack;
+            cards.push_back(sc);
+        }
+    } else if (countOverride > 0 && static_cast<size_t>(countOverride) < cards.size()) {
+        cards.resize(static_cast<size_t>(countOverride));
+    }
+    return cards;
+}
+
+inline float reflectIntoBounds(float val, float lo, float hi) noexcept {
+    const float span = std::max(1.0f, hi - lo);
+    float norm = std::fmod(std::abs(val - lo), span * 2.0f);
+    if (norm > span) norm = span * 2.0f - norm;
+    return lo + norm;
+}
+
 void evaluateVictoryStage(
     const VictoryStageSpec& spec,
     const SolitaireBoard& board,
@@ -3961,6 +4065,185 @@ void evaluateVictoryStage(
     const float centerY = height * 0.48f;
     const float ax = resolveVictoryAmp(spec.ampX, width);
     const float ay = resolveVictoryAmp(spec.ampY, height);
+
+    if (spec.type == VictoryAnimType::DeckDrop) {
+        const auto sourceCards = collectDeckDropSourceCards(board, spec.source, cw, ch, width, height, spec.count);
+        if (sourceCards.empty()) return;
+
+        // Group cards by pileIndex to identify each deck/stack
+        std::vector<uint8_t> stackPileIds;
+        std::vector<size_t> stackCounts;
+        for (const auto& sc : sourceCards) {
+            auto it = std::find(stackPileIds.begin(), stackPileIds.end(), sc.pileIndex);
+            if (it == stackPileIds.end()) {
+                stackPileIds.push_back(sc.pileIndex);
+                stackCounts.push_back(1u);
+            } else {
+                ++stackCounts[static_cast<size_t>(it - stackPileIds.begin())];
+            }
+        }
+
+        const size_t numStacks = stackPileIds.size();
+        const float speed = std::max(0.25f, spec.speed);
+        const float tLift    = 0.60f / speed;
+        const float tDrop    = 0.34f / speed;
+        const float tScatter = 1.65f / speed;
+        const float tHold    = 0.65f / speed;
+        const float tVacuum  = 0.92f / speed;
+        const float tPause   = 0.24f / speed;
+        const float cycleDur = tLift + tDrop + tScatter + tHold + tVacuum + tPause;
+        const float stackStagger = (numStacks > 1u)
+            ? std::min(0.14f / speed, (0.45f / speed) / static_cast<float>(numStacks - 1u))
+            : 0.0f;
+
+        const float minX = cw * 0.65f;
+        const float maxX = std::max(minX + 10.0f, width - cw * 0.65f);
+        const float minY = ch * 0.65f;
+        const float maxY = std::max(minY + 10.0f, height - ch * 0.65f);
+        const float tableSpan = std::max(width, height);
+        const float dragK = 2.1f * speed;
+        const float maxDisp = (1.0f - std::exp(-dragK * tScatter)) / dragK;
+
+        for (size_t i = 0; i < sourceCards.size(); ++i) {
+            const auto& sc = sourceCards[i];
+            const size_t sIdx = static_cast<size_t>(
+                std::find(stackPileIds.begin(), stackPileIds.end(), sc.pileIndex) - stackPileIds.begin());
+            const size_t stackSize = stackCounts[sIdx];
+            const float zHome = std::min(22.0f, static_cast<float>(sc.cardIndexInPile) * 0.46f);
+
+            VictoryAirborneCard vac{};
+            vac.card = sc.card;
+            Card3DTransform xf{};
+            xf.baseW = cw;
+            xf.baseH = ch;
+
+            const float tStack = stageTime - static_cast<float>(sIdx) * stackStagger;
+            if (tStack < 0.0f) {
+                xf.cx = sc.startX;
+                xf.cy = sc.startY;
+                xf.cz = zHome;
+                xf.yaw = sc.origFaceUp ? 0.0f : 3.1415926f;
+                vac.xf = xf;
+                outAirborne.push_back(vac);
+                continue;
+            }
+
+            const uint32_t cycleIdx = spec.loop ? static_cast<uint32_t>(tStack / cycleDur) : 0u;
+            const float tLocal = spec.loop ? std::fmod(tStack, cycleDur) : std::min(tStack, cycleDur);
+
+            const uint32_t stackSeed = victoryHash(cycleIdx * 7919u + static_cast<uint32_t>(sIdx) * 313u + 97u);
+            const float rawDropX = width * (0.24f + 0.52f * victoryHashFloat(stackSeed + 1u));
+            const float rawDropY = height * (0.36f + 0.30f * victoryHashFloat(stackSeed + 2u));
+            const float dropX = std::clamp(sc.startX * 0.30f + rawDropX * 0.70f, minX + cw * 0.3f, maxX - cw * 0.3f);
+            const float dropY = std::clamp(sc.startY * 0.20f + rawDropY * 0.80f, minY + ch * 0.3f, maxY - ch * 0.3f);
+            const float liftZ = 185.0f + 40.0f * victoryHashFloat(stackSeed + 3u);
+            const float liftPitch = (victoryHashFloat(stackSeed + 4u) - 0.5f) * 0.26f;
+            const float liftYaw = (victoryHashFloat(stackSeed + 5u) - 0.5f) * 0.22f;
+            const float stackRoll = (victoryHashFloat(stackSeed + 6u) - 0.5f) * 0.42f * spec.spin;
+
+            const uint32_t cardSeed = victoryHash(
+                cycleIdx * 104729u + static_cast<uint32_t>(sIdx) * 1997u + static_cast<uint32_t>(i) * 977u + 31u);
+            const float normHeight = (stackSize > 1u)
+                ? (static_cast<float>(sc.cardIndexInPile) / static_cast<float>(stackSize - 1u))
+                : 0.5f;
+            const float theta = 6.2831853f * victoryHashFloat(cardSeed + 1u);
+            const float randSpread = victoryHashFloat(cardSeed + 2u);
+            // Wide variance: some cards stay near drop point, others skid far across the felt
+            const float targetDist = tableSpan * (0.04f + 0.44f * randSpread) * (0.45f + 0.85f * normHeight);
+            const float scatterSpd = targetDist / std::max(0.05f, maxDisp);
+            const float vx = std::cos(theta) * scatterSpd;
+            const float vy = std::sin(theta) * scatterSpd;
+            // In-plane 2D table spin (roll around Z) so cards rest flat at random angles
+            const float rollRate = (victoryHashFloat(cardSeed + 3u) - 0.5f) * 10.5f * spec.spin;
+            // Monotonic hop height & shared peak timing with restZ order so overlapping cards don't cross in Z
+            const float globalOrderFrac = (sourceCards.size() > 1u)
+                ? (static_cast<float>(i) / static_cast<float>(sourceCards.size() - 1u))
+                : 0.5f;
+            const float hopHeight = 12.0f + 46.0f * globalOrderFrac;
+            const float hopPeakT = 0.13f / speed;
+            const float flutterSign = (victoryHashFloat(cardSeed + 6u) > 0.5f) ? 1.0f : -1.0f;
+
+            const float restX = reflectIntoBounds(dropX + vx * maxDisp, minX, maxX);
+            const float restY = reflectIntoBounds(dropY + vy * maxDisp, minY, maxY);
+            const float restZ = static_cast<float>(i) * 0.02f;
+            const float restRoll = stackRoll + rollRate * maxDisp;
+            const float homeYaw = sc.origFaceUp ? 0.0f : 3.1415926f;
+            const bool landFaceDown = (victoryHashFloat(cardSeed + 8u) < 0.35f);
+            const float restYaw = landFaceDown ? 3.1415926f : 0.0f;
+
+            if (tLocal < tLift) {
+                const float u = std::clamp(tLocal / tLift, 0.0f, 1.0f);
+                const float ease = 1.0f - (1.0f - u) * (1.0f - u) * (1.0f - u);
+                const float peakZ = liftZ + static_cast<float>(sc.cardIndexInPile) * 0.90f;
+                xf.cx = sc.startX + (dropX - sc.startX) * ease;
+                xf.cy = sc.startY + (dropY - sc.startY) * ease;
+                xf.cz = zHome + (peakZ - zHome) * ease;
+                xf.yaw = homeYaw + liftYaw * std::sin(3.1415926f * u);
+                xf.pitch = liftPitch * std::sin(3.1415926f * u);
+                xf.roll = stackRoll * ease;
+            } else if (tLocal < tLift + tDrop) {
+                const float u = std::clamp((tLocal - tLift) / tDrop, 0.0f, 1.0f);
+                const float fall = u * u;
+                const float peakZ = liftZ + static_cast<float>(sc.cardIndexInPile) * 0.90f;
+                const float impactZ = restZ + static_cast<float>(sc.cardIndexInPile) * 0.35f;
+                xf.cx = dropX;
+                xf.cy = dropY;
+                xf.cz = peakZ + (impactZ - peakZ) * fall;
+                xf.yaw = homeYaw + liftYaw * (1.0f - fall) * 0.25f;
+                xf.pitch = liftPitch * (1.0f - fall) * 0.25f;
+                xf.roll = stackRoll;
+            } else if (tLocal < tLift + tDrop + tScatter) {
+                const float tS = tLocal - (tLift + tDrop);
+                const float disp = (1.0f - std::exp(-dragK * tS)) / dragK;
+                const float hopRatio = tS / std::max(0.01f, hopPeakT);
+                const float hopEnv = hopRatio * std::exp(1.0f - hopRatio); // smooth 0 -> 1 -> 0 single hop
+                // Single clean mid-air flip (if changing face-up/down) so cards land flat with zero flicker
+                const float flipU = std::clamp(tS / std::max(0.05f, hopPeakT * 2.8f), 0.0f, 1.0f);
+                const float flipEase = flipU * flipU * (3.0f - 2.0f * flipU);
+                xf.cx = reflectIntoBounds(dropX + vx * disp, minX, maxX);
+                xf.cy = reflectIntoBounds(dropY + vy * disp, minY, maxY);
+                xf.cz = restZ + hopHeight * hopEnv;
+                xf.yaw = homeYaw + (restYaw - homeYaw) * flipEase + flutterSign * 0.18f * hopEnv;
+                xf.pitch = -flutterSign * 0.24f * hopEnv;
+                xf.roll = stackRoll + rollRate * disp;
+            } else if (tLocal < tLift + tDrop + tScatter + tHold) {
+                xf.cx = restX;
+                xf.cy = restY;
+                xf.cz = restZ;
+                xf.yaw = restYaw;
+                xf.pitch = 0.0f;
+                xf.roll = restRoll;
+            } else if (tLocal < tLift + tDrop + tScatter + tHold + tVacuum) {
+                const float u = std::clamp((tLocal - (tLift + tDrop + tScatter + tHold)) / tVacuum, 0.0f, 1.0f);
+                const float cardDelay = 0.28f * victoryHashFloat(cardSeed + 7u);
+                const float lu = std::clamp((u - cardDelay) / std::max(0.05f, 1.0f - cardDelay), 0.0f, 1.0f);
+                const float smooth = lu * lu * (3.0f - 2.0f * lu);
+                const float e = 0.45f * smooth + 0.55f * (lu * lu * lu);
+                const float swirlSign = (sIdx % 2u == 0u) ? 1.0f : -1.0f;
+                const float arc = std::sin(3.1415926f * lu);
+                const float swirl = arc * 0.22f * swirlSign;
+                const float dx = sc.startX - restX;
+                const float dy = sc.startY - restY;
+                xf.cx = restX + dx * e - dy * swirl;
+                xf.cy = restY + dy * e + dx * swirl;
+                xf.cz = restZ + (zHome - restZ) * e + arc * (95.0f + 45.0f * normHeight);
+                xf.yaw = restYaw + (homeYaw - restYaw) * e + arc * 0.20f * swirlSign;
+                xf.pitch = arc * 0.26f;
+                xf.roll = restRoll * (1.0f - e) + arc * 0.65f * swirlSign * spec.spin;
+            } else {
+                xf.cx = sc.startX;
+                xf.cy = sc.startY;
+                xf.cz = zHome;
+                xf.yaw = homeYaw;
+                xf.pitch = 0.0f;
+                xf.roll = 0.0f;
+            }
+
+            vac.xf = xf;
+            outAirborne.push_back(vac);
+        }
+        return;
+    }
 
     if (spec.type == VictoryAnimType::Fireworks) {
         const auto pool = collectVictorySourceCards(board, spec.source, cw, ch, width, height, 0);
@@ -4585,6 +4868,84 @@ private:
 
         const float speed = std::max(0.2f, spec.speed);
 
+        if (spec.type == VictoryAnimType::DeckDrop) {
+            const auto sourceCards = collectDeckDropSourceCards(board, spec.source, cw, ch, width, height, spec.count);
+            if (sourceCards.empty()) return;
+
+            std::vector<uint8_t> stackPileIds;
+            std::vector<float> stackHomeX;
+            for (const auto& sc : sourceCards) {
+                if (std::find(stackPileIds.begin(), stackPileIds.end(), sc.pileIndex) == stackPileIds.end()) {
+                    stackPileIds.push_back(sc.pileIndex);
+                    stackHomeX.push_back(sc.startX);
+                }
+            }
+
+            const size_t numStacks = stackPileIds.size();
+            const float ddSpeed = std::max(0.25f, spec.speed);
+            const float tLift    = 0.60f / ddSpeed;
+            const float tDrop    = 0.34f / ddSpeed;
+            const float tScatter = 1.65f / ddSpeed;
+            const float tHold    = 0.65f / ddSpeed;
+            const float tVacuum  = 0.92f / ddSpeed;
+            const float tPause   = 0.24f / ddSpeed;
+            const float cycleDur = tLift + tDrop + tScatter + tHold + tVacuum + tPause;
+            const float tImpact  = tLift + tDrop;
+            const float tVacStart = tLift + tDrop + tScatter + tHold;
+            const float stackStagger = (numStacks > 1u)
+                ? std::min(0.14f / ddSpeed, (0.45f / ddSpeed) / static_cast<float>(numStacks - 1u))
+                : 0.0f;
+
+            for (size_t sIdx = 0; sIdx < numStacks; ++sIdx) {
+                const float tPrev = prevStageTime - static_cast<float>(sIdx) * stackStagger;
+                const float tCur  = stageTime - static_cast<float>(sIdx) * stackStagger;
+                if (tCur < 0.0f) continue;
+
+                const uint32_t cycleCur  = spec.loop ? static_cast<uint32_t>(tCur / cycleDur) : 0u;
+                const uint32_t cyclePrev = (tPrev >= 0.0f && spec.loop) ? static_cast<uint32_t>(tPrev / cycleDur) : 0u;
+                const float localCur  = spec.loop ? std::fmod(tCur, cycleDur) : tCur;
+                const float localPrev = (tPrev < 0.0f) ? -1.0f : (spec.loop ? std::fmod(tPrev, cycleDur) : tPrev);
+
+                const uint32_t stackSeed = victoryHash(cycleCur * 7919u + static_cast<uint32_t>(sIdx) * 313u + 97u);
+                const float rawDropX = width * (0.24f + 0.52f * victoryHashFloat(stackSeed + 1u));
+                const float dropX = stackHomeX[sIdx] * 0.30f + rawDropX * 0.70f;
+                const float homePan = panFromX(stackHomeX[sIdx], width);
+                const float dropPan = panFromX(dropX, width);
+
+                // Lift start
+                const bool lifted = (tPrev < 0.0f && tCur >= 0.0f) || (spec.loop && tPrev >= 0.0f && cycleCur > cyclePrev);
+                if (lifted) {
+                    const float pitchVar = 0.94f + 0.14f * victoryHashFloat(stackSeed + 7u);
+                    fireNow(foley, FoleySound::Drag, 0.36f * env, homePan, pitchVar, 0.8f);
+                }
+
+                // Deck drop impact + card scatter across felt
+                const bool impacted = (!lifted && localPrev < tImpact && localCur >= tImpact) || (lifted && localCur >= tImpact);
+                if (impacted) {
+                    const float basePitch = 0.84f + 0.16f * victoryHashFloat(stackSeed + 8u);
+                    fireNow(foley, FoleySound::Place, 0.88f * env, dropPan, 0.78f * basePitch, 0.7f);
+                    for (int c = 0; c < 3; ++c) {
+                        const uint32_t cSeed = stackSeed + static_cast<uint32_t>(c + 1) * 419u;
+                        const float spread = (victoryHashFloat(cSeed + 1u) - 0.5f) * 0.56f;
+                        const float delay = 0.025f + static_cast<float>(c) * 0.045f + victoryHashFloat(cSeed + 2u) * 0.02f;
+                        const uint16_t sid = (c == 0) ? FoleySound::Slide : ((c == 1) ? FoleySound::Deal : FoleySound::Snap);
+                        const float amp = (0.52f - static_cast<float>(c) * 0.08f) * env;
+                        const float pitch = 0.92f + victoryHashFloat(cSeed + 3u) * 0.34f;
+                        scheduleHit(delay, sid, amp, dropPan + spread, pitch);
+                    }
+                }
+
+                // Vacuum pull back into neat stack
+                const bool vacStarted = (!lifted && localPrev < tVacStart && localCur >= tVacStart);
+                if (vacStarted) {
+                    const float pitchVar = 1.04f + 0.14f * victoryHashFloat(stackSeed + 9u);
+                    fireNow(foley, FoleySound::Shuffle, 0.50f * env, dropPan * 0.5f + homePan * 0.5f, pitchVar, 0.8f);
+                    scheduleHit(tVacuum * 0.82f, FoleySound::Snap, 0.44f * env, homePan, 1.12f);
+                }
+            }
+            return;
+        }
+
         if (spec.type == VictoryAnimType::Fireworks) {
             const int32_t rocketCount = (spec.count > 0) ? spec.count : 4;
             const float tBurst = 0.68f / speed;
@@ -4803,7 +5164,8 @@ void TableRenderer::renderBoard(
     const VictoryGatherState* victoryGather,
     bool flushPostFxBeforeHud,
     const float* dragChainPosX,
-    const float* dragChainPosY
+    const float* dragChainPosY,
+    float helpAnim
 ) {
     const ThemePalette pal = getPalette(board.tableTheme());
     // Overhead table illumination: dynamic swaying light or centered static default
@@ -4860,33 +5222,77 @@ void TableRenderer::renderBoard(
         drawStaticTableChrome(r, board, width, height, pal, light);
     }
 
-    // 2. Bottom-Center Live Telemetry Watermark (Seed, Score, Moves, Timer)
+    // 2. Bottom-Center Live Telemetry Watermark (Language-Free Iconic Seed, Score, Moves, Timer)
     if (showMarkings && !hideHud) {
-        int mins = static_cast<int>(board.elapsedSeconds()) / 60;
-        int secs = static_cast<int>(board.elapsedSeconds()) % 60;
-        char botTelemetry[256];
-        if (width >= 720.0f) {
-            std::snprintf(botTelemetry, sizeof(botTelemetry), "SEED #%u    SCORE: %d    MOVES: %u    %02d:%02d",
-                          board.seed(), board.score(), board.moveCount(), mins, secs);
-        } else {
-            std::snprintf(botTelemetry, sizeof(botTelemetry), "SCORE: %d    MOVES: %u    %02d:%02d",
-                          board.score(), board.moveCount(), mins, secs);
-        }
+        const int mins = static_cast<int>(board.elapsedSeconds()) / 60;
+        const int secs = static_cast<int>(board.elapsedSeconds()) % 60;
+        const float fontSz = 11.2f;
+        const float iconR = 5.2f;
+        const float iconGap = 5.0f;
+        const float itemGap = 18.0f;
+        const float alpha = 0.62f;
+
+        char seedBuf[24], scoreBuf[24], movesBuf[24], timeBuf[24];
+        std::snprintf(seedBuf, sizeof(seedBuf), "#%u", board.seed());
+        std::snprintf(scoreBuf, sizeof(scoreBuf), "%d", board.score());
+        std::snprintf(movesBuf, sizeof(movesBuf), "%u", board.moveCount());
+        std::snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d", mins, secs);
+
+        std::string extraStats;
         const auto& bb = board.blackboard();
         if (!bb.intStats.empty()) {
-            size_t len = std::strlen(botTelemetry);
             int shown = 0;
             for (const auto& [k, v] : bb.intStats) {
-                if (shown >= 4 || len + 32 >= sizeof(botTelemetry)) break;
-                int wrote = std::snprintf(botTelemetry + len, sizeof(botTelemetry) - len, "    %s: %d", k.c_str(), v);
-                if (wrote > 0) len += static_cast<size_t>(wrote);
+                if (shown >= 4) break;
+                char tmp[48];
+                std::snprintf(tmp, sizeof(tmp), "    %s: %d", k.c_str(), v);
+                extraStats += tmp;
                 ++shown;
             }
         }
-        const float teleLen = static_cast<float>(std::strlen(botTelemetry)) * 6.2f;
-        const float teleX = std::max(12.0f + board.safeLeft(), (width - teleLen) * 0.5f);
-        eatsbits::ui::glyph::drawVectorText(r, botTelemetry, teleX, height - 16.0f - board.safeBottom(), 11.5f,
-                                            pal.trimR, pal.trimG, pal.trimB, 0.52f);
+
+        const bool showSeed = (width >= 720.0f);
+        const float wSeed  = showSeed ? (iconR * 2.0f + iconGap + eatsbits::ui::glyph::getVectorTextWidth(fontSz, seedBuf) + itemGap) : 0.0f;
+        const float wScore = iconR * 2.0f + iconGap + eatsbits::ui::glyph::getVectorTextWidth(fontSz, scoreBuf) + itemGap;
+        const float wMoves = iconR * 2.0f + iconGap + eatsbits::ui::glyph::getVectorTextWidth(fontSz, movesBuf) + itemGap;
+        const float wTime  = iconR * 2.0f + iconGap + eatsbits::ui::glyph::getVectorTextWidth(fontSz, timeBuf);
+        const float wExtra = extraStats.empty() ? 0.0f : eatsbits::ui::glyph::getVectorTextWidth(fontSz, extraStats.c_str());
+
+        const float totalW = wSeed + wScore + wMoves + wTime + wExtra;
+        float cxCursor = std::max(12.0f + board.safeLeft(), (width - totalW) * 0.5f);
+        const float textY = height - 16.0f - board.safeBottom();
+        const float iconY = textY + fontSz * 0.48f;
+
+        if (showSeed) {
+            vector_icon::drawSeedIcon(r, cxCursor + iconR, iconY, iconR * 1.05f,
+                                      pal.trimR, pal.trimG, pal.trimB,
+                                      pal.accentR, pal.accentG, pal.accentB, alpha, false);
+            cxCursor += iconR * 2.0f + iconGap;
+            eatsbits::ui::glyph::drawVectorText(r, seedBuf, cxCursor, textY, fontSz, pal.trimR, pal.trimG, pal.trimB, alpha);
+            cxCursor += eatsbits::ui::glyph::getVectorTextWidth(fontSz, seedBuf) + itemGap;
+        }
+
+        vector_icon::drawHudMicroIcon(r, vector_icon::HudMicroIcon::Crown, cxCursor + iconR, iconY, iconR,
+                                      pal.trimR, pal.trimG, pal.trimB, alpha);
+        cxCursor += iconR * 2.0f + iconGap;
+        eatsbits::ui::glyph::drawVectorText(r, scoreBuf, cxCursor, textY, fontSz, pal.trimR, pal.trimG, pal.trimB, alpha);
+        cxCursor += eatsbits::ui::glyph::getVectorTextWidth(fontSz, scoreBuf) + itemGap;
+
+        vector_icon::drawHudMicroIcon(r, vector_icon::HudMicroIcon::MoveArrow, cxCursor + iconR, iconY, iconR,
+                                      pal.trimR, pal.trimG, pal.trimB, alpha);
+        cxCursor += iconR * 2.0f + iconGap;
+        eatsbits::ui::glyph::drawVectorText(r, movesBuf, cxCursor, textY, fontSz, pal.trimR, pal.trimG, pal.trimB, alpha);
+        cxCursor += eatsbits::ui::glyph::getVectorTextWidth(fontSz, movesBuf) + itemGap;
+
+        vector_icon::drawHudMicroIcon(r, vector_icon::HudMicroIcon::Clock, cxCursor + iconR, iconY, iconR,
+                                      pal.trimR, pal.trimG, pal.trimB, alpha);
+        cxCursor += iconR * 2.0f + iconGap;
+        eatsbits::ui::glyph::drawVectorText(r, timeBuf, cxCursor, textY, fontSz, pal.trimR, pal.trimG, pal.trimB, alpha);
+        cxCursor += eatsbits::ui::glyph::getVectorTextWidth(fontSz, timeBuf);
+
+        if (!extraStats.empty()) {
+            eatsbits::ui::glyph::drawVectorText(r, extraStats.c_str(), cxCursor, textY, fontSz, pal.trimR, pal.trimG, pal.trimB, alpha);
+        }
     }
 
     // 3. Resting Cards (culls buried invisible cards in Stock/Waste/Foundation!)
@@ -5555,7 +5961,8 @@ void TableRenderer::renderBoard(
                 continue; // Card launched into 3D victory animation
             }
             const Card& c = p.cards[cIdx];
-            if (isCardMoving(c) || pileHasMovingBelow) {
+            const bool scatterHoldInAnimLayer = board.isScatterDealActive() && (p.type != PileType::Foundation);
+            if (isCardMoving(c) || pileHasMovingBelow || scatterHoldInAnimLayer) {
                 pileHasMovingBelow = true;
                 animatingCards.push_back(AnimatingCardEntry{pIdx, cIdx, &c});
             } else {
@@ -5658,10 +6065,10 @@ void TableRenderer::renderBoard(
                 if (p.type == PileType::Tableau || p.type == PileType::Waste) {
                     // Inter-card contact shadow: card i rests physically on top of card i-1,
                     // casting a tight, crisp contact shadow (gap ~0.3mm) across card i-1's face.
-                    drawInterCardContactShadow(r, c, c.x, c.y, cw, ch, light, 1.2f, 0.38f);
+                    drawInterCardContactShadow(r, c, c.x, c.y, cw, ch, light, 0.85f, 0.36f);
                 } else if (rp.isTightlyStacked) {
                     // Tighter micro-contact shadow separating the top few sheets of Stock/Foundation
-                    drawInterCardContactShadow(r, c, c.x, c.y, cw, ch, light, 0.65f, 0.24f);
+                    drawInterCardContactShadow(r, c, c.x, c.y, cw, ch, light, 0.55f, 0.24f);
                 }
             }
             drawProceduralCard(r, c, c.x, c.y, cw, ch, pal, light, CardRenderPass::BodyOnly);
@@ -5731,20 +6138,25 @@ void TableRenderer::renderBoard(
 
     // 4. Spring-Animated & 3D Flipping Cards (Always rendered above all resting cards)
     if (!animatingCards.empty()) {
+        const bool scatterDealOrder = board.isScatterDealActive();
         thread_local std::vector<int> animPileElevBucket;
         animPileElevBucket.assign(piles.size(), std::numeric_limits<int>::min());
-        for (const auto& entry : animatingCards) {
-            const float elev = entry.card->elevation + std::sin(entry.card->flipAngle) * 25.0f;
-            const int bucket = static_cast<int>(std::floor(elev * 2.0f));
-            if (bucket > animPileElevBucket[entry.pileIdx]) {
-                animPileElevBucket[entry.pileIdx] = bucket;
+        if (!scatterDealOrder) {
+            for (const auto& entry : animatingCards) {
+                const float elev = entry.card->elevation + std::sin(entry.card->flipAngle) * 25.0f;
+                const int bucket = static_cast<int>(std::floor(elev * 2.0f));
+                if (bucket > animPileElevBucket[entry.pileIdx]) {
+                    animPileElevBucket[entry.pileIdx] = bucket;
+                }
             }
         }
-        std::stable_sort(animatingCards.begin(), animatingCards.end(), [&piles](const AnimatingCardEntry& a, const AnimatingCardEntry& b) noexcept {
-            const int elevBucketA = animPileElevBucket[a.pileIdx];
-            const int elevBucketB = animPileElevBucket[b.pileIdx];
-            if (elevBucketA != elevBucketB) {
-                return elevBucketA < elevBucketB;
+        std::stable_sort(animatingCards.begin(), animatingCards.end(), [&piles, scatterDealOrder](const AnimatingCardEntry& a, const AnimatingCardEntry& b) noexcept {
+            if (!scatterDealOrder) {
+                const int elevBucketA = animPileElevBucket[a.pileIdx];
+                const int elevBucketB = animPileElevBucket[b.pileIdx];
+                if (elevBucketA != elevBucketB) {
+                    return elevBucketA < elevBucketB;
+                }
             }
             const int32_t zA = piles[a.pileIdx].zIndex;
             const int32_t zB = piles[b.pileIdx].zIndex;
@@ -6270,7 +6682,11 @@ void TableRenderer::renderBoard(
             float ry = hudY + padY;
             const float fontSz = std::clamp(hudW * 0.095f, 7.0f, 11.0f);
 
-            // Row 1: HP Bar
+            const float icoR = std::clamp(fontSz * 0.52f, 4.0f, 6.2f);
+            const float icoX = hudX + padX + icoR + 1.0f;
+            const float valX = hudX + padX + icoR * 2.0f + 7.0f;
+
+            // Row 1: HP Bar with Heart icon
             const float hpBarH = std::clamp(rowStep * 0.76f, 14.0f, 20.0f);
             const float hpFrac = std::clamp(static_cast<float>(hp) / static_cast<float>(maxHp), 0.0f, 1.0f);
             r.drawRoundedRect(hudX + padX, ry, innerW, hpBarH, 4.0f, 0.08f, 0.04f, 0.04f, 0.92f, 3);
@@ -6282,56 +6698,64 @@ void TableRenderer::renderBoard(
                                   std::max(4.0f, (innerW - 3.0f) * hpFrac), hpBarH - 3.0f,
                                   3.0f, fillR, fillG, fillB, 0.95f, 3);
             }
-            char hpBuf[32];
-            std::snprintf(hpBuf, sizeof(hpBuf), "HP %d/%d", hp, maxHp);
-            eatsbits::ui::glyph::drawVectorText(r, hpBuf, hudX + padX + 6.0f, ry + (hpBarH - fontSz) * 0.5f, fontSz,
+            vector_icon::drawHudMicroIcon(r, vector_icon::HudMicroIcon::Heart, hudX + padX + icoR + 4.0f, ry + hpBarH * 0.5f, icoR * 0.92f,
+                                          0.98f, 0.95f, 0.92f, 1.0f);
+            char hpBuf[24];
+            std::snprintf(hpBuf, sizeof(hpBuf), "%d/%d", hp, maxHp);
+            eatsbits::ui::glyph::drawVectorText(r, hpBuf, hudX + padX + icoR * 2.0f + 9.0f, ry + (hpBarH - fontSz) * 0.5f, fontSz,
                                                 0.98f, 0.97f, 0.94f, 1.0f);
             ry += rowStep;
 
-            // Row 2: Weapon Power
-            char wpnBuf[32];
+            // Row 2: Weapon Power with Sword icon
+            vector_icon::drawHudMicroIcon(r, vector_icon::HudMicroIcon::Sword, icoX, ry + fontSz * 0.55f + 1.5f, icoR,
+                                          (wpn > 0) ? 0.96f : 0.65f, (wpn > 0) ? 0.84f : 0.63f, (wpn > 0) ? 0.42f : 0.60f, 0.96f);
+            char wpnBuf[24];
             if (wpn > 0) {
-                std::snprintf(wpnBuf, sizeof(wpnBuf), "WPN: %d", wpn);
-                eatsbits::ui::glyph::drawVectorText(r, wpnBuf, hudX + padX, ry + 2.0f, fontSz,
-                                                    0.96f, 0.84f, 0.42f, 1.0f);
+                std::snprintf(wpnBuf, sizeof(wpnBuf), "%d", wpn);
+                eatsbits::ui::glyph::drawVectorText(r, wpnBuf, valX, ry + 2.0f, fontSz, 0.96f, 0.84f, 0.42f, 1.0f);
             } else {
-                eatsbits::ui::glyph::drawVectorText(r, "WPN: NONE", hudX + padX, ry + 2.0f, fontSz,
-                                                    0.78f, 0.76f, 0.72f, 0.88f);
+                eatsbits::ui::glyph::drawVectorText(r, "--", valX, ry + 2.0f, fontSz, 0.72f, 0.70f, 0.66f, 0.85f);
             }
             ry += rowStep;
 
-            // Row 3: Weapon Durability Cap
-            char capBuf[32];
+            // Row 3: Weapon Durability Cap with Shield icon
+            vector_icon::drawHudMicroIcon(r, vector_icon::HudMicroIcon::Shield, icoX, ry + fontSz * 0.55f + 1.5f, icoR,
+                                          (wpn > 0) ? 0.72f : 0.58f, (wpn > 0) ? 0.86f : 0.56f, (wpn > 0) ? 0.96f : 0.54f, 0.95f);
+            char capBuf[24];
             if (wpn <= 0) {
-                std::snprintf(capBuf, sizeof(capBuf), "CAP: --");
+                std::snprintf(capBuf, sizeof(capBuf), "--");
             } else if (cap >= 99) {
-                std::snprintf(capBuf, sizeof(capBuf), "CAP: ANY");
+                std::snprintf(capBuf, sizeof(capBuf), "*");
             } else {
-                std::snprintf(capBuf, sizeof(capBuf), "CAP: <=%d", cap);
+                std::snprintf(capBuf, sizeof(capBuf), "<=%d", cap);
             }
-            eatsbits::ui::glyph::drawVectorText(r, capBuf, hudX + padX, ry + 2.0f, fontSz,
+            eatsbits::ui::glyph::drawVectorText(r, capBuf, valX, ry + 2.0f, fontSz,
                                                 (wpn > 0) ? 0.92f : 0.65f,
                                                 (wpn > 0) ? 0.88f : 0.63f,
                                                 (wpn > 0) ? 0.76f : 0.60f, 0.95f);
             ry += rowStep;
 
-            // Row 4: Potion Limit
+            // Row 4: Potion Limit (Potion icon + Check/Cross status glyph)
             if (hasPotionUsed) {
-                const char* potTxt = potionUsed ? "POTION: USED" : "POTION: OK";
-                eatsbits::ui::glyph::drawVectorText(r, potTxt, hudX + padX, ry + 2.0f, fontSz * 0.94f,
-                                                    potionUsed ? 0.65f : 0.95f,
-                                                    potionUsed ? 0.62f : 0.44f,
-                                                    potionUsed ? 0.62f : 0.48f, 0.95f);
+                const float pr = potionUsed ? 0.58f : 0.95f;
+                const float pg = potionUsed ? 0.55f : 0.42f;
+                const float pb = potionUsed ? 0.55f : 0.48f;
+                vector_icon::drawHudMicroIcon(r, vector_icon::HudMicroIcon::Potion, icoX, ry + fontSz * 0.55f + 1.5f, icoR, pr, pg, pb, 0.95f);
+                vector_icon::drawHudMicroIcon(r, potionUsed ? vector_icon::HudMicroIcon::Cross : vector_icon::HudMicroIcon::Check,
+                                              valX + icoR, ry + fontSz * 0.55f + 1.5f, icoR * 0.92f,
+                                              potionUsed ? 0.78f : 0.42f, potionUsed ? 0.36f : 0.88f, potionUsed ? 0.34f : 0.52f, 0.95f);
                 ry += rowStep;
             }
 
-            // Row 5: Flee Availability
+            // Row 5: Flee Availability (Boot icon + Check/Cross status glyph)
             if (hasFleeUsed) {
-                const char* fleeTxt = fleeUsed ? "FLEE: LOCKED" : "FLEE: OK";
-                eatsbits::ui::glyph::drawVectorText(r, fleeTxt, hudX + padX, ry + 2.0f, fontSz * 0.94f,
-                                                    fleeUsed ? 0.65f : 0.52f,
-                                                    fleeUsed ? 0.62f : 0.86f,
-                                                    fleeUsed ? 0.62f : 0.96f, 0.95f);
+                const float fr = fleeUsed ? 0.58f : 0.52f;
+                const float fg = fleeUsed ? 0.55f : 0.86f;
+                const float fb = fleeUsed ? 0.55f : 0.96f;
+                vector_icon::drawHudMicroIcon(r, vector_icon::HudMicroIcon::Boot, icoX, ry + fontSz * 0.55f + 1.5f, icoR, fr, fg, fb, 0.95f);
+                vector_icon::drawHudMicroIcon(r, fleeUsed ? vector_icon::HudMicroIcon::Cross : vector_icon::HudMicroIcon::Check,
+                                              valX + icoR, ry + fontSz * 0.55f + 1.5f, icoR * 0.92f,
+                                              fleeUsed ? 0.78f : 0.42f, fleeUsed ? 0.36f : 0.88f, fleeUsed ? 0.34f : 0.52f, 0.95f);
             }
         }
     }
@@ -6351,91 +6775,85 @@ void TableRenderer::renderBoard(
             // Master SolEngine Orb
             clockwork_ui::drawClockworkMenuOrb(r, cx, cy, radius, hovered, isDraggingMenu, sAnimTime);
         } else if (b.id == BtnGameTitlePill) {
-            // Game Title Pill: displays active game name & opens Game Library on 1 tap
+            // Icon-Only Active Game Layout Badge: full-height (orbSize) edge-to-edge tabletop layout preview
             const auto& cpal = clockwork_ui::palette();
-            const auto& ts = SettingsManager::instance().settings();
-            float fontSz = 11.0f;
-            float pillPadX = 10.0f;
-            if (ts.toolbarScale == ToolbarScale::Compact) {
-                fontSz = 9.5f;
-                pillPadX = 8.0f;
-            } else if (ts.toolbarScale == ToolbarScale::Large) {
-                fontSz = 12.5f;
-                pillPadX = 12.0f;
-            }
-
-            const float pillRad = b.h * 0.5f;
-            const float pillAlpha = hovered ? 1.0f : 0.88f;
+            const float pillRad = std::min(7.5f, b.h * 0.22f);
+            const float pillAlpha = hovered ? 1.0f : 0.94f;
             r.drawRectDropShadow(
                 b.x, b.y, b.w, b.h, pillRad, 3.0f,
                 eatsbits::ui::LightSource2D{cx - 120.0f, cy - 240.0f, 400.0f, 0.85f},
                 pillAlpha * 0.45f
             );
+            // Felt-well tabletop backdrop inside the brass bezel (eliminates double border & maximizes card area)
             r.drawRoundedRectGradient(
                 b.x, b.y, b.w, b.h, pillRad,
-                cpal.chassisLightR + (hovered ? 0.08f : 0.02f),
-                cpal.chassisLightG + (hovered ? 0.07f : 0.02f),
-                cpal.chassisLightB + (hovered ? 0.06f : 0.01f),
-                cpal.chassisDarkR, cpal.chassisDarkG, cpal.chassisDarkB,
-                0.92f, 6
+                0.06f + (hovered ? 0.04f : 0.0f),
+                0.15f + (hovered ? 0.05f : 0.0f),
+                0.10f + (hovered ? 0.03f : 0.0f),
+                0.04f, 0.10f, 0.07f,
+                0.96f, 5
             );
+
+            const SolitaireGameDef* activeDef = &board.activeGameDef();
+            if (activeDef->id.empty()) {
+                if (const auto* found = GameRegistry::instance().findByVariant(board.variant())) {
+                    activeDef = found;
+                }
+            }
+
+            const float pad = 1.5f;
+            vector_icon::drawGameLayoutIcon(
+                r, *activeDef,
+                b.x + pad, b.y + pad,
+                std::max(14.0f, b.w - pad * 2.0f),
+                std::max(14.0f, b.h - pad * 2.0f),
+                hovered ? cpal.furnaceAmberR : cpal.brassBrightR,
+                hovered ? cpal.furnaceAmberG : cpal.brassBrightG,
+                hovered ? cpal.furnaceAmberB : cpal.brassBrightB,
+                cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB,
+                1.0f, false, /*drawFrame=*/false
+            );
+
             r.drawRoundedRectOutline(
                 b.x, b.y, b.w, b.h, pillRad,
                 hovered ? cpal.furnaceAmberR : cpal.brassMidR,
                 hovered ? cpal.furnaceAmberG : cpal.brassMidG,
                 hovered ? cpal.furnaceAmberB : cpal.brassMidB,
-                hovered ? 0.98f : 0.80f, hovered ? 1.6f : 1.2f, 6
+                hovered ? 0.98f : 0.85f, hovered ? 1.8f : 1.3f, 5
             );
+        } else if (b.id == BtnStatsDialog) {
+            // Circled Medallion Housing + Live Mini Win-Rate Gauge & 3-Bar Statistics Icon
+            clockwork_ui::drawClockworkMedallion(r, cx, cy, radius, hovered, false, "", sAnimTime);
+            const auto& cpal = clockwork_ui::palette();
 
-            std::string gameTitle = board.activeGameDef().name;
-            if (gameTitle.empty()) {
-                if (const auto* def = GameRegistry::instance().findByVariant(board.variant())) {
-                    gameTitle = def->name;
-                }
+            // O(1) cached active-game win rate keyed on (StatsManager revision, activeGameId)
+            static uint64_t sCachedStatsRev = ~0ULL;
+            static std::string sCachedStatsGameId;
+            static float sCachedWinRate01 = 0.0f;
+            static bool sCachedHasData = false;
+
+            const std::string activeId = board.activeGameDef().id;
+            const uint64_t curRev = StatsManager::instance().revision();
+            if (curRev != sCachedStatsRev || activeId != sCachedStatsGameId) {
+                sCachedStatsRev = curRev;
+                sCachedStatsGameId = activeId;
+                StatsQueryOptions opts;
+                opts.gameId = activeId;
+                const auto sum = StatsManager::instance().computeSummary(opts);
+                sCachedHasData = (sum.played > 0u);
+                sCachedWinRate01 = sum.winRate() / 100.0f;
             }
-            if (gameTitle.empty()) gameTitle = "Solitaire";
 
-            const float iconSize = fontSz + 2.5f;
-            const float iconSpace = iconSize + 5.0f;
-            const float chevronSpace = 14.0f;
-            const float maxTextW = std::max(16.0f, b.w - pillPadX * 2.0f - iconSpace - chevronSpace);
-            if (eatsbits::ui::glyph::getVectorTextWidth(fontSz, gameTitle.c_str()) > maxTextW) {
-                while (gameTitle.size() > 1 &&
-                       eatsbits::ui::glyph::getVectorTextWidth(fontSz, (gameTitle + "...").c_str()) > maxTextW) {
-                    gameTitle.pop_back();
-                }
-                gameTitle += "...";
-            }
-
-            vector_icon::drawGameLibraryIcon(
-                r,
-                b.x + pillPadX + iconSize * 0.5f,
-                b.y + b.h * 0.5f,
-                iconSize * 0.50f,
-                hovered ? cpal.furnaceAmberR : cpal.brassBrightR,
-                hovered ? cpal.furnaceAmberG : cpal.brassBrightG,
-                hovered ? cpal.furnaceAmberB : cpal.brassBrightB,
+            const float brR = hovered ? cpal.brassHighlightR : cpal.brassBrightR;
+            const float brG = hovered ? cpal.brassHighlightG : cpal.brassBrightG;
+            const float brB = hovered ? cpal.brassHighlightB : cpal.brassBrightB;
+            vector_icon::drawStatsGaugeIcon(
+                r, cx, cy, radius * 0.66f,
+                sCachedWinRate01, sCachedHasData,
+                brR, brG, brB,
                 cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB,
-                1.0f, false
-            );
-
-            const float textY = b.y + (b.h - fontSz) * 0.5f - 0.5f;
-            eatsbits::ui::glyph::drawVectorText(
-                r, gameTitle.c_str(), b.x + pillPadX + iconSpace, textY, fontSz,
-                hovered ? 1.0f : 0.94f,
-                hovered ? 0.96f : 0.90f,
-                hovered ? 0.86f : 0.80f,
                 1.0f
             );
-
-            // Crisp brass chevron 'v' on the right side
-            const float chevX = b.x + b.w - pillPadX - 4.0f;
-            const float chevY = b.y + b.h * 0.5f;
-            const float chR = hovered ? cpal.furnaceAmberR : cpal.brassHighlightR;
-            const float chG = hovered ? cpal.furnaceAmberG : cpal.brassHighlightG;
-            const float chB = hovered ? cpal.furnaceAmberB : cpal.brassHighlightB;
-            r.drawLine(chevX - 3.5f, chevY - 1.5f, chevX, chevY + 2.0f, chR, chG, chB, 0.95f, 1.5f);
-            r.drawLine(chevX, chevY + 2.0f, chevX + 3.5f, chevY - 1.5f, chR, chG, chB, 0.95f, 1.5f);
         } else {
             // Circled Medallion Button with embossed glyph
             clockwork_ui::drawClockworkMedallion(
@@ -6445,7 +6863,42 @@ void TableRenderer::renderBoard(
         }
     }
 
-    // Tooltip for hovered medallion
+    // Brief auto-fading game-switch confirmation toast (since toolbar badge is icon-only)
+    {
+        static std::string sLastToastGameId;
+        static float sGameSwitchToastUntil = -1.0f;
+        const std::string curId = board.activeGameDef().id;
+        if (!curId.empty() && curId != sLastToastGameId) {
+            if (!sLastToastGameId.empty()) {
+                sGameSwitchToastUntil = sAnimTime + 2.2f;
+            }
+            sLastToastGameId = curId;
+        }
+        if (sAnimTime < sGameSwitchToastUntil && !board.activeGameDef().name.empty()) {
+            const float rem = sGameSwitchToastUntil - sAnimTime;
+            const float fade = std::clamp(rem / 0.55f, 0.0f, 1.0f);
+            const auto& cpal = clockwork_ui::palette();
+            const std::string& gName = board.activeGameDef().name;
+            const float fSz = 12.0f;
+            const float tw = eatsbits::ui::glyph::getVectorTextWidth(fSz, gName.c_str());
+            const float iconW = 24.0f, iconH = 18.0f;
+            const float boxW = tw + iconW + 26.0f;
+            const float boxH = 28.0f;
+            const float bx = (width - boxW) * 0.5f;
+            const float by = std::max(14.0f, board.safeTop() + 10.0f);
+            r.drawRoundedRect(bx, by, boxW, boxH, 14.0f, 0.07f, 0.065f, 0.055f, 0.90f * fade, 6);
+            r.drawRoundedRectOutline(bx, by, boxW, boxH, 14.0f,
+                                     cpal.brassBrightR, cpal.brassBrightG, cpal.brassBrightB, 0.80f * fade, 1.2f, 6);
+            vector_icon::drawGameLayoutIcon(r, board.activeGameDef(), bx + 8.0f, by + 5.0f, iconW, iconH,
+                                            cpal.brassBrightR, cpal.brassBrightG, cpal.brassBrightB,
+                                            cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB,
+                                            fade, false);
+            eatsbits::ui::glyph::drawVectorText(r, gName.c_str(), bx + 8.0f + iconW + 8.0f, by + 8.0f, fSz,
+                                                cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, fade);
+        }
+    }
+
+    // Tooltip for hovered medallion (enriched with live game name & live win rate)
     if (hoveredIdx >= 0 && !isDraggingMenu) {
         const auto& b = layout.buttons[hoveredIdx];
         int placement = 0; // 0=above, 1=below, 2=left, 3=right
@@ -6454,7 +6907,32 @@ void TableRenderer::renderBoard(
         } else {
             placement = (menuAnchor == MenuAnchor::BottomLeft || menuAnchor == MenuAnchor::TopLeft) ? 3 : 2;
         }
-        clockwork_ui::drawClockworkTooltip(r, b.x, b.y, b.w, b.h, b.label, placement);
+        std::string dynamicLabel;
+        const char* tipText = b.label;
+        if (b.id == BtnGameTitlePill) {
+            std::string gName = board.activeGameDef().name;
+            if (gName.empty()) {
+                if (const auto* def = GameRegistry::instance().findByVariant(board.variant())) {
+                    gName = def->name;
+                }
+            }
+            if (!gName.empty()) {
+                dynamicLabel = gName + "  [G]";
+                tipText = dynamicLabel.c_str();
+            }
+        } else if (b.id == BtnStatsDialog) {
+            StatsQueryOptions opts;
+            opts.gameId = board.activeGameDef().id;
+            const auto sum = StatsManager::instance().computeSummary(opts);
+            if (sum.played > 0u) {
+                char buf[96];
+                std::snprintf(buf, sizeof(buf), "[F2] Statistics: %.0f%% (%u/%u)",
+                              sum.winRate(), sum.won, sum.played);
+                dynamicLabel = buf;
+                tipText = dynamicLabel.c_str();
+            }
+        }
+        clockwork_ui::drawClockworkTooltip(r, b.x, b.y, b.w, b.h, tipText, placement);
     }
 
     // Ghost preview while dragging menu to re-anchor / reflow
@@ -6489,9 +6967,19 @@ void TableRenderer::renderBoard(
         drawReplayCommentaryCaption(r, board, *autoPlay, width, height, pal, light);
     }
 
-    // 10. Responsive Help Sidebar
-    if (helpOpen) {
-        drawHelpSidebar(r, board, width, height, pal, highlightedHelpZone, helpScrollY, helpMouseX, helpMouseY, helpOdds, helpLiveDemo);
+    // 10. Responsive Help Sidebar (fast slide + fade ease-in/out from right edge)
+    const float effHelpAnim = (helpAnim >= 0.0f) ? std::clamp(helpAnim, 0.0f, 1.0f) : (helpOpen ? 1.0f : 0.0f);
+    if (effHelpAnim > 0.001f) {
+        const float inv = 1.0f - effHelpAnim;
+        const float ease = 1.0f - inv * inv * inv;
+        const HelpSidebarRect sb = computeHelpSidebarRect(width, height);
+        const float slideX = (1.0f - ease) * (sb.w + 24.0f);
+        eatsbits::ui::BatchRenderer2D::UiAnimScope helpAnimScope(
+            r, slideX, 0.0f, 1.0f, width, height * 0.5f, ease
+        );
+        drawHelpSidebar(r, board, width, height, pal, highlightedHelpZone, helpScrollY,
+                        helpOpen ? helpMouseX : -1000.0f, helpOpen ? helpMouseY : -1000.0f,
+                        helpOdds, helpLiveDemo);
     }
 }
 
@@ -7758,6 +8246,7 @@ struct InteractiveContext {
     float prevDragOffsetX = 0.0f;
     float prevDragOffsetY = 0.0f;
     std::array<float, 52> dragChainAngles{};
+    std::array<float, 52> renderDragChainAngles{};
     std::array<float, 52> dragChainVels{};
     std::array<float, 52> dragChainPosX{};
     std::array<float, 52> dragChainPosY{};
@@ -7776,6 +8265,10 @@ struct InteractiveContext {
     float autoDragEndY = 0.0f;
     float autoDragOffsetX = 0.0f;
     float autoDragOffsetY = 0.0f;
+    float autoDragStartAngle = 0.0f;
+    float autoDragEndAngle = 0.0f;
+    float autoDragAngleDelta = 0.0f;
+    float autoDragAngleOffset = 0.0f;
     float dragSoundAccumulator = 0.0f;
     double lastDragMouseX = 0.0;
     double lastDragMouseY = 0.0;
@@ -7925,6 +8418,7 @@ struct InteractiveContext {
     bool prevKeyF1 = false;
     bool prevKeyF2 = false;
     bool helpOpen = false;
+    float helpAnim = 0.0f;
     int highlightedHelpZone = -1;
     KineticScroller helpScroller{};
     bool helpDraggingScrollbar = false;
@@ -9364,7 +9858,7 @@ struct InteractiveContext {
             } else if (themeId == "solengine" || themeId == "solenshade") {
                 deckTheme = DeckThemeId::SolEngineClassic;
             } else if (themeId == "classic") {
-                deckTheme = DeckThemeId::ClassicSvg;
+                deckTheme = DeckThemeId::ClassicVector;
             } else if (themeId == "steampunk") {
                 deckTheme = DeckThemeId::SteampunkAi;
             } else if (themeId == "anime") {
@@ -15067,20 +15561,35 @@ struct InteractiveContext {
                 autoDragCardIdx >= 0) {
                 auto& srcPile = board.piles()[static_cast<size_t>(autoDragPile)];
                 if (static_cast<size_t>(autoDragCardIdx) < srcPile.cards.size()) {
+                    auto normalizeNear = [](float ang, float ref) noexcept -> float {
+                        constexpr float kPiLocal = 3.14159265358979323846f;
+                        constexpr float kTwoPiLocal = 6.28318530717958647692f;
+                        float d = ang - ref;
+                        while (d > kPiLocal) d -= kTwoPiLocal;
+                        while (d < -kPiLocal) d += kTwoPiLocal;
+                        return ref + d;
+                    };
                     for (size_t cIdx = static_cast<size_t>(autoDragCardIdx); cIdx < srcPile.cards.size(); ++cIdx) {
                         const size_t k = cIdx - static_cast<size_t>(autoDragCardIdx);
                         if (dragChainInitialized && k < dragChainCount) {
                             srcPile.cards[cIdx].x = dragChainPosX[k];
                             srcPile.cards[cIdx].y = dragChainPosY[k];
-                            srcPile.cards[cIdx].angle += dragChainAngles[k];
+                            srcPile.cards[cIdx].angle = normalizeNear(
+                                srcPile.cards[cIdx].angle + dragChainAngles[k] + autoDragAngleOffset,
+                                autoDragEndAngle);
                         } else {
                             srcPile.cards[cIdx].x += autoDragOffsetX;
                             srcPile.cards[cIdx].y += autoDragOffsetY;
+                            srcPile.cards[cIdx].angle = normalizeNear(
+                                srcPile.cards[cIdx].angle + autoDragAngleOffset,
+                                autoDragEndAngle);
                         }
                         srcPile.cards[cIdx].elevation = std::max(10.0f, 16.0f - static_cast<float>(k) * 0.55f);
                     }
                 }
                 autoDragActive = false;
+                autoDragAngleOffset = 0.0f;
+                autoDragAngleDelta = 0.0f;
                 dragChainInitialized = false;
                 dragChainCount = 0;
             }
@@ -15255,6 +15764,11 @@ struct InteractiveContext {
                     foley.triggerSound(FoleySound::MagicTine, 0.36f);
                 } else if (boardSounds[i] == SolitaireBoard::BoardSoundKind::FlipDown) {
                     foley.triggerSound(FoleySound::Flip, 0.62f);
+                } else if (boardSounds[i] == SolitaireBoard::BoardSoundKind::DeckDropImpact) {
+                    foley.triggerSound(FoleySound::Place, 0.92f, 0.0f, 0.80f);
+                    foley.triggerSound(FoleySound::Slide, 0.56f, -0.32f, 1.04f);
+                    foley.triggerSound(FoleySound::Deal, 0.48f, 0.28f, 1.12f);
+                    foley.triggerSound(FoleySound::Snap, 0.40f, -0.10f, 1.18f);
                 }
             }
         }
@@ -15620,6 +16134,8 @@ struct InteractiveContext {
             // Virtual hand drag driver for Auto-Play / Replay / Show Me playback
             if (draggedPile >= 0) {
                 autoDragActive = false;
+                autoDragAngleOffset = 0.0f;
+                autoDragAngleDelta = 0.0f;
             } else if (autoPlayController.isPlaying() &&
                        !autoPlayController.isHistoryMode()) {
                 const SolverMove* nextMv = autoPlayController.peekNextMove();
@@ -15645,6 +16161,17 @@ struct InteractiveContext {
                         autoDragCardIdx = static_cast<int>(ci);
                         autoDragStartX = sp.cards[ci].x;
                         autoDragStartY = sp.cards[ci].y;
+                        autoDragStartAngle = sp.cards[ci].angle;
+                        autoDragEndAngle = dp.angle;
+                        {
+                            constexpr float kPiLocal = 3.14159265358979323846f;
+                            constexpr float kTwoPiLocal = 6.28318530717958647692f;
+                            float dAng = autoDragEndAngle - autoDragStartAngle;
+                            while (dAng > kPiLocal) dAng -= kTwoPiLocal;
+                            while (dAng < -kPiLocal) dAng += kTwoPiLocal;
+                            autoDragAngleDelta = dAng;
+                        }
+                        autoDragAngleOffset = 0.0f;
                         if (dp.cards.empty()) {
                             autoDragEndX = dp.x;
                             autoDragEndY = dp.y;
@@ -15691,17 +16218,23 @@ struct InteractiveContext {
                     const float curY = omt * omt * autoDragStartY + 2.0f * omt * t * ctrlY + t * t * autoDragEndY;
                     autoDragOffsetX = curX - sp.cards[ci].x;
                     autoDragOffsetY = curY - sp.cards[ci].y;
+                    autoDragAngleOffset = autoDragAngleDelta * t;
                 } else {
                     autoDragActive = false;
+                    autoDragAngleOffset = 0.0f;
+                    autoDragAngleDelta = 0.0f;
                 }
             } else {
                 autoDragActive = false;
+                autoDragAngleOffset = 0.0f;
+                autoDragAngleDelta = 0.0f;
             }
 
             const int effectiveDragPile = (draggedPile >= 0) ? draggedPile : (autoDragActive ? autoDragPile : -1);
             const int effectiveDragCardIdx = (draggedPile >= 0) ? draggedCardIdx : (autoDragActive ? autoDragCardIdx : -1);
             const float effectiveDragOffsetX = (draggedPile >= 0) ? dragOffsetX : (autoDragActive ? autoDragOffsetX : 0.0f);
             const float effectiveDragOffsetY = (draggedPile >= 0) ? dragOffsetY : (autoDragActive ? autoDragOffsetY : 0.0f);
+            const float effectiveDragBaseAngle = (draggedPile < 0 && autoDragActive) ? autoDragAngleOffset : 0.0f;
             const float effectiveDragGrabX = (draggedPile >= 0) ? dragGrabLocalX : (board.cardWidth() * 0.5f);
             const float effectiveDragGrabY = (draggedPile >= 0) ? dragGrabLocalY : (board.cardHeight() * 0.22f);
 
@@ -15773,7 +16306,7 @@ struct InteractiveContext {
                     for (size_t k = 1; k < count; ++k) {
                         const float offX = dp.cards[firstIdx + k].x - dp.cards[firstIdx + k - 1].x;
                         const float offY = dp.cards[firstIdx + k].y - dp.cards[firstIdx + k - 1].y;
-                        const float fanAng = dragChainAngles[k - 1] * 0.55f;
+                        const float fanAng = effectiveDragBaseAngle + dragChainAngles[k - 1] * 0.55f;
                         const float cosF = std::cos(fanAng);
                         const float sinF = std::sin(fanAng);
                         const float targetX = dragChainPosX[k - 1] + (cosF * offX - sinF * offY);
@@ -16233,6 +16766,16 @@ struct InteractiveContext {
                                  directorState.active ? directorState.moveFocusFrom : -1,
                                  directorState.active ? directorState.moveFocusCard : -1,
                                  directorState.active ? directorState.moveFocusTo : -1);
+            const float helpAnimDt = std::clamp(dt, 0.0f, 0.05f);
+            if (helpOpen) {
+                helpAnim = std::min(1.0f, helpAnim + helpAnimDt / 0.16f);
+            } else {
+                helpAnim = std::max(0.0f, helpAnim - helpAnimDt / 0.13f);
+            }
+            const float effectiveDragPivotAngle = dragPivotAngle + effectiveDragBaseAngle;
+            for (size_t k = 0; k < dragChainCount; ++k) {
+                renderDragChainAngles[k] = dragChainAngles[k] + effectiveDragBaseAngle;
+            }
             TableRenderer::renderBoard(renderer, board, static_cast<float>(width), static_cast<float>(height),
                                        effectiveDragPile, effectiveDragCardIdx, effectiveDragOffsetX, effectiveDragOffsetY, hoveredBtn,
                                        menuOpen, menuAnchor, menuFlowVertical, isDraggingMenu, dragPreviewAnchor, dragPreviewFlowVertical,
@@ -16240,34 +16783,35 @@ struct InteractiveContext {
                                        &dynamicLight, &autoPlayController,
                                        helpOpen, activeHighlightZone, helpScroller.offset(), fmx, fmy, &oddsSnap, &magicParticles, &hintHighlight,
                                        screensaverActive, &showcaseCam, directorHideHud,
-                                       dragPivotAngle, effectiveDragGrabX, effectiveDragGrabY,
-                                       dragChainCount > 0 ? dragChainAngles.data() : nullptr, dragChainCount,
+                                       effectiveDragPivotAngle, effectiveDragGrabX, effectiveDragGrabY,
+                                       dragChainCount > 0 ? renderDragChainAngles.data() : nullptr, dragChainCount,
                                        activeGhostCards.empty() ? nullptr : &activeGhostCards,
-                                       helpOpen ? &helpLiveDemo : nullptr,
+                                       (helpOpen || helpAnim > 0.001f) ? &helpLiveDemo : nullptr,
                                        victoryGather.active ? &victoryGather : nullptr,
                                        (!activeCfg.postFxAffectUi || pixelArtMode),
                                        (dragChainInitialized && dragChainCount > 0) ? dragChainPosX.data() : nullptr,
-                                       (dragChainInitialized && dragChainCount > 0) ? dragChainPosY.data() : nullptr);
+                                       (dragChainInitialized && dragChainCount > 0) ? dragChainPosY.data() : nullptr,
+                                       helpAnim);
             if (!activeCfg.postFxAffectUi || pixelArtMode) {
                 renderer.applyPostFxPass();
             }
             foley.updateMusicPlayback();
-            if (settingsDialog.isOpen()) {
+            if (settingsDialog.isVisible()) {
                 settingsDialog.update(dt);
                 ThemePalette pal = getPalette(board.tableTheme());
                 settingsDialog.render(renderer, static_cast<float>(width), static_cast<float>(height), uiFmx, uiFmy, pal, static_cast<float>(now));
             }
-            if (seedDialog.isOpen()) {
+            if (seedDialog.isVisible()) {
                 seedDialog.update(dt);
                 ThemePalette pal = getPalette(board.tableTheme());
                 seedDialog.render(renderer, static_cast<float>(width), static_cast<float>(height), uiFmx, uiFmy, pal, static_cast<float>(now), window);
             }
-            if (statsDialog.isOpen()) {
+            if (statsDialog.isVisible()) {
                 statsDialog.update(dt);
                 ThemePalette pal = getPalette(board.tableTheme());
                 statsDialog.render(renderer, static_cast<float>(width), static_cast<float>(height), uiFmx, uiFmy, pal, static_cast<float>(now));
             }
-            if (gameBrowserDialog.isOpen()) {
+            if (gameBrowserDialog.isVisible()) {
                 gameBrowserDialog.update(dt);
                 ThemePalette pal = getPalette(board.tableTheme());
                 gameBrowserDialog.render(
@@ -16283,12 +16827,12 @@ struct InteractiveContext {
                     board.safeLeft()
                 );
             }
-            if (commandPaletteDialog.isOpen()) {
+            if (commandPaletteDialog.isVisible()) {
                 commandPaletteDialog.update(dt);
                 ThemePalette pal = getPalette(board.tableTheme());
                 commandPaletteDialog.render(renderer, static_cast<float>(width), static_cast<float>(height), uiFmx, uiFmy, pal);
             }
-            if (gistImportDialog.isOpen()) {
+            if (gistImportDialog.isVisible()) {
                 gistImportDialog.update(dt);
                 ThemePalette pal = getPalette(board.tableTheme());
                 gistImportDialog.render(renderer, static_cast<float>(width), static_cast<float>(height), uiFmx, uiFmy, pal, static_cast<float>(now));

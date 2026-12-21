@@ -1,4 +1,4 @@
-#include "eatsbits/ui/svg_path.hpp"
+#include "eatsbits/ui/vector_path.hpp"
 #include <cmath>
 #include <cctype>
 #include <sstream>
@@ -25,7 +25,7 @@ constexpr float kPi = 3.14159265358979323846f;
 constexpr float kTwoPi = 2.0f * kPi;
 
 // In-memory static cache for parsed paths
-std::unordered_map<std::string, SvgPath> g_pathCache;
+std::unordered_map<std::string, VectorPath> g_pathCache;
 std::mutex g_cacheMutex;
 
 inline bool isCommandChar(char c) noexcept {
@@ -100,8 +100,8 @@ std::vector<std::string> tokenizePath(std::string_view d) {
 }
 
 // Subdivides cubic Bezier curve into polyline points
-void subdivideCubicBezier(SvgPoint p0, SvgPoint p1, SvgPoint p2, SvgPoint p3,
-                          std::vector<SvgPoint>& outPoints, int steps = 16) {
+void subdivideCubicBezier(VectorPoint p0, VectorPoint p1, VectorPoint p2, VectorPoint p3,
+                          std::vector<VectorPoint>& outPoints, int steps = 16) {
     for (int step = 1; step <= steps; ++step) {
         const float t = static_cast<float>(step) / static_cast<float>(steps);
         const float u = 1.0f - t;
@@ -117,8 +117,8 @@ void subdivideCubicBezier(SvgPoint p0, SvgPoint p1, SvgPoint p2, SvgPoint p3,
 }
 
 // Subdivides quadratic Bezier curve
-void subdivideQuadBezier(SvgPoint p0, SvgPoint p1, SvgPoint p2,
-                         std::vector<SvgPoint>& outPoints, int steps = 12) {
+void subdivideQuadBezier(VectorPoint p0, VectorPoint p1, VectorPoint p2,
+                         std::vector<VectorPoint>& outPoints, int steps = 12) {
     for (int step = 1; step <= steps; ++step) {
         const float t = static_cast<float>(step) / static_cast<float>(steps);
         const float u = 1.0f - t;
@@ -129,9 +129,9 @@ void subdivideQuadBezier(SvgPoint p0, SvgPoint p1, SvgPoint p2,
 }
 
 // Converts standard SVG elliptical arc into cubic Bezier curves and subdivides
-void convertArcToCubic(SvgPoint p0, float rx, float ry, float xAxisRotationDeg,
-                       bool largeArc, bool sweep, SvgPoint p1,
-                       std::vector<SvgPoint>& outPoints) {
+void convertArcToCubic(VectorPoint p0, float rx, float ry, float xAxisRotationDeg,
+                       bool largeArc, bool sweep, VectorPoint p1,
+                       std::vector<VectorPoint>& outPoints) {
     if (rx <= 0.0f || ry <= 0.0f) {
         outPoints.push_back(p1);
         return;
@@ -210,12 +210,12 @@ void convertArcToCubic(SvgPoint p0, float rx, float ry, float xAxisRotationDeg,
 }
 
 // 2D Cross product / winding calculation
-inline float cross2D(SvgPoint a, SvgPoint b, SvgPoint c) noexcept {
+inline float cross2D(VectorPoint a, VectorPoint b, VectorPoint c) noexcept {
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 }
 
 // Tests if point P is inside triangle ABC
-bool pointInTriangle(SvgPoint p, SvgPoint a, SvgPoint b, SvgPoint c) noexcept {
+bool pointInTriangle(VectorPoint p, VectorPoint a, VectorPoint b, VectorPoint c) noexcept {
     const float cp1 = cross2D(a, b, p);
     const float cp2 = cross2D(b, c, p);
     const float cp3 = cross2D(c, a, p);
@@ -227,10 +227,10 @@ bool pointInTriangle(SvgPoint p, SvgPoint a, SvgPoint b, SvgPoint c) noexcept {
 } // namespace
 
 // ============================================================================
-// SvgPath Implementation
+// VectorPath Implementation
 // ============================================================================
 
-SvgPath SvgPath::parse(std::string_view d) {
+VectorPath VectorPath::parse(std::string_view d) {
     const std::string key(d);
     {
         std::lock_guard<std::mutex> lock(g_cacheMutex);
@@ -240,16 +240,16 @@ SvgPath SvgPath::parse(std::string_view d) {
         }
     }
 
-    SvgPath path;
+    VectorPath path;
     const auto tokens = tokenizePath(d);
     if (tokens.empty()) return path;
 
     size_t i = 0;
     char currentCmd = 'M';
-    SvgPoint curPt{0.0f, 0.0f};
-    SvgPoint startPt{0.0f, 0.0f};
-    SvgPoint lastCtrl{0.0f, 0.0f};
-    std::vector<SvgPoint> currentContour;
+    VectorPoint curPt{0.0f, 0.0f};
+    VectorPoint startPt{0.0f, 0.0f};
+    VectorPoint lastCtrl{0.0f, 0.0f};
+    std::vector<VectorPoint> currentContour;
 
     auto parseFloat = [&tokens, &i]() -> float {
         if (i < tokens.size()) {
@@ -335,9 +335,9 @@ SvgPath SvgPath::parse(std::string_view d) {
                 break;
 
             case 'C': { // Absolute Cubic Bezier
-                SvgPoint p1{parseFloat(), parseFloat()};
-                SvgPoint p2{parseFloat(), parseFloat()};
-                SvgPoint p3{parseFloat(), parseFloat()};
+                VectorPoint p1{parseFloat(), parseFloat()};
+                VectorPoint p2{parseFloat(), parseFloat()};
+                VectorPoint p3{parseFloat(), parseFloat()};
                 subdivideCubicBezier(curPt, p1, p2, p3, currentContour);
                 lastCtrl = p2;
                 curPt = p3;
@@ -345,9 +345,9 @@ SvgPath SvgPath::parse(std::string_view d) {
             }
 
             case 'c': { // Relative Cubic Bezier
-                SvgPoint p1{curPt.x + parseFloat(), curPt.y + parseFloat()};
-                SvgPoint p2{curPt.x + parseFloat(), curPt.y + parseFloat()};
-                SvgPoint p3{curPt.x + parseFloat(), curPt.y + parseFloat()};
+                VectorPoint p1{curPt.x + parseFloat(), curPt.y + parseFloat()};
+                VectorPoint p2{curPt.x + parseFloat(), curPt.y + parseFloat()};
+                VectorPoint p3{curPt.x + parseFloat(), curPt.y + parseFloat()};
                 subdivideCubicBezier(curPt, p1, p2, p3, currentContour);
                 lastCtrl = p2;
                 curPt = p3;
@@ -355,9 +355,9 @@ SvgPath SvgPath::parse(std::string_view d) {
             }
 
             case 'S': { // Absolute Smooth Cubic Bezier
-                SvgPoint p1{2.0f * curPt.x - lastCtrl.x, 2.0f * curPt.y - lastCtrl.y};
-                SvgPoint p2{parseFloat(), parseFloat()};
-                SvgPoint p3{parseFloat(), parseFloat()};
+                VectorPoint p1{2.0f * curPt.x - lastCtrl.x, 2.0f * curPt.y - lastCtrl.y};
+                VectorPoint p2{parseFloat(), parseFloat()};
+                VectorPoint p3{parseFloat(), parseFloat()};
                 subdivideCubicBezier(curPt, p1, p2, p3, currentContour);
                 lastCtrl = p2;
                 curPt = p3;
@@ -365,9 +365,9 @@ SvgPath SvgPath::parse(std::string_view d) {
             }
 
             case 's': { // Relative Smooth Cubic Bezier
-                SvgPoint p1{2.0f * curPt.x - lastCtrl.x, 2.0f * curPt.y - lastCtrl.y};
-                SvgPoint p2{curPt.x + parseFloat(), curPt.y + parseFloat()};
-                SvgPoint p3{curPt.x + parseFloat(), curPt.y + parseFloat()};
+                VectorPoint p1{2.0f * curPt.x - lastCtrl.x, 2.0f * curPt.y - lastCtrl.y};
+                VectorPoint p2{curPt.x + parseFloat(), curPt.y + parseFloat()};
+                VectorPoint p3{curPt.x + parseFloat(), curPt.y + parseFloat()};
                 subdivideCubicBezier(curPt, p1, p2, p3, currentContour);
                 lastCtrl = p2;
                 curPt = p3;
@@ -375,8 +375,8 @@ SvgPath SvgPath::parse(std::string_view d) {
             }
 
             case 'Q': { // Absolute Quadratic Bezier
-                SvgPoint p1{parseFloat(), parseFloat()};
-                SvgPoint p2{parseFloat(), parseFloat()};
+                VectorPoint p1{parseFloat(), parseFloat()};
+                VectorPoint p2{parseFloat(), parseFloat()};
                 subdivideQuadBezier(curPt, p1, p2, currentContour);
                 lastCtrl = p1;
                 curPt = p2;
@@ -384,8 +384,8 @@ SvgPath SvgPath::parse(std::string_view d) {
             }
 
             case 'q': { // Relative Quadratic Bezier
-                SvgPoint p1{curPt.x + parseFloat(), curPt.y + parseFloat()};
-                SvgPoint p2{curPt.x + parseFloat(), curPt.y + parseFloat()};
+                VectorPoint p1{curPt.x + parseFloat(), curPt.y + parseFloat()};
+                VectorPoint p2{curPt.x + parseFloat(), curPt.y + parseFloat()};
                 subdivideQuadBezier(curPt, p1, p2, currentContour);
                 lastCtrl = p1;
                 curPt = p2;
@@ -393,8 +393,8 @@ SvgPath SvgPath::parse(std::string_view d) {
             }
 
             case 'T': { // Absolute Smooth Quadratic Bezier
-                SvgPoint p1{2.0f * curPt.x - lastCtrl.x, 2.0f * curPt.y - lastCtrl.y};
-                SvgPoint p2{parseFloat(), parseFloat()};
+                VectorPoint p1{2.0f * curPt.x - lastCtrl.x, 2.0f * curPt.y - lastCtrl.y};
+                VectorPoint p2{parseFloat(), parseFloat()};
                 subdivideQuadBezier(curPt, p1, p2, currentContour);
                 lastCtrl = p1;
                 curPt = p2;
@@ -402,8 +402,8 @@ SvgPath SvgPath::parse(std::string_view d) {
             }
 
             case 't': { // Relative Smooth Quadratic Bezier
-                SvgPoint p1{2.0f * curPt.x - lastCtrl.x, 2.0f * curPt.y - lastCtrl.y};
-                SvgPoint p2{curPt.x + parseFloat(), curPt.y + parseFloat()};
+                VectorPoint p1{2.0f * curPt.x - lastCtrl.x, 2.0f * curPt.y - lastCtrl.y};
+                VectorPoint p2{curPt.x + parseFloat(), curPt.y + parseFloat()};
                 subdivideQuadBezier(curPt, p1, p2, currentContour);
                 lastCtrl = p1;
                 curPt = p2;
@@ -416,7 +416,7 @@ SvgPath SvgPath::parse(std::string_view d) {
                 const float rot = parseFloat();
                 const bool largeArc = (parseFloat() != 0.0f);
                 const bool sweep = (parseFloat() != 0.0f);
-                SvgPoint p1{parseFloat(), parseFloat()};
+                VectorPoint p1{parseFloat(), parseFloat()};
                 convertArcToCubic(curPt, rx, ry, rot, largeArc, sweep, p1, currentContour);
                 lastCtrl = p1;
                 curPt = p1;
@@ -429,7 +429,7 @@ SvgPath SvgPath::parse(std::string_view d) {
                 const float rot = parseFloat();
                 const bool largeArc = (parseFloat() != 0.0f);
                 const bool sweep = (parseFloat() != 0.0f);
-                SvgPoint p1{curPt.x + parseFloat(), curPt.y + parseFloat()};
+                VectorPoint p1{curPt.x + parseFloat(), curPt.y + parseFloat()};
                 convertArcToCubic(curPt, rx, ry, rot, largeArc, sweep, p1, currentContour);
                 lastCtrl = p1;
                 curPt = p1;
@@ -465,20 +465,20 @@ SvgPath SvgPath::parse(std::string_view d) {
     return path;
 }
 
-void SvgPath::clearCache() {
+void VectorPath::clearCache() {
     std::lock_guard<std::mutex> lock(g_cacheMutex);
     g_pathCache.clear();
 }
 
-void SvgPath::addContour(std::vector<SvgPoint> contour) {
+void VectorPath::addContour(std::vector<VectorPoint> contour) {
     if (!contour.empty()) {
         contours_.push_back(std::move(contour));
         computeBounds();
     }
 }
 
-void SvgPath::computeBounds() {
-    bounds_ = SvgRect{};
+void VectorPath::computeBounds() {
+    bounds_ = VectorRect{};
     for (const auto& contour : contours_) {
         for (const auto& p : contour) {
             bounds_.expandToInclude(p);
@@ -487,14 +487,14 @@ void SvgPath::computeBounds() {
 }
 
 // Ear-clipping triangulation for arbitrary 2D polygons
-std::vector<SvgPoint> SvgPath::triangulate() const {
-    std::vector<SvgPoint> triangles;
+std::vector<VectorPoint> VectorPath::triangulate() const {
+    std::vector<VectorPoint> triangles;
 
     for (const auto& rawContour : contours_) {
         if (rawContour.size() < 3) continue;
 
         // Copy and deduplicate adjacent identical vertices
-        std::vector<SvgPoint> poly;
+        std::vector<VectorPoint> poly;
         poly.reserve(rawContour.size());
         for (const auto& p : rawContour) {
             if (poly.empty() || !(poly.back() == p)) {
@@ -535,9 +535,9 @@ std::vector<SvgPoint> SvgPath::triangulate() const {
                 int curr = V[vi];
                 int next = V[(vi + 1) % count];
 
-                SvgPoint a = poly[prev];
-                SvgPoint b = poly[curr];
-                SvgPoint c = poly[next];
+                VectorPoint a = poly[prev];
+                VectorPoint b = poly[curr];
+                VectorPoint c = poly[next];
 
                 // Check convexity: cross product must be positive
                 if (cross2D(a, b, c) <= 1e-6f) continue;
@@ -586,11 +586,11 @@ std::vector<SvgPoint> SvgPath::triangulate() const {
 }
 
 // High-precision anti-aliased scanline rasterizer (produces RGBA pixel buffer)
-std::vector<uint8_t> SvgPath::rasterize(int width, int height, uint32_t color,
+std::vector<uint8_t> VectorPath::rasterize(int width, int height, uint32_t color,
                                        bool isFill, float strokeWidth, float padding,
-                                       const SvgRect* customBounds) const {
+                                       const VectorRect* customBounds) const {
     std::vector<uint8_t> pixels(width * height * 4, 0);
-    const SvgRect& refBounds = customBounds ? *customBounds : bounds_;
+    const VectorRect& refBounds = customBounds ? *customBounds : bounds_;
     if (width <= 0 || height <= 0 || refBounds.isEmpty()) return pixels;
 
     const float srcW = refBounds.width();
@@ -611,9 +611,9 @@ std::vector<uint8_t> SvgPath::rasterize(int width, int height, uint32_t color,
     const float ca   = static_cast<float>((color >> 24) & 0xFF) / 255.0f;
 
     // Transform contours to target raster pixel coordinates
-    std::vector<std::vector<SvgPoint>> rasterContours;
+    std::vector<std::vector<VectorPoint>> rasterContours;
     for (const auto& c : contours_) {
-        std::vector<SvgPoint> rc;
+        std::vector<VectorPoint> rc;
         rc.reserve(c.size());
         for (const auto& p : c) {
             rc.emplace_back(p.x * scale + offsetX, p.y * scale + offsetY);
@@ -641,8 +641,8 @@ std::vector<uint8_t> SvgPath::rasterize(int width, int height, uint32_t color,
                     for (const auto& contour : rasterContours) {
                         const size_t n = contour.size();
                         for (size_t i = 0; i < n; ++i) {
-                            const SvgPoint& p0 = contour[i];
-                            const SvgPoint& p1 = contour[(i + 1) % n];
+                            const VectorPoint& p0 = contour[i];
+                            const VectorPoint& p1 = contour[(i + 1) % n];
 
                             if ((p0.y <= sy && p1.y > sy) || (p1.y <= sy && p0.y > sy)) {
                                 const float vt = (sy - p0.y) / (p1.y - p0.y);
@@ -692,8 +692,8 @@ std::vector<uint8_t> SvgPath::rasterize(int width, int height, uint32_t color,
                     for (const auto& contour : rasterContours) {
                         const size_t n = contour.size();
                         for (size_t i = 0; i < n; ++i) {
-                            const SvgPoint& p0 = contour[i];
-                            const SvgPoint& p1 = contour[(i + 1) % n];
+                            const VectorPoint& p0 = contour[i];
+                            const VectorPoint& p1 = contour[(i + 1) % n];
 
                             const float l2 = (p1.x - p0.x) * (p1.x - p0.x) + (p1.y - p0.y) * (p1.y - p0.y);
                             float distSq = 0.0f;
@@ -742,47 +742,47 @@ std::vector<uint8_t> SvgPath::rasterize(int width, int height, uint32_t color,
 // SvgLogo Implementation
 // ============================================================================
 
-std::vector<SvgLayerDef> SvgLogo::getLayers() {
+std::vector<VectorLayerDef> SvgLogo::getLayers() {
     return {
         // Layer 1: Warm Amber rounded chassis square
-        SvgLayerDef(kAmberChassisPath, kColorAmber, 1.0f, true),
+        VectorLayerDef(kAmberChassisPath, kColorAmber, 1.0f, true),
         // Layer 2: Weathered dark monster head, open mouth, and eating bits
-        SvgLayerDef(kMonsterHeadAndBitsPath, kColorDark, 1.0f, true),
+        VectorLayerDef(kMonsterHeadAndBitsPath, kColorDark, 1.0f, true),
         // Layer 3: Warm Amber circular monster eye
-        SvgLayerDef(kMonsterEyePath, kColorAmber, 1.0f, true)
+        VectorLayerDef(kMonsterEyePath, kColorAmber, 1.0f, true)
     };
 }
 
-std::vector<SvgLayerDef> SvgLogo::getInvertedLayers() {
+std::vector<VectorLayerDef> SvgLogo::getInvertedLayers() {
     return {
         // Layer 1: Weathered dark rounded chassis square
-        SvgLayerDef(kAmberChassisPath, kColorDark, 1.0f, true),
+        VectorLayerDef(kAmberChassisPath, kColorDark, 1.0f, true),
         // Layer 2: Crisp Warm Amber border rim around dark chassis
-        SvgLayerDef(kAmberChassisPath, kColorAmber, 1.0f, false, 8.0f),
+        VectorLayerDef(kAmberChassisPath, kColorAmber, 1.0f, false, 8.0f),
         // Layer 3: Warm Amber monster head, open mouth, and eating bits
-        SvgLayerDef(kMonsterHeadAndBitsPath, kColorAmber, 1.0f, true),
+        VectorLayerDef(kMonsterHeadAndBitsPath, kColorAmber, 1.0f, true),
         // Layer 4: Weathered dark circular monster eye
-        SvgLayerDef(kMonsterEyePath, kColorDark, 1.0f, true)
+        VectorLayerDef(kMonsterEyePath, kColorDark, 1.0f, true)
     };
 }
 
-std::vector<SvgLayerDef> SvgLogo::getPlainLayers(uint32_t color) {
+std::vector<VectorLayerDef> SvgLogo::getPlainLayers(uint32_t color) {
     return {
         // Single unified layer with outer contour, cutout eye, and eating bits
-        SvgLayerDef(kPlainLogoPath, color, 1.0f, true)
+        VectorLayerDef(kPlainLogoPath, color, 1.0f, true)
     };
 }
 
-std::vector<SvgLayerDef> SvgLogo::getPlainInvertedLayers(uint32_t accentColor, uint32_t darkColor) {
+std::vector<VectorLayerDef> SvgLogo::getPlainInvertedLayers(uint32_t accentColor, uint32_t darkColor) {
     return {
         // Layer 1: Dark monster silhouette
-        SvgLayerDef(kMonsterHeadAndBitsPath, darkColor, 1.0f, true),
+        VectorLayerDef(kMonsterHeadAndBitsPath, darkColor, 1.0f, true),
         // Layer 2: Illuminated accent border rim around creature head
-        SvgLayerDef(kMonsterHeadAndBitsPath, accentColor, 1.0f, false, 12.0f),
+        VectorLayerDef(kMonsterHeadAndBitsPath, accentColor, 1.0f, false, 12.0f),
         // Layer 3: Illuminated accent monster eye
-        SvgLayerDef(kMonsterEyePath, accentColor, 1.0f, true),
+        VectorLayerDef(kMonsterEyePath, accentColor, 1.0f, true),
         // Layer 4: Illuminated accent eating bits
-        SvgLayerDef(kMonsterBitsPath, accentColor, 1.0f, true)
+        VectorLayerDef(kMonsterBitsPath, accentColor, 1.0f, true)
     };
 }
 

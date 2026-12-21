@@ -54,7 +54,7 @@ struct CardTexture {
 
 enum class DeckThemeId : uint8_t {
     SolEngineClassic  = 0,
-    ClassicSvg        = 1,
+    ClassicVector     = 1,
     SteampunkAi       = 2,
     Anime             = 3,
     Cyberpunk         = 4,
@@ -214,7 +214,7 @@ public:
         DeckThemeId theme = DeckThemeId::Custom,
         const std::string& cacheKey = ""
     );
-    bool loadSvgDeck(const std::string& svgFilePath, int cardW = kDefaultCardW, int cardH = kDefaultCardH);
+    bool loadVectorDeck(const std::string& svgFilePath, int cardW = kDefaultCardW, int cardH = kDefaultCardH);
     bool loadBitmapDeck(const std::string& bitmapFilePath, int cardW = kDefaultCardW, int cardH = kDefaultCardH);
     bool loadDeckTheme(DeckThemeId theme, int cardW = kDefaultCardW, int cardH = kDefaultCardH);
     void bakeProceduralDeck(int cardW = kDefaultCardW, int cardH = kDefaultCardH);
@@ -289,7 +289,7 @@ public:
         std::array<CardTexture, kTotalTextures> baseTextures;
         std::array<CardTexture, kTotalTextures> textures;
         std::vector<CardTexture> embeddedBacks;
-        DeckThemeId theme{DeckThemeId::ClassicSvg};
+        DeckThemeId theme{DeckThemeId::ClassicVector};
         std::string deckId;
         std::string customFilePath;
         CardWearLevel wearLevel{CardWearLevel::Pristine};
@@ -459,7 +459,7 @@ private:
     bool atlasCardBackDirty_{false};
     bool atlasPreviewDirty_{false};
     bool atlasConditioningDirty_{false};
-    DeckThemeId currentTheme_{DeckThemeId::ClassicSvg};
+    DeckThemeId currentTheme_{DeckThemeId::ClassicVector};
     std::string currentDeckId_{"sol_classic"};
     std::string customDeckPath_;
     uint32_t lowPolySeed_{15};

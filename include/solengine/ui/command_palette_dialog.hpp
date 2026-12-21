@@ -32,6 +32,7 @@ public:
     void toggle();
     void update(float dt) noexcept;
     [[nodiscard]] bool isOpen() const noexcept { return isOpen_; }
+    [[nodiscard]] bool isVisible() const noexcept { return isOpen_ || openAnim_ > 0.001f; }
 
     void setSearchQuery(const std::string& text);
     void refreshFilter();
@@ -97,6 +98,7 @@ private:
 
     CommandRegistry* registry_{nullptr};
     bool isOpen_{false};
+    float openAnim_{0.0f};
     bool draggingScrollbar_{false};
     bool draggingSlider_{false};
     KineticScroller scroller_{};

@@ -226,9 +226,10 @@ export default withMermaid(
         },
         {
           text: 'Play Online',
-          link: 'https://solitaireengine.org/',
-          target: '_blank',
-          rel: 'noreferrer'
+          items: [
+            { text: 'Full SolEngine (WebGPU / WebGL2) ↗', link: 'https://solitaireengine.org/', target: '_blank', rel: 'noreferrer' },
+            { text: '⚡ SolLite (Ultra-Light ~240 KB) ↗', link: '/sollite/index.html', target: '_blank', rel: 'noreferrer' }
+          ]
         }
       ],
 

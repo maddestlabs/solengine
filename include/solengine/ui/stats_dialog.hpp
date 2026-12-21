@@ -44,6 +44,7 @@ public:
     void close() noexcept { isOpen_ = false; }
     void update(float dt) noexcept;
     [[nodiscard]] bool isOpen() const noexcept { return isOpen_; }
+    [[nodiscard]] bool isVisible() const noexcept { return isOpen_ || openAnim_ > 0.001f; }
 
     void render(
         eatsbits::ui::BatchRenderer2D& r,
@@ -94,6 +95,7 @@ private:
     void renderHistoryTab(eatsbits::ui::BatchRenderer2D& r, float x, float y, float w, float h, float mouseX, float mouseY);
 
     bool isOpen_{false};
+    float openAnim_{0.0f};
     Tab activeTab_{Tab::Overview};
     GraphMetric graphMetric_{GraphMetric::WinRate};
     RecordBoard recordBoard_{RecordBoard::FastestWins};

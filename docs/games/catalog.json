@@ -32,8 +32,8 @@
     "modern": "2000–present (indie, roguelike, and SolEngine originals)"
   },
   "stats": {
-    "implemented": 289,
-    "documented": 289,
+    "implemented": 292,
+    "documented": 292,
     "superseded": 30,
     "planned": 0
   },
@@ -2534,19 +2534,20 @@
     },
     {
       "id": "fifty_two_card_pickup",
-      "name": "52 Card Pickup",
-      "family": "52 Card Pickup",
+      "name": "52 Pickup",
+      "family": "52 Pickup",
       "decks": 1,
       "mechanic": "clearing",
       "visibility": "open",
       "aliases": [
+        "52 Card Pickup",
         "52-Card Pickup",
         "Fifty-Two Card Pickup",
         "Card Pickup"
       ],
       "solengine": {
         "status": "documented",
-        "eatscript": "games/fifty_two_card_pickup.eats",
+        "eatscript": "games/fifty_two_pickup.eats",
         "doc": "52-card-pickup/fifty-two-card-pickup.md",
         "play_url": "https://solitaireengine.org/?game=fifty_two_card_pickup",
         "video": null,
@@ -2565,6 +2566,40 @@
       "skill_level": 1,
       "win_chance": 5,
       "popularity": 60
+    },
+    {
+      "id": "fifty_two_sort",
+      "name": "52 Sort",
+      "family": "52 Pickup",
+      "decks": 1,
+      "mechanic": "freecell",
+      "visibility": "open",
+      "aliases": [
+        "Scatter FreeCell",
+        "Scatter Excavation",
+        "52 Card Sort"
+      ],
+      "solengine": {
+        "status": "documented",
+        "eatscript": "games/fifty_two_pickup.eats",
+        "doc": "52-card-pickup/fifty-two-sort.md",
+        "play_url": "https://solitaireengine.org/?game=fifty_two_sort",
+        "video": null,
+        "seed_status": "verified"
+      },
+      "other_engines": {},
+      "references": [],
+      "year": 2026,
+      "era": "modern",
+      "parent_game": "fifty_two_card_pickup",
+      "compilations": [],
+      "wikipedia_url": null,
+      "inventors": [
+        "solengine"
+      ],
+      "skill_level": 4,
+      "win_chance": 3,
+      "popularity": 50
     },
     {
       "id": "solitaire_forge",
@@ -2914,6 +2949,40 @@
       "skill_level": 3,
       "win_chance": 5,
       "popularity": 40
+    },
+    {
+      "id": "heap_memory",
+      "name": "Heap Memory",
+      "family": "Memory",
+      "decks": 1,
+      "mechanic": "matching",
+      "visibility": "closed",
+      "aliases": [
+        "Scatter Memory",
+        "Messy Memory",
+        "Scattered Concentration"
+      ],
+      "solengine": {
+        "status": "documented",
+        "eatscript": "games/memory.eats",
+        "doc": "memory/heap-memory.md",
+        "play_url": "https://solitaireengine.org/?game=heap_memory",
+        "video": null,
+        "seed_status": "not_applicable"
+      },
+      "other_engines": {},
+      "references": [],
+      "year": 2026,
+      "era": "modern",
+      "parent_game": "memory",
+      "compilations": [],
+      "wikipedia_url": null,
+      "inventors": [
+        "solengine"
+      ],
+      "skill_level": 3,
+      "win_chance": 4,
+      "popularity": 45
     },
     {
       "id": "peradventure",
@@ -3703,7 +3772,7 @@
       "visibility": "open",
       "year": null,
       "era": "modern",
-      "parent_game": null,
+      "parent_game": "lady_of_the_manor",
       "compilations": [
         "wikipedia",
         "hardwood"
@@ -3726,6 +3795,38 @@
       "skill_level": 5,
       "win_chance": 4,
       "popularity": 56
+    },
+    {
+      "id": "relaxed_archway",
+      "name": "Relaxed Archway",
+      "family": "Archway",
+      "decks": 2,
+      "mechanic": "building",
+      "visibility": "open",
+      "year": null,
+      "era": "modern",
+      "parent_game": "archway",
+      "compilations": [],
+      "wikipedia_url": null,
+      "aliases": [],
+      "solengine": {
+        "status": "documented",
+        "eatscript": "games/archway.eats",
+        "doc": "archway/relaxed-archway.md",
+        "play_url": "https://solitaireengine.org/?game=relaxed_archway",
+        "video": null,
+        "seed_status": "verified"
+      },
+      "other_engines": {},
+      "references": [
+        "Parlett1979"
+      ],
+      "inventors": [
+        "david_parlett"
+      ],
+      "skill_level": 4,
+      "win_chance": 4,
+      "popularity": 35
     },
     {
       "id": "australian_patience",

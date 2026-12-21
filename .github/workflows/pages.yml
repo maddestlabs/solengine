@@ -50,6 +50,18 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
           cmake --build build-webgl --target solengine_webgl
 
+      - name: Compile & Stage SolLite for VitePress Docs Embeds
+        run: |
+          python3 tools/generate_games_manifest.py
+          emcmake cmake -S sollite -B build-sollite -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-sollite --target sollite
+          mkdir -p docs/public/sollite/games
+          cp -f sollite/web/* docs/public/sollite/
+          cp -f build-sollite/sollite.js build-sollite/sollite.wasm docs/public/sollite/
+          rm -rf docs/public/sollite/games/*
+          cp -f games/*.eats games/manifest.json docs/public/sollite/games/
+
       - name: Setup Node.js for Docs
         uses: actions/setup-node@v4
         with:

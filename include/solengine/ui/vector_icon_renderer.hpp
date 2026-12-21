@@ -1,5 +1,5 @@
-#ifndef SOLENGINE_SVG_ICON_RENDERER_HPP
-#define SOLENGINE_SVG_ICON_RENDERER_HPP
+#ifndef SOLENGINE_VECTOR_ICON_RENDERER_HPP
+#define SOLENGINE_VECTOR_ICON_RENDERER_HPP
 
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include <string>
@@ -166,6 +166,42 @@ void drawStopIcon(
     bool drawShadow = false
 );
 
+// Live win-rate gauge + chiseled 3-bar statistics icon for the Clockwork toolbar medallion
+void drawStatsGaugeIcon(
+    eatsbits::ui::BatchRenderer2D& r,
+    float cx, float cy, float radius,
+    float winRate01, bool hasData,
+    float baseR, float baseG, float baseB,
+    float hiR, float hiG, float hiB,
+    float alpha = 1.0f
+);
+
+// Compact language-independent vector micro-icons for HUD telemetry, RPG overlays, and Stats UI
+enum class HudMicroIcon : uint8_t {
+    Crown = 0,
+    MoveArrow,
+    Clock,
+    Flame,
+    Heart,
+    Sword,
+    Shield,
+    Potion,
+    Boot,
+    Check,
+    AssistedCheck,
+    Cross,
+    Decks,
+    Trophy
+};
+
+void drawHudMicroIcon(
+    eatsbits::ui::BatchRenderer2D& r,
+    HudMicroIcon icon,
+    float cx, float cy, float radius,
+    float colR, float colG, float colB,
+    float alpha = 1.0f
+);
+
 // Procedural miniature tabletop schematic icon derived directly from SolitaireGameDef layout metadata
 void drawGameLayoutIcon(
     eatsbits::ui::BatchRenderer2D& r,
@@ -174,12 +210,33 @@ void drawGameLayoutIcon(
     float accentR, float accentG, float accentB,
     float trimR, float trimG, float trimB,
     float alpha = 1.0f,
-    bool detailed = false
+    bool detailed = false,
+    bool drawFrame = true
+);
+
+// Bespoke vector icons for the 5 Settings tabs (0=Game, 1=Deck, 2=Scene, 3=Display, 4=Audio)
+void drawSettingsTabIcon(
+    eatsbits::ui::BatchRenderer2D& r,
+    int tabIndex,
+    float cx, float cy, float radius,
+    float colR, float colG, float colB,
+    float alpha = 1.0f
+);
+
+// Compact visual pictogram strip summarizing a game's core rules across language bounds.
+// Returns the vertical height consumed (typically 22-24px).
+float drawGameRuleStrip(
+    eatsbits::ui::BatchRenderer2D& r,
+    const SolitaireGameDef& def,
+    float x, float y, float maxW,
+    float accentR, float accentG, float accentB,
+    float trimR, float trimG, float trimB,
+    float alpha = 1.0f
 );
 
 } // namespace vector_icon
 
-enum class SvgIconId : uint16_t {
+enum class VectorIconId : uint16_t {
     None = 0,
     NewDeal,
     Restart,
@@ -243,14 +300,14 @@ enum class SvgIconId : uint16_t {
     Count
 };
 
-class SvgIconRenderer {
+class VectorIconRenderer {
 public:
-    static SvgIconRenderer& instance();
+    static VectorIconRenderer& instance();
 
     // Render a predefined stock SVG icon by ID, tinted with (r, g, b, a)
     void renderIcon(
         eatsbits::ui::BatchRenderer2D& r,
-        SvgIconId iconId,
+        VectorIconId iconId,
         float x,
         float y,
         float w,
@@ -276,11 +333,11 @@ public:
     );
 
     // Get the SVG XML source code for a stock icon
-    [[nodiscard]] static const char* getStockSvgXml(SvgIconId iconId) noexcept;
+    [[nodiscard]] static const char* getStockIconXml(VectorIconId iconId) noexcept;
 
 private:
-    SvgIconRenderer();
-    ~SvgIconRenderer();
+    VectorIconRenderer();
+    ~VectorIconRenderer();
 
     struct CachedIconTexture {
         int width{0};
@@ -288,7 +345,7 @@ private:
         std::vector<uint8_t> alphaMask; // Single-channel 8-bit coverage mask
     };
 
-    const CachedIconTexture* getOrRasterize(SvgIconId id, int targetW, int targetH);
+    const CachedIconTexture* getOrRasterize(VectorIconId id, int targetW, int targetH);
     const CachedIconTexture* getOrRasterizeXml(const std::string& xml, int targetW, int targetH);
 
     std::unordered_map<uint64_t, CachedIconTexture> stockCache_;
@@ -298,5 +355,5 @@ private:
 
 } // namespace solengine
 
-#endif // SOLENGINE_SVG_ICON_RENDERER_HPP
+#endif // SOLENGINE_VECTOR_ICON_RENDERER_HPP
 

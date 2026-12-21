@@ -1,6 +1,8 @@
 #include "solengine/ui/stats_dialog.hpp"
 #include "solengine/ui/chart_widgets.hpp"
 #include "solengine/ui/clockwork_theme.hpp"
+#include "solengine/ui/vector_icon_renderer.hpp"
+#include "solengine/game_definition.hpp"
 #include "solengine/audio_foley.hpp"
 #include "solengine/table_renderer.hpp"
 #include "eatsbits/ui/glyph/vector_font.hpp"
@@ -64,13 +66,17 @@ void drawKpiCard(
     const std::string& label,
     const std::string& primary,
     const std::string& secondary,
-    float accentR, float accentG, float accentB
+    float accentR, float accentG, float accentB,
+    vector_icon::HudMicroIcon icon
 ) {
     const auto& cPal = clockwork_ui::palette();
     r.drawRoundedRect(x, y, w, h, 5.0f, 0.09f, 0.085f, 0.075f, 0.96f, 4);
     r.drawRoundedRectOutline(x, y, w, h, 5.0f, cPal.brassDarkR, cPal.brassDarkG, cPal.brassDarkB, 0.70f, 1.0f, 4);
     // Top accent bar
     r.drawRect(x + 6.0f, y + 2.0f, std::max(8.0f, w - 12.0f), 2.0f, accentR, accentG, accentB, 0.75f);
+
+    // Top-right visual KPI glyph
+    vector_icon::drawHudMicroIcon(r, icon, x + w - 16.0f, y + 17.0f, 6.8f, accentR, accentG, accentB, 0.82f);
 
     eatsbits::ui::glyph::drawVectorText(
         r, label, x + 10.0f, y + 9.0f, 9.0f,
@@ -230,10 +236,16 @@ void StatsDialog::ensureCacheValid() {
 }
 
 void StatsDialog::update(float dt) noexcept {
-    if (!isOpen_) return;
-    listScroller_.update(dt);
+    const float clampedDt = std::clamp(dt, 0.0f, 0.05f);
+    if (isOpen_) {
+        openAnim_ = std::min(1.0f, openAnim_ + clampedDt / 0.16f);
+    } else {
+        openAnim_ = std::max(0.0f, openAnim_ - clampedDt / 0.12f);
+        return;
+    }
+    listScroller_.update(clampedDt);
     if (statusToastTimer_ > 0.0f) {
-        statusToastTimer_ = std::max(0.0f, statusToastTimer_ - dt);
+        statusToastTimer_ = std::max(0.0f, statusToastTimer_ - clampedDt);
     }
 }
 
@@ -420,15 +432,28 @@ void StatsDialog::render(
     const ThemePalette& /*pal*/,
     float timeSec
 ) {
-    if (!isOpen_) return;
+    if (!isOpen_ && openAnim_ <= 0.001f) return;
+    if (!isOpen_) {
+        mouseX = -1000.0f;
+        mouseY = -1000.0f;
+    }
     ensureCacheValid();
     rowPlayHits_.clear();
     for (auto& sp : subPillRects_) sp = Rect{};
 
     const auto& cPal = clockwork_ui::palette();
 
+    const float animT = std::clamp(openAnim_, 0.0f, 1.0f);
+    const float animInv = 1.0f - animT;
+    const float animEase = 1.0f - animInv * animInv * animInv;
+
     // Backdrop dim
-    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.02f, 0.02f, 0.02f, 0.74f);
+    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.02f, 0.02f, 0.02f, 0.74f * animEase);
+
+    eatsbits::ui::BatchRenderer2D::UiAnimScope uiAnim(
+        r, 0.0f, (1.0f - animEase) * 14.0f, 0.94f + 0.06f * animEase,
+        screenW * 0.5f, screenH * 0.5f, animEase
+    );
 
     // Responsive dialog bounds
     const float dlgW = std::min(840.0f, screenW - 24.0f);
@@ -487,12 +512,29 @@ void StatsDialog::render(
     const float scopeTextX = contentX + arrowW + 4.0f;
     r.drawRoundedRect(scopeTextX, curY, scopeBoxW, barH, 4.0f, 0.08f, 0.075f, 0.065f, 0.96f, 3);
     r.drawRoundedRectOutline(scopeTextX, curY, scopeBoxW, barH, 4.0f, cPal.brassDarkR, cPal.brassDarkG, cPal.brassDarkB, 0.75f, 1.0f, 3);
-    const std::string truncScope = truncateText(scopeLabel, 20);
-    const float stw = eatsbits::ui::glyph::getVectorTextWidth(10.0f, truncScope);
-    eatsbits::ui::glyph::drawVectorText(
-        r, truncScope, scopeTextX + (scopeBoxW - stw) * 0.5f, curY + 9.0f, 10.0f,
-        cPal.brassHighlightR, cPal.brassHighlightG, cPal.brassHighlightB, 1.0f
-    );
+    const std::string scopeGameId = (scopeIndex_ < scopes_.size()) ? scopes_[scopeIndex_].first : "";
+    const SolitaireGameDef* scopeDef = !scopeGameId.empty() ? GameRegistry::instance().findById(scopeGameId) : nullptr;
+    if (scopeDef) {
+        vector_icon::drawGameLayoutIcon(
+            r, *scopeDef,
+            scopeTextX + 5.0f, curY + 4.0f, 26.0f, barH - 8.0f,
+            cPal.brassBrightR, cPal.brassBrightG, cPal.brassBrightB,
+            cPal.brassHighlightR, cPal.brassHighlightG, cPal.brassHighlightB,
+            1.0f, false
+        );
+        const std::string truncScope = truncateText(scopeLabel, 17);
+        eatsbits::ui::glyph::drawVectorText(
+            r, truncScope, scopeTextX + 36.0f, curY + 9.0f, 10.0f,
+            cPal.brassHighlightR, cPal.brassHighlightG, cPal.brassHighlightB, 1.0f
+        );
+    } else {
+        const std::string truncScope = truncateText(scopeLabel, 20);
+        const float stw = eatsbits::ui::glyph::getVectorTextWidth(10.0f, truncScope);
+        eatsbits::ui::glyph::drawVectorText(
+            r, truncScope, scopeTextX + (scopeBoxW - stw) * 0.5f, curY + 9.0f, 10.0f,
+            cPal.brassHighlightR, cPal.brassHighlightG, cPal.brassHighlightB, 1.0f
+        );
+    }
 
     scopeNextRect_ = {scopeTextX + scopeBoxW + 4.0f, curY, arrowW, barH};
     drawTogglePill(r, scopeNextRect_.x, scopeNextRect_.y, arrowW, barH, ">", false, scopeNextRect_.contains(mouseX, mouseY));
@@ -630,31 +672,37 @@ void StatsDialog::renderOverviewTab(
     drawKpiCard(r, rightX, y, cardW, cardH,
                 "DEALS PLAYED", std::to_string(s.played),
                 "WON " + std::to_string(s.won) + "  /  LOST " + std::to_string(s.lost + s.abandoned),
-                cPal.brassBrightR, cPal.brassBrightG, cPal.brassBrightB);
+                cPal.brassBrightR, cPal.brassBrightG, cPal.brassBrightB,
+                vector_icon::HudMicroIcon::Decks);
 
     drawKpiCard(r, rightX + cardW + gap, y, cardW, cardH,
                 "CURRENT STREAK", streakMain, streakSub,
-                cPal.furnaceAmberR, cPal.furnaceAmberG, cPal.furnaceAmberB);
+                cPal.furnaceAmberR, cPal.furnaceAmberG, cPal.furnaceAmberB,
+                vector_icon::HudMicroIcon::Flame);
 
     drawKpiCard(r, rightX, y + cardH + gap, cardW, cardH,
                 "FASTEST WIN", formatDuration(s.bestWinTimeSec),
                 "AVG WIN " + formatDuration(s.avgWinTimeSec),
-                0.45f, 0.85f, 0.55f);
+                0.45f, 0.85f, 0.55f,
+                vector_icon::HudMicroIcon::Clock);
 
     drawKpiCard(r, rightX + cardW + gap, y + cardH + gap, cardW, cardH,
                 "FEWEST MOVES", s.fewestWinMoves > 0u ? std::to_string(s.fewestWinMoves) : "--",
                 s.won > 0u ? ("AVG " + std::to_string(static_cast<int>(std::round(s.avgWinMoves))) + " MOVES") : "NO WINS YET",
-                cPal.copperBrightR, cPal.copperBrightG, cPal.copperBrightB);
+                cPal.copperBrightR, cPal.copperBrightG, cPal.copperBrightB,
+                vector_icon::HudMicroIcon::MoveArrow);
 
     drawKpiCard(r, rightX, y + (cardH + gap) * 2.0f, cardW, cardH,
                 "BEST SCORE", s.hasScore ? std::to_string(s.bestScore) : "--",
                 s.played > 0u ? ("AVG " + std::to_string(static_cast<int>(std::round(s.avgScore)))) : "NO SCORES",
-                cPal.brassBrightR, cPal.brassBrightG, cPal.brassBrightB);
+                cPal.brassBrightR, cPal.brassBrightG, cPal.brassBrightB,
+                vector_icon::HudMicroIcon::Crown);
 
     drawKpiCard(r, rightX + cardW + gap, y + (cardH + gap) * 2.0f, cardW, cardH,
                 "TOTAL PLAYTIME", formatDuration(s.totalTimeSec),
                 "TOTAL MOVES " + std::to_string(s.totalMoves),
-                cPal.furnaceAmberR, cPal.furnaceAmberG, cPal.furnaceAmberB);
+                cPal.furnaceAmberR, cPal.furnaceAmberG, cPal.furnaceAmberB,
+                vector_icon::HudMicroIcon::Trophy);
 
     // Bottom Sparkline Strip
     const float spY = y + topH + 12.0f;
@@ -848,15 +896,17 @@ void StatsDialog::renderHistoryTab(
         r.drawRoundedRect(rx, ry, rw, rowH, 4.0f, 0.105f, 0.10f, 0.09f, 0.95f, 3);
         r.drawRoundedRectOutline(rx, ry, rw, rowH, 4.0f, cPal.brassDarkR, cPal.brassDarkG, cPal.brassDarkB, 0.40f, 0.9f, 3);
 
-        // Outcome badge
-        const char* badge = rec.isWin() ? "WIN" : (rec.outcome == MatchOutcome::Lost ? "LOSS" : "ABND");
-        const float br = rec.isWin() ? 0.35f : (rec.outcome == MatchOutcome::Lost ? 0.88f : 0.72f);
-        const float bg = rec.isWin() ? 0.85f : (rec.outcome == MatchOutcome::Lost ? 0.28f : 0.58f);
-        const float bb = rec.isWin() ? 0.48f : (rec.outcome == MatchOutcome::Lost ? 0.24f : 0.32f);
-        r.drawRoundedRect(rx + 6.0f, ry + 6.0f, 44.0f, 20.0f, 3.0f, br * 0.22f, bg * 0.22f, bb * 0.22f, 0.95f, 2);
-        r.drawRoundedRectOutline(rx + 6.0f, ry + 6.0f, 44.0f, 20.0f, 3.0f, br, bg, bb, 0.85f, 1.0f, 2);
-        const float bw = eatsbits::ui::glyph::getVectorTextWidth(9.0f, badge);
-        eatsbits::ui::glyph::drawVectorText(r, badge, rx + 6.0f + (44.0f - bw) * 0.5f, ry + 11.5f, 9.0f, br, bg, bb, 1.0f);
+        // Visual outcome badge: emerald Check (pure win), amber AssistedCheck (assisted win), crimson/slate Cross (loss/abandoned)
+        const bool isAssistedWin = rec.isWin() && rec.isAssisted();
+        const float br = rec.isWin() ? (isAssistedWin ? 0.94f : 0.35f) : (rec.outcome == MatchOutcome::Lost ? 0.88f : 0.72f);
+        const float bg = rec.isWin() ? (isAssistedWin ? 0.72f : 0.85f) : (rec.outcome == MatchOutcome::Lost ? 0.28f : 0.58f);
+        const float bb = rec.isWin() ? (isAssistedWin ? 0.22f : 0.48f) : (rec.outcome == MatchOutcome::Lost ? 0.24f : 0.32f);
+        const vector_icon::HudMicroIcon outcomeIcon = rec.isWin()
+            ? (isAssistedWin ? vector_icon::HudMicroIcon::AssistedCheck : vector_icon::HudMicroIcon::Check)
+            : vector_icon::HudMicroIcon::Cross;
+        r.drawRoundedRect(rx + 6.0f, ry + 6.0f, 30.0f, 20.0f, 3.0f, br * 0.22f, bg * 0.22f, bb * 0.22f, 0.95f, 2);
+        r.drawRoundedRectOutline(rx + 6.0f, ry + 6.0f, 30.0f, 20.0f, 3.0f, br, bg, bb, 0.85f, 1.0f, 2);
+        vector_icon::drawHudMicroIcon(r, outcomeIcon, rx + 21.0f, ry + 16.0f, 5.8f, br, bg, bb, 1.0f);
 
         std::string tags;
         if (rec.flags & StatsFlag_SolvableDeal) tags += "S";
@@ -871,7 +921,7 @@ void StatsDialog::renderHistoryTab(
                            "  #" + std::to_string(rec.seed);
         if (!tags.empty()) info += " [" + tags + "]";
 
-        eatsbits::ui::glyph::drawVectorText(r, info, rx + 58.0f, ry + 11.0f, 9.2f,
+        eatsbits::ui::glyph::drawVectorText(r, info, rx + 44.0f, ry + 11.0f, 9.2f,
                                             cPal.dialParchmentR, cPal.dialParchmentG, cPal.dialParchmentB, 0.88f);
 
         const float playW = 54.0f;

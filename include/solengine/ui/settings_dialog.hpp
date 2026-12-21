@@ -31,6 +31,7 @@ public:
     void syncFromSavedSettings();
     void update(float dt) noexcept;
     [[nodiscard]] bool isOpen() const noexcept { return isOpen_; }
+    [[nodiscard]] bool isVisible() const noexcept { return isOpen_ || openAnim_ > 0.001f; }
     [[nodiscard]] bool isPeekingPostFx() const noexcept { return peekingPostFx_; }
     [[nodiscard]] bool isSceneLiveDragging() const noexcept;
     void setLowCapabilityHardware(bool lowCap) noexcept { lowCapabilityHardware_ = lowCap; }
@@ -103,6 +104,7 @@ private:
     void handlePresetManagerAction(SolitaireBoard& board, AudioFoleyEngine& foley);
 
     bool isOpen_{false};
+    float openAnim_{0.0f};
     bool livePreviewDirty_{false};
     int currentTab_{0}; // 0: Game, 1: Deck, 2: Scene, 3: Display, 4: Audio
     AutoPlayContext selectedAutoPlayCtx_{AutoPlayContext::ShowMe};
@@ -195,6 +197,7 @@ private:
         float w{0.0f};
         float h{0.0f};
         std::string layerId;
+        float defaultLevel{1.0f};
     };
     std::vector<AmbLayerSliderRect> ambLayerTracks_;
     int draggingAmbLayerIdx_{-1};

@@ -15,7 +15,7 @@ enum class CardBackType : uint8_t {
     ProceduralDraw = 0, // Generated via CardCanvas (vector primitives, procedural shaders, finishes)
     Eatscript      = 1, // Generated via Eatscript script function (on_draw_card_back)
     Bitmap         = 2, // Raster image (PNG/JPEG)
-    Svg            = 3, // Scalable Vector Graphics
+    Vector         = 3, // EVEC/EVECZ Vector Graphics
 };
 
 struct CardBackDescriptor {
@@ -68,7 +68,7 @@ public:
     // Raster & Vector loaders
     static bool loadBitmapBack(CardTexture& outTex, const std::string& filePath, int cardW, int cardH);
     static bool loadMemoryBack(CardTexture& outTex, const uint8_t* data, size_t size, const std::string& format, int cardW, int cardH);
-    static bool loadSvgBack(CardTexture& outTex, const std::string& svgSource, int cardW, int cardH);
+    static bool loadVectorBack(CardTexture& outTex, const std::string& svgSource, int cardW, int cardH);
 
     // Companion file scanning in decks/ directory
     void scanCompanionBacks(const std::string& decksDir, int cardW, int cardH);

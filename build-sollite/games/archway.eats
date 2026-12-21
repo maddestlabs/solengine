@@ -1,23 +1,28 @@
 # =============================================================================
 # SolEngine Game Family: Archway & Lady of the Manor (.eats)
 # Consolidated variants:
-#   - Archway (2-deck, 4 Ace-up + 4 King-down, 4x12 open tableau + 13 rank arch packets)
-#   - Lady of the Manor (2-deck, 8 Ace-up any-suit, 4x12 tableau tops up + 12 rank packets)
+#   - Archway (David Parlett's strict 2-deck open patience: 4 Ace-up + 4 King-down
+#     in suit with foundation reversing, 4x12 fanned tableau, 13-packet semi-circular
+#     Arch reserve, single-card empty column spaces, 0 holding cells)
+#   - Relaxed Archway (Ministry of Solitaire variant: same layout & rules, plus
+#     tableau top cards may return to their matching rank Arch packet)
+#   - Lady of the Manor (19th-century ancestor: 8 Ace-up any-suit, 4x12 tableau
+#     tops face-up, 12 rank packets 2-K in an arch)
 # References: [Parlett1979], [BVSSolitaire]
 # =============================================================================
 # Zone Map (layout: "grid", foundations: 8, tableaus: 17, stock: custom):
-#   0..7   : 8 Foundations
-#   8..11  : 4 Tableau columns of 12 cards (48 cards)
-#   12..24 : 13 Rank Arch packets (12=A, 13=2, ..., 24=K; 48 cards sorted by rank)
-#   25..28 : 4 Single-card empty holding spaces (Archway cells, 1 card each)
-#   29     : Hidden scratch/stock pile (empty after deal)
+#   0..3   : 4 Ace Foundations (Archway: 4 Ace-up by suit; LotM: 4 of 8 Ace-up)
+#   4..7   : 4 King Foundations (Archway: 4 King-down by suit; LotM: 4 of 8 Ace-up)
+#   8..11  : 4 Central Tableau columns of 12 cards (48 cards)
+#   12..24 : 13 Rank Arch packets (12=A, 13=2, ..., 18=7 at apex, ..., 24=K)
+#   25     : Hidden scratch/stock pile (empty after deal, placed offscreen)
 
 def arc_extract_rs(rank, suit, to_z):
-    sz = zone_size(29)
+    sz = zone_size(25)
     i = 0
     while i < sz:
-        if card_rank(29, i) == rank and card_suit(29, i) == suit:
-            extract_card(29, i, to_z)
+        if card_rank(25, i) == rank and card_suit(25, i) == suit:
+            extract_card(25, i, to_z)
             flip_card(to_z, 0, True)
             return True
         i = i + 1
@@ -32,18 +37,111 @@ def arc_deal():
     c = 8
     while c <= 11:
         k = 0
-        while k < 12 and zone_size(29) > 0:
-            move_cards(29, zone_size(29) - 1, c)
+        while k < 12 and zone_size(25) > 0:
+            move_cards(25, zone_size(25) - 1, c)
             flip_card(c, zone_size(c) - 1, True)
             k = k + 1
         c = c + 1
-    while zone_size(29) > 0:
-        top = zone_size(29) - 1
-        r = card_rank(29, top)
+    while zone_size(25) > 0:
+        top = zone_size(25) - 1
+        r = card_rank(25, top)
         tz = 11 + r
-        move_cards(29, top, tz)
+        move_cards(25, top, tz)
         flip_card(tz, zone_size(tz) - 1, True)
     return True
+
+def arc_layout_common(bw, bh, show_ace_arch):
+    pad_top = max(14.0, get_safe_top() + 10.0)
+    pad_bot = max(54.0, get_safe_bottom() + 44.0)
+    pad_x = max(14.0, max(get_safe_left(), get_safe_right()) + 10.0)
+    avail_w = max(220.0, bw - pad_x * 2.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    cw = clamp(min(avail_w / 11.4, avail_h / 9.2), 28.0, 128.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    rx = cw * 4.35
+    ry = cw * 4.05
+    cx = bw * 0.5
+    # Top of arch (card + outward fan) sits at cy - ry - 0.85 * ch = cy - 5.24 * cw
+    # Bottom of Ace foundations sits at cy + 3.66 * cw
+    total_h = 8.90 * cw
+    cy = pad_top + max(0.0, (avail_h - total_h) * 0.5) + 5.24 * cw
+
+    pi = 3.14159265
+    # 13 Rank Arch packets (12=A on left base -> 18=7 upright at apex -> 24=K on right base)
+    i = 0
+    while i < 13:
+        z = 12 + i
+        if i == 0 and not show_ace_arch:
+            set_zone_pose(z, -2000.0, -2000.0, 0.0, -10)
+            set_zone_show_slot(z, False)
+        else:
+            theta = -pi + (i / 12.0) * pi
+            ang_deg = -90.0 + (i / 12.0) * 180.0
+            px = cx + math.cos(theta) * rx - cw * 0.5
+            py = cy + math.sin(theta) * ry - ch * 0.5
+            set_zone_pose(z, px, py, ang_deg, 1)
+            set_zone_show_slot(z, True)
+            set_zone_fan(z, math.cos(theta), math.sin(theta))
+            set_zone_fan_step(z, ch * 0.11, ch * 0.08)
+        i = i + 1
+
+    # 4 Central Tableau Columns (8..11), fanned downward inside the arch
+    col_gap = max(3.0, cw * 0.18)
+    tab_w = 4.0 * cw + 3.0 * col_gap
+    tab_sx = cx - tab_w * 0.5
+    tab_y = cy - cw * 1.75
+    tab_step = ch * 0.25
+    c = 0
+    while c < 4:
+        z = 8 + c
+        set_zone_pose(z, tab_sx + c * (cw + col_gap), tab_y, 0.0, 2)
+        set_zone_show_slot(z, True)
+        set_zone_fan(z, 0.0, 1.0)
+        set_zone_fan_step(z, tab_step, ch * 0.14)
+        c = c + 1
+
+    # 8 Foundations (0..3 Aces bottom row, 4..7 Kings directly above matching suit)
+    # Left 2x2 block: suits 0, 1; Right 2x2 block: suits 2, 3
+    fgap_x = max(3.0, cw * 0.14)
+    fgap_y = max(3.0, cw * 0.14)
+    block_w = 2.0 * cw + fgap_x
+    side_pad = max(8.0, cw * 0.38)
+    left_fx = tab_sx - side_pad - block_w
+    right_fx = tab_sx + tab_w + side_pad
+    fy_top = cy + cw * 0.72
+    fy_bot = fy_top + ch + fgap_y
+
+    # Left block: suit 0 (col 0), suit 1 (col 1)
+    set_zone_pose(4, left_fx, fy_top, 0.0, 3)
+    set_zone_pose(5, left_fx + cw + fgap_x, fy_top, 0.0, 3)
+    set_zone_pose(0, left_fx, fy_bot, 0.0, 3)
+    set_zone_pose(1, left_fx + cw + fgap_x, fy_bot, 0.0, 3)
+
+    # Right block: suit 2 (col 0), suit 3 (col 1)
+    set_zone_pose(6, right_fx, fy_top, 0.0, 3)
+    set_zone_pose(7, right_fx + cw + fgap_x, fy_top, 0.0, 3)
+    set_zone_pose(2, right_fx, fy_bot, 0.0, 3)
+    set_zone_pose(3, right_fx + cw + fgap_x, fy_bot, 0.0, 3)
+
+    f = 0
+    while f < 8:
+        set_zone_show_slot(f, True)
+        set_zone_fan(f, 0.0, 0.0)
+        f = f + 1
+
+    # Hide unused scratch stock pile (25)
+    set_zone_pose(25, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(25, False)
+    return True
+
+def arc_layout(bw, bh):
+    return arc_layout_common(bw, bh, True)
+
+def lotm_layout(bw, bh):
+    return arc_layout_common(bw, bh, False)
 
 def arc_eval():
     f_cnt = 0
@@ -52,47 +150,64 @@ def arc_eval():
         f_cnt = f_cnt + zone_size(z)
         z = z + 1
     empty_t = 0
+    tab_cards = 0
     z = 8
     while z <= 11:
-        if zone_size(z) == 0:
+        sz = zone_size(z)
+        tab_cards = tab_cards + sz
+        if sz == 0:
             empty_t = empty_t + 1
         z = z + 1
-    empty_c = 0
-    z = 25
-    while z <= 28:
-        if zone_size(z) == 0:
-            empty_c = empty_c + 1
-        z = z + 1
-    return f_cnt * 1000 + empty_t * 200 + empty_c * 120
+    return f_cnt * 1000 - tab_cards * 40 + empty_t * 250
 
 def arc_pick(z, i):
+    # Foundations 0..7: top card may reverse to opposite foundation of same suit (base stays intact)
+    if z >= 0 and z <= 7 and zone_size(z) > 1:
+        return i == zone_size(z) - 1
+    # Tableau columns 8..11: only top card is playable
     if z >= 8 and z <= 11 and zone_size(z) > 0:
         return i == zone_size(z) - 1
+    # 13 Arch packets 12..24: any card in the packet is playable
     if z >= 12 and z <= 24 and zone_size(z) > 0:
         return i >= 0 and i < zone_size(z)
-    if z >= 25 and z <= 28 and zone_size(z) > 0:
-        return i == zone_size(z) - 1
     return False
 
-def arc_drop(fz, fi, tz):
+def arc_drop_common(fz, fi, tz, allow_arch_return):
     if fz == tz or not arc_pick(fz, fi):
         return False
     r = card_rank(fz, fi)
     s = card_suit(fz, fi)
+    # Ace foundations (0..3): build up by suit (including reversing from King foundation of same suit)
     if tz >= 0 and tz <= 3:
         tsz = zone_size(tz)
         return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    # King foundations (4..7): build down by suit (including reversing from Ace foundation of same suit)
     if tz >= 4 and tz <= 7:
         tsz = zone_size(tz)
         return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    # Empty tableau column (8..11): single-card space accepting any available tableau or arch card
     if tz >= 8 and tz <= 11:
-        return (fz >= 8 and fz <= 11 or fz >= 25 and fz <= 28) and zone_size(tz) == 0
-    if tz >= 25 and tz <= 28:
-        return fz >= 8 and fz <= 11 and zone_size(tz) == 0
+        return fz >= 8 and fz <= 24 and zone_size(tz) == 0
+    # Relaxed Archway: tableau top card may return to its matching rank Arch packet
+    if allow_arch_return and tz >= 12 and tz <= 24:
+        return fz >= 8 and fz <= 11 and tz == 11 + r
     return False
+
+def arc_drop(fz, fi, tz):
+    return arc_drop_common(fz, fi, tz, False)
+
+def arc_relaxed_drop(fz, fi, tz):
+    return arc_drop_common(fz, fi, tz, True)
 
 def arc_on_drop(fz, fi, tz):
     if not arc_drop(fz, fi, tz):
+        return False
+    extract_card(fz, fi, tz)
+    flip_card(tz, zone_size(tz) - 1, True)
+    return True
+
+def arc_relaxed_on_drop(fz, fi, tz):
+    if not arc_relaxed_drop(fz, fi, tz):
         return False
     extract_card(fz, fi, tz)
     flip_card(tz, zone_size(tz) - 1, True)
@@ -169,40 +284,87 @@ sol.define_game({
     category: "POPULAR",
     mechanic: "building",
     visibility: "open",
-    tags: ["classic", "open", "grid", "reserve", "double_deck", "dual_foundation"],
+    tags: ["classic", "open", "reserve", "double_deck", "dual_foundation"],
     layout: "grid",
     tableau_build: "none",
     empty_tableau: "any",
     move_group: "any_face_up",
     foundation_mode: "custom",
-    description: "David Parlett's open two-deck patience. 4 Aces build up and 4 Kings build down in suit from 4 columns of 12, 13 rank-sorted Arch reserve packets (any card playable), and 4 single-card holding spaces.",
+    description: "David Parlett's strict open two-deck patience. 4 Aces build up and 4 Kings build down in suit (with reversing) from 4 fanned columns of 12 and 13 rank-sorted Arch reserve packets arranged overhead.",
     decks: 2,
-    tableaus: 21,
+    tableaus: 17,
     foundations: 8,
     freecells: 0,
     grid_cols: 13,
-    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     tableau_all_face_up: True,
     foundation_starter_card: False,
     stock_deal_mode: "custom",
     stock_deal_count: 0,
     max_redeals: 0,
-    demo_seed: 2,
-    demo_seeds: [2],
+    demo_seed: 1364,
+    demo_seeds: [1364],
     eval_heuristic: arc_eval,
     on_deal: arc_deal,
+    on_layout: arc_layout,
     can_pick: arc_pick,
     can_drop: arc_drop,
     on_drop: arc_on_drop,
+    get_status: arc_status,
+    doc: {
+        meta: [4, "Hard", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 foundations (4 Ace-up, 4 King-down in suit) to hold all 104 cards.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles." },
+            { index: 8, name: "4 Tableau Columns (12 Each)", desc: "All 48 cards face-up; only top cards playable. A cleared column holds at most one available card." },
+            { index: 12, name: "13 Arch Packets (A-K)", desc: "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "relaxed_archway",
+    name: "Relaxed Archway",
+    family: "Archway",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["open", "reserve", "double_deck", "dual_foundation", "relaxed"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "any_face_up",
+    foundation_mode: "custom",
+    description: "Forgiving variant of David Parlett's Archway: same semi-circular 13-packet Arch, 4x12 tableau, and dual foundations, but tableau top cards may return to their matching rank Arch packet.",
+    decks: 2,
+    tableaus: 17,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 13,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: arc_eval,
+    on_deal: arc_deal,
+    on_layout: arc_layout,
+    can_pick: arc_pick,
+    can_drop: arc_relaxed_drop,
+    on_drop: arc_relaxed_on_drop,
     get_status: arc_status,
     doc: {
         meta: [3, "Medium", 1, "Pure Skill", 4, "Strategic"],
         aliases: [],
         goal: ["Build all 8 foundations (4 Ace-up, 4 King-down in suit) to hold all 104 cards.", "No legal moves remain."],
         zones: [
-            { index: 0, name: "Foundations (8)", desc: "4 Aces build up by suit; 4 Kings build down by suit." },
-            { index: 8, name: "4 Tableau Columns (12 Each)", desc: "Only top cards playable; empty columns accept any tableau top." },
-            { index: 12, name: "13 Arch Packets (A-K)", desc: "48 cards sorted by rank; any card in a packet can play to a matching foundation." }
+            { index: 0, name: "Foundations (8)", desc: "Two 2x2 flanking blocks: 4 Aces build up and 4 Kings build down in suit. Top cards may reverse between matching Ace and King piles." },
+            { index: 8, name: "4 Tableau Columns (12 Each)", desc: "All 48 cards face-up; top cards may play to foundations, an empty column, or back to their matching rank Arch packet." },
+            { index: 12, name: "13 Arch Packets (A-K)", desc: "48 cards sorted by rank in a semi-circular arch; any card in a packet is playable, and tableau tops may return to their rank packet." }
         ]
     }
 })
@@ -214,13 +376,13 @@ sol.define_game({
     category: "POPULAR",
     mechanic: "building",
     visibility: "half_open",
-    tags: ["classic", "grid", "reserve", "double_deck"],
+    tags: ["classic", "reserve", "double_deck"],
     layout: "grid",
     tableau_build: "none",
     empty_tableau: "none",
     move_group: "single",
     foundation_mode: "rank_up",
-    description: "Also called La Chatelaine. Two-deck ancestor of Archway: 8 Aces build up regardless of suit from 4 face-down-stacked columns of 12 (tops face-up) and rank-sorted reserve packets (2-K).",
+    description: "Also called La Chatelaine. Two-deck ancestor of Archway: 8 Aces build up regardless of suit from 4 face-down-stacked columns of 12 (tops face-up) and 12 rank-sorted Arch reserve packets (2-K).",
     decks: 2,
     tableaus: 17,
     foundations: 8,
@@ -236,6 +398,7 @@ sol.define_game({
     demo_seeds: [105],
     eval_heuristic: arc_eval,
     on_deal: lotm_deal,
+    on_layout: lotm_layout,
     can_pick: lotm_pick,
     can_drop: lotm_drop,
     on_turn_end: lotm_te,
@@ -245,9 +408,9 @@ sol.define_game({
         aliases: ["La Chatelaine"],
         goal: ["Build all 8 Ace foundations up to King regardless of suit.", "No legal moves remain."],
         zones: [
-            { index: 0, name: "Foundations (8)", desc: "8 Aces; build up from Ace to King regardless of suit." },
+            { index: 0, name: "Foundations (8)", desc: "8 Aces in two flanking 2x2 blocks; build up from Ace to King regardless of suit." },
             { index: 8, name: "4 Tableau Columns (12 Each)", desc: "Top card face-up; uncovered cards flip up automatically." },
-            { index: 13, name: "Rank Reserve Packets (2-K)", desc: "48 cards sorted by rank; top card of each packet is playable." }
+            { index: 13, name: "Rank Arch Packets (2-K)", desc: "48 cards sorted by rank in an overhead arch; top card of each packet is playable." }
         ]
     }
 })

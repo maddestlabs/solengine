@@ -1972,7 +1972,7 @@ static void bakeThemeCardBack(CardTexture& back, DeckThemeId theme, int cardW, i
 const char* CardTextureCache::deckThemeName(DeckThemeId theme) noexcept {
     switch (theme) {
         case DeckThemeId::SolEngineClassic: return "SOLENGINE CLASSIC";
-        case DeckThemeId::ClassicSvg:  return "SOL CLASSIC";
+        case DeckThemeId::ClassicVector:  return "SOL CLASSIC";
         case DeckThemeId::SteampunkAi: return "STEAMPUNK";
         case DeckThemeId::Anime:       return "ANIME";
         case DeckThemeId::Cyberpunk:   return "CYBERPUNK";
@@ -2054,7 +2054,7 @@ const char* CardTextureCache::cornerStyleName(CardCornerStyle style) noexcept {
 std::string CardTextureCache::currentDeckSlug() const {
     switch (currentTheme_) {
         case DeckThemeId::SolEngineClassic:  return "solengine";
-        case DeckThemeId::ClassicSvg:        return "sol_classic";
+        case DeckThemeId::ClassicVector:        return "sol_classic";
         case DeckThemeId::SteampunkAi:       return "steampunk";
         case DeckThemeId::Anime:             return "anime";
         case DeckThemeId::Cyberpunk:         return "cyberpunk";
@@ -3369,7 +3369,7 @@ static bool loadBaseFromEats(
     } else if (eatsFilePath.find("lowpoly") != std::string::npos) {
         outTheme = DeckThemeId::Custom;
     } else if (eatsFilePath.find("sol_classic.eats") != std::string::npos || eatsFilePath.find("classic.eats") != std::string::npos) {
-        outTheme = DeckThemeId::ClassicSvg;
+        outTheme = DeckThemeId::ClassicVector;
     } else if (eatsFilePath.find("baroque_light") != std::string::npos || eatsFilePath.find("baroque_alabaster") != std::string::npos) {
         outTheme = DeckThemeId::BaroqueLight;
     } else if (eatsFilePath.find("baroque_dark") != std::string::npos) {
@@ -3523,7 +3523,7 @@ static bool loadBaseFromEats(
         std::string tId = getOptString("theme_id", getOptString("theme", ""));
         if (!tId.empty()) {
             if (tId == "solengine" || tId == "solenshade") outTheme = DeckThemeId::SolEngineClassic;
-            else if (tId == "sol_classic" || tId == "classic") outTheme = DeckThemeId::ClassicSvg;
+            else if (tId == "sol_classic" || tId == "classic") outTheme = DeckThemeId::ClassicVector;
             else if (tId == "steampunk") outTheme = DeckThemeId::SteampunkAi;
             else if (tId == "anime") outTheme = DeckThemeId::Anime;
             else if (tId == "cyberpunk") outTheme = DeckThemeId::Cyberpunk;
@@ -3580,7 +3580,7 @@ static bool loadBaseFromEats(
         std::string themeId = getOptString("id", getOptString("theme_id", ""));
         if (!themeId.empty()) {
             if (themeId == "solengine" || themeId == "solenshade") outTheme = DeckThemeId::SolEngineClassic;
-            else if (themeId == "sol_classic" || themeId == "classic") outTheme = DeckThemeId::ClassicSvg;
+            else if (themeId == "sol_classic" || themeId == "classic") outTheme = DeckThemeId::ClassicVector;
             else if (themeId == "steampunk") outTheme = DeckThemeId::SteampunkAi;
             else if (themeId == "anime") outTheme = DeckThemeId::Anime;
             else if (themeId == "cyberpunk") outTheme = DeckThemeId::Cyberpunk;
@@ -3998,7 +3998,7 @@ static bool loadBaseFromEats(
                     hasPrimary = true;
                 }
             } else if (!db.blob.empty()) {
-                desc.type = (db.format == "svg") ? CardBackType::Svg : CardBackType::Bitmap;
+                desc.type = (db.format == "svg") ? CardBackType::Vector : CardBackType::Bitmap;
                 std::vector<uint8_t> blobData;
                 if (db.blob.rfind("data:", 0) == 0) {
                     auto p = eatsbits::ui::parseDataUri(db.blob);
@@ -4012,8 +4012,8 @@ static bool loadBaseFromEats(
                     if (!hasPrimary) { primaryDesc = desc; hasPrimary = true; }
                 }
             } else if (!db.svg.empty()) {
-                desc.type = CardBackType::Svg;
-                if (CardBackRegistry::loadSvgBack(desc.baseTexture, db.svg, cardW, cardH)) {
+                desc.type = CardBackType::Vector;
+                if (CardBackRegistry::loadVectorBack(desc.baseTexture, db.svg, cardW, cardH)) {
                     CardBackRegistry::instance().registerDeckBack(desc);
                     if (!hasPrimary) { primaryDesc = desc; hasPrimary = true; }
                 }
@@ -4282,9 +4282,9 @@ bool CardTextureCache::loadBaseDeckTheme(
         return loadBaseFromSvg(path, cardW, cardH, theme, outBase, onProgress);
     };
 
-    if (theme == DeckThemeId::ClassicSvg || theme == DeckThemeId::SolEngineClassic) {
+    if (theme == DeckThemeId::ClassicVector || theme == DeckThemeId::SolEngineClassic) {
         if (loadBaseFromMemory(kSolClassicEmshzData, kSolClassicEmshzSize, "emshz",
-                               cardW, cardH, DeckThemeId::ClassicSvg, "", outBase, onProgress)) {
+                               cardW, cardH, DeckThemeId::ClassicVector, "", outBase, onProgress)) {
             return true;
         }
         const std::string candidateEats[] = {
@@ -4518,9 +4518,9 @@ bool CardTextureCache::loadBaseDeckTheme(
         }
     }
 
-    if (theme != DeckThemeId::ClassicSvg && theme != DeckThemeId::SolEngineClassic) {
+    if (theme != DeckThemeId::ClassicVector && theme != DeckThemeId::SolEngineClassic) {
         std::cout << "[SolEngine] Themed deck not found, falling back to built-in Sol Classic.\n";
-        return loadBaseDeckTheme(DeckThemeId::ClassicSvg, cardW, cardH, outBase, onProgress);
+        return loadBaseDeckTheme(DeckThemeId::ClassicVector, cardW, cardH, outBase, onProgress);
     }
 
     std::cout << "[SolEngine] Falling back to built-in procedural high-res card textures.\n";
@@ -4980,7 +4980,7 @@ bool CardTextureCache::loadBitmapDeck(const std::string& bitmapFilePath, int car
     return true;
 }
 
-bool CardTextureCache::loadSvgDeck(const std::string& svgFilePath, int cardW, int cardH) {
+bool CardTextureCache::loadVectorDeck(const std::string& svgFilePath, int cardW, int cardH) {
     if (!loadBaseFromSvg(svgFilePath, cardW, cardH, currentTheme_, baseTextures_, nullptr)) {
         return false;
     }
@@ -5803,7 +5803,7 @@ static bool extractEatsBoolMetaField(const std::string& header, const char* key)
 static DeckThemeId mapDeckSlugToLegacyId(const std::string& id) {
     std::string low = toLowerCopy(id);
     if (low == "solengine" || low == "solenshade" || low == "solengine_classic") return DeckThemeId::SolEngineClassic;
-    if (low == "sol_classic" || low == "classic") return DeckThemeId::ClassicSvg;
+    if (low == "sol_classic" || low == "classic") return DeckThemeId::ClassicVector;
     if (low == "steampunk") return DeckThemeId::SteampunkAi;
     if (low == "anime") return DeckThemeId::Anime;
     if (low == "cyberpunk") return DeckThemeId::Cyberpunk;
@@ -5827,7 +5827,7 @@ static DeckThemeId mapDeckSlugToLegacyId(const std::string& id) {
 
 void CardTextureCache::scanDecksFolder(const std::string& decksDir) {
     scannedDecks_.clear();
-    scannedDecks_.push_back(DeckDef{ "sol_classic", "SOL CLASSIC", "", DeckThemeId::ClassicSvg });
+    scannedDecks_.push_back(DeckDef{ "sol_classic", "SOL CLASSIC", "", DeckThemeId::ClassicVector });
     scannedDecks_.push_back(DeckDef{ "solpoly_classic", "SOLPOLY CLASSIC", "", DeckThemeId::SolPolyClassic });
     scannedDecks_.push_back(DeckDef{ "solpoly", "SOLPOLY", "", DeckThemeId::SolPolyWhite });
     scannedDecks_.push_back(DeckDef{ "solpoly_dark", "SOLPOLY DARK", "", DeckThemeId::SolPolyDark });
@@ -5989,7 +5989,7 @@ bool CardTextureCache::loadDeckByDef(const DeckDef& def, int cardW, int cardH) {
         if (ext == ".png" || ext == ".jpg" || ext == ".jpeg") {
             ok = loadBitmapDeck(def.filePath, cardW, cardH);
         } else if (ext == ".svg") {
-            ok = loadSvgDeck(def.filePath, cardW, cardH);
+            ok = loadVectorDeck(def.filePath, cardW, cardH);
         } else {
             ok = loadEatsDeck(def.filePath, cardW, cardH);
         }

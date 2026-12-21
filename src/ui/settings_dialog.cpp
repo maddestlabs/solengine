@@ -1,6 +1,6 @@
 #include "solengine/ui/settings_dialog.hpp"
 #include "solengine/deterministic_rng.hpp"
-#include "solengine/ui/svg_icon_renderer.hpp"
+#include "solengine/ui/vector_icon_renderer.hpp"
 #include "solengine/ui/clockwork_theme.hpp"
 #include "solengine/table_renderer.hpp"
 #include "solengine/solitaire_board.hpp"
@@ -18,6 +18,55 @@
 namespace solengine {
 
 namespace {
+struct UiBox {
+    float x{0.0f}, y{0.0f}, w{0.0f}, h{0.0f};
+    [[nodiscard]] bool contains(float px, float py) const noexcept {
+        return px >= x && px <= x + w && py >= y && py <= y + h;
+    }
+};
+
+struct DeckShowcaseLayout {
+    UiBox deckCard;
+    UiBox deckPrev;
+    UiBox deckNext;
+    UiBox backCard;
+    UiBox backPrev;
+    UiBox backNext;
+    float nameY{0.0f};
+    float nextCurY{0.0f};
+};
+
+DeckShowcaseLayout computeDeckShowcaseLayout(float contentX, float contentW, float topY) noexcept {
+    DeckShowcaseLayout out;
+    const float usableW = std::max(220.0f, contentW - 32.0f);
+    const float cardW = std::clamp(usableW * 0.21f, 68.0f, 94.0f);
+    const float cardH = std::round(cardW * 1.40f);
+    const float arrowW = std::clamp(cardW * 0.30f, 22.0f, 26.0f);
+    const float arrowH = std::clamp(cardH * 0.36f, 34.0f, 44.0f);
+    const float arrowOverlap = 6.0f; // slightly overlaid on the outer card edges
+    const float unitSpan = cardW + 2.0f * (arrowW - arrowOverlap);
+    const float gapBetween = std::clamp(usableW - unitSpan * 2.0f, 26.0f, 64.0f);
+    const float totalW = unitSpan * 2.0f + gapBetween;
+    const float startX = contentX + (contentW - totalW) * 0.5f;
+    const float cardY = topY + 6.0f;
+    const float arrowY = cardY + (cardH - arrowH) * 0.5f;
+
+    const float deckCardX = startX + (arrowW - arrowOverlap);
+    out.deckCard = { deckCardX, cardY, cardW, cardH };
+    out.deckPrev = { deckCardX - arrowW + arrowOverlap, arrowY, arrowW, arrowH };
+    out.deckNext = { deckCardX + cardW - arrowOverlap, arrowY, arrowW, arrowH };
+
+    const float backUnitX = startX + unitSpan + gapBetween;
+    const float backCardX = backUnitX + (arrowW - arrowOverlap);
+    out.backCard = { backCardX, cardY, cardW, cardH };
+    out.backPrev = { backCardX - arrowW + arrowOverlap, arrowY, arrowW, arrowH };
+    out.backNext = { backCardX + cardW - arrowOverlap, arrowY, arrowW, arrowH };
+
+    out.nameY = cardY + cardH + 8.0f;
+    out.nextCurY = out.nameY + 22.0f;
+    return out;
+}
+
 const char* cornerStyleCleanName(CardCornerStyle style) noexcept {
     switch (style) {
         case CardCornerStyle::Auto:    return "AUTO (24px)";
@@ -166,13 +215,19 @@ bool SettingsDialog::isSceneLiveDragging() const noexcept {
 }
 
 void SettingsDialog::update(float dt) noexcept {
-    if (!isOpen_) return;
-    contentScroller_.update(dt);
+    const float clampedDt = std::clamp(dt, 0.0f, 0.05f);
+    if (isOpen_) {
+        openAnim_ = std::min(1.0f, openAnim_ + clampedDt / 0.16f);
+    } else {
+        openAnim_ = std::max(0.0f, openAnim_ - clampedDt / 0.12f);
+        return;
+    }
+    contentScroller_.update(clampedDt);
     if (optionPicker_.isOpen()) {
-        optionPicker_.update(dt);
+        optionPicker_.update(clampedDt);
     }
     if (presetManager_.isOpen()) {
-        presetManager_.update(dt);
+        presetManager_.update(clampedDt);
     }
 }
 
@@ -353,12 +408,12 @@ void SettingsDialog::render(
     const ThemePalette& pal,
     float timeSec
 ) {
-    if (!isOpen_) return;
+    if (!isOpen_ && openAnim_ <= 0.001f) return;
 
     const float rawMouseX = mouseX;
     const float rawMouseY = mouseY;
-    if (optionPicker_.isOpen() || presetManager_.isOpen()) {
-        // Prevent hover states from bleeding through behind nested modal overlays
+    if (!isOpen_ || optionPicker_.isOpen() || presetManager_.isOpen()) {
+        // Prevent hover states from bleeding through during close transition or behind nested modal overlays
         mouseX = -1000.0f;
         mouseY = -1000.0f;
     }
@@ -635,11 +690,21 @@ void SettingsDialog::render(
         return;
     }
 
+    const float animT = std::clamp(openAnim_, 0.0f, 1.0f);
+    const float animInv = 1.0f - animT;
+    const float animEase = 1.0f - animInv * animInv * animInv;
+
     // 1. Semi-transparent darkened backdrop covering entire window
-    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.0f, 0.0f, 0.0f, 0.60f);
+    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.0f, 0.0f, 0.0f, 0.60f * animEase);
 
     // 2. Responsive dialog chassis dimensions (centered modal on desktop; full-width pull-down drawer on mobile)
     const bool isMobile = (screenW < 640.0f) || (screenW < screenH);
+
+    eatsbits::ui::BatchRenderer2D::UiAnimScope uiAnim(
+        r, 0.0f, isMobile ? -(1.0f - animEase) * 24.0f : (1.0f - animEase) * 14.0f,
+        isMobile ? 1.0f : (0.94f + 0.06f * animEase),
+        screenW * 0.5f, screenH * 0.5f, animEase
+    );
 
     if (isMobile) {
         dialogX_ = 0.0f;
@@ -796,13 +861,21 @@ void SettingsDialog::render(
                 );
             }
 
-            float tabTxtW = eatsbits::ui::glyph::getVectorTextWidth(11.0f, tabNames[t]);
-            eatsbits::ui::glyph::drawVectorText(
-                r, tabNames[t], tx + (tabW - 4.0f - tabTxtW) * 0.5f, tabY + 10.0f, 11.0f,
-                isActive ? cpal.furnaceCoreR : (isHovered ? cpal.brassHighlightR : cpal.brassBrightR),
-                isActive ? cpal.furnaceCoreG : (isHovered ? cpal.brassHighlightG : cpal.brassBrightG),
-                isActive ? cpal.furnaceCoreB : (isHovered ? cpal.brassHighlightB : cpal.brassBrightB), 1.0f
-            );
+            const float innerW = tabW - 4.0f;
+            const float tabTxtW = eatsbits::ui::glyph::getVectorTextWidth(10.5f, tabNames[t]);
+            const float iconR = 6.2f;
+            const float iconGap = 6.0f;
+            const float tr = isActive ? cpal.furnaceCoreR : (isHovered ? cpal.brassHighlightR : cpal.brassBrightR);
+            const float tg = isActive ? cpal.furnaceCoreG : (isHovered ? cpal.brassHighlightG : cpal.brassBrightG);
+            const float tb = isActive ? cpal.furnaceCoreB : (isHovered ? cpal.brassHighlightB : cpal.brassBrightB);
+            if (innerW >= iconR * 2.0f + iconGap + tabTxtW + 10.0f) {
+                const float groupW = iconR * 2.0f + iconGap + tabTxtW;
+                const float gx = tx + (innerW - groupW) * 0.5f;
+                vector_icon::drawSettingsTabIcon(r, t, gx + iconR, tabY + tabH * 0.5f, iconR, tr, tg, tb, 1.0f);
+                eatsbits::ui::glyph::drawVectorText(r, tabNames[t], gx + iconR * 2.0f + iconGap, tabY + 10.5f, 10.5f, tr, tg, tb, 1.0f);
+            } else {
+                vector_icon::drawSettingsTabIcon(r, t, tx + innerW * 0.5f, tabY + tabH * 0.5f, iconR + 1.0f, tr, tg, tb, 1.0f);
+            }
         } else {
             r.drawRoundedRectGradient(
                 tx, tabY, tabW - 4.0f, tabH, 5.0f,
@@ -820,13 +893,21 @@ void SettingsDialog::render(
                 isActive ? 1.0f : 0.50f, isActive ? 1.6f : 1.0f, 4
             );
 
-            float tabTxtW = eatsbits::ui::glyph::getVectorTextWidth(11.0f, tabNames[t]);
-            eatsbits::ui::glyph::drawVectorText(
-                r, tabNames[t], tx + (tabW - 4.0f - tabTxtW) * 0.5f, tabY + 10.0f, 11.0f,
-                isActive ? pal.accentR : 0.88f,
-                isActive ? pal.accentG : 0.85f,
-                isActive ? pal.accentB : 0.80f, 1.0f
-            );
+            const float innerW = tabW - 4.0f;
+            const float tabTxtW = eatsbits::ui::glyph::getVectorTextWidth(10.5f, tabNames[t]);
+            const float iconR = 6.2f;
+            const float iconGap = 6.0f;
+            const float tr = isActive ? pal.accentR : 0.88f;
+            const float tg = isActive ? pal.accentG : 0.85f;
+            const float tb = isActive ? pal.accentB : 0.80f;
+            if (innerW >= iconR * 2.0f + iconGap + tabTxtW + 10.0f) {
+                const float groupW = iconR * 2.0f + iconGap + tabTxtW;
+                const float gx = tx + (innerW - groupW) * 0.5f;
+                vector_icon::drawSettingsTabIcon(r, t, gx + iconR, tabY + tabH * 0.5f, iconR, tr, tg, tb, 1.0f);
+                eatsbits::ui::glyph::drawVectorText(r, tabNames[t], gx + iconR * 2.0f + iconGap, tabY + 10.5f, 10.5f, tr, tg, tb, 1.0f);
+            } else {
+                vector_icon::drawSettingsTabIcon(r, t, tx + innerW * 0.5f, tabY + tabH * 0.5f, iconR + 1.0f, tr, tg, tb, 1.0f);
+            }
         }
     }
 
@@ -1099,12 +1180,27 @@ void SettingsDialog::render(
         const auto* activeDef = !activeGameId_.empty()
             ? GameRegistry::instance().findById(activeGameId_)
             : GameRegistry::instance().findByVariant(tempSettings_.variant);
-        std::string activeLabel = std::string("ACTIVE: ") + (!activeGameName_.empty() ? activeGameName_ : (activeDef ? activeDef->name : "Klondike (Draw 1)"));
-        eatsbits::ui::glyph::drawVectorText(r, activeLabel.c_str(), libBtnX + libBtnW + 14.0f, curY + 9.0f, 10.5f, 0.85f, 0.82f, 0.76f, 0.95f);
+        float activeTextX = libBtnX + libBtnW + 14.0f;
+        if (activeDef) {
+            vector_icon::drawGameLayoutIcon(
+                r, *activeDef,
+                activeTextX, curY + 3.0f, 32.0f, 24.0f,
+                isClockwork ? cpal.brassBrightR : pal.accentR,
+                isClockwork ? cpal.brassBrightG : pal.accentG,
+                isClockwork ? cpal.brassBrightB : pal.accentB,
+                isClockwork ? cpal.brassHighlightR : pal.trimR,
+                isClockwork ? cpal.brassHighlightG : pal.trimG,
+                isClockwork ? cpal.brassHighlightB : pal.trimB,
+                1.0f, false
+            );
+            activeTextX += 40.0f;
+        }
+        std::string activeLabel = !activeGameName_.empty() ? activeGameName_ : (activeDef ? activeDef->name : "Klondike (Draw 1)");
+        eatsbits::ui::glyph::drawVectorText(r, activeLabel.c_str(), activeTextX, curY + 9.0f, 10.8f, 0.92f, 0.89f, 0.82f, 0.98f);
 
         curY += libBtnH + 12.0f;
 
-        // Sleek grid of favorited games (up to 6)
+        // Sleek grid of favorited games (up to 6) with per-game layout icons
         const auto& favIds = SettingsManager::instance().settings().favorites;
         std::vector<const SolitaireGameDef*> favDefs;
         favDefs.reserve(6);
@@ -1122,17 +1218,20 @@ void SettingsDialog::render(
             );
         } else {
             const float favBtnW = (contentW - 48.0f) * 0.5f;
-            const float favBtnH = 30.0f;
+            const float favBtnH = 36.0f;
+            const float iconW = 32.0f;
+            const float iconH = 24.0f;
             for (size_t i = 0; i < favDefs.size(); ++i) {
                 const auto* def = favDefs[i];
                 float fx = contentX + 16.0f + (static_cast<int>(i % 2) * (favBtnW + 16.0f));
                 float fy = curY + static_cast<int>(i / 2) * (favBtnH + 8.0f);
-                bool isSel = (def->nativeVariant == tempSettings_.variant);
+                bool isSel = !activeGameId_.empty()
+                    ? (def->id == activeGameId_)
+                    : (def->nativeVariant == tempSettings_.variant);
                 bool fHov = (mouseX >= fx && mouseX <= fx + favBtnW && mouseY >= fy && mouseY <= fy + favBtnH);
 
-                std::string label = "* " + def->name;
                 if (isClockwork) {
-                    clockwork_ui::drawPewterButton(r, fx, fy, favBtnW, favBtnH, 4.0f, label.c_str(), fHov, isSel, 10.5f);
+                    clockwork_ui::drawPewterButton(r, fx, fy, favBtnW, favBtnH, 4.0f, "", fHov, isSel, 10.5f);
                 } else {
                     r.drawRoundedRect(fx, fy, favBtnW, favBtnH, 4.0f,
                                       isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (fHov ? 0.06f : 0.0f)),
@@ -1142,16 +1241,44 @@ void SettingsDialog::render(
                                              isSel ? pal.accentG : pal.trimG,
                                              isSel ? pal.accentB : pal.trimB,
                                              isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
-                    eatsbits::ui::glyph::drawVectorText(r, label.c_str(), fx + 10.0f, fy + 9.0f, 10.5f,
-                                                        isSel ? pal.accentR : 0.92f,
-                                                        isSel ? pal.accentG : 0.88f,
-                                                        isSel ? pal.accentB : 0.80f, 1.0f);
                 }
+
+                // Per-game miniature tabletop layout icon
+                const float ix = fx + 7.0f;
+                const float iy = fy + (favBtnH - iconH) * 0.5f;
+                vector_icon::drawGameLayoutIcon(
+                    r, *def,
+                    ix, iy, iconW, iconH,
+                    isSel ? (isClockwork ? cpal.furnaceAmberR : pal.accentR) : (isClockwork ? cpal.brassBrightR : pal.accentR),
+                    isSel ? (isClockwork ? cpal.furnaceAmberG : pal.accentG) : (isClockwork ? cpal.brassBrightG : pal.accentG),
+                    isSel ? (isClockwork ? cpal.furnaceAmberB : pal.accentB) : (isClockwork ? cpal.brassBrightB : pal.accentB),
+                    isClockwork ? cpal.brassHighlightR : pal.trimR,
+                    isClockwork ? cpal.brassHighlightG : pal.trimG,
+                    isClockwork ? cpal.brassHighlightB : pal.trimB,
+                    1.0f, false
+                );
+
+                // Left-aligned truncated game name beside layout icon
+                const float textX = ix + iconW + 9.0f;
+                const float maxTextW = std::max(24.0f, (fx + favBtnW - 10.0f) - textX);
+                std::string label = def->name;
+                if (eatsbits::ui::glyph::getVectorTextWidth(10.5f, label.c_str()) > maxTextW) {
+                    while (label.size() > 1 &&
+                           eatsbits::ui::glyph::getVectorTextWidth(10.5f, (label + "...").c_str()) > maxTextW) {
+                        label.pop_back();
+                    }
+                    label += "...";
+                }
+                const float tr = isSel ? (isClockwork ? cpal.brassHighlightR : pal.accentR) : 0.94f;
+                const float tg = isSel ? (isClockwork ? cpal.brassHighlightG : pal.accentG) : 0.90f;
+                const float tb = isSel ? (isClockwork ? cpal.brassHighlightB : pal.accentB) : 0.82f;
+                eatsbits::ui::glyph::drawVectorText(r, label.c_str(), textX, fy + (favBtnH - 10.5f) * 0.5f, 10.5f,
+                                                    tr, tg, tb, 1.0f);
             }
         }
         float favEndY = curY + 24.0f;
         if (!favDefs.empty()) {
-            const float favBtnH = 30.0f;
+            const float favBtnH = 36.0f;
             int rows = static_cast<int>((favDefs.size() + 1) / 2);
             favEndY = curY + rows * (favBtnH + 8.0f);
         }
@@ -1315,16 +1442,13 @@ void SettingsDialog::render(
                               isClockwork ? cpal.brassBrightB : pal.accentB, (sbHov ? 0.95f : 0.85f) * activeAlpha, 2);
         }
     } else if (currentTab_ == 1) {
-        // --- TAB 1: THEMES & PHYSICAL FINISHES (Scrollable on compact/mobile viewports) ---
+        // --- TAB 1: GRAPHICAL DECK & CARD BACK GALLERY + PHYSICAL FINISHES ---
         auto scissor = r.makeScissorScope(contentX + 2.0f, contentY + 2.0f, contentW - 4.0f, contentH - 4.0f);
         const bool mouseInContent = (mouseX >= contentX && mouseX <= contentX + contentW && mouseY >= contentY && mouseY <= contentY + contentH);
-        const float startCurY = curY;
         curY -= contentScroller_.offset();
 
-        const bool useTwoCol = (dialogW_ >= 420.0f);
-        const float col1W = useTwoCol ? (contentW * (dialogW_ < 540.0f ? 0.60f : 0.56f)) : contentW;
         const float rowX = contentX + 16.0f;
-        const float rowW = useTwoCol ? (col1W - 12.0f) : (contentW - 36.0f);
+        const float rowW = contentW - 36.0f;
         const float rowH = 28.0f;
         const float btnW = 32.0f;
         const float rowGap = 5.0f;
@@ -1409,20 +1533,140 @@ void SettingsDialog::render(
                                                 nextHov ? pal.accentB : 0.82f, 1.0f);
         };
 
-        // 1. Deck Theme
+        // 1. Centered Visual Deck & Card Back Showcase with Semi-Opaque Arrow Navigators
         auto& cache = CardTextureCache::instance();
         const auto& decks = cache.availableDecks();
         size_t dIdx = cache.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
         std::string deckName = (dIdx < decks.size()) ? decks[dIdx].name : std::string(CardTextureCache::deckThemeName(tempSettings_.deckTheme));
-        std::string deckStr = "Deck: " + deckName;
-        drawStepper(deckStr);
-        curY += rowH + rowGap;
+        std::string backName = cache.getCardBackDisplayName(tempSettings_.cardBackId);
 
-        // 2. Card Back
-        std::string backName = CardTextureCache::instance().getCardBackDisplayName(tempSettings_.cardBackId);
-        std::string backStr = "Card Back: " + backName;
-        drawStepper(backStr);
-        curY += rowH + rowGap;
+        const DeckShowcaseLayout sc = computeDeckShowcaseLayout(contentX, contentW, curY);
+
+        float cornerR = 24.0f;
+        switch (tempSettings_.cardCorners) {
+            case CardCornerStyle::Sharp:   cornerR = 0.0f; break;
+            case CardCornerStyle::Vintage: cornerR = 8.0f; break;
+            case CardCornerStyle::Round:   cornerR = 24.0f; break;
+            case CardCornerStyle::Auto:
+            default:
+                cornerR = cache.deckCornerRadius();
+                break;
+        }
+        const float effRu = cornerR / static_cast<float>(CardTextureCache::kDefaultCardW);
+        const float previewRadius = std::max(0.0f, effRu * sc.deckCard.w);
+        const float previewCond = static_cast<float>(tempSettings_.cardWear) + 10.0f * static_cast<float>(tempSettings_.cardStock);
+        const float previewScratch = (tempSettings_.cardWear == CardWearLevel::Played) ? 0.0018f
+                                   : (tempSettings_.cardWear == CardWearLevel::Vintage) ? 0.0035f : 0.0f;
+
+        const bool deckPrevHov = mouseInContent && sc.deckPrev.contains(mouseX, mouseY);
+        const bool deckNextHov = mouseInContent && sc.deckNext.contains(mouseX, mouseY);
+        const bool backPrevHov = mouseInContent && sc.backPrev.contains(mouseX, mouseY);
+        const bool backNextHov = mouseInContent && sc.backNext.contains(mouseX, mouseY);
+        const bool deckCardHov = mouseInContent && sc.deckCard.contains(mouseX, mouseY) && !deckPrevHov && !deckNextHov;
+        const bool backCardHov = mouseInContent && sc.backCard.contains(mouseX, mouseY) && !backPrevHov && !backNextHov;
+
+        // Draw Deck Face sample (Queen of Spades)
+        {
+            const auto& c = sc.deckCard;
+            eatsbits::ui::LightSource2D pLight{c.x + c.w * 0.5f, c.y - 60.0f, 300.0f};
+            r.drawRectDropShadow(c.x, c.y, c.w, c.h, previewRadius, deckCardHov ? 10.0f : 7.0f, pLight, deckCardHov ? 0.65f : 0.50f);
+            if (eatsbits::ui::isGpuBackend(r.getBackendType()) && cache.hasGpuAtlas()) {
+                const auto& slotFront = cache.getPreviewFaceAtlasSlot();
+                r.drawTexturedRoundedRectGpu(c.x, c.y, c.w, c.h, previewRadius,
+                                             slotFront.u0, slotFront.v0, slotFront.u1, slotFront.v1,
+                                             1.0f, 1.0f, 1.0f, 1.0f, previewScratch, previewCond);
+            } else {
+                const CardTexture* fTex = cache.getPreviewFaceTexture();
+                if (fTex && !fTex->argb32.empty()) {
+                    r.drawTexturedRoundedRect(c.x, c.y, c.w, c.h, previewRadius,
+                                              fTex->argb32.data(), fTex->width, fTex->height, 1.0f);
+                }
+            }
+            r.drawRoundedRectOutline(
+                c.x, c.y, c.w, c.h, previewRadius,
+                deckCardHov ? (isClockwork ? cpal.furnaceAmberR : pal.accentR) : 0.22f,
+                deckCardHov ? (isClockwork ? cpal.furnaceAmberG : pal.accentG) : 0.20f,
+                deckCardHov ? (isClockwork ? cpal.furnaceAmberB : pal.accentB) : 0.16f,
+                deckCardHov ? 0.98f : 0.72f, deckCardHov ? 2.2f : 1.1f, 4
+            );
+        }
+
+        // Draw Card Back sample
+        {
+            const auto& c = sc.backCard;
+            eatsbits::ui::LightSource2D pLight{c.x + c.w * 0.5f, c.y - 60.0f, 300.0f};
+            r.drawRectDropShadow(c.x, c.y, c.w, c.h, previewRadius, backCardHov ? 10.0f : 7.0f, pLight, backCardHov ? 0.65f : 0.50f);
+            if (eatsbits::ui::isGpuBackend(r.getBackendType()) && cache.hasGpuAtlas()) {
+                const auto& slotBack = cache.getBackAtlasSlot();
+                r.drawTexturedRoundedRectGpu(c.x, c.y, c.w, c.h, previewRadius,
+                                             slotBack.u0, slotBack.v0, slotBack.u1, slotBack.v1,
+                                             1.0f, 1.0f, 1.0f, 1.0f, previewScratch, previewCond);
+            } else {
+                const CardTexture* bTex = cache.getCardBackTexture();
+                if (bTex && !bTex->argb32.empty()) {
+                    r.drawTexturedRoundedRect(c.x, c.y, c.w, c.h, previewRadius,
+                                              bTex->argb32.data(), bTex->width, bTex->height, 1.0f);
+                }
+            }
+            r.drawRoundedRectOutline(
+                c.x, c.y, c.w, c.h, previewRadius,
+                backCardHov ? (isClockwork ? cpal.furnaceAmberR : pal.accentR) : 0.22f,
+                backCardHov ? (isClockwork ? cpal.furnaceAmberG : pal.accentG) : 0.20f,
+                backCardHov ? (isClockwork ? cpal.furnaceAmberB : pal.accentB) : 0.16f,
+                backCardHov ? 0.98f : 0.72f, backCardHov ? 2.2f : 1.1f, 4
+            );
+        }
+
+        // Semi-opaque arrow navigators overlaid slightly on the left/right edges of each sample
+        auto drawOverlayArrow = [&](const UiBox& box, int dir, bool hov) {
+            const float bgA = hov ? 0.92f : 0.68f;
+            const float rad = std::min(6.0f, box.w * 0.38f);
+            r.drawRoundedRect(box.x, box.y, box.w, box.h, rad, 0.06f, 0.055f, 0.05f, bgA, 4);
+            r.drawRoundedRectOutline(
+                box.x, box.y, box.w, box.h, rad,
+                hov ? (isClockwork ? cpal.furnaceAmberR : pal.accentR) : (isClockwork ? cpal.brassMidR : pal.trimR),
+                hov ? (isClockwork ? cpal.furnaceAmberG : pal.accentG) : (isClockwork ? cpal.brassMidG : pal.trimG),
+                hov ? (isClockwork ? cpal.furnaceAmberB : pal.accentB) : (isClockwork ? cpal.brassMidB : pal.trimB),
+                hov ? 0.96f : 0.58f, hov ? 1.5f : 1.0f, 4
+            );
+            vector_icon::drawChevron(
+                r, box.x + box.w * 0.5f, box.y + box.h * 0.5f, 5.2f, dir,
+                hov ? (isClockwork ? cpal.furnaceCoreR : pal.accentR) : (isClockwork ? cpal.brassHighlightR : 0.94f),
+                hov ? (isClockwork ? cpal.furnaceCoreG : pal.accentG) : (isClockwork ? cpal.brassHighlightG : 0.90f),
+                hov ? (isClockwork ? cpal.furnaceCoreB : pal.accentB) : (isClockwork ? cpal.brassHighlightB : 0.84f),
+                hov ? 1.0f : 0.88f, 1.9f
+            );
+        };
+
+        drawOverlayArrow(sc.deckPrev, 0, deckPrevHov);
+        drawOverlayArrow(sc.deckNext, 1, deckNextHov);
+        drawOverlayArrow(sc.backPrev, 0, backPrevHov);
+        drawOverlayArrow(sc.backNext, 1, backNextHov);
+
+        // Centered Deck & Card Back names directly beneath their samples
+        auto drawSampleCaption = [&](const UiBox& card, const std::string& caption, bool hov) {
+            std::string txt = caption;
+            const float maxW = card.w + 42.0f;
+            const float fSz = 10.2f;
+            if (eatsbits::ui::glyph::getVectorTextWidth(fSz, txt.c_str()) > maxW) {
+                while (txt.size() > 1 && eatsbits::ui::glyph::getVectorTextWidth(fSz, (txt + "...").c_str()) > maxW) {
+                    txt.pop_back();
+                }
+                txt += "...";
+            }
+            const float tw = eatsbits::ui::glyph::getVectorTextWidth(fSz, txt.c_str());
+            eatsbits::ui::glyph::drawVectorText(
+                r, txt.c_str(), card.x + (card.w - tw) * 0.5f, sc.nameY, fSz,
+                hov ? (isClockwork ? cpal.furnaceAmberR : pal.accentR) : (isClockwork ? cpal.brassHighlightR : 0.95f),
+                hov ? (isClockwork ? cpal.furnaceAmberG : pal.accentG) : (isClockwork ? cpal.brassHighlightG : 0.92f),
+                hov ? (isClockwork ? cpal.furnaceAmberB : pal.accentB) : (isClockwork ? cpal.brassHighlightB : 0.85f),
+                1.0f
+            );
+        };
+        drawSampleCaption(sc.deckCard, deckName, deckCardHov);
+        drawSampleCaption(sc.backCard, backName, backCardHov);
+
+        curY = sc.nextCurY;
 
         // 2a. Custom Studio Card Back controls (Seed + Customize toggle shown by default; detailed layers expand on toggle)
         if (tempSettings_.cardBackId == "custom_studio") {
@@ -1552,15 +1796,15 @@ void SettingsDialog::render(
         // Section: Card Deviation
         drawSectionHeader("Card Deviation");
         devTrackX_ = rowX;
-        devTrackW_ = useTwoCol ? (rowW - 74.0f) : (contentW - 148.0f);
+        devTrackW_ = rowW - 116.0f;
         devTrackH_ = 28.0f;
         devTrackY_ = curY;
 
         int devPct = static_cast<int>(std::round(tempSettings_.cardDeviation * 100.0f));
-        const float devBtnX = devTrackX_ + devTrackW_ + (useTwoCol ? 6.0f : 12.0f);
-        const float devBtnW = useTwoCol ? 68.0f : 104.0f;
+        const float devBtnX = devTrackX_ + devTrackW_ + 12.0f;
+        const float devBtnW = 104.0f;
         bool devBtnHov = (mouseX >= devBtnX && mouseX <= devBtnX + devBtnW && mouseY >= devTrackY_ && mouseY <= devTrackY_ + devTrackH_);
-        const char* devBtnLabel = (tempSettings_.cardDeviation <= 0.005f) ? (useTwoCol ? "25%" : "PRESET 25%") : (useTwoCol ? "0%" : "ZERO 0%");
+        const char* devBtnLabel = (tempSettings_.cardDeviation <= 0.005f) ? "PRESET 25%" : "ZERO 0%";
 
         if (isClockwork) {
             bool knobHovered = (mouseX >= devTrackX_ && mouseX <= devTrackX_ + devTrackW_ && mouseY >= devTrackY_ && mouseY <= devTrackY_ + devTrackH_);
@@ -1605,127 +1849,11 @@ void SettingsDialog::render(
             float devBtnTxtW = eatsbits::ui::glyph::getVectorTextWidth(10.5f, devBtnLabel);
             eatsbits::ui::glyph::drawVectorText(r, devBtnLabel, devBtnX + (devBtnW - devBtnTxtW) * 0.5f, devTrackY_ + 8.5f, 10.5f, pal.accentR, pal.accentG, pal.accentB, 1.0f);
         }
-        curY += devTrackH_ + 10.0f;
-
-        // --- SAMPLE AREA (Real-time Shader Stock & Wear) ---
-        const float col2X = useTwoCol ? (contentX + col1W + 4.0f) : (contentX + 16.0f);
-        const float col2W = useTwoCol ? (contentW - col1W - 8.0f) : (contentW - 36.0f);
-        const float col2Y = useTwoCol ? (startCurY - 2.0f - contentScroller_.offset()) : (curY + 38.0f);
-
-        // Header: "Sample"
-        const char* titleStr = "Sample";
-        float titleW = eatsbits::ui::glyph::getVectorTextWidth(11.5f, titleStr);
-        eatsbits::ui::glyph::drawVectorText(
-            r, titleStr, col2X + (col2W - titleW) * 0.5f, col2Y + 4.0f,
-            11.5f, isClockwork ? cpal.brassHighlightR : pal.accentR,
-            isClockwork ? cpal.brassHighlightG : pal.accentG,
-            isClockwork ? cpal.brassHighlightB : pal.accentB, 1.0f
-        );
-
-        // Preview Card: Centered single deck card (Queen of Spades)
-        const float previewCardW = std::clamp(col2W * (useTwoCol ? 0.48f : 0.28f), 52.0f, 88.0f);
-        const float previewCardH = std::round(previewCardW * 1.40f);
-        const float cardX = col2X + (col2W - previewCardW) * 0.5f;
-        const float cardY = col2Y + 24.0f;
-
-        float cornerR = 24.0f;
-        switch (tempSettings_.cardCorners) {
-            case CardCornerStyle::Sharp:   cornerR = 0.0f; break;
-            case CardCornerStyle::Vintage: cornerR = 8.0f; break;
-            case CardCornerStyle::Round:   cornerR = 24.0f; break;
-            case CardCornerStyle::Auto:
-            default:
-                cornerR = CardTextureCache::instance().deckCornerRadius();
-                break;
-        }
-        const float effRu = cornerR / static_cast<float>(CardTextureCache::kDefaultCardW);
-        const float previewRadius = std::max(0.0f, effRu * previewCardW);
-
-        const float previewCond = static_cast<float>(tempSettings_.cardWear) + 10.0f * static_cast<float>(tempSettings_.cardStock);
-        const float previewScratch = (tempSettings_.cardWear == CardWearLevel::Played) ? 0.0018f
-                                   : (tempSettings_.cardWear == CardWearLevel::Vintage) ? 0.0035f : 0.0f;
-
-        eatsbits::ui::LightSource2D pLight{cardX + previewCardW * 0.5f, cardY - 60.0f, 300.0f};
-
-        // Draw Staggered Card Back (+4 deg) and Card Front (-3 deg)
-        // Spread proportionally to card width while staying safely inside col2W
-        const float maxSafeSpread = std::max(14.0f, (col2W - previewCardW) * 0.42f - 4.0f);
-        const float spreadX = std::clamp(previewCardW * 0.28f, 14.0f, maxSafeSpread);
-
-        // 1. Card Back in back (staggered right/up, rotated +4 deg)
-        const float backX = cardX + spreadX;
-        const float backY = cardY - 2.0f;
-        const float backCx = backX + previewCardW * 0.5f;
-        const float backCy = backY + previewCardH * 0.5f;
-        eatsbits::ui::LightSource2D pLightBack{backCx, backY - 60.0f, 300.0f};
-
-        r.setRotation(4.0f, backCx, backCy);
-        r.drawRectDropShadow(backX, backY, previewCardW, previewCardH, previewRadius, 6.0f, pLightBack, 0.45f);
-        if (eatsbits::ui::isGpuBackend(r.getBackendType()) && CardTextureCache::instance().hasGpuAtlas()) {
-            const auto& slotBack = CardTextureCache::instance().getBackAtlasSlot();
-            r.drawTexturedRoundedRectGpu(backX, backY, previewCardW, previewCardH, previewRadius,
-                                         slotBack.u0, slotBack.v0, slotBack.u1, slotBack.v1,
-                                         1.0f, 1.0f, 1.0f, 1.0f, previewScratch, previewCond);
-        } else {
-            const CardTexture* bTex = CardTextureCache::instance().getCardBackTexture();
-            if (bTex && !bTex->argb32.empty()) {
-                r.drawTexturedRoundedRect(backX, backY, previewCardW, previewCardH, previewRadius,
-                                          bTex->argb32.data(), bTex->width, bTex->height, 1.0f);
-            }
-        }
-        r.drawRoundedRectOutline(backX, backY, previewCardW, previewCardH, previewRadius,
-                                 0.20f, 0.18f, 0.14f, 0.75f, 1.1f, 4);
-        r.resetRotation();
-
-        // 2. Card Front in front (staggered left/down, rotated -3 deg)
-        const float frontX = cardX - spreadX;
-        const float frontY = cardY + 2.0f;
-        const float frontCx = frontX + previewCardW * 0.5f;
-        const float frontCy = frontY + previewCardH * 0.5f;
-        eatsbits::ui::LightSource2D pLightFront{frontCx, frontY - 60.0f, 300.0f};
-
-        r.setRotation(-3.0f, frontCx, frontCy);
-        r.drawRectDropShadow(frontX, frontY, previewCardW, previewCardH, previewRadius, 8.0f, pLightFront, 0.55f);
-        if (eatsbits::ui::isGpuBackend(r.getBackendType()) && CardTextureCache::instance().hasGpuAtlas()) {
-            const auto& slotFront = CardTextureCache::instance().getPreviewFaceAtlasSlot();
-            r.drawTexturedRoundedRectGpu(frontX, frontY, previewCardW, previewCardH, previewRadius,
-                                         slotFront.u0, slotFront.v0, slotFront.u1, slotFront.v1,
-                                         1.0f, 1.0f, 1.0f, 1.0f, previewScratch, previewCond);
-        } else {
-            const CardTexture* fTex = CardTextureCache::instance().getPreviewFaceTexture();
-            if (fTex && !fTex->argb32.empty()) {
-                r.drawTexturedRoundedRect(frontX, frontY, previewCardW, previewCardH, previewRadius,
-                                          fTex->argb32.data(), fTex->width, fTex->height, 1.0f);
-            }
-        }
-        r.drawRoundedRectOutline(frontX, frontY, previewCardW, previewCardH, previewRadius,
-                                 0.20f, 0.18f, 0.14f, 0.75f, 1.1f, 4);
-        r.resetRotation();
-
-        // Centered Details Badges below card
-        float infoY = cardY + previewCardH + 12.0f;
-        std::string badgeStock = "STOCK: " + std::string(CardTextureCache::cardStockName(tempSettings_.cardStock));
-        std::string badgeWear  = "WEAR: " + std::string(CardTextureCache::cardWearLevelName(tempSettings_.cardWear));
-        std::string badgeCorn  = "CORNERS: " + std::string(cornerStyleCleanName(tempSettings_.cardCorners));
-
-        float bStockW = eatsbits::ui::glyph::getVectorTextWidth(8.5f, badgeStock.c_str());
-        float bWearW  = eatsbits::ui::glyph::getVectorTextWidth(8.5f, badgeWear.c_str());
-        float bCornW  = eatsbits::ui::glyph::getVectorTextWidth(8.5f, badgeCorn.c_str());
-
-        eatsbits::ui::glyph::drawVectorText(r, badgeStock.c_str(), col2X + (col2W - bStockW) * 0.5f, infoY, 8.5f,
-                                            isClockwork ? cpal.furnaceAmberR : pal.accentR,
-                                            isClockwork ? cpal.furnaceAmberG : pal.accentG,
-                                            isClockwork ? cpal.furnaceAmberB : pal.accentB, 0.95f);
-        eatsbits::ui::glyph::drawVectorText(r, badgeWear.c_str(),  col2X + (col2W - bWearW) * 0.5f,  infoY + 12.0f, 8.5f,
-                                            0.88f, 0.85f, 0.80f, 0.90f);
-        eatsbits::ui::glyph::drawVectorText(r, badgeCorn.c_str(),  col2X + (col2W - bCornW) * 0.5f,  infoY + 24.0f, 8.5f,
-                                            0.80f, 0.78f, 0.74f, 0.85f);
+        curY += devTrackH_ + 12.0f;
 
         // Compute scrollable height for kinetic scroller
         const float scrollY = contentScroller_.offset();
-        const float col1Bottom = curY + 34.0f + scrollY;
-        const float col2Bottom = infoY + 42.0f + scrollY;
-        const float totalBottom = std::max(col1Bottom, col2Bottom);
+        const float totalBottom = curY + 24.0f + scrollY;
         contentScroller_.setBounds(totalBottom - contentY, contentH);
 
         // Subtle vertical scrollbar indicator when content overflows
@@ -2326,17 +2454,18 @@ void SettingsDialog::render(
         curY += 20.0f;
 
         drawSectionHeader("VICTORY ANIMATION");
-        const char* victoryLabels[6] = { "GAME DEFAULT", "CASCADE", "FIGURE 8", "SPIRAL", "ORBIT RING", "FIREWORKS" };
-        const VictoryAnimOverride victoryVals[6] = {
+        const char* victoryLabels[7] = { "GAME DEFAULT", "CASCADE", "FIGURE 8", "SPIRAL", "ORBIT RING", "FIREWORKS", "DECK DROP" };
+        const VictoryAnimOverride victoryVals[7] = {
             VictoryAnimOverride::GameDefault,
             VictoryAnimOverride::CascadeBounce,
             VictoryAnimOverride::FigureEight,
             VictoryAnimOverride::SpiralVortex,
             VictoryAnimOverride::OrbitRing,
-            VictoryAnimOverride::Fireworks
+            VictoryAnimOverride::Fireworks,
+            VictoryAnimOverride::DeckDrop
         };
         const float vBtnW = (contentW - 48.0f) / 3.0f;
-        for (int v = 0; v < 6; ++v) {
+        for (int v = 0; v < 7; ++v) {
             const int col = v % 3;
             const int row = v / 3;
             float vx = contentX + 16.0f + col * (vBtnW + 8.0f);
@@ -2353,7 +2482,7 @@ void SettingsDialog::render(
             }
         }
 
-        curY += 72.0f;
+        curY += 106.0f;
 
         drawSectionHeader("GPU ADAPTER PREFERENCE (RESTART REQUIRED)");
         const char* gpuModeLabels[2] = { "HIGH PERFORMANCE (DISCRETE)", "LOW POWER (INTEGRATED)" };
@@ -2558,7 +2687,14 @@ void SettingsDialog::render(
             auto ambOvIt = tempSettings_.ambienceLayerLevels.find(activeAmb->id);
             if (ambOvIt != tempSettings_.ambienceLayerLevels.end()) {
                 for (const auto& [lid, mult] : ambOvIt->second) {
-                    if (std::abs(mult - 1.0f) > 0.005f) { anyLayerModified = true; break; }
+                    float defLevel = 1.0f;
+                    for (const auto& l : activeAmb->layers) {
+                        if (l.id == lid) {
+                            defLevel = std::clamp(l.defaultLevel, 0.0f, AudioFoleyEngine::kMaxAmbienceLayerGain);
+                            break;
+                        }
+                    }
+                    if (std::abs(mult - defLevel) > 0.005f) { anyLayerModified = true; break; }
                 }
             }
             ambResetMixW_ = 82.0f;
@@ -2587,7 +2723,6 @@ void SettingsDialog::render(
             const float sliderGap = 12.0f;
             const float halfW = (rowW - sliderGap) * 0.5f;
             const float sliderH = 24.0f;
-            const float defaultTickFrac = 1.0f / AudioFoleyEngine::kMaxAmbienceLayerGain;
             const size_t layerCount = std::min(activeAmb->layers.size(), AudioFoleyEngine::kMaxAmbienceLayers);
 
             for (size_t i = 0; i < layerCount; ++i) {
@@ -2596,7 +2731,9 @@ void SettingsDialog::render(
                 const float sx = rowX + static_cast<float>(col) * (halfW + sliderGap);
                 const float sy = curY;
 
-                float mult = 1.0f;
+                const float defLevel = std::clamp(layer.defaultLevel, 0.0f, AudioFoleyEngine::kMaxAmbienceLayerGain);
+                const float defaultTickFrac = defLevel / AudioFoleyEngine::kMaxAmbienceLayerGain;
+                float mult = defLevel;
                 if (ambOvIt != tempSettings_.ambienceLayerLevels.end()) {
                     auto lit = ambOvIt->second.find(layer.id);
                     if (lit != ambOvIt->second.end()) {
@@ -2629,7 +2766,7 @@ void SettingsDialog::render(
                     eatsbits::ui::glyph::drawVectorText(r, label.c_str(), sx + 10.0f, sy + 6.5f, 9.5f, 0.98f, 0.95f, 0.88f, 1.0f);
                 }
 
-                ambLayerTracks_.push_back(AmbLayerSliderRect{sx, sy, halfW, sliderH, layer.id});
+                ambLayerTracks_.push_back(AmbLayerSliderRect{sx, sy, halfW, sliderH, layer.id, defLevel});
 
                 if (col == 1 || i + 1 == layerCount) {
                     curY += sliderH + 5.0f;
@@ -3184,7 +3321,7 @@ bool SettingsDialog::handleMouseButton(
             }
             if (!favDefs.empty()) {
                 const float favBtnW = (contentW - 48.0f) * 0.5f;
-                const float favBtnH = 30.0f;
+                const float favBtnH = 36.0f;
                 for (size_t i = 0; i < favDefs.size(); ++i) {
                     float fx = contentX + 16.0f + (static_cast<int>(i % 2) * (favBtnW + 16.0f));
                     float fy = curY + static_cast<int>(i / 2) * (favBtnH + 8.0f);
@@ -3199,7 +3336,7 @@ bool SettingsDialog::handleMouseButton(
             }
             float favEndY = curY + 24.0f;
             if (!favDefs.empty()) {
-                const float favBtnH = 30.0f;
+                const float favBtnH = 36.0f;
                 int rows = static_cast<int>((favDefs.size() + 1) / 2);
                 favEndY = curY + rows * (favBtnH + 8.0f);
             }
@@ -3322,10 +3459,8 @@ bool SettingsDialog::handleMouseButton(
                 contentScroller_.beginDrag(mouseX, mouseY);
             }
             float curY = tabContentY + 16.0f - contentScroller_.offset();
-            const bool useTwoCol = (dialogW_ >= 420.0f);
-            const float col1W = useTwoCol ? (contentW * (dialogW_ < 540.0f ? 0.60f : 0.56f)) : contentW;
             const float rowX = contentX + 16.0f;
-            const float rowW = useTwoCol ? (col1W - 12.0f) : (contentW - 36.0f);
+            const float rowW = contentW - 36.0f;
         const float rowH = 28.0f;
         const float btnW = 32.0f;
         const float rowGap = 5.0f;
@@ -3353,13 +3488,16 @@ bool SettingsDialog::handleMouseButton(
 
         int stepZone = 0;
 
-        // 1. Deck Theme
-        if (testStepper(stepZone)) {
+        // 1. Visual Deck & Card Back Showcase hit-testing (arrows cycle; clicking sample card opens selector dialog)
+        const DeckShowcaseLayout sc = computeDeckShowcaseLayout(contentX, contentW, curY);
+        if (sc.deckPrev.contains(mouseX, mouseY) || sc.deckNext.contains(mouseX, mouseY) || sc.deckCard.contains(mouseX, mouseY)) {
             auto& cache = CardTextureCache::instance();
             const auto& decks = cache.availableDecks();
             if (!decks.empty()) {
                 size_t dIdx = cache.findDeckIndex(tempSettings_.deckSlug, tempSettings_.deckTheme);
-                if (stepZone == 0) {
+                const bool isPrev = sc.deckPrev.contains(mouseX, mouseY);
+                const bool isNext = sc.deckNext.contains(mouseX, mouseY);
+                if (!isPrev && !isNext) {
                     std::vector<OptionListItem> items;
                     items.reserve(decks.size());
                     for (const auto& d : decks) {
@@ -3388,7 +3526,7 @@ bool SettingsDialog::handleMouseButton(
                     return true;
                 }
                 size_t count = decks.size();
-                if (stepZone < 0) {
+                if (isPrev) {
                     dIdx = (dIdx + count - 1u) % count;
                 } else {
                     dIdx = (dIdx + 1u) % count;
@@ -3403,11 +3541,11 @@ bool SettingsDialog::handleMouseButton(
             foley.triggerSound(FoleySound::CardSlide, 0.8f);
             return true;
         }
-        curY += rowH + rowGap;
 
-        // 2. Card Back
-        if (testStepper(stepZone)) {
-            if (stepZone == 0) {
+        if (sc.backPrev.contains(mouseX, mouseY) || sc.backNext.contains(mouseX, mouseY) || sc.backCard.contains(mouseX, mouseY)) {
+            const bool isPrev = sc.backPrev.contains(mouseX, mouseY);
+            const bool isNext = sc.backNext.contains(mouseX, mouseY);
+            if (!isPrev && !isNext) {
                 const std::string slug = CardTextureCache::instance().currentDeckSlug();
                 const auto available = CardBackRegistry::instance().getAvailableBacks(slug);
                 if (!available.empty()) {
@@ -3439,12 +3577,12 @@ bool SettingsDialog::handleMouseButton(
                     return true;
                 }
             }
-            CardTextureCache::instance().cycleCardBack(tempSettings_.cardBackId, stepZone);
+            CardTextureCache::instance().cycleCardBack(tempSettings_.cardBackId, isPrev ? -1 : +1);
             CardTextureCache::instance().setActiveCardBack(tempSettings_.cardBackId);
             foley.triggerSound(FoleySound::CardSlide, 0.8f);
             return true;
         }
-        curY += rowH + rowGap;
+        curY = sc.nextCurY;
 
         // 2a. Custom Studio Card Back controls (Seed + Customize toggle shown by default; detailed layers expand on toggle)
         if (tempSettings_.cardBackId == "custom_studio") {
@@ -3988,8 +4126,8 @@ bool SettingsDialog::handleMouseButton(
         }
 
         // Deviation Preset / Zero button hit test
-        const float devBtnX = devTrackX_ + devTrackW_ + (useTwoCol ? 6.0f : 12.0f);
-        const float devBtnW = useTwoCol ? 68.0f : 104.0f;
+        const float devBtnX = devTrackX_ + devTrackW_ + 12.0f;
+        const float devBtnW = 104.0f;
         if (mouseX >= devBtnX && mouseX <= devBtnX + devBtnW &&
             mouseY >= devTrackY_ && mouseY <= devTrackY_ + devTrackH_) {
             if (tempSettings_.cardDeviation <= 0.005f) {
@@ -4847,16 +4985,17 @@ bool SettingsDialog::handleMouseButton(
         }
 
         curY += 30.0f + 20.0f + 24.0f;
-        const VictoryAnimOverride victoryVals[6] = {
+        const VictoryAnimOverride victoryVals[7] = {
             VictoryAnimOverride::GameDefault,
             VictoryAnimOverride::CascadeBounce,
             VictoryAnimOverride::FigureEight,
             VictoryAnimOverride::SpiralVortex,
             VictoryAnimOverride::OrbitRing,
-            VictoryAnimOverride::Fireworks
+            VictoryAnimOverride::Fireworks,
+            VictoryAnimOverride::DeckDrop
         };
         const float vBtnW = (contentW - 48.0f) / 3.0f;
-        for (int v = 0; v < 6; ++v) {
+        for (int v = 0; v < 7; ++v) {
             const int col = v % 3;
             const int row = v / 3;
             float vx = contentX + 16.0f + col * (vBtnW + 8.0f);
@@ -4868,7 +5007,7 @@ bool SettingsDialog::handleMouseButton(
             }
         }
 
-        curY += 72.0f + 24.0f;
+        curY += 106.0f + 24.0f;
         const float gpBtnW = (contentW - 40.0f) * 0.5f;
         for (int gp = 0; gp < 2; ++gp) {
             float gx = contentX + 16.0f + gp * (gpBtnW + 8.0f);
@@ -4913,9 +5052,9 @@ bool SettingsDialog::handleMouseButton(
                     mouseX >= tr.x && mouseX <= tr.x + tr.w &&
                     mouseY >= tr.y && mouseY <= tr.y + tr.h) {
                     float mult = std::clamp((mouseX - tr.x) / tr.w, 0.0f, 1.0f) * AudioFoleyEngine::kMaxAmbienceLayerGain;
-                    if (std::abs(mult - 1.0f) < 0.03f) mult = 1.0f;
+                    if (std::abs(mult - tr.defaultLevel) < 0.03f) mult = tr.defaultLevel;
                     auto& ambMap = tempSettings_.ambienceLayerLevels[tempSettings_.ambienceId];
-                    if (std::abs(mult - 1.0f) <= 0.005f) {
+                    if (std::abs(mult - tr.defaultLevel) <= 0.005f) {
                         ambMap.erase(tr.layerId);
                     } else {
                         ambMap[tr.layerId] = mult;
@@ -5394,9 +5533,9 @@ bool SettingsDialog::handleMouseMove(
         const auto& tr = ambLayerTracks_[static_cast<size_t>(draggingAmbLayerIdx_)];
         if (tr.w > 1.0f) {
             float mult = std::clamp((mouseX - tr.x) / tr.w, 0.0f, 1.0f) * AudioFoleyEngine::kMaxAmbienceLayerGain;
-            if (std::abs(mult - 1.0f) < 0.03f) mult = 1.0f;
+            if (std::abs(mult - tr.defaultLevel) < 0.03f) mult = tr.defaultLevel;
             auto& ambMap = tempSettings_.ambienceLayerLevels[tempSettings_.ambienceId];
-            if (std::abs(mult - 1.0f) <= 0.005f) {
+            if (std::abs(mult - tr.defaultLevel) <= 0.005f) {
                 ambMap.erase(tr.layerId);
             } else {
                 ambMap[tr.layerId] = mult;

@@ -105,7 +105,7 @@ struct VectorImage {
      * transforms, inherited fill/stroke, <path> M/L/H/V/C/S/Q/T/A/Z, <rect rx>,
      * <circle>, <ellipse>, <polygon>, <polyline>, <line>) -> native VectorImage.
      */
-    static bool parseInlineSvg(const std::string& svgXml, VectorImage& out);
+    static bool parseInlineVector(const std::string& svgXml, VectorImage& out);
 };
 
 /**

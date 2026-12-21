@@ -64,8 +64,9 @@ flowchart LR
 
 > _Auto-generated from [catalog.json](catalog.json) via `python tools/sync_docs.py`. Do not hand-edit this section._
 
-- **52 Card Pickup** (1) — [games/fifty_two_card_pickup.eats](../../games/fifty_two_card_pickup.eats)
-  - **[52 Card Pickup](52-card-pickup/fifty-two-card-pickup.md)** (`fifty_two_card_pickup`) — `documented` · `implemented`
+- **52 Pickup** (2) — [games/fifty_two_pickup.eats](../../games/fifty_two_pickup.eats)
+  - **[52 Pickup](52-card-pickup/fifty-two-card-pickup.md)** (`fifty_two_card_pickup`) — `documented` · `implemented`
+  - **[52 Sort](52-card-pickup/fifty-two-sort.md)** (`fifty_two_sort`) — `documented` · `implemented`
 - **[Accordion](accordion/README.md)** (3) — [games/accordion.eats](../../games/accordion.eats)
   - **[Accordion](accordion/accordion.md)** (`accordion`) — `documented` · `implemented`
   - **[Accordion (32-Card)](accordion/accordion-32.md)** (`accordion_32`) — `documented` · `implemented`
@@ -85,8 +86,9 @@ flowchart LR
 - **Amazons** (2) — [games/amazons.eats](../../games/amazons.eats)
   - **[Amazons](amazons/amazons.md)** (`amazons`) — `documented` · `implemented`
   - **[Persian Patience](amazons/persian-patience.md)** (`persian_patience`) — `documented` · `implemented`
-- **Archway** (1) — [games/archway.eats](../../games/archway.eats)
+- **[Archway](archway/README.md)** (2) — [games/archway.eats](../../games/archway.eats)
   - **[Archway](archway/archway.md)** (`archway`) — `documented` · `implemented`
+  - **[Relaxed Archway](archway/relaxed-archway.md)** (`relaxed_archway`) — `documented` · `implemented`
 - **Auld Lang Syne** (1) — [games/sir_tommy.eats](../../games/sir_tommy.eats)
   - **[Auld Lang Syne](auld-lang-syne/auld-lang-syne.md)** (`auld_lang_syne`) — `documented` · `implemented`
 - **Backbone** (1) — [games/backbone.eats](../../games/backbone.eats)
@@ -277,9 +279,10 @@ flowchart LR
   - **[London Express](london-express/london-express.md)** (`london_express`) — `documented` · `implemented`
 - **Mahjong** (1) — [games/mahjong.eats](../../games/mahjong.eats)
   - **[Card Mahjong Infinite](mahjong/card-mahjong-infinite.md)** (`card_mahjong_infinite`) — `documented` · `implemented`
-- **[Memory](memory/README.md)** (6) — [games/memory.eats](../../games/memory.eats)
+- **[Memory](memory/README.md)** (7) — [games/memory.eats](../../games/memory.eats)
   - **[Buried Memory](memory/buried-memory.md)** (`buried_memory`) — `documented` · `implemented`
   - **[Buried Memory Infinite](memory/buried-memory-infinite.md)** (`buried_memory_infinite`) — `documented` · `implemented`
+  - **[Heap Memory](memory/heap-memory.md)** (`heap_memory`) — `documented` · `implemented`
   - **[Memory](memory/memory.md)** (`memory`) — `documented` · `implemented`
   - **[Memory (4x4)](memory/memory.md)** (`memory_4x4`) — `documented` · `implemented`
   - **[Memory (13x4)](memory/memory.md)** (`memory_13x4`) — `documented` · `implemented`

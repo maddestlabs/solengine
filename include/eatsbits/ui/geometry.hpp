@@ -205,8 +205,12 @@ struct LightSource2D {
         float hRatio = elevation / std::max(50.0f, lightZ - elevation);
         float dx = (elementX - x) * hRatio;
         float dy = (elementY - y) * hRatio;
-        float blur = elevation * 0.40f;
-        float opacity = std::clamp(baseOpacity * intensity, 0.0f, 1.0f);
+        // Finite-area penumbra: blur widens and opacity gently dilutes as the shadow
+        // stretches further from its caster at low/grazing light angles.
+        float shadowLen = std::hypot(dx, dy);
+        float blur = elevation * 0.40f + std::min(14.0f, shadowLen * 0.28f);
+        float stretchAtten = std::max(0.45f, 1.0f / (1.0f + shadowLen * 0.016f));
+        float opacity = std::clamp(baseOpacity * intensity * stretchAtten, 0.0f, 1.0f);
         return {dx, dy, blur, opacity};
     }
 

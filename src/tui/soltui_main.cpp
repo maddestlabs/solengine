@@ -7,6 +7,7 @@
 #include "solengine/game_definition.hpp"
 #include "solengine/move_command_parser.hpp"
 #include "solengine/solitaire_board.hpp"
+#include "solengine/stats_manager.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -14,6 +15,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
@@ -37,7 +39,8 @@ enum class OverlayMode : uint8_t {
     None = 0,
     GameBrowser,
     CommandPalette,
-    Help
+    Help,
+    Stats
 };
 
 struct CardHitbox {
@@ -162,40 +165,63 @@ std::string formatTime(float seconds) {
     return buf;
 }
 
-class SolTuiApp {
-public:
-    std::string resolveDirWithFallback(const std::string& exePath, const std::string& explicitDir, const std::string& name) {
-        std::string resolved = explicitDir;
-        if (resolved.empty()) {
-            resolved = EatsPackageLoader::resolveAssetDirectory(name);
+std::string resolveGamesDir(const std::string& exePath, const std::string& explicitDir, const std::string& name = "games") {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (!explicitDir.empty()) return explicitDir;
+
+    auto hasManifest = [&](const fs::path& dir) -> bool {
+        return fs::exists(dir / "manifest.json", ec) && fs::is_regular_file(dir / "manifest.json", ec);
+    };
+
+    // 1. Prefer exe-adjacent games/ directory (synced automatically by build-tui.ps1 / CMake)
+    if (!exePath.empty()) {
+        fs::path cur = fs::weakly_canonical(fs::path(exePath), ec).parent_path();
+        if (!cur.empty()) {
+            fs::path beside = cur / name;
+            if (hasManifest(beside)) return beside.string();
         }
-        if (resolved.empty() && !exePath.empty()) {
-            namespace fs = std::filesystem;
-            std::error_code ec;
-            fs::path cur = fs::weakly_canonical(fs::path(exePath), ec).parent_path();
-            for (int depth = 0; depth < 5 && !cur.empty(); ++depth) {
-                fs::path cand = cur / name;
-                if (fs::exists(cand, ec) && fs::is_directory(cand, ec)) {
-                    resolved = cand.string();
-                    break;
-                }
-                cur = cur.parent_path();
-            }
-        }
-        return resolved.empty() ? name : resolved;
     }
 
+    // 2. Check CWD / repo-relative asset resolution
+    std::string resolved = EatsPackageLoader::resolveAssetDirectory(name);
+    if (!resolved.empty() && hasManifest(fs::path(resolved))) {
+        return resolved;
+    }
+
+    // 3. Walk up from executable directory looking for games/manifest.json (or games/)
+    if (!exePath.empty()) {
+        fs::path cur = fs::weakly_canonical(fs::path(exePath), ec).parent_path();
+        std::string fallbackDir;
+        for (int depth = 0; depth < 6 && !cur.empty(); ++depth) {
+            fs::path cand = cur / name;
+            if (hasManifest(cand)) return cand.string();
+            if (fallbackDir.empty() && fs::exists(cand, ec) && fs::is_directory(cand, ec)) {
+                fallbackDir = cand.string();
+            }
+            cur = cur.parent_path();
+        }
+        if (!fallbackDir.empty()) return fallbackDir;
+    }
+
+    return resolved.empty() ? name : resolved;
+}
+
+class SolTuiApp {
+public:
     bool init(const std::string& exePath, const std::string& gamesDir, const std::string& initialGameId, uint32_t initialSeed, CardStyle style) {
         cardStyle_ = style;
 
-        const std::string targetDir = resolveDirWithFallback(exePath, gamesDir, "games");
+        const std::string targetDir = resolveGamesDir(exePath, gamesDir, "games");
         GameRegistry::instance().initialize(targetDir);
         if (GameRegistry::instance().allGames().size() <= 23) {
             GameRegistry::instance().scanDirectory(targetDir);
         }
+        StatsManager::instance().ensureLoaded();
+
         games_ = GameRegistry::instance().allGames();
         std::sort(games_.begin(), games_.end(), [](const SolitaireGameDef& a, const SolitaireGameDef& b) {
-            return toLowerAscii(a.name) < toLowerAscii(b.name);
+            return naturalCompare(a.name, b.name) < 0;
         });
         if (games_.empty()) {
             std::cerr << "Error: No SolEngine games found.\n";
@@ -226,7 +252,8 @@ public:
         }
         screen_.setTitle("SolEngine TUI");
         setupCommandRegistry();
-        startGame(*chosen, initialSeed != 0u ? initialSeed : chosen->demoSeed);
+        const bool isCustom = (initialSeed != 0u);
+        startGame(*chosen, isCustom ? initialSeed : chosen->demoSeed, !isCustom && !chosen->demoSeeds.empty(), isCustom);
         return true;
     }
 
@@ -313,6 +340,14 @@ public:
             }
 
             board_.updateAnimations(dt);
+            if (!screensaverActive_ && !matchRecorded_) {
+                const GameStatus gs = board_.gameStatus();
+                if (gs == GameStatus::Victory) {
+                    recordCurrentMatch(MatchOutcome::Won);
+                } else if (gs == GameStatus::Defeat) {
+                    recordCurrentMatch(MatchOutcome::Lost);
+                }
+            }
             if (hadTimers ||
                 static_cast<int>(board_.elapsedSeconds()) != prevSec ||
                 autoPlay_.state() != prevApState ||
@@ -336,6 +371,9 @@ public:
             }
         }
 
+        if (!screensaverActive_ && !matchRecorded_ && board_.moveCount() > 0u) {
+            recordCurrentMatch(MatchOutcome::Abandoned);
+        }
         screen_.shutdown();
         return 0;
     }
@@ -348,11 +386,45 @@ private:
         board_.computeLayout(vw, vh);
     }
 
-    void startGame(const SolitaireGameDef& def, uint32_t seed) {
+    void recordCurrentMatch(MatchOutcome outcome) {
+        if (matchRecorded_ || activeDef_.id.empty()) return;
+        matchRecorded_ = true;
+
+        MatchRecord rec{};
+        rec.timestamp = static_cast<int64_t>(std::time(nullptr));
+        rec.gameId = activeDef_.id;
+        rec.gameName = activeDef_.name;
+        rec.variant = static_cast<uint8_t>(activeDef_.nativeVariant);
+        rec.seed = board_.seed();
+        rec.outcome = outcome;
+        rec.moves = board_.moveCount();
+        rec.undos = matchUndos_;
+        rec.hints = matchHints_;
+        rec.durationSec = board_.elapsedSeconds();
+        rec.score = board_.score();
+        rec.flags = StatsFlag_None;
+        if (matchIsSolvableDeal_) rec.flags |= StatsFlag_SolvableDeal;
+        if (matchUndos_ > 0u) rec.flags |= StatsFlag_UsedUndo;
+        if (matchHints_ > 0u) rec.flags |= StatsFlag_UsedHint;
+        if (matchUsedAutoPlay_) rec.flags |= StatsFlag_UsedAutoPlay;
+        if (matchIsCustomSeed_) rec.flags |= StatsFlag_CustomSeed;
+        StatsManager::instance().recordMatch(std::move(rec));
+    }
+
+    void startGame(const SolitaireGameDef& def, uint32_t seed, bool isSolvableDeal = false, bool isCustomSeed = false) {
+        if (!screensaverActive_ && !matchRecorded_ && !activeDef_.id.empty() && board_.moveCount() > 0u) {
+            recordCurrentMatch(MatchOutcome::Abandoned);
+        }
         autoPlay_.stop();
         prevAutoPlayActive_ = false;
         autoFinishDelayTimer_ = 0.0f;
         autoFinishSuppressedMoveCount_ = UINT32_MAX;
+        matchRecorded_ = false;
+        matchUndos_ = 0u;
+        matchHints_ = 0u;
+        matchUsedAutoPlay_ = false;
+        matchIsSolvableDeal_ = isSolvableDeal;
+        matchIsCustomSeed_ = isCustomSeed;
         activeDef_ = def;
         board_.newDeal(seed, def);
         recomputeBoardLayoutForViewport();
@@ -360,7 +432,27 @@ private:
         cancelDrag();
         cursorPile_ = findFirstInteractivePile();
         clampCursorCard();
-        statusMessage_ = "Dealt " + def.name + " (Seed #" + std::to_string(seed) + ")";
+        statusMessage_ = "Dealt " + def.name + " (Seed #" + std::to_string(seed) +
+                         (isSolvableDeal ? ", Curated Solvable)" : ")");
+    }
+
+    void dealNewHand(bool preferSolvable) {
+        std::random_device rd;
+        if ((preferSolvable || activeDef_.preferCuratedSolvable) && !activeDef_.demoSeeds.empty()) {
+            uint32_t picked = activeDef_.demoSeeds[rd() % activeDef_.demoSeeds.size()];
+            if (activeDef_.demoSeeds.size() > 1 && picked == board_.seed()) {
+                for (size_t i = 0; i < activeDef_.demoSeeds.size(); ++i) {
+                    if (activeDef_.demoSeeds[i] == board_.seed()) {
+                        picked = activeDef_.demoSeeds[(i + 1) % activeDef_.demoSeeds.size()];
+                        break;
+                    }
+                }
+            }
+            startGame(activeDef_, picked, true, false);
+            return;
+        }
+        uint32_t nextSeed = (rd() % 899999u) + 100000u;
+        startGame(activeDef_, nextSeed, false, false);
     }
 
     AutoPlayProfile& autoPlayProfile(AutoPlayContext ctx) noexcept {
@@ -380,6 +472,7 @@ private:
     void startSolverAutoPlay() {
         clearSelection();
         cancelDrag();
+        matchUsedAutoPlay_ = true;
         autoPlay_.start(board_);
         syncAutoPlayProfile();
         statusMessage_ = "Solver Auto-Play started.";
@@ -388,6 +481,7 @@ private:
     void startShowMeDemo() {
         clearSelection();
         cancelDrag();
+        matchUsedAutoPlay_ = true;
         autoPlay_.startDemo(board_);
         syncAutoPlayProfile();
         statusMessage_ = "Show Me tutorial started.";
@@ -485,9 +579,11 @@ private:
 
     bool useProjected2DLayout() const {
         const std::string& lay = activeDef_.layout;
+        if (lay == "columns" && activeDef_.tableaus > 12) return true;
         return (lay == "pyramid" || lay == "tripeaks" || lay == "mahjong" ||
                 lay == "radial_clock" || lay == "fan_grid" || lay == "grid" ||
-                lay == "canfield" || lay == "custom" || lay == "ribbon");
+                lay == "canfield" || lay == "custom" || lay == "ribbon" ||
+                lay == "scatter" || lay == "sandbox");
     }
 
     int cardWidth() const noexcept {
@@ -579,6 +675,18 @@ private:
             }
             if (ev.key == KeyCode::Escape || ev.key == KeyCode::Enter || ev.key == KeyCode::MouseDown ||
                 (ev.key == KeyCode::Char && (ev.ch == '?' || ev.ch == 'q' || ev.ch == ' '))) {
+                overlay_ = OverlayMode::None;
+                return true;
+            }
+            return false;
+        }
+        if (overlay_ == OverlayMode::Stats) {
+            if (ev.key == KeyCode::Tab || (ev.key == KeyCode::Char && (ev.ch == 'a' || ev.ch == 'A'))) {
+                statsAllGames_ = !statsAllGames_;
+                return true;
+            }
+            if (ev.key == KeyCode::Escape || ev.key == KeyCode::Enter || ev.key == KeyCode::MouseDown ||
+                (ev.key == KeyCode::Char && (ev.ch == 'i' || ev.ch == 'I' || ev.ch == 'q' || ev.ch == ' '))) {
                 overlay_ = OverlayMode::None;
                 return true;
             }
@@ -919,6 +1027,8 @@ private:
             handleCharKey('n');
         } else if (cmd == "ui_cmd") {
             openCommandPalette("");
+        } else if (cmd == "ui_stats") {
+            overlay_ = OverlayMode::Stats;
         } else if (cmd == "ui_help") {
             overlay_ = OverlayMode::Help;
         } else if (cmd == "ap_play_pause") {
@@ -1063,6 +1173,7 @@ private:
                 clearSelection();
                 board_.clearHint();
                 if (board_.undo()) {
+                    ++matchUndos_;
                     clampCursorCard();
                     statusMessage_ = "Undo.";
                 } else {
@@ -1082,6 +1193,13 @@ private:
                 }
                 return;
             case 'R':
+                if (!screensaverActive_ && !matchRecorded_ && board_.moveCount() > 0u) {
+                    recordCurrentMatch(MatchOutcome::Abandoned);
+                }
+                matchRecorded_ = false;
+                matchUndos_ = 0u;
+                matchHints_ = 0u;
+                matchUsedAutoPlay_ = false;
                 board_.restartDeal();
                 recomputeBoardLayoutForViewport();
                 clearSelection();
@@ -1089,16 +1207,16 @@ private:
                 statusMessage_ = "Restarted Seed #" + std::to_string(board_.seed());
                 return;
             case 'n':
-            case 'N': {
-                std::random_device rd;
-                uint32_t nextSeed = (rd() % 899999u) + 100000u;
-                startGame(activeDef_, nextSeed);
+                dealNewHand(false);
                 return;
-            }
+            case 'N':
+                dealNewHand(true);
+                return;
             case 't':
             case 'T': {
                 HintMove hm = board_.findBestHint();
                 if (hm.valid) {
+                    ++matchHints_;
                     cursorPile_ = hm.fromPile;
                     cursorCard_ = hm.cardIndex;
                     clampCursorCard();
@@ -1109,6 +1227,10 @@ private:
                 }
                 return;
             }
+            case 'i':
+            case 'I':
+                overlay_ = OverlayMode::Stats;
+                return;
             case 'v':
             case 'V':
                 cardStyle_ = (cardStyle_ == CardStyle::Box) ? CardStyle::UnicodeGlyph : CardStyle::Box;
@@ -1342,9 +1464,14 @@ private:
             }
         });
         commandRegistry_.registerCommand({
-            "play.new_deal", "New Deal", "Deal a fresh random seed of the current game", "N", "new deal shuffle",
+            "play.new_deal", "New Deal", "Deal a fresh seed of the current game", "n", "new deal shuffle",
             CommandCategory::Play, false, nullptr,
             [this](const std::string&) { handleCharKey('n'); }
+        });
+        commandRegistry_.registerCommand({
+            "play.solvable_deal", "New Curated Solvable Deal", "Deal a curated solvable seed from this game's verified pool", "Shift+N", "solvable winnable curated deal seed",
+            CommandCategory::Play, false, nullptr,
+            [this](const std::string&) { handleCharKey('N'); }
         });
         commandRegistry_.registerCommand({
             "play.restart", "Restart Current Deal", "Reset current seed back to move 0", "Shift+R", "restart reset replay",
@@ -1358,7 +1485,7 @@ private:
                 if (!arg.empty()) {
                     try {
                         uint32_t s = static_cast<uint32_t>(std::stoul(arg));
-                        if (s > 0) startGame(activeDef_, s);
+                        if (s > 0) startGame(activeDef_, s, false, true);
                     } catch (...) {
                         statusMessage_ = "Invalid seed number.";
                     }
@@ -1374,6 +1501,11 @@ private:
             "view.game_browser", "Open Game Browser", "Browse and filter all SolEngine games", "G", "games browser switch",
             CommandCategory::Game, false, nullptr,
             [this](const std::string&) { handleCharKey('g'); }
+        });
+        commandRegistry_.registerCommand({
+            "view.stats", "Statistics", "View win rate, streaks, best times, and move records", "I", "stats statistics records history win rate",
+            CommandCategory::View, false, nullptr,
+            [this](const std::string&) { overlay_ = OverlayMode::Stats; }
         });
         commandRegistry_.registerCommand({
             "view.help", "Help & Rules", "View active game rules and keybindings", "?", "help rules controls",
@@ -1458,6 +1590,9 @@ private:
         switch (ev.key) {
             case KeyCode::Escape:
                 overlay_ = OverlayMode::None;
+                return true;
+            case KeyCode::Tab:
+                cycleBrowserSort();
                 return true;
             case KeyCode::Up:
                 if (total > 0) {
@@ -1603,20 +1738,61 @@ private:
                          pal_.textMuted, pal_.panelBg, 0, cmdModalW_ - 4);
     }
 
-    void refreshBrowserList() {
-        filteredGames_.clear();
-        std::string q = toLowerAscii(browserFilter_);
-        for (size_t i = 0; i < games_.size(); ++i) {
-            const auto& g = games_[i];
-            if (q.empty() ||
-                toLowerAscii(g.name).find(q) != std::string::npos ||
-                toLowerAscii(g.id).find(q) != std::string::npos ||
-                toLowerAscii(g.family).find(q) != std::string::npos) {
-                filteredGames_.push_back(i);
-            }
+    void cycleBrowserSort() {
+        static constexpr GameSortMode kOrder[] = {
+            GameSortMode::NameAsc,
+            GameSortMode::PopularityDesc,
+            GameSortMode::FamilyAsc,
+            GameSortMode::SkillDesc,
+            GameSortMode::DecksAsc,
+            GameSortMode::InventorAsc
+        };
+        constexpr size_t kCount = sizeof(kOrder) / sizeof(kOrder[0]);
+        size_t idx = 0;
+        for (size_t i = 0; i < kCount; ++i) {
+            if (kOrder[i] == browserSort_) { idx = i; break; }
         }
-        browserCursor_ = std::clamp(browserCursor_, 0, std::max(0, static_cast<int>(filteredGames_.size()) - 1));
-        browserScroll_ = std::clamp(browserScroll_, 0, std::max(0, static_cast<int>(filteredGames_.size()) - 1));
+        browserSort_ = kOrder[(idx + 1) % kCount];
+        refreshBrowserList();
+    }
+
+    void refreshBrowserList() {
+        // Use GameRegistry::search so queries match name, id, family, inventors, tags, and aliases
+        auto matched = GameRegistry::instance().search(browserFilter_);
+        std::sort(matched.begin(), matched.end(), [this](const SolitaireGameDef& a, const SolitaireGameDef& b) {
+            switch (browserSort_) {
+                case GameSortMode::PopularityDesc:
+                    if (a.popularity != b.popularity) return a.popularity > b.popularity;
+                    return naturalCompare(a.name, b.name) < 0;
+                case GameSortMode::FamilyAsc: {
+                    int fc = naturalCompare(a.family, b.family);
+                    if (fc != 0) return fc < 0;
+                    return naturalCompare(a.name, b.name) < 0;
+                }
+                case GameSortMode::SkillDesc:
+                    if (a.skillLevel != b.skillLevel) return a.skillLevel > b.skillLevel;
+                    return naturalCompare(a.name, b.name) < 0;
+                case GameSortMode::DecksAsc:
+                    if (a.decks != b.decks) return a.decks < b.decks;
+                    return naturalCompare(a.name, b.name) < 0;
+                case GameSortMode::InventorAsc: {
+                    int ic = naturalCompare(a.inventorSort, b.inventorSort);
+                    if (ic != 0) return ic < 0;
+                    return naturalCompare(a.name, b.name) < 0;
+                }
+                case GameSortMode::NameAsc:
+                default:
+                    return naturalCompare(a.name, b.name) < 0;
+            }
+        });
+        browserFilteredDefs_ = std::move(matched);
+        filteredGames_.clear();
+        filteredGames_.reserve(browserFilteredDefs_.size());
+        for (size_t i = 0; i < browserFilteredDefs_.size(); ++i) {
+            filteredGames_.push_back(i);
+        }
+        browserCursor_ = std::clamp(browserCursor_, 0, std::max(0, static_cast<int>(browserFilteredDefs_.size()) - 1));
+        browserScroll_ = std::clamp(browserScroll_, 0, std::max(0, static_cast<int>(browserFilteredDefs_.size()) - 1));
     }
 
     void ensureBrowserCursorVisible(int listH) {
@@ -1637,6 +1813,9 @@ private:
         switch (ev.key) {
             case KeyCode::Escape:
                 overlay_ = OverlayMode::None;
+                return true;
+            case KeyCode::Tab:
+                cycleBrowserSort();
                 return true;
             case KeyCode::Left:
                 if (twoCol && total > 0) {
@@ -1711,11 +1890,17 @@ private:
                 return false;
             case KeyCode::MouseDown:
                 if (ev.mouseButton == MouseButton::Left) {
+                    if (ev.mouseY == browserSortRectY_ &&
+                        ev.mouseX >= browserSortRectX_ &&
+                        ev.mouseX < browserSortRectX_ + browserSortRectW_) {
+                        cycleBrowserSort();
+                        return true;
+                    }
                     for (const auto& r : browserRows_) {
                         if (ev.mouseY == r.y && ev.mouseX >= r.x && ev.mouseX < r.x + r.w) {
                             browserCursor_ = r.filteredIdx;
-                            const auto& def = games_[filteredGames_[static_cast<size_t>(browserCursor_)]];
-                            startGame(def, def.demoSeed);
+                            const auto& def = browserFilteredDefs_[static_cast<size_t>(browserCursor_)];
+                            startGame(def, def.demoSeed, !def.demoSeeds.empty(), false);
                             overlay_ = OverlayMode::None;
                             return true;
                         }
@@ -1736,9 +1921,9 @@ private:
                 }
                 return false;
             case KeyCode::Enter:
-                if (browserCursor_ >= 0 && browserCursor_ < static_cast<int>(filteredGames_.size())) {
-                    const auto& def = games_[filteredGames_[static_cast<size_t>(browserCursor_)]];
-                    startGame(def, def.demoSeed);
+                if (browserCursor_ >= 0 && browserCursor_ < static_cast<int>(browserFilteredDefs_.size())) {
+                    const auto& def = browserFilteredDefs_[static_cast<size_t>(browserCursor_)];
+                    startGame(def, def.demoSeed, !def.demoSeeds.empty(), false);
                     overlay_ = OverlayMode::None;
                     return true;
                 }
@@ -1803,6 +1988,8 @@ private:
             renderCommandPalette(W, H);
         } else if (overlay_ == OverlayMode::Help) {
             renderHelpOverlay(W, H);
+        } else if (overlay_ == OverlayMode::Stats) {
+            renderStatsOverlay(W, H);
         }
     }
 
@@ -1851,6 +2038,7 @@ private:
             addToolbarButton(bx, 1, "Auto", "ui_auto", W - 1);
             addToolbarButton(bx, 1, cardStyle_ == CardStyle::Box ? "Deck:Box" : "Deck:🂡", "ui_deck", W - 1);
             addToolbarButton(bx, 1, "New", "ui_new", W - 1);
+            addToolbarButton(bx, 1, "Stats", "ui_stats", W - 1);
             addToolbarButton(bx, 1, "?", "ui_help", W - 1);
         }
     }
@@ -2258,12 +2446,44 @@ private:
             }
 
             if (visibleCount <= 0) {
-                drawEmptySlot(px, py, p, pIdx, zBase, isCur, isHov, isDropOk, isHint);
+                if (p.showSlot || isCur || isHov || isSel || isDropOk || isHint) {
+                    drawEmptySlot(px, py, p, pIdx, zBase, isCur, isHov, isDropOk, isHint);
+                }
             } else {
-                int topIdx = visibleCount - 1;
-                const bool blocked = board_.isCardBlocked(static_cast<size_t>(pIdx), static_cast<size_t>(topIdx));
-                drawCardFull(px, py, p.cards[static_cast<size_t>(topIdx)], pIdx, topIdx, zBase + topIdx,
-                             isCur, isHov, isSel, isDropOk, isHint, blocked);
+                const bool canFanVert = (visibleCount > 1 &&
+                                         (p.type == PileType::Tableau || p.type == PileType::Waste) &&
+                                         p.fanDirY > 0.25f && p.fanOffsetUp > 1.0f);
+                if (canFanVert) {
+                    const int maxShown = std::min(visibleCount, 4);
+                    const int startIdx = visibleCount - maxShown;
+                    int cy = py;
+                    for (int cIdx = startIdx; cIdx < visibleCount; ++cIdx) {
+                        const bool isTop = (cIdx == visibleCount - 1);
+                        const bool isCardCur = isCur && (cursorCard_ == cIdx || (isTop && cursorCard_ < startIdx));
+                        const bool isCardHov = (hoverPile_ == pIdx && hoverCard_ == cIdx);
+                        const bool isCardSel = (pIdx == selectedPile_ && cIdx >= selectedCard_);
+                        const bool isCardHint = hint.valid &&
+                            ((hint.fromPile == pIdx && cIdx >= hint.cardIndex) || (hint.toPile == pIdx && isTop));
+                        const bool blocked = board_.isCardBlocked(static_cast<size_t>(pIdx), static_cast<size_t>(cIdx));
+                        if (isTop) {
+                            drawCardFull(px, cy, p.cards[static_cast<size_t>(cIdx)], pIdx, cIdx, zBase + cIdx,
+                                         isCardCur, isCardHov, isCardSel, isDropOk, isCardHint, blocked);
+                        } else {
+                            drawCardHeaderStrip(px, cy, p.cards[static_cast<size_t>(cIdx)], pIdx, cIdx, zBase + cIdx,
+                                                isCardCur, isCardHov, isCardSel, isCardHint, blocked);
+                        }
+                        ++cy;
+                    }
+                    if (startIdx > 0 && py > by) {
+                        std::string more = "+" + std::to_string(startIdx);
+                        screen_.drawText(px + 1, py - 1, more, pal_.textMuted, pal_.feltBg, 0, cw - 1);
+                    }
+                } else {
+                    int topIdx = visibleCount - 1;
+                    const bool blocked = board_.isCardBlocked(static_cast<size_t>(pIdx), static_cast<size_t>(topIdx));
+                    drawCardFull(px, py, p.cards[static_cast<size_t>(topIdx)], pIdx, topIdx, zBase + topIdx,
+                                 isCur, isHov, isSel, isDropOk, isHint, blocked);
+                }
             }
         }
     }
@@ -2336,12 +2556,23 @@ private:
                          " GAME BROWSER — " + std::to_string(filteredGames_.size()) + " of " + std::to_string(games_.size()) + " Games ",
                          pal_.cursorBorder, pal_.panelBg, static_cast<uint8_t>(TextAttr::Bold));
 
+        std::string sortPill = std::string(" Sort: ") + gameSortModeShortLabel(browserSort_) + " [Tab] ";
+        browserSortRectW_ = static_cast<int>(sortPill.size());
+        browserSortRectX_ = browserModalX_ + browserModalW_ - 2 - browserSortRectW_;
+        browserSortRectY_ = browserModalY_ + 2;
+
         std::string searchLine = "Filter: " + browserFilter_ + "_";
-        screen_.drawText(browserModalX_ + 2, browserModalY_ + 2, searchLine, pal_.selectBorder, pal_.panelBg, 0, browserModalW_ - 4);
+        screen_.drawText(browserModalX_ + 2, browserModalY_ + 2, searchLine, pal_.selectBorder, pal_.panelBg, 0,
+                         std::max(8, browserSortRectX_ - (browserModalX_ + 3)));
+
+        bool sortHov = (mouseY_ == browserSortRectY_ && mouseX_ >= browserSortRectX_ && mouseX_ < browserSortRectX_ + browserSortRectW_);
+        Color sortBg = sortHov ? pal_.cursorBorder : pal_.feltAccent;
+        Color sortFg = sortHov ? pal_.barBg : pal_.selectBorder;
+        screen_.drawText(browserSortRectX_, browserSortRectY_, sortPill, sortFg, sortBg, static_cast<uint8_t>(TextAttr::Bold));
 
         const int rowsPerCol = std::max(1, browserModalH_ - 6);
         const int visibleSlots = twoCol ? (rowsPerCol * 2) : rowsPerCol;
-        const int total = static_cast<int>(filteredGames_.size());
+        const int total = static_cast<int>(browserFilteredDefs_.size());
         const int maxScroll = std::max(0, total - visibleSlots);
         browserScroll_ = std::clamp(browserScroll_, 0, maxScroll);
 
@@ -2351,7 +2582,7 @@ private:
         for (int slot = 0; slot < visibleSlots; ++slot) {
             int idx = browserScroll_ + slot;
             if (idx >= total) break;
-            const auto& g = games_[filteredGames_[static_cast<size_t>(idx)]];
+            const auto& g = browserFilteredDefs_[static_cast<size_t>(idx)];
             bool sel = (idx == browserCursor_);
             Color bg = sel ? pal_.cursorBorder : pal_.panelBg;
             Color fg = sel ? pal_.barBg : pal_.textPrimary;
@@ -2362,7 +2593,15 @@ private:
             int ry = browserModalY_ + 4 + row;
 
             screen_.fillRect(rx, ry, colW, 1, U' ', fg, bg);
-            std::string entry = g.name + " [" + g.family + "]";
+            std::string tag = g.family;
+            if (browserSort_ == GameSortMode::DecksAsc) {
+                tag = std::to_string(g.decks) + "D • " + g.family;
+            } else if (browserSort_ == GameSortMode::SkillDesc) {
+                tag = std::string(skillLevelLabel(g.skillLevel));
+            } else if (browserSort_ == GameSortMode::InventorAsc && !g.inventorNames.empty()) {
+                tag = g.inventorNames.front();
+            }
+            std::string entry = g.name + " [" + tag + "]";
             screen_.drawText(rx + 1, ry, entry, fg, bg, sel ? static_cast<uint8_t>(TextAttr::Bold) : 0, colW - 2);
             browserRows_.push_back(BrowserRowHitbox{rx, ry, colW, idx});
         }
@@ -2382,7 +2621,7 @@ private:
         int firstShown = (total > 0) ? (browserScroll_ + 1) : 0;
         int lastShown = std::min(total, browserScroll_ + visibleSlots);
         std::string footer = " Showing " + std::to_string(firstShown) + "-" + std::to_string(lastShown) +
-                             " of " + std::to_string(total) + "  │  Scroll / ↑↓ / PgUp-PgDn / Type to filter ";
+                             " of " + std::to_string(total) + "  │  [Tab] Sort  │  Type name/family/inventor/tag ";
         screen_.drawText(browserModalX_ + 2, browserModalY_ + browserModalH_ - 1, footer,
                          pal_.textMuted, pal_.panelBg, 0, browserModalW_ - 4);
     }
@@ -2421,8 +2660,9 @@ private:
             "z / y (or u / r)   : Undo / Redo (also Ctrl+Z / Ctrl+Y)",
             "t                  : Highlight best Hint",
             "v                  : Toggle Box-Drawing vs Unicode Cards (🂡)",
-            "g                  : Open Game Browser (all .eats variants)",
-            "n / R              : New random deal / Restart current seed",
+            "g                  : Open Game Browser (Tab sorts, searches inventors/tags)",
+            "n / Shift+N / R    : New Deal / Curated Solvable Deal / Restart Seed",
+            "i                  : View Statistics (current game or all games)",
             "1..9               : Trigger Eatscript RPG/sidebar action buttons",
             "Esc / q            : Close overlay / Quit"
         };
@@ -2430,6 +2670,88 @@ private:
             if (y >= my + mh - 1) break;
             screen_.drawText(mx + 2, y++, ln, pal_.textPrimary, pal_.panelBg, 0, mw - 4);
         }
+    }
+
+    void renderStatsOverlay(int W, int H) {
+        int mw = std::min(72, W - 4);
+        int mh = std::min(22, std::max(14, H - 4));
+        int mx = (W - mw) / 2;
+        int my = (H - mh) / 2;
+
+        screen_.fillRect(mx, my, mw, mh, U' ', pal_.textPrimary, pal_.panelBg);
+        screen_.drawBox(mx, my, mw, mh, pal_.cursorBorder, pal_.panelBg, true, true);
+
+        StatsQueryOptions opts{};
+        opts.gameId = statsAllGames_ ? std::string{} : activeDef_.id;
+        const GameStatsSummary sum = StatsManager::instance().computeSummary(opts);
+
+        std::string title = statsAllGames_
+            ? " STATISTICS — ALL GAMES "
+            : (" STATISTICS — " + activeDef_.name + " ");
+        screen_.drawText(mx + 2, my, title, pal_.cursorBorder, pal_.panelBg,
+                         static_cast<uint8_t>(TextAttr::Bold), mw - 4);
+
+        auto pctStr = [](float pct) {
+            char b[16];
+            std::snprintf(b, sizeof(b), "%.1f%%", pct);
+            return std::string(b);
+        };
+
+        int y = my + 2;
+        screen_.drawText(mx + 3, y++,
+                         "Scope: " + std::string(statsAllGames_ ? "All Games" : activeDef_.name) + "  (Press [Tab] to toggle)",
+                         pal_.selectBorder, pal_.panelBg, 0, mw - 6);
+        ++y;
+
+        screen_.drawText(mx + 3, y++,
+                         "Played: " + std::to_string(sum.played) +
+                         "   Won: " + std::to_string(sum.won) +
+                         "   Win Rate: " + pctStr(sum.winRate()),
+                         pal_.textPrimary, pal_.panelBg, static_cast<uint8_t>(TextAttr::Bold), mw - 6);
+        screen_.drawText(mx + 3, y++,
+                         "Pure (No Undo/Hint/Auto): " + std::to_string(sum.pureWon) + "/" + std::to_string(sum.purePlayed) +
+                         " (" + pctStr(sum.pureWinRate()) + ")",
+                         pal_.textMuted, pal_.panelBg, 0, mw - 6);
+        screen_.drawText(mx + 3, y++,
+                         "Solvable Deals: " + std::to_string(sum.solvableWon) + "/" + std::to_string(sum.solvablePlayed) +
+                         " (" + pctStr(sum.solvableWinRate()) + ")   Random: " +
+                         std::to_string(sum.randomWon) + "/" + std::to_string(sum.randomPlayed),
+                         pal_.textMuted, pal_.panelBg, 0, mw - 6);
+        ++y;
+
+        screen_.drawText(mx + 3, y++,
+                         "Current Streak: " + std::to_string(sum.currentStreak) +
+                         "   Best Win Streak: " + std::to_string(sum.bestWinStreak),
+                         pal_.victoryFg, pal_.panelBg, 0, mw - 6);
+        screen_.drawText(mx + 3, y++,
+                         "Best Win Time: " + (sum.bestWinTimeSec > 0.0f ? formatTime(sum.bestWinTimeSec) : "--:--") +
+                         "   Fewest Moves: " + (sum.fewestWinMoves > 0u ? std::to_string(sum.fewestWinMoves) : "--") +
+                         "   Best Score: " + (sum.hasScore ? std::to_string(sum.bestScore) : "--"),
+                         pal_.textPrimary, pal_.panelBg, 0, mw - 6);
+        ++y;
+
+        auto recent = StatsManager::instance().queryHistory(opts, true);
+        if (!recent.empty() && y < my + mh - 3) {
+            screen_.drawText(mx + 3, y++, "Recent Matches:", pal_.selectBorder, pal_.panelBg,
+                             static_cast<uint8_t>(TextAttr::Bold), mw - 6);
+            for (size_t i = 0; i < recent.size() && y < my + mh - 2; ++i) {
+                const auto& r = recent[i];
+                const char* resTag = (r.outcome == MatchOutcome::Won) ? "WIN " :
+                                     (r.outcome == MatchOutcome::Lost) ? "LOSS" : "ABDN";
+                Color resCol = (r.outcome == MatchOutcome::Won) ? pal_.victoryFg :
+                               (r.outcome == MatchOutcome::Lost) ? pal_.defeatFg : pal_.textMuted;
+                std::string line = std::string(resTag) + "  " + r.gameName +
+                                   "  #" + std::to_string(r.seed) +
+                                   "  " + std::to_string(r.moves) + "m  " + formatTime(r.durationSec);
+                screen_.drawText(mx + 3, y++, line, resCol, pal_.panelBg, 0, mw - 6);
+            }
+        } else if (y < my + mh - 2) {
+            screen_.drawText(mx + 3, y++, "No recorded matches yet. Play a hand to start tracking!",
+                             pal_.textMuted, pal_.panelBg, 0, mw - 6);
+        }
+
+        screen_.drawText(mx + 2, my + mh - 1, " [Tab] Switch Scope  │  [Esc / i] Close ",
+                         pal_.textMuted, pal_.panelBg, 0, mw - 4);
     }
 
     Terminal screen_;
@@ -2455,12 +2777,24 @@ private:
     int cmdModalH_{0};
 
     std::string browserFilter_;
+    GameSortMode browserSort_{GameSortMode::NameAsc};
+    std::vector<SolitaireGameDef> browserFilteredDefs_;
     int browserCursor_{0};
     int browserScroll_{0};
     int browserModalX_{0};
     int browserModalY_{0};
     int browserModalW_{0};
     int browserModalH_{0};
+    int browserSortRectX_{0};
+    int browserSortRectY_{0};
+    int browserSortRectW_{0};
+    bool statsAllGames_{false};
+    bool matchRecorded_{false};
+    uint32_t matchUndos_{0u};
+    uint32_t matchHints_{0u};
+    bool matchUsedAutoPlay_{false};
+    bool matchIsSolvableDeal_{false};
+    bool matchIsCustomSeed_{false};
 
     int cursorPile_{0};
     int cursorCard_{-1};
@@ -2539,11 +2873,17 @@ int main(int argc, char** argv) {
     }
 
     if (listGames) {
-        std::string resolved = gamesDir.empty() ? solengine::EatsPackageLoader::resolveAssetDirectory("games") : gamesDir;
-        solengine::GameRegistry::instance().initialize(resolved.empty() ? "games" : resolved);
-        for (const auto& g : solengine::GameRegistry::instance().allGames()) {
-            std::cout << std::left << std::setw(26) << g.id << " " << g.name << " (" << g.family << ")\n";
+        const std::string exePath = (argc > 0 && argv[0]) ? std::string(argv[0]) : std::string{};
+        const std::string resolved = solengine::tui::resolveGamesDir(exePath, gamesDir, "games");
+        solengine::GameRegistry::instance().initialize(resolved);
+        auto all = solengine::GameRegistry::instance().allGames();
+        std::sort(all.begin(), all.end(), [](const solengine::SolitaireGameDef& a, const solengine::SolitaireGameDef& b) {
+            return solengine::naturalCompare(a.name, b.name) < 0;
+        });
+        for (const auto& g : all) {
+            std::cout << std::left << std::setw(28) << g.id << " " << g.name << " (" << g.family << ")\n";
         }
+        std::cout << "\nTotal: " << all.size() << " games (from " << resolved << ")\n";
         return 0;
     }
 

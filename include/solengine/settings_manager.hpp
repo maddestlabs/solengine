@@ -127,7 +127,7 @@ struct AppSettings {
     bool postFxAffectUi{false};
     RenderResolutionMode renderResolution{RenderResolutionMode::Pixel720p};
     TableTintPreset tableTint{TableTintPreset::Auto};
-    DeckThemeId deckTheme{DeckThemeId::ClassicSvg};
+    DeckThemeId deckTheme{DeckThemeId::ClassicVector};
     std::string deckSlug{"sol_classic"};
     std::string customDeckPath;
     uint32_t lowPolySeed{15};
@@ -190,7 +190,7 @@ struct AppSettings {
     bool muted{false};
     ShuffleStyle shuffleStyle{ShuffleStyle::Soft};
     std::string soundPackId{"default"};
-    std::string ambienceId{"off"};
+    std::string ambienceId{"clockwork_aviary"};
     float ambienceVolume{0.55f};
     std::string musicId{"off"};
     float musicVolume{0.45f};

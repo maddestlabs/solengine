@@ -1,0 +1,518 @@
+# =============================================================================
+# SolEngine Game Family: 52 Pickup (.eats)
+#   - 52 Pickup (the classic prank — gather all 52 scattered cards)
+#   - 52 Sort   (FreeCell meets 52 Pickup — excavate & sort into 4 foundations)
+# =============================================================================
+# Zone 0       = Reassembled Deck (Pickup Stack)
+# Zones 1..52  = 52 Scattered Cards across the table (random positions, 360 deg
+#                angles, mixed face-up & face-down, overlapping zIndex 1..52)
+
+def p52_quip(picked):
+    if picked <= 0:
+        return "Oops! Better pick those up."
+    if picked < 10:
+        return "Only " + str(52 - picked) + " more to go..."
+    if picked < 20:
+        return "Making a dent!"
+    if picked < 26:
+        return "Almost halfway..."
+    if picked == 26:
+        return "Halfway there!"
+    if picked < 40:
+        return "Getting tidy..."
+    if picked < 50:
+        return "Almost clean!"
+    if picked == 50:
+        return "Just two more!"
+    if picked == 51:
+        return "One stray card left!"
+    return "All tidy! Wanna play again?"
+
+def p52_refresh_card():
+    picked = zone_size(0)
+    rem = 52 - picked
+    if rem < 0:
+        rem = 0
+    set_board_card("p52_stats", "52 PICKUP", "top_right")
+    clear_card_rows("p52_stats")
+    add_card_bar("p52_stats", "PICKED UP", picked, 52)
+    add_card_row("p52_stats", "REMAINING", str(rem))
+    add_card_row("p52_stats", "STATUS", p52_quip(picked))
+    return True
+
+def p52_on_deal():
+    lseed = get_layout_seed()
+    # Realistic dropped deck: roughly 38% of scattered cards land face-down
+    z = 1
+    while z <= 52:
+        if zone_size(z) > 0:
+            if seed_int(lseed, 700 + z, 0, 99) < 38:
+                flip_card(z, 0, False)
+        z = z + 1
+    p52_refresh_card()
+    return True
+
+def p52_can_pick(z, i):
+    return z >= 1 and zone_size(z) > 0 and i == 0
+
+def p52_pickup(z):
+    if z < 1 or zone_size(z) == 0:
+        return False
+    move_cards(z, 0, 0)
+    top_idx = zone_size(0) - 1
+    if top_idx >= 0:
+        flip_card(0, top_idx, False)
+    add_score(10)
+    p52_refresh_card()
+    return True
+
+def p52_on_card_click(z, i):
+    if not p52_can_pick(z, i):
+        return False
+    return p52_pickup(z)
+
+def p52_can_drop(fz, fi, tz):
+    return tz == 0 and p52_can_pick(fz, fi)
+
+def p52_on_drop(fz, fi, tz):
+    if not p52_can_drop(fz, fi, tz):
+        return False
+    return p52_pickup(fz)
+
+def p52_turn_end():
+    p52_refresh_card()
+    return True
+
+def p52_on_demo_step():
+    # Pick up the highest-layer (topmost) remaining card on the table
+    z = 52
+    while z >= 1:
+        if zone_size(z) > 0:
+            return p52_pickup(z)
+        z = z - 1
+    return False
+
+def p52_eval():
+    return zone_size(0) * 100
+
+def p52_status():
+    if zone_size(0) >= 52:
+        return "victory"
+    return "playing"
+
+def p52_layout(bw, bh):
+    lseed = get_layout_seed()
+
+    pad_top = max(20.0, get_safe_top() + 16.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_left = max(18.0, get_safe_left() + 16.0)
+    pad_right = max(18.0, get_safe_right() + 16.0)
+
+    # Comfortable, tactile card size that scales cleanly on desktop & mobile
+    cw = min(bw / 10.5, bh / 6.8)
+    if cw < 62.0:
+        cw = 62.0
+    if cw > 124.0:
+        cw = 124.0
+    ch = math.floor(cw * 1.40 + 0.5)
+    set_card_size(cw, ch)
+
+    # Zone 0: Neat reassembled deck parked in the top-left corner
+    set_zone_pose(0, pad_left, pad_top, 0.0, 0)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_show_slot(0, True)
+
+    # Scatter bounding box (keeps rotated corners inside the table viewport)
+    rot_pad = cw * 0.35
+    min_x = pad_left + rot_pad
+    max_x = bw - pad_right - cw - rot_pad
+    min_y = pad_top + rot_pad
+    max_y = bh - pad_bot - ch - rot_pad
+    if max_x < min_x + 20.0:
+        max_x = min_x + 20.0
+    if max_y < min_y + 20.0:
+        max_y = min_y + 20.0
+    span_x = max_x - min_x
+    span_y = max_y - min_y
+
+    # Reserve clearances around top-left pickup stack and top-right stats card
+    deck_clear_x = pad_left + cw + 24.0
+    deck_clear_y = pad_top + ch + 18.0
+    hud_clear_x = bw - pad_right - max(230.0, cw * 2.1)
+    hud_clear_y = pad_top + 150.0
+
+    z = 1
+    while z <= 52:
+        # Blend triangular (natural central spill) + uniform (stray edge flyers)
+        u1 = seed_float(lseed, 100 + z * 2)
+        u2 = seed_float(lseed, 101 + z * 2)
+        v1 = seed_float(lseed, 200 + z * 2)
+        v2 = seed_float(lseed, 201 + z * 2)
+
+        # Every 6th card is a wilder "flyer" near the table edges
+        if (z % 6) == 0:
+            nx = u1
+            ny = v1
+        else:
+            nx = (u1 + u2) * 0.5
+            ny = (v1 + v2) * 0.5
+
+        px = min_x + nx * span_x
+        py = min_y + ny * span_y
+
+        # Nudge cards out of the top-left pickup deck well
+        if px < deck_clear_x and py < deck_clear_y:
+            if (z % 2) == 0:
+                px = deck_clear_x + seed_float(lseed, 400 + z) * (span_x * 0.25)
+            else:
+                py = deck_clear_y + seed_float(lseed, 450 + z) * (span_y * 0.25)
+
+        # Nudge cards out from behind the top-right stats widget
+        if px + cw > hud_clear_x and py < hud_clear_y:
+            if (z % 2) == 0:
+                px = hud_clear_x - cw - 12.0 - seed_float(lseed, 500 + z) * (span_x * 0.20)
+            else:
+                py = hud_clear_y + 12.0 + seed_float(lseed, 550 + z) * (span_y * 0.25)
+
+        # Clamp back inside safe scatter bounds
+        if px < min_x:
+            px = min_x
+        if px > max_x:
+            px = max_x
+        if py < min_y:
+            py = min_y
+        if py > max_y:
+            py = max_y
+
+        ang = seed_float(lseed, 300 + z) * 360.0 - 180.0
+        set_zone_pose(z, px, py, ang, z)
+        set_zone_fan(z, 0.0, 0.0)
+        set_zone_show_slot(z, False)
+        z = z + 1
+
+    return True
+
+doc_victory("Deck Reassembled!", "You actually picked up all 52 cards. Wanna play again?")
+doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
+
+sol.define_game({
+    id: "fifty_two_card_pickup",
+    name: "52 Pickup",
+    family: "52 Pickup",
+    category: "POPULAR",
+    mechanic: "clearing",
+    visibility: "open",
+    tags: ["classic", "novelty", "casual", "relaxed", "scatter", "single_deck"],
+    layout: "scatter",
+    description: "The infamous childhood prank, lovingly digitized. A full 52-card deck is dropped from above and scatters wildly across the table — click or drag every card back into a neat deck one by one.",
+    decks: 1,
+    suit_count: 4,
+    tableaus: 52,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    stock_deal_mode: "none",
+    supports_solver: False,
+    allow_undo: True,
+    demo_seed: 52,
+    demo_seeds: [52, 1, 7, 13, 25, 42, 2026],
+    eval_heuristic: p52_eval,
+    on_deal: p52_on_deal,
+    on_layout: p52_layout,
+    can_pick: p52_can_pick,
+    can_drop: p52_can_drop,
+    on_drop: p52_on_drop,
+    on_card_click: p52_on_card_click,
+    on_turn_end: p52_turn_end,
+    on_demo_step: p52_on_demo_step,
+    get_status: p52_status,
+    doc: {
+        meta: [1, "Brisk", 1, "Zero Luck", 1, "Pure Silliness"],
+        aliases: ["52 Card Pickup", "52-Card Pickup", "Fifty-Two Card Pickup", "Card Pickup"],
+        goal: ["Pick up all 52 scattered cards and return them to the deck.", "You cannot lose — only question why you agreed to play."],
+        zones: [
+            { index: 0, name: "Pickup Deck", desc: "Your neat reassembled deck. Click any scattered card (or drag it here) to pick it up." }
+        ],
+        stats: [
+            { key: "PICKED UP", name: "Picked Up", desc: "How many of the 52 scattered cards you have gathered so far." },
+            { key: "REMAINING", name: "Remaining", desc: "Stray cards still scattered across the table." }
+        ]
+    }
+})
+
+# =============================================================================
+# SolEngine Game: 52 Sort
+# FreeCell meets 52 Pickup: all 52 cards drop face-up into a messy scatter.
+# Excavate unblocked top cards and build the 4 suit foundations A -> K using
+# 4 FreeCells to temporarily park blockers!
+# =============================================================================
+# Zones 0..3   = 4 Suit Foundations (A -> K by suit)
+# Zones 4..9   = 6 Staging Columns (build down any suit, any card on empty)
+# Zones 10..61 = 52 Scattered Face-Up Cards across the felt (zIndex 1..52)
+
+def s52_compress_staging():
+    ch = get_card_height()
+    if ch <= 0.0:
+        return True
+    base_step = ch * 0.16
+    min_step = max(12.0, ch * 0.085)
+    # Cap total vertical fan extension so stacked runs stay compact above the scattered heap
+    max_span = ch * 0.52
+    fc = 4
+    while fc <= 9:
+        sz = zone_size(fc)
+        step = base_step
+        if sz > 1:
+            needed = (sz - 1) * base_step
+            if needed > max_span:
+                step = max_span / (sz - 1)
+                if step < min_step:
+                    step = min_step
+        set_zone_fan_step(fc, step)
+        fc = fc + 1
+    return True
+
+def s52_on_deal():
+    doc_victory("All 52 Sorted!", "You excavated the entire heap into 4 neat foundations.")
+    doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
+    s52_compress_staging()
+    return True
+
+def s52_on_turn_end():
+    s52_compress_staging()
+    return True
+
+def s52_can_pick(z, i):
+    if z >= 4 and z <= 9:
+        sz = zone_size(z)
+        return sz > 0 and i == sz - 1
+    if z >= 10 and z <= 61:
+        return zone_size(z) > 0 and i == 0 and not is_card_blocked(z, 0)
+    return False
+
+def s52_can_drop(fz, fi, tz):
+    if tz >= 10 or fz < 4 or fz == tz:
+        return False
+    if tz <= 3:
+        if zone_size(fz) <= fi:
+            return False
+        r = card_rank(fz, fi)
+        if zone_size(tz) == 0:
+            if r != 1:
+                return False
+        else:
+            top_i = zone_size(tz) - 1
+            if card_suit(fz, fi) != card_suit(tz, top_i) or r != card_rank(tz, top_i) + 1:
+                return False
+        return s52_can_pick(fz, fi)
+    # tz in 4..9 (6 Staging Columns — build down any suit, any card on empty)
+    if zone_size(fz) <= fi:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        if fz <= 9 and zone_size(fz) == 1:
+            return False
+    else:
+        top_i = tsz - 1
+        if card_rank(fz, fi) != card_rank(tz, top_i) - 1:
+            return False
+    return s52_can_pick(fz, fi)
+
+def s52_on_drop(fz, fi, tz):
+    if not s52_can_drop(fz, fi, tz):
+        return False
+    move_cards(fz, fi, tz)
+    if tz >= 0 and tz <= 3:
+        add_score(15)
+    return True
+
+def s52_find_foundation_for(z, i):
+    f = 0
+    while f <= 3:
+        if s52_can_drop(z, i, f):
+            return f
+        f = f + 1
+    return -1
+
+def s52_find_staging_build(z, i):
+    fc = 4
+    while fc <= 9:
+        if fc != z and zone_size(fc) > 0 and s52_can_drop(z, i, fc):
+            return fc
+        fc = fc + 1
+    return -1
+
+def s52_find_empty_staging():
+    fc = 4
+    while fc <= 9:
+        if zone_size(fc) == 0:
+            return fc
+        fc = fc + 1
+    return -1
+
+def s52_on_card_click(z, i):
+    if not s52_can_pick(z, i):
+        return False
+    tf = s52_find_foundation_for(z, i)
+    if tf != -1:
+        return s52_on_drop(z, i, tf)
+    tb = s52_find_staging_build(z, i)
+    if tb != -1:
+        return s52_on_drop(z, i, tb)
+    if z >= 10:
+        fc = s52_find_empty_staging()
+        if fc != -1:
+            return s52_on_drop(z, i, fc)
+    return False
+
+def s52_eval():
+    f_cards = zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)
+    empty_fc = 0
+    staged = 0
+    build_bonus = 0
+    fc = 4
+    while fc <= 9:
+        sz = zone_size(fc)
+        if sz == 0:
+            empty_fc = empty_fc + 1
+        else:
+            staged = staged + sz
+            if sz > 1:
+                build_bonus = build_bonus + (sz - 1) * 14
+        fc = fc + 1
+    return f_cards * 200 + build_bonus + staged * 6 + empty_fc * 10
+
+def s52_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+def s52_layout(bw, bh):
+    lseed = get_layout_seed()
+
+    pad_top = max(20.0, get_safe_top() + 14.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_left = max(18.0, get_safe_left() + 16.0)
+    pad_right = max(18.0, get_safe_right() + 16.0)
+
+    avail_w = bw - pad_left - pad_right
+    cw = min((avail_w - 110.0) / 10.8, bh / 6.6)
+    if cw < 54.0:
+        cw = 54.0
+    if cw > 112.0:
+        cw = 112.0
+    ch = math.floor(cw * 1.40 + 0.5)
+    set_card_size(cw, ch)
+
+    gap = max(6.0, cw * 0.11)
+
+    # Top-Left: 6 Staging Columns (zones 4..9 — build down any suit, any card on empty)
+    fc = 0
+    while fc < 6:
+        fx = pad_left + fc * (cw + gap)
+        set_zone_pose(4 + fc, fx, pad_top, 0.0, 0)
+        set_zone_fan(4 + fc, 0.0, 1.0)
+        set_zone_fan_step(4 + fc, ch * 0.16)
+        set_zone_show_slot(4 + fc, True)
+        fc = fc + 1
+
+    # Top-Right: 4 Suit Foundations (zones 0..3)
+    f = 0
+    while f < 4:
+        fx = bw - pad_right - (4 - f) * cw - (3 - f) * gap
+        set_zone_pose(f, fx, pad_top, 0.0, 0)
+        set_zone_fan(f, 0.0, 0.0)
+        set_zone_show_slot(f, True)
+        f = f + 1
+
+    # Scatter bounding box strictly below the top Staging/Foundation bar (extra room for staging fan)
+    rot_pad = cw * 0.34
+    min_x = pad_left + rot_pad
+    max_x = bw - pad_right - cw - rot_pad
+    min_y = pad_top + ch * 1.28 + 16.0 + rot_pad * 0.5
+    max_y = bh - pad_bot - ch - rot_pad
+    if max_x < min_x + 20.0:
+        max_x = min_x + 20.0
+    if max_y < min_y + 20.0:
+        max_y = min_y + 20.0
+    span_x = max_x - min_x
+    span_y = max_y - min_y
+
+    idx = 0
+    while idx < 52:
+        z = 10 + idx
+        u1 = seed_float(lseed, 100 + idx * 2)
+        u2 = seed_float(lseed, 101 + idx * 2)
+        v1 = seed_float(lseed, 200 + idx * 2)
+        v2 = seed_float(lseed, 201 + idx * 2)
+
+        if (idx % 5) == 0:
+            nx = u1
+            ny = v1
+        else:
+            nx = (u1 + u2) * 0.5
+            ny = (v1 + v2) * 0.5
+
+        px = min_x + nx * span_x
+        py = min_y + ny * span_y
+        if px < min_x:
+            px = min_x
+        if px > max_x:
+            px = max_x
+        if py < min_y:
+            py = min_y
+        if py > max_y:
+            py = max_y
+
+        ang = seed_float(lseed, 300 + idx) * 360.0 - 180.0
+        set_zone_pose(z, px, py, ang, idx + 1)
+        set_zone_fan(z, 0.0, 0.0)
+        set_zone_show_slot(z, False)
+        idx = idx + 1
+
+    s52_compress_staging()
+    return True
+
+sol.define_game({
+    id: "fifty_two_sort",
+    name: "52 Sort",
+    family: "52 Pickup",
+    category: "BUILDER",
+    mechanic: "freecell",
+    visibility: "open",
+    tags: ["scatter", "freecell", "single_deck", "excavation", "novelty"],
+    layout: "scatter",
+    description: "FreeCell meets 52 Pickup. All 52 cards drop face-up into a messy scattered heap — peek at corners of buried Aces and 2s, excavate unblocked top cards, and build the 4 suit foundations A to K using 6 descending staging columns.",
+    decks: 1,
+    suit_count: 4,
+    tableaus: 58,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    stock_deal_mode: "none",
+    supports_solver: True,
+    allow_undo: True,
+    demo_seed: 5,
+    demo_seeds: [5, 6, 17, 33, 41],
+    eval_heuristic: s52_eval,
+    on_deal: s52_on_deal,
+    on_layout: s52_layout,
+    can_pick: s52_can_pick,
+    can_drop: s52_can_drop,
+    on_drop: s52_on_drop,
+    on_card_click: s52_on_card_click,
+    on_turn_end: s52_on_turn_end,
+    get_status: s52_status,
+    doc: {
+        meta: [3, "Medium", 1, "Pure Skill", 4, "Spatial"],
+        aliases: ["Scatter FreeCell", "Scatter Excavation", "52 Card Sort"],
+        goal: ["Excavate all 52 scattered cards and build all 4 suit foundations from Ace to King.", "Only unblocked top cards can be moved; park and stack blockers in descending runs (any suit) across the 6 staging columns while digging for buried Aces and low cards."],
+        zones: [
+            { range: [0, 3], name: "Foundations (1-4)", desc: "Build up by suit from Ace to King." },
+            { range: [4, 9], name: "Staging Columns (1-6)", desc: "Six buildable holding columns (accept any card when empty, or stack down by 1 rank regardless of suit)." },
+            { range: [10, 61], name: "Scattered Heap", desc: "52 face-up cards dropped across the felt. Only unblocked top cards can be picked up." }
+        ]
+    }
+})

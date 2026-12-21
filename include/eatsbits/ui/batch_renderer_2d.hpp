@@ -589,6 +589,29 @@ public:
     void resetRotation() noexcept;
     [[nodiscard]] bool isTransformActive() const noexcept { return transformActive_; }
 
+    // --- 2D UI Transition Transform (fast dialog/sidebar ease-in/out) ---
+    void setUiAnimTransform(float offsetX, float offsetY, float scale,
+                            float pivotX, float pivotY, float alpha) noexcept;
+    void clearUiAnimTransform() noexcept;
+    [[nodiscard]] bool isUiAnimActive() const noexcept { return uiAnimActive_; }
+
+    class UiAnimScope {
+    public:
+        UiAnimScope() noexcept = default;
+        UiAnimScope(BatchRenderer2D& r, float offsetX, float offsetY, float scale,
+                    float pivotX, float pivotY, float alpha) noexcept
+            : renderer_(&r) {
+            renderer_->setUiAnimTransform(offsetX, offsetY, scale, pivotX, pivotY, alpha);
+        }
+        ~UiAnimScope() noexcept {
+            if (renderer_) renderer_->clearUiAnimTransform();
+        }
+        UiAnimScope(const UiAnimScope&) = delete;
+        UiAnimScope& operator=(const UiAnimScope&) = delete;
+    private:
+        BatchRenderer2D* renderer_{nullptr};
+    };
+
     // --- 2D Camera Zoom/Pan Transform ---
     void setCameraTransform(float zoom, float focusX, float focusY, float viewCenterX, float viewCenterY) noexcept {
         cameraZoom_ = (zoom > 0.01f) ? zoom : 1.0f;
@@ -661,6 +684,8 @@ public:
     void drawCircleDropShadow(float cx, float cy, float radius, float elevation, const LightSource2D& light, float opacity = 0.45f);
     void drawRectDropShadow(float x, float y, float w, float h, float cornerRadius, float elevation, const LightSource2D& light, float opacity = 0.40f,
                             float prevCardX = 99999.0f, float prevCardY = 99999.0f);
+    void drawRectContactShadow(float x, float y, float w, float h, float cornerRadius,
+                               float feather = 2.4f, float opacity = 0.20f);
     void drawOrientedDropShadowQuad(float x0, float y0, float x1, float y1,
                                     float x2, float y2, float x3, float y3,
                                     float halfW, float halfH, float cornerRadius,
@@ -840,6 +865,15 @@ private:
     float transformSin_{0.0f};
     float transformOriginX_{0.0f};
     float transformOriginY_{0.0f};
+
+    // 2D UI Transition Transform State (zero overhead when inactive)
+    bool uiAnimActive_{false};
+    float uiAnimOffsetX_{0.0f};
+    float uiAnimOffsetY_{0.0f};
+    float uiAnimScale_{1.0f};
+    float uiAnimPivotX_{0.0f};
+    float uiAnimPivotY_{0.0f};
+    float uiAnimAlpha_{1.0f};
 
     // 2D Camera Zoom/Pan State
     bool cameraActive_{false};

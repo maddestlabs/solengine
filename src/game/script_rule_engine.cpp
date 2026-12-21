@@ -1147,6 +1147,8 @@ void ScriptRuleEngine::registerHostApi() {
             spec.type = VictoryAnimType::OrbitRing;
         } else if (typeStr == "fireworks" || typeStr == "firework_burst") {
             spec.type = VictoryAnimType::Fireworks;
+        } else if (typeStr == "deck_drop" || typeStr == "deckdrop" || typeStr == "scatter_vacuum") {
+            spec.type = VictoryAnimType::DeckDrop;
         } else {
             spec.type = VictoryAnimType::CascadeBounce;
         }
@@ -2417,7 +2419,12 @@ void ScriptRuleEngine::registerHostApi() {
         if (args.size() < 2 || !boundCtx_ || !boundCtx_->piles) return Value(false);
         const int firstZ = std::max(0, args[0].asInt(1));
         const int lastZ = std::min(static_cast<int>(boundCtx_->piles->size()) - 1, args[1].asInt(0));
+        const bool matchColor = (args.size() >= 3) ? args[2].asBoolean(false) : false;
         if (lastZ <= firstZ) return Value(false);
+
+        auto isRedSuit = [](Suit s) noexcept -> bool {
+            return s == Suit::Hearts || s == Suit::Diamonds;
+        };
 
         auto& piles = *boundCtx_->piles;
         std::vector<size_t> activeZones;
@@ -2431,14 +2438,15 @@ void ScriptRuleEngine::registerHostApi() {
         const size_t n = activeZones.size();
         if (n < 2 || (n % 2) != 0) return Value(false);
 
-        // Group pool cards into exact equal-rank pairs
+        // Group pool cards into exact matching pairs (by rank, or rank + color for 26 unique 52-card pairs)
         std::vector<std::pair<Card, Card>> pairs;
         pairs.reserve(n / 2);
         std::vector<bool> used(n, false);
         for (size_t i = 0; i < n; ++i) {
             if (used[i]) continue;
             for (size_t j = i + 1; j < n; ++j) {
-                if (!used[j] && pool[i].rank == pool[j].rank) {
+                if (!used[j] && pool[i].rank == pool[j].rank &&
+                    (!matchColor || isRedSuit(pool[i].suit) == isRedSuit(pool[j].suit))) {
                     used[i] = true;
                     used[j] = true;
                     pairs.push_back({pool[i], pool[j]});
@@ -2458,73 +2466,107 @@ void ScriptRuleEngine::registerHostApi() {
 
         // Precompute OBB blocking adjacency between active zones
         std::vector<std::vector<size_t>> blockers(n);
+        std::vector<std::vector<size_t>> blocksUnder(n);
         for (size_t i = 0; i < n; ++i) {
             for (size_t j = 0; j < n; ++j) {
                 if (i == j) continue;
                 if (ScriptRuleEngine::isCardBlockedByPile(piles, activeZones[i], 0, activeZones[j],
                                                           boundCtx_->cardW, boundCtx_->cardH)) {
                     blockers[i].push_back(j);
+                    blocksUnder[j].push_back(i);
                 }
             }
         }
 
+        // Compute longest remaining downward chain depth beneath each card so peeling always
+        // dismantles tall stacks before isolated bottom cards (preventing 1-card bottlenecks).
+        std::vector<size_t> orderByZ(n);
+        for (size_t i = 0; i < n; ++i) orderByZ[i] = i;
+        std::sort(orderByZ.begin(), orderByZ.end(), [&](size_t a, size_t b) {
+            return piles[activeZones[a]].zIndex < piles[activeZones[b]].zIndex;
+        });
+        std::vector<int> chainDepth(n, 0);
+        for (size_t idx : orderByZ) {
+            int maxChild = 0;
+            for (size_t under : blocksUnder[idx]) {
+                maxChild = std::max(maxChild, chainDepth[under] + 1);
+            }
+            chainDepth[idx] = maxChild;
+        }
+
         // Reverse-play constructive peeling: repeatedly pick 2 currently unblocked slots
         // and assign them a matching pair -> 100% mathematically guaranteed solvable!
-        std::vector<bool> peeled(n, false);
         std::vector<Card> assigned(n);
-        uint32_t stepMix = 100u;
+        bool solvedCleanly = false;
+        for (int attempt = 0; attempt < 4 && !solvedCleanly; ++attempt) {
+            std::vector<bool> peeled(n, false);
+            uint32_t stepMix = 100u + static_cast<uint32_t>(attempt) * 997u;
+            bool hitFallback = false;
 
-        for (size_t pIdx = 0; pIdx < pairs.size(); ++pIdx) {
-            std::vector<size_t> freeSlots;
-            freeSlots.reserve(n);
-            for (size_t i = 0; i < n; ++i) {
-                if (peeled[i]) continue;
-                bool blocked = false;
-                for (size_t b : blockers[i]) {
-                    if (!peeled[b]) {
-                        blocked = true;
-                        break;
+            for (size_t pIdx = 0; pIdx < pairs.size(); ++pIdx) {
+                std::vector<size_t> freeSlots;
+                freeSlots.reserve(n);
+                for (size_t i = 0; i < n; ++i) {
+                    if (peeled[i]) continue;
+                    bool blocked = false;
+                    for (size_t b : blockers[i]) {
+                        if (!peeled[b]) {
+                            blocked = true;
+                            break;
+                        }
+                    }
+                    if (!blocked) {
+                        freeSlots.push_back(i);
                     }
                 }
-                if (!blocked) {
-                    freeSlots.push_back(i);
-                }
-            }
 
-            // Fallback if a custom map has < 2 unblocked slots: pick highest-zIndex remaining
-            if (freeSlots.size() < 2) {
-                freeSlots.clear();
-                for (size_t i = 0; i < n; ++i) {
-                    if (!peeled[i]) freeSlots.push_back(i);
+                // Fallback if a custom map has < 2 unblocked slots: pick highest-zIndex remaining
+                if (freeSlots.size() < 2) {
+                    hitFallback = true;
+                    freeSlots.clear();
+                    for (size_t i = 0; i < n; ++i) {
+                        if (!peeled[i]) freeSlots.push_back(i);
+                    }
+                    std::sort(freeSlots.begin(), freeSlots.end(), [&](size_t a, size_t b) {
+                        return piles[activeZones[a]].zIndex > piles[activeZones[b]].zIndex;
+                    });
+                    if (freeSlots.size() > 2) freeSlots.resize(2);
                 }
+                if (freeSlots.size() < 2) return Value(false);
+
+                // Prefer cards sitting atop the deepest remaining stacks so the peel frontier
+                // always widens and never starves down to a 2-card vertical stack at the end
                 std::sort(freeSlots.begin(), freeSlots.end(), [&](size_t a, size_t b) {
-                    return piles[activeZones[a]].zIndex > piles[activeZones[b]].zIndex;
+                    if (chainDepth[a] != chainDepth[b]) {
+                        return chainDepth[a] > chainDepth[b];
+                    }
+                    if (piles[activeZones[a]].zIndex != piles[activeZones[b]].zIndex) {
+                        return piles[activeZones[a]].zIndex > piles[activeZones[b]].zIndex;
+                    }
+                    return a < b;
                 });
-                if (freeSlots.size() > 2) freeSlots.resize(2);
+                const bool strictDeepest = (attempt >= 2) || (pIdx + 6 >= pairs.size());
+                const size_t topPool1 = strictDeepest
+                    ? 1u
+                    : std::min<size_t>(freeSlots.size(), std::max<size_t>(3u, freeSlots.size() / 2u));
+                const size_t pick1Idx = (topPool1 <= 1u) ? 0u : (statelessMix(localRng, stepMix++) % topPool1);
+                const size_t s1 = freeSlots[pick1Idx];
+                freeSlots.erase(freeSlots.begin() + static_cast<ptrdiff_t>(pick1Idx));
+
+                const size_t topPool2 = strictDeepest
+                    ? 1u
+                    : std::min<size_t>(freeSlots.size(), std::max<size_t>(3u, freeSlots.size() / 2u));
+                const size_t pick2Idx = (topPool2 <= 1u) ? 0u : (statelessMix(localRng, stepMix++) % topPool2);
+                const size_t s2 = freeSlots[pick2Idx];
+
+                peeled[s1] = true;
+                peeled[s2] = true;
+                assigned[s1] = pairs[pIdx].first;
+                assigned[s2] = pairs[pIdx].second;
             }
-            if (freeSlots.size() < 2) return Value(false);
-
-            // Pick 2 distinct free slots deterministically, preferring upper layers first
-            // so the peel frontier always widens and never starves down to 1 card
-            std::sort(freeSlots.begin(), freeSlots.end(), [&](size_t a, size_t b) {
-                if (piles[activeZones[a]].zIndex != piles[activeZones[b]].zIndex) {
-                    return piles[activeZones[a]].zIndex > piles[activeZones[b]].zIndex;
-                }
-                return a < b;
-            });
-            const size_t topPool1 = std::min<size_t>(freeSlots.size(), std::max<size_t>(4u, freeSlots.size() / 2u));
-            const size_t pick1Idx = statelessMix(localRng, stepMix++) % topPool1;
-            const size_t s1 = freeSlots[pick1Idx];
-            freeSlots.erase(freeSlots.begin() + static_cast<ptrdiff_t>(pick1Idx));
-
-            const size_t topPool2 = std::min<size_t>(freeSlots.size(), std::max<size_t>(4u, freeSlots.size() / 2u));
-            const size_t pick2Idx = statelessMix(localRng, stepMix++) % topPool2;
-            const size_t s2 = freeSlots[pick2Idx];
-
-            peeled[s1] = true;
-            peeled[s2] = true;
-            assigned[s1] = pairs[pIdx].first;
-            assigned[s2] = pairs[pIdx].second;
+            if (!hitFallback) {
+                solvedCleanly = true;
+            }
         }
 
         // Write the guaranteed-solvable assignment back to the board piles (preserving each card's faceUp state!)

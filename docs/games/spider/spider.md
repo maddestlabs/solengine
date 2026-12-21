@@ -1,5 +1,5 @@
 ---
-id: "spider"
+id: ["spider_1_suit", "spider_2_suits", "spider_4_suits"]
 name: "Spider (1, 2 & 4 Suits)"
 aka: ["Classic Spider", "One-Suit Spider", "Two-Suit Spider", "Four-Suit Spider"]
 family: "Spider"

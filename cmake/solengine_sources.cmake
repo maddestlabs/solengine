@@ -44,7 +44,7 @@ set(SOLENGINE_AUDIO_SOURCES
 
 set(SOLENGINE_CORE_SOURCES
     ${SOLENGINE_SRC_ROOT}/src/ui/batch_renderer_2d.cpp
-    ${SOLENGINE_SRC_ROOT}/src/ui/svg_path.cpp
+    ${SOLENGINE_SRC_ROOT}/src/ui/vector_path.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/theme.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/glyph/vector_font.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/glyph/glyph_packs.cpp
@@ -72,7 +72,7 @@ set(SOLENGINE_RENDER_SOURCES
     ${SOLENGINE_SRC_ROOT}/src/game/settings_manager.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/setting_registry.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/gist_loader.cpp
-    ${SOLENGINE_SRC_ROOT}/src/ui/svg_icon_renderer.cpp
+    ${SOLENGINE_SRC_ROOT}/src/ui/vector_icon_renderer.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/settings_dialog.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/option_list_dialog.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/preset_manager_dialog.cpp

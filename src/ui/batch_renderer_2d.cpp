@@ -10447,11 +10447,70 @@ void BatchRenderer2D::invalidateBgTexture() noexcept {
     }
 }
 
+void BatchRenderer2D::setUiAnimTransform(float offsetX, float offsetY, float scale,
+                                         float pivotX, float pivotY, float alpha) noexcept {
+    const float clampedScale = std::max(0.01f, scale);
+    const float clampedAlpha = std::clamp(alpha, 0.0f, 1.0f);
+    const bool active = (std::abs(offsetX) > 0.05f ||
+                         std::abs(offsetY) > 0.05f ||
+                         std::abs(clampedScale - 1.0f) > 0.001f ||
+                         clampedAlpha < 0.999f);
+    if (!active && !uiAnimActive_) return;
+    flush();
+    uiAnimOffsetX_ = offsetX;
+    uiAnimOffsetY_ = offsetY;
+    uiAnimScale_ = clampedScale;
+    uiAnimPivotX_ = pivotX;
+    uiAnimPivotY_ = pivotY;
+    uiAnimAlpha_ = clampedAlpha;
+    uiAnimActive_ = active;
+}
+
+void BatchRenderer2D::clearUiAnimTransform() noexcept {
+    if (!uiAnimActive_) return;
+    flush();
+    uiAnimActive_ = false;
+    uiAnimOffsetX_ = 0.0f;
+    uiAnimOffsetY_ = 0.0f;
+    uiAnimScale_ = 1.0f;
+    uiAnimPivotX_ = 0.0f;
+    uiAnimPivotY_ = 0.0f;
+    uiAnimAlpha_ = 1.0f;
+}
+
 void BatchRenderer2D::flush() {
     if (!inFrame_ || !backend_ || vertices_.empty()) return;
     if (sceneLightingActive_) {
         for (size_t i = sceneLitStartIdx_; i < vertices_.size(); ++i) {
             vertices_[i].mode |= 16u;
+        }
+    }
+    if (uiAnimActive_) {
+        const bool hasScale = std::abs(uiAnimScale_ - 1.0f) > 0.0005f;
+        const bool hasAlpha = uiAnimAlpha_ < 0.999f;
+        for (auto& v : vertices_) {
+            if (hasScale) {
+                v.x = uiAnimPivotX_ + (v.x - uiAnimPivotX_) * uiAnimScale_ + uiAnimOffsetX_;
+                v.y = uiAnimPivotY_ + (v.y - uiAnimPivotY_) * uiAnimScale_ + uiAnimOffsetY_;
+                if ((v.mode & 15u) == 2u) {
+                    v.u *= uiAnimScale_;
+                    v.v *= uiAnimScale_;
+                    v.pad[0] *= uiAnimScale_;
+                    v.pad[1] *= uiAnimScale_;
+                    if (std::abs(v.localUV[0]) < 9000.0f) {
+                        v.localUV[0] *= uiAnimScale_;
+                        v.localUV[1] *= uiAnimScale_;
+                    }
+                }
+            } else {
+                v.x += uiAnimOffsetX_;
+                v.y += uiAnimOffsetY_;
+            }
+            if (hasAlpha) {
+                const uint32_t a = (v.color >> 24) & 0xFFu;
+                const uint32_t na = static_cast<uint32_t>(static_cast<float>(a) * uiAnimAlpha_ + 0.5f);
+                v.color = (v.color & 0x00FFFFFFu) | ((na > 255u ? 255u : na) << 24);
+            }
         }
     }
     if (std::abs(renderScaleX_ - 1.0f) > 0.001f || std::abs(renderScaleY_ - 1.0f) > 0.001f) {
@@ -10484,6 +10543,12 @@ void BatchRenderer2D::applyBackdropBlur(float radius, float dimFactor) {
 
 void BatchRenderer2D::pushScissor(float x, float y, float w, float h) {
     flush();
+    if (uiAnimActive_) {
+        x = uiAnimPivotX_ + (x - uiAnimPivotX_) * uiAnimScale_ + uiAnimOffsetX_;
+        y = uiAnimPivotY_ + (y - uiAnimPivotY_) * uiAnimScale_ + uiAnimOffsetY_;
+        w *= uiAnimScale_;
+        h *= uiAnimScale_;
+    }
     if (scissorStack_.empty()) {
         scissorStack_.push_back(Rect2D{x, y, w, h});
     } else {
@@ -11401,14 +11466,22 @@ void BatchRenderer2D::drawRgbaBitmapRegion(float x, float y, float w, float h, c
     flush();
     if (backend_) {
         float rx = x, ry = y, rw = w, rh = h;
+        float effOpacity = opacity;
         if (cameraActive_) {
             rx = cameraViewCenterX_ + (x - cameraFocusX_) * cameraZoom_;
             ry = cameraViewCenterY_ + (y - cameraFocusY_) * cameraZoom_;
             rw = w * cameraZoom_;
             rh = h * cameraZoom_;
         }
+        if (uiAnimActive_) {
+            rx = uiAnimPivotX_ + (rx - uiAnimPivotX_) * uiAnimScale_ + uiAnimOffsetX_;
+            ry = uiAnimPivotY_ + (ry - uiAnimPivotY_) * uiAnimScale_ + uiAnimOffsetY_;
+            rw *= uiAnimScale_;
+            rh *= uiAnimScale_;
+            effOpacity *= uiAnimAlpha_;
+        }
         backend_->renderRgbaRegion(rx * renderScaleX_, ry * renderScaleY_, rw * renderScaleX_, rh * renderScaleY_,
-                                   rgba, imgW, imgH, u0, v0, u1, v1, opacity);
+                                   rgba, imgW, imgH, u0, v0, u1, v1, effOpacity);
     }
 }
 
@@ -12370,6 +12443,35 @@ void BatchRenderer2D::drawRectDropShadow(float x, float y, float w, float h, flo
     v1.x += shadow.dx; v1.y += shadow.dy;
     v2.x += shadow.dx; v2.y += shadow.dy;
     v3.x += shadow.dx; v3.y += shadow.dy;
+
+    vertices_.push_back(v0);
+    vertices_.push_back(v1);
+    vertices_.push_back(v2);
+    vertices_.push_back(v0);
+    vertices_.push_back(v2);
+    vertices_.push_back(v3);
+}
+
+void BatchRenderer2D::drawRectContactShadow(float x, float y, float w, float h, float cornerRadius,
+                                            float feather, float opacity) {
+    if (w <= 0.0f || h <= 0.0f || opacity <= 0.001f) return;
+    const float localCx = x + w * 0.5f;
+    const float localCy = y + h * 0.5f;
+    const float outset = std::max(1.5f, feather);
+    const float halfW = w * 0.5f + outset;
+    const float halfH = h * 0.5f + outset;
+    const float effRadius = std::clamp(cornerRadius, 0.0f, std::min(w, h) * 0.5f);
+
+    const uint32_t col = packColor(0.0f, 0.0f, 0.0f, std::clamp(opacity, 0.0f, 1.0f));
+    Vertex2D v0{localCx - halfW, localCy - halfH, effRadius, outset, col, 2, {-halfW, -halfH}, {0.0f, 0.0f}};
+    Vertex2D v1{localCx + halfW, localCy - halfH, effRadius, outset, col, 2, { halfW, -halfH}, {0.0f, 0.0f}};
+    Vertex2D v2{localCx + halfW, localCy + halfH, effRadius, outset, col, 2, { halfW,  halfH}, {0.0f, 0.0f}};
+    Vertex2D v3{localCx - halfW, localCy + halfH, effRadius, outset, col, 2, {-halfW,  halfH}, {0.0f, 0.0f}};
+
+    applyTransform(v0.x, v0.y);
+    applyTransform(v1.x, v1.y);
+    applyTransform(v2.x, v2.y);
+    applyTransform(v3.x, v3.y);
 
     vertices_.push_back(v0);
     vertices_.push_back(v1);

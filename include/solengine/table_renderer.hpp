@@ -294,7 +294,8 @@ public:
         const VictoryGatherState* victoryGather = nullptr,
         bool flushPostFxBeforeHud = false,
         const float* dragChainPosX = nullptr,
-        const float* dragChainPosY = nullptr
+        const float* dragChainPosY = nullptr,
+        float helpAnim = -1.0f
     );
 
     static void renderMiniBoard(

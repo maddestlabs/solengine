@@ -2990,10 +2990,12 @@ bool AudioFoleyEngine::setAmbience(const std::string& envId) {
                 ambienceGeneration_.fetch_add(1, std::memory_order_release);
                 ambienceEnabled_.store(true, std::memory_order_release);
                 activeAmbienceId_ = amb.id;
+                resetAmbienceLayerGains();
                 return true;
             }
             if (!amb.filePath.empty() && loadAmbienceFromEatsFile(amb.filePath)) {
                 activeAmbienceId_ = amb.id;
+                resetAmbienceLayerGains();
                 return true;
             }
         }
@@ -3005,6 +3007,7 @@ bool AudioFoleyEngine::setAmbience(const std::string& envId) {
     }
     if (loadAmbienceFromEatsFile(filename)) {
         activeAmbienceId_ = lower;
+        resetAmbienceLayerGains();
         return true;
     }
 
@@ -3020,6 +3023,7 @@ bool AudioFoleyEngine::setAmbience(const std::string& envId) {
         ambienceGeneration_.fetch_add(1, std::memory_order_release);
         ambienceEnabled_.store(true, std::memory_order_release);
         activeAmbienceId_ = lower;
+        resetAmbienceLayerGains();
         return true;
     }
     return false;
@@ -3110,6 +3114,13 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
                 layer.syncToTransitGobo = true;
                 layer.spatialEnabled = true;
                 ++noiseCount;
+            } else if (typeStr == "clockwork_bird" || typeStr == "automaton_bird" || typeStr == "tech_bird") {
+                layer.type = AmbienceLayerType::ClockworkBird;
+                layer.tonal = true;
+                layer.rate = 0.17f;
+                layer.freqMin = 2093.0f;
+                layer.decaySec = 0.085f;
+                ++chirpCount;
             } else {
                 layer.type = AmbienceLayerType::NoiseBed;
                 ++noiseCount;
@@ -3135,6 +3146,8 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
                     layer.name = "Gear Mesh Grit";
                 } else if (layer.type == AmbienceLayerType::TransitPass) {
                     layer.name = "Elevated Transit Pass";
+                } else if (layer.type == AmbienceLayerType::ClockworkBird) {
+                    layer.name = "Clockwork Songbirds";
                 } else {
                     layer.name = "Noise Bed " + std::to_string(noiseCount);
                 }
@@ -3171,6 +3184,11 @@ bool AudioFoleyEngine::parseAmbienceDict(const eatsbits::eatscript::Value& d, Am
             else layer.filterType = FoleyFilter::Lowpass;
 
             if (item.hasKey("gain")) layer.gain = std::clamp(item.get("gain").asFloat(0.35f), 0.0f, 2.0f);
+            if (item.hasKey("default_level")) {
+                layer.defaultLevel = std::clamp(item.get("default_level").asFloat(1.0f), 0.0f, kMaxAmbienceLayerGain);
+            } else if (item.hasKey("default_gain")) {
+                layer.defaultLevel = std::clamp(item.get("default_gain").asFloat(1.0f), 0.0f, kMaxAmbienceLayerGain);
+            }
             if (item.hasKey("cutoff")) {
                 layer.cutoff = std::clamp(item.get("cutoff").asFloat(1000.0f), 20.0f, 20000.0f);
             } else if (layer.type == AmbienceLayerType::MusicBox) {
@@ -3865,8 +3883,13 @@ float AudioFoleyEngine::getAmbienceLayerGain(size_t layerIndex) const noexcept {
 }
 
 void AudioFoleyEngine::resetAmbienceLayerGains() noexcept {
+    const auto& env = ambienceBanks_[activeAmbienceBankIdx_.load(std::memory_order_acquire)];
+    const size_t n = std::min(env.layers.size(), kMaxAmbienceLayers);
     for (size_t i = 0; i < kMaxAmbienceLayers; ++i) {
-        ambienceLayerGains_[i].store(1.0f, std::memory_order_relaxed);
+        const float defLevel = (i < n)
+            ? std::clamp(env.layers[i].defaultLevel, 0.0f, kMaxAmbienceLayerGain)
+            : 1.0f;
+        ambienceLayerGains_[i].store(defLevel, std::memory_order_relaxed);
     }
     ambienceRateScale_.store(1.0f, std::memory_order_relaxed);
 }
@@ -4556,6 +4579,7 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                                     g.tonal = tonal;
                                     g.isTine = tine;
                                     g.isMetalClick = false;
+                                    g.isClockworkBird = false;
                                     g.useTineFilter = false;
                                     g.tinePhase2 = 0.0f;
                                     g.tinePhase3 = 0.0f;
@@ -4650,6 +4674,7 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                                         g.tonal = true;
                                         g.isTine = true;
                                         g.isMetalClick = false;
+                                        g.isClockworkBird = false;
                                         g.useTineFilter = false;
                                         g.tinePhase2 = 0.0f;
                                         g.tinePhase3 = 0.0f;
@@ -4754,6 +4779,7 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                                     g.tonal = true;
                                     g.isTine = true;
                                     g.isMetalClick = false;
+                                    g.isClockworkBird = false;
                                     g.useTineFilter = useDistantLp;
                                     g.tinePhase2 = 0.0f;
                                     g.tinePhase3 = 0.0f;
@@ -4805,6 +4831,7 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                                     g.tonal = false;
                                     g.isTine = false;
                                     g.isMetalClick = false;
+                                    g.isClockworkBird = false;
                                     g.useTineFilter = false;
                                     g.delaySec = 0.0f;
                                     g.ageSec = 0.0f;
@@ -4978,6 +5005,7 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                                     g.tonal = false;
                                     g.isTine = false;
                                     g.isMetalClick = true;
+                                    g.isClockworkBird = false;
                                     g.useTineFilter = false;
                                     g.tinePhase2 = 0.0f;
                                     g.delaySec = delayS;
@@ -5109,6 +5137,133 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                     reflInL += outL * bed.spatial.reverbSend;
                     reflInR += outR * bed.spatial.reverbSend;
                 }
+            } else if (layer.type == AmbienceLayerType::ClockworkBird) {
+                // Sparse crystalline automaton / clockwork songbird phrases (pre-chirp brass valve click + FM pentatonic motifs)
+                if (layerGain <= 0.001f) {
+                    continue;
+                }
+                if ((bed.subCounter++ & 31) == 0) {
+                    const float ctrlDt = 32.0f * dt;
+                    if (!bed.spatialInitialized) {
+                        bed.spatialInitialized = true;
+                        bed.stepTimerSec = 1.2f + 2.4f * rand01();
+                    }
+                    bed.stepTimerSec -= ctrlDt;
+                    if (bed.stepTimerSec <= 0.0f) {
+                        const float birdRate = std::clamp(layer.rate, 0.04f, 2.0f);
+                        bed.stepTimerSec = (1.0f / birdRate) * (0.55f + 0.90f * rand01());
+
+                        // Pick a single 3D perch in the aviary dome for this entire bird phrase
+                        const float azSpread = layer.hasExplicitAzSpread
+                            ? layer.azimuthSpreadDeg
+                            : (layer.stereoSpread * 95.0f);
+                        const float az = layer.azimuthDeg + (rand01() * 2.0f - 1.0f) * azSpread;
+                        const float el = layer.elevationDeg + (rand01() * 2.0f - 1.0f) * layer.elevationSpreadDeg;
+                        const float dist = std::clamp(
+                            layer.distanceM + (rand01() * 2.0f - 1.0f) * layer.distanceSpreadM,
+                            0.5f, 50.0f);
+                        const float pitchScale = (layer.freqMin > 200.0f) ? (layer.freqMin / 2093.0f) : 1.0f;
+                        const float phraseAmp = layer.gain * layerGain * (0.78f + 0.34f * rand01());
+
+                        // 1. Tiny mechanical brass wind-up / valve click right before the automaton bird sings
+                        for (auto& g : ambienceGrains_) {
+                            if (!g.active) {
+                                g.active = true;
+                                g.isChirp = false;
+                                g.tonal = true;
+                                g.isTine = false;
+                                g.isMetalClick = false;
+                                g.isClockworkBird = false;
+                                g.useTineFilter = false;
+                                g.tinePhase2 = 0.0f;
+                                g.delaySec = 0.0f;
+                                g.ageSec = 0.0f;
+                                g.attackSec = 0.001f;
+                                g.durationSec = 0.011f;
+                                g.decayRate = 1.0f / 0.0026f;
+                                g.env = 1.0f;
+                                g.envDecayMult = std::exp(-g.decayRate * dt);
+                                g.phase = 0.0f;
+                                g.freq = std::clamp(4200.0f * pitchScale * (0.95f + 0.10f * rand01()), 1200.0f, sampleRate * 0.42f);
+                                g.freqMult = 1.0f;
+                                g.filterQ = 1.0f;
+                                g.subCounter = 0;
+                                g.chirpModPhase = 0.0f;
+                                g.chirpModRate = 0.0f;
+                                g.chirpModDepth = 0.0f;
+                                g.amp = phraseAmp * 0.24f;
+                                g.filter.reset();
+                                g.spatial.reset();
+                                configureSpatial(g.spatial, az, el, dist, layer.reverbSend, false);
+                                ++activeGrainCount;
+                                break;
+                            }
+                        }
+
+                        // 2. Delicate pentatonic / clockwork flute motifs (2..4 staggered crystalline FM notes)
+                        struct BirdMotif {
+                            uint8_t count;
+                            float notes[4];
+                        };
+                        static constexpr BirdMotif kMotifs[6] = {
+                            { 3, { 2349.32f, 2793.83f, 3135.96f, 0.0f     } }, // D7-F7-G7 gentle rise
+                            { 4, { 2637.02f, 2349.32f, 2093.00f, 2637.02f } }, // E7-D7-C7-E7 tiny trill
+                            { 2, { 3135.96f, 3520.00f, 0.0f,     0.0f     } }, // G7-A7 quick two-note chirp
+                            { 4, { 2093.00f, 2637.02f, 3135.96f, 2793.83f } }, // C7-E7-G7-F7 music-box warble
+                            { 3, { 2793.83f, 3135.96f, 3520.00f, 0.0f     } }, // F7-G7-A7 airy ascending chirp
+                            { 3, { 3135.96f, 2793.83f, 2349.32f, 0.0f     } }  // G7-F7-D7 soft descending sigh
+                        };
+                        uint32_t motifIdx = static_cast<uint32_t>(rand01() * 6.0f) % 6u;
+                        if (motifIdx == (bed.musicBoxStep % 6u)) {
+                            motifIdx = (motifIdx + 1u) % 6u;
+                        }
+                        bed.musicBoxStep = motifIdx;
+                        const auto& motif = kMotifs[motifIdx];
+
+                        const float baseDur = std::clamp(layer.decaySec, 0.035f, 0.22f);
+                        float noteOffsetSec = 0.035f;
+                        for (uint8_t ni = 0; ni < motif.count; ++ni) {
+                            const float dur = baseDur * (0.65f + 0.65f * rand01());
+                            const float f0 = std::clamp(
+                                motif.notes[ni] * pitchScale * (0.97f + 0.06f * rand01()),
+                                500.0f, sampleRate * 0.40f);
+                            for (auto& g : ambienceGrains_) {
+                                if (!g.active) {
+                                    g.active = true;
+                                    g.isChirp = false;
+                                    g.tonal = true;
+                                    g.isTine = false;
+                                    g.isMetalClick = false;
+                                    g.isClockworkBird = true;
+                                    g.useTineFilter = false;
+                                    g.tinePhase2 = 0.0f;
+                                    g.delaySec = noteOffsetSec;
+                                    g.ageSec = 0.0f;
+                                    g.attackSec = 0.008f;
+                                    g.durationSec = dur;
+                                    g.decayRate = 3.2f / std::max(0.025f, dur);
+                                    g.env = 1.0f;
+                                    g.envDecayMult = std::exp(-g.decayRate * dt);
+                                    g.phase = 0.0f;
+                                    g.freq = f0;
+                                    g.freqMult = 1.0f;
+                                    g.filterQ = 1.0f;
+                                    g.subCounter = 0;
+                                    g.chirpModPhase = 0.0f;
+                                    g.chirpModRate = 0.0f;
+                                    g.chirpModDepth = 0.0f;
+                                    g.amp = phraseAmp * (0.86f + 0.24f * rand01());
+                                    g.filter.reset();
+                                    g.spatial.reset();
+                                    configureSpatial(g.spatial, az, el, dist, layer.reverbSend, false);
+                                    ++activeGrainCount;
+                                    break;
+                                }
+                            }
+                            noteOffsetSec += dur + 0.028f + 0.035f * rand01();
+                        }
+                    }
+                }
             } else {
                 // StochasticGrains / ChirpSpawner: skip spawning when layer is muted
                 if (layerGain <= 0.001f) {
@@ -5124,6 +5279,7 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                                 g.isChirp = (layer.type == AmbienceLayerType::ChirpSpawner);
                                 g.isTine = false;
                                 g.isMetalClick = false;
+                                g.isClockworkBird = false;
                                 g.useTineFilter = false;
                                 g.delaySec = 0.0f;
                                 g.tonal = layer.tonal || g.isChirp;
@@ -5195,6 +5351,26 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
 
                 float sample = 0.0f;
                 if (g.tonal) {
+                    if (g.isClockworkBird) {
+                        // Crystalline glassy automaton songbird: arched pitch contour + decaying 2.01x triangle FM
+                        const float tNorm = std::clamp(g.ageSec / std::max(0.001f, g.durationSec), 0.0f, 1.0f);
+                        const float pitchArch = (tNorm < 0.65f)
+                            ? (0.94f + (1.05f - 0.94f) * (tNorm * (1.0f / 0.65f)))
+                            : (1.05f + (0.98f - 1.05f) * ((tNorm - 0.65f) * (1.0f / 0.35f)));
+                        const float modFreq = std::min(g.freq * 2.01f, sampleRate * 0.44f);
+                        g.tinePhase2 += kTwoPi * modFreq * dt;
+                        if (g.tinePhase2 >= kTwoPi) g.tinePhase2 -= kTwoPi;
+                        const float tri = 4.0f * std::abs(g.tinePhase2 * (1.0f / kTwoPi) - 0.5f) - 1.0f;
+                        const float fmDecay = (1.0f - tNorm) * (1.0f - tNorm);
+                        const float fmHz = g.freq * 0.08f * fmDecay + 4.0f;
+                        const float instFreq = std::clamp(g.freq * pitchArch + tri * fmHz, 80.0f, sampleRate * 0.44f);
+                        g.phase += kTwoPi * instFreq * dt;
+                        if (g.phase >= kTwoPi) g.phase -= kTwoPi;
+
+                        const float att = std::min(1.0f, g.ageSec * (1.0f / 0.008f));
+                        const float rel = (tNorm > 0.90f) ? ((1.0f - tNorm) * 10.0f) : 1.0f;
+                        sample = std::sin(g.phase) * att * g.env * rel * 0.24f;
+                    } else {
                     float instFreq = g.freq;
                     if (g.isChirp) {
                         g.chirpModPhase += kTwoPi * g.chirpModRate * dt;
@@ -5262,6 +5438,7 @@ void AudioFoleyEngine::mixAmbience(float* outInterleavedStereo, uint32_t frameCo
                             grainEnv = att * g.env;
                         }
                         sample = std::sin(g.phase) * grainEnv * 0.35f;
+                    }
                     }
                 } else if (g.isMetalClick) {
                     // Dry, crisp metallic gear-tooth engagement impulse (high-frequency edge + brass tooth ping)

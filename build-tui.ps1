@@ -65,6 +65,25 @@ if (-not (Test-Path (Join-Path $exeDir "soltui.exe"))) {
 }
 $exePath = Join-Path $exeDir "soltui.exe"
 
+# Ensure games/ beside soltui.exe stays synced even when CMake skips re-linking soltui.exe
+$srcGamesDir = Join-Path $PSScriptRoot "games"
+$dstGamesDir = Join-Path $exeDir "games"
+if (Test-Path $srcGamesDir) {
+    if (-not (Test-Path $dstGamesDir)) {
+        New-Item -ItemType Directory -Path $dstGamesDir -Force | Out-Null
+    }
+    Copy-Item -Path (Join-Path $srcGamesDir "*") -Destination $dstGamesDir -Recurse -Force
+    $syncedManifest = Join-Path $dstGamesDir "manifest.json"
+    if (Test-Path $syncedManifest) {
+        try {
+            $m = Get-Content $syncedManifest -Raw | ConvertFrom-Json
+            Write-Host ("[SolTUI] Synced {0} games to {1}" -f $m.count, $dstGamesDir) -ForegroundColor Green
+        } catch {
+            Write-Host ("[SolTUI] Synced games catalog to {0}" -f $dstGamesDir) -ForegroundColor Green
+        }
+    }
+}
+
 $buildTimer.Stop()
 $elapsed = $buildTimer.Elapsed
 $formattedTime = "{0:D2}m {1:D2}.{2:D3}s" -f $elapsed.Minutes, $elapsed.Seconds, $elapsed.Milliseconds

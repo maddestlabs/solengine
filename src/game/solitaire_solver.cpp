@@ -427,7 +427,6 @@ SolveResult solveScriptedBoard(
                     bool seenEmptySym = false;
                     const bool isQuilt = (adef.id == "crazy_quilt" || adef.id == "indian_carpet" || adef.id == "persian_rug");
                     const bool isZodiac = (adef.id == "zodiac");
-                    const bool isArchway = (adef.id == "archway");
                     const bool isImg13 = (adef.id == "imaginary_thirteen");
                     const bool isMillCell = (adef.id == "milligan_cell");
                     for (size_t dst = 0; dst < pCount; ++dst) {
@@ -436,7 +435,7 @@ SolveResult solveScriptedBoard(
                         if (dstType == PileType::Stock || dstType == PileType::Waste) continue;
                         if (gridGapOnly && dstType == PileType::Tableau && !curSnap.piles[dst].cards.empty()) continue;
                         if (isQuilt && dst >= 8 && dst <= 71) continue;
-                        if (isArchway && ((dst >= 12 && dst <= 24) || (dst >= 8 && dst <= 11 && (p >= 12 || !curSnap.piles[dst].cards.empty())))) continue;
+                        if (adef.id == "archway" && ((dst >= 12 && dst <= 24) || (dst >= 8 && dst <= 11 && !curSnap.piles[dst].cards.empty()))) continue;
                         if (isZodiac) {
                             if (dst <= 7 && (!curSnap.piles[40].cards.empty() || !curSnap.piles[41].cards.empty())) continue;
                             if (dst >= 8 && dst <= 31 && p >= 8 && p <= 31) continue;
@@ -5049,51 +5048,55 @@ SolveResult solveArchwayBoard(
     auto t0 = std::chrono::high_resolution_clock::now();
     SolveResult res{};
     const auto& piles = initialBoard.piles();
-    if (piles.size() < 29) return res;
+    if (piles.size() < 25) return res;
+    const bool allowArchReturn = (initialBoard.activeGameDef().id == "relaxed_archway");
 
     struct State {
-        uint8_t fTop[8]{}, fCnt = 0;
+        uint8_t fLen[8]{}, fSuit[8]{}, fCnt = 0;
         uint8_t tab[4][12]{}, tLen[4]{};
         uint8_t arch[13][8]{}, aLen[13]{};
-        uint8_t cell[4]{};
     };
     State init{};
     for (int f = 0; f < 8; ++f) {
-        init.fCnt += static_cast<uint8_t>(piles[f].cards.size());
-        if (!piles[f].cards.empty()) init.fTop[f] = pack2dCard(piles[f].cards.back());
+        init.fLen[f] = static_cast<uint8_t>(piles[f].cards.size());
+        init.fCnt += init.fLen[f];
+        if (!piles[f].cards.empty()) init.fSuit[f] = c2dSuit(pack2dCard(piles[f].cards.back()));
     }
     for (int c = 0; c < 4; ++c)
         for (const auto& card : piles[8 + c].cards) if (init.tLen[c] < 12) init.tab[c][init.tLen[c]++] = pack2dCard(card);
     for (int r = 0; r < 13; ++r)
         for (const auto& card : piles[12 + r].cards) if (init.aLen[r] < 8) init.arch[r][init.aLen[r]++] = pack2dCard(card);
-    for (int h = 0; h < 4; ++h)
-        if (!piles[25 + h].cards.empty()) init.cell[h] = pack2dCard(piles[25 + h].cards.back());
 
-    auto fndTarget = [](const State& s, uint8_t card) noexcept -> int {
-        uint8_t su = c2dSuit(card), rk = c2dRank(card);
-        for (int f = 0; f < 4; ++f)
-            if (s.fTop[f] && c2dSuit(s.fTop[f]) == su && rk == c2dRank(s.fTop[f]) + 1) return f;
-        for (int f = 4; f < 8; ++f)
-            if (s.fTop[f] && c2dSuit(s.fTop[f]) == su && rk + 1 == c2dRank(s.fTop[f])) return f;
-        return -1;
+    auto fndTopRank = [](const State& s, int f) noexcept -> uint8_t {
+        if (s.fLen[f] == 0) return 0;
+        return (f < 4) ? s.fLen[f] : static_cast<uint8_t>(14 - s.fLen[f]);
+    };
+    auto canDropFnd = [&](const State& s, uint8_t card, int f) noexcept -> bool {
+        if (s.fLen[f] == 0 || s.fLen[f] >= 13) return false;
+        if (c2dSuit(card) != s.fSuit[f]) return false;
+        uint8_t rk = c2dRank(card);
+        uint8_t tr = fndTopRank(s, f);
+        return (f < 4) ? (rk == tr + 1) : (rk + 1 == tr);
     };
     auto hashState = [](const State& s) noexcept -> uint64_t {
         uint64_t h = 1469598103934665603ULL;
-        for (int f = 0; f < 8; ++f) h = fnvMix(h, s.fTop[f]);
-        uint8_t sc[4] = {s.cell[0], s.cell[1], s.cell[2], s.cell[3]};
-        std::sort(sc, sc + 4);
-        for (int i = 0; i < 4; ++i) h = fnvMix(h, sc[i]);
+        for (int f = 0; f < 8; ++f) h = fnvMix(h, s.fLen[f]);
         for (int c = 0; c < 4; ++c) {
             h = fnvMix(h, 0xFF00ULL | s.tLen[c]);
             for (int i = 0; i < s.tLen[c]; ++i) h = fnvMix(h, s.tab[c][i]);
         }
         return h;
     };
+    auto scoreState = [](const State& s) noexcept -> int {
+        int empT = (s.tLen[0] == 0) + (s.tLen[1] == 0) + (s.tLen[2] == 0) + (s.tLen[3] == 0);
+        int tabCards = s.tLen[0] + s.tLen[1] + s.tLen[2] + s.tLen[3];
+        return static_cast<int>(s.fCnt) * 2000 - tabCards * 120 + empT * 500;
+    };
 
     struct Node { State st; uint32_t parent; SolverMove mv; int score; };
     std::vector<Node> nodes;
     nodes.reserve(std::min<uint32_t>(maxStates, 32768));
-    nodes.push_back({init, 0, {}, init.fCnt * 2000 + 800});
+    nodes.push_back({init, 0, {}, scoreState(init)});
     auto cmp = [&](uint32_t a, uint32_t b) { return nodes[a].score < nodes[b].score; };
     std::priority_queue<uint32_t, std::vector<uint32_t>, decltype(cmp)> pq(cmp);
     pq.push(0);
@@ -5104,9 +5107,7 @@ SolveResult solveArchwayBoard(
     auto push = [&](uint32_t pid, const State& ns, const SolverMove& mv) -> bool {
         if (!visited.insert(hashState(ns)).second) return false;
         uint32_t id = static_cast<uint32_t>(nodes.size());
-        int empT = (ns.tLen[0] == 0) + (ns.tLen[1] == 0) + (ns.tLen[2] == 0) + (ns.tLen[3] == 0);
-        int empC = (ns.cell[0] == 0) + (ns.cell[1] == 0) + (ns.cell[2] == 0) + (ns.cell[3] == 0);
-        nodes.push_back({ns, pid, mv, ns.fCnt * 2000 + empT * 400 + empC * 200});
+        nodes.push_back({ns, pid, mv, scoreState(ns)});
         if (ns.fCnt == 104) {
             uint32_t cur = id;
             while (cur != 0) { res.moves.push_back(nodes[cur].mv); cur = nodes[cur].parent; }
@@ -5129,56 +5130,106 @@ SolveResult solveArchwayBoard(
         ++expanded;
         const State cur = nodes[uid].st;
 
+        // 0. Dominant safe forced foundation plays to collapse permutation blowup:
+        //    (a) Tableau top -> unique foundation target
         bool forced = false;
-        for (int h = 0; h < 4; ++h) {
-            if (!cur.cell[h]) continue;
-            int ft = fndTarget(cur, cur.cell[h]);
-            if (ft >= 0) {
-                State ns = cur; ns.fTop[ft] = ns.cell[h]; ++ns.fCnt; ns.cell[h] = 0;
-                if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(25 + h), 0, static_cast<uint8_t>(ft)})) goto done_arc;
-                forced = true; break;
+        for (int c = 0; c < 4 && !forced; ++c) {
+            if (cur.tLen[c] == 0) continue;
+            uint8_t card = cur.tab[c][cur.tLen[c] - 1];
+            int matchF = -1, matchCnt = 0;
+            for (int f = 0; f < 8; ++f) {
+                if (canDropFnd(cur, card, f)) { matchF = f; ++matchCnt; }
+            }
+            if (matchCnt == 1) {
+                State ns = cur;
+                ++ns.fLen[matchF]; ++ns.fCnt; --ns.tLen[c];
+                if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(8 + c), ns.tLen[c], static_cast<uint8_t>(matchF)})) goto done_arc;
+                forced = true;
             }
         }
-        if (!forced) {
-            for (int c = 0; c < 4; ++c) {
-                if (cur.tLen[c] == 0) continue;
-                uint8_t card = cur.tab[c][cur.tLen[c] - 1];
-                int ft = fndTarget(cur, card);
-                if (ft >= 0) {
-                    State ns = cur; ns.fTop[ft] = card; ++ns.fCnt; --ns.tLen[c];
-                    if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(8 + c), ns.tLen[c], static_cast<uint8_t>(ft)})) goto done_arc;
-                    forced = true; break;
-                }
-            }
-        }
+        //    (b) Arch card -> unique foundation target when piles haven't met yet (fLen[s]+fLen[4+s] < 12)
+        //        and no tableau card of the same (suit, rank) is still buried in tableau
         if (!forced) {
             for (int r = 0; r < 13 && !forced; ++r) {
-                for (int i = 0; i < cur.aLen[r]; ++i) {
+                for (int i = 0; i < cur.aLen[r] && !forced; ++i) {
                     uint8_t card = cur.arch[r][i];
-                    int ft = fndTarget(cur, card);
-                    if (ft >= 0) {
-                        State ns = cur; ns.fTop[ft] = card; ++ns.fCnt;
+                    uint8_t su = c2dSuit(card);
+                    if (cur.fLen[su] + cur.fLen[4 + su] >= 12) continue;
+                    int matchF = -1, matchCnt = 0;
+                    for (int f = 0; f < 8; ++f) {
+                        if (canDropFnd(cur, card, f)) { matchF = f; ++matchCnt; }
+                    }
+                    if (matchCnt != 1) continue;
+                    bool inTab = false;
+                    for (int c = 0; c < 4 && !inTab; ++c) {
+                        for (int k = 0; k < cur.tLen[c]; ++k) {
+                            if (cur.tab[c][k] == card) { inTab = true; break; }
+                        }
+                    }
+                    if (!inTab) {
+                        State ns = cur;
+                        ++ns.fLen[matchF]; ++ns.fCnt;
                         for (int j = i; j + 1 < ns.aLen[r]; ++j) ns.arch[r][j] = ns.arch[r][j + 1];
                         --ns.aLen[r];
-                        if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(12 + r), static_cast<uint8_t>(i), static_cast<uint8_t>(ft)})) goto done_arc;
-                        forced = true; break;
+                        if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(12 + r), static_cast<uint8_t>(i), static_cast<uint8_t>(matchF)})) goto done_arc;
+                        forced = true;
                     }
                 }
             }
         }
         if (forced) continue;
 
-        // Park a tableau top into the first empty holding cell
-        int empCell = -1;
-        for (int h = 0; h < 4; ++h) if (!cur.cell[h]) { empCell = h; break; }
-        if (empCell >= 0) {
-            for (int c = 0; c < 4; ++c) {
-                if (cur.tLen[c] <= 1) continue;
-                State ns = cur; ns.cell[empCell] = ns.tab[c][--ns.tLen[c]];
-                if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(8 + c), ns.tLen[c], static_cast<uint8_t>(25 + empCell)})) goto done_arc;
+        // 1. Tableau top -> Foundation (branching when multiple targets exist)
+        for (int c = 0; c < 4; ++c) {
+            if (cur.tLen[c] == 0) continue;
+            uint8_t card = cur.tab[c][cur.tLen[c] - 1];
+            for (int f = 0; f < 8; ++f) {
+                if (!canDropFnd(cur, card, f)) continue;
+                State ns = cur;
+                ++ns.fLen[f]; ++ns.fCnt; --ns.tLen[c];
+                if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(8 + c), ns.tLen[c], static_cast<uint8_t>(f)})) goto done_arc;
             }
         }
-        // Move a tableau top or cell card into an empty tableau column
+
+        // 2. Arch packet card -> Foundation (deduplicate identical suit within a rank packet)
+        for (int r = 0; r < 13; ++r) {
+            uint8_t seenSuitMask = 0;
+            for (int i = 0; i < cur.aLen[r]; ++i) {
+                uint8_t card = cur.arch[r][i];
+                uint8_t sm = static_cast<uint8_t>(1u << c2dSuit(card));
+                if (seenSuitMask & sm) continue;
+                seenSuitMask |= sm;
+                for (int f = 0; f < 8; ++f) {
+                    if (!canDropFnd(cur, card, f)) continue;
+                    State ns = cur;
+                    ++ns.fLen[f]; ++ns.fCnt;
+                    for (int j = i; j + 1 < ns.aLen[r]; ++j) ns.arch[r][j] = ns.arch[r][j + 1];
+                    --ns.aLen[r];
+                    if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(12 + r), static_cast<uint8_t>(i), static_cast<uint8_t>(f)})) goto done_arc;
+                }
+            }
+        }
+
+        // 3. Foundation reversing between Ace pile (s) and King pile (4 + s) of same suit
+        for (int s = 0; s < 4; ++s) {
+            int af = s, kf = 4 + s;
+            if (cur.fLen[af] + cur.fLen[kf] == 13) {
+                // Ace -> King
+                if (cur.fLen[af] > 1 && cur.fLen[kf] < 13) {
+                    State ns = cur;
+                    --ns.fLen[af]; ++ns.fLen[kf];
+                    if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(af), static_cast<uint8_t>(cur.fLen[af] - 1), static_cast<uint8_t>(kf)})) goto done_arc;
+                }
+                // King -> Ace
+                if (cur.fLen[kf] > 1 && cur.fLen[af] < 13) {
+                    State ns = cur;
+                    --ns.fLen[kf]; ++ns.fLen[af];
+                    if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(kf), static_cast<uint8_t>(cur.fLen[kf] - 1), static_cast<uint8_t>(af)})) goto done_arc;
+                }
+            }
+        }
+
+        // 4. Move a tableau top into an empty tableau column (first empty slot only to avoid symmetry)
         for (int j = 0; j < 4; ++j) {
             if (cur.tLen[j] != 0) continue;
             for (int i = 0; i < 4; ++i) {
@@ -5186,12 +5237,22 @@ SolveResult solveArchwayBoard(
                 State ns = cur; ns.tab[j][0] = ns.tab[i][--ns.tLen[i]]; ns.tLen[j] = 1;
                 if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(8 + i), ns.tLen[i], static_cast<uint8_t>(8 + j)})) goto done_arc;
             }
-            for (int h = 0; h < 4; ++h) {
-                if (!cur.cell[h]) continue;
-                State ns = cur; ns.tab[j][0] = ns.cell[h]; ns.tLen[j] = 1; ns.cell[h] = 0;
-                if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(25 + h), 0, static_cast<uint8_t>(8 + j)})) goto done_arc;
-            }
             break;
+        }
+
+        // 5. Relaxed Archway: return a tableau top to its matching rank Arch packet
+        if (allowArchReturn) {
+            for (int c = 0; c < 4; ++c) {
+                if (cur.tLen[c] == 0) continue;
+                uint8_t card = cur.tab[c][cur.tLen[c] - 1];
+                uint8_t rIdx = static_cast<uint8_t>(c2dRank(card) - 1);
+                if (rIdx < 13 && cur.aLen[rIdx] < 8) {
+                    State ns = cur;
+                    --ns.tLen[c];
+                    ns.arch[rIdx][ns.aLen[rIdx]++] = card;
+                    if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(8 + c), ns.tLen[c], static_cast<uint8_t>(12 + rIdx)})) goto done_arc;
+                }
+            }
         }
     }
 done_arc:
@@ -7234,6 +7295,302 @@ SolveResult solveFinalNineBoard(
     return res;
 }
 
+SolveResult solveFiftyTwoSortBoard(
+    const SolitaireBoard& initialBoard,
+    uint32_t maxStates,
+    float timeoutMs,
+    std::atomic<bool>* cancelSignal
+) {
+    SolveResult result{};
+    const auto startTime = std::chrono::steady_clock::now();
+    const auto& piles = initialBoard.piles();
+    constexpr int kNumStg = 6;
+    constexpr size_t kHeapStart = 4u + static_cast<size_t>(kNumStg);
+    if (piles.size() < kHeapStart + 52u) {
+        return result;
+    }
+
+    // Precompute OBB blocking bitmask for the 52 scattered heap slots (zones 10..61)
+    std::array<uint64_t, 52> blockMask{};
+    std::array<Card, 52> heapCards{};
+    uint64_t initHeapMask = 0ULL;
+    for (size_t i = 0; i < 52u; ++i) {
+        if (!piles[kHeapStart + i].cards.empty()) {
+            heapCards[i] = piles[kHeapStart + i].cards[0];
+            initHeapMask |= (1ULL << i);
+        }
+    }
+    const float cw = initialBoard.cardWidth();
+    const float ch = initialBoard.cardHeight();
+    for (size_t i = 0; i < 52u; ++i) {
+        if (!(initHeapMask & (1ULL << i))) continue;
+        for (size_t j = 0; j < 52u; ++j) {
+            if (i == j || !(initHeapMask & (1ULL << j))) continue;
+            if (ScriptRuleEngine::isCardBlockedByPile(piles, kHeapStart + i, 0u, kHeapStart + j, cw, ch)) {
+                blockMask[i] |= (1ULL << j);
+            }
+        }
+    }
+
+    struct State {
+        uint64_t heapMask{0ULL};
+        std::array<uint8_t, 4> fRank{0, 0, 0, 0};
+        std::array<uint8_t, 4> fSuit{255, 255, 255, 255};
+        std::array<std::vector<Card>, kNumStg> stg;
+    };
+
+    State root;
+    root.heapMask = initHeapMask;
+    for (size_t f = 0; f < 4u; ++f) {
+        if (!piles[f].cards.empty()) {
+            root.fRank[f] = static_cast<uint8_t>(piles[f].cards.back().rank);
+            root.fSuit[f] = static_cast<uint8_t>(piles[f].cards.back().suit);
+        }
+    }
+    for (int s = 0; s < kNumStg; ++s) {
+        root.stg[s] = piles[4u + static_cast<size_t>(s)].cards;
+    }
+
+    auto findFoundation = [](const State& st, const Card& c) noexcept -> int {
+        const uint8_t r = static_cast<uint8_t>(c.rank);
+        const uint8_t s = static_cast<uint8_t>(c.suit);
+        if (r == 1u) {
+            for (int f = 0; f < 4; ++f) {
+                if (st.fRank[f] == 0u) return f;
+            }
+            return -1;
+        }
+        for (int f = 0; f < 4; ++f) {
+            if (st.fRank[f] > 0u && st.fSuit[f] == s && st.fRank[f] + 1u == r) {
+                return f;
+            }
+        }
+        return -1;
+    };
+
+    auto hashState = [](const State& st) noexcept -> uint64_t {
+        uint64_t h = 14695981039346656037ULL;
+        auto mix = [&](uint64_t v) noexcept {
+            h ^= v;
+            h *= 1099511628211ULL;
+        };
+        mix(st.heapMask);
+        for (int f = 0; f < 4; ++f) {
+            mix((static_cast<uint64_t>(st.fSuit[f]) << 8) | st.fRank[f]);
+        }
+        std::array<uint64_t, kNumStg> colH{};
+        for (int s = 0; s < kNumStg; ++s) {
+            uint64_t chVal = 14695981039346656037ULL;
+            for (const auto& c : st.stg[s]) {
+                chVal ^= (static_cast<uint64_t>(c.suit) << 8) | static_cast<uint64_t>(c.rank);
+                chVal *= 1099511628211ULL;
+            }
+            colH[s] = chVal;
+        }
+        std::sort(colH.begin(), colH.end());
+        for (uint64_t v : colH) mix(v);
+        return h;
+    };
+
+    auto scoreState = [&](const State& st) noexcept -> int {
+        int fCards = st.fRank[0] + st.fRank[1] + st.fRank[2] + st.fRank[3];
+        int emptyStg = 0;
+        int buildBonus = 0;
+        for (int s = 0; s < kNumStg; ++s) {
+            if (st.stg[s].empty()) {
+                ++emptyStg;
+            } else if (st.stg[s].size() > 1u) {
+                buildBonus += static_cast<int>(st.stg[s].size() - 1u) * 18;
+            }
+        }
+        int openHeap = 0;
+        for (size_t i = 0; i < 52u; ++i) {
+            if ((st.heapMask & (1ULL << i)) && ((st.heapMask & blockMask[i]) == 0ULL)) {
+                ++openHeap;
+            }
+        }
+        return fCards * 250 + buildBonus + emptyStg * 32 + openHeap * 4;
+    };
+
+    struct Node {
+        State st;
+        uint32_t parent{UINT32_MAX};
+        SolverMove move{};
+        int score{0};
+        uint16_t depth{0};
+    };
+
+    std::vector<Node> nodes;
+    nodes.reserve(std::min<size_t>(static_cast<size_t>(maxStates) + 256u, 65536u));
+
+    auto cmp = [&nodes](uint32_t a, uint32_t b) noexcept {
+        if (nodes[a].score != nodes[b].score) return nodes[a].score < nodes[b].score;
+        return nodes[a].depth > nodes[b].depth;
+    };
+    std::priority_queue<uint32_t, std::vector<uint32_t>, decltype(cmp)> pq(cmp);
+    FlatHashSet64 visited;
+    visited.reserve(std::min<size_t>(static_cast<size_t>(maxStates) * 2u, 65536u));
+
+    Node rootNode{};
+    rootNode.st = std::move(root);
+    rootNode.score = scoreState(rootNode.st);
+    nodes.push_back(std::move(rootNode));
+    visited.insert(hashState(nodes[0].st));
+    pq.push(0u);
+
+    auto reconstruct = [&](uint32_t idx) {
+        std::vector<SolverMove> path;
+        for (uint32_t cur = idx; cur != UINT32_MAX && nodes[cur].parent != UINT32_MAX; cur = nodes[cur].parent) {
+            path.push_back(nodes[cur].move);
+        }
+        std::reverse(path.begin(), path.end());
+        return path;
+    };
+
+    while (!pq.empty() && result.statesExplored < maxStates) {
+        if ((result.statesExplored & 255u) == 0u) {
+            if (cancelSignal && cancelSignal->load(std::memory_order_relaxed)) {
+                result.timedOut = true;
+                break;
+            }
+            const float elapsed = std::chrono::duration<float, std::milli>(
+                std::chrono::steady_clock::now() - startTime).count();
+            if (elapsed >= timeoutMs) {
+                result.timedOut = true;
+                break;
+            }
+        }
+
+        const uint32_t curIdx = pq.top();
+        pq.pop();
+        ++result.statesExplored;
+
+        const State cur = nodes[curIdx].st;
+        const int totalF = cur.fRank[0] + cur.fRank[1] + cur.fRank[2] + cur.fRank[3];
+        if (totalF >= 52) {
+            result.solved = true;
+            result.moves = reconstruct(curIdx);
+            return result;
+        }
+
+        const uint16_t nextDepth = static_cast<uint16_t>(nodes[curIdx].depth + 1u);
+        auto tryPush = [&](State&& nxt, SolverMove mv) -> bool {
+            const uint64_t h = hashState(nxt);
+            if (!visited.insert(h).second) return false;
+            Node nn{};
+            nn.score = scoreState(nxt) - static_cast<int>(nextDepth) * 2;
+            nn.st = std::move(nxt);
+            nn.parent = curIdx;
+            nn.move = mv;
+            nn.depth = nextDepth;
+            const uint32_t newIdx = static_cast<uint32_t>(nodes.size());
+            nodes.push_back(std::move(nn));
+            pq.push(newIdx);
+            return true;
+        };
+
+        // 1. Forced foundation move (cards never leave foundations in 52 Sort)
+        bool forcedFoundation = false;
+        for (int s = 0; s < kNumStg && !forcedFoundation; ++s) {
+            if (cur.stg[s].empty()) continue;
+            const Card c = cur.stg[s].back();
+            const int tf = findFoundation(cur, c);
+            if (tf >= 0) {
+                State nxt = cur;
+                nxt.stg[s].pop_back();
+                nxt.fRank[tf] = static_cast<uint8_t>(c.rank);
+                nxt.fSuit[tf] = static_cast<uint8_t>(c.suit);
+                SolverMove mv{};
+                mv.action = SolverMove::Action::MoveCards;
+                mv.fromPile = static_cast<uint8_t>(4 + s);
+                mv.toPile = static_cast<uint8_t>(tf);
+                mv.cardIndex = static_cast<uint8_t>(cur.stg[s].size() - 1u);
+                tryPush(std::move(nxt), mv);
+                forcedFoundation = true;
+            }
+        }
+        for (size_t i = 0; i < 52u && !forcedFoundation; ++i) {
+            if (!(cur.heapMask & (1ULL << i)) || ((cur.heapMask & blockMask[i]) != 0ULL)) continue;
+            const Card c = heapCards[i];
+            const int tf = findFoundation(cur, c);
+            if (tf >= 0) {
+                State nxt = cur;
+                nxt.heapMask &= ~(1ULL << i);
+                nxt.fRank[tf] = static_cast<uint8_t>(c.rank);
+                nxt.fSuit[tf] = static_cast<uint8_t>(c.suit);
+                SolverMove mv{};
+                mv.action = SolverMove::Action::MoveCards;
+                mv.fromPile = static_cast<uint8_t>(kHeapStart + i);
+                mv.toPile = static_cast<uint8_t>(tf);
+                mv.cardIndex = 0u;
+                tryPush(std::move(nxt), mv);
+                forcedFoundation = true;
+            }
+        }
+        if (forcedFoundation) continue;
+
+        // 2. Staging -> Staging moves
+        int firstEmptyStg = -1;
+        for (int s = 0; s < kNumStg; ++s) {
+            if (cur.stg[s].empty()) {
+                firstEmptyStg = s;
+                break;
+            }
+        }
+        for (int s = 0; s < kNumStg; ++s) {
+            if (cur.stg[s].empty()) continue;
+            const Card c = cur.stg[s].back();
+            for (int t = 0; t < kNumStg; ++t) {
+                if (s == t) continue;
+                if (cur.stg[t].empty()) {
+                    if (t != firstEmptyStg || cur.stg[s].size() <= 1u) continue;
+                } else {
+                    const Card top = cur.stg[t].back();
+                    if (static_cast<int>(c.rank) != static_cast<int>(top.rank) - 1) {
+                        continue;
+                    }
+                }
+                State nxt = cur;
+                nxt.stg[s].pop_back();
+                nxt.stg[t].push_back(c);
+                SolverMove mv{};
+                mv.action = SolverMove::Action::MoveCards;
+                mv.fromPile = static_cast<uint8_t>(4 + s);
+                mv.toPile = static_cast<uint8_t>(4 + t);
+                mv.cardIndex = static_cast<uint8_t>(cur.stg[s].size() - 1u);
+                tryPush(std::move(nxt), mv);
+            }
+        }
+
+        // 3. Unblocked Heap -> Staging moves
+        for (size_t i = 0; i < 52u; ++i) {
+            if (!(cur.heapMask & (1ULL << i)) || ((cur.heapMask & blockMask[i]) != 0ULL)) continue;
+            const Card c = heapCards[i];
+            for (int t = 0; t < kNumStg; ++t) {
+                if (cur.stg[t].empty()) {
+                    if (t != firstEmptyStg) continue;
+                } else {
+                    const Card top = cur.stg[t].back();
+                    if (static_cast<int>(c.rank) != static_cast<int>(top.rank) - 1) {
+                        continue;
+                    }
+                }
+                State nxt = cur;
+                nxt.heapMask &= ~(1ULL << i);
+                nxt.stg[t].push_back(c);
+                SolverMove mv{};
+                mv.action = SolverMove::Action::MoveCards;
+                mv.fromPile = static_cast<uint8_t>(kHeapStart + i);
+                mv.toPile = static_cast<uint8_t>(4 + t);
+                mv.cardIndex = 0u;
+                tryPush(std::move(nxt), mv);
+            }
+        }
+    }
+
+    return result;
+}
+
 SolveResult solveInternal(
     const SolitaireBoard& initialBoard,
     uint32_t maxStates,
@@ -7250,6 +7607,9 @@ SolveResult solveInternal(
     }
 
     const std::string& fastId = initialBoard.activeGameDef().id;
+    if (fastId == "fifty_two_sort") {
+        return solveFiftyTwoSortBoard(initialBoard, maxStates, timeoutMs, cancelSignal);
+    }
     if (fastId == "crazy_quilt" || fastId == "indian_carpet") {
         return solveCrazyQuiltBoard(initialBoard, maxStates, timeoutMs, cancelSignal);
     }
@@ -7262,7 +7622,7 @@ SolveResult solveInternal(
     if (fastId == "zodiac") {
         return solveZodiacBoard(initialBoard, maxStates, timeoutMs, cancelSignal);
     }
-    if (fastId == "archway") {
+    if (fastId == "archway" || fastId == "relaxed_archway") {
         return solveArchwayBoard(initialBoard, maxStates, timeoutMs, cancelSignal);
     }
     if (fastId == "contradance" || fastId == "precedence" || fastId == "patriarchs" ||

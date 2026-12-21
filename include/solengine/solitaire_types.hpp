@@ -500,7 +500,8 @@ enum class VictoryAnimType : uint8_t {
     FigureEight,
     SpiralVortex,
     OrbitRing,
-    Fireworks
+    Fireworks,
+    DeckDrop
 };
 
 enum class VictoryAnimOverride : uint8_t {
@@ -509,7 +510,8 @@ enum class VictoryAnimOverride : uint8_t {
     FigureEight,
     SpiralVortex,
     OrbitRing,
-    Fireworks
+    Fireworks,
+    DeckDrop
 };
 
 enum class VictoryCardSource : uint8_t {

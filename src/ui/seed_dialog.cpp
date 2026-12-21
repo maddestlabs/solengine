@@ -1,6 +1,6 @@
 #include "solengine/ui/seed_dialog.hpp"
 #include "solengine/ui/clockwork_theme.hpp"
-#include "solengine/ui/svg_icon_renderer.hpp"
+#include "solengine/ui/vector_icon_renderer.hpp"
 #include "solengine/settings_manager.hpp"
 #include "solengine/solitaire_board.hpp"
 #include "solengine/deterministic_rng.hpp"
@@ -129,8 +129,14 @@ void SeedDialog::close() noexcept {
 }
 
 void SeedDialog::update(float dt) noexcept {
-    if (!isOpen_) return;
-    historyScroller_.update(dt);
+    const float clampedDt = std::clamp(dt, 0.0f, 0.05f);
+    if (isOpen_) {
+        openAnim_ = std::min(1.0f, openAnim_ + clampedDt / 0.16f);
+    } else {
+        openAnim_ = std::max(0.0f, openAnim_ - clampedDt / 0.12f);
+        return;
+    }
+    historyScroller_.update(clampedDt);
 }
 
 void SeedDialog::randomizeSeed() {
@@ -285,7 +291,11 @@ void SeedDialog::render(
     float timeSec,
     void* /*nativeWindow*/
 ) {
-    if (!isOpen_) return;
+    if (!isOpen_ && openAnim_ <= 0.001f) return;
+    if (!isOpen_) {
+        mouseX = -1000.0f;
+        mouseY = -1000.0f;
+    }
 
     cursorBlink_ += 0.016f;
     if (copyFeedbackTimer_ > 0.0f) {
@@ -303,8 +313,17 @@ void SeedDialog::render(
         keypadVisible_ = isMobileLayout_;
     }
 
+    const float animT = std::clamp(openAnim_, 0.0f, 1.0f);
+    const float animInv = 1.0f - animT;
+    const float animEase = 1.0f - animInv * animInv * animInv;
+
     // 1. Semi-translucent atmospheric backdrop darkening
-    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.02f, 0.02f, 0.02f, 0.72f);
+    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.02f, 0.02f, 0.02f, 0.72f * animEase);
+
+    eatsbits::ui::BatchRenderer2D::UiAnimScope uiAnim(
+        r, 0.0f, (1.0f - animEase) * 14.0f, 0.94f + 0.06f * animEase,
+        screenW * 0.5f, screenH * 0.5f, animEase
+    );
 
     // 2. Dialog Placement
     dialogW_ = std::min(500.0f, screenW - 24.0f);

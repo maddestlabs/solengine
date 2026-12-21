@@ -128,12 +128,14 @@ public:
 
     enum class BoardSoundKind : uint8_t {
         MatchCollect = 0,
-        FlipDown = 1
+        FlipDown = 1,
+        DeckDropImpact = 2
     };
 
     // Advance spring-damper card flight trajectories, 2.5D flips, and elevations
     void updateAnimations(float dt);
     [[nodiscard]] bool isInputLocked() const noexcept;
+    [[nodiscard]] bool isScatterDealActive() const noexcept { return scatterDealActive_; }
     [[nodiscard]] bool hasPendingFoundationSweep() const noexcept;
     uint8_t consumePendingDealPans(float* outPans, uint8_t maxCount) noexcept;
     uint8_t consumePendingBoardSounds(BoardSoundKind* outKinds, uint8_t maxCount) noexcept;
@@ -306,6 +308,11 @@ private:
     uint8_t pendingDealCount_{0};
     std::array<BoardSoundKind, 16> pendingBoardSounds_{};
     uint8_t pendingBoardSoundCount_{0};
+    bool scatterDealActive_{false};
+    float scatterDealSec_{0.0f};
+    float scatterDropX_{0.0f};
+    float scatterDropY_{0.0f};
+    bool scatterImpactSoundFired_{false};
 
 public:
     [[nodiscard]] std::vector<PendingEngineRequest> takePendingEngineRequests() {

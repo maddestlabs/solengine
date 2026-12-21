@@ -7,6 +7,7 @@
 #   - Memory Infinite (Seeded Procedural Layouts: Curves + Motifs + Symmetry)
 #   - Buried Memory (3-Tier Symmetrical Occluded Memory — Reverse-Dealt Solvable)
 #   - Buried Memory Infinite (Seeded Generative Occluded Memory — Cascades & Compact Pagodas)
+#   - Heap Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory)
 # =============================================================================
 
 # --- Shared Memory Rules ---
@@ -1002,6 +1003,277 @@ sol.define_game({
         stats: [
             { key: "TURNS", name: "Turns", desc: "Total pair-flip attempts taken." },
             { key: "PAIRS", name: "Pairs Found", desc: "Number of matched pairs excavated." }
+        ]
+    }
+})
+
+# --- Heap Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory) ---
+# Zone 0      = Matched Pairs Stack (top-left corner; lifts & drops on victory!)
+# Zones 1..52 = 52 Face-Down Scattered Cards dropped from above across the felt.
+# Match any two unblocked equal-rank cards to peel the heap away layer by layer.
+
+def hm_count_open():
+    open_n = 0
+    z = 1
+    while z <= 52:
+        if zone_size(z) > 0 and not is_card_blocked(z, 0):
+            open_n = open_n + 1
+        z = z + 1
+    return open_n
+
+def hm_cards_match(z1, z2):
+    return card_rank(z1, 0) == card_rank(z2, 0) and card_is_red(z1, 0) == card_is_red(z2, 0)
+
+def hm_has_open_pair():
+    z1 = 1
+    while z1 <= 52:
+        if zone_size(z1) > 0 and not is_card_blocked(z1, 0):
+            z2 = z1 + 1
+            while z2 <= 52:
+                if zone_size(z2) > 0 and not is_card_blocked(z2, 0) and hm_cards_match(z1, z2):
+                    return True
+                z2 = z2 + 1
+        z1 = z1 + 1
+    return False
+
+def hm_refresh_card():
+    pairs = get_stat("PAIRS", 0)
+    turns = get_stat("TURNS", 0)
+    open_n = hm_count_open()
+    set_board_card("hm_stats", "HEAP MEMORY", "top_right")
+    clear_card_rows("hm_stats")
+    add_card_bar("hm_stats", "PAIRS", pairs, 26)
+    add_card_row("hm_stats", "OPEN", str(open_n))
+    add_card_row("hm_stats", "TURNS", str(turns))
+    return True
+
+def hm_ensure_solvable():
+    if get_stat("DEALT_SOLVABLE", 0) == 0:
+        deal_solvable_pairs(1, 52, True)
+        set_stat("DEALT_SOLVABLE", 1)
+    return True
+
+def hm_on_deal():
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("TURNS", 0)
+    set_stat("PAIRS", 0)
+    set_stat("DEALT_SOLVABLE", 0)
+    doc_victory("Heap Cleared!", "You remembered your way through all 26 scattered pairs.")
+    doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
+    hm_refresh_card()
+    return True
+
+def hm_turn_end():
+    hm_ensure_solvable()
+    hm_refresh_card()
+    return True
+
+def hm_collect_pair():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        move_cards(z1, 0, 0)
+    if z2 >= 1 and zone_size(z2) > 0:
+        move_cards(z2, 0, 0)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    set_stat("PAIRS", get_stat("PAIRS", 0) + 1)
+    add_score(25)
+    hm_refresh_card()
+    return True
+
+def hm_flip_pair_down():
+    z1 = get_stat("FIRST_Z", -1)
+    z2 = get_stat("SECOND_Z", -1)
+    if z1 >= 1 and zone_size(z1) > 0:
+        flip_card(z1, 0, False)
+    if z2 >= 1 and zone_size(z2) > 0:
+        flip_card(z2, 0, False)
+    set_stat("FIRST_Z", -1)
+    set_stat("SECOND_Z", -1)
+    hm_refresh_card()
+    return True
+
+def hm_on_card_click(z, i):
+    hm_ensure_solvable()
+    if z < 1 or z > 52 or zone_size(z) == 0 or card_face_up(z, 0):
+        return False
+    if is_card_blocked(z, 0):
+        return False
+    if get_stat("SECOND_Z", -1) != -1:
+        return False
+    first_z = get_stat("FIRST_Z", -1)
+    if first_z == -1:
+        flip_card(z, 0, True)
+        set_stat("FIRST_Z", z)
+        return True
+    if first_z == z:
+        return False
+    flip_card(z, 0, True)
+    set_stat("SECOND_Z", z)
+    set_stat("TURNS", get_stat("TURNS", 0) + 1)
+    hm_refresh_card()
+    if hm_cards_match(first_z, z):
+        schedule_action(0.45, "hm_collect_pair", True)
+    else:
+        schedule_action(0.85, "hm_flip_pair_down", True)
+    return True
+
+def hm_on_demo_step():
+    hm_ensure_solvable()
+    if get_stat("SECOND_Z", -1) != -1:
+        return False
+    first_z = get_stat("FIRST_Z", -1)
+    if first_z != -1 and zone_size(first_z) > 0:
+        z = 1
+        while z <= 52:
+            if z != first_z and zone_size(z) > 0 and not card_face_up(z, 0) and not is_card_blocked(z, 0) and hm_cards_match(first_z, z):
+                return hm_on_card_click(z, 0)
+            z = z + 1
+        return False
+    # Because all 26 (rank, color) pairs are unique and reverse-dealt, ANY open matching pair is deadlock-free!
+    z1 = 52
+    while z1 >= 1:
+        if zone_size(z1) > 0 and not card_face_up(z1, 0) and not is_card_blocked(z1, 0):
+            z2 = z1 - 1
+            while z2 >= 1:
+                if zone_size(z2) > 0 and not card_face_up(z2, 0) and not is_card_blocked(z2, 0) and hm_cards_match(z1, z2):
+                    return hm_on_card_click(z1, 0)
+                z2 = z2 - 1
+        z1 = z1 - 1
+    return False
+
+def hm_status():
+    if zone_size(0) >= 52:
+        return "victory"
+    return "playing"
+
+def hm_layout(bw, bh):
+    lseed = get_layout_seed()
+
+    pad_top = max(20.0, get_safe_top() + 16.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_left = max(18.0, get_safe_left() + 16.0)
+    pad_right = max(18.0, get_safe_right() + 16.0)
+
+    cw = min(bw / 10.5, bh / 6.8)
+    if cw < 62.0:
+        cw = 62.0
+    if cw > 124.0:
+        cw = 124.0
+    ch = math.floor(cw * 1.40 + 0.5)
+    set_card_size(cw, ch)
+
+    # Zone 0: Neat Matched Pairs stack parked top-left
+    set_zone_pose(0, pad_left, pad_top, 0.0, 0)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_show_slot(0, True)
+
+    rot_pad = cw * 0.35
+    min_x = pad_left + rot_pad
+    max_x = bw - pad_right - cw - rot_pad
+    min_y = pad_top + rot_pad
+    max_y = bh - pad_bot - ch - rot_pad
+    if max_x < min_x + 20.0:
+        max_x = min_x + 20.0
+    if max_y < min_y + 20.0:
+        max_y = min_y + 20.0
+    span_x = max_x - min_x
+    span_y = max_y - min_y
+
+    deck_clear_x = pad_left + cw + 24.0
+    deck_clear_y = pad_top + ch + 18.0
+    hud_clear_x = bw - pad_right - max(230.0, cw * 2.1)
+    hud_clear_y = pad_top + 150.0
+
+    z = 1
+    while z <= 52:
+        u1 = seed_float(lseed, 100 + z * 2)
+        u2 = seed_float(lseed, 101 + z * 2)
+        v1 = seed_float(lseed, 200 + z * 2)
+        v2 = seed_float(lseed, 201 + z * 2)
+
+        if (z % 5) == 0:
+            nx = u1
+            ny = v1
+        else:
+            nx = (u1 + u2) * 0.5
+            ny = (v1 + v2) * 0.5
+
+        px = min_x + nx * span_x
+        py = min_y + ny * span_y
+
+        if px < deck_clear_x and py < deck_clear_y:
+            if (z % 2) == 0:
+                px = deck_clear_x + seed_float(lseed, 400 + z) * (span_x * 0.25)
+            else:
+                py = deck_clear_y + seed_float(lseed, 450 + z) * (span_y * 0.25)
+
+        if px + cw > hud_clear_x and py < hud_clear_y:
+            if (z % 2) == 0:
+                px = hud_clear_x - cw - 12.0 - seed_float(lseed, 500 + z) * (span_x * 0.20)
+            else:
+                py = hud_clear_y + 12.0 + seed_float(lseed, 550 + z) * (span_y * 0.25)
+
+        if px < min_x:
+            px = min_x
+        if px > max_x:
+            px = max_x
+        if py < min_y:
+            py = min_y
+        if py > max_y:
+            py = max_y
+
+        ang = seed_float(lseed, 300 + z) * 360.0 - 180.0
+        set_zone_pose(z, px, py, ang, z)
+        set_zone_fan(z, 0.0, 0.0)
+        set_zone_show_slot(z, False)
+        z = z + 1
+
+    return True
+
+sol.define_game({
+    id: "heap_memory",
+    name: "Heap Memory",
+    family: "Memory",
+    category: "MATCHING",
+    mechanic: "matching",
+    visibility: "closed",
+    tags: ["memory", "pairs", "scatter", "full_deck", "novelty"],
+    layout: "scatter",
+    description: "Full 52-card face-down Memory dealt from a dropped deck scatter. Flip any two unblocked cards of matching rank and color (26 unique pairs) to peel away the heap layer by layer — reverse-dealt so every scattered spill is 100% deadlock-free and winnable.",
+    decks: 1,
+    suit_count: 4,
+    tableaus: 52,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    stock_deal_mode: "none",
+    supports_solver: False,
+    allow_undo: False,
+    demo_seed: 2026,
+    demo_seeds: [2026, 1, 7, 13, 25, 42, 52],
+    on_deal: hm_on_deal,
+    on_layout: hm_layout,
+    can_pick: memory_can_pick,
+    can_drop: memory_can_drop,
+    on_card_click: hm_on_card_click,
+    on_turn_end: hm_turn_end,
+    on_demo_step: hm_on_demo_step,
+    get_status: hm_status,
+    doc: {
+        meta: [3, "Medium", 1, "Pure Memory", 3, "Focus"],
+        aliases: ["Scatter Memory", "Messy Memory", "Scattered Concentration"],
+        goal: ["Excavate and match all 26 unique rank-and-color pairs (Red with Red, Black with Black) from the dropped 52-card heap.", "Only unblocked top cards can be flipped; every deal is reverse-dealt to be 100% deadlock-free."],
+        zones: [
+            { index: 0, name: "Matched Pairs", desc: "Your neat stack of collected rank-and-color pairs." }
+        ],
+        stats: [
+            { key: "TURNS", name: "Turns", desc: "Total pair-flip attempts taken." },
+            { key: "PAIRS", name: "Pairs Found", desc: "Number of matched pairs excavated (out of 26)." },
+            { key: "OPEN", name: "Open Cards", desc: "Unblocked face-down cards currently available to flip." }
         ]
     }
 })

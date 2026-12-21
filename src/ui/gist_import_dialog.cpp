@@ -69,8 +69,14 @@ void GistImportDialog::close() noexcept {
 }
 
 void GistImportDialog::update(float dt) noexcept {
-    if (!isOpen_) return;
-    cursorBlink_ += dt;
+    const float clampedDt = std::clamp(dt, 0.0f, 0.05f);
+    if (isOpen_) {
+        openAnim_ = std::min(1.0f, openAnim_ + clampedDt / 0.16f);
+    } else {
+        openAnim_ = std::max(0.0f, openAnim_ - clampedDt / 0.12f);
+        return;
+    }
+    cursorBlink_ += clampedDt;
     if (cursorBlink_ > 1.0f) cursorBlink_ -= 1.0f;
 }
 
@@ -175,12 +181,25 @@ void GistImportDialog::render(
     const ThemePalette& /*pal*/,
     float timeSec
 ) {
-    if (!isOpen_) return;
+    if (!isOpen_ && openAnim_ <= 0.001f) return;
+    if (!isOpen_) {
+        mouseX = -1000.0f;
+        mouseY = -1000.0f;
+    }
 
     const auto& cpal = clockwork_ui::palette();
 
+    const float animT = std::clamp(openAnim_, 0.0f, 1.0f);
+    const float animInv = 1.0f - animT;
+    const float animEase = 1.0f - animInv * animInv * animInv;
+
     // 1. Backdrop darkening
-    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.03f, 0.025f, 0.02f, 0.68f);
+    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.03f, 0.025f, 0.02f, 0.68f * animEase);
+
+    eatsbits::ui::BatchRenderer2D::UiAnimScope uiAnim(
+        r, 0.0f, (1.0f - animEase) * 14.0f, 0.94f + 0.06f * animEase,
+        screenW * 0.5f, screenH * 0.5f, animEase
+    );
 
     // 2. Responsive dialog sizing
     const float recentBlockH = recentInputs_.empty()

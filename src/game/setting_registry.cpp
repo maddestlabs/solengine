@@ -114,7 +114,8 @@ constexpr StaticSettingOption kOptVictoryAnim[] = {
     {"figure_eight",   "Figure Eight",   static_cast<int>(VictoryAnimOverride::FigureEight)},
     {"spiral_vortex",  "Spiral Vortex",  static_cast<int>(VictoryAnimOverride::SpiralVortex)},
     {"orbit_ring",     "Orbit Ring",     static_cast<int>(VictoryAnimOverride::OrbitRing)},
-    {"fireworks",      "Fireworks",      static_cast<int>(VictoryAnimOverride::Fireworks)}
+    {"fireworks",      "Fireworks",      static_cast<int>(VictoryAnimOverride::Fireworks)},
+    {"deck_drop",      "Deck Drop",      static_cast<int>(VictoryAnimOverride::DeckDrop)}
 };
 
 constexpr StaticSettingOption kOptLibrarySort[] = {
@@ -780,7 +781,7 @@ bool writeField(uint16_t id, AppSettings& s, const SettingValue& v) {
         case S_AutoFinish:          s.autoFinish = v.asBool(); return true;
         case S_GuaranteeSolvable:   s.guaranteeSolvable = v.asBool(); return true;
         case S_RandomizeDeal:       s.randomizeOnNewDeal = v.asBool(); return true;
-        case S_VictoryAnim:         s.victoryAnimOverride = static_cast<VictoryAnimOverride>(std::clamp<int>(static_cast<int>(v.asInt()), 0, static_cast<int>(VictoryAnimOverride::Fireworks))); return true;
+        case S_VictoryAnim:         s.victoryAnimOverride = static_cast<VictoryAnimOverride>(std::clamp<int>(static_cast<int>(v.asInt()), 0, static_cast<int>(VictoryAnimOverride::DeckDrop))); return true;
         case S_LibraryClassicView:  s.libraryClassicView = v.asBool(); return true;
         case S_LibrarySortMode:     if (v.asString().empty()) return false; s.librarySortMode = v.asString(); return true;
         case S_DefaultPreset:       s.defaultPresetId = v.asString(); return true;

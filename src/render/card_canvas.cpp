@@ -49,7 +49,7 @@ std::string formatColorHex(uint32_t c) {
 /**
  * Resolves and caches SVG/EVEC file contents per-thread to avoid repeated disk I/O across 52 cards.
  */
-const std::string* getCachedSvgFileXml(const std::filesystem::path& resolved) {
+const std::string* getCachedVectorFileData(const std::filesystem::path& resolved) {
     constexpr size_t kMaxCachedFiles = 32;
     struct FileCacheState {
         std::list<std::string> lru;
@@ -388,7 +388,7 @@ void CardCanvas::compositeBuffer(const uint8_t* srcRgba, int srcW, int srcH, flo
     }
 }
 
-void CardCanvas::rasterizeSvgFragment(const std::string& svgXml, float x, float y, float w, float h, bool cover) {
+void CardCanvas::rasterizeVectorFragment(const std::string& svgXml, float x, float y, float w, float h, bool cover) {
     if (svgXml.empty()) return;
     // 1. Native EVEC/EVECZ binary vector fast path
     if (VectorImage::parseCached(svgXml) != nullptr) {
@@ -397,7 +397,7 @@ void CardCanvas::rasterizeSvgFragment(const std::string& svgXml, float x, float 
     }
     // 2. Native zero-nanosvg inline vector fragment parser -> VectorRasterizer (tight-bounds scanline)
     VectorImage img;
-    if (!VectorImage::parseInlineSvg(svgXml, img)) return;
+    if (!VectorImage::parseInlineVector(svgXml, img)) return;
 
     int renderW = (w > 0.0f) ? static_cast<int>(std::ceil(w)) : static_cast<int>(std::ceil(img.width));
     int renderH = (h > 0.0f) ? static_cast<int>(std::ceil(h)) : static_cast<int>(std::ceil(img.height));
@@ -876,13 +876,6 @@ void CardCanvas::fillTriangle(float x0, float y0, float x1, float y1, float x2, 
         });
 }
 
-void CardCanvas::drawSvg(const std::string& svgXml, float x, float y, float w, float h) {
-    if (symmetryActive_) {
-        symmetryQueue_.push_back([this, svgXml, x, y, w, h]() { drawSvg(svgXml, x, y, w, h); });
-    }
-    rasterizeSvgFragment(svgXml, state_.tx + state_.a * x, state_.ty + state_.d * y, w * std::abs(state_.a), h * std::abs(state_.d));
-}
-
 namespace {
 
 std::filesystem::path resolveThemeAssetPath(const std::string& filePath) {
@@ -899,38 +892,26 @@ std::filesystem::path resolveThemeAssetPath(const std::string& filePath) {
 
 } // namespace
 
-void CardCanvas::drawSvgFile(const std::string& filePath, float x, float y, float w, float h, bool cover) {
-    if (filePath.empty()) return;
+void CardCanvas::drawVector(const std::string& vectorPayload, float x, float y, float w, float h, bool cover) {
+    if (vectorPayload.empty()) return;
     if (symmetryActive_) {
-        symmetryQueue_.push_back([this, filePath, x, y, w, h, cover]() { drawSvgFile(filePath, x, y, w, h, cover); });
-    }
-
-    std::filesystem::path resolved = resolveThemeAssetPath(filePath);
-    if (resolved.empty()) return;
-
-    const std::string* svgXml = getCachedSvgFileXml(resolved);
-    if (!svgXml || svgXml->empty()) return;
-
-    rasterizeSvgFragment(
-        *svgXml,
-        state_.tx + state_.a * x,
-        state_.ty + state_.d * y,
-        (w > 0.0f) ? w * std::abs(state_.a) : w,
-        (h > 0.0f) ? h * std::abs(state_.d) : h,
-        cover
-    );
-}
-
-void CardCanvas::drawVector(const std::string& evecPayload, float x, float y, float w, float h, bool cover) {
-    if (evecPayload.empty()) return;
-    if (symmetryActive_) {
-        symmetryQueue_.push_back([this, evecPayload, x, y, w, h, cover]() {
-            drawVector(evecPayload, x, y, w, h, cover);
+        symmetryQueue_.push_back([this, vectorPayload, x, y, w, h, cover]() {
+            drawVector(vectorPayload, x, y, w, h, cover);
         });
     }
 
-    const VectorImage* img = VectorImage::parseCached(evecPayload);
-    if (!img || img->empty()) return;
+    const VectorImage* img = VectorImage::parseCached(vectorPayload);
+    if (!img || img->empty()) {
+        rasterizeVectorFragment(
+            vectorPayload,
+            state_.tx + state_.a * x,
+            state_.ty + state_.d * y,
+            (w > 0.0f) ? w * std::abs(state_.a) : w,
+            (h > 0.0f) ? h * std::abs(state_.d) : h,
+            cover
+        );
+        return;
+    }
 
     const float dstX = state_.tx + state_.a * x;
     const float dstY = state_.ty + state_.d * y;
@@ -956,7 +937,7 @@ void CardCanvas::drawVectorFile(const std::string& filePath, float x, float y, f
     std::filesystem::path resolved = resolveThemeAssetPath(filePath);
     if (resolved.empty()) return;
 
-    const std::string* rawBytes = getCachedSvgFileXml(resolved);
+    const std::string* rawBytes = getCachedVectorFileData(resolved);
     if (!rawBytes || rawBytes->empty()) return;
 
     const VectorImage* img = VectorImage::parseCached(*rawBytes);
@@ -1882,9 +1863,9 @@ void CardCanvas::drawMarble(const MarbleParams& params) {
     }
 }
 
-void CardCanvas::drawSvgPath(const std::string& pathD, float cx, float cy, float scale, uint32_t color) {
+void CardCanvas::drawVectorPath(const std::string& pathD, float cx, float cy, float scale, uint32_t color) {
     if (symmetryActive_) {
-        symmetryQueue_.push_back([this, pathD, cx, cy, scale, color]() { drawSvgPath(pathD, cx, cy, scale, color); });
+        symmetryQueue_.push_back([this, pathD, cx, cy, scale, color]() { drawVectorPath(pathD, cx, cy, scale, color); });
     }
     std::string hex = formatColorHex(color);
     std::ostringstream ss;
@@ -1894,7 +1875,7 @@ void CardCanvas::drawSvgPath(const std::string& pathD, float cx, float cy, float
     ss << "<g transform='translate(" << cx << " " << cy << ") scale(" << scale << ")'>";
     ss << "<path d='" << pathD << "' fill='" << hex << "'/>";
     ss << "</g></g></svg>";
-    rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+    rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
 }
 
 void CardCanvas::drawText(const std::string& text, float x, float y, float size, uint32_t color,
@@ -2016,7 +1997,7 @@ void CardCanvas::drawText(const std::string& text, float x, float y, float size,
     ss << "<path d='" << pathD.str() << "' fill='" << hex << "'/>";
     ss << "</g></svg>";
 
-    rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+    rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
 }
 
 void CardCanvas::drawRank(const std::string& rank, float x, float y, float size, uint32_t color) {
@@ -2044,7 +2025,7 @@ void CardCanvas::drawRank(const std::string& rank, float x, float y, float size,
     ss << "<path d='" << glyph.path << "' fill='" << hex << "'/>";
     ss << "</g></g></svg>";
 
-    rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+    rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
 }
 
 void CardCanvas::drawSuit(Suit suit, float cx, float cy, float size, uint32_t color) {
@@ -2061,7 +2042,7 @@ void CardCanvas::drawSuit(Suit suit, float cx, float cy, float size, uint32_t co
     if (color == 0) {
         color = (suit == Suit::Hearts || suit == Suit::Diamonds) ? 0xFFCC0000 : 0xFF1A1A1A;
     }
-    drawSvgPath(std::string(path), cx, cy, size * 0.5f, color);
+    drawVectorPath(std::string(path), cx, cy, size * 0.5f, color);
 }
 
 void CardCanvas::beginSymmetry(bool mirrorX, bool mirrorY) {
@@ -2232,7 +2213,7 @@ void CardCanvas::drawVolute(float cx, float cy, float radius, float turns, float
     }
 
     svg << "</g></svg>";
-    rasterizeSvgFragment(svg.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+    rasterizeVectorFragment(svg.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
 }
 
 void CardCanvas::drawAcanthus(float x1, float y1, float x2, float y2, int lobes,
@@ -2326,7 +2307,7 @@ void CardCanvas::drawAcanthus(float x1, float y1, float x2, float y2, int lobes,
     svg << "' fill='none' stroke='" << strokeHex << "' stroke-width='" << std::max(0.8f, strokeWidth * 0.8f) << "' stroke-linecap='round'/>";
 
     svg << "</g></svg>";
-    rasterizeSvgFragment(svg.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+    rasterizeVectorFragment(svg.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
 }
 
 void CardCanvas::repeatBeads(float inset, float radius, float spacing, uint32_t color) {
@@ -2376,7 +2357,7 @@ void CardCanvas::repeatBeads(float inset, float radius, float spacing, uint32_t 
     }
 
     ss << "</g></svg>";
-    rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+    rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
 }
 
 void CardCanvas::strokeCartouche(float cx, float cy, float rx, float ry,
@@ -2421,7 +2402,7 @@ void CardCanvas::strokeCartouche(float cx, float cy, float rx, float ry,
         << " " << state_.tx << " " << state_.ty << ")'>";
     svg << "<path d='" << path.str() << "' fill='none' stroke='" << hex << "' stroke-width='" << lineWidth << "' stroke-linejoin='round'/>";
     svg << "</g></svg>";
-    rasterizeSvgFragment(svg.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+    rasterizeVectorFragment(svg.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
 }
 
 void CardCanvas::drawOrnateSuit(Suit suit, float cx, float cy, float size, uint32_t bodyColor, uint32_t filigreeColor) {
@@ -2470,7 +2451,7 @@ void CardCanvas::drawOrnateSuit(Suit suit, float cx, float cy, float size, uint3
     }
 
     ss << "</g></g></svg>";
-    rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+    rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
 }
 
 namespace {
@@ -2676,7 +2657,7 @@ void CardCanvas::drawBaroqueCorner(float x, float y, float size, uint32_t goldCo
         ss << "<path d='M 30 50 C 40 72 56 90 78 102 C 70 86 56 70 42 52 Z' fill='" << goldHex << "' stroke='" << deepHex << "' stroke-width='1.5'/>";
         ss << "<path d='M 35 55 Q 54 78 71 95' fill='none' stroke='" << accHex << "' stroke-width='1.9' stroke-linecap='round'/>";
         ss << "</g></g></svg>";
-        rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+        rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
     }
 
     // PASS 2 (High-Relief Bulging Primary C-Scroll & Terminal Volute Bosses, z = 1.28, bulge = 1.52):
@@ -2700,7 +2681,7 @@ void CardCanvas::drawBaroqueCorner(float x, float y, float size, uint32_t goldCo
         ss << "<circle cx='12' cy='98' r='5.2' fill='" << goldHex << "' stroke='" << deepHex << "' stroke-width='1.4'/>";
         ss << "<circle cx='11.5' cy='97' r='2.4' fill='" << accHex << "'/>";
         ss << "</g></g></svg>";
-        rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+        rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
     }
 
     currentElevation_ = prevElev;
@@ -2748,7 +2729,7 @@ void CardCanvas::drawBaroqueCrest(float cx, float cy, float scale, uint32_t gold
         ss << "<path d='M 0 -32 C -9 -20 -8 -6 0 4 C 8 -6 9 -20 0 -32 Z' fill='" << goldHex << "' stroke='" << deepHex << "' stroke-width='1.5'/>";
         ss << "<path d='M 0 -28 L 0 0' stroke='" << accHex << "' stroke-width='2.0' stroke-linecap='round'/>";
         ss << "</g></g></svg>";
-        rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+        rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
     }
 
     // PASS 2 (High-Relief Bulging Crown Volutes & Bulbous Knobs, z = 1.28, bulge = 1.50)
@@ -2779,7 +2760,7 @@ void CardCanvas::drawBaroqueCrest(float cx, float cy, float scale, uint32_t gold
         ss << "<circle cx='32' cy='13' r='4.2' fill='" << goldHex << "' stroke='" << deepHex << "' stroke-width='1.2'/>";
         ss << "<circle cx='31.5' cy='12.5' r='2.0' fill='" << accHex << "'/>";
         ss << "</g></g></svg>";
-        rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+        rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
     }
 
     currentElevation_ = prevElev;
@@ -2891,7 +2872,7 @@ void CardCanvas::drawBaroqueCartouche(float cx, float cy, float rx, float ry, ui
             ss << "<circle cx='" << (px - 0.5f) << "' cy='" << (py - 0.5f) << "' r='0.95' fill='" << accHex << "'/>";
         }
         ss << "</g></g></svg>";
-        rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+        rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
     }
 
     // PASS 2 (High-Relief Bulging Outer Arch Torus, Lateral Wing C-Scrolls & Boss Knobs, z = 1.32, bulge = 1.55):
@@ -2959,7 +2940,7 @@ void CardCanvas::drawBaroqueCartouche(float cx, float cy, float rx, float ry, ui
         drawClasp(-rx, -1.0f);
 
         ss << "</g></g></svg>";
-        rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+        rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
     }
 
     currentElevation_ = prevElev;
@@ -3029,7 +3010,7 @@ void CardCanvas::drawBaroqueSpade(float cx, float cy, float size, uint32_t bodyC
         ss << "<path d='" << innerSpadePath << "' fill='" << deepHex << "' stroke='" << deepHex << "' stroke-width='3.2' stroke-linejoin='round'/>";
         ss << "<path d='" << innerSpadePath << "' fill='none' stroke='" << filigreeHex << "' stroke-width='1.8' stroke-linejoin='round'/>";
         ss << "</g></g></svg>";
-        rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+        rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
     }
 
     // PASS 2 (Carved Inner Filigree Scrollwork & Tree-of-Life Spine, z = 0.42, bulge = 0.74):
@@ -3095,7 +3076,7 @@ void CardCanvas::drawBaroqueSpade(float cx, float cy, float size, uint32_t bodyC
         ss << "<line x1='-24' y1='85' x2='24' y2='85' stroke='" << accHex << "' stroke-width='1.7' stroke-linecap='round'/>";
 
         ss << "</g></g></svg>";
-        rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+        rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
     }
 
     currentElevation_ = prevElev;
@@ -3161,7 +3142,7 @@ void CardCanvas::drawBaroqueUnderFoliage(float cx, float cy, float rx, float ry,
     drawQuadrantPlumes(-1.0f, -1.0f);
 
     ss << "</g></g></svg>";
-    rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+    rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
 
     currentElevation_ = prevElev;
     currentBulge_ = prevBulge;
@@ -3238,7 +3219,7 @@ void CardCanvas::drawBaroqueArch(float cx, float cy, float rx, float ry, const s
             ss << "<path d='" << ogeeIn.str() << "' fill='none' stroke='" << goldHex << "' stroke-width='" << (lineWidth * 1.4f) << "' stroke-linejoin='round'/>";
             ss << "<path d='" << ogeeIn.str() << "' fill='none' stroke='" << accHex << "' stroke-width='" << (lineWidth * 0.55f) << "' stroke-linejoin='round'/>";
             ss << "</g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
 
         // PASS 2 (High-Relief Bulging C-Scroll Wings & Apex Crown Finials, z = 1.35, bulge = 1.58)
@@ -3290,7 +3271,7 @@ void CardCanvas::drawBaroqueArch(float cx, float cy, float rx, float ry, const s
                 ss << "</g>";
             }
             ss << "</g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
     } else if (style == "imperial_spade_ace") {
         // Frameless Monumental Rocaille Cartouche for Ace of Spades (A♠)
@@ -3358,7 +3339,7 @@ void CardCanvas::drawBaroqueArch(float cx, float cy, float rx, float ry, const s
             drawShoulderLeaves(-1.0f, -1.0f);
 
             ss << "</g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
 
         // PASS 2 (High-Relief 4 Cardinal Acanthus Clasps & C-Scroll Volutes, z = 1.32, bulge = 1.55)
@@ -3410,7 +3391,7 @@ void CardCanvas::drawBaroqueArch(float cx, float cy, float rx, float ry, const s
                 ss << "</g>";
             }
             ss << "</g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
     }
 
@@ -3472,7 +3453,7 @@ void CardCanvas::drawGemPip(Suit suit, float cx, float cy, float size, uint32_t 
             ss << "<path d='" << p << "' fill='none' stroke='" << goldHex << "' stroke-width='0.18' stroke-linejoin='round'/>";
             ss << "<path d='" << p << "' fill='none' stroke='" << accGoldHex << "' stroke-width='0.07' stroke-linejoin='round'/>";
             ss << "</g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
         // 2. Inner Translucent Cabochon Ruby Dome (z = 0.98, bulge = 1.72, mat = gem_cabochon)
         currentElevation_ = 0.98f;
@@ -3485,7 +3466,7 @@ void CardCanvas::drawGemPip(Suit suit, float cx, float cy, float size, uint32_t 
             ss << "<g transform='scale(0.84)'>";
             ss << "<path d='" << p << "' fill='" << gemHex << "' stroke='#180204' stroke-width='0.08' stroke-linejoin='round'/>";
             ss << "</g></g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
     } else if (effStyle == "faceted_gem") {
         // 1. Raised Gold Lozenge Collet Bezel (z = 0.88, bulge = 1.15, mat = gold)
@@ -3499,7 +3480,7 @@ void CardCanvas::drawGemPip(Suit suit, float cx, float cy, float size, uint32_t 
             ss << "<path d='M 0 -1.02 L 0.76 0 L 0 1.02 L -0.76 0 Z' fill='none' stroke='" << goldHex << "' stroke-width='0.14' stroke-linejoin='round'/>";
             ss << "<path d='M 0 -1.00 L 0.74 0 L 0 1.00 L -0.74 0 Z' fill='none' stroke='" << accGoldHex << "' stroke-width='0.05' stroke-linejoin='round'/>";
             ss << "</g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
         // 2. 4-Facet Pyramid-Cut Ruby Crystal (z = 1.00, bulge = 1.50, mat = gem_faceted)
         // We draw the 4 planar triangular facets with distinct luminance/detail steps + crisp facet ridge lines
@@ -3537,7 +3518,7 @@ void CardCanvas::drawGemPip(Suit suit, float cx, float cy, float size, uint32_t 
             ss << "<line x1='-0.70' y1='0' x2='0.70' y2='0' stroke='" << ridgeCol << "' stroke-width='0.045'/>";
             ss << "<polygon points='0,-0.36 0.27,0 0,0.36 -0.27,0' fill='none' stroke='" << ridgeCol << "' stroke-width='0.035'/>";
             ss << "</g></g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
     } else if (effStyle == "cloisonne_onyx") {
         // 1. Raised Gold Cloisonné Trefoil Bezel Frame (z = 0.90, bulge = 1.22, mat = gold)
@@ -3551,7 +3532,7 @@ void CardCanvas::drawGemPip(Suit suit, float cx, float cy, float size, uint32_t 
             ss << "<path d='" << kClassicSuitPathClubs << "' fill='" << goldHex << "' stroke='" << goldHex << "' stroke-width='0.18' stroke-linejoin='round'/>";
             ss << "<path d='" << kClassicSuitPathClubs << "' fill='none' stroke='" << accGoldHex << "' stroke-width='0.07' stroke-linejoin='round'/>";
             ss << "</g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
         // 2. Recessed Matte-Satin Black Onyx Basin (z = 0.36, bulge = 0.32, mat = onyx)
         currentElevation_ = 0.36f;
@@ -3571,7 +3552,7 @@ void CardCanvas::drawGemPip(Suit suit, float cx, float cy, float size, uint32_t 
                 ss << "<circle cx='0' cy='0.05' r='0.11' fill='" << goldHex << "' stroke='" << deepGoldHex << "' stroke-width='0.03'/>";
             }
             ss << "</g></g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
     } else {
         // "chiseled_bronze": Sculpted Bronze-Gold Spade Shield with Internal Palmette Relief
@@ -3595,7 +3576,7 @@ void CardCanvas::drawGemPip(Suit suit, float cx, float cy, float size, uint32_t 
                 ss << "<path d='M 0 -0.22 C 0.18 -0.42 0.34 -0.22 0.24 -0.06' fill='none' stroke='" << accGoldHex << "' stroke-width='0.065' stroke-linecap='round'/>";
                 ss << "<circle cx='0' cy='-0.05' r='0.10' fill='" << goldHex << "' stroke='" << deepGoldHex << "' stroke-width='0.03'/>";
                 ss << "</g></g></svg>";
-                rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+                rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
             }
         }
     }
@@ -3661,7 +3642,7 @@ void CardCanvas::drawPipTrellis(int rank, Suit suit, float cardW, float cardH,
         drawSilverWeb(1.0f, -1.0f);
         drawSilverWeb(-1.0f, -1.0f);
         ss << "</g></g></svg>";
-        rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+        rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
     }
 
     // PASS 2 (Tier 1B: Sculpted Antique-Bronze Structural S-Scroll Trellis Bridges, z = 0.52, bulge = 0.82)
@@ -3739,7 +3720,7 @@ void CardCanvas::drawPipTrellis(int rank, Suit suit, float cardW, float cardH,
         }
 
         ss << "</g></g></svg>";
-        rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+        rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
     }
 
     currentElevation_ = prevElev;
@@ -3809,7 +3790,7 @@ void CardCanvas::drawBaroqueCourtBust(const std::string& rank, Suit suit, float 
                 }
             }
             ss << "</g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
 
         // PASS B (Sculpted Repoussé Armor Torso, Pauldrons & Brocade Mantle, z = 0.78, bulge = 1.15)
@@ -3836,7 +3817,7 @@ void CardCanvas::drawBaroqueCourtBust(const std::string& rank, Suit suit, float 
             ss << "<path d='M 0 -44 L 0 -2' stroke='" << goldHex << "' stroke-width='3.2' stroke-linecap='round'/>";
             ss << "<path d='M -50 0 L 50 0' stroke='" << goldHex << "' stroke-width='3.6' stroke-linecap='round'/>";
             ss << "</g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
 
         // PASS C (High-Relief Sculpted Face, Hair/Beard Volutes, Crown & Weapons, z = 1.12, bulge = 1.45)
@@ -3904,7 +3885,7 @@ void CardCanvas::drawBaroqueCourtBust(const std::string& rank, Suit suit, float 
             }
 
             ss << "</g></g></svg>";
-            rasterizeSvgFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
+            rasterizeVectorFragment(ss.str(), 0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
         }
 
         // PASS D (Chest & Crown Gem Inlays using drawGemPip so they glow in 3D!)
@@ -3922,20 +3903,6 @@ void CardCanvas::drawBaroqueCourtBust(const std::string& rank, Suit suit, float 
     currentElevation_ = prevElev;
     currentBulge_ = prevBulge;
     currentMaterial_ = prevMat;
-}
-
-void CardCanvas::drawSculptedSvg(const std::string& svgXml, float x, float y, float w, float h,
-                                 float zMin, float zMax, float bulge) {
-    if (symmetryActive_) {
-        symmetryQueue_.push_back([this, svgXml, x, y, w, h, zMin, zMax, bulge]() {
-            drawSculptedSvg(svgXml, x, y, w, h, zMin, zMax, bulge);
-        });
-    }
-    if (svgXml.empty()) return;
-    // Raw SVG/nanosvg removed; delegate to native EVEC sculpted vector renderer when EVEC payload is passed.
-    if (VectorImage::parseCached(svgXml) != nullptr) {
-        drawSculptedVector(svgXml, x, y, w, h, zMin, zMax, bulge);
-    }
 }
 
 void CardCanvas::drawSculptedVector(const std::string& evecPayload, float x, float y, float w, float h,
@@ -5226,7 +5193,7 @@ void CardCanvas::drawCourt(const std::string& rank, Suit suit, float x, float y,
              << "<circle cx='30' cy='32' r='3.5' fill='#FFF8DC'/>"
              << "<circle cx='70' cy='32' r='3.5' fill='#FFF8DC'/>"
              << "</svg>";
-    rasterizeSvgFragment(crownSvg.str(), state_.tx + state_.a * (cx - crownW * 0.5f), state_.ty + state_.d * crownY, crownW * std::abs(state_.a), crownH * std::abs(state_.d));
+    rasterizeVectorFragment(crownSvg.str(), state_.tx + state_.a * (cx - crownW * 0.5f), state_.ty + state_.d * crownY, crownW * std::abs(state_.a), crownH * std::abs(state_.d));
 
     float pipSize = std::min(w, h) * 0.38f;
     drawOrnateSuit(suit, cx, h * 0.52f, pipSize, suitColor, gold);
@@ -6261,7 +6228,7 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float y = (args.size() > 2) ? args[2].asFloat(0.0f) : 0.0f;
         float w = (args.size() > 3) ? args[3].asFloat(-1.0f) : -1.0f;
         float h = (args.size() > 4) ? args[4].asFloat(-1.0f) : -1.0f;
-        canvas->drawSvg(args[0].asString(), x, y, w, h);
+        canvas->drawVector(args[0].asString(), x, y, w, h);
         return eatsbits::eatscript::Value(true);
     }, canvas);
 
@@ -6270,7 +6237,7 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         auto* canvas = static_cast<CardCanvas*>(_ctx);
         if (!canvas || args.size() < 5) return eatsbits::eatscript::Value(false);
         uint32_t col = args[4].isString() ? CardCanvas::parseColor(args[4].asString()) : static_cast<uint32_t>(args[4].asInt());
-        canvas->drawSvgPath(args[0].asString(), args[1].asFloat(), args[2].asFloat(), args[3].asFloat(), col);
+        canvas->drawVectorPath(args[0].asString(), args[1].asFloat(), args[2].asFloat(), args[3].asFloat(), col);
         return eatsbits::eatscript::Value(true);
     }, canvas);
 
@@ -6974,7 +6941,7 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float zMin = eatsbits::eatscript::resolveArg(args, kwargs, 5, "z_min", eatsbits::eatscript::Value(0.35)).asFloat(0.35f);
         float zMax = eatsbits::eatscript::resolveArg(args, kwargs, 6, "z_max", eatsbits::eatscript::Value(1.25)).asFloat(1.25f);
         float bulge = eatsbits::eatscript::resolveArg(args, kwargs, 7, "bulge", eatsbits::eatscript::Value(1.15)).asFloat(1.15f);
-        canvas->drawSculptedSvg(xml, x, y, w, h, zMin, zMax, bulge);
+        canvas->drawSculptedVector(xml, x, y, w, h, zMin, zMax, bulge);
         return eatsbits::eatscript::Value(true);
     }, canvas);
 
@@ -7096,7 +7063,7 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float y = eatsbits::eatscript::resolveArg(args, kwargs, 2, "y", eatsbits::eatscript::Value(0.0)).asFloat(0.0f);
         float w = eatsbits::eatscript::resolveArg(args, kwargs, 3, "w", eatsbits::eatscript::Value(-1.0)).asFloat(-1.0f);
         float h = eatsbits::eatscript::resolveArg(args, kwargs, 4, "h", eatsbits::eatscript::Value(-1.0)).asFloat(-1.0f);
-        canvas->drawSvg(svgVal.asString(), x, y, w, h);
+        canvas->drawVector(svgVal.asString(), x, y, w, h);
         return eatsbits::eatscript::Value(true);
     }, canvas);
 
@@ -7110,7 +7077,7 @@ void CardCanvas::bindToEvaluator(eatsbits::eatscript::Evaluator& eval, CardCanva
         float w = eatsbits::eatscript::resolveArg(args, kwargs, 3, "w", eatsbits::eatscript::Value(-1.0)).asFloat(-1.0f);
         float h = eatsbits::eatscript::resolveArg(args, kwargs, 4, "h", eatsbits::eatscript::Value(-1.0)).asFloat(-1.0f);
         bool cover = eatsbits::eatscript::resolveArg(args, kwargs, 5, "cover", eatsbits::eatscript::Value(true)).asInt(1) != 0;
-        canvas->drawSvgFile(pathVal.asString(), x, y, w, h, cover);
+        canvas->drawVectorFile(pathVal.asString(), x, y, w, h, cover);
         return eatsbits::eatscript::Value(true);
     }, canvas);
 

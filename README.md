@@ -19,7 +19,8 @@
 To minimize runtime, SolEngine leans heavily into procedural generation and desperately wants to draw everything in code, never relying on external assets. Alas, it doth protest.
 
 Play instantly in your browser:  
-👉 **[Launch SolEngine](https://solitaireengine.org/)**
+👉 **[Launch SolEngine](https://solitaireengine.org/)** *(Full WebGPU / WebGL2 Edition)*  
+⚡ **[Launch SolLite](https://solitaireengine.org/docs/sollite/)** *(Ultra-Light ~240 KB Edition — ideal for older PCs, Chromebooks & mobile)*
 
 Play a specific game:  
 👉 **[Play Freecell](https://solitaireengine.org?game=freecell)**
@@ -109,7 +110,24 @@ Build and serve the standalone single-threaded WebGL2 (OpenGL ES 3.0) target dir
 .\build-webgl.ps1 -Clean -Port 8081
 ```
 
-### 4. Terminal Edition (`soltui` — Pure-CPU, Zero GPU / Zero Audio)
+### 4. SolLite (`build-sollite.ps1` — Ultra-Light Web Edition, ~240 KB Gzip)
+
+A hyper-focused, zero-GPU-shader web build designed for older or lower-powered PCs, Chromebooks, mobile browsers, and embedded documentation tables. It compiles **only** the pure-CPU C++20 Eatscript + `SolitaireBoard` core to WebAssembly (`~212 KB` gzip) paired with a native Canvas 2D **SolPoly Jumbo** / **Minimal Elegant** renderer (**0% idle CPU**), procedural **Clockwork Aviary** Web Audio, and lazy-loaded `.eats` games (~18 KB avg) — with **zero** WebGPU, WebGL, or COOP/COEP header requirements:
+
+```powershell
+# Compile SolLite, report raw vs gzip wire sizes, stage into docs/public/sollite/, and open locally (port 8082)
+.\build-sollite.ps1
+
+# Compile and report payload sizes only (skip local server)
+.\build-sollite.ps1 -NoServe
+
+# Clean rebuild on a custom port
+.\build-sollite.ps1 -Clean -Port 8085
+```
+
+URL options: `?game=<id>&seed=<n>` launches directly into any of the 200+ games; `?embed=1&instant=1` activates the compact bottom-dock embed mode with Live Demo attract playback and instant click-to-play takeover (used across the VitePress Game Encyclopedia).
+
+### 5. Terminal Edition (`soltui` — Pure-CPU, Zero GPU / Zero Audio)
 
 Play 200+ SolEngine games directly in your terminal (or over SSH) with full GUI-style mouse drag-and-drop, responsive live-resize centering, Move Command Palette (`mjc`, `m10d`, `"move jack of clubs"`), and Box-Drawing (`♠ ♥ ♦ ♣`) or Unicode Playing Card (`🂡`) decks — zero GPU and zero audio device dependencies for ultra-low footprint and battery draw:
 

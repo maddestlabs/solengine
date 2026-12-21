@@ -20,9 +20,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import pathlib
 import re
+import shutil
 import sys
 from collections import defaultdict
 
@@ -197,6 +199,51 @@ def audit_api_drift() -> tuple[list[str], list[str]]:
     return undoc_member, undoc_global
 
 
+def sync_sollite_games(check_only: bool) -> bool:
+    """Ensure docs/public/sollite/games/ matches canonical games/*.eats and games/manifest.json."""
+    src_dir = ROOT / "games"
+    dst_dir = ROOT / "docs" / "public" / "sollite" / "games"
+    if not src_dir.exists() or not dst_dir.exists():
+        return True
+
+    src_files = {
+        p.name: p for p in src_dir.iterdir() if p.is_file() and p.suffix in {".eats", ".json"}
+    }
+    dst_files = {p.name: p for p in dst_dir.iterdir() if p.is_file()}
+
+    stale: list[str] = []
+    extra: list[str] = sorted(set(dst_files.keys()) - set(src_files.keys()))
+
+    def sha256(path: pathlib.Path) -> str:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    for name, src_path in sorted(src_files.items()):
+        dst_path = dst_files.get(name)
+        if dst_path is None or sha256(src_path) != sha256(dst_path):
+            stale.append(name)
+
+    if not stale and not extra:
+        print("[sync_docs] docs/public/sollite/games/ is already in sync with games/.")
+        return True
+
+    if check_only:
+        print(
+            f"[sync_docs] DRIFT: docs/public/sollite/games/ differs from games/ "
+            f"({len(stale)} updated/missing, {len(extra)} extra). Run `python tools/sync_docs.py`."
+        )
+        return False
+
+    for name in extra:
+        dst_files[name].unlink()
+    for name in stale:
+        shutil.copy2(src_files[name], dst_dir / name)
+    print(
+        f"[sync_docs] Synced docs/public/sollite/games/ from games/ "
+        f"({len(stale)} copied, {len(extra)} removed)."
+    )
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync SolEngine derived docs and check for drift.")
     parser.add_argument("--check", action="store_true", help="Exit non-zero if generated docs or counts are stale")
@@ -217,6 +264,8 @@ def main() -> int:
     print(f"[sync_docs] Catalog: {active_count} active games across {family_count} families.")
 
     ok = sync_games_readme(catalog, check_only=args.check)
+    if not sync_sollite_games(check_only=args.check):
+        ok = False
 
     stale_counts = check_stale_counts()
     if stale_counts:

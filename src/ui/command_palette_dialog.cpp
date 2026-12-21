@@ -124,8 +124,14 @@ void CommandPaletteDialog::toggle() {
 }
 
 void CommandPaletteDialog::update(float dt) noexcept {
-    if (!isOpen_) return;
-    scroller_.update(dt);
+    const float clampedDt = std::clamp(dt, 0.0f, 0.05f);
+    if (isOpen_) {
+        openAnim_ = std::min(1.0f, openAnim_ + clampedDt / 0.14f);
+    } else {
+        openAnim_ = std::max(0.0f, openAnim_ - clampedDt / 0.10f);
+        return;
+    }
+    scroller_.update(clampedDt);
 }
 
 void CommandPaletteDialog::setSearchQuery(const std::string& text) {
@@ -478,12 +484,25 @@ void CommandPaletteDialog::render(
     float mouseY,
     const ThemePalette& pal
 ) {
-    if (!isOpen_) return;
+    if (!isOpen_ && openAnim_ <= 0.001f) return;
+    if (!isOpen_) {
+        mouseX = -1000.0f;
+        mouseY = -1000.0f;
+    }
 
     cursorBlinkTimer_ += 0.016f;
 
+    const float animT = std::clamp(openAnim_, 0.0f, 1.0f);
+    const float animInv = 1.0f - animT;
+    const float animEase = 1.0f - animInv * animInv * animInv;
+
     // 1. Soft translucent backdrop scrim so the board remains readable while previewing settings
-    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.0f, 0.0f, 0.0f, 0.22f);
+    r.drawRect(0.0f, 0.0f, screenW, screenH, 0.0f, 0.0f, 0.0f, 0.22f * animEase);
+
+    eatsbits::ui::BatchRenderer2D::UiAnimScope uiAnim(
+        r, 0.0f, -(1.0f - animEase) * 12.0f, 0.96f + 0.04f * animEase,
+        screenW * 0.5f, screenH * 0.35f, animEase
+    );
 
     // 2. Responsive Spotlight / M-x chassis
     isMobileLayout_ = (screenW < 640.0f) || (screenW < screenH);

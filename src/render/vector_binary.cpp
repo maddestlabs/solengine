@@ -1664,7 +1664,7 @@ void appendSvgArcCubics(VectorPath& cur,
     }
 }
 
-void parseSvgPathD(const std::string& d, std::vector<VectorPath>& outPaths) {
+void parseVectorPathD(const std::string& d, std::vector<VectorPath>& outPaths) {
     const char* p = d.c_str();
     auto skipSep = [&]() {
         while (*p && (std::isspace(static_cast<unsigned char>(*p)) || *p == ',')) ++p;
@@ -1826,7 +1826,7 @@ void applySvgStyleAttrs(const std::string& tag, SvgStyleState& st) {
 
 } // namespace
 
-bool VectorImage::parseInlineSvg(const std::string& svgXml, VectorImage& outImg) {
+bool VectorImage::parseInlineVector(const std::string& svgXml, VectorImage& outImg) {
     outImg = VectorImage{};
     if (svgXml.find("<svg") == std::string::npos) return false;
 
@@ -1902,7 +1902,7 @@ bool VectorImage::parseInlineSvg(const std::string& svgXml, VectorImage& outImg)
         std::vector<VectorPath> paths;
         if (name == "path") {
             std::string d = extractSvgAttr(tag, "d");
-            if (!d.empty()) parseSvgPathD(d, paths);
+            if (!d.empty()) parseVectorPathD(d, paths);
         } else if (name == "circle" || name == "ellipse") {
             auto cxs = parseSvgFloats(extractSvgAttr(tag, "cx"));
             auto cys = parseSvgFloats(extractSvgAttr(tag, "cy"));

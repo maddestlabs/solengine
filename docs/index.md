@@ -18,6 +18,10 @@ hero:
     - theme: alt
       text: Launch SolEngine ↗
       link: https://solitaireengine.org/
+    - theme: alt
+      text: ⚡ SolLite (Fast) ↗
+      link: /sollite/index.html
+      target: _blank
 
 features:
   - icon:

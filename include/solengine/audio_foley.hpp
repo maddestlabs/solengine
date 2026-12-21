@@ -254,7 +254,8 @@ enum class AmbienceLayerType : uint8_t {
     MusicBox = 5,
     GearTrain = 6,
     GearMesh = 7,
-    TransitPass = 8
+    TransitPass = 8,
+    ClockworkBird = 9
 };
 
 enum class AmbienceNoiseColor : uint8_t {
@@ -271,6 +272,7 @@ struct AmbienceLayerDef {
     uint8_t filterType{FoleyFilter::Lowpass};
 
     float gain{0.35f};
+    float defaultLevel{1.0f};        // Authored default mixer slider multiplier (0.0 .. kMaxAmbienceLayerGain)
     float cutoff{1000.0f};
     float q{0.707f};
 
@@ -1106,6 +1108,7 @@ private:
         bool isChirp{false};
         bool isTine{false};
         bool isMetalClick{false};
+        bool isClockworkBird{false};
         bool useTineFilter{false};
         float tinePhase2{0.0f};
         float tinePhase3{0.0f};

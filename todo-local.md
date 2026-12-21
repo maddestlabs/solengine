@@ -7,10 +7,41 @@
 
 - stat cards and badges look terrible in 360p mode and visuals are disparate across higher res and this low res mode. can we based sizes of elements on our monospace font's metrics when in lower res modes?
 
+Docs don't really cover sounds and ambience very well. These systems can handle a very broad range of sounds but we don't really provide details on how to make use of them.
+Example, https://solitaireengine.org/docs/engine/audio:
+We see stuff like this in json:
+`generator: "noise",`
+
+Or more complex:
+```
+    acoustics: {
+        preset: "woodland",
+        open_air: 0.80,
+        reflection_gain: 0.03,
+        room_size_ms: 28.0,
+        wall_damping_hz: 2600.0
+    },
+    layers: [
+        {
+            name: "Fire Rumble",
+            type: "noise_bed",
+            color: "brown",
+            filter: "lowpass",
+            cutoff: 280.0,
+            q: 0.707,
+            gain: 0.36
+        }
+    ]
+```
+We don't have any of that documented, no details on the available generators, types, acoustics, etc.
+
 - card throwing game
 - from PySol, filter by author/inventor
+Need all games by David Parlett: https://www.parlettgames.uk/patience/
 
-- to make the engine more useful, allow export of seeded layout + move list from auto-play/solver. We should work toward unifying layouts throughout solitaire games and engiens by providing a robust text-based format.
+
+### RESEARCH
+LADY CADOGAN'S Illustrated Games of Solitaire or Patience is public domain. Is it considered an authoritative source?
 
 - User needs to be able to override all sounds via sound sets. Can user override Scoundrel and TriPeaks Infinite sounds?
 

@@ -28,6 +28,16 @@ def klondike_can_pick(z, i):
     sz = zone_size(z)
     if sz == 0 or i < 0 or i >= sz:
         return False
+    if z == 1 or (z >= 2 and z <= 5):
+        return i == sz - 1
+    if z >= 6 and z <= 12:
+        return card_face_up(z, i)
+    return False
+
+def vegas_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
     if z == 1:
         return i == sz - 1
     if z >= 6 and z <= 12:
@@ -36,7 +46,11 @@ def klondike_can_pick(z, i):
 
 def easthaven_can_pick(z, i):
     sz = zone_size(z)
-    if z < 6 or z > 12 or sz == 0 or i < 0 or i >= sz:
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 2 and z <= 5:
+        return i == sz - 1
+    if z < 6 or z > 12:
         return False
     if not card_face_up(z, i):
         return False
@@ -56,6 +70,8 @@ def klondike_can_drop(from_z, i, to_z):
     red = card_is_red(from_z, i)
 
     if to_z >= 2 and to_z <= 5:
+        if from_z >= 2 and from_z <= 5:
+            return False
         if i != sz - 1:
             return False
         fsz = zone_size(to_z)
@@ -224,6 +240,8 @@ def kv_can_pick(has_waste, t_start, t_end, pick_mode, wrap, z, i):
         return False
     if has_waste and z == 1:
         return i == sz - 1
+    if z >= 2 and z < t_start:
+        return i == sz - 1
     if z >= t_start and z <= t_end:
         if not card_face_up(z, i):
             return False
@@ -247,6 +265,8 @@ def kv_can_drop(f_start, f_end, t_start, t_end, build_mode, empty_mode, wrap, dy
     s = card_suit(from_z, i)
 
     if to_z >= f_start and to_z <= f_end:
+        if from_z >= f_start and from_z <= f_end:
+            return False
         if i != sz - 1:
             return False
         fsz = zone_size(to_z)
@@ -439,9 +459,7 @@ def ka_can_pick(z, i):
     sz = zone_size(z)
     if sz == 0 or i != sz - 1:
         return False
-    if z >= 0 and z <= 6:
-        return True
-    if z >= 11 and z <= 19:
+    if z >= 0 and z <= 19:
         return True
     return False
 def ka_can_drop(fz, i, tz):
@@ -469,6 +487,10 @@ def ag_can_pick(z, i):
     if z >= 13 and z <= 19:
         sz = zone_size(z)
         return sz > 0 and i == sz - 1
+    if z >= 2 and z <= 5:
+        total = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+        if total <= 1:
+            return False
     return kv_can_pick(False, 6, 12, "alt_color", True, z, i)
 def ag_can_drop(fz, i, tz):
     if tz >= 13 and tz <= 19:
@@ -645,7 +667,7 @@ sol.define_game({
     demo_seeds: [25, 26, 33, 37, 41, 42],
     eval_heuristic: klondike_eval,
     on_deal: vegas_on_deal,
-    can_pick: klondike_can_pick,
+    can_pick: vegas_can_pick,
     can_drop: klondike_can_drop,
     on_stock_click: vegas_stock,
     on_turn_end: vegas_on_turn_end,

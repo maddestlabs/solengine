@@ -437,7 +437,7 @@ bool SettingsManager::load() {
                 if (pVal.contains("stockPosition") && pVal["stockPosition"].isNumber()) prof.stockPosition = static_cast<StockPosition>(std::clamp(pVal["stockPosition"].asInt(0), 0, 3));
                 if (pVal.contains("autoFinish") && pVal["autoFinish"].isBool()) prof.autoFinish = pVal["autoFinish"].asBool(true);
                 if (pVal.contains("victoryAnimOverride") && pVal["victoryAnimOverride"].isNumber()) {
-                    prof.victoryAnimOverride = static_cast<VictoryAnimOverride>(std::clamp(pVal["victoryAnimOverride"].asInt(0), 0, static_cast<int>(VictoryAnimOverride::Fireworks)));
+                    prof.victoryAnimOverride = static_cast<VictoryAnimOverride>(std::clamp(pVal["victoryAnimOverride"].asInt(0), 0, static_cast<int>(VictoryAnimOverride::DeckDrop)));
                 }
                 if (!prof.empty()) {
                     settings_.gameProfiles[gameId] = std::move(prof);
@@ -530,9 +530,20 @@ bool SettingsManager::save() {
         json::Object allLayersObj;
         for (const auto& [ambId, layerMap] : settings_.ambienceLayerLevels) {
             if (ambId.empty() || layerMap.empty()) continue;
+            const auto* ambDef = AudioFoleyEngine::findAmbience(ambId);
             json::Object perAmbObj;
             for (const auto& [layerId, mult] : layerMap) {
-                if (!layerId.empty() && std::abs(mult - 1.0f) > 0.005f) {
+                if (layerId.empty()) continue;
+                float defLevel = 1.0f;
+                if (ambDef) {
+                    for (const auto& l : ambDef->layers) {
+                        if (l.id == layerId) {
+                            defLevel = std::clamp(l.defaultLevel, 0.0f, AudioFoleyEngine::kMaxAmbienceLayerGain);
+                            break;
+                        }
+                    }
+                }
+                if (std::abs(mult - defLevel) > 0.005f) {
                     perAmbObj[layerId] = std::clamp(mult, 0.0f, AudioFoleyEngine::kMaxAmbienceLayerGain);
                 }
             }

@@ -74,9 +74,13 @@ const youtubeEmbedUrl = computed(() =>
 )
 
 function variantLabel(id: string): string {
-  const base = gameName.value.toLowerCase().replace(/[^a-z0-9]+/g, '_')
+  const base = gameName.value
+    .replace(/\s*\([^)]*\)\s*$/, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
   let trimmed = id
-  if (trimmed.startsWith(base + '_')) {
+  if (base && trimmed.startsWith(base + '_')) {
     trimmed = trimmed.slice(base.length + 1)
   }
   return trimmed

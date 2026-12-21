@@ -362,9 +362,9 @@ void OptionListDialog::render(
                         false
                     );
                     textX += layW + 7.0f;
-                } else if (item.icon != SvgIconId::None) {
+                } else if (item.icon != VectorIconId::None) {
                     const float icoSz = 14.0f;
-                    SvgIconRenderer::instance().renderIcon(
+                    VectorIconRenderer::instance().renderIcon(
                         r, item.icon,
                         textX, rowY + (kRowH - icoSz) * 0.5f, icoSz, icoSz,
                         txtR, txtG, txtB, isSelected ? 1.0f : 0.85f

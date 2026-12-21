@@ -1058,33 +1058,28 @@ void SolitaireBoard::dealOrigin(float& outX, float& outY) const noexcept {
 }
 
 void SolitaireBoard::triggerDealAnimation() noexcept {
+    scatterDealActive_ = false;
+    scatterDealSec_ = 0.0f;
+    scatterImpactSoundFired_ = false;
+
     if (activeDef_.layout == "scatter") {
-        // 52 Card Pickup: drop the whole deck from high above the table center,
-        // tumbling in 3D and spinning outward as it scatters across the felt.
-        const float dropCenterX = std::max(0.0f, (viewportW_ - cardW_) * 0.5f);
-        const float dropCenterY = std::max(safeTop_ + 12.0f, (viewportH_ * 0.36f) - cardH_ * 0.5f);
+        // 52 Pickup DeckDrop deal: hold all 52 cards in one neat face-down deck high above
+        // the felt, slam straight down under gravity, then burst outward with felt drag.
+        scatterDropX_ = std::max(0.0f, (viewportW_ - cardW_) * 0.5f);
+        scatterDropY_ = std::max(safeTop_ + 12.0f, (viewportH_ * 0.42f) - cardH_ * 0.5f);
+        scatterDealActive_ = true;
 
         size_t dealtIdx = 0;
         for (auto& p : piles_) {
             for (auto& c : p.cards) {
-                const float nX = cardHashNoise(seed_, c.id, 901u);
-                const float nY = cardHashNoise(seed_, c.id, 902u);
-                const float nZ = cardHashNoise(seed_, c.id, 903u);
-                const float nSpin = cardHashNoise(seed_, c.id, 904u);
-                const float nFlip = cardHashNoise(seed_, c.id, 905u);
-
-                // Start tightly bunched in mid-air like a deck slipping from two hands
-                c.x = dropCenterX + nX * cardW_ * 0.30f;
-                c.y = dropCenterY + nY * cardH_ * 0.22f;
-                // Higher zIndex cards start slightly higher so lower cards hit the felt first
-                const float layerFrac = static_cast<float>(std::min<size_t>(dealtIdx, 52u)) / 52.0f;
-                c.elevation = 125.0f + layerFrac * 85.0f + (nZ * 0.5f + 0.5f) * 35.0f;
-                // Spin and 3D flutter as each card tumbles down
-                c.angle = c.targetAngle + nSpin * 3.4f;
-                c.flipAngle = 0.9f + (nFlip * 0.5f + 0.5f) * 2.1f;
-                // Sudden chaotic shower: all 52 cards erupt within ~0.24s
-                c.animDelaySec = static_cast<float>(dealtIdx) * 0.0046f;
-                c.dealSoundPending = (dealtIdx % 3 == 0);
+                c.x = scatterDropX_;
+                c.y = scatterDropY_;
+                c.elevation = 210.0f + static_cast<float>(dealtIdx) * 0.85f;
+                c.angle = 0.0f;
+                // Keep the falling deck uniformly face-down; face-up cards flip cleanly during the scatter hop
+                c.flipAngle = c.faceUp ? 3.1415926f : 0.0f;
+                c.animDelaySec = 0.0f;
+                c.dealSoundPending = false;
                 ++dealtIdx;
             }
         }
@@ -1515,7 +1510,7 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
         const uint8_t numFound = activeDef_.foundations;
         const uint8_t numTab = activeDef_.tableaus > 0 ? activeDef_.tableaus : 16;
         const bool hasStock = (activeDef_.stockDealMode != "none");
-        const uint8_t topSlots = numFound + (hasStock ? 1 : 0);
+        const uint8_t topSlots = static_cast<uint8_t>(numFound + (hasStock ? 1 : 0));
 
         uint8_t cols = activeDef_.gridCols;
         if (cols == 0) {
@@ -1526,41 +1521,113 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
                 static_cast<int>(numTab)
             ));
         }
+        cols = static_cast<uint8_t>(std::clamp<int>(cols, 1, static_cast<int>(numTab)));
         const uint8_t rows = static_cast<uint8_t>((numTab + cols - 1) / cols);
-        const float topRowUnits = (topSlots > 0) ? (1.0f + kGapYRatio * 1.2f) : 0.0f;
 
         // Reserve comfortable top/bottom padding so grid cards sit clearly above the bottom toolbar
         const float gridTopPad = std::max(marginY, std::clamp(viewportH_ * 0.04f, 18.0f, 40.0f));
         const float gridBotPad = std::max(bottomReserved, std::clamp(viewportH_ * 0.11f, 68.0f, 96.0f) + safeBottom_);
         const float gridPlayH = std::max(120.0f, viewportH_ - gridTopPad - gridBotPad);
 
-        const float spanWPerCard = static_cast<float>(cols) + static_cast<float>(cols > 1 ? cols - 1 : 0) * kGapXRatio;
-        const float spanHPerCard = kCardAspect * (topRowUnits + static_cast<float>(rows) + static_cast<float>(rows > 1 ? rows - 1 : 0) * kGapYRatio);
-        cardW_ = std::clamp(std::min(availW / spanWPerCard, gridPlayH / spanHPerCard), 28.0f, 320.0f);
-        cardH_ = std::round(cardW_ * kCardAspect);
+        // Choose the top-section row count (1..4) that maximizes card size while keeping
+        // all foundations, stock, and tableau grid cells strictly inside the viewport.
+        uint8_t bestTopRows = (topSlots > 0) ? 1 : 0;
+        uint8_t bestFndPerRow = numFound;
+        bool bestStockExtraCol = hasStock;
+        uint8_t bestTopCols = topSlots;
+        float bestCardW = 0.0f;
 
-        const float colGap = std::max(3.0f, std::round(cardW_ * kGapXRatio));
-        const float rowGap = std::max(4.0f, std::round(cardH_ * kGapYRatio));
+        const float gridUnitsH = static_cast<float>(rows) + static_cast<float>(rows > 1 ? rows - 1 : 0) * kGapYRatio;
+        if (topSlots == 0) {
+            const float spanWPerCard = static_cast<float>(cols) + static_cast<float>(cols > 1 ? cols - 1 : 0) * kGapXRatio;
+            const float spanHPerCard = kCardAspect * gridUnitsH;
+            bestCardW = std::min(availW / spanWPerCard, gridPlayH / spanHPerCard);
+        } else {
+            const uint8_t maxTopRows = (numFound > 0) ? std::min<uint8_t>(numFound, 4) : 1;
+            for (uint8_t r = 1; r <= maxTopRows; ++r) {
+                const uint8_t fndPerRow = (numFound > 0) ? static_cast<uint8_t>((numFound + r - 1) / r) : 0;
+                const bool stockExtraCol = hasStock && (numFound == 0 || static_cast<uint16_t>(r) * fndPerRow <= numFound);
+                const uint8_t candTopCols = (numFound == 0)
+                    ? (hasStock ? 1 : 0)
+                    : static_cast<uint8_t>(fndPerRow + (stockExtraCol ? 1 : 0));
+                const uint8_t effCols = std::max(cols, candTopCols);
+
+                const float spanWPerCard = static_cast<float>(effCols) + static_cast<float>(effCols > 1 ? effCols - 1 : 0) * kGapXRatio;
+                const float topUnitsH = static_cast<float>(r) + (static_cast<float>(r - 1) + 1.2f) * kGapYRatio;
+                const float spanHPerCard = kCardAspect * (topUnitsH + gridUnitsH);
+                const float candW = std::min(availW / spanWPerCard, gridPlayH / spanHPerCard);
+
+                if (r == 1 || candW > bestCardW * 1.02f) {
+                    bestCardW = candW;
+                    bestTopRows = r;
+                    bestFndPerRow = fndPerRow;
+                    bestStockExtraCol = stockExtraCol;
+                    bestTopCols = candTopCols;
+                }
+            }
+        }
+
+        const uint8_t effCols = std::max(cols, bestTopCols);
+        const float minCardW = std::min(28.0f, bestCardW);
+        cardW_ = std::floor(std::clamp(bestCardW, minCardW, 320.0f));
+        cardH_ = std::floor(cardW_ * kCardAspect);
+
+        float colGap = std::max(2.0f, std::floor(cardW_ * kGapXRatio));
+        float rowGap = std::max(3.0f, std::floor(cardH_ * kGapYRatio));
+
+        // Guard against minimum pixel gap rounding pushing the layout past availW or gridPlayH
+        if (effCols > 1) {
+            const float maxRowW = static_cast<float>(effCols) * cardW_ + static_cast<float>(effCols - 1) * colGap;
+            if (maxRowW > availW) {
+                colGap = std::max(1.0f, std::floor((availW - static_cast<float>(effCols) * cardW_) / static_cast<float>(effCols - 1)));
+                if (static_cast<float>(effCols) * cardW_ + static_cast<float>(effCols - 1) * colGap > availW) {
+                    cardW_ = std::max(12.0f, std::floor((availW - static_cast<float>(effCols - 1) * colGap) / static_cast<float>(effCols)));
+                    cardH_ = std::floor(cardW_ * kCardAspect);
+                }
+            }
+        }
+        const float topBlockH = (bestTopRows > 0)
+            ? (static_cast<float>(bestTopRows) * cardH_ + static_cast<float>(bestTopRows - 1) * rowGap + rowGap * 1.2f)
+            : 0.0f;
+        const float gridH0 = static_cast<float>(rows) * cardH_ + static_cast<float>(rows > 1 ? rows - 1 : 0) * rowGap;
+        if (topBlockH + gridH0 > gridPlayH) {
+            const float totalCardRows = static_cast<float>(bestTopRows + rows);
+            const float totalGapUnits = (bestTopRows > 0 ? (static_cast<float>(bestTopRows - 1) + 1.2f) : 0.0f)
+                + static_cast<float>(rows > 1 ? rows - 1 : 0);
+            const float fittedH = std::floor((gridPlayH - totalGapUnits * rowGap) / std::max(1.0f, totalCardRows));
+            if (fittedH < cardH_ && fittedH >= 16.0f) {
+                cardH_ = fittedH;
+                cardW_ = std::max(12.0f, std::floor(cardH_ / kCardAspect));
+            }
+        }
+
         const float gridW = static_cast<float>(cols) * cardW_ + static_cast<float>(cols > 1 ? cols - 1 : 0) * colGap;
         const float gridH = static_cast<float>(rows) * cardH_ + static_cast<float>(rows > 1 ? rows - 1 : 0) * rowGap;
-        const float totalH = (topSlots > 0 ? (cardH_ + rowGap * 1.2f) : 0.0f) + gridH;
+        const float topSectionH = (bestTopRows > 0)
+            ? (static_cast<float>(bestTopRows) * cardH_ + static_cast<float>(bestTopRows - 1) * rowGap + rowGap * 1.2f)
+            : 0.0f;
+        const float totalH = topSectionH + gridH;
         const float startX = std::round((viewportW_ - gridW) * 0.5f);
         const float topY = std::round(gridTopPad + std::max(0.0f, (gridPlayH - totalH) * 0.5f));
 
         if (topSlots > 0) {
-            const float topW = static_cast<float>(topSlots) * cardW_ + static_cast<float>(topSlots - 1) * colGap;
+            const float topW = static_cast<float>(bestTopCols) * cardW_ + static_cast<float>(bestTopCols > 1 ? bestTopCols - 1 : 0) * colGap;
             const float topStartX = std::round((viewportW_ - topW) * 0.5f);
             for (uint8_t i = 0; i < numFound && i < piles_.size(); ++i) {
-                piles_[i].x = topStartX + static_cast<float>(i) * (cardW_ + colGap);
-                piles_[i].y = topY;
+                const uint8_t tr = (bestFndPerRow > 0) ? static_cast<uint8_t>(i / bestFndPerRow) : 0;
+                const uint8_t tc = (bestFndPerRow > 0) ? static_cast<uint8_t>(i % bestFndPerRow) : i;
+                piles_[i].x = std::round(topStartX + static_cast<float>(tc) * (cardW_ + colGap));
+                piles_[i].y = std::round(topY + static_cast<float>(tr) * (cardH_ + rowGap));
             }
             if (hasStock && static_cast<size_t>(numFound) + numTab < piles_.size()) {
-                piles_[static_cast<size_t>(numFound) + numTab].x = topStartX + static_cast<float>(numFound) * (cardW_ + colGap);
-                piles_[static_cast<size_t>(numFound) + numTab].y = topY;
+                const uint8_t sr = bestStockExtraCol ? 0 : static_cast<uint8_t>(numFound / bestFndPerRow);
+                const uint8_t sc = bestStockExtraCol ? bestFndPerRow : static_cast<uint8_t>(numFound % bestFndPerRow);
+                piles_[static_cast<size_t>(numFound) + numTab].x = std::round(topStartX + static_cast<float>(sc) * (cardW_ + colGap));
+                piles_[static_cast<size_t>(numFound) + numTab].y = std::round(topY + static_cast<float>(sr) * (cardH_ + rowGap));
             }
         }
 
-        const float gridTopY = topY + (topSlots > 0 ? (cardH_ + rowGap * 1.2f) : 0.0f);
+        const float gridTopY = topY + topSectionH;
         for (uint8_t i = 0; i < numTab && (static_cast<size_t>(numFound) + i) < piles_.size(); ++i) {
             const uint8_t r = i / cols;
             const uint8_t c = i % cols;
@@ -2320,10 +2387,30 @@ void SolitaireBoard::updateAnimations(float dt) {
 
     const float springLerp = 1.0f - std::exp(-18.0f * clampedDt);
     const float flipLerp = 1.0f - std::exp(-10.0f * clampedDt);
-    const float scatterPosLerp = 1.0f - std::exp(-7.2f * clampedDt);
-    const float scatterElevLerp = 1.0f - std::exp(-6.2f * clampedDt);
-    const float scatterFlipLerp = 1.0f - std::exp(-5.8f * clampedDt);
     const bool isScatterLayout = (activeDef_.layout == "scatter");
+    constexpr float kScatterDropDur = 0.32f;
+    constexpr float kScatterSkidDur = 1.40f;
+    constexpr float kScatterDragK   = 2.6f;
+    bool scatterJustFinished = false;
+    if (scatterDealActive_) {
+        if (!isScatterLayout) {
+            scatterDealActive_ = false;
+        } else {
+            scatterDealSec_ += clampedDt;
+            if (!scatterImpactSoundFired_ && scatterDealSec_ >= kScatterDropDur) {
+                scatterImpactSoundFired_ = true;
+                if (pendingBoardSoundCount_ < pendingBoardSounds_.size()) {
+                    pendingBoardSounds_[pendingBoardSoundCount_++] = BoardSoundKind::DeckDropImpact;
+                }
+            }
+            if (scatterDealSec_ >= kScatterDropDur + kScatterSkidDur) {
+                scatterDealActive_ = false;
+                scatterJustFinished = true;
+            }
+        }
+    }
+
+    size_t scatterCardIdx = 0;
     for (auto& p : piles_) {
         for (auto& c : p.cards) {
             if (!c.rainFaceInitialized) {
@@ -2340,6 +2427,55 @@ void SolitaireBoard::updateAnimations(float dt) {
                 c.rainExposureSec = 0.0f;
             } else if (c.rainExposureSec < 12.0f) {
                 c.rainExposureSec = std::min(12.0f, c.rainExposureSec + clampedDt);
+            }
+
+            if (scatterJustFinished && p.type != PileType::Foundation) {
+                c.x = c.targetX;
+                c.y = c.targetY;
+                c.elevation = c.targetElevation;
+                c.angle = c.targetAngle;
+                c.flipAngle = 0.0f;
+                continue;
+            }
+
+            if (scatterDealActive_ && p.type != PileType::Foundation) {
+                const float idxF = static_cast<float>(scatterCardIdx++);
+                const float normH = std::clamp(idxF / 51.0f, 0.0f, 1.0f);
+                if (scatterDealSec_ < kScatterDropDur) {
+                    const float u = std::clamp(scatterDealSec_ / kScatterDropDur, 0.0f, 1.0f);
+                    const float fall = u * u;
+                    const float startZ = 210.0f + idxF * 0.85f;
+                    const float impactZ = 0.25f + idxF * 0.35f;
+                    c.x = scatterDropX_;
+                    c.y = scatterDropY_;
+                    c.elevation = startZ + (impactZ - startZ) * fall;
+                    c.angle = 0.0f;
+                    c.flipAngle = c.faceUp ? 3.1415926f : 0.0f;
+                } else {
+                    const float tS = std::clamp(scatterDealSec_ - kScatterDropDur, 0.0f, kScatterSkidDur);
+                    const float denom = std::max(0.01f, 1.0f - std::exp(-kScatterDragK * kScatterSkidDur));
+                    const float dispFrac = (1.0f - std::exp(-kScatterDragK * tS)) / denom;
+                    // Strictly monotonic hop height & shared peak timing so higher zIndex cards
+                    // never cross below lower cards during dispersion
+                    const float hopH = 10.0f + normH * 44.0f;
+                    constexpr float hopPeakT = 0.13f;
+                    const float hopRatio = tS / hopPeakT;
+                    const float hopEnv = hopRatio * std::exp(1.0f - hopRatio);
+
+                    c.x = scatterDropX_ + (c.targetX - scatterDropX_) * dispFrac;
+                    c.y = scatterDropY_ + (c.targetY - scatterDropY_) * dispFrac;
+                    c.elevation = std::max(c.targetElevation, hopH * hopEnv);
+                    c.angle = c.targetAngle * dispFrac;
+
+                    if (c.faceUp) {
+                        const float flipU = std::clamp(tS / (hopPeakT * 2.8f), 0.0f, 1.0f);
+                        const float flipEase = flipU * flipU * (3.0f - 2.0f * flipU);
+                        c.flipAngle = 3.1415926f * (1.0f - flipEase);
+                    } else {
+                        c.flipAngle = 0.0f;
+                    }
+                }
+                continue;
             }
 
             if (c.animDelaySec > 0.0f) {
@@ -2359,10 +2495,9 @@ void SolitaireBoard::updateAnimations(float dt) {
                 }
             }
 
-            const bool isFallingScatter = isScatterLayout && (c.elevation > 18.0f);
-            const float posLerp = isFallingScatter ? scatterPosLerp : springLerp;
-            const float elevLerp = isFallingScatter ? scatterElevLerp : springLerp;
-            const float curFlipLerp = isFallingScatter ? scatterFlipLerp : flipLerp;
+            const float posLerp = springLerp;
+            const float elevLerp = springLerp;
+            const float curFlipLerp = flipLerp;
 
             float dx = c.targetX - c.x;
             float dy = c.targetY - c.y;
@@ -2374,10 +2509,14 @@ void SolitaireBoard::updateAnimations(float dt) {
             float desiredElev = std::max(c.targetElevation, flightLift);
             c.elevation += (desiredElev - c.elevation) * elevLerp;
 
-            // Aerodynamic flight banking proportional to horizontal motion + spring settling to resting angle
+            // Aerodynamic flight banking proportional to horizontal motion + shortest-arc spring settling to resting angle
             const float flightBank = std::clamp(dx * 0.0016f, -0.065f, 0.065f);
             const float desiredAngle = (dist > 3.0f) ? (c.targetAngle + flightBank) : c.targetAngle;
-            c.angle += (desiredAngle - c.angle) * posLerp;
+            constexpr float kAnimPi = 3.14159265358979323846f;
+            float angDiff = desiredAngle - c.angle;
+            while (angDiff > kAnimPi) angDiff -= 2.0f * kAnimPi;
+            while (angDiff < -kAnimPi) angDiff += 2.0f * kAnimPi;
+            c.angle = desiredAngle - angDiff * (1.0f - posLerp);
 
             if (c.flipAngle > 0.001f) {
                 c.flipAngle *= (1.0f - curFlipLerp);
@@ -3646,6 +3785,7 @@ bool SolitaireBoard::undo() {
     if (!activeDef_.allowUndo) return false;
     pendingActions_.clear();
     pendingDealCount_ = 0;
+    scatterDealActive_ = false;
     for (auto& p : piles_) {
         for (auto& c : p.cards) {
             c.animDelaySec = 0.0f;

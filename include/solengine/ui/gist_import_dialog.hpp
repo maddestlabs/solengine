@@ -27,6 +27,7 @@ public:
     void update(float dt) noexcept;
 
     [[nodiscard]] bool isOpen() const noexcept { return isOpen_; }
+    [[nodiscard]] bool isVisible() const noexcept { return isOpen_ || openAnim_ > 0.001f; }
     [[nodiscard]] bool isBusy() const noexcept { return busy_; }
 
     void setInputText(const std::string& text);
@@ -72,6 +73,7 @@ private:
     void recordRecent(const std::string& input);
 
     bool isOpen_{false};
+    float openAnim_{0.0f};
     bool busy_{false};
     bool inputFocused_{true};
     float cursorBlink_{0.0f};

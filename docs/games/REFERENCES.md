@@ -13,9 +13,9 @@ Every historical claim, rule convention, and solvability figure in [docs/games/]
 
 ## 1. Historical Patience & Solitaire Compendiums (19th – Mid-20th Century)
 
-- **`[Cadogan1870]`** — Cadogan, Lady Adelaide. *Illustrated Games of Patience*. London: Sampson Low, Marston, Low, & Searle, c. 1870 (multiple expanded editions through the 1880s). One of the earliest influential English-language patience anthologies.
-- **`[Dick1883]`** — Dick, William Brisbane (ed.). *Dick's Games of Patience, or Solitaire with Cards*. New York: Dick & Fitzgerald, 1883. Landmark American patience compendium; later expanded editions (e.g., 1908/1912) reflect early 20th-century American naming shifts.
-- **`[Jones1888]`** — Whitmore Jones, Mary. *Games of Patience for One or More Players*. London: L. Upcott Gill, 1888 (published across multiple series, 1888–1900).
+- **`[Cadogan1870]`** — Cadogan, Lady Adelaide. *Illustrated Games of Patience* (later American editions titled *Lady Cadogan's Illustrated Games of Solitaire or Patience*). London: Sampson Low, Marston, Low, & Searle, c. 1870 (multiple expanded editions through the 1880s). One of the earliest influential English-language patience anthologies. Public-domain editions: [Project Gutenberg (#21642)](https://www.gutenberg.org/ebooks/21642) · [Internet Archive](https://archive.org/search?query=%22Illustrated+games+of+patience%22+Cadogan).
+- **`[Dick1883]`** — Dick, William Brisbane (ed.). *Dick's Games of Patience, or Solitaire with Cards*. New York: Dick & Fitzgerald, 1883. Landmark American patience compendium; later expanded editions (e.g., 1908/1912) reflect early 20th-century American naming shifts. Public-domain scan: [Internet Archive](https://archive.org/details/dicksgamesofpati00dick).
+- **`[Jones1888]`** — Whitmore Jones, Mary. *Games of Patience for One or More Players*. London: L. Upcott Gill, 1888 (published across multiple series, 1888–1900). Public-domain scan: [Internet Archive (Second Series)](https://archive.org/details/gamesofpatiencef00joneiala).
 - **`[Dick1898]`** — Dick, Harris B. (ed.). *Dick's Games of Patience, or Solitaire with Cards — Second Series*. New York: Dick & Fitzgerald, 1898.
 - **`[Hoyle1907]`** — *Hoyle's Games: Autograph Edition*. New York: McClure, Phillips & Co., 1907. Notable early print documentation of "Seven-Card Klondike" alongside the 13-card reserve game then titled "Klondike" (later standardized as Canfield).
 - **`[Jones1911]`** — Whitmore Jones, Mary. *New Games of Patience*. London: L. Upcott Gill, 1911. Contains the earliest print appearance of *Westcliff* (the 21-card 7×3 ancestor of *Easthaven*).
@@ -50,6 +50,7 @@ Every historical claim, rule convention, and solvability figure in [docs/games/]
 SolEngine treats established commercial and open-source solitaire collections as authoritative implementation references and cross-links to them in [catalog.json](catalog.json):
 
 - **`[GoodsolPGS]`** — Warfield, Thomas (Goodsol Development). *Pretty Good Solitaire*. Available at: https://www.goodsol.com/ — One of the most comprehensive and historically grounded commercial solitaire collections (1,000+ games) with detailed online rules documentation.
+- **`[SolSuite]`** — TreeCardGames. *SolSuite Solitaire*. Available at: https://www.solsuite.com/ — Long-running commercial solitaire collection (800+ games) with an alphabetical online rules and statistics index.
 - **`[SolitaireForever2]`** — *Solitaire Forever II*. Available at: https://www.solitaireforever.com/ — Extensive commercial solitaire engine and rule reference.
 - **`[BVSSolitaire]`** — BVS Development Corporation. *BVS Solitaire Collection*. Available at: https://www.bvssolitaire.com/ — Long-running commercial solitaire collection (500+ variants) with rule comparisons and statistics.
 - **`[PySolFC]`** — PySolFC Contributors. *PySol Fan Club Edition*. Available at: https://pysolfc.sourceforge.io/ — Landmark open-source solitaire collection (1,000+ games, including non-standard decks and regional variants).

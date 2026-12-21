@@ -33,6 +33,7 @@ public:
     void close() noexcept;
     void update(float dt) noexcept;
     [[nodiscard]] bool isOpen() const noexcept { return isOpen_; }
+    [[nodiscard]] bool isVisible() const noexcept { return isOpen_ || openAnim_ > 0.001f; }
 
     /// Record a generated or dealt seed into the in-memory session history (most recent first).
     void recordHistory(uint32_t seed, const std::string& gameId, const std::string& gameName, uint32_t layoutSeed = 0u);
@@ -95,6 +96,7 @@ private:
     void clampHistoryScroll() noexcept;
 
     bool isOpen_{false};
+    float openAnim_{0.0f};
     uint32_t seed_{2026u};
     uint32_t layoutSeed_{0u};
     bool supportsLayoutLock_{false};

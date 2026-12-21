@@ -126,7 +126,8 @@ def main() -> int:
 
     # Manifest sync check
     if manifest is not None:
-        m_ids = {g["id"] for g in manifest.get("games", [])}
+        m_by_id = {g["id"]: g for g in manifest.get("games", [])}
+        m_ids = set(m_by_id.keys())
         c_impl_ids = {gid for gid, g in by_id.items() if g.get("solengine", {}).get("status") in ACTIVE_IMPLEMENTED}
         missing_in_catalog = sorted(m_ids - c_impl_ids)
         missing_in_manifest = sorted(c_impl_ids - m_ids)
@@ -134,6 +135,36 @@ def main() -> int:
             errors.append(f"Manifest game {gid!r} is missing (or not active) in catalog.json")
         for gid in missing_in_manifest:
             errors.append(f"Catalog active game {gid!r} is missing from games/manifest.json")
+
+        # Verify eatscript paths in catalog.json and doc frontmatter match manifest.json and exist on disk
+        docs_root = catalog_path.parent
+        repo_root = docs_root.parent.parent
+        for gid in sorted(c_impl_ids & m_ids):
+            sol = by_id[gid].get("solengine", {})
+            expected_eats = f"games/{m_by_id[gid]['file']}"
+            cat_eats = sol.get("eatscript")
+            if cat_eats != expected_eats:
+                errors.append(f"{gid}: catalog eatscript is {cat_eats!r}, expected {expected_eats!r} (from games/manifest.json)")
+            elif not (repo_root / cat_eats).exists():
+                errors.append(f"{gid}: catalog eatscript {cat_eats!r} does not exist on disk")
+
+            doc_rel = sol.get("doc")
+            if doc_rel:
+                doc_path = docs_root / doc_rel
+                if not doc_path.exists():
+                    errors.append(f"{gid}: doc file {doc_rel!r} does not exist")
+                else:
+                    txt = doc_path.read_text(encoding="utf-8", errors="ignore")
+                    fm_match = re.search(r'^eatscript:\s*([^\r\n]+)', txt, re.M)
+                    if fm_match:
+                        fm_rel = fm_match.group(1).strip(' "\'')
+                        resolved = (doc_path.parent / fm_rel).resolve()
+                        if not resolved.exists():
+                            errors.append(f"{gid}: doc {doc_rel} frontmatter eatscript {fm_rel!r} does not exist")
+                        elif resolved.name != m_by_id[gid]["file"]:
+                            errors.append(
+                                f"{gid}: doc {doc_rel} frontmatter eatscript {fm_rel!r} does not match manifest file {m_by_id[gid]['file']!r}"
+                            )
 
     # Name/alias collision & hygiene check (active games only)
     label_hits: dict[str, list[tuple[str, str]]] = defaultdict(list)

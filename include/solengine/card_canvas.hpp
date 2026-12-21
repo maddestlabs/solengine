@@ -125,8 +125,6 @@ public:
                         uint32_t goldColor = 0xFFC5A869, uint32_t silverColor = 0xFF6E737B);
     void drawBaroqueCourtBust(const std::string& rank, Suit suit, float cx, float cy, float rx, float ry,
                               uint32_t goldColor = 0xFFC5A869, uint32_t silverColor = 0xFFB8BDC4, uint32_t gemColor = 0xFFB81424);
-    void drawSculptedSvg(const std::string& svgXml, float x, float y, float w, float h,
-                         float zMin = 0.35f, float zMax = 1.25f, float bulge = 1.15f);
     void drawSculptedVector(const std::string& evecPayload, float x, float y, float w, float h,
                             float zMin = 0.35f, float zMax = 1.25f, float bulge = 1.15f);
 
@@ -165,10 +163,8 @@ public:
                      int rank = 1, Suit suit = Suit::Spades, float intensity = 1.0f,
                      float u0 = 0.0f, float u1 = 0.0f, float u2 = 0.0f, float u3 = 0.0f);
 
-    // SVG & Vector Path Injection
-    void drawSvg(const std::string& svgXml, float x = 0.0f, float y = 0.0f, float w = -1.0f, float h = -1.0f);
-    void drawSvgFile(const std::string& filePath, float x = 0.0f, float y = 0.0f, float w = -1.0f, float h = -1.0f, bool cover = true);
-    void drawVector(const std::string& evecPayload, float x = 0.0f, float y = 0.0f, float w = -1.0f, float h = -1.0f, bool cover = false);
+    // Vector & Path Injection
+    void drawVector(const std::string& vectorPayload, float x = 0.0f, float y = 0.0f, float w = -1.0f, float h = -1.0f, bool cover = false);
     void drawVectorFile(const std::string& filePath, float x = 0.0f, float y = 0.0f, float w = -1.0f, float h = -1.0f, bool cover = true);
     void drawImageFile(const std::string& filePath, float x = 0.0f, float y = 0.0f, float w = -1.0f, float h = -1.0f, bool cover = true);
     void drawTiledDetailFile(const std::string& filePath, float tileSizePx = 320.0f, float strength = 0.65f);
@@ -202,7 +198,7 @@ public:
     };
     void drawMarble(const MarbleParams& params);
 
-    void drawSvgPath(const std::string& pathD, float cx, float cy, float scale, uint32_t color);
+    void drawVectorPath(const std::string& pathD, float cx, float cy, float scale, uint32_t color);
 
     // Typography & Rank Glyphs
     void drawText(const std::string& text, float x, float y, float size, uint32_t color,
@@ -282,7 +278,7 @@ private:
     bool radialSymmetryMirror_{false};
     std::vector<std::function<void()>> symmetryQueue_;
 
-    void rasterizeSvgFragment(const std::string& svgXml, float x, float y, float w, float h, bool cover = false);
+    void rasterizeVectorFragment(const std::string& svgXml, float x, float y, float w, float h, bool cover = false);
     void compositeBuffer(const uint8_t* srcRgba, int srcW, int srcH, float dstX, float dstY, float dstW, float dstH);
     void applyMineralBuffer(const uint8_t* mineral, int imgW, int imgH, const uint8_t* lut, int lutW, float noiseAmp, bool cover, float tileSizePx);
 

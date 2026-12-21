@@ -31,6 +31,7 @@ public:
     void open(const std::string& activeGameId = "");
     void close() noexcept;
     [[nodiscard]] bool isOpen() const noexcept { return isOpen_; }
+    [[nodiscard]] bool isVisible() const noexcept { return isOpen_ || openAnim_ > 0.001f; }
 
     // Advance live mini-table preview animations and auto-play solver/playback
     void update(float dt);
@@ -131,6 +132,7 @@ private:
     void syncPreviewToSelection(bool forceNextSeed = false);
 
     bool isOpen_{false};
+    float openAnim_{0.0f};
     bool classicViewMode_{true};
     bool searchFocused_{true};
     bool draggingScrollbar_{false};

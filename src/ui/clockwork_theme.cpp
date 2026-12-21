@@ -1,5 +1,5 @@
 #include "solengine/ui/clockwork_theme.hpp"
-#include "solengine/ui/svg_icon_renderer.hpp"
+#include "solengine/ui/vector_icon_renderer.hpp"
 #include "eatsbits/ui/glyph/vector_font.hpp"
 #include <cmath>
 #include <algorithm>
@@ -35,78 +35,100 @@ void drawGear(
     if (hubRadius <= 0.0f) hubRadius = innerRadius * 0.45f;
 
     const float toothAngle = kTwoPi / static_cast<float>(teeth);
+    const float cosBase = std::cos(angleRad);
+    const float sinBase = std::sin(angleRad);
 
     // 1. Optional hard-edged offset drop shadow (matches low-poly style, zero blur cost)
     if (drawShadow) {
         const float offX = 2.0f, offY = 2.5f;
         const int shadowSegs = std::clamp(teeth, 6, 12);
+        const float step = kTwoPi / static_cast<float>(shadowSegs);
+        const float cs = std::cos(step), sn = std::sin(step);
+        const float sr = outerRadius * 0.92f;
+        float c0 = cosBase, s0 = sinBase;
         for (int i = 0; i < shadowSegs; ++i) {
-            float a0 = angleRad + static_cast<float>(i) * (kTwoPi / static_cast<float>(shadowSegs));
-            float a1 = angleRad + static_cast<float>(i + 1) * (kTwoPi / static_cast<float>(shadowSegs));
+            float c1 = c0 * cs - s0 * sn;
+            float s1 = s0 * cs + c0 * sn;
             r.drawTriangle(
                 cx + offX, cy + offY,
-                cx + offX + outerRadius * 0.92f * std::cos(a0), cy + offY + outerRadius * 0.92f * std::sin(a0),
-                cx + offX + outerRadius * 0.92f * std::cos(a1), cy + offY + outerRadius * 0.92f * std::sin(a1),
+                cx + offX + sr * c0, cy + offY + sr * s0,
+                cx + offX + sr * c1, cy + offY + sr * s1,
                 0.0f, 0.0f, 0.0f, 0.30f * bodyA
             );
+            c0 = c1; s0 = s1;
         }
     }
 
     // 2. Low-poly faceted annular ring between root radius and inner radius
     const int ringSegments = std::clamp(teeth, 6, 16);
     constexpr float kLx = -0.62f, kLy = -0.78f;
-    for (int i = 0; i < ringSegments; ++i) {
-        float a0 = angleRad + static_cast<float>(i) * (kTwoPi / static_cast<float>(ringSegments));
-        float a1 = angleRad + static_cast<float>(i + 1) * (kTwoPi / static_cast<float>(ringSegments));
-        float c0 = std::cos(a0), s0 = std::sin(a0);
-        float c1 = std::cos(a1), s1 = std::sin(a1);
-        float am = (a0 + a1) * 0.5f;
-        float shade = 1.0f + 0.14f * (std::cos(am) * kLx + std::sin(am) * kLy);
+    {
+        const float step = kTwoPi / static_cast<float>(ringSegments);
+        const float cs = std::cos(step), sn = std::sin(step);
+        float c0 = cosBase, s0 = sinBase;
+        for (int i = 0; i < ringSegments; ++i) {
+            float c1 = c0 * cs - s0 * sn;
+            float s1 = s0 * cs + c0 * sn;
+            float cm = (c0 + c1) * 0.5f;
+            float sm = (s0 + s1) * 0.5f;
+            float shade = 1.0f + 0.14f * (cm * kLx + sm * kLy);
 
-        r.drawTriangle(
-            cx + innerRadius * c0, cy + innerRadius * s0,
-            cx + rootRadius * c0,  cy + rootRadius * s0,
-            cx + rootRadius * c1,  cy + rootRadius * s1,
-            bodyR * shade, bodyG * shade, bodyB * shade, bodyA
-        );
-        r.drawTriangle(
-            cx + innerRadius * c0, cy + innerRadius * s0,
-            cx + rootRadius * c1,  cy + rootRadius * s1,
-            cx + innerRadius * c1, cy + innerRadius * s1,
-            bodyR * (shade * 0.92f), bodyG * (shade * 0.92f), bodyB * (shade * 0.92f), bodyA
-        );
+            r.drawTriangle(
+                cx + innerRadius * c0, cy + innerRadius * s0,
+                cx + rootRadius * c0,  cy + rootRadius * s0,
+                cx + rootRadius * c1,  cy + rootRadius * s1,
+                bodyR * shade, bodyG * shade, bodyB * shade, bodyA
+            );
+            r.drawTriangle(
+                cx + innerRadius * c0, cy + innerRadius * s0,
+                cx + rootRadius * c1,  cy + rootRadius * s1,
+                cx + innerRadius * c1, cy + innerRadius * s1,
+                bodyR * (shade * 0.92f), bodyG * (shade * 0.92f), bodyB * (shade * 0.92f), bodyA
+            );
+            c0 = c1; s0 = s1;
+        }
     }
 
-    // 3. Faceted Trapezoidal Gear Teeth around perimeter
-    for (int t = 0; t < teeth; ++t) {
-        float baseA = angleRad + static_cast<float>(t) * toothAngle;
-        float a0 = baseA;
-        float a1 = baseA + toothAngle * 0.22f;
-        float a2 = baseA + toothAngle * 0.52f;
-        float a3 = baseA + toothAngle * 0.74f;
-        float am = baseA + toothAngle * 0.37f;
-        float light = std::cos(am) * kLx + std::sin(am) * kLy;
-        float sHi = 1.04f + 0.14f * light;
-        float sLo = 0.90f + 0.12f * light;
+    // 3. Faceted Trapezoidal Gear Teeth around perimeter (incremental rotation: 4 trig calls total)
+    {
+        const float csStep = std::cos(toothAngle), snStep = std::sin(toothAngle);
+        const float c1o = std::cos(toothAngle * 0.22f), s1o = std::sin(toothAngle * 0.22f);
+        const float c2o = std::cos(toothAngle * 0.52f), s2o = std::sin(toothAngle * 0.52f);
+        const float c3o = std::cos(toothAngle * 0.74f), s3o = std::sin(toothAngle * 0.74f);
+        const float cmo = std::cos(toothAngle * 0.37f), smo = std::sin(toothAngle * 0.37f);
+        float cb = cosBase, sb = sinBase;
+        for (int t = 0; t < teeth; ++t) {
+            float ca1 = cb * c1o - sb * s1o, sa1 = sb * c1o + cb * s1o;
+            float ca2 = cb * c2o - sb * s2o, sa2 = sb * c2o + cb * s2o;
+            float ca3 = cb * c3o - sb * s3o, sa3 = sb * c3o + cb * s3o;
+            float cam = cb * cmo - sb * smo, sam = sb * cmo + cb * smo;
 
-        float p0x = cx + rootRadius * std::cos(a0), p0y = cy + rootRadius * std::sin(a0);
-        float p1x = cx + outerRadius * std::cos(a1), p1y = cy + outerRadius * std::sin(a1);
-        float p2x = cx + outerRadius * std::cos(a2), p2y = cy + outerRadius * std::sin(a2);
-        float p3x = cx + rootRadius * std::cos(a3), p3y = cy + rootRadius * std::sin(a3);
+            float light = cam * kLx + sam * kLy;
+            float sHi = 1.04f + 0.14f * light;
+            float sLo = 0.90f + 0.12f * light;
 
-        r.drawTriangle(p0x, p0y, p1x, p1y, p2x, p2y, bodyR * sHi, bodyG * sHi, bodyB * sHi, bodyA);
-        r.drawTriangle(p0x, p0y, p2x, p2y, p3x, p3y, bodyR * sLo, bodyG * sLo, bodyB * sLo, bodyA);
+            float p0x = cx + rootRadius * cb,  p0y = cy + rootRadius * sb;
+            float p1x = cx + outerRadius * ca1, p1y = cy + outerRadius * sa1;
+            float p2x = cx + outerRadius * ca2, p2y = cy + outerRadius * sa2;
+            float p3x = cx + rootRadius * ca3,  p3y = cy + rootRadius * sa3;
+
+            r.drawTriangle(p0x, p0y, p1x, p1y, p2x, p2y, bodyR * sHi, bodyG * sHi, bodyB * sHi, bodyA);
+            r.drawTriangle(p0x, p0y, p2x, p2y, p3x, p3y, bodyR * sLo, bodyG * sLo, bodyB * sLo, bodyA);
+
+            float nextCb = cb * csStep - sb * snStep;
+            sb = sb * csStep + cb * snStep;
+            cb = nextCb;
+        }
     }
 
     // 4. Radial Spokes inside wheel cutout
     if (spokeCount > 0 && spokeCount <= 12) {
-        float spokeAngle = kTwoPi / static_cast<float>(spokeCount);
-        float halfThickness = std::max(1.5f, (innerRadius - hubRadius) * 0.16f);
+        const float spokeAngle = kTwoPi / static_cast<float>(spokeCount);
+        const float csS = std::cos(spokeAngle), snS = std::sin(spokeAngle);
+        const float halfThickness = std::max(1.5f, (innerRadius - hubRadius) * 0.16f);
+        float cosS = cosBase, sinS = sinBase;
 
         for (int s = 0; s < spokeCount; ++s) {
-            float sa = angleRad + static_cast<float>(s) * spokeAngle;
-            float cosS = std::cos(sa);
-            float sinS = std::sin(sa);
             float perpX = -sinS * halfThickness;
             float perpY = cosS * halfThickness;
 
@@ -122,33 +144,44 @@ void drawGear(
 
             r.drawTriangle(xInner0, yInner0, xOuter0, yOuter0, xOuter1, yOuter1, bodyR * 1.04f, bodyG * 1.02f, bodyB, bodyA);
             r.drawTriangle(xInner0, yInner0, xOuter1, yOuter1, xInner1, yInner1, bodyR * 0.84f, bodyG * 0.82f, bodyB * 0.80f, bodyA);
+
+            float nextCos = cosS * csS - sinS * snS;
+            sinS = sinS * csS + cosS * snS;
+            cosS = nextCos;
         }
     }
 
     // 5. Faceted Hexagonal Brass Boss & Axle Core
     constexpr int kHubSides = 6;
     const float axleR = std::max(1.5f, hubRadius * 0.36f);
-    for (int i = 0; i < kHubSides; ++i) {
-        float a0 = angleRad + static_cast<float>(i) * (kTwoPi / static_cast<float>(kHubSides));
-        float a1 = angleRad + static_cast<float>(i + 1) * (kTwoPi / static_cast<float>(kHubSides));
-        float am = (a0 + a1) * 0.5f;
-        float light = std::cos(am) * kLx + std::sin(am) * kLy;
-        float t = std::clamp(0.5f + 0.5f * light, 0.0f, 1.0f);
-        float hr = bodyR * (1.0f - t) + rimR * t;
-        float hg = bodyG * (1.0f - t) + rimG * t;
-        float hb = bodyB * (1.0f - t) + rimB * t;
-        r.drawTriangle(
-            cx, cy,
-            cx + hubRadius * std::cos(a0), cy + hubRadius * std::sin(a0),
-            cx + hubRadius * std::cos(a1), cy + hubRadius * std::sin(a1),
-            hr, hg, hb, bodyA
-        );
-        r.drawTriangle(
-            cx, cy,
-            cx + axleR * std::cos(a0), cy + axleR * std::sin(a0),
-            cx + axleR * std::cos(a1), cy + axleR * std::sin(a1),
-            0.14f, 0.12f, 0.10f, bodyA
-        );
+    {
+        constexpr float kHexCos = 0.5f;
+        constexpr float kHexSin = 0.8660254037844386f;
+        float c0 = cosBase, s0 = sinBase;
+        for (int i = 0; i < kHubSides; ++i) {
+            float c1 = c0 * kHexCos - s0 * kHexSin;
+            float s1 = s0 * kHexCos + c0 * kHexSin;
+            float cm = (c0 + c1) * 0.5f;
+            float sm = (s0 + s1) * 0.5f;
+            float light = cm * kLx + sm * kLy;
+            float t = std::clamp(0.5f + 0.5f * light, 0.0f, 1.0f);
+            float hr = bodyR * (1.0f - t) + rimR * t;
+            float hg = bodyG * (1.0f - t) + rimG * t;
+            float hb = bodyB * (1.0f - t) + rimB * t;
+            r.drawTriangle(
+                cx, cy,
+                cx + hubRadius * c0, cy + hubRadius * s0,
+                cx + hubRadius * c1, cy + hubRadius * s1,
+                hr, hg, hb, bodyA
+            );
+            r.drawTriangle(
+                cx, cy,
+                cx + axleR * c0, cy + axleR * s0,
+                cx + axleR * c1, cy + axleR * s1,
+                0.14f, 0.12f, 0.10f, bodyA
+            );
+            c0 = c1; s0 = s1;
+        }
     }
 }
 
@@ -483,7 +516,7 @@ void drawChassisFrame(
     float x, float y, float w, float h, float radius,
     bool drawCornerGears,
     bool drawSideGauges,
-    [[maybe_unused]] float timeSec
+    float timeSec
 ) {
     const auto& pal = palette();
 
@@ -518,10 +551,10 @@ void drawChassisFrame(
     drawPipe(r, px0, py0 + 16.0f, px0, py1 - 16.0f, 6.5f, true, true);
     drawPipe(r, px1, py0 + 16.0f, px1, py1 - 16.0f, 6.5f, true, true);
 
-    // 5. Interlocking Top Corner Gears (static, bottom gears removed per design)
+    // 5. Interlocking Top Corner Gears (animated at exact 14:10 mechanical gear ratio)
     if (drawCornerGears) {
-        constexpr float rotSlow = 0.25f;
-        constexpr float rotFast = -0.40f;
+        const float rotSlow = 0.25f + timeSec * 0.35f;
+        const float rotFast = -0.40f - timeSec * (0.35f * 1.4f);
 
         // Top-Left corner gear pair
         drawGear(r, x + 6.0f, y + 6.0f, 22.0f, 17.0f, 11.0f, 14, rotSlow,
@@ -1730,11 +1763,15 @@ void drawClockworkLogo(
         }
     };
 
+    const int drawCount = config.gearOnly
+        ? std::min(kOuterGearTris, kStaticMesh.count)
+        : kStaticMesh.count;
+
     if (radius > 12.0f) {
         const float shadowScale = std::max(2.2f, radius * 0.055f);
         const float offX = -lx * shadowScale;
         const float offY = -ly * shadowScale;
-        for (int i = 0; i < kStaticMesh.count; ++i) {
+        for (int i = 0; i < drawCount; ++i) {
             float x0, y0, x1, y1, x2, y2;
             xform(i, x0, y0, x1, y1, x2, y2);
             r.drawTriangle(
@@ -1746,7 +1783,7 @@ void drawClockworkLogo(
         }
     }
 
-    for (int i = 0; i < kStaticMesh.count; ++i) {
+    for (int i = 0; i < drawCount; ++i) {
         const auto& t = kStaticMesh.tris[i];
         float x0, y0, x1, y1, x2, y2;
         xform(i, x0, y0, x1, y1, x2, y2);

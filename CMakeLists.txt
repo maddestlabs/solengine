@@ -71,7 +71,7 @@ elseif(UNIX AND NOT EMSCRIPTEN)
     target_link_libraries(solengine_audio PUBLIC pthread dl m)
 endif()
 
-# 3. SolEngine Core Runtime Library (Procedural 2D Batch Renderer, SVG Path & Fonts)
+# 3. SolEngine Core Runtime Library (Procedural 2D Batch Renderer, Vector Path & Fonts)
 add_library(solengine_core STATIC ${SOLENGINE_CORE_SOURCES})
 target_include_directories(solengine_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -261,6 +261,12 @@ else()
         src/tui/soltui_main.cpp
     )
     target_link_libraries(soltui PRIVATE solengine_game)
+    add_custom_command(TARGET soltui POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/games"
+            "$<TARGET_FILE_DIR:soltui>/games"
+        COMMENT "Syncing games/ catalog and manifest.json beside soltui"
+    )
     if(MSVC)
         target_compile_options(soltui PRIVATE /utf-8)
         if(SOLENGINE_MIN_SIZE)
