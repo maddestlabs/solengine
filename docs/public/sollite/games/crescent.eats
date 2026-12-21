@@ -1,0 +1,151 @@
+# =============================================================================
+# SolEngine Game Family: Crescent (.eats)
+# 2 Decks: 0..3 Ace-Up, 4..7 King-Down, 8..23 16 Crescent Piles (6 each), 24 Shift/Stock
+# References: [Parlett1979], [BVSSolitaire], [SolitaireForever2]
+# =============================================================================
+
+def crs_extract_rs(rank, suit, to_z):
+    sz = zone_size(24)
+    i = 0
+    while i < sz:
+        if card_rank(24, i) == rank and card_suit(24, i) == suit:
+            extract_card(24, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i + 1
+    return False
+
+def crs_refresh():
+    if not is_solver_sim():
+        sh = get_stat("SHIFTS_LEFT", 0)
+        set_zone_badge(24, "top", "SHIFTS: " + str(sh), sh > 0)
+    return True
+
+def crs_deal():
+    set_stat("SHIFTS_LEFT", 3)
+    s = 0
+    while s < 4:
+        crs_extract_rs(1, s, s)
+        crs_extract_rs(13, s, 4 + s)
+        s = s + 1
+    z = 8
+    while z <= 23:
+        k = 0
+        while k < 6 and zone_size(24) > 0:
+            move_cards(24, zone_size(24) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    crs_refresh()
+    return True
+
+def crs_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    return f_cnt * 1000 + get_stat("SHIFTS_LEFT", 0) * 50
+
+def crs_pick(z, i):
+    if z >= 8 and z <= 23 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def crs_drop(fz, fi, tz):
+    if fz == tz or not crs_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 8 and tz <= 23:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        if r == tr + 1 or r == tr - 1:
+            return True
+        if (tr == 13 and r == 1) or (tr == 1 and r == 13):
+            return True
+    return False
+
+def crs_stock():
+    sh = get_stat("SHIFTS_LEFT", 0)
+    if sh <= 0:
+        return False
+    changed = False
+    z = 8
+    while z <= 23:
+        if zone_size(z) > 1:
+            extract_card(z, 0, 24)
+            move_cards(24, 0, z)
+            changed = True
+        z = z + 1
+    if not changed:
+        return False
+    set_stat("SHIFTS_LEFT", sh - 1)
+    crs_refresh()
+    return True
+
+def crs_status():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "crescent",
+    name: "Crescent",
+    family: "Crescent",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "grid", "double_deck", "dual_foundation", "wrapping"],
+    layout: "grid",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    wrap_ranks: True,
+    description: "Also called La Demi-Lune. 16 open piles of 6 cards orbit 4 Ace-up and 4 King-down foundations. Build +-1 in suit (wrapping K <-> A) on tableau piles; empty piles stay empty. Click the Shift slot up to 3 times to rotate each pile's bottom card to the top.",
+    decks: 2,
+    tableaus: 16,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 8,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 3,
+    demo_seed: 127,
+    demo_seeds: [127],
+    eval_heuristic: crs_eval,
+    on_deal: crs_deal,
+    can_pick: crs_pick,
+    can_drop: crs_drop,
+    on_stock_click: crs_stock,
+    get_status: crs_status,
+    doc: {
+        meta: [3, "Medium", 2, "Strategic", 4, "Tactical"],
+        aliases: ["La Demi-Lune", "Crescent Solitaire"],
+        goal: ["Move all 104 cards onto the 4 Ace-up and 4 King-down foundations.", "No moves remain and all 3 shifts are spent."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "4 Aces build up by suit; 4 Kings build down by suit." },
+            { index: 8, name: "16 Crescent Piles", desc: "Build +-1 in suit (wrapping K <-> A); empty piles cannot be refilled." },
+            { index: 24, name: "Shift Trigger (3)", desc: "Click to rotate the bottom card of every multi-card pile to the top (up to 3 times)." }
+        ]
+    }
+})

@@ -1,0 +1,477 @@
+# =============================================================================
+# SolEngine Game Family: Hit or Miss (.eats)
+# Consolidated spoken-count pure-luck classics:
+#   - Hit or Miss (The Talkative / Roll Call / Treize — 1892/1898)
+#   - Frustration (Clean-sweep derangement inverse — ~1.623% exact win rate)
+# References: [Dick1898], [Parlett1979], [MoreheadMottSmith1949]
+# =============================================================================
+# Zone Map (layout: "grid", foundations: 1, tableaus: 1, stock: custom):
+#   0 : Discard / Cleared Pile (hits in Hit or Miss; safe cards in Frustration)
+#   1 : Waste Pile (misses in Hit or Miss; fatal hit card in Frustration)
+#   2 : Stock Pile (52 cards)
+
+def hom_nop_pick(z, i):
+    return False
+
+def hom_nop_drop(fz, fi, tz):
+    return False
+
+def hom_layout(bw, bh):
+    pad_top = max(20.0, get_safe_top() + 14.0)
+    pad_bot = max(68.0, get_safe_bottom() + 60.0)
+    avail_w = max(200.0, bw - 32.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 4.8, avail_h / 2.6), 60.0, 150.0)
+    ch = cw * 1.4
+    cx = bw * 0.5
+    cy = pad_top + (avail_h - ch) * 0.5
+    gx = cw * 1.35
+    set_zone_pose(2, cx - gx - cw * 0.5, cy, 0.0, 2)
+    set_zone_pose(1, cx - cw * 0.5, cy, 0.0, 1)
+    set_zone_pose(0, cx + gx - cw * 0.5, cy, 0.0, 0)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_fan(1, 0.0, 0.0)
+    set_zone_fan(2, 0.0, 0.0)
+    return True
+
+# --- 1. Hit or Miss ---
+
+def hom_deal():
+    set_stat("COUNT", 1)
+    set_stat("PASS_HITS", 0)
+    set_stat("DEAD", 0)
+    return True
+
+def hom_eval():
+    return zone_size(0) * 100
+
+def hom_stock():
+    if get_stat("DEAD", 0) == 1:
+        return False
+    sz = zone_size(2)
+    if sz > 0:
+        c = get_stat("COUNT", 1)
+        r = card_rank(2, sz - 1)
+        if r == c:
+            move_cards(2, sz - 1, 0)
+            flip_card(0, zone_size(0) - 1, True)
+            set_stat("PASS_HITS", 1)
+            add_score(10)
+        else:
+            move_cards(2, sz - 1, 1)
+            flip_card(1, zone_size(1) - 1, True)
+        c = c + 1
+        if c > 13:
+            c = 1
+        set_stat("COUNT", c)
+        return True
+    if zone_size(1) == 0:
+        return False
+    if get_stat("PASS_HITS", 0) == 0:
+        set_stat("DEAD", 1)
+        return False
+    while zone_size(1) > 0:
+        move_cards(1, zone_size(1) - 1, 2)
+        flip_card(2, zone_size(2) - 1, False)
+    set_stat("PASS_HITS", 0)
+    return True
+
+def hom_status():
+    if zone_size(0) >= 52:
+        return "victory"
+    if get_stat("DEAD", 0) == 1:
+        return "defeat"
+    return "playing"
+
+# --- 2. Frustration ---
+
+def frust_deal():
+    set_stat("COUNT", 1)
+    set_stat("LOST", 0)
+    return True
+
+def frust_stock():
+    if get_stat("LOST", 0) == 1:
+        return False
+    sz = zone_size(2)
+    if sz == 0:
+        return False
+    c = get_stat("COUNT", 1)
+    r = card_rank(2, sz - 1)
+    if r == c:
+        move_cards(2, sz - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        set_stat("LOST", 1)
+    else:
+        move_cards(2, sz - 1, 0)
+        flip_card(0, zone_size(0) - 1, True)
+        add_score(10)
+    c = c + 1
+    if c > 13:
+        c = 1
+    set_stat("COUNT", c)
+    return True
+
+def frust_status():
+    if zone_size(0) >= 52:
+        return "victory"
+    if get_stat("LOST", 0) == 1:
+        return "defeat"
+    return "playing"
+
+# =============================================================================
+# Variant Definitions
+# =============================================================================
+
+
+# --- 3. Heads and Tails (2d pure luck: deal 2 cards at a time; discard matching-rank pairs; 2 redeals) ---
+def hat_deal():
+    set_stat("REDEALS", 0)
+    return True
+
+def hat_stock():
+    if zone_size(2) >= 2:
+        r1 = card_rank(2, zone_size(2) - 1)
+        r2 = card_rank(2, zone_size(2) - 2)
+        if r1 == r2:
+            move_cards(2, zone_size(2) - 1, 0)
+            move_cards(2, zone_size(2) - 1, 0)
+            flip_card(0, zone_size(0) - 1, True)
+            add_score(20)
+        else:
+            move_cards(2, zone_size(2) - 1, 1)
+            move_cards(2, zone_size(2) - 1, 1)
+            flip_card(1, zone_size(1) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 2 and zone_size(1) > 0:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 2)
+            flip_card(2, zone_size(2) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+def hat_status():
+    if zone_size(0) >= 104:
+        return "victory"
+    return "playing"
+
+# --- 4. Herz zu Herz (32-card Skat deck: strip 2..6 [20 cards] into 1; extract all 8 Hearts to 0 in 3 deals) ---
+def hzh_deal():
+    set_stat("REDEALS", 0)
+    i = zone_size(2) - 1
+    while i >= 0:
+        r = card_rank(2, i)
+        if r >= 2 and r <= 6:
+            extract_card(2, i, 1)
+            flip_card(1, zone_size(1) - 1, False)
+        i = i - 1
+    # Clear the 20 stripped cards by keeping count stat; actually use 3rd zone via layout
+    return True
+
+def hzh_stock():
+    if zone_size(2) > 0:
+        if card_suit(2, zone_size(2) - 1) == 1:
+            move_cards(2, zone_size(2) - 1, 0)
+            flip_card(0, zone_size(0) - 1, True)
+            add_score(10)
+        else:
+            move_cards(2, zone_size(2) - 1, 1)
+            flip_card(1, zone_size(1) - 1, True)
+        return True
+    return False
+
+def hzh_status():
+    if zone_size(0) >= 8:
+        return "victory"
+    return "playing"
+
+# --- 5. Knockout / Hope Deferred (1d pure luck: deal 3 cards; discard any matching-suit pair/triple) ---
+def ko_deal():
+    set_stat("REDEALS", 0)
+    return True
+
+def ko_stock():
+    if zone_size(2) > 0:
+        r = card_rank(2, zone_size(2) - 1)
+        if zone_size(1) > 0 and (card_rank(1, zone_size(1) - 1) == r or card_suit(1, zone_size(1) - 1) == card_suit(2, zone_size(2) - 1)):
+            move_cards(2, zone_size(2) - 1, 0)
+            flip_card(0, zone_size(0) - 1, True)
+            add_score(10)
+        else:
+            move_cards(2, zone_size(2) - 1, 1)
+            flip_card(1, zone_size(1) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 2 and zone_size(1) > 0:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 2)
+            flip_card(2, zone_size(2) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+def ko_status():
+    if zone_size(0) >= 52:
+        return "victory"
+    return "playing"
+
+# --- 6. Royal Flush (1d mechanical: draw cards; keep 10,J,Q,K,A of Spades; win when 5 collected) ---
+def rf_deal():
+    return True
+
+def rf_stock():
+    if zone_size(2) == 0:
+        return False
+    r = card_rank(2, zone_size(2) - 1)
+    s = card_suit(2, zone_size(2) - 1)
+    if s == 0 and (r == 1 or r >= 10):
+        move_cards(2, zone_size(2) - 1, 0)
+        flip_card(0, zone_size(0) - 1, True)
+        add_score(20)
+    else:
+        move_cards(2, zone_size(2) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+    return True
+
+def rf_status():
+    if zone_size(0) >= 5:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "hit_or_miss",
+    name: "Hit or Miss",
+    family: "Hit or Miss",
+    category: "POPULAR",
+    mechanic: "clearing",
+    visibility: "hidden",
+    tags: ["classic", "quick", "luck", "single_deck"],
+    layout: "grid",
+    description: "Classic spoken-count patience (The Talkative, 1892). Click Stock to deal one card while counting A through K. Matching ranks are discarded; misses go to Waste. Recycle Waste without shuffling until all 52 cards are discarded or a full pass yields zero hits.",
+    decks: 1,
+    tableaus: 1,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    supports_solver: False,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: hom_eval,
+    on_deal: hom_deal,
+    on_layout: hom_layout,
+    can_pick: hom_nop_pick,
+    can_drop: hom_nop_drop,
+    on_stock_click: hom_stock,
+    get_status: hom_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: ["The Talkative", "Roll Call", "Treize"],
+        goal: ["Discard all 52 cards by matching the spoken A-to-K count.", "Complete an entire pass through Stock with zero hits."],
+        zones: [
+            { index: 2, name: "Stock", desc: "Click to deal 1 card and advance the A-to-K count; recycles Waste when empty if at least one hit occurred." },
+            { index: 1, name: "Waste", desc: "Cards that missed the spoken rank; recycled face-down without shuffling." },
+            { index: 0, name: "Discard (Hits)", desc: "Cards whose rank matched the spoken A-to-K count." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "frustration",
+    name: "Frustration",
+    family: "Hit or Miss",
+    category: "POPULAR",
+    mechanic: "clearing",
+    visibility: "hidden",
+    tags: ["classic", "quick", "luck", "single_deck"],
+    layout: "grid",
+    description: "The unforgiving inverse of Hit or Miss (a classic combinatorics derangement puzzle). Deal all 52 cards while counting A through K four times — if any card matches the spoken rank, you lose immediately. Exact win probability: ~1.623%.",
+    decks: 1,
+    tableaus: 1,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    supports_solver: False,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: hom_eval,
+    on_deal: frust_deal,
+    on_layout: hom_layout,
+    can_pick: hom_nop_pick,
+    can_drop: hom_nop_drop,
+    on_stock_click: frust_stock,
+    get_status: frust_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: [],
+        goal: ["Deal all 52 cards without ever matching the spoken A-to-K count (~1.623% chance).", "Any dealt card matches the spoken A-to-K rank."],
+        zones: [
+            { index: 2, name: "Stock", desc: "Click to deal 1 card and advance the A-to-K count (0 redeals)." },
+            { index: 0, name: "Cleared (Safe)", desc: "Cards that safely avoided matching the spoken rank." },
+            { index: 1, name: "Fatal Match", desc: "Displays the card that matched the spoken rank and ended the game." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "heads_and_tails",
+    name: "Heads and Tails",
+    family: "Hit or Miss",
+    category: "POPULAR",
+    mechanic: "clearing",
+    visibility: "hidden",
+    tags: ["classic", "quick", "luck", "two_deck"],
+    layout: "grid",
+    supports_solver: False,
+    description: "Pure-luck 2-deck patience. Click Stock to turn two cards at a time; matching-rank pairs are discarded, others go to Waste. 2 redeals.",
+    decks: 2,
+    tableaus: 1,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 2,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: hom_eval,
+    on_deal: hat_deal,
+    on_layout: hom_layout,
+    can_pick: hom_nop_pick,
+    can_drop: hom_nop_drop,
+    on_stock_click: hat_stock,
+    get_status: hat_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: [],
+        goal: ["Discard matching-rank pairs as you turn through the double deck (2 redeals).", "Redeals are exhausted."],
+        zones: [{ index: 2, name: "Stock", desc: "Click to deal 2 cards at a time." }]
+    }
+})
+
+sol.define_game({
+    id: "herz_zu_herz",
+    name: "Herz zu Herz",
+    family: "Hit or Miss",
+    category: "POPULAR",
+    mechanic: "clearing",
+    visibility: "hidden",
+    tags: ["classic", "quick", "luck", "single_deck"],
+    layout: "grid",
+    supports_solver: False,
+    description: "Traditional German patience ('Heart to Heart') played with a 32-card Skat pack (2s-6s removed). Extract all 8 Heart cards as you deal through the deck.",
+    decks: 1,
+    tableaus: 1,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: hom_eval,
+    on_deal: hzh_deal,
+    on_layout: hom_layout,
+    can_pick: hom_nop_pick,
+    can_drop: hom_nop_drop,
+    on_stock_click: hzh_stock,
+    get_status: hzh_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: ["Heart to Heart"],
+        goal: ["Extract all 8 Heart cards from the 32-card Skat deck.", "Stock is exhausted."],
+        zones: [{ index: 2, name: "Stock (32 Cards)", desc: "Click to draw from the Skat deck." }]
+    }
+})
+
+sol.define_game({
+    id: "knockout",
+    name: "Knockout",
+    family: "Hit or Miss",
+    category: "POPULAR",
+    mechanic: "clearing",
+    visibility: "hidden",
+    tags: ["classic", "quick", "luck", "single_deck"],
+    layout: "grid",
+    supports_solver: False,
+    description: "Also known as Hope Deferred. Pure-luck single-deck patience: click Stock to turn cards and knock out any card matching the top Waste card in rank or suit (2 redeals).",
+    decks: 1,
+    tableaus: 1,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: hom_eval,
+    on_deal: ko_deal,
+    on_layout: hom_layout,
+    can_pick: hom_nop_pick,
+    can_drop: hom_nop_drop,
+    on_stock_click: ko_stock,
+    get_status: ko_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: ["Hope Deferred"],
+        goal: ["Knock out all 52 cards (2 redeals).", "Redeals are exhausted."],
+        zones: [{ index: 2, name: "Stock", desc: "Click to turn cards against the Waste top." }]
+    }
+})
+
+sol.define_game({
+    id: "royal_flush",
+    name: "Royal Flush",
+    family: "Hit or Miss",
+    category: "POPULAR",
+    mechanic: "clearing",
+    visibility: "hidden",
+    tags: ["classic", "quick", "luck", "single_deck"],
+    layout: "grid",
+    supports_solver: False,
+    description: "Mechanical single-deck patience. Click Stock to assemble the 10-J-Q-K-A Royal Flush of Spades.",
+    decks: 1,
+    tableaus: 1,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: hom_eval,
+    on_deal: rf_deal,
+    on_layout: hom_layout,
+    can_pick: hom_nop_pick,
+    can_drop: hom_nop_drop,
+    on_stock_click: rf_stock,
+    get_status: rf_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: [],
+        goal: ["Collect the 10, J, Q, K, and A of Spades.", "Stock is exhausted."],
+        zones: [{ index: 2, name: "Stock", desc: "Click to draw cards." }]
+    }
+})

@@ -1,0 +1,1595 @@
+# =============================================================================
+# SolEngine Game Family: Sir Tommy (.eats)
+# Consolidated suitless rank-up foundation classics:
+#   - Sir Tommy (1870, Lady Adelaide Cadogan — oldest documented patience)
+#   - Auld Lang Syne (pre-dealt Aces, 4-at-a-time row deals)
+#   - Tam O'Shanter (shuffled Aces, 4-at-a-time row deals)
+# References: [Cadogan1870], [Parlett1979], [KellerWorstSolitaire]
+# =============================================================================
+# Generic Columns Zone Map (solitaire_board.cpp: layout == "columns"):
+#   0    : Stock (0 redeals)
+#   1    : Draw Slot (used by Sir Tommy; unused in Auld Lang Syne / Tam O'Shanter)
+#   2..5 : 4 Foundations (build up A->K REGARDLESS OF SUIT)
+#   6..9 : 4 Waste / Reserve Piles (top card only plays to Foundations)
+
+def st_can_build_found(f_zone, rank):
+    fsz = zone_size(f_zone)
+    if fsz >= 13:
+        return False
+    if fsz == 0:
+        return rank == 1
+    return rank == card_rank(f_zone, fsz - 1) + 1
+
+def st_status():
+    total = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    if total == 52:
+        return "victory"
+    return "playing"
+
+# -----------------------------------------------------------------------------
+# Sir Tommy (Strategy / Old Patience) hooks
+# -----------------------------------------------------------------------------
+
+def st_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 250
+    score = score + zone_size(0) * 12
+    z = 6
+    while z <= 9:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 30
+        else:
+            if card_rank(z, 0) == 13:
+                score = score + 35
+            i = 1
+            while i < sz:
+                cur_r = card_rank(z, i)
+                prev_r = card_rank(z, i - 1)
+                if cur_r <= prev_r:
+                    score = score + 22
+                else:
+                    score = score - (cur_r - prev_r) * 18
+                i = i + 1
+        z = z + 1
+    return score
+
+def st_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    if z == 1 or (z >= 6 and z <= 9):
+        return True
+    return False
+
+def st_can_drop(from_z, i, to_z):
+    if from_z == to_z or not st_can_pick(from_z, i):
+        return False
+    r = card_rank(from_z, i)
+    if to_z >= 2 and to_z <= 5:
+        return st_can_build_found(to_z, r)
+    # 4 Waste Piles (6..9): accept any card from Draw slot (1) ONLY; no pile-to-pile moves
+    if to_z >= 6 and to_z <= 9:
+        return from_z == 1
+    return False
+
+def st_stock():
+    # Must play or park the current drawn card before turning the next card from Stock
+    if zone_size(1) > 0:
+        return False
+    if zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    return False
+
+# -----------------------------------------------------------------------------
+# Auld Lang Syne & Tam O'Shanter hooks
+# -----------------------------------------------------------------------------
+
+def als_on_deal():
+    # Pre-place all 4 Aces onto Foundations 2..5
+    f_zone = 2
+    i = zone_size(0) - 1
+    while i >= 0 and f_zone <= 5:
+        if card_rank(0, i) == 1:
+            extract_card(0, i, f_zone)
+            flip_card(f_zone, zone_size(f_zone) - 1, True)
+            f_zone = f_zone + 1
+        i = i - 1
+
+    # Deal initial row of 4 cards onto piles 6..9
+    z = 6
+    while z <= 9 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def tos_on_deal():
+    # Tam O'Shanter: Aces remain in the deck; deal initial row of 4 cards onto piles 6..9
+    z = 6
+    while z <= 9 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def als_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 250
+    z = 6
+    while z <= 9:
+        if zone_size(z) == 0:
+            score = score + 30
+        z = z + 1
+    score = score + zone_size(0) * 15
+    return score
+
+def als_can_pick(z, i):
+    sz = zone_size(z)
+    if z < 6 or z > 9 or sz == 0:
+        return False
+    return i == sz - 1
+
+def als_can_drop(from_z, i, to_z):
+    if not als_can_pick(from_z, i):
+        return False
+    if to_z < 2 or to_z > 5:
+        return False
+    return st_can_build_found(to_z, card_rank(from_z, i))
+
+def als_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 6
+    while z <= 9 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+# =============================================================================
+# Variant Definitions
+# =============================================================================
+
+
+# --- Strategy (1d, 4F 2..5 suit-up, 8 Waste 6..13; deal ALL stock before building Fnd!) ---
+def strat_eval():
+    return (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 250
+def strat_pick(z, i):
+    if z == 1 or (z >= 6 and z <= 13):
+        return zone_size(z) > 0 and i == zone_size(z) - 1
+    return False
+def strat_drop(fz, i, tz):
+    if fz == tz or not strat_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 6 and tz <= 13:
+        return fz == 1
+    if tz >= 2 and tz <= 5:
+        if zone_size(0) > 0 or zone_size(1) > 0:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    return False
+
+# --- Frog / Fly (2d, 8F 2..9 suit-up, 5 Waste 10..14, Reserve 15 (13 up)) ---
+def ff_deal(pre_aces):
+    f = 2
+    if pre_aces:
+        i = zone_size(0) - 1
+        while i >= 0 and f <= 9:
+            if card_rank(0, i) == 1:
+                extract_card(0, i, f)
+                flip_card(f, 0, True)
+                f = f + 1
+            i = i - 1
+    k = 0
+    while k < 13 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        if not pre_aces and card_rank(0, top) == 1 and f <= 9:
+            move_cards(0, top, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        else:
+            move_cards(0, top, 15)
+            flip_card(15, zone_size(15) - 1, True)
+        k = k + 1
+    if not is_solver_sim():
+        set_zone_badge(15, "top", "RES: " + str(zone_size(15)), zone_size(15) == 0)
+    return True
+def frog_deal():
+    return ff_deal(False)
+def fly_deal():
+    return ff_deal(True)
+def ff_eval():
+    t = 0
+    z = 2
+    while z <= 9:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 220 - zone_size(15) * 40
+def ff_pick(z, i):
+    if z == 1 or (z >= 10 and z <= 15):
+        return zone_size(z) > 0 and i == zone_size(z) - 1
+    return False
+def ff_drop(fz, i, tz):
+    if fz == tz or not ff_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 14:
+        return fz == 1
+    return False
+def ff_te():
+    if not is_solver_sim():
+        set_zone_badge(15, "top", "RES: " + str(zone_size(15)), zone_size(15) == 0)
+    return True
+def ff_status():
+    t = 0
+    z = 2
+    while z <= 9:
+        t = t + zone_size(z)
+        z = z + 1
+    if t == 104:
+        return "victory"
+    return "playing"
+
+# --- Sly Fox (2d, 4 Up Fnd 2..5 A->K, 4 Down Fnd 6..9 K->A, 20 Reserve piles 10..29) ---
+def sf_deal():
+    # Pre-place 1 Ace of each suit on 2..5 and 1 King of each suit on 6..9
+    s = 0
+    while s < 4:
+        i = zone_size(0) - 1
+        while i >= 0:
+            if card_rank(0, i) == 1 and card_suit(0, i) == s:
+                extract_card(0, i, 2 + s)
+                flip_card(2 + s, 0, True)
+                i = -1
+            i = i - 1
+        i = zone_size(0) - 1
+        while i >= 0:
+            if card_rank(0, i) == 13 and card_suit(0, i) == s:
+                extract_card(0, i, 6 + s)
+                flip_card(6 + s, 0, True)
+                i = -1
+            i = i - 1
+        s = s + 1
+    z = 10
+    while z <= 29 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+def sf_pick(z, i):
+    if z == 1 or (z >= 10 and z <= 29):
+        return zone_size(z) > 0 and i == zone_size(z) - 1
+    return False
+def sf_drop(fz, i, tz):
+    if fz == tz or not sf_pick(fz, i):
+        return False
+    if tz >= 10 and tz <= 29:
+        return fz == 1
+    if fz == 1:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        return fsz > 0 and card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 9:
+        fsz = zone_size(tz)
+        return fsz > 0 and card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    return False
+def sf_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 29 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+def sf_eval():
+    t = 0
+    z = 2
+    while z <= 9:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 200
+
+# --- Acquaintance (1d, Auld Lang Syne with 2 redeals) ---
+def acq_deal():
+    set_stat("REDEALS", 0)
+    return als_on_deal()
+
+def acq_stock():
+    if zone_size(0) > 0:
+        return als_stock()
+    red = get_stat("REDEALS", 0)
+    if red < 2:
+        has_any = zone_size(6) + zone_size(7) + zone_size(8) + zone_size(9)
+        if has_any > 0:
+            z = 9
+            while z >= 6:
+                while zone_size(z) > 0:
+                    move_cards(z, zone_size(z) - 1, 0)
+                    flip_card(0, zone_size(0) - 1, False)
+                z = z - 1
+            set_stat("REDEALS", red + 1)
+            return als_stock()
+    return False
+
+# --- Lady Betty (1d, 4F 2..5 suit-up, 6 Waste 6..11, 0 redeals) ---
+def lb_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 260
+    score = score + zone_size(0) * 10
+    z = 6
+    while z <= 11:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 35
+        else:
+            i = 1
+            while i < sz:
+                if card_rank(z, i) <= card_rank(z, i - 1):
+                    score = score + 18
+                else:
+                    score = score - (card_rank(z, i) - card_rank(z, i - 1)) * 16
+                i = i + 1
+        z = z + 1
+    return score
+
+def lb_pick(z, i):
+    if z == 1 or (z >= 6 and z <= 11):
+        return zone_size(z) > 0 and i == zone_size(z) - 1
+    return False
+
+def lb_drop(fz, i, tz):
+    if fz == tz or not lb_pick(fz, i):
+        return False
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        r = card_rank(fz, i)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == card_suit(fz, i) and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 11:
+        return fz == 1
+    return False
+
+# --- Colorado (2d, 8F 2..5 A-up & 6..9 K-down by suit, empty start, 20 reserves auto-refill) ---
+def col_deal():
+    z = 10
+    while z <= 29 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def col_te():
+    z = 10
+    while z <= 29 and zone_size(0) > 0:
+        if zone_size(z) == 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def col_suit_taken(f_start, f_end, s):
+    z = f_start
+    while z <= f_end:
+        if zone_size(z) > 0 and card_suit(z, 0) == s:
+            return True
+        z = z + 1
+    return False
+
+def col_drop(fz, i, tz):
+    if fz == tz or not sf_pick(fz, i):
+        return False
+    if tz >= 10 and tz <= 29:
+        return fz == 1
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1 and not col_suit_taken(2, 5, s)
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13 and not col_suit_taken(6, 9, s)
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    return False
+
+
+# --- Old Fashioned (1d, shuffled Aces, 4F suitless, 4 reserves, 1 redeal) ---
+def of_deal():
+    set_stat("REDEALS", 0)
+    return tos_on_deal()
+
+def of_stock():
+    if zone_size(0) > 0:
+        return als_stock()
+    red = get_stat("REDEALS", 0)
+    if red < 1 and (zone_size(6) + zone_size(7) + zone_size(8) + zone_size(9)) > 0:
+        z = 9
+        while z >= 6:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 0)
+                flip_card(0, zone_size(0) - 1, False)
+            z = z - 1
+        set_stat("REDEALS", red + 1)
+        return als_stock()
+    return False
+
+# --- Puss in the Corner (1d, 4 pre-placed Aces build UP BY COLOR, 4 corner wastes, 1 redeal) ---
+def pitc_deal():
+    set_stat("REDEALS", 0)
+    f_zone = 2
+    i = zone_size(0) - 1
+    while i >= 0 and f_zone <= 5:
+        if card_rank(0, i) == 1:
+            extract_card(0, i, f_zone)
+            flip_card(f_zone, 0, True)
+            f_zone = f_zone + 1
+        i = i - 1
+    return True
+
+def pitc_drop(fz, i, tz):
+    if fz == tz or not st_can_pick(fz, i):
+        return False
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0 or fsz >= 13:
+            return False
+        return card_is_red(tz, fsz - 1) == card_is_red(fz, i) and card_rank(fz, i) == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 9:
+        return fz == 1
+    return False
+
+def pitc_stock():
+    if zone_size(1) > 0:
+        return False
+    if zone_size(0) > 0:
+        return st_stock()
+    red = get_stat("REDEALS", 0)
+    if red < 1 and (zone_size(6) + zone_size(7) + zone_size(8) + zone_size(9)) > 0:
+        z = 9
+        while z >= 6:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 0)
+                flip_card(0, zone_size(0) - 1, False)
+            z = z - 1
+        set_stat("REDEALS", red + 1)
+        return st_stock()
+    return False
+
+# --- Colours (1d, 4F 2..5 build UP BY COLOR wrap K->A from bases 2R,3B,4R,5B, 6 wastes 6..11) ---
+def clrs_extract_rc(rank, want_red, to_z):
+    i = zone_size(0) - 1
+    while i >= 0:
+        if card_rank(0, i) == rank and card_is_red(0, i) == want_red:
+            extract_card(0, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i - 1
+    return False
+
+def clrs_deal():
+    clrs_extract_rc(2, True, 2)
+    clrs_extract_rc(3, False, 3)
+    clrs_extract_rc(4, True, 4)
+    clrs_extract_rc(5, False, 5)
+    return True
+
+def clrs_drop(fz, i, tz):
+    if fz == tz or not lb_pick(fz, i):
+        return False
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0 or fsz >= 13:
+            return False
+        return card_is_red(tz, fsz - 1) == card_is_red(fz, i) and card_rank(fz, i) == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 6 and tz <= 11:
+        return fz == 1
+    return False
+
+# --- Last Chance (1d, 4F suit-up, 7 wastes 6..12, 1 face-down 'last chance' reserve 13) ---
+def lc_deal():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 13)
+        flip_card(13, 0, False)
+    return True
+
+def lc_te():
+    if zone_size(0) == 0 and zone_size(13) > 0 and not card_face_up(13, 0):
+        flip_card(13, 0, True)
+    return True
+
+def lc_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    if z == 1 or (z >= 6 and z <= 12):
+        return True
+    if z == 13:
+        return card_face_up(13, 0)
+    return False
+
+def lc_drop(fz, i, tz):
+    if fz == tz or not lc_pick(fz, i):
+        return False
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        r = card_rank(fz, i)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == card_suit(fz, i) and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 12:
+        return fz == 1
+    return False
+
+
+# --- Following (1d, 0 Stock, 1 Waste, 2..5 Fnd, 6..11 Tab 6x1, suit cycle S->H->C->D->S = 0->1->3->2->0) ---
+def fol_next_suit(s):
+    if s == 1:
+        return 3
+    if s == 3:
+        return 2
+    if s == 2:
+        return 0
+    return 1
+
+def fol_deal():
+    set_stat("REDEALS", 0)
+    z = 6
+    while z <= 11 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def fol_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 6 and z <= 11:
+        k = i
+        while k < sz - 1:
+            if card_rank(z, k) != card_rank(z, k + 1) + 1 or card_suit(z, k + 1) != fol_next_suit(card_suit(z, k)):
+                return False
+            k = k + 1
+        return True
+    return False
+
+def fol_drop(fz, i, tz):
+    if fz == tz or not fol_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return r == card_rank(tz, fsz - 1) + 1 and s == fol_next_suit(card_suit(tz, fsz - 1))
+    if tz >= 6 and tz <= 11:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_rank(tz, tsz - 1) == r + 1 and s == fol_next_suit(card_suit(tz, tsz - 1))
+    return False
+
+def fol_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 1 and zone_size(1) > 0:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+
+# --- Grandfather's Patience (2d, 0 Stock, 1 Waste, 2..5 A-up, 6..9 K-down, 10..29 20 promenade auto-refill, no building) ---
+def gfp_deal():
+    z = 10
+    while z <= 29 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def gfp_te():
+    z = 10
+    while z <= 29:
+        if zone_size(z) == 0:
+            if zone_size(1) > 0:
+                move_cards(1, zone_size(1) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(0) > 0:
+                move_cards(0, zone_size(0) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def gfp_drop(fz, i, tz):
+    if fz == tz or not sf_pick(fz, i) or tz > 9 or tz < 2:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    fsz = zone_size(tz)
+    if tz <= 5:
+        if fsz == 0:
+            return r == 1 and not col_suit_taken(2, 5, s)
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if fsz == 0:
+        return r == 13 and not col_suit_taken(6, 9, s)
+    return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+
+def gfp_stock():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    return True
+
+# --- Grandmother's Patience (2d grid: 0..3 dn from BASE, 4..7 up from BASE+1, 8..29 22 piles max 2, 30..33 4 cells, 34 Waste, 35 Stock) ---
+def gmp_deal():
+    if zone_size(35) > 0:
+        move_cards(35, zone_size(35) - 1, 0)
+        flip_card(0, 0, True)
+        set_stat("BASE_RANK", card_rank(0, 0))
+    z = 8
+    while z <= 29 and zone_size(35) > 0:
+        move_cards(35, zone_size(35) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def gmp_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 350 - zone_size(35)
+
+def gmp_pick(z, i):
+    if z >= 8 and z <= 34 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def gmp_drop(fz, i, tz):
+    if fz == tz or not gmp_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    br = get_stat("BASE_RANK", 1)
+    up_br = (br % 13) + 1
+    if tz <= 3:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == br and not col_suit_taken(0, 3, s)
+        dn = card_rank(tz, fsz - 1) - 1
+        if dn == 0:
+            dn = 13
+        return card_suit(tz, fsz - 1) == s and r == dn
+    if tz >= 4 and tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == up_br and not col_suit_taken(4, 7, s)
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 8 and tz <= 29:
+        return fz == 34 and zone_size(tz) < 2
+    if tz >= 30 and tz <= 33:
+        return fz == 34 and zone_size(tz) == 0
+    return False
+
+def gmp_stock():
+    if zone_size(35) == 0:
+        return False
+    move_cards(35, zone_size(35) - 1, 34)
+    flip_card(34, zone_size(34) - 1, True)
+    return True
+
+def gmp_te():
+    z = 8
+    while z <= 29 and zone_size(35) > 0:
+        if zone_size(z) == 0:
+            move_cards(35, zone_size(35) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def gmp_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
+
+# --- Moojub (1d grid: 0..3 4 dynamic wrapping suit foundations, 4..7 4 reserves, 8 Stock deals 4, 1 redeal) ---
+def mjb_deal():
+    set_stat("REDEALS", 0)
+    z = 4
+    while z <= 7 and zone_size(8) > 0:
+        move_cards(8, zone_size(8) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def mjb_eval():
+    return (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)) * 350 - zone_size(8)
+
+def mjb_pick(z, i):
+    return z >= 4 and z <= 7 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def mjb_drop(fz, i, tz):
+    if fz < 4 or fz > 7 or not mjb_pick(fz, i) or tz > 3:
+        return False
+    s = card_suit(fz, i)
+    r = card_rank(fz, i)
+    fsz = zone_size(tz)
+    if fsz == 0:
+        return not col_suit_taken(0, 3, s)
+    if fsz >= 13 or card_suit(tz, fsz - 1) != s:
+        return False
+    return r == (card_rank(tz, fsz - 1) % 13) + 1
+
+def mjb_stock():
+    if zone_size(8) > 0:
+        z = 4
+        while z <= 7 and zone_size(8) > 0:
+            move_cards(8, zone_size(8) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            z = z + 1
+        return True
+    if (zone_size(4) + zone_size(5) + zone_size(6) + zone_size(7)) > 0:
+        z = 7
+        while z >= 4:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 8)
+                flip_card(8, zone_size(8) - 1, False)
+            z = z - 1
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return mjb_stock()
+    return False
+
+def mjb_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "sir_tommy",
+    name: "Sir Tommy",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "skill", "waste_piles", "single_deck", "historic"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "The oldest documented solitaire (1870). Build 4 suitless Foundations from Ace to King by sorting each drawn card onto 4 free-build waste piles.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 42,
+    demo_seeds: [42, 71, 108],
+    eval_heuristic: st_eval,
+    can_pick: st_can_pick,
+    can_drop: st_can_drop,
+    on_stock_click: st_stock,
+    get_status: st_status,
+    doc: {
+        meta: [2, "Quick", 2, "High Skill", 4, "Tactical"],
+        aliases: ["Old Patience", "Try Again", "Strategy"],
+        goal: [
+            "Build all 4 Foundations up from Ace to King regardless of suit.",
+            "Stock is exhausted and no remaining waste-pile top cards can play to Foundations."
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to turn 1 card into the Draw slot (must play or park it before drawing again; no redeals)." },
+            { index: 1, name: "Draw Slot", desc: "Play the drawn card onto a Foundation or park it on any of the 4 Waste Piles." },
+            { index: 2, name: "Foundations (1-4)", desc: "Start with Aces and build up in rank to King REGARDLESS OF SUIT." },
+            { index: 6, name: "Waste Piles (1-4)", desc: "Park any drawn card here (aim to keep higher ranks at the bottom); top cards play only to Foundations." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "auld_lang_syne",
+    name: "Auld Lang Syne",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "quick", "luck", "row_deal", "single_deck"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "Infamous Victorian curiosity. 4 pre-placed Aces build up regardless of suit; no tableau building; deal 4 cards at a time.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 4,
+    max_redeals: 0,
+    prefer_curated_solvable: True,
+    demo_seed: 4753,
+    demo_seeds: [4753],
+    eval_heuristic: als_eval,
+    on_deal: als_on_deal,
+    can_pick: als_can_pick,
+    can_drop: als_can_drop,
+    on_stock_click: als_stock,
+    get_status: st_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: ["Scots Wha Hae"],
+        goal: [
+            "Build all 4 Foundations up from Ace to King regardless of suit.",
+            "Stock is exhausted and no top reserve cards can play onto Foundations."
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card onto each of the 4 reserve piles (no redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Start with all 4 Aces pre-placed; build up in rank to King REGARDLESS OF SUIT." },
+            { index: 6, name: "Reserve Piles (1-4)", desc: "No tableau building; only top cards may move directly to Foundations." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "tam_o_shanter",
+    name: "Tam O'Shanter",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "quick", "luck", "row_deal", "single_deck"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "Strict variant of Auld Lang Syne where all 4 Aces remain shuffled in the deck. Deal 4 cards at a time and build suitless Foundations from Ace to King.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 4,
+    max_redeals: 0,
+    prefer_curated_solvable: True,
+    demo_seed: 20351,
+    demo_seeds: [20351, 22901],
+    eval_heuristic: als_eval,
+    on_deal: tos_on_deal,
+    can_pick: als_can_pick,
+    can_drop: als_can_drop,
+    on_stock_click: als_stock,
+    get_status: st_status,
+    doc: {
+        meta: [1, "Very Quick", 5, "Pure Luck", 1, "Casual"],
+        aliases: ["Auld Lang Syne (Shuffled Aces)"],
+        goal: [
+            "Uncover Aces and build all 4 Foundations up to King regardless of suit.",
+            "Stock is exhausted and no top reserve cards can play onto Foundations."
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card onto each of the 4 reserve piles (no redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Start empty; place any Ace and build up in rank to King REGARDLESS OF SUIT." },
+            { index: 6, name: "Reserve Piles (1-4)", desc: "No tableau building; only top cards may move directly to Foundations." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "strategy",
+    name: "Strategy",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "waste_piles", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Deal ALL 52 cards onto 8 waste piles FIRST — only once the stock is empty may you play to the 4 suit-up Foundations!",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 10,
+    demo_seeds: [10],
+    eval_heuristic: strat_eval,
+    can_pick: strat_pick,
+    can_drop: strat_drop,
+    on_stock_click: st_stock,
+    get_status: st_status,
+    doc: {
+        meta: [2, "Quick", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Park all 52 cards into 8 waste piles, then move all 52 up in suit onto the 4 Foundations.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Turn 1 card to Draw Slot; park it in any of the 8 waste piles." },
+            { index: 2, name: "Foundations (1-4)", desc: "Locked until Stock & Draw Slot are empty; then build up in suit A to K." },
+            { index: 6, name: "Waste Piles (1-8)", desc: "Place any drawn card here; no pile-to-pile moves." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "frog",
+    name: "Frog",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "waste_piles"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "Also called Le Crapaud. 2 decks, 13-card open Frog reserve (Aces go straight to Foundations), 5 waste piles, and 8 rank-up Foundations built A to K regardless of suit.",
+    decks: 2,
+    tableaus: 6,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 42,
+    demo_seeds: [42],
+    eval_heuristic: ff_eval,
+    on_deal: frog_deal,
+    can_pick: ff_pick,
+    can_drop: ff_drop,
+    on_stock_click: st_stock,
+    on_turn_end: ff_te,
+    get_status: ff_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Le Crapaud", "Toad"],
+        goal: ["Build all 8 Foundations up from Ace to King regardless of suit.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to Foundations or any of the 5 waste piles." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up from Ace to King regardless of suit." },
+            { index: 10, name: "Waste Piles (1-5)", desc: "Accept any drawn card; top cards play to Foundations only." },
+            { index: 15, name: "Frog Reserve (13)", desc: "Top card plays to Foundations only (Aces dealt here start on Foundations)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "fly",
+    name: "Fly",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "waste_piles", "relaxed"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "Frog's friendly cousin: all 8 Aces start on the Foundations! 13-card Fly reserve, 5 waste piles, and 8 Foundations built A to K regardless of suit.",
+    decks: 2,
+    tableaus: 6,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 118,
+    demo_seeds: [118],
+    eval_heuristic: ff_eval,
+    on_deal: fly_deal,
+    can_pick: ff_pick,
+    can_drop: ff_drop,
+    on_stock_click: st_stock,
+    on_turn_end: ff_te,
+    get_status: ff_status,
+    doc: {
+        meta: [3, "Medium", 2, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up from Ace to King regardless of suit.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to Foundations or any of the 5 waste piles." },
+            { index: 2, name: "Foundations (1-8)", desc: "All 8 Aces start here; build up to King regardless of suit." },
+            { index: 10, name: "Waste Piles (1-5)", desc: "Accept any drawn card; top cards play to Foundations only." },
+            { index: 15, name: "Fly Reserve (13)", desc: "Top card plays to Foundations only." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "sly_fox",
+    name: "Sly Fox",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "dual_foundation", "row_deal"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    description: "2 decks, 4 Aces building UP (A to K) and 4 Kings building DOWN (K to A) in suit, fed from 20 reserve piles. Draw 1 card at a time and place it onto any of the 20 reserve piles.",
+    decks: 2,
+    tableaus: 20,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: sf_eval,
+    on_deal: sf_deal,
+    can_pick: sf_pick,
+    can_drop: sf_drop,
+    on_stock_click: st_stock,
+    get_status: ff_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Twenty"],
+        goal: ["Build Foundations 1-4 up (A to K) and 5-8 down (K to A) in suit.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card at a time to the Draw Slot, then park it on any of the 20 reserve piles." },
+            { index: 2, name: "Foundations Up (1-4)", desc: "4 Aces start here; build up in suit to King." },
+            { index: 6, name: "Foundations Down (5-8)", desc: "4 Kings start here; build down in suit to Ace." },
+            { index: 10, name: "Reserve Piles (1-20)", desc: "Accept any drawn card from Stock; top cards play to Foundations only." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "acquaintance",
+    name: "Acquaintance",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "quick", "luck", "row_deal", "single_deck"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "Forgiving variant of Auld Lang Syne. 4 pre-placed Aces build up regardless of suit from 4 row-dealt reserve piles, with 2 non-shuffled redeals.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 4,
+    max_redeals: 2,
+    demo_seed: 45,
+    demo_seeds: [45],
+    eval_heuristic: als_eval,
+    on_deal: acq_deal,
+    can_pick: als_can_pick,
+    can_drop: als_can_drop,
+    on_stock_click: acq_stock,
+    get_status: st_status,
+    doc: {
+        meta: [1, "Very Quick", 4, "High Luck", 1, "Casual"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up from Ace to King regardless of suit.", "All 2 redeals are exhausted and no top reserve cards can play."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Deals 1 face-up card onto each of the 4 reserve piles; gather piles without shuffling for up to 2 redeals." },
+            { index: 2, name: "Foundations (1-4)", desc: "4 pre-placed Aces; build up to King regardless of suit." },
+            { index: 6, name: "Reserve Piles (1-4)", desc: "Top cards play only to Foundations; no tableau building." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "lady_betty",
+    name: "Lady Betty",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "skill", "waste_piles", "single_deck"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Suit-building Sir Tommy variant with 6 empty waste/reserve piles instead of 4. Turn 1 card at a time and play to suit-matched foundations or park on any of the 6 piles.",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 14,
+    demo_seeds: [14],
+    eval_heuristic: lb_eval,
+    can_pick: lb_pick,
+    can_drop: lb_drop,
+    on_stock_click: st_stock,
+    get_status: st_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no waste-pile top cards can play."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to the Draw Slot (must play or park before drawing again; 0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Reserve Piles (1-6)", desc: "Park any drawn card here; top cards play only to Foundations." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "colorado",
+    name: "Colorado",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "dual_foundation", "waste_piles"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    description: "Classic 2-deck Sir Tommy builder with 20 reserve piles. Foundations start empty (4 Aces up, 4 Kings down in suit); drawn cards play directly to foundations or park on any reserve; empty reserves auto-refill from Stock.",
+    decks: 2,
+    tableaus: 20,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 30,
+    demo_seeds: [30],
+    eval_heuristic: sf_eval,
+    on_deal: col_deal,
+    can_pick: sf_pick,
+    can_drop: col_drop,
+    on_stock_click: st_stock,
+    on_turn_end: col_te,
+    get_status: ff_status,
+    doc: {
+        meta: [3, "Medium", 2, "Accessible", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build 4 suit Foundations up (A to K) and 4 suit Foundations down (K to A).", "Stock is exhausted and no reserve top cards can play."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to the Draw Slot (0 redeals); also auto-refills empty reserves." },
+            { index: 2, name: "Foundations Up (1-4)", desc: "Start empty; build one Ace of each suit up to King." },
+            { index: 6, name: "Foundations Down (5-8)", desc: "Start empty; build one King of each suit down to Ace." },
+            { index: 10, name: "Reserve Piles (1-20)", desc: "20 open piles (1 card each). Park any drawn card here; empty piles auto-refill from Stock." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "old_fashioned",
+    name: "Old Fashioned",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "quick", "luck", "row_deal", "single_deck"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "rank_up",
+    description: "Slightly gentler cousin of Auld Lang Syne and Tam O'Shanter: Aces stay shuffled in the deck, 4 foundations build up regardless of suit, and 1 non-shuffled redeal is allowed.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 4,
+    max_redeals: 1,
+    demo_seed: 86,
+    demo_seeds: [86],
+    eval_heuristic: als_eval,
+    on_deal: of_deal,
+    can_pick: als_can_pick,
+    can_drop: als_can_drop,
+    on_stock_click: of_stock,
+    get_status: st_status,
+    doc: {
+        meta: [1, "Very Quick", 4, "High Luck", 1, "Casual"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up from Ace to King regardless of suit.", "Stock and 1 redeal are exhausted with no top cards playable."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Deals 1 card onto each of the 4 reserve piles; 1 non-shuffled redeal." },
+            { index: 2, name: "Foundations (1-4)", desc: "Start with Aces as they appear; build up to King regardless of suit." },
+            { index: 6, name: "Reserve Piles (1-4)", desc: "Top cards play only to Foundations." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "puss_in_the_corner",
+    name: "Puss in the Corner",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "skill", "waste_piles", "single_deck"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Sir Tommy variant with 4 pre-placed Aces built up BY COLOR (red on red, black on black) to King, 4 waste piles, and 1 non-shuffled redeal.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: st_eval,
+    on_deal: pitc_deal,
+    can_pick: st_can_pick,
+    can_drop: pitc_drop,
+    on_stock_click: pitc_stock,
+    get_status: st_status,
+    doc: {
+        meta: [2, "Quick", 2, "Accessible", 3, "Tactical"],
+        aliases: ["Puss in Corner"],
+        goal: ["Build all 4 pre-placed Aces up by color to King.", "Stock and 1 redeal are exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to Draw Slot; 1 non-shuffled redeal of the 4 waste piles." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up by color (red on red, black on black) from Ace to King." },
+            { index: 6, name: "Corner Waste Piles (1-4)", desc: "Park any drawn card here; top cards play to Foundations only." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "colours",
+    name: "Colours",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "skill", "waste_piles", "wrapping", "single_deck"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Lady Betty cousin built by color with wrapping. Four foundations start with red 2, black 3, red 4, and black 5 and build up by color (wrapping K to A) to 13 cards each, using 6 waste piles. No redeals.",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 90,
+    demo_seeds: [90],
+    eval_heuristic: lb_eval,
+    on_deal: clrs_deal,
+    can_pick: lb_pick,
+    can_drop: clrs_drop,
+    on_stock_click: st_stock,
+    get_status: st_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 color foundations up to 13 cards each (wrapping K to A).", "Stock is exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to Draw Slot (0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Start with Red 2, Black 3, Red 4, Black 5; build up by color wrapping K to A." },
+            { index: 6, name: "Waste Piles (1-6)", desc: "Park any drawn card here; top cards play to Foundations only." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "last_chance",
+    name: "Last Chance",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "skill", "waste_piles", "single_deck"],
+    layout: "columns",
+    tableau_build: "any",
+    empty_tableau: "custom",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Lady Betty variant with 7 empty waste piles and 1 face-down 'Last Chance' reserve card that flips face-up once the Stock runs empty. Build 4 foundations up by suit, 0 redeals.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 998,
+    demo_seeds: [998],
+    eval_heuristic: lb_eval,
+    on_deal: lc_deal,
+    can_pick: lc_pick,
+    can_drop: lc_drop,
+    on_stock_click: st_stock,
+    on_turn_end: lc_te,
+    get_status: st_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no playable cards remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to Draw Slot (0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Waste Piles (1-7)", desc: "Park any drawn card here; top cards play to Foundations only." },
+            { index: 13, name: "Last Chance", desc: "1 face-down reserve card; flips face-up automatically when Stock empties." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "following",
+    name: "Following",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "skill", "redeal"],
+    layout: "columns",
+    tableau_build: "custom",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Classic cyclic-suit patience. Both foundations (up A to K) and the 6 tableau columns (down, movable runs) follow the strict suit cycle Hearts -> Clubs -> Diamonds -> Spades -> Hearts. Any card fills empty columns. Draw 1, 1 redeal.",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 17,
+    demo_seeds: [17],
+    eval_heuristic: lb_eval,
+    on_deal: fol_deal,
+    can_pick: fol_pick,
+    can_drop: fol_drop,
+    on_stock_click: fol_stock,
+    get_status: st_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up A to K in the H->C->D->S suit cycle.", "Stock and 1 redeal are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to Waste (1 redeal)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up A to K cycling H -> C -> D -> S -> H." },
+            { index: 6, name: "Tableau (6 Columns)", desc: "Build down cycling H -> C -> D -> S -> H; valid runs move together; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "grandfathers_patience",
+    name: "Grandfather's Patience",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "dual_foundation", "auto_refill"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "2-deck Sir Tommy variant with a 20-card promenade reserve (no building). Build 4 Aces up and 4 Kings down in suit; empty promenade spaces auto-refill from Waste, then Stock. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 20,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 55,
+    demo_seeds: [55],
+    eval_heuristic: sf_eval,
+    on_deal: gfp_deal,
+    can_pick: sf_pick,
+    can_drop: gfp_drop,
+    on_stock_click: gfp_stock,
+    on_turn_end: gfp_te,
+    get_status: ff_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build 4 Aces up and 4 Kings down in suit (104 cards).", "Stock is exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "Draw 1 card to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (4 Up, 4 Down)", desc: "Start empty; build 4 Aces up and 4 Kings down in suit." },
+            { index: 10, name: "Promenade (20 Cards)", desc: "No building; empty slots auto-refill from Waste, then Stock." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "grandmothers_patience",
+    name: "Grandmother's Patience",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "wrapping", "dual_foundation"],
+    layout: "grid",
+    tableau_build: "any",
+    move_group: "single",
+    grid_cols: 11,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Also known as Grandmamma's Patience. 22 tableau piles (max 2 cards each, auto-refill from Stock) and 4 free cells feed 8 wrapping suit foundations: 4 down from a dealt base rank, 4 up from base+1.",
+    decks: 2,
+    tableaus: 27,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: gmp_eval,
+    on_deal: gmp_deal,
+    can_pick: gmp_pick,
+    can_drop: gmp_drop,
+    on_stock_click: gmp_stock,
+    on_turn_end: gmp_te,
+    get_status: gmp_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Grandmamma's Patience"],
+        goal: ["Build 4 down foundations and 4 up foundations in suit (104 cards).", "Stock is exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Foundations (4 Down, 4 Up)", desc: "4 down from base rank; 4 up from base+1 (wrapping, by suit)." },
+            { index: 8, name: "Tableau (22 Piles)", desc: "Max 2 cards per pile; empty piles auto-refill from Stock." },
+            { index: 30, name: "Free Cells (4)", desc: "Hold up to 4 single drawn cards." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "moojub",
+    name: "Moojub",
+    family: "Sir Tommy",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "grid", "wrapping", "row_deal", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Invented by Morehead & Mott-Smith (1950). Start 4 suit foundations dynamically with any 4 distinct suits and build up by suit wrapping K to A to 13 cards each. Stock deals 4 to 4 reserve piles; unlimited non-shuffled redeals.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 4,
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: mjb_eval,
+    on_deal: mjb_deal,
+    can_pick: mjb_pick,
+    can_drop: mjb_drop,
+    on_stock_click: mjb_stock,
+    get_status: mjb_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build all 4 dynamic suit foundations up to 13 cards each (wrapping K to A).", "A full pass completes with no legal moves."],
+        zones: [
+            { index: 0, name: "Foundations (4 Suits)", desc: "Choose starting card for each suit; build up wrapping K to A." },
+            { index: 4, name: "4 Reserve Piles", desc: "Stock deals 1 card onto each pile; unlimited non-shuffled redeals." }
+        ]
+    }
+})

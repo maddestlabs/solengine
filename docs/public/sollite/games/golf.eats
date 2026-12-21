@@ -1,0 +1,1215 @@
+# =============================================================================
+# SolEngine Game Family: Golf (.eats)
+# Consolidated variants: Golf, TriPeaks, TriPeaks Infinite, Black Hole, Black Hole Infinite
+# =============================================================================
+
+# --- Shared Parameterized Golf Rules ---
+
+def golf_eval(t_start, t_end, total_cards, stock_z):
+    rem = 0
+    z = t_start
+    while z <= t_end:
+        rem = rem + zone_size(z)
+        z = z + 1
+    return (total_cards - rem) * 100 + zone_size(stock_z) * 10
+
+def golf_set_streak(found_z, s):
+    set_stat("STREAK", s)
+    if s > 0:
+        set_zone_badge(found_z, "top", "STREAK x" + str(s), s >= 3)
+        play_sound("streak", s)
+    else:
+        set_zone_badge(found_z, "top", "", False)
+    return True
+
+def golf_on_deal(stock_z, found_z):
+    if zone_size(found_z) == 0 and zone_size(stock_z) > 0:
+        top = zone_size(stock_z) - 1
+        move_cards(stock_z, top, found_z)
+        flip_card(found_z, 0, True)
+    golf_set_streak(found_z, 0)
+    return True
+
+def golf_can_pick(t_start, t_end, check_face_up, check_blocked, z, i):
+    sz = zone_size(z)
+    if z < t_start or z > t_end or sz == 0 or i != sz - 1:
+        return False
+    if check_face_up and not card_face_up(z, i):
+        return False
+    if check_blocked and is_card_blocked(z, i):
+        return False
+    return True
+
+def golf_can_drop(t_start, t_end, found_z, wrap_king_ace, allow_on_king, check_face_up, check_blocked, from_z, i, to_z):
+    if to_z != found_z or from_z < t_start or from_z > t_end:
+        return False
+    if not golf_can_pick(t_start, t_end, check_face_up, check_blocked, from_z, i):
+        return False
+    fsz = zone_size(found_z)
+    if fsz == 0:
+        return True
+    fr = card_rank(found_z, fsz - 1)
+    if not allow_on_king and fr == 13:
+        return False
+    mr = card_rank(from_z, i)
+    if mr == fr + 1 or mr == fr - 1:
+        return True
+    if wrap_king_ace and ((fr == 13 and mr == 1) or (fr == 1 and mr == 13)):
+        return True
+    return False
+
+def golf_on_stock(stock_z, found_z):
+    if zone_size(stock_z) == 0:
+        return False
+    top = zone_size(stock_z) - 1
+    move_cards(stock_z, top, found_z)
+    flip_card(found_z, zone_size(found_z) - 1, True)
+    golf_set_streak(found_z, 0)
+    return True
+
+def golf_status(t_start, t_end):
+    rem = 0
+    z = t_start
+    while z <= t_end:
+        rem = rem + zone_size(z)
+        z = z + 1
+    if rem == 0:
+        return "victory"
+    return "playing"
+
+# --- Golf (7-Column Classic) Bindings ---
+def g_eval():
+    return golf_eval(2, 8, 35, 0)
+
+def g_deal():
+    return golf_on_deal(0, 1)
+
+def g_pick(z, i):
+    return golf_can_pick(2, 8, False, False, z, i)
+
+def g_drop(from_z, i, to_z):
+    return golf_can_drop(2, 8, 1, False, False, False, False, from_z, i, to_z)
+
+def g_click(z, i):
+    if not g_drop(z, i, 1):
+        return False
+    move_cards(z, i, 1)
+    add_score(10)
+    golf_set_streak(1, get_stat("STREAK", 0) + 1)
+    return True
+
+def g_stock():
+    return golf_on_stock(0, 1)
+
+def g_status():
+    return golf_status(2, 8)
+
+# --- TriPeaks Bindings ---
+def tp_eval():
+    return golf_eval(2, 29, 28, 0)
+
+def tp_deal():
+    return golf_on_deal(0, 1)
+
+def tp_pick(z, i):
+    return golf_can_pick(2, 29, True, True, z, i)
+
+def tp_drop(from_z, i, to_z):
+    return golf_can_drop(2, 29, 1, True, True, True, True, from_z, i, to_z)
+
+def tp_click(z, i):
+    if not tp_drop(z, i, 1):
+        return False
+    move_cards(z, i, 1)
+    add_score(10)
+    golf_set_streak(1, get_stat("STREAK", 0) + 1)
+    return True
+
+def tp_stock():
+    return golf_on_stock(0, 1)
+
+def tp_turn_end():
+    z = 2
+    while z <= 29:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1) and not is_card_blocked(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def tp_status():
+    return golf_status(2, 29)
+
+# --- TriPeaks Infinite (Seeded Generative Procedural Clearing Layouts) ---
+# Zone 0       = Foundation (build +-1 rank, wrapping K <-> A)
+# Zones 1..N   = Generative Tableau (constructive multi-layer cascade DAG OR radial spokes)
+# Zone N + 1   = Stock (remaining cards of the 52-card deck)
+
+def ge_mode(lseed):
+    # 0 = Clockwork Dial (single radial ring, Stock+Foundation in center hub)
+    # 1 = Radial Cosmos (multi-ring / spiral / polar rose / symmetric fans, bottom dock)
+    # 2..4 = Constructive Layered Cascade DAG (bottom dock)
+    return seed_int(lseed, 801, 0, 4)
+
+def ge_is_radial(lseed):
+    return ge_mode(lseed) <= 1
+
+def ge_target_cards(lseed):
+    return seed_int(lseed, 802, 26, 34)
+
+def ge_target_layers(lseed):
+    return seed_int(lseed, 803, 3, 5)
+
+def ge_shape_name(lseed):
+    m = ge_mode(lseed)
+    if m == 0:
+        spokes = seed_int(lseed, 804, 8, 12)
+        return "CLOCKWORK " + str(spokes)
+    if m == 1:
+        topo = seed_int(lseed, 301, 0, 4)
+        if topo == 0:
+            return "ORBITAL RINGS"
+        if topo == 1:
+            return str(seed_int(lseed, 302, 2, 4)) + "-ARM SPIRAL"
+        if topo == 2:
+            return str(seed_int(lseed, 302, 3, 6)) + "-PETAL ROSE"
+        if topo == 3:
+            return "RADIAL CLUSTER"
+        return "CURVED COLUMNS"
+    return layout_gen_layered(lseed, ge_target_cards(lseed), ge_target_layers(lseed), "cascade")
+
+def ge_configure(lseed):
+    m = ge_mode(lseed)
+    if m == 0:
+        spokes = seed_int(lseed, 804, 8, 12)
+        depth = seed_int(lseed, 805, 2, 3)
+        config_tableaus(spokes, depth)
+        config_all_face_up(False)
+    elif m == 1:
+        counts = layout_gen_partition(lseed, ge_target_cards(lseed), 2, 3)
+        config_deal_counts(counts)
+        config_all_face_up(False)
+    else:
+        layout_gen_layered(lseed, ge_target_cards(lseed), ge_target_layers(lseed), "cascade")
+        config_tableaus(layout_count(), 1)
+        config_all_face_up(False)
+    return True
+
+def ge_layout_family(lseed):
+    m = ge_mode(lseed)
+    if m == 0:
+        return "CLOCKWORK"
+    if m == 1:
+        topo = seed_int(lseed, 301, 0, 4)
+        if topo == 0:
+            return "ORBITAL RINGS"
+        if topo == 1:
+            return "SPIRAL"
+        if topo == 2:
+            return "POLAR ROSE"
+        if topo == 3:
+            return "RADIAL CLUSTER"
+        return "CURVED COLUMNS"
+    prof = seed_int(lseed, 701, 0, 4)
+    if prof == 0:
+        return "PEAKS"
+    if prof == 1:
+        return "VALLEY"
+    if prof == 2:
+        return "DIAMOND"
+    if prof == 3:
+        return "TWIN RIDGE"
+    return "TERRACE"
+
+def ge_add_layout_buttons(card_id, lseed):
+    if is_layout_locked():
+        add_card_button(card_id, "EXACT #" + str(math.floor(lseed)), "toggle_lock", True)
+    elif is_family_locked():
+        add_card_button(card_id, "FAM: " + get_locked_family(), "toggle_lock", True)
+    else:
+        add_card_button(card_id, "LOCK: OFF", "toggle_lock", False)
+    add_card_button(card_id, "NEW LAYOUT", "new_layout", False)
+    filt = is_layout_filter_active()
+    if filt:
+        cnts = get_layout_filter_counts()
+        add_card_button(card_id, "LAYOUTS (" + str(cnts[0]) + "/" + str(cnts[1]) + ")", "filter_layouts", True)
+    else:
+        add_card_button(card_id, "LAYOUTS", "filter_layouts", False)
+    return True
+
+def ge_cycle_lock():
+    if is_layout_locked():
+        set_layout_locked(False)
+    elif is_family_locked():
+        set_family_locked(False)
+        set_layout_locked(True)
+    else:
+        set_family_locked(True)
+    return True
+
+def ge_card_action(action_id):
+    if action_id == "toggle_lock":
+        ge_cycle_lock()
+        ge_refresh_card()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "filter_layouts":
+        open_layout_filter()
+        return True
+    if action_id == "__refresh":
+        ge_refresh_card()
+        return True
+    return False
+
+def ge_refresh_card():
+    zc = zone_count()
+    stock_z = zc - 1
+    rem = 0
+    z = 1
+    while z < stock_z:
+        rem = rem + zone_size(z)
+        z = z + 1
+    lseed = get_layout_seed()
+    shape = ge_shape_name(lseed)
+    set_board_card("tpi_stats", "TRIPEAKS INFINITE", "top_right")
+    clear_card_rows("tpi_stats")
+    add_card_row("tpi_stats", "SHAPE", shape)
+    add_card_row("tpi_stats", "LEFT", str(rem))
+    add_card_row("tpi_stats", "STOCK", str(zone_size(stock_z)))
+    ge_add_layout_buttons("tpi_stats", lseed)
+    return True
+
+def ge_eval():
+    zc = zone_count()
+    stock_z = zc - 1
+    rem = 0
+    z = 1
+    while z < stock_z:
+        rem = rem + zone_size(z)
+        z = z + 1
+    return (36 - rem) * 100 + zone_size(stock_z) * 12
+
+def ge_deal():
+    zc = zone_count()
+    stock_z = zc - 1
+    golf_on_deal(stock_z, 0)
+    ge_refresh_card()
+    return True
+
+def ge_pick(z, i):
+    zc = zone_count()
+    stock_z = zc - 1
+    check_blk = not ge_is_radial(get_layout_seed())
+    return golf_can_pick(1, stock_z - 1, True, check_blk, z, i)
+
+def ge_drop(from_z, i, to_z):
+    zc = zone_count()
+    stock_z = zc - 1
+    check_blk = not ge_is_radial(get_layout_seed())
+    return golf_can_drop(1, stock_z - 1, 0, True, True, True, check_blk, from_z, i, to_z)
+
+def ge_click(z, i):
+    if not ge_drop(z, i, 0):
+        return False
+    move_cards(z, i, 0)
+    add_score(10)
+    golf_set_streak(0, get_stat("STREAK", 0) + 1)
+    return True
+
+def ge_stock():
+    zc = zone_count()
+    stock_z = zc - 1
+    ok = golf_on_stock(stock_z, 0)
+    if ok:
+        ge_refresh_card()
+    return ok
+
+def ge_turn_end():
+    zc = zone_count()
+    stock_z = zc - 1
+    z = 1
+    while z < stock_z:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1) and not is_card_blocked(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    ge_refresh_card()
+    return True
+
+def ge_status():
+    zc = zone_count()
+    stock_z = zc - 1
+    return golf_status(1, stock_z - 1)
+
+def ge_layout(bw, bh):
+    lseed = get_layout_seed()
+    zc = zone_count()
+    stock_z = zc - 1
+    pad_top = max(24.0, get_safe_top() + 18.0)
+    pad_bot = max(48.0, get_safe_bottom() + 42.0)
+    pad_x = max(20.0, max(get_safe_left(), get_safe_right()) + 16.0)
+
+    m = ge_mode(lseed)
+    if m == 0:
+        # Clockwork Dial (8-12 spokes fanning outward around central Stock + Foundation hub)
+        spokes = stock_z - 1
+        avail_w = max(200.0, bw - 2.0 * pad_x)
+        avail_h = max(200.0, bh - pad_top - pad_bot)
+        cx = bw * 0.5
+        cy = pad_top + avail_h * 0.5
+
+        ar = avail_w / avail_h
+        ellip_x = 1.0
+        if ar > 1.08:
+            ellip_x = min(1.32, 1.0 + (ar - 1.0) * 0.42)
+
+        r_u = 1.78
+        fan_u = 0.22
+        tip_u = 2.0 * fan_u + 0.52
+        ch_h = avail_h / (2.0 * (r_u + tip_u))
+        ch_w = avail_w / (2.0 * (r_u * ellip_x + tip_u))
+        cw_target = min(ch_h, ch_w) / 1.40
+        set_card_size(cw_target)
+        cw = get_card_width()
+        ch = get_card_height()
+
+        ry = r_u * ch
+        rx = ry * ellip_x
+        fan_step = fan_u * ch
+        pi = 3.14159265
+        rad_to_deg = 180.0 / pi
+
+        # Center hub: Stock left, Foundation right
+        gap = cw * 0.14
+        set_zone_pose(stock_z, cx - cw - gap * 0.5, cy - ch * 0.5, 0.0, 40)
+        set_zone_fan(stock_z, 0.0, 0.0)
+        set_zone_pose(0, cx + gap * 0.5, cy - ch * 0.5, 0.0, 41)
+        set_zone_fan(0, 0.0, 0.0)
+
+        i = 0
+        while i < spokes:
+            theta = -pi * 0.5 + i * (2.0 * pi / spokes)
+            vx = rx * cos(theta)
+            vy = ry * sin(theta)
+            dist = max(1.0, sqrt(vx * vx + vy * vy))
+            ux = vx / dist
+            uy = vy / dist
+            ang = atan2(vy, vx) * rad_to_deg + 90.0
+            set_zone_pose(1 + i, cx + vx - cw * 0.5, cy + vy - ch * 0.5, ang, 10)
+            set_zone_fan(1 + i, ux, uy)
+            set_zone_fan_step(1 + i, fan_step)
+            i = i + 1
+        return True
+
+    est_dock = clamp(bh * 0.24, 110.0, 220.0)
+    if m == 1:
+        # Radial Cosmos (concentric rings, 2-4 arm spirals, polar roses, symmetric clusters) + bottom dock
+        counts = layout_gen_partition(lseed, ge_target_cards(lseed), 2, 3)
+        layout_gen_cosmos(lseed, counts, 1, -1, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+        ch = get_card_height()
+        if ch + 20.0 > est_dock:
+            layout_gen_cosmos(lseed, counts, 1, -1, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
+        cw = get_card_width()
+        ch = get_card_height()
+        dock_y = layout_snap_dock(pad_top, pad_bot, bh)
+        gap = max(12.0, cw * 0.22)
+        set_zone_pose(stock_z, bw * 0.5 - cw - gap * 0.5, dock_y, 0.0, 60)
+        set_zone_fan(stock_z, 0.0, 0.0)
+        set_zone_pose(0, bw * 0.5 + gap * 0.5, dock_y, 0.0, 61)
+        set_zone_fan(0, 0.0, 0.0)
+        return True
+
+    # Planar Layered Shapes: constructive multi-layer cascade DAG + bottom Stock/Foundation dock
+    layout_gen_layered(lseed, ge_target_cards(lseed), ge_target_layers(lseed), "cascade")
+    layout_apply(1, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+    ch = get_card_height()
+    if ch + 20.0 > est_dock:
+        layout_apply(1, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
+    cw = get_card_width()
+    ch = get_card_height()
+
+    # Keep all planar tableau zones stacked flat (1 card per zone)
+    z = 1
+    while z < stock_z:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+
+    # Dock Stock (left) and Foundation (right) cohesively below tableau
+    dock_y = layout_snap_dock(pad_top, pad_bot, bh)
+    gap = max(12.0, cw * 0.22)
+    set_zone_pose(stock_z, bw * 0.5 - cw - gap * 0.5, dock_y, 0.0, 60)
+    set_zone_fan(stock_z, 0.0, 0.0)
+    set_zone_pose(0, bw * 0.5 + gap * 0.5, dock_y, 0.0, 61)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
+# --- Black Hole Bindings ---
+# Zones 0..6   = Inner Ring (7 fans of 3 cards, all face-up)
+# Zones 7..16  = Outer Ring (10 fans of 3 cards, all face-up)
+# Zone  17     = Center Black Hole Foundation (starts with Ace of Spades)
+
+def bh_eval():
+    rem = 0
+    deep_pen = 0
+    z = 0
+    while z <= 16:
+        sz = zone_size(z)
+        rem = rem + sz
+        if sz > 1:
+            deep_pen = deep_pen + sz * sz * 12
+        z = z + 1
+    return (51 - rem) * 200 - deep_pen
+
+def bh_deal():
+    # Ensure the Ace of Spades (suit 0, rank 1) starts in the center Black Hole (zone 17).
+    if zone_size(17) > 0 and card_suit(17, 0) == 0 and card_rank(17, 0) == 1:
+        return True
+    z = 0
+    while z <= 16:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if card_suit(z, i) == 0 and card_rank(z, i) == 1:
+                if i < sz - 1:
+                    move_cards(z, i + 1, 17)
+                move_cards_bottom(z, i, 17)
+                move_cards(17, 1, z)
+                return True
+            i = i + 1
+        z = z + 1
+    return True
+
+def bh_pick(z, i):
+    return golf_can_pick(0, 16, True, False, z, i)
+
+def bh_drop(from_z, i, to_z):
+    return golf_can_drop(0, 16, 17, True, True, True, False, from_z, i, to_z)
+
+def bh_click(z, i):
+    if not bh_drop(z, i, 17):
+        return False
+    move_cards(z, i, 17)
+    add_score(10)
+    golf_set_streak(17, get_stat("STREAK", 0) + 1)
+    return True
+
+def bh_status():
+    return golf_status(0, 16)
+
+def bh_victory():
+    victory_clear_stages()
+    victory_add_stage("spiral_vortex")
+    return True
+
+def bh_layout(bw, bh):
+    pad_top = max(14.0, get_safe_top() + 10.0)
+    pad_bot = max(44.0, get_safe_bottom() + 40.0)
+    pad_x = max(14.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(200.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    cx = bw * 0.5
+    cy = pad_top + avail_h * 0.5
+
+    # Responsive ellipticity: circular in portrait/square, gently elliptical on widescreen
+    ar = avail_w / avail_h
+    ellip_x = 1.0
+    if ar > 1.05:
+        ellip_x = min(1.38, 1.0 + (ar - 1.0) * 0.48)
+
+    # Dual-ring radial geometry in units of card height (ch):
+    # Inner ring (7 fans) base at 1.24*ch, outer ring (10 fans) base at 2.62*ch,
+    # 3-card outward fan step = 0.16*ch (2 steps = 0.32*ch), half-card = 0.50*ch.
+    r_in_u = 1.24
+    r_out_u = 2.62
+    fan_u = 0.16
+    tip_u = 2.0 * fan_u + 0.50
+
+    ch_from_h = avail_h / (2.0 * (r_out_u + tip_u))
+    ch_from_w = avail_w / (2.0 * (r_out_u * ellip_x + tip_u))
+    ch_target = min(ch_from_h, ch_from_w)
+    cw_target = ch_target / 1.40
+
+    set_card_size(cw_target)
+    cw = get_card_width()
+    ch = get_card_height()
+
+    r_in_y = r_in_u * ch
+    r_in_x = r_in_y * ellip_x
+    r_out_y = r_out_u * ch
+    r_out_x = r_out_y * ellip_x
+    fan_step = fan_u * ch
+
+    # Center Black Hole (zone 17): upright Ace of Spades
+    set_zone_pose(17, cx - cw * 0.5, cy - ch * 0.5, 0.0, 20)
+    set_zone_fan(17, 0.0, 0.0)
+
+    pi = 3.14159265
+    rad_to_deg = 180.0 / pi
+
+    # Inner ring: 7 fans (zones 0..6), clockwise from 12 o'clock
+    i = 0
+    while i < 7:
+        theta = -pi * 0.5 + i * (2.0 * pi / 7.0)
+        vx = r_in_x * cos(theta)
+        vy = r_in_y * sin(theta)
+        dist = max(1.0, sqrt(vx * vx + vy * vy))
+        ux = vx / dist
+        uy = vy / dist
+        ang = atan2(vy, vx) * rad_to_deg + 90.0
+        px = cx + vx - cw * 0.5
+        py = cy + vy - ch * 0.5
+        set_zone_pose(i, px, py, ang, i)
+        set_zone_fan(i, ux, uy)
+        set_zone_fan_step(i, fan_step)
+        i = i + 1
+
+    # Outer ring: 10 fans (zones 7..16), clockwise from 12 o'clock
+    j = 0
+    while j < 10:
+        theta = -pi * 0.5 + j * (2.0 * pi / 10.0)
+        vx = r_out_x * cos(theta)
+        vy = r_out_y * sin(theta)
+        dist = max(1.0, sqrt(vx * vx + vy * vy))
+        ux = vx / dist
+        uy = vy / dist
+        ang = atan2(vy, vx) * rad_to_deg + 90.0
+        px = cx + vx - cw * 0.5
+        py = cy + vy - ch * 0.5
+        set_zone_pose(7 + j, px, py, ang, 7 + j)
+        set_zone_fan(7 + j, ux, uy)
+        set_zone_fan_step(7 + j, fan_step)
+        j = j + 1
+    return True
+
+# --- Black Hole Infinite (Seeded Generative Open-Information Clearing) ---
+# Zones 0..N-1 = Generative Open-Information Tableau (exact 51 cards, all face-up)
+# Zone  N      = Central / Focal Black Hole Foundation (starts with Ace of Spades)
+# Zero Stock, all cards face-up from frame 1; build +-1 rank wrapping K <-> A.
+# Uses true multiplicative C++ generation:
+#   - ~80% seeds: procedural depth partition (13..21 piles, depths 2..4 summing to 51)
+#                 embedded into concentric rings, 2..4-arm spirals, 3..6-petal polar roses,
+#                 synthesized bilateral/quad motifs, or curved quasar columns.
+#   - ~20% seeds: 51-card constructive 4-5 layer cascading DAG with bottom-rail Black Hole.
+
+def bhi_is_layered(lseed):
+    return seed_int(lseed, 901, 0, 4) == 4
+
+def bhi_layered_rows(lseed):
+    return seed_int(lseed, 902, 4, 5)
+
+def bhi_configure(lseed):
+    if bhi_is_layered(lseed):
+        layout_gen_layered(lseed, 51, bhi_layered_rows(lseed), "cascade")
+        config_tableaus(layout_count(), 1)
+    else:
+        counts = layout_gen_partition(lseed, 51, 2, 4)
+        config_deal_counts(counts)
+    config_all_face_up(True)
+    return True
+
+def bhi_count_moves():
+    found_z = zone_count() - 1
+    layered = bhi_is_layered(get_layout_seed())
+    moves = 0
+    z = 0
+    while z < found_z:
+        sz = zone_size(z)
+        if sz > 0 and golf_can_drop(0, found_z - 1, found_z, True, True, True, layered, z, sz - 1, found_z):
+            moves = moves + 1
+        z = z + 1
+    return moves
+
+def bhi_shape_name(lseed):
+    if bhi_is_layered(lseed):
+        return layout_gen_layered(lseed, 51, bhi_layered_rows(lseed), "cascade")
+    topo = seed_int(lseed, 301, 0, 4)
+    if topo == 0:
+        return "ORBITAL RINGS"
+    if topo == 1:
+        arms = seed_int(lseed, 302, 2, 4)
+        return str(arms) + "-ARM SPIRAL"
+    if topo == 2:
+        petals = seed_int(lseed, 302, 3, 6)
+        return str(petals) + "-PETAL ROSE"
+    if topo == 3:
+        if seed_int(lseed, 302, 0, 1) == 1:
+            return "QUAD CLUSTER"
+        return "TWIN CLUSTER"
+    return "QUASAR HORIZON"
+
+def bhi_layout_family(lseed):
+    if bhi_is_layered(lseed):
+        return "CASCADE"
+    topo = seed_int(lseed, 301, 0, 4)
+    if topo == 0:
+        return "ORBITAL RINGS"
+    if topo == 1:
+        return "SPIRAL"
+    if topo == 2:
+        return "POLAR ROSE"
+    if topo == 3:
+        return "CLUSTER"
+    return "QUASAR HORIZON"
+
+def bhi_card_action(action_id):
+    if action_id == "toggle_lock":
+        ge_cycle_lock()
+        bhi_refresh_card()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "filter_layouts":
+        open_layout_filter()
+        return True
+    if action_id == "__refresh":
+        bhi_refresh_card()
+        return True
+    return False
+
+def bhi_refresh_card():
+    found_z = zone_count() - 1
+    rem = 0
+    z = 0
+    while z < found_z:
+        rem = rem + zone_size(z)
+        z = z + 1
+    lseed = get_layout_seed()
+    shape = bhi_shape_name(lseed)
+    moves = bhi_count_moves()
+    set_board_card("bhi_stats", "BLACK HOLE INFINITE", "top_right")
+    clear_card_rows("bhi_stats")
+    add_card_row("bhi_stats", "SHAPE", shape)
+    add_card_row("bhi_stats", "LEFT", str(rem))
+    add_card_row("bhi_stats", "MOVES", str(moves))
+    ge_add_layout_buttons("bhi_stats", lseed)
+    return True
+
+def bhi_eval():
+    found_z = zone_count() - 1
+    rem = 0
+    deep_pen = 0
+    z = 0
+    while z < found_z:
+        sz = zone_size(z)
+        rem = rem + sz
+        if sz > 1:
+            deep_pen = deep_pen + sz * sz * 12
+        z = z + 1
+    return (51 - rem) * 200 - deep_pen
+
+def bhi_deal():
+    found_z = zone_count() - 1
+    # Ensure the Ace of Spades (suit 0, rank 1) starts in the Black Hole (found_z).
+    if zone_size(found_z) == 0 or card_suit(found_z, 0) != 0 or card_rank(found_z, 0) != 1:
+        z = 0
+        found = False
+        while z < found_z and not found:
+            sz = zone_size(z)
+            i = 0
+            while i < sz and not found:
+                if card_suit(z, i) == 0 and card_rank(z, i) == 1:
+                    if i < sz - 1:
+                        move_cards(z, i + 1, found_z)
+                    move_cards_bottom(z, i, found_z)
+                    move_cards(found_z, 1, z)
+                    found = True
+                i = i + 1
+            z = z + 1
+    golf_set_streak(found_z, 0)
+    bhi_refresh_card()
+    return True
+
+def bhi_pick(z, i):
+    found_z = zone_count() - 1
+    layered = bhi_is_layered(get_layout_seed())
+    return golf_can_pick(0, found_z - 1, True, layered, z, i)
+
+def bhi_drop(from_z, i, to_z):
+    found_z = zone_count() - 1
+    layered = bhi_is_layered(get_layout_seed())
+    return golf_can_drop(0, found_z - 1, found_z, True, True, True, layered, from_z, i, to_z)
+
+def bhi_click(z, i):
+    found_z = zone_count() - 1
+    if not bhi_drop(z, i, found_z):
+        return False
+    move_cards(z, i, found_z)
+    add_score(10)
+    golf_set_streak(found_z, get_stat("STREAK", 0) + 1)
+    return True
+
+def bhi_turn_end():
+    bhi_refresh_card()
+    return True
+
+def bhi_status():
+    found_z = zone_count() - 1
+    return golf_status(0, found_z - 1)
+
+def bhi_layout(bw, bh):
+    lseed = get_layout_seed()
+    found_z = zone_count() - 1
+    pad_top = max(16.0, get_safe_top() + 12.0)
+    pad_bot = max(44.0, get_safe_bottom() + 40.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 14.0)
+
+    if bhi_is_layered(lseed):
+        layout_gen_layered(lseed, 51, bhi_layered_rows(lseed), "cascade")
+        est_dock = clamp(bh * 0.24, 110.0, 220.0)
+        layout_apply(0, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+        ch = get_card_height()
+        if ch + 20.0 > est_dock:
+            layout_apply(0, bw, bh, pad_top, pad_bot + ch + 20.0, pad_x)
+        cw = get_card_width()
+        ch = get_card_height()
+        z = 0
+        while z < found_z:
+            set_zone_fan(z, 0.0, 0.0)
+            z = z + 1
+        dock_y = layout_snap_dock(pad_top, pad_bot, bh)
+        set_zone_pose(found_z, bw * 0.5 - cw * 0.5, dock_y, 0.0, 60)
+        set_zone_fan(found_z, 0.0, 0.0)
+        return True
+
+    counts = layout_gen_partition(lseed, 51, 2, 4)
+    layout_gen_cosmos(lseed, counts, 0, found_z, bw, bh, pad_top, pad_bot, pad_x)
+    return True
+
+# --- Variant Definitions ---
+
+sol.define_game({
+    id: "golf",
+    name: "Golf",
+    family: "Golf",
+    category: "GOLF",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "columns", "king_dead_end"],
+    layout: "columns",
+    wrap_ranks: False,
+    king_dead_end: True,
+    description: "Fast-paced elimination solitaire. Stack cards +-1 rank onto foundation waste; Kings are dead ends.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: True,
+    stock_deal_mode: "deal_to_foundation",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 16,
+    demo_seeds: [16, 28, 40, 44, 45, 82, 141, 145],
+    eval_heuristic: g_eval,
+    on_deal: g_deal,
+    can_pick: g_pick,
+    can_drop: g_drop,
+    on_card_click: g_click,
+    on_stock_click: g_stock,
+    get_status: g_status,
+    doc: {
+        meta: [1, "Fast", 4, "High Luck", 2, "Casual"],
+        aliases: ["Golf Patience"],
+        goal: ["Clear all 7 tableau columns onto the Foundation.", "No playable cards remain and Stock is empty."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Remaining face-down cards. Click to deal a new card onto the Foundation." },
+            { index: 1, name: "Foundation", desc: "Build +-1 in rank regardless of suit. Kings are dead ends.", examples: ["5H", "6S", "5D"] },
+            { index: 2, name: "Tableau Columns (1-7)", desc: "Click or drag exposed top cards that are +-1 rank from the Foundation.", examples: ["7C", "4D"] }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "tri_peaks",
+    name: "TriPeaks",
+    family: "Golf",
+    category: "GOLF",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["peaks", "wrapping", "fast"],
+    layout: "tripeaks",
+    wrap_ranks: True,
+    description: "Fast-paced peak elimination. Stack cards +-1 rank onto foundation waste; King-Ace wrapping allowed.",
+    decks: 1,
+    tableaus: 28,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    foundation_starter_card: True,
+    stock_deal_mode: "deal_to_foundation",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 9, 13, 21, 25, 29, 33, 2026],
+    eval_heuristic: tp_eval,
+    on_deal: tp_deal,
+    can_pick: tp_pick,
+    can_drop: tp_drop,
+    on_card_click: tp_click,
+    on_stock_click: tp_stock,
+    on_turn_end: tp_turn_end,
+    get_status: tp_status,
+    doc: {
+        meta: [1, "Fast", 4, "High Luck", 2, "Casual"],
+        aliases: ["Three Peaks", "Tri Towers"],
+        goal: ["Clear all 28 cards from the 3 overlapping peaks onto the Foundation.", "No playable cards remain and Stock is empty."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Remaining face-down cards. Click to deal a new card onto the Foundation." },
+            { index: 1, name: "Foundation", desc: "Build +-1 in rank regardless of suit, wrapping King <-> Ace.", examples: ["KH", "AS", "2D"] },
+            { index: 2, name: "Three Peaks (28 Cards)", desc: "Click or drag uncovered cards that are +-1 rank from the Foundation." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "tri_peaks_infinite",
+    name: "TriPeaks Infinite",
+    family: "Golf",
+    category: "GOLF",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["procedural", "infinite", "peaks", "radial", "wrapping"],
+    layout: "grid",
+    wrap_ranks: True,
+    description: "Seeded generative TriPeaks clearing. Synthesizes unique multi-layer cascading DAGs (peaks, valleys, diamonds, twin ridges, waves, arches, chevrons) and variable radial spokes on every seed. Play uncovered cards +-1 rank (wrapping K<->A) onto the Foundation.",
+    decks: 1,
+    tableaus: 28,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: False,
+    foundation_starter_card: True,
+    stock_deal_mode: "deal_to_foundation",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 25,
+    demo_seeds: [25, 3, 4, 1, 2, 5, 6],
+    eval_heuristic: ge_eval,
+    on_configure: ge_configure,
+    on_deal: ge_deal,
+    on_layout: ge_layout,
+    on_card_action: ge_card_action,
+    get_layout_family: ge_layout_family,
+    layout_families: ["CLOCKWORK", "ORBITAL RINGS", "SPIRAL", "POLAR ROSE", "RADIAL CLUSTER", "CURVED COLUMNS", "PEAKS", "VALLEY", "DIAMOND", "TWIN RIDGE", "TERRACE"],
+    can_pick: ge_pick,
+    can_drop: ge_drop,
+    on_card_click: ge_click,
+    on_stock_click: ge_stock,
+    on_turn_end: ge_turn_end,
+    get_status: ge_status,
+    doc: {
+        meta: [2, "Quick", 3, "Balanced", 2, "Casual"],
+        aliases: ["Golf Infinite", "Golf Engine", "Procedural TriPeaks", "Clockwork Dial"],
+        goal: ["Clear all cards from the procedurally generated layout onto the Foundation.", "No playable cards remain and Stock is empty."],
+        zones: [
+            { index: 0, name: "Foundation", desc: "Build +-1 in rank regardless of suit, wrapping King <-> Ace.", examples: ["KH", "AS", "2D"] }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "black_hole",
+    name: "Black Hole",
+    family: "Golf",
+    category: "GOLF",
+    mechanic: "clearing",
+    visibility: "open",
+    tags: ["radial", "pure_skill", "wrapping", "no_stock"],
+    layout: "radial_clock",
+    wrap_ranks: True,
+    description: "Pure open-information radial puzzle. 17 face-up fans of 3 cards orbiting the Ace of Spades; pull all 51 cards into the Black Hole +-1 rank.",
+    decks: 1,
+    tableaus: 17,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    tableau_all_face_up: True,
+    foundation_starter_card: True,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 7,
+    demo_seeds: [7],
+    eval_heuristic: bh_eval,
+    on_deal: bh_deal,
+    on_layout: bh_layout,
+    can_pick: bh_pick,
+    can_drop: bh_drop,
+    on_card_click: bh_click,
+    on_victory: bh_victory,
+    get_status: bh_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Tactical"],
+        aliases: ["Black Hole Patience", "Event Horizon"],
+        goal: ["Pull all 51 orbiting cards into the central Black Hole (52 cards total).", "No exposed card is within +-1 rank of the Black Hole."],
+        zones: [
+            { index: 17, name: "Black Hole", desc: "Starts with the Ace of Spades. Build +-1 in rank regardless of suit, wrapping King <-> Ace.", examples: ["AS", "2H", "AC", "KD"] },
+            { index: 0, name: "Inner Ring (7 Fans)", desc: "7 face-up 3-card fans orbiting the Black Hole. Only the outermost card of each fan is playable." },
+            { index: 7, name: "Outer Ring (10 Fans)", desc: "10 face-up 3-card fans in the outer orbit. Clear taller 3-card fans early to avoid trapping needed ranks." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "black_hole_infinite",
+    name: "Black Hole Infinite",
+    family: "Golf",
+    category: "GOLF",
+    mechanic: "clearing",
+    visibility: "open",
+    tags: ["procedural", "infinite", "radial", "pure_skill", "wrapping", "no_stock"],
+    layout: "radial_clock",
+    wrap_ranks: True,
+    description: "Seeded generative open-information Black Hole. Synthesizes unique 51-card partitions (13-21 piles of 2-4 cards) embedded into concentric orbits, 2-4 arm spirals, polar roses, synthesized symmetric clusters, curved quasar columns, or 4-5 layer cascading DAGs. Zero stock, all cards face-up.",
+    decks: 1,
+    tableaus: 17,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    tableau_all_face_up: True,
+    foundation_starter_card: True,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 7,
+    demo_seeds: [7, 37],
+    eval_heuristic: bhi_eval,
+    on_configure: bhi_configure,
+    on_deal: bhi_deal,
+    on_layout: bhi_layout,
+    on_card_action: bhi_card_action,
+    get_layout_family: bhi_layout_family,
+    layout_families: ["ORBITAL RINGS", "SPIRAL", "POLAR ROSE", "CLUSTER", "QUASAR HORIZON", "CASCADE"],
+    can_pick: bhi_pick,
+    can_drop: bhi_drop,
+    on_card_click: bhi_click,
+    on_turn_end: bhi_turn_end,
+    on_victory: bh_victory,
+    get_status: bhi_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Tactical"],
+        aliases: ["Procedural Black Hole", "All in a Row Infinite", "Quasar", "Event Horizon"],
+        goal: ["Pull all 51 face-up cards into the Black Hole (52 cards total) with zero stock.", "No playable card is within +-1 rank of the Black Hole."],
+        zones: [
+            { index: 17, name: "Black Hole", desc: "Starts with the Ace of Spades. Build +-1 in rank regardless of suit, wrapping King <-> Ace.", examples: ["AS", "2H", "AC", "KD"] },
+            { index: 0, name: "Procedural Tableau (51 Cards)", desc: "All 51 cards are face-up from move 1 across 7 procedural cosmic families. Lock any layout in the Seed Dialog to replay it with a fresh deal." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# 6. Putt Putt (Hole in One — Golf with K <-> A Wrapping)
+# Zone Map (layout: "columns", CustomScript):
+#   0    : Stock (17 -> 16 after starter)
+#   1    : Unused Waste
+#   2    : Foundation (started with 1 card)
+#   3..9 : 7 Tableau columns of 5 face-up cards (35 cards)
+# =============================================================================
+
+def pp_eval():
+    return golf_eval(3, 9, 35, 0)
+
+def pp_deal():
+    return golf_on_deal(0, 2)
+
+def pp_pick(z, i):
+    return golf_can_pick(3, 9, False, False, z, i)
+
+def pp_drop(fz, i, tz):
+    return golf_can_drop(3, 9, 2, True, True, False, False, fz, i, tz)
+
+def pp_click(z, i):
+    if not pp_drop(z, i, 2):
+        return False
+    move_cards(z, i, 2)
+    add_score(10)
+    golf_set_streak(2, get_stat("STREAK", 0) + 1)
+    return True
+
+def pp_stock():
+    return golf_on_stock(0, 2)
+
+def pp_status():
+    return golf_status(3, 9)
+
+# =============================================================================
+# 7. Pyramid Golf (Escalator — 7-Row Pyramid with Golf +-1 Wrapping)
+# Zone Map (layout: "grid", foundations: 1, tableaus: 28, stock: custom):
+#   0     : Foundation (started with 1 card)
+#   1..28 : 7-row overlapping Pyramid (28 cards)
+#   29    : Stock (24 -> 23 after starter)
+# =============================================================================
+
+def pyg_is_uncovered(z):
+    if z < 1 or z > 28 or zone_size(z) == 0:
+        return False
+    idx = z - 1
+    row = 0
+    start = 0
+    while start + row + 1 <= idx:
+        start = start + row + 1
+        row = row + 1
+    if row == 6:
+        return True
+    col = idx - start
+    lc = 1 + start + row + 1 + col
+    return zone_size(lc) == 0 and zone_size(lc + 1) == 0
+
+def pyg_eval():
+    return golf_eval(1, 28, 28, 29)
+
+def pyg_deal():
+    return golf_on_deal(29, 0)
+
+def pyg_pick(z, i):
+    if z < 1 or z > 28 or zone_size(z) == 0 or i != 0:
+        return False
+    return pyg_is_uncovered(z)
+
+def pyg_drop(fz, i, tz):
+    if tz != 0 or not pyg_pick(fz, i):
+        return False
+    fsz = zone_size(0)
+    if fsz == 0:
+        return True
+    fr = card_rank(0, fsz - 1)
+    mr = card_rank(fz, 0)
+    if mr == fr + 1 or mr == fr - 1:
+        return True
+    if (fr == 13 and mr == 1) or (fr == 1 and mr == 13):
+        return True
+    return False
+
+def pyg_click(z, i):
+    if not pyg_drop(z, i, 0):
+        return False
+    move_cards(z, i, 0)
+    add_score(10)
+    golf_set_streak(0, get_stat("STREAK", 0) + 1)
+    return True
+
+def pyg_stock():
+    return golf_on_stock(29, 0)
+
+def pyg_status():
+    return golf_status(1, 28)
+
+def pyg_layout(bw, bh):
+    pad_top = max(20.0, get_safe_top() + 14.0)
+    pad_bot = max(68.0, get_safe_bottom() + 60.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    est_dock = clamp(bh * 0.24, 110.0, 220.0)
+    layout_begin()
+    r = 0
+    while r < 7:
+        cnt = r + 1
+        y = (r - 3.0) * 0.66
+        c = 0
+        while c < cnt:
+            x = (c - (cnt - 1.0) * 0.5) * 1.12
+            layout_add(x, y, 0.0, r * 10)
+            c = c + 1
+        r = r + 1
+    layout_apply(1, bw, bh, pad_top, pad_bot + est_dock, pad_x)
+    cw = get_card_width()
+    z = 1
+    while z <= 28:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    dock_y = layout_snap_dock(pad_top, pad_bot, bh)
+    gap = max(12.0, cw * 0.22)
+    set_zone_pose(29, bw * 0.5 - cw - gap * 0.5, dock_y, 0.0, -5)
+    set_zone_fan(29, 0.0, 0.0)
+    set_zone_pose(0, bw * 0.5 + gap * 0.5, dock_y, 0.0, -5)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
+sol.define_game({
+    id: "putt_putt",
+    name: "Putt Putt",
+    family: "Golf",
+    category: "GOLF",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "golf", "wrapping", "single_deck"],
+    layout: "columns",
+    wrap_ranks: True,
+    description: "Also known as Hole in One. Classic 7x5 Golf Solitaire with King-to-Ace wrapping enabled for a friendlier, faster-flowing game.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 29,
+    demo_seeds: [29],
+    eval_heuristic: pp_eval,
+    on_deal: pp_deal,
+    can_pick: pp_pick,
+    can_drop: pp_drop,
+    on_card_click: pp_click,
+    on_stock_click: pp_stock,
+    get_status: pp_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Hole in One"],
+        goal: ["Clear all 35 tableau cards onto the Foundation by playing +-1 rank (wrapping K <-> A).", "No playable card matches +-1 rank and Stock is empty."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal a fresh card onto the Foundation." },
+            { index: 2, name: "Foundation", desc: "Build +-1 in rank regardless of suit, wrapping King <-> Ace." },
+            { index: 3, name: "Tableau Columns (1-7)", desc: "7 open columns of 5 cards; bottom card of each column is playable." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "pyramid_golf",
+    name: "Pyramid Golf",
+    family: "Golf",
+    category: "GOLF",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "golf", "pyramid", "wrapping", "single_deck"],
+    layout: "grid",
+    wrap_ranks: True,
+    description: "Also known as Escalator. Golf's +-1 wrapping mechanic played on a 7-row 28-card overlapping Pyramid. Clear all 28 pyramid cards before the 23-card Stock runs dry.",
+    decks: 1,
+    tableaus: 28,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: pyg_eval,
+    on_deal: pyg_deal,
+    on_layout: pyg_layout,
+    can_pick: pyg_pick,
+    can_drop: pyg_drop,
+    on_card_click: pyg_click,
+    on_stock_click: pyg_stock,
+    get_status: pyg_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Escalator"],
+        goal: ["Clear all 28 cards from the Pyramid onto the Foundation by playing +-1 rank (wrapping K <-> A).", "No uncovered pyramid card matches +-1 rank and Stock is empty."],
+        zones: [
+            { index: 0, name: "Foundation", desc: "Build +-1 in rank regardless of suit, wrapping King <-> Ace." },
+            { index: 1, name: "Pyramid (28 Cards)", desc: "Cards are playable when neither of the two cards overlapping them below remains." },
+            { index: 29, name: "Stock", desc: "Click to deal a fresh card onto the Foundation." }
+        ]
+    }
+})

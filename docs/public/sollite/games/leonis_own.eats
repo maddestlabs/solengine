@@ -1,0 +1,141 @@
+# =============================================================================
+# SolEngine Game Family: Leoni's Own (.eats)
+# Also known as Weavers. 2-deck 13-pile exile weaving patience.
+# References: [Parlett1979], [MoreheadMottSmith1949]
+# =============================================================================
+# Grid: 0..3 A-up, 4..7 K-down, 8..20 13 ranked piles (A..K), 21 Exiles, 22 Scratch/Stock
+
+def leo_deal():
+    s = 0
+    while s < 4:
+        i = zone_size(22) - 1
+        while i >= 0:
+            if card_rank(22, i) == 1 and card_suit(22, i) == s:
+                extract_card(22, i, s)
+                flip_card(s, 0, True)
+                i = -1
+            i = i - 1
+        i = zone_size(22) - 1
+        while i >= 0:
+            if card_rank(22, i) == 13 and card_suit(22, i) == s:
+                extract_card(22, i, 4 + s)
+                flip_card(4 + s, 0, True)
+                i = -1
+            i = i - 1
+        s = s + 1
+    p = 0
+    while zone_size(22) > 0:
+        r = card_rank(22, zone_size(22) - 1)
+        if r == p + 1:
+            move_cards(22, zone_size(22) - 1, 21)
+            flip_card(21, zone_size(21) - 1, False)
+        else:
+            move_cards(22, zone_size(22) - 1, 8 + p)
+            flip_card(8 + p, zone_size(8 + p) - 1, True)
+            p = (p + 1) % 13
+    return True
+
+def leo_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 300
+
+def leo_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0:
+        return False
+    if z >= 8 and z <= 19:
+        return i == sz - 1
+    if z == 20:
+        return True
+    return False
+
+def leo_drop(fz, i, tz):
+    if fz == tz or not leo_pick(fz, i) or tz > 7:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    fsz = zone_size(tz)
+    if tz <= 3:
+        return fsz > 0 and tz == s and r == card_rank(tz, fsz - 1) + 1
+    return fsz > 0 and tz == 4 + s and r == card_rank(tz, fsz - 1) - 1
+
+def leo_stock():
+    # Perform one exile weave step
+    if zone_size(21) == 0:
+        return False
+    move_cards(21, zone_size(21) - 1, 22)
+    steps = 0
+    while zone_size(22) > 0 and steps < 40:
+        r = card_rank(22, 0)
+        tz = 8 + (r - 1)
+        move_cards_bottom(22, 0, tz)
+        flip_card(tz, 0, True)
+        if r == 13 or zone_size(tz) <= 1:
+            steps = 40
+        else:
+            move_cards(tz, zone_size(tz) - 1, 22)
+            steps = steps + 1
+    while zone_size(22) > 0:
+        r = card_rank(22, 0)
+        tz = 8 + (r - 1)
+        move_cards(22, 0, tz)
+        flip_card(tz, zone_size(tz) - 1, True)
+    return True
+
+def leo_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "leonis_own",
+    name: "Leoni's Own",
+    family: "Leoni's Own",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "dual_foundation"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "any_face_up",
+    grid_cols: 7,
+    foundation_mode: "custom",
+    supports_solver: False,
+    description: "Also known as Weavers. 4 Aces build up and 4 Kings build down in suit from 13 ranked piles (A-K). Cards matching their pile index during deal become Exiles; click the Exile/Stock pile to 'weave' cards under their matching piles.",
+    decks: 2,
+    tableaus: 14,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: leo_eval,
+    on_deal: leo_deal,
+    can_pick: leo_pick,
+    can_drop: leo_drop,
+    on_stock_click: leo_stock,
+    get_status: leo_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 2, "Casual"],
+        aliases: ["Weavers"],
+        goal: ["Build 4 Aces up and 4 Kings down in suit (104 cards).", "No exiles or playable cards remain."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "Pre-seeded 4 Aces up and 4 Kings down in suit." },
+            { index: 8, name: "13 Ranked Piles (A-K)", desc: "Top cards of A-Q and all cards of K pile are playable." },
+            { index: 21, name: "Exiles / Weave", desc: "Click Stock to weave the top Exile card under its matching-rank pile." }
+        ]
+    }
+})

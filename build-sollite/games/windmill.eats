@@ -1,0 +1,553 @@
+# =============================================================================
+# SolEngine Game Family: Windmill (.eats)
+# Classic 2-Deck Windmill / Propeller Solitaire — authored with layout_from_ascii()
+# =============================================================================
+# Zones (layout: "columns", 2 decks = 104 cards):
+#   Zone 0      = Stock (remaining face-down cards)
+#   Zone 1      = Waste (top card playable)
+#   Zones 2,3,5,6 = 4 Corner Foundations (Kings down to Ace, any suit, 13 cards each)
+#   Zone 4      = Center Hub Foundation (starts with an Ace, builds UP wrapping K->A to 52 cards)
+#   Zones 7..14 = 8 Windmill Sail Slots (auto-refill from Waste, or Stock if Waste is empty)
+
+def wm_is_corner(z):
+    return z == 2 or z == 3 or z == 5 or z == 6
+
+def wm_is_sail(z):
+    return z >= 7 and z <= 14
+
+def wm_can_build_center(rank):
+    sz = zone_size(4)
+    if sz >= 52:
+        return False
+    if sz == 0:
+        return rank == 1
+    top_r = card_rank(4, sz - 1)
+    if top_r == 13:
+        return rank == 1
+    return rank == top_r + 1
+
+def wm_can_build_corner(z, rank):
+    sz = zone_size(z)
+    if sz >= 13:
+        return False
+    if sz == 0:
+        return rank == 13
+    return rank == card_rank(z, sz - 1) - 1
+
+def wm_refill_sails():
+    z = 7
+    while z <= 14:
+        if zone_size(z) == 0:
+            if zone_size(1) > 0:
+                move_cards(1, zone_size(1) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(0) > 0:
+                move_cards(0, zone_size(0) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def wm_refresh_card():
+    hub = zone_size(4)
+    corners = zone_size(2) + zone_size(3) + zone_size(5) + zone_size(6)
+    set_board_card("wm_stats", "WINDMILL", "top_right")
+    clear_card_rows("wm_stats")
+    add_card_bar("wm_stats", "HUB (A->K x4)", hub, 52)
+    add_card_bar("wm_stats", "CORNERS (K->A)", corners, 52)
+    add_card_row("wm_stats", "STOCK", str(zone_size(0)))
+    return True
+
+def wm_on_deal():
+    # Find the first Ace in Stock or Sails and place it on the Center Hub (Zone 4)
+    if zone_size(4) == 0:
+        found = False
+        z = 0
+        while z <= 14 and not found:
+            if z != 4:
+                sz = zone_size(z)
+                i = sz - 1
+                while i >= 0 and not found:
+                    if card_rank(z, i) == 1:
+                        extract_card(z, i, 4)
+                        flip_card(4, 0, True)
+                        found = True
+                    i = i - 1
+            z = z + 1
+    wm_refill_sails()
+    wm_refresh_card()
+    return True
+
+def wm_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    if z == 1 or wm_is_sail(z) or wm_is_corner(z):
+        return True
+    return False
+
+def wm_can_drop(from_z, i, to_z):
+    if not wm_can_pick(from_z, i):
+        return False
+    if from_z == to_z:
+        return False
+    r = card_rank(from_z, i)
+    if to_z == 4:
+        return wm_can_build_center(r)
+    if wm_is_corner(to_z) and not wm_is_corner(from_z):
+        return wm_can_build_corner(to_z, r)
+    return False
+
+def wm_on_drop(from_z, i, to_z):
+    if not wm_can_drop(from_z, i, to_z):
+        return False
+    move_cards(from_z, i, to_z)
+    if not wm_is_corner(from_z):
+        add_score(10)
+    wm_refill_sails()
+    wm_refresh_card()
+    return True
+
+def wm_on_card_click(z, i):
+    if not wm_can_pick(z, i):
+        return False
+    r = card_rank(z, i)
+    # Prefer building onto the Center Hub (Ace up, wrapping)
+    if wm_can_build_center(r):
+        return wm_on_drop(z, i, 4)
+    # Otherwise try the 4 Corner Foundations (Kings down)
+    if not wm_is_corner(z):
+        if wm_can_build_corner(2, r):
+            return wm_on_drop(z, i, 2)
+        if wm_can_build_corner(3, r):
+            return wm_on_drop(z, i, 3)
+        if wm_can_build_corner(5, r):
+            return wm_on_drop(z, i, 5)
+        if wm_can_build_corner(6, r):
+            return wm_on_drop(z, i, 6)
+    return False
+
+def wm_on_stock_click():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    wm_refresh_card()
+    return True
+
+def wm_eval():
+    hub = zone_size(4)
+    corners = zone_size(2) + zone_size(3) + zone_size(5) + zone_size(6)
+    return hub * 185 + corners * 125 - zone_size(1) * 14
+
+def wm_status():
+    total = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) + zone_size(6)
+    if total >= 104:
+        return "victory"
+    return "playing"
+
+def wm_layout(bw, bh):
+    pad_top = max(24.0, get_safe_top() + 18.0)
+    pad_bot = max(50.0, get_safe_bottom() + 44.0)
+    pad_x = max(24.0, max(get_safe_left(), get_safe_right()) + 20.0)
+
+    # Author the entire 13-pile Windmill board with 2 overlaid ASCII diagrams:
+    # 1) Zones 2..6: 4 angled Corner Foundations (\ / / \) + Center Hub (#)
+    # 2) Zones 7..14: 4 radiating Windmill Sails (2 vertical N/S, 2 horizontal W/E)
+    layout_begin()
+    layout_from_ascii("""
+\./
+.#.
+/.\
+""", 2.20, 2.20, 10)
+    layout_from_ascii("""
+..|..
+..|..
+--.--
+..|..
+..|..
+""", 1.65, 1.65, 20)
+
+    # Auto-fit all 13 Windmill zones (2..14) with room on the left for Stock & Waste
+    layout_apply(2, bw, bh, pad_top, pad_bot, pad_x)
+    cw = get_card_width()
+    ch = get_card_height()
+
+    # Anchor Stock (Zone 0) and Waste (Zone 1) cleanly in the left rail
+    set_zone_pose(0, pad_x, pad_top, 0.0, 30)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, pad_x, pad_top + ch + 14.0, 0.0, 31)
+    set_zone_fan(1, 0.0, 0.0)
+
+    # Keep all 5 Foundations and 8 Sails stacked flat (no vertical fan)
+    z = 2
+    while z <= 14:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "windmill",
+    name: "Windmill",
+    family: "Windmill",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "shaped", "wrapping", "ascii_layout"],
+    layout: "columns",
+    wrap_ranks: True,
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "hub_and_corners",
+    auto_refill_tableau: "waste_then_stock",
+    description: "Classic 2-deck Windmill (Propeller) solitaire. Build the central Hub Ace up to 52 cards (wrapping K->A) and four angled Corner Foundations from King down to Ace, fed by 8 auto-refilling windmill sails.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 5,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 7,
+    demo_seeds: [7],
+    eval_heuristic: wm_eval,
+    on_deal: wm_on_deal,
+    on_layout: wm_layout,
+    can_pick: wm_can_pick,
+    can_drop: wm_can_drop,
+    on_drop: wm_on_drop,
+    on_card_click: wm_on_card_click,
+    on_stock_click: wm_on_stock_click,
+    get_status: wm_status,
+    doc: {
+        meta: [3, "Medium", 3, "Balanced", 3, "Tactical"],
+        aliases: ["Propeller", "Dutch Mill", "Mill", "Sails"],
+        goal: ["Build all 104 cards onto the 5 Foundations (52 in the Center Hub, 13 in each Corner).", "Stock is exhausted and no playable cards remain on the Sails or Waste."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card to the Waste pile." },
+            { index: 1, name: "Waste", desc: "Top card can be played to any Foundation and automatically refills empty Sails." },
+            { index: 4, name: "Center Hub", desc: "Starts with an Ace. Build UP regardless of suit, wrapping King -> Ace up to 52 cards." },
+            { index: 2, name: "Corner Foundations (4)", desc: "Start with Kings and build DOWN regardless of suit to Ace. Top cards may also transfer to the Center Hub." },
+            { index: 7, name: "Windmill Sails (8)", desc: "Eight open blade slots radiating from the hub. Empty sails auto-refill from Waste or Stock." }
+        ]
+    }
+})
+
+# =============================================================================
+# Variant: Napoleon's Tomb (1-Deck Radial Hub-and-Corners Classic)
+# Zones (layout: "columns", 1 deck = 52 cards):
+#   Zone 0        = Stock
+#   Zone 1        = Waste (top card playable to Foundations or any empty Helper Cell)
+#   Zones 2,3,5,6 = 4 Corner Foundations (7 up to King, any suit, 7 cards each = 28)
+#   Zone 4        = Center Hub Foundation (6 down to Ace, wrapping A->6 x4 = 24)
+#   Zones 7..10   = 4 Helper Cells (N/W/E/S cross; hold 1 card each, refill manually from Waste)
+# =============================================================================
+
+def nt_is_helper(z):
+    return z >= 7 and z <= 10
+
+def nt_can_build_center(rank):
+    sz = zone_size(4)
+    if sz >= 24:
+        return False
+    if sz == 0:
+        return rank == 6
+    top_r = card_rank(4, sz - 1)
+    if top_r == 1:
+        return rank == 6
+    return rank == top_r - 1
+
+def nt_can_build_corner(z, rank):
+    sz = zone_size(z)
+    if sz >= 7:
+        return False
+    if sz == 0:
+        return rank == 7
+    return rank == card_rank(z, sz - 1) + 1
+
+def nt_refresh_card():
+    hub = zone_size(4)
+    corners = zone_size(2) + zone_size(3) + zone_size(5) + zone_size(6)
+    set_board_card("nt_stats", "NAPOLEON'S TOMB", "top_right")
+    clear_card_rows("nt_stats")
+    add_card_bar("nt_stats", "TOMB (6->A x4)", hub, 24)
+    add_card_bar("nt_stats", "CORNERS (7->K)", corners, 28)
+    add_card_row("nt_stats", "STOCK", str(zone_size(0)))
+    return True
+
+def nt_on_deal():
+    nt_refresh_card()
+    return True
+
+def nt_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    if z == 1 or nt_is_helper(z):
+        return True
+    return False
+
+def nt_can_drop(from_z, i, to_z):
+    if not nt_can_pick(from_z, i) or from_z == to_z:
+        return False
+    r = card_rank(from_z, i)
+    if to_z == 4:
+        return nt_can_build_center(r)
+    if wm_is_corner(to_z):
+        return nt_can_build_corner(to_z, r)
+    if nt_is_helper(to_z):
+        return from_z == 1 and zone_size(to_z) == 0
+    return False
+
+def nt_on_drop(from_z, i, to_z):
+    if not nt_can_drop(from_z, i, to_z):
+        return False
+    move_cards(from_z, i, to_z)
+    if to_z == 4 or wm_is_corner(to_z):
+        add_score(10)
+    nt_refresh_card()
+    return True
+
+def nt_on_card_click(z, i):
+    if not nt_can_pick(z, i):
+        return False
+    r = card_rank(z, i)
+    if nt_can_build_center(r):
+        return nt_on_drop(z, i, 4)
+    if nt_can_build_corner(2, r):
+        return nt_on_drop(z, i, 2)
+    if nt_can_build_corner(3, r):
+        return nt_on_drop(z, i, 3)
+    if nt_can_build_corner(5, r):
+        return nt_on_drop(z, i, 5)
+    if nt_can_build_corner(6, r):
+        return nt_on_drop(z, i, 6)
+    if z == 1:
+        h = 7
+        while h <= 10:
+            if zone_size(h) == 0:
+                return nt_on_drop(z, i, h)
+            h = h + 1
+    return False
+
+def nt_on_stock_click():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    nt_refresh_card()
+    return True
+
+def nt_eval():
+    hub = zone_size(4)
+    corners = zone_size(2) + zone_size(3) + zone_size(5) + zone_size(6)
+    return hub * 185 + corners * 135 - zone_size(1) * 14
+
+def nt_status():
+    total = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) + zone_size(6)
+    if total >= 52:
+        return "victory"
+    return "playing"
+
+def nt_layout(bw, bh):
+    pad_top = max(24.0, get_safe_top() + 18.0)
+    pad_bot = max(50.0, get_safe_bottom() + 44.0)
+    pad_x = max(24.0, max(get_safe_left(), get_safe_right()) + 20.0)
+
+    layout_begin()
+    layout_from_ascii("""
+\./
+.#.
+/.\
+""", 2.15, 2.15, 10)
+    layout_from_ascii("""
+.|.
+-.-
+.|.
+""", 1.65, 1.65, 20)
+
+    layout_apply(2, bw, bh, pad_top, pad_bot, pad_x)
+    ch = get_card_height()
+
+    set_zone_pose(0, pad_x, pad_top, 0.0, 30)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, pad_x, pad_top + ch + 14.0, 0.0, 31)
+    set_zone_fan(1, 0.0, 0.0)
+
+    z = 2
+    while z <= 10:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "napoleons_tomb",
+    name: "Napoleon's Tomb",
+    family: "Windmill",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "shaped", "wrapping", "ascii_layout"],
+    layout: "columns",
+    wrap_ranks: True,
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "hub_down_corners_up",
+    auto_refill_tableau: "none",
+    description: "Classic 1-deck radial solitaire. Build the central Tomb down from 6 to Ace (wrapping A->6 for 24 cards) and four angled Corner Foundations up from 7 to King, using 4 cross helper cells.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 5,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 2, 34],
+    eval_heuristic: nt_eval,
+    on_deal: nt_on_deal,
+    on_layout: nt_layout,
+    can_pick: nt_can_pick,
+    can_drop: nt_can_drop,
+    on_drop: nt_on_drop,
+    on_card_click: nt_on_card_click,
+    on_stock_click: nt_on_stock_click,
+    get_status: nt_status,
+    doc: {
+        meta: [2, "Quick", 3, "Balanced", 3, "Tactical"],
+        aliases: ["Napoleon's Grave", "St. Helena"],
+        goal: [
+            "Build all 52 cards onto the 5 Foundations (24 in the Center Tomb 6->A x4, and 7 in each Corner 7->K).",
+            "Stock is exhausted and no playable cards remain on the Helper Cells or Waste."
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card to the Waste pile (no redeals)." },
+            { index: 1, name: "Waste", desc: "Top card can be played to any Foundation or parked in any empty Helper Cell." },
+            { index: 4, name: "Center Tomb", desc: "Starts with a 6. Build DOWN regardless of suit (6->5->4->3->2->A), wrapping A->6 up to 24 cards." },
+            { index: 2, name: "Corner Foundations (4)", desc: "Start with 7s and build UP regardless of suit to King (7 cards each)." },
+            { index: 7, name: "Helper Cells (4)", desc: "Four open cross slots around the Tomb. Each holds 1 card; empty cells can accept the top card of Waste." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# 2. Little Windmill (1 Deck: 0..3 Foundations Ace-up in suit, 4..8 5 Cross Piles, 9 Waste, 10 Stock)
+# =============================================================================
+
+def lw_deal():
+    set_stat("REDEALS", 0)
+    z = 4
+    while z <= 8 and zone_size(10) > 0:
+        move_cards(10, zone_size(10) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def lw_eval():
+    f_cnt = zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)
+    empty_t = 0
+    runs = 0
+    z = 4
+    while z <= 8:
+        sz = zone_size(z)
+        if sz == 0:
+            empty_t = empty_t + 1
+        elif sz > 1:
+            k = 0
+            while k < sz - 1:
+                if card_rank(z, k + 1) == card_rank(z, k) - 1:
+                    runs = runs + 1
+                k = k + 1
+        z = z + 1
+    return f_cnt * 2000 + empty_t * 120 + runs * 30 + get_stat("REDEALS", 0) * 80 - zone_size(10)
+
+def lw_pick(z, i):
+    if z >= 4 and z <= 9 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def lw_drop(fz, fi, tz):
+    if fz == tz or not lw_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 1
+        return card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 4 and tz <= 8:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return r == card_rank(tz, tsz - 1) - 1
+    return False
+
+def lw_stock():
+    if zone_size(10) > 0:
+        move_cards(10, zone_size(10) - 1, 9)
+        flip_card(9, zone_size(9) - 1, True)
+        return True
+    if zone_size(9) > 0 and get_stat("REDEALS", 0) < 1:
+        while zone_size(9) > 0:
+            move_cards(9, zone_size(9) - 1, 10)
+            flip_card(10, zone_size(10) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def lw_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "little_windmill",
+    name: "Little Windmill",
+    family: "Windmill",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "single_deck", "redeal"],
+    layout: "grid",
+    tableau_build: "any_down",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Single-deck cross-layout patience. 5 open cross piles build down regardless of suit (any card fills empty spaces) feeding 4 Ace-up suit foundations. Draw 1 from Stock to Waste (1 redeal).",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    grid_cols: 3,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: lw_eval,
+    on_deal: lw_deal,
+    can_pick: lw_pick,
+    can_drop: lw_drop,
+    on_stock_click: lw_stock,
+    get_status: lw_status,
+    doc: {
+        meta: [1, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build all 4 foundations up in suit from Ace to King.", "No moves remain after 1 redeal."],
+        zones: [
+            { index: 0, name: "Foundations (4)", desc: "Build up in suit from Ace to King." },
+            { index: 4, name: "5 Cross Piles", desc: "Build down regardless of suit (single cards); any card fills empty spaces." },
+            { index: 10, name: "Stock & Waste", desc: "Draw 1 card at a time (1 redeal)." }
+        ]
+    }
+})

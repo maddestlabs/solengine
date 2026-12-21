@@ -1,0 +1,291 @@
+# =============================================================================
+# SolEngine Game Family: Card Mahjong (.eats)
+# Procedural Multi-Story Card Mahjong Infinite (Shanghai)
+# =============================================================================
+# Zone 0       = Matched Pairs Discard Pile
+# Zones 1..N   = Face-Up Multi-Layer Stacked Cards (36..52 cards, multiples of 4)
+#
+# Rules:
+#   - All cards are dealt face-up across 3-4 overlapping zIndex layers.
+#   - A card is playable if no higher-layer card sits on top of it (not is_card_blocked).
+#   - Click (or drag) any two free cards of matching rank to clear them.
+#   - Every rank appears in exact pairs (4 suits = 2 pairs per rank), creating
+#     deep tactical choices over which pair to remove first to unlock lower layers.
+
+def mj_exclude_list(k):
+    if k <= 0:
+        return []
+    if k == 1:
+        return [2]
+    if k == 2:
+        return [2, 3]
+    if k == 3:
+        return [2, 3, 4]
+    if k == 4:
+        return [2, 3, 4, 5]
+    if k == 5:
+        return [2, 3, 4, 5, 6]
+    if k == 6:
+        return [2, 3, 4, 5, 6, 7]
+    return [2, 3, 4, 5, 6, 7, 8]
+
+def mj_target_cards(lseed):
+    return 36 + seed_int(lseed, 910, 0, 4) * 4
+
+def mj_target_layers(lseed):
+    return seed_int(lseed, 911, 3, 4)
+
+def mj_shape_name(lseed):
+    return layout_gen_layered(lseed, mj_target_cards(lseed), mj_target_layers(lseed), "pagoda")
+
+def mj_build(lseed):
+    layout_gen_layered(lseed, mj_target_cards(lseed), mj_target_layers(lseed), "pagoda")
+    n = layout_count()
+    if n > 52:
+        n = 52
+    n = n - (n % 4)
+    if n < 24:
+        n = 24
+    layout_trim_to(n)
+    return n
+
+def mj_configure(lseed):
+    n = mj_build(lseed)
+    config_tableaus(n, 1)
+    ranks_needed = math.floor(n / 4)
+    config_deck(1, 4, mj_exclude_list(13 - ranks_needed))
+    config_all_face_up(True)
+    return True
+
+def mj_count_open_pairs():
+    zc = zone_count()
+    pairs = 0
+    z1 = 1
+    while z1 < zc:
+        if zone_size(z1) > 0 and not is_card_blocked(z1, 0):
+            r1 = card_rank(z1, 0)
+            z2 = z1 + 1
+            while z2 < zc:
+                if zone_size(z2) > 0 and not is_card_blocked(z2, 0) and card_rank(z2, 0) == r1:
+                    pairs = pairs + 1
+                z2 = z2 + 1
+        z1 = z1 + 1
+    return pairs
+
+def mj_layout_family(lseed):
+    sm = seed_int(lseed, 501, 0, 3)
+    if sm == 0:
+        return "QUAD PAGODA"
+    if sm == 1:
+        return "WING PAGODA"
+    if sm == 2:
+        return "RADIAL PAGODA"
+    return "TURTLE PAGODA"
+
+def mj_card_action(action_id):
+    if action_id == "toggle_lock":
+        if is_layout_locked():
+            set_layout_locked(False)
+        elif is_family_locked():
+            set_family_locked(False)
+            set_layout_locked(True)
+        else:
+            set_family_locked(True)
+        mj_refresh_card()
+        return True
+    if action_id == "new_layout":
+        request_new_layout()
+        return True
+    if action_id == "filter_layouts":
+        open_layout_filter()
+        return True
+    if action_id == "__refresh":
+        mj_refresh_card()
+        return True
+    return False
+
+def mj_refresh_card():
+    total_cards = zone_count() - 1
+    total_pairs = math.floor(total_cards / 2)
+    if total_pairs < 1:
+        total_pairs = 20
+    cleared_pairs = math.floor(zone_size(0) / 2)
+    open_pairs = mj_count_open_pairs()
+    lseed = get_layout_seed()
+    shape = mj_shape_name(lseed)
+    set_board_card("mj_stats", "MAHJONG INFINITE", "top_right")
+    clear_card_rows("mj_stats")
+    add_card_row("mj_stats", "SHAPE", shape)
+    add_card_bar("mj_stats", "PAIRS", cleared_pairs, total_pairs)
+    add_card_row("mj_stats", "OPEN PAIRS", str(open_pairs))
+    if is_layout_locked():
+        add_card_button("mj_stats", "EXACT #" + str(math.floor(lseed)), "toggle_lock", True)
+    elif is_family_locked():
+        add_card_button("mj_stats", "FAM: " + get_locked_family(), "toggle_lock", True)
+    else:
+        add_card_button("mj_stats", "LOCK: OFF", "toggle_lock", False)
+    add_card_button("mj_stats", "NEW LAYOUT", "new_layout", False)
+    if is_layout_filter_active():
+        cnts = get_layout_filter_counts()
+        add_card_button("mj_stats", "LAYOUTS (" + str(cnts[0]) + "/" + str(cnts[1]) + ")", "filter_layouts", True)
+    else:
+        add_card_button("mj_stats", "LAYOUTS", "filter_layouts", False)
+    return True
+
+def mj_clear_selection():
+    sel_z = get_stat("SEL_Z", -1)
+    if sel_z >= 1:
+        set_zone_badge(sel_z, "top", "", False)
+    set_stat("SEL_Z", -1)
+    return True
+
+def mj_on_deal():
+    set_stat("SEL_Z", -1)
+    set_stat("DEALT_SOLVABLE", 0)
+    mj_refresh_card()
+    return True
+
+def mj_can_pick(z, i):
+    if z < 1 or zone_size(z) == 0 or i != 0:
+        return False
+    return not is_card_blocked(z, 0)
+
+def mj_can_drop(fz, fi, tz):
+    return mj_can_target(fz, fi, tz, 0)
+
+def mj_on_drop(fz, fi, tz):
+    return mj_on_target(fz, fi, tz, 0)
+
+def mj_can_target(fz, fi, tz, ti):
+    if fz == tz or not mj_can_pick(fz, fi) or not mj_can_pick(tz, ti):
+        return False
+    return card_rank(fz, 0) == card_rank(tz, 0)
+
+def mj_on_target(fz, fi, tz, ti):
+    if not mj_can_target(fz, fi, tz, ti):
+        return False
+    mj_clear_selection()
+    move_cards(fz, 0, 0)
+    move_cards(tz, 0, 0)
+    add_score(20)
+    mj_refresh_card()
+    return True
+
+def mj_on_card_click(z, i):
+    if not mj_can_pick(z, i):
+        return False
+    sel_z = get_stat("SEL_Z", -1)
+    if sel_z == z:
+        mj_clear_selection()
+        return True
+    if sel_z >= 1 and zone_size(sel_z) > 0 and not is_card_blocked(sel_z, 0):
+        if card_rank(sel_z, 0) == card_rank(z, 0):
+            return mj_on_target(sel_z, 0, z, 0)
+    mj_clear_selection()
+    set_stat("SEL_Z", z)
+    set_zone_badge(z, "top", "SELECTED", True)
+    return True
+
+def mj_turn_end():
+    if get_stat("DEALT_SOLVABLE", 0) == 0:
+        deal_solvable_pairs(1, zone_count() - 1)
+        set_stat("DEALT_SOLVABLE", 1)
+    mj_refresh_card()
+    return True
+
+def mj_on_demo_step():
+    # Live Auto-Play / Preview: use exact bitmask DFS solver to pick a guaranteed winning pair
+    mj_clear_selection()
+    zc = zone_count()
+    pair = find_solvable_pair(1, zc - 1)
+    if len(pair) == 2:
+        return mj_on_target(pair[0], 0, pair[1], 0)
+    # Fallback if player manually reached a dead-end state: pick highest-layer open pair
+    z1 = zc - 1
+    while z1 >= 1:
+        if zone_size(z1) > 0 and not is_card_blocked(z1, 0):
+            r1 = card_rank(z1, 0)
+            z2 = z1 - 1
+            while z2 >= 1:
+                if zone_size(z2) > 0 and not is_card_blocked(z2, 0) and card_rank(z2, 0) == r1:
+                    return mj_on_target(z1, 0, z2, 0)
+                z2 = z2 - 1
+        z1 = z1 - 1
+    return False
+
+def mj_eval():
+    return zone_size(0) * 120 + mj_count_open_pairs() * 18
+
+def mj_status():
+    total = zone_count() - 1
+    if total > 0 and zone_size(0) >= total:
+        return "victory"
+    return "playing"
+
+def mj_layout(bw, bh):
+    lseed = get_layout_seed()
+    mj_build(lseed)
+    pad_top = max(24.0, get_safe_top() + 18.0)
+    pad_bot = max(50.0, get_safe_bottom() + 44.0)
+    pad_x = max(24.0, max(get_safe_left(), get_safe_right()) + 20.0)
+    layout_apply(1, bw, bh, pad_top, pad_bot, pad_x)
+
+    # Fly cleared pairs cleanly offscreen top-left (keeps felt uncluttered and never blocks cards)
+    cw = get_card_width()
+    ch = get_card_height()
+    set_zone_pose(0, -cw * 1.35, -ch * 0.45, -12.0, -10)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
+sol.define_game({
+    id: "card_mahjong_infinite",
+    name: "Card Mahjong Infinite",
+    family: "Mahjong",
+    category: "MATCHING",
+    mechanic: "pairing",
+    visibility: "open",
+    tags: ["procedural", "infinite", "mahjong", "pairs", "layered", "open"],
+    layout: "grid",
+    description: "Seeded generative Card Mahjong (Shanghai). Constructively synthesizes symmetric 3-4 story stacked footprints and extrudes supported 3D pagoda layers (Quad, Bilateral Wing, and Radial Pagodas) on every seed. Match exposed equal-rank pairs from top layers down.",
+    decks: 1,
+    suit_count: 4,
+    tableaus: 44,
+    foundations: 1,
+    freecells: 0,
+    grid_cols: 8,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    stock_deal_mode: "none",
+    supports_solver: False,
+    allow_undo: True,
+    demo_seed: 4,
+    demo_seeds: [4, 1, 25, 3, 2, 5, 6],
+    eval_heuristic: mj_eval,
+    on_configure: mj_configure,
+    on_deal: mj_on_deal,
+    on_layout: mj_layout,
+    on_card_action: mj_card_action,
+    get_layout_family: mj_layout_family,
+    layout_families: ["QUAD PAGODA", "WING PAGODA", "RADIAL PAGODA", "TURTLE PAGODA"],
+    can_pick: mj_can_pick,
+    can_drop: mj_can_drop,
+    on_drop: mj_on_drop,
+    on_card_click: mj_on_card_click,
+    can_target: mj_can_target,
+    on_target: mj_on_target,
+    on_turn_end: mj_turn_end,
+    on_demo_step: mj_on_demo_step,
+    get_status: mj_status,
+    doc: {
+        meta: [2, "Quick", 2, "Low Luck", 4, "Tactical"],
+        aliases: ["Card Mahjong", "Card Mahjong Engine", "Shanghai Solitaire", "Mahjong Infinite", "Tile Pairs"],
+        goal: ["Clear all stacked cards by pairing exposed equal-rank cards from top layers down.", "No open matching pairs remain on the board."],
+        zones: [
+            { index: 0, name: "Matched Pairs", desc: "Cleared pairs of equal-rank cards." }
+        ],
+        stats: [
+            { key: "PAIRS", name: "Pairs Cleared", desc: "Matched pairs removed from the stack." },
+            { key: "OPEN PAIRS", name: "Open Pairs", desc: "Number of legal equal-rank pairs currently unblocked." }
+        ]
+    }
+})

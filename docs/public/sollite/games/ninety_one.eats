@@ -1,0 +1,72 @@
+# =============================================================================
+# SolEngine Game Family: Ninety-One (.eats)
+# 13 piles of 4 open cards; rearrange single top cards until the 13 tops sum to 91.
+# References: [Parlett1979], [MoreheadMottSmith1949]
+# =============================================================================
+def n91_sum():
+    s = 0
+    z = 1
+    while z <= 13:
+        sz = zone_size(z)
+        if sz > 0:
+            s = s + card_rank(z, sz - 1)
+        z = z + 1
+    return s
+
+def n91_eval():
+    diff = n91_sum() - 91
+    if diff < 0:
+        diff = -diff
+    return 1000 - diff * 40
+
+def n91_pick(z, i):
+    return z >= 1 and z <= 13 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def n91_drop(fz, i, tz):
+    if fz == tz or not n91_pick(fz, i) or tz < 1 or tz > 13:
+        return False
+    return True
+
+def n91_status():
+    if n91_sum() == 91:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "ninety_one",
+    name: "Ninety-One",
+    family: "Ninety-One",
+    category: "ADDING",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "quick", "puzzle", "single_deck"],
+    layout: "grid",
+    tableau_build: "any",
+    move_group: "single",
+    grid_cols: 7,
+    foundation_mode: "custom",
+    description: "Clever open arithmetic puzzle. All 52 cards are dealt face-up into 13 piles of 4. Move single top cards freely between piles until the ranks of the top cards sum to exactly 91 (A=1..K=13).",
+    decks: 1,
+    tableaus: 13,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: n91_eval,
+    can_pick: n91_pick,
+    can_drop: n91_drop,
+    get_status: n91_status,
+    doc: {
+        meta: [1, "Very Quick", 1, "Pure Skill", 3, "Puzzle"],
+        aliases: [],
+        goal: ["Make the sum of all exposed top-card ranks equal exactly 91 (A=1..K=13).", "No deadlock — nearly every deal is solvable."],
+        zones: [
+            { index: 1, name: "Piles (1-13)", desc: "13 open piles of 4 cards. Move single top cards freely onto any other pile." }
+        ]
+    }
+})

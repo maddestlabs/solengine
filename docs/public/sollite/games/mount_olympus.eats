@@ -1,0 +1,1214 @@
+# =============================================================================
+# SolEngine Game Family: Interval-2 Builders (.eats)
+# Consolidated variants:
+#   - Mount Olympus (2-deck, 16 fnd: 8 Aces->K + 8 Twos->Q by +2 in suit, 9 cols)
+#   - Odd and Even (2-deck, 8 fnd: 4 Aces + 4 Twos by +2 mod 13 in suit, 3x3 reserve, 1 redeal)
+#   - Royal Cotillion (2-deck, 8 fnd: 4 Aces + 4 Twos by +2 mod 13, 12-left + 16-right)
+# References: [Parlett1979], [MoreheadMottSmith1949], [BVSSolitaire]
+# =============================================================================
+
+def int2_next(r):
+    # Next rank +2 mod 13 (A->3, ..., K->2, Q->A)
+    return ((r - 1 + 2) % 13) + 1
+
+def int2_extract_r(stock_z, rank, to_z):
+    sz = zone_size(stock_z)
+    i = 0
+    while i < sz:
+        if card_rank(stock_z, i) == rank:
+            extract_card(stock_z, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i + 1
+    return False
+
+def int2_extract_rs(stock_z, rank, suit, to_z):
+    sz = zone_size(stock_z)
+    i = 0
+    while i < sz:
+        if card_rank(stock_z, i) == rank and card_suit(stock_z, i) == suit:
+            extract_card(stock_z, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i + 1
+    return False
+
+# --- 1. Mount Olympus (0..7 Aces->K, 8..15 Twos->Q, 16..24 9 Cols, 25 Stock) ---
+
+def mo_refill():
+    z = 16
+    while z <= 24 and zone_size(25) > 0:
+        if zone_size(z) == 0:
+            move_cards(25, zone_size(25) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def mo_deal():
+    f = 0
+    while f <= 7:
+        int2_extract_r(25, 1, f)
+        f = f + 1
+    f = 8
+    while f <= 15:
+        int2_extract_r(25, 2, f)
+        f = f + 1
+    mo_refill()
+    return True
+
+def mo_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 15:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    return f_cnt * 1000 - zone_size(25) * 5
+
+def mo_pick(z, i):
+    if z < 16 or z > 24 or zone_size(z) == 0 or i < 0 or i >= zone_size(z):
+        return False
+    sz = zone_size(z)
+    k = i
+    while k < sz - 1:
+        if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 2:
+            return False
+        k = k + 1
+    return True
+
+def mo_drop(fz, fi, tz):
+    if fz == tz or not mo_pick(fz, fi):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 15:
+        if fi != sz - 1:
+            return False
+        tsz = zone_size(tz)
+        tr = card_rank(tz, tsz - 1)
+        if tz <= 7 and tr == 13:
+            return False
+        if tz >= 8 and tr == 12:
+            return False
+        return card_suit(tz, tsz - 1) == s and r == tr + 2
+    if tz >= 16 and tz <= 24:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return zone_size(25) == 0
+        return card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 2
+    return False
+
+def mo_stock():
+    if zone_size(25) == 0:
+        return False
+    z = 16
+    while z <= 24 and zone_size(25) > 0:
+        move_cards(25, zone_size(25) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def mo_te():
+    return mo_refill()
+
+def mo_status():
+    f_cnt = 0
+    z = 0
+    while z <= 15:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+# --- 2. Odd and Even (0..3 Aces +2, 4..7 Twos +2, 8..16 3x3 Reserve, 17 Waste, 18 Stock) ---
+
+def oe_refill():
+    z = 8
+    while z <= 16:
+        if zone_size(z) == 0:
+            if zone_size(17) > 0:
+                move_cards(17, zone_size(17) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(18) > 0:
+                move_cards(18, zone_size(18) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def oe_deal():
+    set_stat("REDEALS", 0)
+    oe_refill()
+    return True
+
+def oe_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    return f_cnt * 1000 + get_stat("REDEALS", 0) * 120 - zone_size(18)
+
+def oe_pick(z, i):
+    if z >= 8 and z <= 17 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def oe_drop(fz, fi, tz):
+    if tz > 7 or not oe_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    tsz = zone_size(tz)
+    if tsz >= 13:
+        return False
+    if tsz == 0:
+        if tz <= 3:
+            return r == 1 and tz == s
+        return r == 2 and tz == 4 + s
+    return card_suit(tz, tsz - 1) == s and r == int2_next(card_rank(tz, tsz - 1))
+
+def oe_stock():
+    if zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, 17)
+        flip_card(17, zone_size(17) - 1, True)
+        return True
+    if zone_size(17) > 0 and get_stat("REDEALS", 0) < 1:
+        while zone_size(17) > 0:
+            move_cards(17, zone_size(17) - 1, 18)
+            flip_card(18, zone_size(18) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def oe_te():
+    return oe_refill()
+
+def oe_status():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+# --- 3. Royal Cotillion (0..3 Aces +2, 4..7 Twos +2, 8..11 Ladies 4x3, 12..27 Lords 4x4, 28 Waste, 29 Stock) ---
+
+def rc_refill_lords():
+    z = 12
+    while z <= 27:
+        if zone_size(z) == 0:
+            if zone_size(28) > 0:
+                move_cards(28, zone_size(28) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(29) > 0:
+                move_cards(29, zone_size(29) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def rc_deal():
+    s = 0
+    while s < 4:
+        int2_extract_rs(29, 1, s, s)
+        int2_extract_rs(29, 2, s, 4 + s)
+        s = s + 1
+    z = 8
+    while z <= 11:
+        k = 0
+        while k < 3 and zone_size(29) > 0:
+            move_cards(29, zone_size(29) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    rc_refill_lords()
+    return True
+
+def rc_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    return f_cnt * 1000 - zone_size(29)
+
+def rc_pick(z, i):
+    if z >= 8 and z <= 28 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def rc_drop(fz, fi, tz):
+    if tz > 7 or not rc_pick(fz, fi):
+        return False
+    tsz = zone_size(tz)
+    if tsz >= 13 or tsz == 0:
+        return False
+    return card_suit(tz, tsz - 1) == card_suit(fz, fi) and card_rank(fz, fi) == int2_next(card_rank(tz, tsz - 1))
+
+def rc_stock():
+    if zone_size(29) == 0:
+        return False
+    move_cards(29, zone_size(29) - 1, 28)
+    flip_card(28, zone_size(28) - 1, True)
+    return True
+
+def rc_te():
+    return rc_refill_lords()
+
+
+# --- 4. Patriarchs & Picture Patience (0..3 A-up suit, 4..7 K-down suit, 8..16 3x3 reserve, 17 Waste, 18 Stock) ---
+def pat_deal():
+    set_stat("REDEALS", 0)
+    s = 0
+    while s < 4:
+        int2_extract_rs(18, 1, s, s)
+        int2_extract_rs(18, 13, s, 4 + s)
+        s = s + 1
+    oe_refill()
+    return True
+
+def pat_drop(fz, fi, tz):
+    if tz > 7 or not oe_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    tsz = zone_size(tz)
+    if tsz >= 13:
+        return False
+    if tz <= 3:
+        if tsz == 0:
+            return r == 1 and tz == s
+        return card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tsz == 0:
+        return r == 13 and tz == 4 + s
+    return card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+
+# --- 5. Precedence (0..7 8F down suitless wrap, started sequentially K,Q,J,10,9,8,7,6; 8 Waste; 9 Stock; 2 redeals) ---
+def prec_base(f):
+    # f=0->13(K), 1->12(Q), ..., 7->6
+    return 13 - f
+
+def prec_deal():
+    set_stat("REDEALS", 0)
+    int2_extract_r(9, 13, 0)
+    return True
+
+def prec_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    return f_cnt * 1000 + get_stat("REDEALS", 0) * 100 - zone_size(9)
+
+def prec_pick(z, i):
+    return z == 8 and zone_size(8) > 0 and i == zone_size(8) - 1
+
+def prec_drop(fz, fi, tz):
+    if fz != 8 or not prec_pick(fz, fi) or tz > 7:
+        return False
+    tsz = zone_size(tz)
+    if tsz >= 13:
+        return False
+    r = card_rank(fz, fi)
+    if tsz == 0:
+        if tz > 0 and zone_size(tz - 1) == 0:
+            return False
+        return r == prec_base(tz)
+    tr = card_rank(tz, tsz - 1)
+    exp = tr - 1
+    if exp == 0:
+        exp = 13
+    return r == exp
+
+def prec_stock():
+    if zone_size(9) > 0:
+        move_cards(9, zone_size(9) - 1, 8)
+        flip_card(8, zone_size(8) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 2 and zone_size(8) > 0:
+        while zone_size(8) > 0:
+            move_cards(8, zone_size(8) - 1, 9)
+            flip_card(9, zone_size(9) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+
+# --- 6. Contradance (2d, 0..7 8 Fives down 5->K in suit, 8..15 8 Sixes up 6->Q in suit, 16 Waste, 17 Stock, 1 redeal) ---
+def cd_deal():
+    set_stat("REDEALS", 0)
+    s = 0
+    while s < 4:
+        int2_extract_rs(17, 5, s, s * 2)
+        int2_extract_rs(17, 5, s, s * 2 + 1)
+        int2_extract_rs(17, 6, s, 8 + s * 2)
+        int2_extract_rs(17, 6, s, 8 + s * 2 + 1)
+        s = s + 1
+    return True
+
+def cd_eval():
+    t = 0
+    z = 0
+    while z <= 15:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 1000 + get_stat("REDEALS", 0) * 100 - zone_size(17)
+
+def cd_pick(z, i):
+    return z == 16 and zone_size(16) > 0 and i == zone_size(16) - 1
+
+def cd_drop(fz, fi, tz):
+    if fz != 16 or not cd_pick(fz, fi) or tz > 15:
+        return False
+    tsz = zone_size(tz)
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz <= 7:
+        if tsz >= 6 or card_suit(tz, tsz - 1) != s:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    if tsz >= 7 or card_suit(tz, tsz - 1) != s:
+        return False
+    return r == card_rank(tz, tsz - 1) + 1
+
+def cd_stock():
+    if zone_size(17) > 0:
+        move_cards(17, zone_size(17) - 1, 16)
+        flip_card(16, zone_size(16) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 1 and zone_size(16) > 0:
+        while zone_size(16) > 0:
+            move_cards(16, zone_size(16) - 1, 17)
+            flip_card(17, zone_size(17) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+def cd_status():
+    t = 0
+    z = 0
+    while z <= 15:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
+# --- 7. Quadrille / Captive Queens (1d, 0..3 5s down 5->K, 4..7 6s up 6->J, 8 Queens aside, 9 Waste, 10 Stock, 2 redeals) ---
+def quad_deal():
+    set_stat("REDEALS", 0)
+    i = zone_size(10) - 1
+    while i >= 0:
+        if card_rank(10, i) == 12:
+            extract_card(10, i, 8)
+            flip_card(8, zone_size(8) - 1, True)
+        i = i - 1
+    return True
+
+def quad_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 1000 + get_stat("REDEALS", 0) * 100 - zone_size(10)
+
+def quad_pick(z, i):
+    return z == 9 and zone_size(9) > 0 and i == zone_size(9) - 1
+
+def quad_drop(fz, fi, tz):
+    if fz != 9 or not quad_pick(fz, fi) or tz > 7:
+        return False
+    tsz = zone_size(tz)
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz <= 3:
+        if tsz == 0:
+            return r == 5 and tz == s
+        if tsz >= 6 or card_suit(tz, tsz - 1) != s:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    if tsz == 0:
+        return r == 6 and tz == 4 + s
+    if tsz >= 6 or card_suit(tz, tsz - 1) != s:
+        return False
+    return r == card_rank(tz, tsz - 1) + 1
+
+def quad_stock():
+    if zone_size(10) > 0:
+        move_cards(10, zone_size(10) - 1, 9)
+        flip_card(9, zone_size(9) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 2 and zone_size(9) > 0:
+        while zone_size(9) > 0:
+            move_cards(9, zone_size(9) - 1, 10)
+            flip_card(10, zone_size(10) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+def quad_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 48:
+        return "victory"
+    return "playing"
+
+
+# --- 8. Gavotte (2d grid: 0..3 start 10 +2 suit, 4..7 start J +2 suit, 8..15 8 rails alt-color down, 16 Waste, 17 Stock, 1 redeal) ---
+def gav_deal():
+    set_stat("REDEALS", 0)
+    s = 0
+    while s < 4:
+        int2_extract_rs(17, 10, s, s)
+        int2_extract_rs(17, 11, s, 4 + s)
+        s = s + 1
+    z = 8
+    while z <= 15 and zone_size(17) > 0:
+        move_cards(17, zone_size(17) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def gav_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 16:
+        return i == sz - 1
+    if z >= 8 and z <= 15:
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def gav_drop(fz, i, tz):
+    if fz == tz or not gav_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz <= 7:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz >= 13 or card_suit(tz, fsz - 1) != s:
+            return False
+        return r == int2_next(card_rank(tz, fsz - 1))
+    if tz >= 8 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+# --- 9. Interregnum / Constitution (2d grid: 0..7 8 indicator+Fnd suitless up wrap to 13, 8..15 8 Tab row-deal, 16 Stock, 2 redeals) ---
+def irg_deal():
+    set_stat("REDEALS", 0)
+    z = 0
+    while z <= 7 and zone_size(16) > 0:
+        move_cards(16, zone_size(16) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    z = 8
+    while z <= 15 and zone_size(16) > 0:
+        move_cards(16, zone_size(16) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def irg_pick(z, i):
+    return z >= 8 and z <= 15 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def irg_drop(fz, i, tz):
+    if fz < 8 or fz > 15 or not irg_pick(fz, i) or tz > 7:
+        return False
+    fsz = zone_size(tz)
+    if fsz >= 13:
+        return False
+    return card_rank(fz, i) == (card_rank(tz, fsz - 1) % 13) + 1
+
+def irg_stock():
+    if zone_size(16) > 0:
+        z = 8
+        while z <= 15 and zone_size(16) > 0:
+            move_cards(16, zone_size(16) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            z = z + 1
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 2:
+        z = 15
+        while z >= 8:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 16)
+                flip_card(16, zone_size(16) - 1, False)
+            z = z - 1
+        if zone_size(16) > 0:
+            set_stat("REDEALS", red + 1)
+            return irg_stock()
+    return False
+
+# --- 10. Matrimony (2d grid: 0 QD up, 1 JD dn, 2..3 JH dn, 4..5 10S dn, 6..7 10C dn in suit wrap, 8..23 16 Tab, 24 Stock, 2 redeals) ---
+def mat_deal():
+    set_stat("REDEALS", 0)
+    int2_extract_rs(24, 12, 2, 0)
+    int2_extract_rs(24, 11, 2, 1)
+    int2_extract_rs(24, 11, 1, 2)
+    int2_extract_rs(24, 11, 1, 3)
+    int2_extract_rs(24, 10, 0, 4)
+    int2_extract_rs(24, 10, 0, 5)
+    int2_extract_rs(24, 10, 3, 6)
+    int2_extract_rs(24, 10, 3, 7)
+    z = 8
+    while z <= 23 and zone_size(24) > 0:
+        move_cards(24, zone_size(24) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def mat_pick(z, i):
+    return z >= 8 and z <= 23 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def mat_drop(fz, i, tz):
+    if fz < 8 or fz > 23 or not mat_pick(fz, i) or tz > 7:
+        return False
+    fsz = zone_size(tz)
+    if fsz >= 13 or card_suit(tz, fsz - 1) != card_suit(fz, i):
+        return False
+    tr = card_rank(tz, fsz - 1)
+    r = card_rank(fz, i)
+    if tz == 0:
+        return r == (tr % 13) + 1
+    dn = tr - 1
+    if dn == 0:
+        dn = 13
+    return r == dn
+
+def mat_stock():
+    if zone_size(24) > 0:
+        z = 8
+        while z <= 23 and zone_size(24) > 0:
+            move_cards(24, zone_size(24) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            z = z + 1
+        return True
+    red = get_stat("REDEALS", 0)
+    if red < 2:
+        z = 23
+        while z >= 8:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 24)
+                flip_card(24, zone_size(24) - 1, False)
+            z = z - 1
+        if zone_size(24) > 0:
+            set_stat("REDEALS", red + 1)
+            return mat_stock()
+    return False
+
+# --- 11. Royal Rendezvous (2d grid: 0..3 A->Q +1, 4..7 K solo, 8..11 A->K +2, 12..15 2->Q +2, 16..31 16 reserves auto-refill, 32 Waste, 33 Stock) ---
+def rr_refill():
+    z = 16
+    while z <= 31:
+        if zone_size(z) == 0:
+            if zone_size(32) > 0:
+                move_cards(32, zone_size(32) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(33) > 0:
+                move_cards(33, zone_size(33) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def rr_deal():
+    s = 0
+    while s < 4:
+        int2_extract_rs(33, 1, s, s)
+        int2_extract_rs(33, 1, s, 8 + s)
+        int2_extract_rs(33, 2, s, 12 + s)
+        s = s + 1
+    return rr_refill()
+
+def rr_eval():
+    t = 0
+    z = 0
+    while z <= 15:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 400 - zone_size(33)
+
+def rr_pick(z, i):
+    return z >= 16 and z <= 32 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def rr_drop(fz, i, tz):
+    if fz < 16 or fz > 32 or not rr_pick(fz, i) or tz > 15:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    fsz = zone_size(tz)
+    if tz <= 3:
+        return fsz > 0 and fsz < 12 and tz == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        return fsz == 0 and tz == 4 + s and r == 13
+    if tz >= 8 and tz <= 11:
+        return fsz > 0 and fsz < 7 and tz == 8 + s and r == card_rank(tz, fsz - 1) + 2
+    return fsz > 0 and fsz < 6 and tz == 12 + s and r == card_rank(tz, fsz - 1) + 2
+
+def rr_stock():
+    if zone_size(33) == 0:
+        return False
+    move_cards(33, zone_size(33) - 1, 32)
+    flip_card(32, zone_size(32) - 1, True)
+    return True
+
+sol.define_game({
+    id: "mount_olympus",
+    name: "Mount Olympus",
+    family: "Mount Olympus",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "row_deal", "double_deck", "math"],
+    layout: "grid",
+    tableau_build: "custom",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Two-deck interval-2 patience. 8 Aces build up +2 in suit to Kings; 8 Twos build up +2 in suit to Queens. 9 tableau columns build down -2 in suit (ordered runs move together); empty columns auto-refill from Stock.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 16,
+    freecells: 0,
+    grid_cols: 9,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 9,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: mo_eval,
+    on_deal: mo_deal,
+    can_pick: mo_pick,
+    can_drop: mo_drop,
+    on_stock_click: mo_stock,
+    on_turn_end: mo_te,
+    get_status: mo_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Aces up by +2 to K and all 8 Twos up by +2 to Q.", "No moves remain and Stock is exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (16)", desc: "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit." },
+            { index: 16, name: "9 Tableau Columns", desc: "Build down by -2 in suit; empty spaces auto-refill while Stock lasts." },
+            { index: 25, name: "Stock", desc: "Click to deal 1 card onto each of the 9 tableau columns (no redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "odd_and_even",
+    name: "Odd and Even",
+    family: "Odd and Even",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "auto_refill", "double_deck", "redeal"],
+    layout: "grid",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Two-deck patience. 4 Ace foundations (A-3-5-7-9-J-K-2-4-6-8-10-Q) and 4 Two foundations (2-4-6-8-10-Q-A-3-5-7-9-J-K) build +2 in suit. 3x3 reserve auto-refills from Waste/Stock (1 redeal).",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 3,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 45,
+    demo_seeds: [45],
+    eval_heuristic: oe_eval,
+    on_deal: oe_deal,
+    can_pick: oe_pick,
+    can_drop: oe_drop,
+    on_stock_click: oe_stock,
+    on_turn_end: oe_te,
+    get_status: oe_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Complete all 8 interval-2 foundations (104 cards).", "No moves remain after 1 redeal."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "4 Aces and 4 Twos building +2 mod 13 in suit." },
+            { index: 8, name: "3x3 Reserve", desc: "Auto-refills from Waste/Stock whenever a card is played." },
+            { index: 18, name: "Stock & Waste", desc: "Draw 1 card at a time (1 redeal)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "royal_cotillion",
+    name: "Royal Cotillion",
+    family: "Royal Cotillion",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "auto_refill", "double_deck"],
+    layout: "grid",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Also called Lords and Ladies. 4 Aces and 4 Twos build +2 mod 13 in suit. Left wing: 4x3 Ladies piles (no refill); right wing: 4x4 Lords grid (auto-refills from Waste/Stock). No redeals.",
+    decks: 2,
+    tableaus: 21,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 5,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 13,
+    demo_seeds: [13],
+    eval_heuristic: rc_eval,
+    on_deal: rc_deal,
+    can_pick: rc_pick,
+    can_drop: rc_drop,
+    on_stock_click: rc_stock,
+    on_turn_end: rc_te,
+    get_status: oe_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Complete all 8 interval-2 foundations (104 cards).", "No moves remain and Stock is exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "4 Aces and 4 Twos building +2 mod 13 in suit." },
+            { index: 8, name: "Ladies Wing (4x3)", desc: "Only top cards playable; no refill when emptied." },
+            { index: 12, name: "Lords Wing (4x4)", desc: "All 16 cards playable; auto-refills from Waste/Stock." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "patriarchs",
+    name: "Patriarchs",
+    family: "Mount Olympus",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Classic 2-deck Quadrille-family patience. 4 Aces build up and 4 Kings build down in suit from a 3x3 auto-refilling reserve and Waste. Draw 1, 1 redeal.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 142,
+    demo_seeds: [142],
+    eval_heuristic: oe_eval,
+    on_deal: pat_deal,
+    can_pick: oe_pick,
+    can_drop: pat_drop,
+    on_stock_click: oe_stock,
+    on_turn_end: oe_te,
+    get_status: oe_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build 4 Aces up and 4 Kings down in suit (104 cards).", "Stock and 1 redeal are exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "Pre-seeded 4 Aces build up; 4 Kings build down, by suit." },
+            { index: 8, name: "3x3 Reserve (9)", desc: "Auto-refills from Waste, then Stock." },
+            { index: 18, name: "Stock & Waste", desc: "Draw 1 card at a time; 1 redeal." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "picture_patience",
+    name: "Picture Patience",
+    family: "Mount Olympus",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Tighter variant of Patriarchs: the 4 starting Aces and 4 starting Kings stay shuffled in the deck instead of being pre-placed. 3x3 auto-refill reserve, draw 1, 1 redeal.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 80,
+    demo_seeds: [80],
+    eval_heuristic: oe_eval,
+    on_deal: oe_deal,
+    can_pick: oe_pick,
+    can_drop: pat_drop,
+    on_stock_click: oe_stock,
+    on_turn_end: oe_te,
+    get_status: oe_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build 4 Aces up and 4 Kings down in suit (104 cards).", "Stock and 1 redeal are exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Foundations (4 Up, 4 Down)", desc: "Start empty; seed 4 Aces up and 4 Kings down as they appear." },
+            { index: 8, name: "3x3 Reserve (9)", desc: "Auto-refills from Waste, then Stock." },
+            { index: 18, name: "Stock & Waste", desc: "Draw 1 card at a time; 1 redeal." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "precedence",
+    name: "Precedence",
+    family: "Mount Olympus",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "wrapping", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Also known as Order of Precedence or Panama. Start the first foundation with a King, then unlock the remaining 7 strictly in order (Q, J, 10, 9, 8, 7, 6). Build each foundation down regardless of suit (wrapping A to K) to 13 cards. 2 redeals.",
+    decks: 2,
+    tableaus: 1,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 13,
+    demo_seeds: [13],
+    eval_heuristic: prec_eval,
+    on_deal: prec_deal,
+    can_pick: prec_pick,
+    can_drop: prec_drop,
+    on_stock_click: prec_stock,
+    get_status: oe_status,
+    doc: {
+        meta: [2, "Quick", 4, "High Luck", 2, "Casual"],
+        aliases: ["Order of Precedence", "Panama"],
+        goal: ["Build all 8 foundations down regardless of suit to 13 cards each (104 cards).", "Stock and 2 redeals are exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Foundations (K down to 6)", desc: "Unlock strictly left-to-right (K, Q, J, 10, 9, 8, 7, 6); build down wrapping A to K regardless of suit." },
+            { index: 9, name: "Stock & Waste", desc: "Draw 1 card to Waste (2 redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "contradance",
+    name: "Contradance",
+    family: "Mount Olympus",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Also known as Cotillion or Round Dance. Eight pre-placed 5s build down in suit (5-4-3-2-A-K) and eight 6s build up in suit (6-7-8-9-10-J-Q) so Kings face Queens. Single waste pile, 1 redeal.",
+    decks: 2,
+    tableaus: 1,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 413,
+    demo_seeds: [413],
+    eval_heuristic: cd_eval,
+    on_deal: cd_deal,
+    can_pick: cd_pick,
+    can_drop: cd_drop,
+    on_stock_click: cd_stock,
+    get_status: cd_status,
+    doc: {
+        meta: [2, "Quick", 4, "High Luck", 1, "Casual"],
+        aliases: ["Cotillion", "Round Dance"],
+        goal: ["Build 8 Fives down to King and 8 Sixes up to Queen in suit.", "Stock and 1 redeal are exhausted."],
+        zones: [
+            { index: 0, name: "Fives Down (5->K)", desc: "Build down in suit: 5, 4, 3, 2, A, K." },
+            { index: 8, name: "Sixes Up (6->Q)", desc: "Build up in suit: 6, 7, 8, 9, 10, J, Q." },
+            { index: 17, name: "Stock & Waste", desc: "Draw 1 card to Waste (1 redeal)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "quadrille",
+    name: "Quadrille",
+    family: "Mount Olympus",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "grid", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Also known as Captive Queens. The 4 Queens rest captive in the center while 4 Fives build down in suit (5-4-3-2-A-K) and 4 Sixes build up in suit (6-7-8-9-10-J). Single waste pile, 2 redeals.",
+    decks: 1,
+    tableaus: 1,
+    foundations: 9,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 5,
+    demo_seeds: [5],
+    eval_heuristic: quad_eval,
+    on_deal: quad_deal,
+    can_pick: quad_pick,
+    can_drop: quad_drop,
+    on_stock_click: quad_stock,
+    get_status: quad_status,
+    doc: {
+        meta: [1, "Very Quick", 4, "High Luck", 1, "Casual"],
+        aliases: ["Captive Queens"],
+        goal: ["Build 4 Fives down to King and 4 Sixes up to Jack in suit (48 cards).", "Stock and 2 redeals are exhausted."],
+        zones: [
+            { index: 0, name: "Fives Down (5->K)", desc: "Start with 5s as they appear; build down in suit to King." },
+            { index: 4, name: "Sixes Up (6->J)", desc: "Start with 6s as they appear; build up in suit to Jack." },
+            { index: 10, name: "Stock & Waste", desc: "Draw 1 card to Waste (2 redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "gavotte",
+    name: "Gavotte",
+    family: "Mount Olympus",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "math", "redeal"],
+    layout: "grid",
+    tableau_build: "alt_color",
+    move_group: "ordered",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Two-deck interval-2 patience. Four 10s and four Jacks start the 8 foundations, building up +2 in suit (mod 13) to 13 cards each. Eight rails build down in alternating colors with movable runs. Draw 1, 1 redeal.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 9,
+    demo_seeds: [9],
+    eval_heuristic: oe_eval,
+    on_deal: gav_deal,
+    can_pick: gav_pick,
+    can_drop: gav_drop,
+    on_stock_click: cd_stock,
+    get_status: oe_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Complete all 8 interval-2 foundations (104 cards).", "Stock and 1 redeal are exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (10s & Js +2)", desc: "Build up +2 in suit mod 13 to 13 cards each." },
+            { index: 8, name: "8 Rails (Tableau)", desc: "Build down alternating colors; valid runs move together." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "interregnum",
+    name: "Interregnum",
+    family: "Mount Olympus",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "wrapping", "row_deal", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Also known as Constitution. Eight dealt indicator cards seed 8 suitless foundations built up wrapping K to A to 13 cards each. Eight row-dealt tableau piles (no building); 2 non-shuffled redeals.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 8,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: oe_eval,
+    on_deal: irg_deal,
+    can_pick: irg_pick,
+    can_drop: irg_drop,
+    on_stock_click: irg_stock,
+    get_status: oe_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Constitution"],
+        goal: ["Build all 8 indicator foundations up regardless of suit to 13 cards each.", "2 redeals are exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "Start with 8 dealt indicators; build up regardless of suit wrapping K to A." },
+            { index: 8, name: "8 Tableau Piles", desc: "Row-dealt from Stock (no building); 2 redeals." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "matrimony",
+    name: "Matrimony",
+    family: "Mount Olympus",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "wrapping", "row_deal", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Classic 2-deck patience. Queen of Diamonds builds UP in suit (wrapping), while JD, 2xJH, 2x10S, and 2x10C build DOWN in suit (wrapping) from 16 row-dealt tableau piles (no building). 2 redeals.",
+    decks: 2,
+    tableaus: 16,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 16,
+    max_redeals: 2,
+    demo_seed: 45,
+    demo_seeds: [45],
+    eval_heuristic: oe_eval,
+    on_deal: mat_deal,
+    can_pick: mat_pick,
+    can_drop: mat_drop,
+    on_stock_click: mat_stock,
+    get_status: oe_status,
+    doc: {
+        meta: [2, "Quick", 4, "High Luck", 2, "Casual"],
+        aliases: [],
+        goal: ["Complete all 8 wrapping suit foundations (104 cards).", "2 redeals are exhausted."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "QD builds up; JD, 2xJH, 2x10S, 2x10C build down (in suit, wrapping)." },
+            { index: 8, name: "16 Tableau Piles", desc: "Row-dealt 16 at a time from Stock (no building); 2 redeals." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "royal_rendezvous",
+    name: "Royal Rendezvous",
+    family: "Mount Olympus",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "math", "auto_refill"],
+    layout: "grid",
+    tableau_build: "none",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Also known as Royal Appointment. Build 4 Aces up +1 to Queen, seat 4 solo Kings, build 4 Aces up +2 (A-3-5-7-9-J-K) and 4 Twos up +2 (2-4-6-8-10-Q) in suit, fed by 16 auto-refilling reserves. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 17,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 58,
+    demo_seeds: [58],
+    eval_heuristic: rr_eval,
+    on_deal: rr_deal,
+    can_pick: rr_pick,
+    can_drop: rr_drop,
+    on_stock_click: rr_stock,
+    on_turn_end: rr_refill,
+    get_status: cd_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Royal Appointment"],
+        goal: ["Complete all 16 foundations in suit (104 cards).", "Stock is exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Top Row (A->Q +1 & 4 Ks)", desc: "4 Aces build up +1 to Q; 4 empty slots receive the 4 Kings." },
+            { index: 8, name: "Bottom Row (+2 Odd & Even)", desc: "4 Aces build A-3-5-7-9-J-K; 4 Twos build 2-4-6-8-10-Q (in suit)." },
+            { index: 16, name: "16 Reserves", desc: "Auto-refill from Waste, then Stock." }
+        ]
+    }
+})

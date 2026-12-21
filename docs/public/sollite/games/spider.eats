@@ -1,0 +1,752 @@
+# =============================================================================
+# SolEngine Game Family: Spider (.eats)
+# Consolidated variants: Spider (1 Suit), Spider (2 Suits), Spider (4 Suits),
+#   Spiderette, Will o' the Wisp, Beetle, Simple Simon, Mrs. Mop, Spiderwort
+# =============================================================================
+
+# --- Shared Parameterized Spider Rules ---
+
+def spider_eval(f_start, f_end, t_start, t_end, f_wt, empty_wt, hidden_pen, suit_wt):
+    score = 0
+    z = f_start
+    while z <= f_end:
+        if zone_size(z) > 0:
+            score = score + f_wt
+        z = z + 1
+    z = t_start
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + empty_wt
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - hidden_pen
+            elif i < sz - 1 and card_face_up(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                if card_suit(z, i) == card_suit(z, i + 1):
+                    score = score + suit_wt
+                else:
+                    score = score + 5
+            i = i + 1
+        z = z + 1
+    return score
+
+def spider_can_pick(t_start, t_end, z, i):
+    sz = zone_size(z)
+    if z < t_start or z > t_end or sz == 0 or i < 0 or i >= sz:
+        return False
+    if not card_face_up(z, i):
+        return False
+    k = i
+    while k < sz - 1:
+        if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
+def spider_can_drop(t_start, t_end, from_z, i, to_z):
+    if from_z == to_z or from_z < t_start or from_z > t_end or to_z < t_start or to_z > t_end:
+        return False
+    if zone_size(from_z) == 0:
+        return False
+    tsz = zone_size(to_z)
+    if tsz == 0:
+        return True
+    return card_face_up(to_z, tsz - 1) and card_rank(to_z, tsz - 1) == card_rank(from_z, i) + 1
+
+def spider_on_stock(t_start, t_end, allow_empty):
+    if zone_size(0) == 0:
+        return False
+    if not allow_empty:
+        z = t_start
+        while z <= t_end:
+            if zone_size(z) == 0:
+                return False
+            z = z + 1
+    z = t_start
+    while z <= t_end and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def spider_on_turn_end(f_start, f_end, t_start, t_end):
+    z = t_start
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz >= 13:
+            start = sz - 13
+            ok = True
+            s0 = card_suit(z, start)
+            k = 0
+            while k < 13:
+                idx = start + k
+                if not card_face_up(z, idx) or card_suit(z, idx) != s0 or card_rank(z, idx) != 13 - k:
+                    ok = False
+                k = k + 1
+            if ok:
+                f = f_start
+                while f <= f_end:
+                    if zone_size(f) == 0:
+                        move_cards(z, start, f)
+                        add_score(100)
+                        f = 99
+                    f = f + 1
+        z = z + 1
+    z = t_start
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def spider_status(f_start, f_end):
+    f = f_start
+    done = 0
+    while f <= f_end:
+        if zone_size(f) >= 13:
+            done = done + 1
+        f = f + 1
+    if done == (f_end - f_start + 1):
+        return "victory"
+    return "playing"
+
+# --- 10-Column Spider Bindings (1, 2, 4 Suits, Beetle) ---
+def s12_eval():
+    return spider_eval(1, 8, 9, 18, 1000, 40, 15, 25)
+
+def s4_eval():
+    return spider_eval(1, 8, 9, 18, 1500, 80, 25, 45)
+
+def s10_can_pick(z, i):
+    return spider_can_pick(9, 18, z, i)
+
+def s10_can_drop(from_z, i, to_z):
+    return spider_can_drop(9, 18, from_z, i, to_z)
+
+def s10_on_stock():
+    return spider_on_stock(9, 18, False)
+
+def s10_on_stock_any():
+    return spider_on_stock(9, 18, True)
+
+def s10_on_turn_end():
+    return spider_on_turn_end(1, 8, 9, 18)
+
+def s10_status():
+    return spider_status(1, 8)
+
+# --- 7-Column Spiderette Bindings (Native Spider layout: Stock 0, Fnd 1..4, Tab 5..11) ---
+def sp_eval():
+    return spider_eval(1, 4, 5, 11, 1000, 40, 15, 25)
+
+def sp_can_pick(z, i):
+    return spider_can_pick(5, 11, z, i)
+
+def sp_can_drop(from_z, i, to_z):
+    return spider_can_drop(5, 11, from_z, i, to_z)
+
+def sp_on_stock():
+    return spider_on_stock(5, 11, False)
+
+def sp_on_turn_end():
+    return spider_on_turn_end(1, 4, 5, 11)
+
+def sp_status():
+    return spider_status(1, 4)
+
+# --- Custom Script Columns Layout: 0 Stock, 1 Waste (unused), 2..2+F-1 Fnd, 2+F.. Tab ---
+
+# --- Will o' the Wisp (4 Fnd 2..5, 7 Tab 6..12) ---
+def wow_eval():
+    return spider_eval(2, 5, 6, 12, 1000, 40, 15, 25)
+
+def wow_can_pick(z, i):
+    return spider_can_pick(6, 12, z, i)
+
+def wow_can_drop(from_z, i, to_z):
+    return spider_can_drop(6, 12, from_z, i, to_z)
+
+def wow_on_stock():
+    return spider_on_stock(6, 12, False)
+
+def wow_on_turn_end():
+    return spider_on_turn_end(2, 5, 6, 12)
+
+def wow_status():
+    return spider_status(2, 5)
+
+# --- Beetle (8 Fnd 2..9, 10 Tab 10..19, empty cols allowed on stock deal) ---
+def bt_eval():
+    return spider_eval(2, 9, 10, 19, 1500, 80, 0, 45)
+
+def bt_can_pick(z, i):
+    return spider_can_pick(10, 19, z, i)
+
+def bt_can_drop(from_z, i, to_z):
+    return spider_can_drop(10, 19, from_z, i, to_z)
+
+def bt_on_stock():
+    return spider_on_stock(10, 19, True)
+
+def bt_on_turn_end():
+    return spider_on_turn_end(2, 9, 10, 19)
+
+def bt_status():
+    return spider_status(2, 9)
+
+# --- Simple Simon (4 Fnd 2..5, 10 Tab 6..15, No Stock cards) ---
+def ss_eval():
+    return spider_eval(2, 5, 6, 15, 1500, 90, 0, 45)
+
+def ss_can_pick(z, i):
+    return spider_can_pick(6, 15, z, i)
+
+def ss_can_drop(from_z, i, to_z):
+    return spider_can_drop(6, 15, from_z, i, to_z)
+
+def ss_on_turn_end():
+    return spider_on_turn_end(2, 5, 6, 15)
+
+def ss_status():
+    return spider_status(2, 5)
+
+# --- Mrs. Mop (8 Fnd 2..9, 13 Tab 10..22, No Stock cards) ---
+def mm_eval():
+    return spider_eval(2, 9, 10, 22, 1500, 90, 0, 45)
+
+def mm_can_pick(z, i):
+    return spider_can_pick(10, 22, z, i)
+
+def mm_can_drop(from_z, i, to_z):
+    return spider_can_drop(10, 22, from_z, i, to_z)
+
+def mm_on_turn_end():
+    return spider_on_turn_end(2, 9, 10, 22)
+
+def mm_status():
+    return spider_status(2, 9)
+
+# --- Spiderwort (12 Fnd 2..13, 13 Tab 14..26) ---
+def sw_eval():
+    return spider_eval(2, 13, 14, 26, 1500, 80, 25, 45)
+
+def sw_can_pick(z, i):
+    return spider_can_pick(14, 26, z, i)
+
+def sw_can_drop(from_z, i, to_z):
+    return spider_can_drop(14, 26, from_z, i, to_z)
+
+def sw_on_stock():
+    return spider_on_stock(14, 26, False)
+
+def sw_on_turn_end():
+    return spider_on_turn_end(2, 13, 14, 26)
+
+def sw_status():
+    return spider_status(2, 13)
+
+# --- Variant Definitions ---
+
+
+# --- Curds and Whey (Parlett, 1d open, 0..3 Fnd, 4..16 13 cols of 4) ---
+def cw_pair_ok(z1, i1, z2, i2):
+    r1 = card_rank(z1, i1)
+    r2 = card_rank(z2, i2)
+    if r1 == r2:
+        return True
+    return card_suit(z1, i1) == card_suit(z2, i2) and r1 == r2 + 1
+
+def cw_clear_runs():
+    z = 4
+    while z <= 16:
+        sz = zone_size(z)
+        if sz >= 13:
+            s = card_suit(z, sz - 1)
+            ok = True
+            k = 0
+            while k < 13 and ok:
+                if card_suit(z, sz - 1 - k) != s or card_rank(z, sz - 1 - k) != k + 1:
+                    ok = False
+                k = k + 1
+            if ok:
+                f = 0
+                while f <= 3 and zone_size(f) > 0:
+                    f = f + 1
+                if f <= 3:
+                    move_cards(z, sz - 13, f)
+                    add_score(100)
+        z = z + 1
+    return True
+
+def cw_eval():
+    f_cnt = zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)
+    score = f_cnt * 400
+    z = 4
+    while z <= 16:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 60
+        else:
+            k = 0
+            while k < sz - 1:
+                if card_suit(z, k) == card_suit(z, k + 1) and card_rank(z, k) == card_rank(z, k + 1) + 1:
+                    score = score + 40
+                elif card_rank(z, k) == card_rank(z, k + 1):
+                    score = score + 10
+                k = k + 1
+        z = z + 1
+    return score
+
+def cw_pick(z, i):
+    sz = zone_size(z)
+    if z < 4 or z > 16 or sz == 0 or i < 0 or i >= sz:
+        return False
+    k = i
+    while k < sz - 1:
+        if not cw_pair_ok(z, k, z, k + 1):
+            return False
+        k = k + 1
+    return True
+
+def cw_drop(fz, i, tz):
+    if fz == tz or not cw_pick(fz, i) or tz < 4 or tz > 16:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return True
+    return cw_pair_ok(tz, tsz - 1, fz, i)
+
+def cw_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "spider_1_suit",
+    name: "Spider (1 Suit)",
+    family: "Spider",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "relaxed", "two_deck", "completed_runs", "row_deal"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "completed_run",
+    description: "Relaxed introductory Spider. All cards are Spades; assemble full King-to-Ace runs.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [6, 6, 6, 6, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 10,
+    demo_seed: 9,
+    demo_seeds: [9, 10, 13, 21, 29, 30, 33],
+    eval_heuristic: s12_eval,
+    can_pick: s10_can_pick,
+    can_drop: s10_can_drop,
+    on_stock_click: s10_on_stock,
+    on_turn_end: s10_on_turn_end,
+    get_status: s10_status,
+    doc: {
+        meta: [3, "Medium", 1, "Low Luck", 2, "Casual"],
+        aliases: ["One-Suit Spider"],
+        goal: ["Assemble 8 complete King-to-Ace runs of Spades to clear the board.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 card to each of the 10 Tableau columns (all columns must be non-empty)." },
+            { index: 1, name: "Foundations (1-8)", desc: "Completed King-to-Ace runs automatically move here." },
+            { index: 9, name: "Tableau Columns (1-10)", desc: "Build down in rank; same-suit sequences move together; any card fills empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "spider_2_suits",
+    name: "Spider (2 Suits)",
+    family: "Spider",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "completed_runs", "row_deal"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "completed_run",
+    description: "Balanced two-suit Spider (Spades & Hearts). Assemble 8 full King-to-Ace same-suit runs.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [6, 6, 6, 6, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 10,
+    demo_seed: 10,
+    demo_seeds: [10, 13, 19, 25, 29, 34, 37, 162],
+    eval_heuristic: s12_eval,
+    can_pick: s10_can_pick,
+    can_drop: s10_can_drop,
+    on_stock_click: s10_on_stock,
+    on_turn_end: s10_on_turn_end,
+    get_status: s10_status,
+    doc: {
+        meta: [4, "Long", 2, "Low Luck", 4, "Strategic"],
+        aliases: ["Two-Suit Spider"],
+        goal: ["Assemble 8 complete King-to-Ace same-suit runs to clear the board.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 card to each of the 10 Tableau columns (all columns must be non-empty)." },
+            { index: 1, name: "Foundations (1-8)", desc: "Completed King-to-Ace same-suit runs automatically move here." },
+            { index: 9, name: "Tableau Columns (1-10)", desc: "Build down in rank; same-suit sequences move together; any card fills empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "spider_4_suits",
+    name: "Spider (4 Suits)",
+    family: "Spider",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "completed_runs", "row_deal", "master"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "completed_run",
+    description: "The ultimate test of patience. All 4 suits across 2 decks; build descending same-suit runs.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [6, 6, 6, 6, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 10,
+    demo_seed: 1272,
+    demo_seeds: [1272, 1573, 2060, 4084, 5263, 5832],
+    eval_heuristic: s4_eval,
+    can_pick: s10_can_pick,
+    can_drop: s10_can_drop,
+    on_stock_click: s10_on_stock,
+    on_turn_end: s10_on_turn_end,
+    get_status: s10_status,
+    doc: {
+        meta: [5, "Marathon", 3, "Moderate", 5, "Master"],
+        aliases: ["Classic Spider", "Four-Suit Spider"],
+        goal: ["Assemble 8 complete King-to-Ace same-suit runs to clear the board.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 card to each of the 10 Tableau columns (all columns must be non-empty)." },
+            { index: 1, name: "Foundations (1-8)", desc: "Completed King-to-Ace same-suit runs automatically move here." },
+            { index: 9, name: "Tableau Columns (1-10)", desc: "Build down in rank; same-suit sequences move together; any card fills empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "spiderette",
+    name: "Spiderette",
+    family: "Spider",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "completed_runs", "row_deal"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "completed_run",
+    description: "Compact 1-deck Spider on a 7-column Klondike deal. Build descending suit runs from King to Ace.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 7,
+    max_redeals: 0,
+    demo_seed: 71,
+    demo_seeds: [71, 85, 133, 137, 161, 170, 289, 301],
+    eval_heuristic: sp_eval,
+    can_pick: sp_can_pick,
+    can_drop: sp_can_drop,
+    on_stock_click: sp_on_stock,
+    on_turn_end: sp_on_turn_end,
+    get_status: sp_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Mini Spider"],
+        goal: ["Assemble 4 complete King-to-Ace same-suit runs to clear the board.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 card to each of the 7 Tableau columns (all columns must be non-empty)." },
+            { index: 1, name: "Foundations (1-4)", desc: "Completed King-to-Ace same-suit runs automatically move here." },
+            { index: 5, name: "Tableau Columns (1-7)", desc: "Build down in rank; same-suit sequences move together; any card fills empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "will_o_the_wisp",
+    name: "Will o' the Wisp",
+    family: "Spider",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "completed_runs", "row_deal"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "completed_run",
+    description: "Morehead & Mott-Smith's compact 1-deck Spider. 7 columns of 3 cards (top face-up); deal rows of 7 from the 31-card stock (final deal places 3).",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3, 3],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 7,
+    max_redeals: 0,
+    demo_seed: 7,
+    demo_seeds: [7],
+    eval_heuristic: wow_eval,
+    can_pick: wow_can_pick,
+    can_drop: wow_can_drop,
+    on_stock_click: wow_on_stock,
+    on_turn_end: wow_on_turn_end,
+    get_status: wow_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Assemble 4 complete King-to-Ace same-suit runs to clear the board.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card onto each of the 7 Tableau columns (all columns must be non-empty; the final deal places 3 cards)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Completed King-to-Ace same-suit runs automatically move here." },
+            { index: 6, name: "Tableau Columns (1-7)", desc: "Build down by rank regardless of suit; only same-suit descending runs move together; any card fills empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "beetle",
+    name: "Beetle",
+    family: "Spider",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "completed_runs", "row_deal"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "completed_run",
+    description: "Open-tableau 2-deck Spider. All 44 dealt tableau cards start face-up (four 5s and six 4s), and you may deal from the stock even with empty columns.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [5, 5, 5, 5, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 10,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: bt_eval,
+    can_pick: bt_can_pick,
+    can_drop: bt_can_drop,
+    on_stock_click: bt_on_stock,
+    on_turn_end: bt_on_turn_end,
+    get_status: bt_status,
+    doc: {
+        meta: [4, "Long", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble 8 complete King-to-Ace same-suit runs to clear the board.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card onto each of the 10 Tableau columns (empty columns are allowed when dealing)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Completed King-to-Ace same-suit runs automatically move here." },
+            { index: 10, name: "Tableau Columns (1-10)", desc: "All dealt cards start face-up. Build down regardless of suit; same-suit sequences move together; any card fills empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "simple_simon",
+    name: "Simple Simon",
+    family: "Spider",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "single_deck", "completed_runs", "no_stock", "pure_skill"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "completed_run",
+    description: "Beloved open 1-deck Spider puzzle with no stock. All 52 cards are dealt face-up across 10 columns (three 8s, then 7 down to 1).",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [8, 8, 8, 7, 6, 5, 4, 3, 2, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: ss_eval,
+    can_pick: ss_can_pick,
+    can_drop: ss_can_drop,
+    on_turn_end: ss_on_turn_end,
+    get_status: ss_status,
+    doc: {
+        meta: [3, "Medium", 1, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace same-suit runs to clear the board.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Completed King-to-Ace same-suit runs automatically move here." },
+            { index: 6, name: "Tableau Columns (1-10)", desc: "All 52 cards are dealt face-up. Build down regardless of suit; only same-suit runs move together; any card fills empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "mrs_mop",
+    name: "Mrs. Mop",
+    family: "Spider",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "two_deck", "completed_runs", "no_stock", "pure_skill", "master"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "completed_run",
+    description: "Charles Jewell's open 2-deck Spider masterpiece. All 104 cards are dealt face-up into 13 columns of 8 with no stock.",
+    decks: 2,
+    tableaus: 13,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 93,
+    demo_seeds: [93],
+    eval_heuristic: mm_eval,
+    can_pick: mm_can_pick,
+    can_drop: mm_can_drop,
+    on_turn_end: mm_on_turn_end,
+    get_status: mm_status,
+    doc: {
+        meta: [5, "Marathon", 1, "Low Luck", 5, "Master"],
+        aliases: [],
+        goal: ["Assemble all 8 complete King-to-Ace same-suit runs to clear the board.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-8)", desc: "Completed King-to-Ace same-suit runs automatically move here." },
+            { index: 10, name: "Tableau Columns (1-13)", desc: "All 104 cards start face-up. Build down regardless of suit; only same-suit runs move together; any card fills empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "spiderwort",
+    name: "Spiderwort",
+    family: "Spider",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "three_deck", "completed_runs", "row_deal", "master"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "completed_run",
+    description: "Boris Sandberg's grand 3-deck Spider (156 cards). 13 columns (six 6s, seven 5s); assemble 12 complete King-to-Ace same-suit runs.",
+    decks: 3,
+    tableaus: 13,
+    foundations: 12,
+    freecells: 0,
+    tableau_deal_counts: [6, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 13,
+    max_redeals: 0,
+    demo_seed: 31,
+    demo_seeds: [31],
+    eval_heuristic: sw_eval,
+    can_pick: sw_can_pick,
+    can_drop: sw_can_drop,
+    on_stock_click: sw_on_stock,
+    on_turn_end: sw_on_turn_end,
+    get_status: sw_status,
+    doc: {
+        meta: [5, "Marathon", 3, "Moderate", 5, "Master"],
+        aliases: [],
+        goal: ["Assemble all 12 complete King-to-Ace same-suit runs to clear the board.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card onto each of the 13 Tableau columns (all columns must be non-empty)." },
+            { index: 2, name: "Foundations (1-12)", desc: "Completed King-to-Ace same-suit runs automatically move here." },
+            { index: 14, name: "Tableau Columns (1-13)", desc: "Build down regardless of suit; only same-suit runs move together; any card fills empty columns." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "curds_and_whey",
+    name: "Curds and Whey",
+    family: "Spider",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "single_deck", "skill", "same_suit"],
+    layout: "grid",
+    tableau_build: "custom",
+    move_group: "ordered",
+    grid_cols: 13,
+    foundation_mode: "custom",
+    description: "David Parlett's open Spider-family puzzle. All 52 cards are dealt face-up into 13 columns of 4. Build down in suit ('whey') or group equal ranks ('curds'). Completed K-to-A same-suit runs auto-clear.",
+    decks: 1,
+    tableaus: 13,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: cw_eval,
+    can_pick: cw_pick,
+    can_drop: cw_drop,
+    on_turn_end: cw_clear_runs,
+    get_status: cw_status,
+    doc: {
+        meta: [2, "Quick", 2, "High Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 King-to-Ace same-suit runs.", "No productive moves remain."],
+        zones: [
+            { index: 0, name: "Completed Suits (4)", desc: "Completed K-to-A same-suit runs automatically clear here." },
+            { index: 4, name: "Tableau (13 x 4)", desc: "Build down by suit or stack matching ranks. Valid chains move together; any card fills empty columns." }
+        ]
+    }
+})

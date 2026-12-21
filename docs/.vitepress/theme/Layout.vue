@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme'
 import GameVideoCard from './components/GameVideoCard.vue'
+import SolLiteEmbed from './components/SolLiteEmbed.vue'
 
 const { Layout } = DefaultTheme
 </script>
@@ -11,7 +12,7 @@ const { Layout } = DefaultTheme
       <GameVideoCard placement="aside" />
     </template>
     <template #doc-before>
-      <GameVideoCard placement="top" />
+      <SolLiteEmbed />
     </template>
   </Layout>
 </template>

@@ -1,0 +1,138 @@
+# =============================================================================
+# SolEngine Game Family: Sultan (.eats)
+# 2 Decks: 0 Sultan (KH, untouched), 1..8 8 Outer Foundations (7 Kings + AH, up to Q wrap),
+#          9..16 8 Divan Reserve Cards (auto-refill), 17 Waste, 18 Stock (2 redeals)
+# References: [Parlett1979], [MoreheadMottSmith1949]
+# =============================================================================
+
+def sul_extract_rs(rank, suit, to_z):
+    sz = zone_size(18)
+    i = 0
+    while i < sz:
+        if card_rank(18, i) == rank and card_suit(18, i) == suit:
+            extract_card(18, i, to_z)
+            flip_card(to_z, 0, True)
+            return True
+        i = i + 1
+    return False
+
+def sul_refill():
+    z = 9
+    while z <= 16:
+        if zone_size(z) == 0:
+            if zone_size(17) > 0:
+                move_cards(17, zone_size(17) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(18) > 0:
+                move_cards(18, zone_size(18) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def sul_deal():
+    set_stat("REDEALS", 0)
+    # 0 = Sultan (KH), 1 = second KH, 2..3 = KS, 4..5 = KD, 6..7 = KC, 8 = AH
+    sul_extract_rs(13, 1, 0)
+    sul_extract_rs(13, 1, 1)
+    sul_extract_rs(13, 0, 2)
+    sul_extract_rs(13, 0, 3)
+    sul_extract_rs(13, 2, 4)
+    sul_extract_rs(13, 2, 5)
+    sul_extract_rs(13, 3, 6)
+    sul_extract_rs(13, 3, 7)
+    sul_extract_rs(1, 1, 8)
+    sul_refill()
+    return True
+
+def sul_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 8:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    return f_cnt * 1000 + get_stat("REDEALS", 0) * 120 - zone_size(18)
+
+def sul_pick(z, i):
+    if z >= 9 and z <= 17 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def sul_drop(fz, fi, tz):
+    if tz < 1 or tz > 8 or not sul_pick(fz, fi):
+        return False
+    tsz = zone_size(tz)
+    tr = card_rank(tz, tsz - 1)
+    if tr == 12:
+        return False
+    return card_suit(tz, tsz - 1) == card_suit(fz, fi) and card_rank(fz, fi) == (tr % 13) + 1
+
+def sul_stock():
+    if zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, 17)
+        flip_card(17, zone_size(17) - 1, True)
+        return True
+    if zone_size(17) > 0 and get_stat("REDEALS", 0) < 2:
+        while zone_size(17) > 0:
+            move_cards(17, zone_size(17) - 1, 18)
+            flip_card(18, zone_size(18) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def sul_te():
+    return sul_refill()
+
+def sul_status():
+    f_cnt = 0
+    z = 0
+    while z <= 8:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "sultan",
+    name: "Sultan",
+    family: "Sultan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "auto_refill", "double_deck", "redeal", "wrapping"],
+    layout: "grid",
+    foundation_mode: "suit_up",
+    wrap_ranks: True,
+    description: "Also called Sultan of Turkey. The King of Hearts sits untouched in the center; surround him with 8 Queens by building the other 7 Kings and the Ace of Hearts up in suit (wrapping K to A). 8-card Divan reserve auto-refills (2 redeals).",
+    decks: 2,
+    tableaus: 9,
+    foundations: 9,
+    freecells: 0,
+    grid_cols: 4,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: sul_eval,
+    on_deal: sul_deal,
+    can_pick: sul_pick,
+    can_drop: sul_drop,
+    on_stock_click: sul_stock,
+    on_turn_end: sul_te,
+    get_status: sul_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Emperor of Germany"],
+        goal: ["Build all 8 outer foundations up in suit (wrapping K to A) until all 8 show Queens.", "No moves remain after 2 redeals."],
+        zones: [
+            { index: 0, name: "The Sultan (KH)", desc: "Remains untouched in the center." },
+            { index: 1, name: "8 Outer Foundations", desc: "7 Kings and A♥; build up by suit (wrapping K to A) stopping on Queen." },
+            { index: 9, name: "Divan (8 Reserve Cards)", desc: "Auto-refills from Waste/Stock whenever a card is played." },
+            { index: 18, name: "Stock & Waste", desc: "Draw 1 card at a time (2 redeals)." }
+        ]
+    }
+})

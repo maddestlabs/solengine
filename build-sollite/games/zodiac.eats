@@ -1,0 +1,151 @@
+# =============================================================================
+# SolEngine Game Family: Zodiac (.eats)
+# 2 Decks: 0..3 Aces Up, 4..7 Kings Down (unlocked only once Stock & Waste are empty!),
+#          8..31 24 Zodiac Ring Piles (1 each), 32..39 8 Equator Piles (1 each),
+#          40 Waste, 41 Stock (unlimited redeals during Phase 1)
+# References: [Cadogan1870], [Parlett1979], [SolitaireForever2]
+# =============================================================================
+
+def zod_deal():
+    set_stat("REDEALS", 0)
+    z = 8
+    while z <= 39 and zone_size(41) > 0:
+        move_cards(41, zone_size(41) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def zod_phase2():
+    return zone_size(40) == 0 and zone_size(41) == 0
+
+def zod_eval():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    rem_sw = zone_size(40) + zone_size(41)
+    ak_bonus = 0
+    z = 8
+    while z <= 31:
+        sz = zone_size(z)
+        if sz > 0:
+            tr = card_rank(z, sz - 1)
+            if tr == 1 or tr == 13:
+                ak_bonus = ak_bonus + 250
+        z = z + 1
+    return f_cnt * 3000 - rem_sw * 180 + ak_bonus + get_stat("REDEALS", 0) * 120 - zone_size(41)
+
+def zod_pick(z, i):
+    if z >= 8 and z <= 40 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def zod_drop(fz, fi, tz):
+    if tz < 0 or tz > 39 or fz == tz:
+        return False
+    if tz <= 7 and not zod_phase2():
+        return False
+    if tz >= 8 and tz <= 31 and fz >= 8 and fz <= 31:
+        return False
+    if not zod_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        if not zod_phase2():
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 1
+        return card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        if not zod_phase2():
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 8 and tz <= 31:
+        # Cannot move Zodiac -> Zodiac directly; must come from Equator or Waste
+        if fz >= 8 and fz <= 31:
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        return r == tr + 1 or r == tr - 1
+    if tz >= 32 and tz <= 39:
+        return fz == 40 and zone_size(tz) == 0
+    return False
+
+def zod_stock():
+    if zone_size(41) > 0:
+        move_cards(41, zone_size(41) - 1, 40)
+        flip_card(40, zone_size(40) - 1, True)
+        return True
+    if zone_size(40) > 0:
+        while zone_size(40) > 0:
+            move_cards(40, zone_size(40) - 1, 41)
+            flip_card(41, zone_size(41) - 1, False)
+        set_stat("REDEALS", get_stat("REDEALS", 0) + 1)
+        return True
+    return False
+
+def zod_status():
+    f_cnt = 0
+    z = 0
+    while z <= 7:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    if f_cnt >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "zodiac",
+    name: "Zodiac",
+    family: "Zodiac",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "double_deck", "dual_foundation"],
+    layout: "grid",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    description: "Lady Cadogan's two-phase Victorian patience (Girdle). Phase 1: integrate the entire Stock & Waste into the 24 Zodiac piles (+-1 in suit from Equator/Waste) and 8 Equator spaces (unlimited redeals). Phase 2: once Stock & Waste are empty, build 4 Aces up and 4 Kings down in suit.",
+    decks: 2,
+    tableaus: 33,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 8,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 481,
+    demo_seeds: [481],
+    eval_heuristic: zod_eval,
+    on_deal: zod_deal,
+    can_pick: zod_pick,
+    can_drop: zod_drop,
+    on_stock_click: zod_stock,
+    get_status: zod_status,
+    doc: {
+        meta: [4, "Long", 2, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Empty Stock & Waste into the Zodiac/Equator, then build 4 Aces up and 4 Kings down in suit.", "No legal plays remain."],
+        zones: [
+            { index: 0, name: "Foundations (Phase 2)", desc: "Unlock only after Stock & Waste are completely empty (4 Aces up, 4 Kings down in suit)." },
+            { index: 8, name: "24 Zodiac Piles", desc: "Build +-1 in suit from Equator or Waste (not from another Zodiac pile)." },
+            { index: 32, name: "8 Equator Piles", desc: "Empty Equator spaces refill from Waste." },
+            { index: 41, name: "Stock & Waste", desc: "Draw 1 card at a time; unlimited redeals until emptied." }
+        ]
+    }
+})

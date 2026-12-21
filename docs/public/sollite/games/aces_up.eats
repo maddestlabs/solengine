@@ -1,0 +1,292 @@
+# =============================================================================
+# SolEngine Game Family: Aces Up (.eats)
+# Consolidated variants:
+#   - Aces Up (Idiot's Delight / Firing Squad / Drivel)
+# References: [MoreheadMottSmith1949], [Parlett1979]
+# =============================================================================
+
+# Generic Columns Zone Map (solitaire_board.cpp: layout == "columns"):
+#   0     : Stock (48 cards remaining after initial 4-card deal)
+#   1     : Waste (unused)
+#   2     : Discard Pile (Foundation 0 — goal: discard all 48 non-Ace cards)
+#   3..6  : 4 Tableau Columns (Aces are HIGH = value 14)
+
+def aces_up_val(r):
+    if r == 1:
+        return 14
+    return r
+
+def aces_up_can_discard(z):
+    sz = zone_size(z)
+    if z < 3 or z > 6 or sz == 0:
+        return False
+    s = card_suit(z, sz - 1)
+    v = aces_up_val(card_rank(z, sz - 1))
+    oz = 3
+    while oz <= 6:
+        if oz != z:
+            osz = zone_size(oz)
+            if osz > 0 and card_suit(oz, osz - 1) == s and aces_up_val(card_rank(oz, osz - 1)) > v:
+                return True
+        oz = oz + 1
+    return False
+
+def aces_up_eval():
+    score = zone_size(2) * 200
+    z = 3
+    while z <= 6:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 80
+        else:
+            i = 0
+            while i < sz:
+                if card_rank(z, i) == 1:
+                    if i == 0:
+                        score = score + 60
+                    else:
+                        score = score - i * 45
+                i = i + 1
+        z = z + 1
+    return score
+
+def aces_up_can_pick(z, i):
+    sz = zone_size(z)
+    if z < 3 or z > 6 or sz == 0:
+        return False
+    return i == sz - 1
+
+def aces_up_can_drop(from_z, i, to_z):
+    if from_z == to_z or from_z < 3 or from_z > 6 or zone_size(from_z) == 0:
+        return False
+    if i != zone_size(from_z) - 1:
+        return False
+
+    # Dragging to Discard Pile (Zone 2)
+    if to_z == 2:
+        return aces_up_can_discard(from_z)
+
+    # Moving top card into an empty Tableau column (Zones 3..6)
+    if to_z >= 3 and to_z <= 6:
+        return zone_size(to_z) == 0
+
+    return False
+
+def aces_up_on_card_click(z, i):
+    sz = zone_size(z)
+    if z < 3 or z > 6 or sz == 0 or i != sz - 1:
+        return False
+    if aces_up_can_discard(z):
+        move_cards(z, sz - 1, 2)
+        flip_card(2, zone_size(2) - 1, True)
+        return True
+    return False
+
+def aces_up_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 3
+    while z <= 6 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def aces_up_status():
+    if zone_size(0) == 0 and zone_size(2) >= 48:
+        return "victory"
+    return "playing"
+
+# =============================================================================
+# 2. Perpetual Motion / Narcotic (0 Stock, 2 Discard, 3..6 4 Piles, unlimited redeals)
+# =============================================================================
+
+def pm_clear_quads():
+    cleared = True
+    while cleared:
+        cleared = False
+        # Check if all 4 pile tops share the same rank
+        if zone_size(3) > 0 and zone_size(4) > 0 and zone_size(5) > 0 and zone_size(6) > 0:
+            r0 = card_rank(3, zone_size(3) - 1)
+            if card_rank(4, zone_size(4) - 1) == r0 and card_rank(5, zone_size(5) - 1) == r0 and card_rank(6, zone_size(6) - 1) == r0:
+                z = 3
+                while z <= 6:
+                    move_cards(z, zone_size(z) - 1, 2)
+                    flip_card(2, zone_size(2) - 1, True)
+                    z = z + 1
+                add_score(40)
+                cleared = True
+        # Check if any single pile has 4 consecutive identical-rank cards on top
+        z = 3
+        while z <= 6:
+            sz = zone_size(z)
+            if sz >= 4:
+                rt = card_rank(z, sz - 1)
+                if card_rank(z, sz - 2) == rt and card_rank(z, sz - 3) == rt and card_rank(z, sz - 4) == rt:
+                    k = 0
+                    while k < 4:
+                        move_cards(z, zone_size(z) - 1, 2)
+                        flip_card(2, zone_size(2) - 1, True)
+                        k = k + 1
+                    add_score(40)
+                    cleared = True
+            z = z + 1
+    return True
+
+def pm_eval():
+    score = zone_size(2) * 500 - zone_size(0) * 3
+    z = 3
+    while z <= 6:
+        sz = zone_size(z)
+        if sz >= 2:
+            rt = card_rank(z, sz - 1)
+            cnt = 1
+            k = sz - 2
+            while k >= 0 and card_rank(z, k) == rt:
+                cnt = cnt + 1
+                k = k - 1
+            score = score + cnt * cnt * 55
+        z = z + 1
+    return score
+
+def pm_can_drop(fz, i, tz):
+    if fz < 3 or fz > 6 or tz < 3 or tz > 6 or tz >= fz:
+        return False
+    if zone_size(fz) == 0 or i != zone_size(fz) - 1 or zone_size(tz) == 0:
+        return False
+    return card_rank(fz, i) == card_rank(tz, zone_size(tz) - 1)
+
+def pm_on_click(z, i):
+    if z < 4 or z > 6 or zone_size(z) == 0 or i != zone_size(z) - 1:
+        return False
+    r = card_rank(z, i)
+    tz = 3
+    while tz < z:
+        if zone_size(tz) > 0 and card_rank(tz, zone_size(tz) - 1) == r:
+            move_cards(z, i, tz)
+            pm_clear_quads()
+            return True
+        tz = tz + 1
+    return False
+
+def pm_stock():
+    if zone_size(0) > 0:
+        aces_up_stock()
+        pm_clear_quads()
+        return True
+    rem = zone_size(3) + zone_size(4) + zone_size(5) + zone_size(6)
+    if rem > 0:
+        z = 6
+        while z >= 3:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 0)
+                flip_card(0, zone_size(0) - 1, False)
+            z = z - 1
+        aces_up_stock()
+        pm_clear_quads()
+        return True
+    return False
+
+def pm_status():
+    if zone_size(2) >= 52:
+        return "victory"
+    return "playing"
+
+# =============================================================================
+# Variant Definitions
+# =============================================================================
+
+sol.define_game({
+    id: "aces_up",
+    name: "Aces Up",
+    family: "Aces Up",
+    category: "POPULAR",
+    mechanic: "pairing",
+    visibility: "half_open",
+    tags: ["classic", "quick", "discard", "row_deal", "single_deck"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "discard",
+    description: "Fast-paced classic. Click to discard any top card outranked by another same-suit top card (Aces high); leave only the 4 Aces.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 4,
+    max_redeals: 0,
+    # TODO: mine verified solvable demo_seeds
+    demo_seed: 50,
+    demo_seeds: [50, 65, 154, 155, 220, 236, 242, 256],
+    eval_heuristic: aces_up_eval,
+    can_pick: aces_up_can_pick,
+    can_drop: aces_up_can_drop,
+    on_card_click: aces_up_on_card_click,
+    on_stock_click: aces_up_stock,
+    get_status: aces_up_status,
+    doc: {
+        meta: [1, "Very Quick", 4, "High Luck", 2, "Casual"],
+        aliases: ["Idiot's Delight", "Firing Squad", "Drivel"],
+        goal: [
+            "Discard all 48 non-Ace cards so only the 4 Aces remain on the tableau.",
+            "Stock is exhausted and no more discards or empty-column moves can free a discard."
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to deal 1 face-up card onto each of the 4 tableau columns (no redeals)." },
+            { index: 2, name: "Discard Pile", desc: "Click or drag any top tableau card that is lower in the SAME SUIT than another exposed top card (Aces are high)." },
+            { index: 3, name: "Tableau Columns (1-4)", desc: "Any top card may move into an empty column to uncover buried cards beneath it." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "perpetual_motion",
+    name: "Perpetual Motion",
+    family: "Aces Up",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "quick", "row_deal", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_rank",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "none",
+    description: "Also known as Narcotic. Deal 4 cards at a time; stack matching-rank top cards onto the leftmost matching pile. Four of a kind (on one pile or across all 4 tops) automatically clears. Unlimited non-shuffled redeals.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 4,
+    max_redeals: -1,
+    demo_seed: 5,
+    demo_seeds: [5],
+    eval_heuristic: pm_eval,
+    on_deal: pm_clear_quads,
+    can_pick: aces_up_can_pick,
+    can_drop: pm_can_drop,
+    on_card_click: pm_on_click,
+    on_stock_click: pm_stock,
+    on_turn_end: pm_clear_quads,
+    get_status: pm_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Narcotic"],
+        goal: ["Discard all 52 cards in matching four-of-a-kind sets.", "Cards cycle endlessly with no matching-rank moves left."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Deals 1 card to each of the 4 piles. When empty, gathers piles left-to-right without shuffling (unlimited redeals)." },
+            { index: 2, name: "Discard Pile", desc: "Completed four-of-a-kind sets are automatically cleared here." },
+            { index: 3, name: "Tableau Piles (1-4)", desc: "Move any exposed top card onto a matching-rank top card to its left (or click it to auto-shift left)." }
+        ]
+    }
+})

@@ -1,0 +1,1207 @@
+# =============================================================================
+# SolEngine Game Family: Canfield (.eats)
+# Consolidated variants:
+#   - Canfield
+#   - Rainbow
+# =============================================================================
+
+# --- Shared Parameterized Canfield Rules ---
+
+def canfield_eval():
+    score = 0
+    z = 2
+    while z <= 5:
+        score = score + zone_size(z) * 120
+        z = z + 1
+    return score - zone_size(6) * 30
+
+def canfield_rank_str(r):
+    if r == 1:
+        return "A"
+    if r == 11:
+        return "J"
+    if r == 12:
+        return "Q"
+    if r == 13:
+        return "K"
+    return str(r)
+
+def canfield_refresh_badges():
+    br = get_stat("BASE_RANK", 1)
+    set_zone_badge(2, "top", "BASE: " + canfield_rank_str(br), True)
+    rsz = zone_size(6)
+    set_zone_badge(6, "top", "RES: " + str(rsz), rsz == 0)
+    return True
+
+def canfield_on_deal():
+    if zone_size(2) > 0:
+        set_stat("BASE_RANK", card_rank(2, 0))
+    else:
+        set_stat("BASE_RANK", 1)
+    canfield_refresh_badges()
+    return True
+
+def canfield_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1 or z == 6:
+        return i == sz - 1
+    if z >= 7 and z <= 10:
+        return i == 0 or i == sz - 1
+    return False
+
+def canfield_can_drop(alt_color, from_z, i, to_z):
+    if from_z == to_z or zone_size(from_z) == 0:
+        return False
+    sz = zone_size(from_z)
+    r = card_rank(from_z, i)
+    s = card_suit(from_z, i)
+    red = card_is_red(from_z, i)
+
+    if to_z >= 2 and to_z <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(to_z)
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        top_r = card_rank(to_z, fsz - 1)
+        next_r = (top_r % 13) + 1
+        return card_suit(to_z, fsz - 1) == s and r == next_r
+
+    if to_z >= 7 and to_z <= 10:
+        if from_z >= 7 and from_z <= 10 and i != 0:
+            return False
+        tsz = zone_size(to_z)
+        if tsz == 0:
+            if from_z == 6:
+                return True
+            return zone_size(6) == 0 and (from_z == 1 or (from_z >= 7 and from_z <= 10))
+        top_r = card_rank(to_z, tsz - 1)
+        next_down = (r % 13) + 1
+        if alt_color:
+            return (card_is_red(to_z, tsz - 1) != red) and (top_r == next_down)
+        return top_r == next_down
+
+    return False
+
+def canfield_stock(draw_count, allow_redeal):
+    if zone_size(0) > 0:
+        k = 0
+        while k < draw_count and zone_size(0) > 0:
+            top = zone_size(0) - 1
+            move_cards(0, top, 1)
+            flip_card(1, zone_size(1) - 1, True)
+            k = k + 1
+        return True
+    if allow_redeal and zone_size(1) > 0:
+        while zone_size(1) > 0:
+            top = zone_size(1) - 1
+            move_cards(1, top, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        return True
+    return False
+
+def canfield_on_turn_end():
+    z = 7
+    while z <= 10:
+        if zone_size(z) == 0 and zone_size(6) > 0:
+            top = zone_size(6) - 1
+            move_cards(6, top, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    rsz = zone_size(6)
+    if rsz > 0 and not card_face_up(6, rsz - 1):
+        flip_card(6, rsz - 1, True)
+    canfield_refresh_badges()
+    return True
+
+def canfield_status():
+    total = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    if total == 52:
+        return "victory"
+    return "playing"
+
+def canfield_drop_alt(fz, i, tz):
+    return canfield_can_drop(True, fz, i, tz)
+
+def rainbow_drop_any(fz, i, tz):
+    return canfield_can_drop(False, fz, i, tz)
+
+def canfield_stock_3():
+    return canfield_stock(3, True)
+
+def rainbow_stock_1():
+    return canfield_stock(1, False)
+
+# --- Saratoga Canfield (Authentic 1890s Casino Rules: -$52 buy-in, +$5/card, 1 pass) ---
+
+def saratoga_format_bank(bank):
+    if bank >= 0:
+        return "+$" + str(bank)
+    return "-$" + str(-bank)
+
+def saratoga_refresh_widgets():
+    canfield_refresh_badges()
+    found = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    bank = found * 5 - 52
+    prev_bank = get_stat("BANK", -52)
+    if bank != prev_bank:
+        add_score(bank - prev_bank)
+    set_stat("BANK", bank)
+    set_zone_badge(3, "top", "BANK: " + saratoga_format_bank(bank), bank >= 0)
+    if zone_size(0) > 0:
+        set_zone_badge(0, "top", "1 PASS (" + str(zone_size(0)) + ")", False)
+    else:
+        set_zone_badge(0, "top", "NO REDEAL", False)
+    return True
+
+def saratoga_on_deal():
+    if zone_size(2) > 0:
+        set_stat("BASE_RANK", card_rank(2, 0))
+    else:
+        set_stat("BASE_RANK", 1)
+    # 1 starter card is already on Foundation 0 (+$5 -> -$47 net on deal)
+    set_stat("BANK", -52)
+    add_score(-52)
+    saratoga_refresh_widgets()
+    return True
+
+def saratoga_stock_3():
+    ok = canfield_stock(3, False)
+    if ok:
+        saratoga_refresh_widgets()
+    return ok
+
+def saratoga_on_turn_end():
+    canfield_on_turn_end()
+    saratoga_refresh_widgets()
+    return True
+
+# =============================================================================
+# Variant Definitions
+# =============================================================================
+
+
+# --- Generalized Parameterized Canfield Variant Helpers ---
+# For layout == "columns": 0 = Stock, 1 = Waste, 2..(2+F-1) = Fnd,
+#   (2+F)..(2+F+T-1) = Tab, followed by Reserve pile(s).
+
+def cf_base_rank(f_start, f_end):
+    f = f_start
+    while f <= f_end:
+        if zone_size(f) > 0:
+            return card_rank(f, 0)
+        f = f + 1
+    return 0
+
+def cf_rank_up(top_r, r, wrap):
+    if wrap:
+        return r == (top_r % 13) + 1
+    return r == top_r + 1
+
+def cf_rank_down(top_r, r, wrap):
+    if wrap:
+        return top_r == (r % 13) + 1
+    return top_r == r + 1
+
+def cf_suit_ok(mode, z1, i1, z2, i2):
+    if mode == "alt_color":
+        return card_is_red(z1, i1) != card_is_red(z2, i2)
+    if mode == "same_suit":
+        return card_suit(z1, i1) == card_suit(z2, i2)
+    return True
+
+def cf_eval(f_start, f_end, r_start, r_end):
+    score = 0
+    z = f_start
+    while z <= f_end:
+        score = score + zone_size(z) * 120
+        z = z + 1
+    z = r_start
+    while z <= r_end:
+        score = score - zone_size(z) * 30
+        z = z + 1
+    return score
+
+def cf_res_total(r_start, r_end):
+    tot = 0
+    z = r_start
+    while z <= r_end:
+        tot = tot + zone_size(z)
+        z = z + 1
+    return tot
+
+def cf_refresh_res(r_start, r_end):
+    if is_solver_sim():
+        return True
+    z = r_start
+    while z <= r_end:
+        sz = zone_size(z)
+        set_zone_badge(z, "top", "RES: " + str(sz), sz == 0)
+        z = z + 1
+    return True
+
+def cf_deal_custom(extract_rank, starter, f_start, f_end, t_start, t_end, r_start, r_end, res_per, res_all_up):
+    # Requires tableau_deal_counts = all 0s (all cards start in Stock 0).
+    f = f_start
+    while zone_size(0) > 0:
+        top = zone_size(0) - 1
+        if extract_rank > 0 and f <= f_end and card_rank(0, top) == extract_rank:
+            move_cards(0, top, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        else:
+            move_cards(0, top, 1)
+    # Deal reserve pile(s)
+    r = r_start
+    while r <= r_end:
+        k = 0
+        while k < res_per and zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, r)
+            up = res_all_up or (k == res_per - 1)
+            flip_card(r, zone_size(r) - 1, up)
+            k = k + 1
+        r = r + 1
+    # Deal starter to first foundation if requested
+    if starter and zone_size(1) > 0 and zone_size(f_start) == 0:
+        move_cards(1, zone_size(1) - 1, f_start)
+        flip_card(f_start, 0, True)
+    # Deal 1 face-up to each tableau column
+    t = t_start
+    while t <= t_end and zone_size(1) > 0:
+        move_cards(1, zone_size(1) - 1, t)
+        flip_card(t, 0, True)
+        t = t + 1
+    # Return rest to Stock 0 face-down
+    while zone_size(1) > 0:
+        move_cards(1, zone_size(1) - 1, 0)
+        flip_card(0, zone_size(0) - 1, False)
+    cf_refresh_res(r_start, r_end)
+    return True
+
+def cf_can_pick(t_start, t_end, r_start, r_end, pick_mode, wrap, z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1 or (z >= r_start and z <= r_end):
+        return i == sz - 1 and card_face_up(z, i)
+    if z >= t_start and z <= t_end:
+        if not card_face_up(z, i):
+            return False
+        if pick_mode == "single":
+            return i == sz - 1
+        if pick_mode == "whole":
+            return i == 0 or i == sz - 1
+        k = i
+        while k < sz - 1:
+            if not cf_rank_down(card_rank(z, k), card_rank(z, k + 1), wrap):
+                return False
+            if not cf_suit_ok(pick_mode, z, k, z, k + 1):
+                return False
+            k = k + 1
+        return True
+    return False
+
+def cf_can_drop(f_start, f_end, t_start, t_end, r_start, r_end, build_mode, fixed_base, wrap, max_col, first_from_res, from_z, i, to_z):
+    if from_z == to_z or zone_size(from_z) == 0:
+        return False
+    if to_z >= r_start and to_z <= r_end:
+        return False
+    sz = zone_size(from_z)
+    r = card_rank(from_z, i)
+    s = card_suit(from_z, i)
+
+    if to_z >= f_start and to_z <= f_end:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(to_z)
+        if fsz == 0:
+            if fixed_base > 0:
+                return r == fixed_base
+            br = cf_base_rank(f_start, f_end)
+            if br == 0:
+                if first_from_res and not (from_z >= r_start and from_z <= r_end):
+                    return False
+                return True
+            return r == br
+        return card_suit(to_z, fsz - 1) == s and cf_rank_up(card_rank(to_z, fsz - 1), r, wrap)
+
+    if to_z >= t_start and to_z <= t_end:
+        tsz = zone_size(to_z)
+        if max_col > 0 and tsz + (sz - i) > max_col:
+            return False
+        if tsz == 0:
+            if from_z >= r_start and from_z <= r_end:
+                return True
+            return cf_res_total(r_start, r_end) == 0
+        if not card_face_up(to_z, tsz - 1):
+            return False
+        return cf_rank_down(card_rank(to_z, tsz - 1), r, wrap) and cf_suit_ok(build_mode, to_z, tsz - 1, from_z, i)
+
+    return False
+
+def cf_stock(draw_count, max_redeals):
+    if zone_size(0) > 0:
+        k = 0
+        while k < draw_count and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, 1)
+            flip_card(1, zone_size(1) - 1, True)
+            k = k + 1
+        return True
+    if zone_size(1) > 0:
+        if max_redeals >= 0:
+            used = get_stat("REDEALS", 0)
+            if used >= max_redeals:
+                return False
+            set_stat("REDEALS", used + 1)
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        return True
+    return False
+
+def cf_turn_end(t_start, t_end, r_start, r_end, auto_fill):
+    if auto_fill:
+        t = t_start
+        while t <= t_end:
+            if zone_size(t) == 0:
+                r = r_start
+                while r <= r_end and zone_size(t) == 0:
+                    if zone_size(r) > 0:
+                        move_cards(r, zone_size(r) - 1, t)
+                        flip_card(t, 0, True)
+                    r = r + 1
+                if zone_size(t) == 0:
+                    if zone_size(1) > 0:
+                        move_cards(1, zone_size(1) - 1, t)
+                        flip_card(t, 0, True)
+                    elif zone_size(0) > 0:
+                        move_cards(0, zone_size(0) - 1, t)
+                        flip_card(t, 0, True)
+            t = t + 1
+    r = r_start
+    while r <= r_end:
+        rsz = zone_size(r)
+        if rsz > 0 and not card_face_up(r, rsz - 1):
+            flip_card(r, rsz - 1, True)
+        r = r + 1
+    cf_refresh_res(r_start, r_end)
+    return True
+
+def cf_status(f_start, f_end, target):
+    tot = 0
+    z = f_start
+    while z <= f_end:
+        tot = tot + zone_size(z)
+        z = z + 1
+    if tot == target:
+        return "victory"
+    return "playing"
+
+# --- Superior Canfield (all 13 reserve cards face-up) ---
+def sup_cf_on_deal():
+    canfield_on_deal()
+    i = 0
+    while i < zone_size(6):
+        flip_card(6, i, True)
+        i = i + 1
+    return True
+
+# --- Acme (1d, 4F 2..5 Aces, 4T 6..9, Res 10 (13), same-suit, single, D1/1R) ---
+def acme_deal():
+    return cf_deal_custom(1, False, 2, 5, 6, 9, 10, 10, 13, False)
+def acme_eval():
+    return cf_eval(2, 5, 10, 10)
+def acme_pick(z, i):
+    return cf_can_pick(6, 9, 10, 10, "single", False, z, i)
+def acme_drop(fz, i, tz):
+    return cf_can_drop(2, 5, 6, 9, 10, 10, "same_suit", 1, False, 0, False, fz, i, tz)
+def acme_stock():
+    return cf_stock(1, 1)
+def acme_te():
+    return cf_turn_end(6, 9, 10, 10, True)
+
+# --- Storehouse (1d, 4F 2..5 Twos wrap, 4T 6..9, Res 10 (13), same-suit, ordered, D1/2R) ---
+def sh_deal():
+    return cf_deal_custom(2, False, 2, 5, 6, 9, 10, 10, 13, False)
+def sh_pick(z, i):
+    return cf_can_pick(6, 9, 10, 10, "same_suit", True, z, i)
+def sh_drop(fz, i, tz):
+    return cf_can_drop(2, 5, 6, 9, 10, 10, "same_suit", 2, True, 0, False, fz, i, tz)
+def sh_stock():
+    return cf_stock(1, 2)
+
+# --- Chameleon (1d, 4F 2..5 starter wrap, 3T 6..8, Res 9 (12), any-suit, ordered, D1/0R) ---
+def ch_deal():
+    return cf_deal_custom(0, True, 2, 5, 6, 8, 9, 9, 12, False)
+def ch_eval():
+    return cf_eval(2, 5, 9, 9)
+def ch_pick(z, i):
+    return cf_can_pick(6, 8, 9, 9, "any", True, z, i)
+def ch_drop(fz, i, tz):
+    return cf_can_drop(2, 5, 6, 8, 9, 9, "any", 0, True, 0, False, fz, i, tz)
+def ch_stock():
+    return cf_stock(1, 0)
+def ch_te():
+    return cf_turn_end(6, 8, 9, 9, True)
+
+# --- Double Canfield (2d, 8F 2..9 starter wrap, 5T 10..14, Res 15 (13), alt-color, whole, D3/inf) ---
+def dc_deal():
+    return cf_deal_custom(0, True, 2, 9, 10, 14, 15, 15, 13, False)
+def dc_eval():
+    return cf_eval(2, 9, 15, 15)
+def dc_pick(z, i):
+    return cf_can_pick(10, 14, 15, 15, "whole", True, z, i)
+def dc_drop(fz, i, tz):
+    return cf_can_drop(2, 9, 10, 14, 15, 15, "alt_color", 0, True, 0, False, fz, i, tz)
+def dc_stock():
+    return cf_stock(3, -1)
+def dc_te():
+    return cf_turn_end(10, 14, 15, 15, True)
+def cf_d2_status():
+    return cf_status(2, 9, 104)
+
+# --- American Toad (2d, 8F 2..9 starter wrap, 8T 10..17, Res 18 (20), same-suit, ordered, D1/1R) ---
+def at_deal():
+    return cf_deal_custom(0, True, 2, 9, 10, 17, 18, 18, 20, False)
+def at_eval():
+    return cf_eval(2, 9, 18, 18)
+def at_pick(z, i):
+    return cf_can_pick(10, 17, 18, 18, "same_suit", True, z, i)
+def at_drop(fz, i, tz):
+    return cf_can_drop(2, 9, 10, 17, 18, 18, "same_suit", 0, True, 0, False, fz, i, tz)
+def at_te():
+    return cf_turn_end(10, 17, 18, 18, True)
+
+# --- Eagle Wing (1d, 4F 2..5 starter wrap, 8T 6..13 max 3/col, Trunk 14 (13), same-suit, D1/2R) ---
+def ew_deal():
+    return cf_deal_custom(0, True, 2, 5, 6, 13, 14, 14, 13, False)
+def ew_eval():
+    return cf_eval(2, 5, 14, 14)
+def ew_pick(z, i):
+    return cf_can_pick(6, 13, 14, 14, "same_suit", True, z, i)
+def ew_drop(fz, i, tz):
+    return cf_can_drop(2, 5, 6, 13, 14, 14, "same_suit", 0, True, 3, False, fz, i, tz)
+def ew_te():
+    return cf_turn_end(6, 13, 14, 14, True)
+
+# --- Duchess (1d, 4F 2..5 chosen from res wrap, 4T 6..9, 4 Res 10..13 (3 up each), alt-color, D1/1R) ---
+def du_deal():
+    return cf_deal_custom(0, False, 2, 5, 6, 9, 10, 13, 3, True)
+def du_eval():
+    return cf_eval(2, 5, 10, 13)
+def du_pick(z, i):
+    return cf_can_pick(6, 9, 10, 13, "alt_color", True, z, i)
+def du_drop(fz, i, tz):
+    return cf_can_drop(2, 5, 6, 9, 10, 13, "alt_color", 0, True, 0, True, fz, i, tz)
+def du_te():
+    return cf_turn_end(6, 9, 10, 13, False)
+
+# --- Gate (1d, 4F 2..5 A->K, 8T 6..13, 2 Gate Posts 14..15 (5 up each), alt-color, D1/0R) ---
+def gt_deal():
+    return cf_deal_custom(0, False, 2, 5, 6, 13, 14, 15, 5, True)
+def gt_eval():
+    return cf_eval(2, 5, 14, 15)
+def gt_pick(z, i):
+    return cf_can_pick(6, 13, 14, 15, "alt_color", False, z, i)
+def gt_drop(fz, i, tz):
+    return cf_can_drop(2, 5, 6, 13, 14, 15, "alt_color", 1, False, 0, False, fz, i, tz)
+def gt_te():
+    return cf_turn_end(6, 13, 14, 15, True)
+
+
+# --- Seven Devils (2d, 0 Stock, 1 Waste, 2..9 Fnd, 10..16 Tab 1..7, 17 Devils 7) ---
+def sd_deal():
+    z = 10
+    while z <= 16:
+        cnt = (z - 10) + 1
+        k = 0
+        while k < cnt and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, k, k == cnt - 1)
+            k = k + 1
+        z = z + 1
+    k = 0
+    while k < 7 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 17)
+        flip_card(17, k, True)
+        k = k + 1
+    return True
+
+def sd_eval():
+    f_cnt = 0
+    z = 2
+    while z <= 9:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    return f_cnt * 300 - zone_size(17) * 60 - zone_size(0)
+
+def sd_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1 or z == 17:
+        return i == sz - 1
+    if z >= 10 and z <= 16:
+        if not card_face_up(z, i):
+            return False
+        return i == sz - 1
+    return False
+
+def sd_drop(fz, i, tz):
+    if fz == tz or not sd_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if fz == 17:
+        return False
+    if tz >= 10 and tz <= 16:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def sd_stock():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    return True
+
+def sd_te():
+    z = 10
+    while z <= 16:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def sd_status():
+    t = 0
+    z = 2
+    while z <= 9:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "canfield",
+    name: "Canfield",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "casino", "reserve", "wrapping", "single_deck"],
+    layout: "canfield",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "whole_column",
+    foundation_mode: "canfield_wrap",
+    description: "Famous Saratoga casino classic. 13-card reserve, wrapping alternating cascades, and foundation starter card.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 1,
+    tableau_deal_counts: [1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: True,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: -1,
+    demo_seed: 19,
+    demo_seeds: [19, 22, 33, 58, 64, 106, 113, 301],
+    eval_heuristic: canfield_eval,
+    on_deal: canfield_on_deal,
+    can_pick: canfield_can_pick,
+    can_drop: canfield_drop_alt,
+    on_stock_click: canfield_stock_3,
+    on_turn_end: canfield_on_turn_end,
+    get_status: canfield_status,
+    doc: {
+        meta: [2, "Quick", 4, "High Luck", 3, "Tactical"],
+        aliases: ["Demon", "Fascination"],
+        goal: ["Build all 4 Foundations up in suit wrapping K->A from the starter rank.", "No legal moves remain."],
+        stats: [
+            { key: "BASE_RANK", name: "Foundation Base Rank", desc: "Rank of the initial starter card; all 4 Foundations begin on this rank." }
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to turn 3 cards into Waste; unlimited redeals." },
+            { index: 1, name: "Waste", desc: "Top card may be played to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit wrapping from King to Ace, starting at BASE_RANK." },
+            { index: 6, name: "Reserve (13 Cards)", desc: "Top card is playable; automatically refills empty Tableau columns." },
+            { index: 7, name: "Tableau Columns (1-4)", desc: "Build down in alternating colors (wrapping Ace->King); whole columns move together." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "rainbow",
+    name: "Rainbow",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["reserve", "wrapping", "relaxed", "single_deck"],
+    layout: "canfield",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "whole_column",
+    foundation_mode: "canfield_wrap",
+    description: "Forgiving Canfield cousin. Build tableau down regardless of suit; single-card stock draws; 0 redeals.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 1,
+    tableau_deal_counts: [1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2,
+    demo_seeds: [2, 18, 49, 58, 91, 102, 137, 171],
+    eval_heuristic: canfield_eval,
+    on_deal: canfield_on_deal,
+    can_pick: canfield_can_pick,
+    can_drop: rainbow_drop_any,
+    on_stock_click: rainbow_stock_1,
+    on_turn_end: canfield_on_turn_end,
+    get_status: canfield_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Rainbow Canfield"],
+        goal: ["Build all 4 Foundations up in suit wrapping K->A from the starter rank.", "No legal moves remain."],
+        stats: [
+            { key: "BASE_RANK", name: "Foundation Base Rank", desc: "Rank of the initial starter card; all 4 Foundations begin on this rank." }
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to turn 1 card into Waste; 0 redeals." },
+            { index: 1, name: "Waste", desc: "Top card may be played to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit wrapping from King to Ace, starting at BASE_RANK." },
+            { index: 6, name: "Reserve (13 Cards)", desc: "Top card is playable; automatically refills empty Tableau columns." },
+            { index: 7, name: "Tableau Columns (1-4)", desc: "Build down regardless of suit (wrapping Ace->King); whole columns move together." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "saratoga_canfield",
+    name: "Saratoga Canfield",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "casino", "bankroll", "reserve", "wrapping", "single_deck"],
+    layout: "canfield",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "whole_column",
+    foundation_mode: "canfield_wrap",
+    description: "Richard Canfield's original 1890s Saratoga Club casino rules. Buy the deck for $52, earn $5 per foundation card, 1 pass through the stock (Draw 3).",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 1,
+    tableau_deal_counts: [1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: True,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: 0,
+    demo_seed: 49248,
+    demo_seeds: [49248],
+    eval_heuristic: canfield_eval,
+    on_deal: saratoga_on_deal,
+    can_pick: canfield_can_pick,
+    can_drop: canfield_drop_alt,
+    on_stock_click: saratoga_stock_3,
+    on_turn_end: saratoga_on_turn_end,
+    get_status: canfield_status,
+    doc: {
+        meta: [2, "Quick", 4, "High Luck", 3, "Tactical"],
+        aliases: ["Casino Canfield", "Canfield (1-Pass)"],
+        goal: ["Build all 4 Foundations up in suit wrapping K->A from the starter rank (break even at 11 cards / +$3; max +$208).", "No legal moves remain."],
+        stats: [
+            { key: "BANK", name: "Casino Bankroll ($)", desc: "Starts at -$52 buy-in (starter card pays +$5 -> -$47); +$5 per foundation card." },
+            { key: "BASE_RANK", name: "Foundation Base Rank", desc: "Rank of the initial starter card; all 4 Foundations begin on this rank." }
+        ],
+        zones: [
+            { index: 0, name: "Stock", desc: "Click to turn 3 cards into Waste; 1 pass only (no redeals)." },
+            { index: 1, name: "Waste", desc: "Top card may be played to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit wrapping K->A from BASE_RANK; each card pays +$5." },
+            { index: 6, name: "Reserve (13 Cards)", desc: "Top card is playable; automatically refills empty Tableau columns." },
+            { index: 7, name: "Tableau Columns (1-4)", desc: "Build down in alternating colors (wrapping Ace->King); whole columns move together." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "superior_canfield",
+    name: "Superior Canfield",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "reserve", "wrapping", "single_deck"],
+    layout: "canfield",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "whole_column",
+    foundation_mode: "canfield_wrap",
+    description: "Strategic Canfield where all 13 Reserve cards are dealt face-up so you can plan around what sits beneath the top card (Draw 3, unlimited redeals).",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 1,
+    tableau_deal_counts: [1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: True,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: -1,
+    demo_seed: 22,
+    demo_seeds: [22],
+    eval_heuristic: canfield_eval,
+    on_deal: sup_cf_on_deal,
+    can_pick: canfield_can_pick,
+    can_drop: canfield_drop_alt,
+    on_stock_click: canfield_stock_3,
+    on_turn_end: canfield_on_turn_end,
+    get_status: canfield_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit (wrapping K to A) from the starter rank.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 3 to Waste; unlimited redeals." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit wrapping K to A from the starter card." },
+            { index: 6, name: "Reserve (13)", desc: "All 13 cards face-up; top card auto-fills empty tableau spaces." },
+            { index: 7, name: "Tableau (1-4)", desc: "Build down alternating colors (wrapping); whole columns move together." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "acme",
+    name: "Acme",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "reserve", "same_suit", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Canfield starting with all 4 Aces on Foundations. 13-card reserve, 4 tableau columns built down in suit (single-card moves), Draw 1 with 1 redeal.",
+    decks: 1,
+    tableaus: 5,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 50,
+    demo_seeds: [50],
+    eval_heuristic: acme_eval,
+    on_deal: acme_deal,
+    can_pick: acme_pick,
+    can_drop: acme_drop,
+    on_stock_click: acme_stock,
+    on_turn_end: acme_te,
+    get_status: canfield_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 to Waste (31 cards); 1 redeal allowed." },
+            { index: 2, name: "Foundations (1-4)", desc: "All 4 Aces start here; build up in suit to King." },
+            { index: 6, name: "Tableau (1-4)", desc: "Build down in suit; single card at a time; auto-refills from Reserve." },
+            { index: 10, name: "Reserve (13)", desc: "Top card playable and auto-fills empty tableau spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "storehouse",
+    name: "Storehouse",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "reserve", "same_suit", "wrapping", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "canfield_wrap",
+    description: "Also called The Reserve. All 4 Twos start on Foundations (wrap K to A, ending on Aces); 13-card reserve, 4 columns built down in suit, Draw 1 with 2 redeals.",
+    decks: 1,
+    tableaus: 5,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 7,
+    demo_seeds: [7],
+    eval_heuristic: acme_eval,
+    on_deal: sh_deal,
+    can_pick: sh_pick,
+    can_drop: sh_drop,
+    on_stock_click: sh_stock,
+    on_turn_end: acme_te,
+    get_status: canfield_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: ["The Reserve"],
+        goal: ["Build all 4 Foundations up in suit from 2 to Ace (wrapping K to A).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 to Waste (31 cards); 2 redeals allowed." },
+            { index: 2, name: "Foundations (1-4)", desc: "All 4 Twos start here; build up in suit wrapping K to A." },
+            { index: 6, name: "Tableau (1-4)", desc: "Build down in suit (wrapping); same-suit runs move together." },
+            { index: 10, name: "Reserve (13)", desc: "Top card playable and auto-fills empty tableau spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "chameleon",
+    name: "Chameleon",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "reserve", "any_suit", "wrapping", "single_deck"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "canfield_wrap",
+    description: "Compact Canfield with a 12-card reserve and only 3 tableau columns built down regardless of suit (wrapping); Draw 1, 0 redeals.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 141,
+    demo_seeds: [141],
+    eval_heuristic: ch_eval,
+    on_deal: ch_deal,
+    can_pick: ch_pick,
+    can_drop: ch_drop,
+    on_stock_click: ch_stock,
+    on_turn_end: ch_te,
+    get_status: canfield_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit (wrapping K to A) from the starter rank.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 to Waste (36 cards); 0 redeals." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit wrapping K to A from the starter card." },
+            { index: 6, name: "Tableau (1-3)", desc: "Build down regardless of suit (wrapping); runs move together." },
+            { index: 9, name: "Reserve (12)", desc: "Top card playable and auto-fills empty tableau spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "double_canfield",
+    name: "Double Canfield",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "wrapping"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "whole_column",
+    foundation_mode: "canfield_wrap",
+    description: "Two-deck Canfield (104 cards). 8 wrapping foundations, 5 tableau columns, 13-card reserve; Draw 3 with unlimited redeals.",
+    decks: 2,
+    tableaus: 6,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: dc_eval,
+    on_deal: dc_deal,
+    can_pick: dc_pick,
+    can_drop: dc_drop,
+    on_stock_click: dc_stock,
+    on_turn_end: dc_te,
+    get_status: cf_d2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit (wrapping K to A) from the starter rank.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 3 to Waste (85 cards); unlimited redeals." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit wrapping K to A from the starter card." },
+            { index: 10, name: "Tableau (1-5)", desc: "Build down alternating colors (wrapping); whole columns move together." },
+            { index: 15, name: "Reserve (13)", desc: "Top card playable and auto-fills empty tableau spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "american_toad",
+    name: "American Toad",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "same_suit", "wrapping"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "canfield_wrap",
+    description: "Two-deck Canfield cousin with a 20-card reserve and 8 tableau columns built down in suit (wrapping); Draw 1 with 1 redeal.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: at_eval,
+    on_deal: at_deal,
+    can_pick: at_pick,
+    can_drop: at_drop,
+    on_stock_click: acme_stock,
+    on_turn_end: at_te,
+    get_status: cf_d2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit (wrapping K to A) from the starter rank.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 to Waste (75 cards); 1 redeal allowed." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit wrapping K to A from the starter card." },
+            { index: 10, name: "Tableau (1-8)", desc: "Build down in suit (wrapping); same-suit runs move together." },
+            { index: 18, name: "Reserve (20)", desc: "Top card playable and auto-fills empty tableau spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "eagle_wing",
+    name: "Eagle Wing",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "reserve", "same_suit", "wrapping", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "canfield_wrap",
+    description: "13-card Trunk reserve feeding 8 Wing columns (max 3 cards per wing!) built down in suit (wrapping); Draw 1 with 2 redeals.",
+    decks: 1,
+    tableaus: 9,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: ew_eval,
+    on_deal: ew_deal,
+    can_pick: ew_pick,
+    can_drop: ew_drop,
+    on_stock_click: sh_stock,
+    on_turn_end: ew_te,
+    get_status: canfield_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit (wrapping K to A) from the starter rank.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 to Waste (30 cards); 2 redeals allowed." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit wrapping K to A from the starter card." },
+            { index: 6, name: "Wings (1-8)", desc: "Build down in suit (wrapping); max 3 cards per wing; auto-refills from Trunk." },
+            { index: 14, name: "Trunk Reserve (13)", desc: "Top card auto-fills empty wing spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "duchess",
+    name: "Duchess",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "reserve", "wrapping", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "canfield_wrap",
+    description: "Also called Glenwood. 4 open reserve fans of 3 cards; pick any exposed reserve card to set the wrapping Foundation base rank! Draw 1 with 1 redeal.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: du_eval,
+    on_deal: du_deal,
+    can_pick: du_pick,
+    can_drop: du_drop,
+    on_stock_click: acme_stock,
+    on_turn_end: du_te,
+    get_status: canfield_status,
+    doc: {
+        meta: [2, "Quick", 2, "Low Luck", 4, "Strategic"],
+        aliases: ["Glenwood"],
+        goal: ["Build all 4 Foundations up in suit (wrapping K to A) from your chosen reserve base card.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 to Waste (36 cards); 1 redeal allowed." },
+            { index: 2, name: "Foundations (1-4)", desc: "Move any top reserve card here first to choose the base rank; wrap K to A." },
+            { index: 6, name: "Tableau (1-4)", desc: "Build down alternating colors (wrapping); fill empty spaces from Reserves first." },
+            { index: 10, name: "Reserve Fans (1-4)", desc: "4 face-up fans of 3 cards; top card playable; cannot be refilled." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "gate",
+    name: "Gate",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "reserve", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two 5-card open Gate Posts flanking 8 tableau Rails built down in alternating colors; empty rails auto-fill from the posts; Draw 1, 0 redeals.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: gt_eval,
+    on_deal: gt_deal,
+    can_pick: gt_pick,
+    can_drop: gt_drop,
+    on_stock_click: ch_stock,
+    on_turn_end: gt_te,
+    get_status: canfield_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 to Waste (34 cards); 0 redeals." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Rails / Tableau (1-8)", desc: "Build down alternating colors; empty rails auto-fill from Gate Posts." },
+            { index: 14, name: "Gate Posts (1-2)", desc: "Two 5-card face-up reserves; top card playable; cannot be refilled." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "seven_devils",
+    name: "Seven Devils",
+    family: "Canfield",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "master"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "custom",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Notoriously tough 2-deck patience. 7 Klondike-style columns build down in alternating colors (single cards, any card fills empty spaces) alongside a 7-card 'Devils' reserve whose top card plays ONLY to foundations. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2115,
+    demo_seeds: [2115],
+    eval_heuristic: sd_eval,
+    on_deal: sd_deal,
+    can_pick: sd_pick,
+    can_drop: sd_drop,
+    on_stock_click: sd_stock,
+    on_turn_end: sd_te,
+    get_status: sd_status,
+    doc: {
+        meta: [4, "Long", 5, "Very Hard", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 card to Waste (0 redeals)." },
+            { index: 1, name: "Waste", desc: "Top card plays to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (7 Columns)", desc: "1 to 7 cards (top face-up); build down alternating colors; any card fills empty columns." },
+            { index: 17, name: "Devils Reserve (7)", desc: "7 face-up cards; top card plays ONLY to Foundations." }
+        ]
+    }
+})

@@ -1,0 +1,249 @@
+# =============================================================================
+# SolEngine Game Family: Amazons (.eats)
+# Stripped 28-card deck (A, 7, 8, 9, 10, J, Q). Build A-7-8-9-10-J-Q in suit.
+# References: [Parlett1979], [BVSSolitaire]
+# =============================================================================
+def amz_deal():
+    i = zone_size(9) - 1
+    while i >= 0:
+        r = card_rank(9, i)
+        if (r >= 2 and r <= 6) or r == 13:
+            extract_card(9, i, 4)
+            flip_card(4, zone_size(4) - 1, False)
+        i = i - 1
+    z = 5
+    while z <= 8 and zone_size(9) > 0:
+        move_cards(9, zone_size(9) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def amz_eval():
+    return (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)) * 300 - zone_size(9)
+
+def amz_pick(z, i):
+    sz = zone_size(z)
+    if z < 5 or z > 8 or sz == 0 or i < 0 or i >= sz:
+        return False
+    return i == sz - 1 or card_rank(z, i) == 12
+
+def amz_drop(fz, i, tz):
+    if fz == tz or not amz_pick(fz, i) or tz < 0 or tz > 3:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    fsz = zone_size(tz)
+    if fsz == 0:
+        return r == 1
+    if card_suit(tz, fsz - 1) != s:
+        return False
+    tr = card_rank(tz, fsz - 1)
+    if tr == 1:
+        return r == 7
+    if tr >= 7 and tr <= 11:
+        return r == tr + 1
+    return False
+
+def amz_stock():
+    if zone_size(9) > 0:
+        z = 5
+        while z <= 8 and zone_size(9) > 0:
+            move_cards(9, zone_size(9) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            z = z + 1
+        return True
+    rem = zone_size(5) + zone_size(6) + zone_size(7) + zone_size(8)
+    if rem > 0:
+        z = 8
+        while z >= 5:
+            while zone_size(z) > 0:
+                move_cards(z, zone_size(z) - 1, 9)
+                flip_card(9, zone_size(9) - 1, False)
+            z = z - 1
+        return True
+    return False
+
+def amz_on_drop(fz, fi, tz):
+    extract_card(fz, fi, tz)
+    flip_card(tz, zone_size(tz) - 1, True)
+    return True
+
+def amz_status():
+    if zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3) >= 28:
+        return "victory"
+    return "playing"
+
+
+# --- 2. Persian Patience (2d stripped 64 cards A,7..K: 0..7 Fnd, 8 Stripped 40 cards 2..6, 9..16 8x8 Tab alt-color down, 17 Redeal Stock) ---
+def prs_deal():
+    set_stat("REDEALS", 0)
+    i = zone_size(17) - 1
+    while i >= 0:
+        r = card_rank(17, i)
+        if r >= 2 and r <= 6:
+            extract_card(17, i, 8)
+            flip_card(8, zone_size(8) - 1, False)
+        i = i - 1
+    z = 9
+    while z <= 16:
+        k = 0
+        while k < 8 and zone_size(17) > 0:
+            move_cards(17, zone_size(17) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def prs_eval():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    return t * 350
+
+def prs_pick(z, i):
+    return z >= 9 and z <= 16 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def prs_drop(fz, i, tz):
+    if fz == tz or not prs_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz <= 7:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        if card_suit(tz, fsz - 1) != s:
+            return False
+        tr = card_rank(tz, fsz - 1)
+        if tr == 1:
+            return r == 7
+        return r == tr + 1
+    if tz >= 9 and tz <= 16:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_is_red(tz, tsz - 1) == card_is_red(fz, i):
+            return False
+        return card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def prs_stock():
+    red = get_stat("REDEALS", 0)
+    if red >= 2:
+        return False
+    z = 16
+    while z >= 9:
+        while zone_size(z) > 0:
+            move_cards(z, zone_size(z) - 1, 17)
+            flip_card(17, zone_size(17) - 1, False)
+        z = z - 1
+    if zone_size(17) == 0:
+        return False
+    z = 9
+    while zone_size(17) > 0:
+        move_cards(17, zone_size(17) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+        if z > 16:
+            z = 9
+    set_stat("REDEALS", red + 1)
+    return True
+
+def prs_status():
+    t = 0
+    z = 0
+    while z <= 7:
+        t = t + zone_size(z)
+        z = z + 1
+    if t >= 64:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "amazons",
+    name: "Amazons",
+    family: "Amazons",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "quick", "row_deal", "single_deck", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    grid_cols: 4,
+    move_group: "any_face_up",
+    foundation_mode: "custom",
+    description: "Played with a stripped 28-card deck (2s-6s and Kings removed; Queens reign supreme!). Build 4 suit foundations A-7-8-9-10-J-Q from 4 row-dealt piles with unlimited non-shuffled redeals. Queens may be played from anywhere in a pile.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 5,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 4,
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: amz_eval,
+    on_deal: amz_deal,
+    can_pick: amz_pick,
+    can_drop: amz_drop,
+    on_drop: amz_on_drop,
+    on_stock_click: amz_stock,
+    get_status: amz_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Amazon Solitaire"],
+        goal: ["Build all 4 suit foundations A-7-8-9-10-J-Q (28 cards).", "Redeals loop with no cards playable."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Build up in suit: A, 7, 8, 9, 10, J, Q." },
+            { index: 5, name: "Reserve Piles (1-4)", desc: "Top cards play to foundations (no pile-to-pile moves). Queens may play even when buried." },
+            { index: 9, name: "Stock", desc: "Deals 1 card to each pile; unlimited non-shuffled redeals." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "persian_patience",
+    name: "Persian Patience",
+    family: "Amazons",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "grid", "open", "redeal"],
+    layout: "grid",
+    tableau_build: "alt_color",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Played with two stripped Piquet decks (64 cards: 2s-6s removed). 8 open columns of 8 build down in alternating colors; 8 foundations build up by suit A-7-8-9-10-J-Q-K. 2 redeals.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 9,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    max_redeals: 2,
+    demo_seed: 52,
+    demo_seeds: [52],
+    eval_heuristic: prs_eval,
+    on_deal: prs_deal,
+    can_pick: prs_pick,
+    can_drop: prs_drop,
+    on_stock_click: prs_stock,
+    get_status: prs_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 4, "Strategic"],
+        aliases: ["Persian"],
+        goal: ["Build all 8 foundations A-7-8-9-10-J-Q-K in suit (64 cards).", "2 redeals are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Foundations (8)", desc: "Build up by suit: A, 7, 8, 9, 10, J, Q, K." },
+            { index: 9, name: "Tableau (8 x 8)", desc: "Build down in alternating colors (single cards); any card fills empty columns; 2 redeals." }
+        ]
+    }
+})

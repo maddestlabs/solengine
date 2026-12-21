@@ -1,0 +1,39 @@
+# SolEngine User Preset (.eats)
+
+sol.define_preset({
+    id: "sunlit_beach",
+    name: "Sunlit Beach",
+    description: "Procedural golden sand tabletop with SolPoly Classic cards, crisp morning window light, and gentle wind.",
+    deck: "classic",
+    low_poly_seed: 85,
+    card_back: "classic_sapphire",
+    card_wear: 1,
+    card_stock: 5,
+    card_color_mode: 0,
+    card_corners: 3,
+    card_deviation: 0.45,
+    theme: "sands",
+    theme_option: "fine",
+    table_tint: "auto",
+    postfx: "none",
+    postfx_intensity: 1,
+    show_table_markings: false,
+    sound_pack: "vintage_bicycle",
+    ambience: "ocean_surf",
+    ambience_volume: 0.0496454,
+    music: "off",
+    music_volume: 0.322064,
+    lighting: {
+        preset: 6,
+        angle: 1,
+        shadow_gobo: 5,
+        waver: 0.25,
+        waver_speed: 0.25,
+        flicker: 0,
+        gobo_softness: 0.162015,
+        cloud_opacity: 1,
+        dust_motes: 0.410448,
+        scene_darkness: 0.400456,
+        light_strength: 2
+    }
+})
