@@ -970,7 +970,7 @@ fn ign(p: vec2<f32>) -> f32 {
 )";
     }
     if (themeId == "marble") {
-        return R"(
+        return R"(// @compute_marble
 struct BgBakeUniforms {
     u0: f32, u1: f32, u2: f32, u3: f32,
     base_r: f32, base_g: f32, base_b: f32, seed: f32,

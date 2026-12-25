@@ -257,6 +257,69 @@ def rc_stock():
 def rc_te():
     return rc_refill_lords()
 
+def rc_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Royal Cotillion (Lords & Ladies):
+    # [Left Ladies Wing (4 piles, 8..11)] [Central 2x4 Foundations (0..7)] [Right Lords 4x4 Grid (12..27)]
+    # with Stock (29) & Waste (28) cleanly under the Ladies Wing
+    cw = clamp(min(avail_w / 10.2, avail_h / 6.6), 24.0, 96.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.14
+    gy = ch * 0.14
+    cx = bw * 0.5
+    total_h = 4.0 * ch + 3.0 * gy
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Central 2x4 Foundations (0..3 Aces left col, 4..7 Twos right col)
+    f_x0 = cx - cw * 1.55
+    f_x1 = f_x0 + cw + gx
+    r = 0
+    while r < 4:
+        ry = top_y + r * (ch + gy)
+        set_zone_pose(r,     f_x0, ry, 0.0, 10 + r)
+        set_zone_fan(r, 0.0, 0.0)
+        set_zone_pose(4 + r, f_x1, ry, 0.0, 14 + r)
+        set_zone_fan(4 + r, 0.0, 0.0)
+        r = r + 1
+
+    # Left Ladies Wing: 4 piles (8..11) in a 2x2 block + Stock (29) & Waste (28) below
+    l_x1 = f_x0 - cw - gx * 2.4
+    l_x0 = l_x1 - cw - gx
+    set_zone_pose(8,  l_x0, top_y,              0.0, 20)
+    set_zone_pose(9,  l_x1, top_y,              0.0, 21)
+    set_zone_pose(10, l_x0, top_y + ch + gy,    0.0, 22)
+    set_zone_pose(11, l_x1, top_y + ch + gy,    0.0, 23)
+    z = 8
+    while z <= 11:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+
+    bot_y = top_y + 3.0 * (ch + gy)
+    set_zone_pose(29, l_x0, bot_y, 0.0, 40)
+    set_zone_fan(29, 0.0, 0.0)
+    set_zone_pose(28, l_x1, bot_y, 0.0, 41)
+    set_zone_fan(28, 0.0, 0.0)
+
+    # Right Lords Wing: 4x4 open grid (12..27)
+    r_x0 = f_x1 + cw + gx * 2.4
+    r = 0
+    while r < 4:
+        c = 0
+        while c < 4:
+            z = 12 + r * 4 + c
+            set_zone_pose(z, r_x0 + c * (cw + gx), top_y + r * (ch + gy), 0.0, 24 + r * 4 + c)
+            set_zone_fan(z, 0.0, 0.0)
+            c = c + 1
+        r = r + 1
+    return True
+
 
 # --- 4. Patriarchs & Picture Patience (0..3 A-up suit, 4..7 K-down suit, 8..16 3x3 reserve, 17 Waste, 18 Stock) ---
 def pat_deal():
@@ -732,6 +795,7 @@ sol.define_game({
     family: "Odd and Even",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "auto_refill", "double_deck", "redeal"],
     layout: "grid",
@@ -776,6 +840,7 @@ sol.define_game({
     family: "Royal Cotillion",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "auto_refill", "double_deck"],
     layout: "grid",
@@ -797,6 +862,7 @@ sol.define_game({
     demo_seeds: [13],
     eval_heuristic: rc_eval,
     on_deal: rc_deal,
+    on_layout: rc_layout,
     can_pick: rc_pick,
     can_drop: rc_drop,
     on_stock_click: rc_stock,
@@ -824,6 +890,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "king",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -869,6 +936,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "king",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -914,6 +982,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "wrapping", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -958,6 +1027,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -1002,6 +1072,7 @@ sol.define_game({
     tags: ["classic", "single_deck", "grid", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -1046,6 +1117,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "math", "redeal"],
     layout: "grid",
     tableau_build: "alt_color",
+    empty_tableau: "any",
     move_group: "ordered",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -1090,6 +1162,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping", "row_deal", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -1134,6 +1207,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping", "row_deal", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -1178,6 +1252,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "math", "auto_refill"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",

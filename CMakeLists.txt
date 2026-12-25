@@ -135,7 +135,7 @@ if(EMSCRIPTEN)
     # Auto-discover all *.eats assets across content directories for Emscripten preloading.
     # CONFIGURE_DEPENDS re-runs CMake when .eats files are added/removed/renamed;
     # LINK_DEPENDS re-links solengine_web (regenerating solengine.data) when any .eats file is edited.
-    set(SOLENGINE_ASSET_DIRS decks themes card_backs postfx games sounds ambience presets music)
+    set(SOLENGINE_ASSET_DIRS decks themes card_backs postfx games sounds ambience presets music victory)
     set(SOLENGINE_PRELOAD_DEPS "")
     set(SOLENGINE_PRELOAD_FLAGS "")
     set(SOLENGINE_TOTAL_ASSET_BYTES 0)
@@ -246,6 +246,9 @@ else()
             COMMAND ${CMAKE_COMMAND} -E copy_directory
                 "${CMAKE_CURRENT_SOURCE_DIR}/games"
                 "$<TARGET_FILE_DIR:solengine>/games"
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${CMAKE_CURRENT_SOURCE_DIR}/victory"
+                "$<TARGET_FILE_DIR:solengine>/victory"
         )
     endif()
 

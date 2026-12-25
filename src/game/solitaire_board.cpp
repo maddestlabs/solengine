@@ -1998,28 +1998,134 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
         const uint8_t numF = activeDef_.foundations > 0 ? activeDef_.foundations : 4;
         const uint8_t numT = activeDef_.tableaus > 0 ? activeDef_.tableaus : 8;
         const size_t tabBase = static_cast<size_t>(numFC) + numF;
-        for (uint8_t i = 0; i < numFC && i < piles_.size(); ++i) {
-            piles_[i].x = startX + static_cast<float>(i) * (cardW_ + colGap);
-            piles_[i].y = topRowY;
+
+        // Responsive wrapping for multi-deck FreeCell variants & narrow portrait viewports:
+        // Keep 1x top / 1x tableau on desktop unless wrapping improves card width by >=12% or avoids <34px cards.
+        const uint32_t top1Cols = static_cast<uint32_t>(numFC) + numF;
+        const bool splitTopEvenly = (numFC > 10 || numF > 10);
+        const uint32_t top2Cols = splitTopEvenly
+            ? ((top1Cols + 1u) / 2u)
+            : std::max<uint32_t>(numFC, numF);
+        auto evalCandW = [&](uint32_t effCols, uint32_t tRows, uint32_t tabRows) -> float {
+            const float sw = static_cast<float>(effCols) + static_cast<float>(effCols > 1 ? effCols - 1 : 0) * kGapXRatio;
+            const float hUnits = static_cast<float>(tRows)
+                + static_cast<float>(tRows > 1 ? tRows - 1 : 0) * (kGapYRatio * 0.75f)
+                + kGapYRatio
+                + static_cast<float>(tabRows) * (1.0f + (tabRows == 2 ? 0.65f : cascadeBudgetRatio))
+                + static_cast<float>(tabRows > 1 ? tabRows - 1 : 0) * kGapYRatio;
+            return std::min(availW / std::max(1.0f, sw), availH / std::max(1.0f, kCardAspect * hUnits));
+        };
+
+        uint32_t bestTopRows = 1u;
+        uint32_t bestTabRows = 1u;
+        const float w11 = evalCandW(std::max<uint32_t>(top1Cols, numT), 1u, 1u);
+        float bestW = w11;
+        if (top1Cols > 8u || w11 < 44.0f) {
+            const float w21 = evalCandW(std::max<uint32_t>(top2Cols, numT), 2u, 1u);
+            if (w21 > bestW * 1.12f || (w11 < 34.0f && w21 > bestW)) {
+                bestW = w21;
+                bestTopRows = 2u;
+                bestTabRows = 1u;
+            }
+            if (numT >= 11u && w11 < 44.0f) {
+                const uint32_t tab2Cols = (static_cast<uint32_t>(numT) + 1u) / 2u;
+                const float w12 = evalCandW(std::max<uint32_t>(top1Cols, tab2Cols), 1u, 2u);
+                if (w12 > bestW * 1.12f) {
+                    bestW = w12;
+                    bestTopRows = 1u;
+                    bestTabRows = 2u;
+                }
+                const float w22 = evalCandW(std::max<uint32_t>(top2Cols, tab2Cols), 2u, 2u);
+                if (w22 > bestW * 1.12f || (bestW < 34.0f && w22 > bestW)) {
+                    bestW = w22;
+                    bestTopRows = 2u;
+                    bestTabRows = 2u;
+                }
+            }
         }
-        for (uint8_t i = 0; i < numF && (numFC + i) < piles_.size(); ++i) {
-            piles_[numFC + i].x = startX + static_cast<float>(numFC + i) * (cardW_ + colGap);
-            piles_[numFC + i].y = topRowY;
-        }
-        const float tabOffset = (numCols > numT) ? 0.5f * static_cast<float>(numCols - numT) * (cardW_ + colGap) : 0.0f;
-        for (uint8_t i = 0; i < numT && (tabBase + i) < piles_.size(); ++i) {
-            piles_[tabBase + i].x = std::round(startX + tabOffset + static_cast<float>(i) * (cardW_ + colGap));
-            piles_[tabBase + i].y = tableauY;
+
+        if (bestTopRows == 1u && bestTabRows == 1u) {
+            for (uint8_t i = 0; i < numFC && i < piles_.size(); ++i) {
+                piles_[i].x = startX + static_cast<float>(i) * (cardW_ + colGap);
+                piles_[i].y = topRowY;
+            }
+            for (uint8_t i = 0; i < numF && (numFC + i) < piles_.size(); ++i) {
+                piles_[numFC + i].x = startX + static_cast<float>(numFC + i) * (cardW_ + colGap);
+                piles_[numFC + i].y = topRowY;
+            }
+            const float tabOffset = (numCols > numT) ? 0.5f * static_cast<float>(numCols - numT) * (cardW_ + colGap) : 0.0f;
+            for (uint8_t i = 0; i < numT && (tabBase + i) < piles_.size(); ++i) {
+                piles_[tabBase + i].x = std::round(startX + tabOffset + static_cast<float>(i) * (cardW_ + colGap));
+                piles_[tabBase + i].y = tableauY;
+            }
+        } else {
+            cardW_ = std::floor(std::clamp(bestW, std::min(24.0f, bestW), 320.0f));
+            cardH_ = std::floor(cardW_ * kCardAspect);
+            const float rColGap = std::max(2.0f, std::floor(cardW_ * kGapXRatio));
+            const float rRowGap = std::max(3.0f, std::floor(cardH_ * kGapYRatio));
+            const float rTopGapY = std::max(2.0f, std::floor(rRowGap * 0.75f));
+            const float rTopY = marginY;
+
+            if (bestTopRows == 1u) {
+                const float tw = static_cast<float>(top1Cols) * cardW_ + static_cast<float>(top1Cols > 1 ? top1Cols - 1 : 0) * rColGap;
+                const float tx0 = std::round((viewportW_ - tw) * 0.5f);
+                for (uint8_t i = 0; i < numFC && i < piles_.size(); ++i) {
+                    piles_[i].x = tx0 + static_cast<float>(i) * (cardW_ + rColGap);
+                    piles_[i].y = rTopY;
+                }
+                for (uint8_t i = 0; i < numF && (numFC + i) < piles_.size(); ++i) {
+                    piles_[numFC + i].x = tx0 + static_cast<float>(numFC + i) * (cardW_ + rColGap);
+                    piles_[numFC + i].y = rTopY;
+                }
+            } else if (!splitTopEvenly) {
+                // Row 0: FreeCells (centered), Row 1: Foundations (centered)
+                const float fcW = static_cast<float>(numFC) * cardW_ + static_cast<float>(numFC > 1 ? numFC - 1 : 0) * rColGap;
+                const float fcX0 = std::round((viewportW_ - fcW) * 0.5f);
+                for (uint8_t i = 0; i < numFC && i < piles_.size(); ++i) {
+                    piles_[i].x = fcX0 + static_cast<float>(i) * (cardW_ + rColGap);
+                    piles_[i].y = rTopY;
+                }
+                const float fW = static_cast<float>(numF) * cardW_ + static_cast<float>(numF > 1 ? numF - 1 : 0) * rColGap;
+                const float fX0 = std::round((viewportW_ - fW) * 0.5f);
+                for (uint8_t i = 0; i < numF && (numFC + i) < piles_.size(); ++i) {
+                    piles_[numFC + i].x = fX0 + static_cast<float>(i) * (cardW_ + rColGap);
+                    piles_[numFC + i].y = rTopY + cardH_ + rTopGapY;
+                }
+            } else {
+                const uint32_t perRow = top2Cols;
+                const float row0W = static_cast<float>(perRow) * cardW_ + static_cast<float>(perRow > 1 ? perRow - 1 : 0) * rColGap;
+                const float row0X = std::round((viewportW_ - row0W) * 0.5f);
+                const uint32_t rem = top1Cols - perRow;
+                const float row1W = static_cast<float>(rem) * cardW_ + static_cast<float>(rem > 1 ? rem - 1 : 0) * rColGap;
+                const float row1X = std::round((viewportW_ - row1W) * 0.5f);
+                for (uint32_t k = 0; k < top1Cols && k < piles_.size(); ++k) {
+                    const bool second = (k >= perRow);
+                    const uint32_t col = second ? (k - perRow) : k;
+                    piles_[k].x = (second ? row1X : row0X) + static_cast<float>(col) * (cardW_ + rColGap);
+                    piles_[k].y = rTopY + (second ? (cardH_ + rTopGapY) : 0.0f);
+                }
+            }
+
+            const float rTabY = rTopY + static_cast<float>(bestTopRows) * cardH_
+                + static_cast<float>(bestTopRows > 1 ? bestTopRows - 1 : 0) * rTopGapY + rRowGap;
+            const uint32_t tabPerRow = (bestTabRows == 2u) ? ((static_cast<uint32_t>(numT) + 1u) / 2u) : numT;
+            const float availTabH = std::max(cardH_ * 2.1f, (viewportH_ - bottomReserved) - rTabY);
+            const float tierStepY = std::floor(availTabH * 0.50f);
+            for (uint8_t i = 0; i < numT && (tabBase + i) < piles_.size(); ++i) {
+                const uint32_t tr = (bestTabRows == 2u && i >= tabPerRow) ? 1u : 0u;
+                const uint32_t tc = (tr == 1u) ? (i - tabPerRow) : i;
+                const uint32_t rc = (tr == 1u) ? (numT - tabPerRow) : std::min<uint32_t>(numT, tabPerRow);
+                const float rw = static_cast<float>(rc) * cardW_ + static_cast<float>(rc > 1 ? rc - 1 : 0) * rColGap;
+                const float rx0 = std::round((viewportW_ - rw) * 0.5f);
+                piles_[tabBase + i].x = std::round(rx0 + static_cast<float>(tc) * (cardW_ + rColGap));
+                piles_[tabBase + i].y = std::round(rTabY + static_cast<float>(tr) * tierStepY);
+            }
         }
     } else if (hasScriptHooks() && activeDef_.layout == "columns" && piles_.size() >= 3 &&
                variant_ != GameVariant::KlondikeDraw1 && variant_ != GameVariant::KlondikeDraw3) {
         const uint8_t numF = activeDef_.foundations > 0 ? activeDef_.foundations : 1;
         const uint8_t numT = activeDef_.tableaus > 0 ? activeDef_.tableaus : 4;
         const size_t tabBase = 2 + numF;
-        piles_[0].x = startX;
-        piles_[0].y = topRowY;
-        piles_[1].x = startX + (cardW_ + colGap);
-        piles_[1].y = topRowY;
         // Right-align foundations when extra top-row columns exist (e.g. 7-column Klondike variants)
         // so fanned Draw-3 waste piles have generous clearance before Foundation 0.
         // Keep the rightmost top-row slot open when a `top_right_slot` board card (e.g. Scoundrel STATUS) occupies it.
@@ -2033,16 +2139,119 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
             }
         }
         const uint32_t rightReservedCols = hasTopRightSlotCard ? 1u : 0u;
-        const uint32_t foundStartCol = (numCols > static_cast<uint32_t>(numF) + 2u + rightReservedCols)
-            ? (numCols - static_cast<uint32_t>(numF) - rightReservedCols)
-            : 2u;
-        for (uint8_t i = 0; i < numF && (2 + i) < piles_.size(); ++i) {
-            piles_[2 + i].x = startX + static_cast<float>(foundStartCol + i) * (cardW_ + colGap);
-            piles_[2 + i].y = topRowY;
+        const bool hasStockPile = (activeDef_.stockDealMode != "none");
+        const uint32_t top1Cols = (hasStockPile ? 2u : 0u) + static_cast<uint32_t>(numF) + rightReservedCols;
+        const uint32_t top2Cols = (top1Cols + 1u) / 2u;
+
+        auto evalCandW = [&](uint32_t effCols, uint32_t tRows, uint32_t tabRows) -> float {
+            const float sw = static_cast<float>(effCols) + static_cast<float>(effCols > 1 ? effCols - 1 : 0) * kGapXRatio;
+            const float hUnits = static_cast<float>(tRows)
+                + static_cast<float>(tRows > 1 ? tRows - 1 : 0) * (kGapYRatio * 0.75f)
+                + kGapYRatio
+                + static_cast<float>(tabRows) * (1.0f + (tabRows == 2 ? 0.65f : cascadeBudgetRatio))
+                + static_cast<float>(tabRows > 1 ? tabRows - 1 : 0) * kGapYRatio;
+            return std::min(availW / std::max(1.0f, sw), availH / std::max(1.0f, kCardAspect * hUnits));
+        };
+
+        uint32_t bestTopRows = 1u;
+        uint32_t bestTabRows = 1u;
+        const float w11 = evalCandW(std::max<uint32_t>(std::max<uint32_t>(top1Cols, 2u + numF), numT), 1u, 1u);
+        float bestW = w11;
+        if (!isScoundrelBoard && !hasTopRightSlotCard && !scriptEngine_.hasOnLayout() &&
+            (top1Cols > 8u || numT >= 11u || w11 < 44.0f)) {
+            if (numF >= 6u) {
+                const float w21 = evalCandW(std::max<uint32_t>(top2Cols, numT), 2u, 1u);
+                if (w21 > bestW * 1.12f || (w11 < 34.0f && w21 > bestW)) {
+                    bestW = w21;
+                    bestTopRows = 2u;
+                    bestTabRows = 1u;
+                }
+            }
+            if (numT >= 11u && w11 < 44.0f) {
+                const uint32_t tab2Cols = (static_cast<uint32_t>(numT) + 1u) / 2u;
+                const float w12 = evalCandW(std::max<uint32_t>(top1Cols, tab2Cols), 1u, 2u);
+                if (w12 > bestW * 1.12f) {
+                    bestW = w12;
+                    bestTopRows = 1u;
+                    bestTabRows = 2u;
+                }
+                if (numF >= 6u) {
+                    const float w22 = evalCandW(std::max<uint32_t>(top2Cols, tab2Cols), 2u, 2u);
+                    if (w22 > bestW * 1.12f || (bestW < 34.0f && w22 > bestW)) {
+                        bestW = w22;
+                        bestTopRows = 2u;
+                        bestTabRows = 2u;
+                    }
+                }
+            }
         }
-        for (uint8_t i = 0; i < numT && (tabBase + i) < piles_.size(); ++i) {
-            piles_[tabBase + i].x = startX + static_cast<float>(i) * (cardW_ + colGap);
-            piles_[tabBase + i].y = tableauY;
+
+        if (bestTopRows == 1u && bestTabRows == 1u) {
+            piles_[0].x = startX;
+            piles_[0].y = topRowY;
+            piles_[1].x = startX + (cardW_ + colGap);
+            piles_[1].y = topRowY;
+            const uint32_t foundStartCol = (numCols > static_cast<uint32_t>(numF) + 2u + rightReservedCols)
+                ? (numCols - static_cast<uint32_t>(numF) - rightReservedCols)
+                : 2u;
+            for (uint8_t i = 0; i < numF && (2 + i) < piles_.size(); ++i) {
+                piles_[2 + i].x = startX + static_cast<float>(foundStartCol + i) * (cardW_ + colGap);
+                piles_[2 + i].y = topRowY;
+            }
+            for (uint8_t i = 0; i < numT && (tabBase + i) < piles_.size(); ++i) {
+                piles_[tabBase + i].x = startX + static_cast<float>(i) * (cardW_ + colGap);
+                piles_[tabBase + i].y = tableauY;
+            }
+        } else {
+            cardW_ = std::floor(std::clamp(bestW, std::min(24.0f, bestW), 320.0f));
+            cardH_ = std::floor(cardW_ * kCardAspect);
+            const float rColGap = std::max(2.0f, std::floor(cardW_ * kGapXRatio));
+            const float rRowGap = std::max(3.0f, std::floor(cardH_ * kGapYRatio));
+            const float rTopGapY = std::max(2.0f, std::floor(rRowGap * 0.75f));
+            const float rTopY = marginY;
+
+            const uint32_t topSlots = (hasStockPile ? 2u : 0u) + numF;
+            const uint32_t topPerRow = (bestTopRows == 2u) ? ((topSlots + 1u) / 2u) : topSlots;
+            const float row0W = static_cast<float>(topPerRow) * cardW_ + static_cast<float>(topPerRow > 1 ? topPerRow - 1 : 0) * rColGap;
+            const float row0X = std::round((viewportW_ - row0W) * 0.5f);
+            const uint32_t remTop = (bestTopRows == 2u && topSlots > topPerRow) ? (topSlots - topPerRow) : 0u;
+            const float row1W = static_cast<float>(remTop) * cardW_ + static_cast<float>(remTop > 1 ? remTop - 1 : 0) * rColGap;
+            const float row1X = std::round((viewportW_ - row1W) * 0.5f);
+
+            if (hasStockPile) {
+                piles_[0].x = row0X;
+                piles_[0].y = rTopY;
+                piles_[1].x = row0X + (cardW_ + rColGap);
+                piles_[1].y = rTopY;
+            } else {
+                piles_[0].x = -2000.0f;
+                piles_[0].y = -2000.0f;
+                piles_[1].x = -2000.0f;
+                piles_[1].y = -2000.0f;
+            }
+            const uint32_t fOffset = hasStockPile ? 2u : 0u;
+            for (uint8_t i = 0; i < numF && (2 + i) < piles_.size(); ++i) {
+                const uint32_t slot = fOffset + i;
+                const bool second = (bestTopRows == 2u && slot >= topPerRow);
+                const uint32_t col = second ? (slot - topPerRow) : slot;
+                piles_[2 + i].x = (second ? row1X : row0X) + static_cast<float>(col) * (cardW_ + rColGap);
+                piles_[2 + i].y = rTopY + (second ? (cardH_ + rTopGapY) : 0.0f);
+            }
+
+            const float rTabY = rTopY + static_cast<float>(bestTopRows) * cardH_
+                + static_cast<float>(bestTopRows > 1 ? bestTopRows - 1 : 0) * rTopGapY + rRowGap;
+            const uint32_t tabPerRow = (bestTabRows == 2u) ? ((static_cast<uint32_t>(numT) + 1u) / 2u) : numT;
+            const float availTabH = std::max(cardH_ * 2.1f, (viewportH_ - bottomReserved) - rTabY);
+            const float tierStepY = std::floor(availTabH * 0.50f);
+            for (uint8_t i = 0; i < numT && (tabBase + i) < piles_.size(); ++i) {
+                const uint32_t tr = (bestTabRows == 2u && i >= tabPerRow) ? 1u : 0u;
+                const uint32_t tc = (tr == 1u) ? (i - tabPerRow) : i;
+                const uint32_t rc = (tr == 1u) ? (numT - tabPerRow) : std::min<uint32_t>(numT, tabPerRow);
+                const float rw = static_cast<float>(rc) * cardW_ + static_cast<float>(rc > 1 ? rc - 1 : 0) * rColGap;
+                const float rx0 = std::round((viewportW_ - rw) * 0.5f);
+                piles_[tabBase + i].x = std::round(rx0 + static_cast<float>(tc) * (cardW_ + rColGap));
+                piles_[tabBase + i].y = std::round(rTabY + static_cast<float>(tr) * tierStepY);
+            }
         }
     } else {
         // Klondike Draw 1 & Draw 3
@@ -2357,6 +2566,7 @@ void SolitaireBoard::updateAnimations(float dt) {
                 if (tx.hasWidgetSnapshot) {
                     tx.nextWidgetCards = blackboard_.widgetCards;
                     tx.nextBadges = blackboard_.badges;
+                    tx.nextZoneHighlights = blackboard_.zoneHighlights;
                 }
                 txUndoStack_.push_back(std::move(tx));
                 txRedoStack_.clear();
@@ -2539,6 +2749,7 @@ void SolitaireBoard::finalizeScriptTurn(ScriptBoardContext& ctx, TurnTransaction
         if (tx.hasWidgetSnapshot) {
             tx.nextWidgetCards = blackboard_.widgetCards;
             tx.nextBadges = blackboard_.badges;
+            tx.nextZoneHighlights = blackboard_.zoneHighlights;
         }
         txUndoStack_.push_back(std::move(tx));
         txRedoStack_.clear();

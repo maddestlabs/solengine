@@ -995,7 +995,7 @@ sol.define_game({
     get_status: ge_status,
     doc: {
         meta: [2, "Quick", 3, "Balanced", 2, "Casual"],
-        aliases: ["Golf Infinite", "Golf Engine", "Procedural TriPeaks", "Clockwork Dial"],
+        aliases: [],
         goal: ["Clear all cards from the procedurally generated layout onto the Foundation.", "No playable cards remain and Stock is empty."],
         zones: [
             { index: 0, name: "Foundation", desc: "Build +-1 in rank regardless of suit, wrapping King <-> Ace.", examples: ["KH", "AS", "2D"] }
@@ -1082,7 +1082,7 @@ sol.define_game({
     get_status: bhi_status,
     doc: {
         meta: [2, "Quick", 1, "Pure Skill", 4, "Tactical"],
-        aliases: ["Procedural Black Hole", "All in a Row Infinite", "Quasar", "Event Horizon"],
+        aliases: [],
         goal: ["Pull all 51 face-up cards into the Black Hole (52 cards total) with zero stock.", "No playable card is within +-1 rank of the Black Hole."],
         zones: [
             { index: 17, name: "Black Hole", desc: "Starts with the Ace of Spades. Build +-1 in rank regardless of suit, wrapping King <-> Ace.", examples: ["AS", "2H", "AC", "KD"] },

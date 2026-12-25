@@ -247,13 +247,17 @@
       "sort_name": "SolEngine Originals",
       "era": "modern",
       "years": "2026–present",
-      "nationality": "SolEngine",
+      "nationality": "Maddest Labs",
       "is_special": true,
-      "bio": "Original solitaire modes, procedural/infinite adaptations, and tabletop sandboxes designed specifically for SolEngine.",
+      "bio": "Original solitaire games, campaigns, procedural/infinite modes, and tabletop sandboxes designed by Maddest Labs specifically for SolEngine.",
       "links": [
         {
           "label": "SolEngine",
           "url": "https://solitaireengine.org/"
+        },
+        {
+          "label": "Maddest Labs on GitHub",
+          "url": "https://github.com/maddestlabs/solengine"
         }
       ]
     },
@@ -316,6 +320,76 @@
       "years": "1957–2015",
       "nationality": "American",
       "bio": "Computer scientist, solitaire researcher, creator of Politaire (Polymorphic Solitaire), and author of empirical solitaire solver analyses.",
+      "links": []
+    },
+    {
+      "id": "rick_holzgrafe",
+      "name": "Rick Holzgrafe",
+      "sort_name": "Holzgrafe, Rick",
+      "era": "computer_era",
+      "years": "Contemporary",
+      "nationality": "American",
+      "bio": "Software developer and creator of Solitaire Till Dawn (Semicolon Software), who invented Manx, Tabby Cat, and other modern computer solitaire variants.",
+      "links": []
+    },
+    {
+      "id": "lillian_davies",
+      "name": "Lillian Davies",
+      "sort_name": "Davies, Lillian",
+      "era": "modern",
+      "years": "Contemporary",
+      "nationality": "Unknown",
+      "bio": "Co-creator (with Christa Baran) of Skippy, a two-deck FreeCell and Canfield hybrid documented in Politaire.",
+      "links": []
+    },
+    {
+      "id": "christa_baran",
+      "name": "Christa Baran",
+      "sort_name": "Baran, Christa",
+      "era": "modern",
+      "years": "Contemporary",
+      "nationality": "Unknown",
+      "bio": "Co-creator (with Lillian Davies) of Skippy, a two-deck FreeCell and Canfield hybrid documented in Politaire.",
+      "links": []
+    },
+    {
+      "id": "david_bernazzani",
+      "name": "David Bernazzani",
+      "sort_name": "Bernazzani, David",
+      "era": "computer_era",
+      "years": "Contemporary",
+      "nationality": "American",
+      "bio": "Author of Solitude for Windows and designer of Wave Motion, a pure-skill open reserve-to-build solitaire puzzle.",
+      "links": []
+    },
+    {
+      "id": "bryan_stout",
+      "name": "Bryan Stout",
+      "sort_name": "Stout, Bryan",
+      "era": "computer_era",
+      "years": "Contemporary",
+      "nationality": "American",
+      "bio": "Solitaire designer credited with Pharaohs, the three-pyramid sum-to-13 Pyramid variant popularized in Pretty Good Solitaire and PySolFC.",
+      "links": []
+    },
+    {
+      "id": "bill_taylor",
+      "name": "Bill Taylor",
+      "sort_name": "Taylor, Bill",
+      "era": "modern",
+      "years": "Contemporary",
+      "nationality": "New Zealander",
+      "bio": "Mathematician and game designer credited with Miss Muffet, the tighter 10-column counterpart to David Parlett's Curds and Whey.",
+      "links": []
+    },
+    {
+      "id": "randy_rasa",
+      "name": "Randy Rasa",
+      "sort_name": "Rasa, Randy",
+      "era": "computer_era",
+      "years": "Contemporary",
+      "nationality": "American",
+      "bio": "Creator of Solitaire Central and designer of modern solitaire variants including Fourteen Up, Sixteens, and Seventeens.",
       "links": []
     }
   ]

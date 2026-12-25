@@ -1,10 +1,22 @@
 <script setup lang="ts">
+import { computed, defineAsyncComponent } from 'vue'
+import { useData } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
-import GameExternalSources from './components/GameExternalSources.vue'
 import GameVideoCard from './components/GameVideoCard.vue'
 import SolLiteEmbed from './components/SolLiteEmbed.vue'
 
+const GameExternalSources = defineAsyncComponent(
+  () => import('./components/GameExternalSources.vue')
+)
+
 const { Layout } = DefaultTheme
+const { frontmatter } = useData()
+
+const hasGameId = computed(() => {
+  const id = frontmatter.value?.id
+  if (Array.isArray(id)) return id.length > 0
+  return typeof id === 'string' && id.trim().length > 0
+})
 </script>
 
 <template>
@@ -16,7 +28,7 @@ const { Layout } = DefaultTheme
       <SolLiteEmbed />
     </template>
     <template #doc-footer-before>
-      <GameExternalSources />
+      <GameExternalSources v-if="hasGameId" />
     </template>
   </Layout>
 </template>

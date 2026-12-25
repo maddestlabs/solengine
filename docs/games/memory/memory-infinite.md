@@ -1,7 +1,7 @@
 ---
 id: "memory_infinite"
 name: "Memory Infinite"
-aka: ["Memory Engine", "Procedural Memory", "Memory Procgen", "Shaped Memory"]
+aka: []
 family: "Memory"
 ancestor: "memory"
 decks: 1

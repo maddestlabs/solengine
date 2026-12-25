@@ -507,6 +507,47 @@ def lw_status():
         return "victory"
     return "playing"
 
+def lw_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Little Windmill: 3x3 cross — 5 Cross Piles (4..8) at N/W/C/E/S,
+    # 4 Foundations (0..3) in the 4 corners, Stock (10) & Waste (9) on the left rail
+    cw = clamp(min(avail_w / 6.8, avail_h / 5.0), 28.0, 114.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.22
+    gy = ch * 0.18
+    cx = bw * 0.5 + cw * 0.45
+    cy = pad_top + avail_h * 0.5
+
+    # 4 Corner Foundations (0..3)
+    set_zone_pose(0, cx - cw * 1.5 - gx, cy - ch * 1.5 - gy, 0.0, 10)
+    set_zone_pose(1, cx + cw * 0.5 + gx, cy - ch * 1.5 - gy, 0.0, 11)
+    set_zone_pose(2, cx - cw * 1.5 - gx, cy + ch * 0.5 + gy, 0.0, 12)
+    set_zone_pose(3, cx + cw * 0.5 + gx, cy + ch * 0.5 + gy, 0.0, 13)
+    # 5 Cross Tableau Piles (4..8: Top, Left, Center, Right, Bottom)
+    set_zone_pose(4, cx - cw * 0.5,      cy - ch * 1.5 - gy, 0.0, 20)
+    set_zone_pose(5, cx - cw * 1.5 - gx, cy - ch * 0.5,      0.0, 21)
+    set_zone_pose(6, cx - cw * 0.5,      cy - ch * 0.5,      0.0, 22)
+    set_zone_pose(7, cx + cw * 0.5 + gx, cy - ch * 0.5,      0.0, 23)
+    set_zone_pose(8, cx - cw * 0.5,      cy + ch * 0.5 + gy, 0.0, 24)
+
+    # Stock (10) & Waste (9) on the left rail
+    lx = cx - cw * 2.5 - gx * 3.0
+    set_zone_pose(10, lx, cy - ch - gy * 0.5, 0.0, 30)
+    set_zone_pose(9,  lx, cy + gy * 0.5,      0.0, 31)
+
+    z = 0
+    while z <= 10:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
 sol.define_game({
     id: "little_windmill",
     name: "Little Windmill",
@@ -536,6 +577,7 @@ sol.define_game({
     demo_seeds: [2026],
     eval_heuristic: lw_eval,
     on_deal: lw_deal,
+    on_layout: lw_layout,
     can_pick: lw_pick,
     can_drop: lw_drop,
     on_stock_click: lw_stock,

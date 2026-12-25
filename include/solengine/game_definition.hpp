@@ -143,6 +143,16 @@ public:
         const std::string& inventor = "ALL",
         int skillLevel = 0
     ) const;
+    [[nodiscard]] std::vector<const SolitaireGameDef*> searchPtrs(
+        const std::string& query,
+        const std::string& category = "ALL",
+        const std::string& mechanic = "ALL",
+        const std::string& visibility = "ALL",
+        const std::string& family = "ALL",
+        int decks = 0,
+        const std::string& inventor = "ALL",
+        int skillLevel = 0
+    ) const;
     using FavoritePredicate = std::function<bool(const std::string&)>;
     void setFavoritePredicate(FavoritePredicate pred) { favoritePredicate_ = std::move(pred); }
 

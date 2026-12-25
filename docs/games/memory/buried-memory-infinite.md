@@ -1,7 +1,7 @@
 ---
 id: "buried_memory_infinite"
 name: "Buried Memory Infinite"
-aka: ["Pyramid Memory Infinite", "Stacked Memory Infinite", "Layered Memory Infinite"]
+aka: []
 family: "Memory"
 ancestor: "buried_memory"
 decks: 1

@@ -14,13 +14,11 @@
 
 ---
 
-**SolEngine** is an ode to solitaire classics like *Hardwood Solitaire III* and the boundless monolith of *PySol*, remixed through modern **WebGPU** compute and fragment sorcery and with a focus on procedural content while still supporting static vector and bitmap assets.
-
-To minimize runtime, SolEngine leans heavily into procedural generation and desperately wants to draw everything in code, never relying on external assets. Alas, it doth protest.
+**SolEngine** is an ode to solitaire classics like *Hardwood Solitaire III*, scholarly bundled collections like Pretty Good Solitaire and the boundless monolith of *PySol*, remixed through modern GPU sorcery and with a focus on procedural content while still supporting static vector and bitmap assets. To minimize runtime, SolEngine leans heavily into procedural generation and desperately wants to draw everything in code, never relying on external assets.
 
 Play instantly in your browser:  
 👉 **[Launch SolEngine](https://solitaireengine.org/)** *(Full WebGPU / WebGL2 Edition)*  
-⚡ **[Launch SolLite](https://solitaireengine.org/docs/sollite/)** *(Ultra-Light ~240 KB Edition — ideal for older PCs, Chromebooks & mobile)*
+👉 **[Launch SolLite](https://solitaireengine.org/docs/sollite/)** *(Ultra-Light ~400 KB Edition — ideal for older PCs, Chromebooks & mobile)*
 
 Play a specific game:  
 👉 **[Play Freecell](https://solitaireengine.org?game=freecell)**
@@ -28,6 +26,7 @@ Play a specific game:
 Create your own deck, game, background and more. Post it on GitHub Gist and see it instantly:
 `https://solitaireengine.org?gist=gist_id`
 
+For example:  
 👉 **[Launch with RevK decks](https://solitaireengine.org?gist=fb45d94be327ddcfe4111c77c05b2b84)**
 
 Explore the guides, game catalog, and Eatscript API:  
@@ -35,26 +34,27 @@ Explore the guides, game catalog, and Eatscript API:
 
 ---
 
-## The Core
+## Features
 
-### Scripting
-SolEngine is built around **Eatscript**: a Pythonic scripting dialect with access to everything from visuals and audio to gameplay mechanics and layouts.
-- **Classic Solitaries baked in:** *Klondike*, *FreeCell*, *Spider*, *Yukon*, *Golf*.
-- **Modernized Solitaires baked twice:** *Scoundrel*, *Scoundrel Rookie*.
-- **Custom Variations & Bundles:** Craft your own game rules, tabletop shaders, decks, sound packs, ambience, post-FX, presets, and multi-game series via unified `.eats` scripts (`sol.define_game`, `sol.define_theme`, `sol.define_deck`, `sol.define_ambience`, `sol.define_sound_pack`, `sol.define_postfx`, `sol.define_preset`, `sol.define_series`). Share a single bundled `.eats` file or a multi-file GitHub Gist live on the web via `?gist=<GIST_ID>`. See the [SolEngine Documentation](https://solitaireengine.org/docs) for guides and API references, or [docs/eats-v2-revamp.md](docs/eats-v2-revamp.md) for the `.eats` format specification.
-
-### Procedural API
-Table backgrounds in SolEngine are forged in WebGPU fragment shaders while card faces and card backs can be designed with bitmaps, vector API, rendered via shader code or any combination of these.
-
-### Features
-- **One-Tap Smart Moves:** Hover or select any card or substack and single-click to immediately route it to Foundations or Tableau columns.
+For Players:
+- **600+ Games:** Massive collection baked in for easy access to historical and modern games.
+- **One-Tap Smart Moves:** Select any card or substack and single-click to immediately route it to Foundations or Tableau columns.
 - **Auto-solver / Auto-play:** Toggleable 'Solvable' mode guarantees solvable games. Use Auto-play to learn new games, move through history and easily finish games. Or use its screensaver feature to set your device to blissful gameplay scenes.
 - **Soothing environments:** Realistic shadows and configurable environmental lighting coupled with synthesized audio depicting real world settings provide a relaxing backdrop for gameplay.
-- **Extensible:** Create your own Eatscript code to extend the game to infinity minus realistic engine constraints.
+
+For Developers:
+- **Command Palette:** Full keyboard accessibility with CTRL/CMD-K access to everything.
+- **Runs Everywhere:** Run it on the web, natively or in the terminal with a CLI version.
+- **Extensible:** Create your own Eatscript code to extend the game to infinity.
 
 | Custom Eatscript & Custom Deck (`Scoundrel`) | Interactive Help & Zone Highlighting (`Spider 1 Suit`) |
 | :---: | :---: |
 | ![Scoundrel with custom deck](docs/screenshots/scoundrel-custom-deck.jpg) | ![Spider with Interactive Help & Odds Sidebar](docs/screenshots/spider-help-sidebar.jpg) |
+
+## Scripting
+SolEngine is built around **Eatscript**: a Pythonic scripting dialect with access to everything from visuals and audio to gameplay mechanics and layouts.
+
+Craft your own game rules, tabletop shaders, decks, sound packs, ambience, post-FX, presets, and multi-game series via unified `.eats` scripts (`sol.define_game`, `sol.define_theme`, `sol.define_deck`, `sol.define_ambience`, `sol.define_sound_pack`, `sol.define_postfx`, `sol.define_preset`, `sol.define_series`). Share a single bundled `.eats` file or a multi-file GitHub Gist live on the web via `?gist=<GIST_ID>`. See the [SolEngine Documentation](https://solitaireengine.org/docs) for guides and API references, or [docs/eats-v2-revamp.md](docs/eats-v2-revamp.md) for the `.eats` format specification.
 
 ---
 
@@ -77,7 +77,7 @@ Compile and launch the native desktop application using PowerShell:
 
 ### 2. Web (WebAssembly & WebGPU with Automatic WebGL2 Fallback)
 
-Compile into WebAssembly using Emscripten and host locally. The standard web build automatically bundles the WebGL2 fallback under `build-web/webgl/` and seamlessly redirects browsers without WebGPU, WASM SIMD, or COOP/COEP support (such as Safari 15.2+, older iPads, or Firefox/Linux setups) with full visual parity — including lighting, gobos, card stocks, shadows, backdrop blur, and PostFX shaders.
+Compile into WebAssembly using Emscripten and host locally. The standard web build automatically bundles the WebGL2 fallback under `build-web/webgl/` and seamlessly redirects browsers without WebGPU, WASM SIMD, or COOP/COEP support (such as Safari 15.2+, older iPads, or Firefox/Linux setups) with full visual parity - including lighting, gobos, card stocks, shadows, backdrop blur, and PostFX shaders.
 
 ```powershell
 # Compile WebGPU + WebGL2 fallback bundles and start local dev server
@@ -112,7 +112,7 @@ Build and serve the standalone single-threaded WebGL2 (OpenGL ES 3.0) target dir
 
 ### 4. SolLite (`build-sollite.ps1` — Ultra-Light Web Edition, ~240 KB Gzip)
 
-A hyper-focused, zero-GPU-shader web build designed for older or lower-powered PCs, Chromebooks, mobile browsers, and embedded documentation tables. It compiles **only** the pure-CPU C++20 Eatscript + `SolitaireBoard` core to WebAssembly (`~212 KB` gzip) paired with a native Canvas 2D **SolPoly Jumbo** / **Minimal Elegant** renderer (**0% idle CPU**), procedural **Clockwork Aviary** Web Audio, and lazy-loaded `.eats` games (~18 KB avg) — with **zero** WebGPU, WebGL, or COOP/COEP header requirements:
+A hyper-focused, zero-GPU-shader web build designed for older or lower-powered PCs, Chromebooks, mobile browsers, and embedded documentation tables. It compiles **only** the pure-CPU C++20 Eatscript + `SolitaireBoard` core to WebAssembly (`~400 KB` gzip) paired with a native Canvas 2D **SolPoly Jumbo** / **Minimal Elegant** renderer (**0% idle CPU**), procedural **Clockwork Aviary** Web Audio, and lazy-loaded `.eats` games (~18 KB avg) — with **zero** WebGPU, WebGL, or COOP/COEP header requirements:
 
 ```powershell
 # Compile SolLite, report raw vs gzip wire sizes, stage into docs/public/sollite/, and open locally (port 8082)
@@ -125,11 +125,11 @@ A hyper-focused, zero-GPU-shader web build designed for older or lower-powered P
 .\build-sollite.ps1 -Clean -Port 8085
 ```
 
-URL options: `?game=<id>&seed=<n>` launches directly into any of the 200+ games; `?embed=1&instant=1` activates the compact bottom-dock embed mode with Live Demo attract playback and instant click-to-play takeover (used across the VitePress Game Encyclopedia).
+URL options: `?game=<id>&seed=<n>` launches directly into any of the 600+ games; `?embed=1&instant=1` activates the compact bottom-dock embed mode with Live Demo attract playback and instant click-to-play takeover (used across the VitePress Game Encyclopedia).
 
-### 5. Terminal Edition (`soltui` — Pure-CPU, Zero GPU / Zero Audio)
+### 5. Terminal Edition (`soltui` — Pure-CPU, Zero GPU / No Audio)
 
-Play 200+ SolEngine games directly in your terminal (or over SSH) with full GUI-style mouse drag-and-drop, responsive live-resize centering, Move Command Palette (`mjc`, `m10d`, `"move jack of clubs"`), and Box-Drawing (`♠ ♥ ♦ ♣`) or Unicode Playing Card (`🂡`) decks — zero GPU and zero audio device dependencies for ultra-low footprint and battery draw:
+Play 600+ SolEngine games directly in your terminal (or over SSH) with full GUI-style mouse drag-and-drop, responsive live-resize centering, Move Command Palette (`mjc`, `m10d`, `"move jack of clubs"`), and Box-Drawing (`♠ ♥ ♦ ♣`) or Unicode Playing Card (`🂡`) decks — zero GPU and zero audio device dependencies for ultra-low footprint and battery draw:
 
 ```powershell
 # Build and launch the interactive terminal client

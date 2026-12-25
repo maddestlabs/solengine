@@ -162,7 +162,7 @@ private:
     float cursorBlinkTimer_{0.0f};
     float animTime_{0.0f};
 
-    std::vector<SolitaireGameDef> filteredGames_;
+    std::vector<const SolitaireGameDef*> filteredGames_;
     std::vector<ClassicHeroTile> classicTiles_;
     std::vector<QuickLaunchChip> quickLaunchChips_;
 

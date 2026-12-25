@@ -1,7 +1,7 @@
 ---
 id: "fifty_two_sort"
 name: "52 Sort"
-aka: ["Scatter FreeCell", "Scatter Excavation", "52 Card Sort"]
+aka: []
 family: "52 Pickup"
 ancestor: "fifty_two_card_pickup"
 decks: 1

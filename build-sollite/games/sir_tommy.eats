@@ -1674,6 +1674,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping", "dual_foundation"],
     layout: "grid",
     tableau_build: "any",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 11,
     foundation_mode: "custom",
@@ -1720,6 +1721,7 @@ sol.define_game({
     tags: ["classic", "single_deck", "grid", "wrapping", "row_deal", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -2182,6 +2184,49 @@ def sp2_status():
         return "victory"
     return "playing"
 
+def sp2_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # S Patience: 13 Foundations (2..14, A..K) arranged in a calligraphic 'S' curve,
+    # Stock (0) & Draw (1) on the left rail, 2 Waste parking piles (15..16) on the right rail
+    cw = clamp(min(avail_w / 9.2, avail_h / 7.8), 24.0, 88.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    sx = cw * 1.15
+    sy = ch * 1.10
+    total_h = 4.0 * sy + ch
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # 13 points tracing an S from top-right (Ace, Z2) to bottom-left (King, Z14)
+    xs = [1.9, 0.9, -0.2, -1.3, -1.9, -1.2, 0.0, 1.2, 1.9, 1.3, 0.2, -0.9, -1.9]
+    ys = [0.3, 0.0,  0.0,  0.3,  1.1,  1.85, 2.0, 2.15, 2.9, 3.7, 4.0, 4.0, 3.7]
+    i = 0
+    while i < 13:
+        set_zone_pose(2 + i, cx + xs[i] * sx - cw * 0.5, top_y + ys[i] * sy, 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Left rail: Stock (0) & Draw (1)
+    lx = cx - 3.35 * sx - cw * 0.5
+    set_zone_pose(0, lx, top_y + 1.2 * sy, 0.0, 30)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, lx, top_y + 2.4 * sy, 0.0, 31)
+    set_zone_fan(1, 0.0, 0.0)
+
+    # Right rail: 2 Waste parking piles (15, 16)
+    rx = cx + 3.35 * sx - cw * 0.5
+    set_zone_pose(15, rx, top_y + 1.2 * sy, 0.0, 40)
+    set_zone_fan(15, 0.0, 0.0)
+    set_zone_pose(16, rx, top_y + 2.4 * sy, 0.0, 41)
+    set_zone_fan(16, 0.0, 0.0)
+    return True
+
 sol.define_game({
     id: "s_patience",
     name: "S Patience",
@@ -2211,6 +2256,7 @@ sol.define_game({
     demo_seeds: [29],
     eval_heuristic: sp2_eval,
     on_deal: sp2_deal,
+    on_layout: sp2_layout,
     can_pick: sp2_pick,
     can_drop: sp2_drop,
     on_stock_click: st_stock,
@@ -2593,6 +2639,56 @@ def tr_status():
         return "victory"
     return "playing"
 
+def tr_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Two concentric foundation rings (2..9 inner 7-up, 10..17 outer 6-down) around central Stock (0),
+    # with 8 row-dealt Tableau piles (18..25) aligned cleanly along the bottom
+    cw = clamp(min(avail_w / 10.2, avail_h / 8.5), 24.0, 92.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    rx1 = cw * 2.25
+    ry1 = ch * 1.18
+    rx2 = cw * 3.85
+    ry2 = ch * 2.02
+    total_h = ry2 * 2.0 + ch * 2.35
+    cy = pad_top + max(0.0, (avail_h - total_h) * 0.5) + ry2 + ch * 0.5
+
+    # Stock (0) at center of concentric rings; hide unused Waste (1)
+    set_zone_pose(0, cx - cw * 0.5, cy - ch * 0.5, 0.0, 30)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(1, False)
+
+    pi = 3.14159265
+    i = 0
+    while i < 8:
+        a1 = -pi * 0.5 + (i / 8.0) * 2.0 * pi
+        set_zone_pose(2 + i, cx + math.cos(a1) * rx1 - cw * 0.5, cy + math.sin(a1) * ry1 - ch * 0.5, 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+
+        a2 = a1 + pi / 8.0
+        set_zone_pose(10 + i, cx + math.cos(a2) * rx2 - cw * 0.5, cy + math.sin(a2) * ry2 - ch * 0.5, 0.0, 20 + i)
+        set_zone_fan(10 + i, 0.0, 0.0)
+        i = i + 1
+
+    # 8 Tableau piles (18..25) in a clean row along the bottom
+    t_step = cw * 1.14
+    t_x0 = cx - 3.5 * t_step - cw * 0.5
+    t_y = cy + ry2 + ch * 0.72
+    i = 0
+    while i < 8:
+        set_zone_pose(18 + i, t_x0 + i * t_step, t_y, 0.0, 40 + i)
+        set_zone_fan(18 + i, 0.0, 0.0)
+        i = i + 1
+    return True
+
 sol.define_game({
     id: "two_rings",
     name: "Two Rings",
@@ -2621,6 +2717,7 @@ sol.define_game({
     demo_seeds: [2026],
     eval_heuristic: tr_eval,
     on_deal: tr_deal,
+    on_layout: tr_layout,
     can_pick: tr_pick,
     can_drop: tr_drop,
     on_stock_click: tr_stock,

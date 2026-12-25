@@ -649,7 +649,7 @@ sol.define_game({
     eval_heuristic: pa_eval,
     doc: {
         meta: [2, "Medium", 3, "Roguelite", 2, "Campaign"],
-        aliases: ["Peradventure Solitaire", "Fairytale Campaign"],
+        aliases: [],
         goal: [
             "Journey across 3 procedural stages (Castle Gate -> River Crossing -> The Deep Vault) by playing exposed cards +-1 rank (wrapping K <-> A).",
             "Wield Jokers as natural Wilds, light Torches to breach Sealed cards, and choose a relic between stages!"

@@ -886,6 +886,7 @@ void ScriptRuleEngine::registerHostApi() {
         if (!boundCtx_->activeTx->hasWidgetSnapshot) {
             boundCtx_->activeTx->prevWidgetCards = boundCtx_->blackboard->widgetCards;
             boundCtx_->activeTx->prevBadges = boundCtx_->blackboard->badges;
+            boundCtx_->activeTx->prevZoneHighlights = boundCtx_->blackboard->zoneHighlights;
             boundCtx_->activeTx->hasWidgetSnapshot = true;
         }
     };
@@ -896,6 +897,74 @@ void ScriptRuleEngine::registerHostApi() {
         captureWidgetSnapshotBeforeMutate();
         boundCtx_->blackboard->widgetCards.clear();
         boundCtx_->blackboard->badges.clear();
+        boundCtx_->blackboard->zoneHighlights.clear();
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("clear_zone_highlights", [this, captureWidgetSnapshotBeforeMutate](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
+        if (!boundCtx_ || !boundCtx_->blackboard) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        captureWidgetSnapshotBeforeMutate();
+        boundCtx_->blackboard->zoneHighlights.clear();
+        return Value(true);
+    });
+
+    evaluator_.registerFunction("set_zone_highlight", [this, captureWidgetSnapshotBeforeMutate](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) -> Value {
+        if (args.empty() || !boundCtx_ || !boundCtx_->blackboard) return Value(false);
+        if (boundCtx_->suppressWidgets) return Value(true);
+        captureWidgetSnapshotBeforeMutate();
+        const int z = args[0].asInt(-1);
+        if (z < 0) return Value(false);
+
+        bool remove = false;
+        uint8_t style = 0; // Primary (theme accent/gold)
+        if (args.size() >= 2) {
+            if (args[1].isBoolean() && !args[1].asBoolean(true)) {
+                remove = true;
+            } else if (args[1].isString()) {
+                std::string s = args[1].asString();
+                for (char& ch : s) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                if (s.empty() || s == "none" || s == "off" || s == "clear") {
+                    remove = true;
+                } else if (s == "accent" || s == "teal" || s == "cyan") {
+                    style = 1;
+                } else if (s == "caution" || s == "coral" || s == "red" || s == "warn") {
+                    style = 2;
+                } else {
+                    style = 0;
+                }
+            } else if (args[1].isNumber()) {
+                int v = args[1].asInt(0);
+                if (v < 0) remove = true;
+                else style = static_cast<uint8_t>(std::clamp(v, 0, 2));
+            }
+        }
+        bool pulse = true;
+        if (args.size() >= 3) {
+            pulse = args[2].asBoolean(true);
+        } else if (auto it = kwargs.find("pulse"); it != kwargs.end()) {
+            pulse = it->second.asBoolean(true);
+        }
+
+        auto& hls = boundCtx_->blackboard->zoneHighlights;
+        if (remove) {
+            hls.erase(std::remove_if(hls.begin(), hls.end(), [z](const BoardZoneHighlight& h) {
+                return h.zoneIdx == z;
+            }), hls.end());
+            return Value(true);
+        }
+        for (auto& h : hls) {
+            if (h.zoneIdx == z) {
+                h.style = style;
+                h.pulse = pulse;
+                return Value(true);
+            }
+        }
+        BoardZoneHighlight h{};
+        h.zoneIdx = z;
+        h.style = style;
+        h.pulse = pulse;
+        hls.push_back(h);
         return Value(true);
     });
 
@@ -1189,8 +1258,26 @@ void ScriptRuleEngine::registerHostApi() {
 
         VictoryStageSpec spec{};
         spec.type = parseVictoryAnimType(typeStr);
-        const std::string srcStr = eatsbits::eatscript::resolveArg(args, kwargs, 1, "source", Value("foundation")).asString();
-        spec.source = parseVictoryCardSource(srcStr);
+        if (args.size() > 1 || kwargs.find("source") != kwargs.end()) {
+            const std::string srcStr = eatsbits::eatscript::resolveArg(args, kwargs, 1, "source", Value("foundation")).asString();
+            spec.source = parseVictoryCardSource(srcStr);
+        } else {
+            switch (spec.type) {
+                case VictoryAnimType::FigureEight:
+                case VictoryAnimType::SpiralVortex:
+                case VictoryAnimType::OrbitRing:
+                case VictoryAnimType::DeckDrop:
+                    spec.source = VictoryCardSource::AllPiles;
+                    break;
+                case VictoryAnimType::Fireworks:
+                    spec.source = VictoryCardSource::SyntheticDeck;
+                    break;
+                case VictoryAnimType::CascadeBounce:
+                default:
+                    spec.source = VictoryCardSource::Foundation;
+                    break;
+            }
+        }
         spec.delay = std::max(0.0f, eatsbits::eatscript::resolveArg(args, kwargs, 2, "delay", Value(0.0)).asFloat(0.0f));
         spec.duration = std::max(0.0f, eatsbits::eatscript::resolveArg(args, kwargs, 3, "duration", Value(0.0)).asFloat(0.0f));
         spec.stagger = std::max(0.0f, eatsbits::eatscript::resolveArg(args, kwargs, 4, "stagger", Value(0.08)).asFloat(0.08f));
@@ -4846,6 +4933,7 @@ void ScriptRuleEngine::applyTransaction(ScriptBoardContext& ctx, const TurnTrans
     if (tx.hasWidgetSnapshot && ctx.blackboard) {
         ctx.blackboard->widgetCards = tx.nextWidgetCards;
         ctx.blackboard->badges = tx.nextBadges;
+        ctx.blackboard->zoneHighlights = tx.nextZoneHighlights;
     }
 }
 
@@ -4856,6 +4944,7 @@ void ScriptRuleEngine::revertTransaction(ScriptBoardContext& ctx, const TurnTran
     if (tx.hasWidgetSnapshot && ctx.blackboard) {
         ctx.blackboard->widgetCards = tx.prevWidgetCards;
         ctx.blackboard->badges = tx.prevBadges;
+        ctx.blackboard->zoneHighlights = tx.prevZoneHighlights;
     }
 }
 

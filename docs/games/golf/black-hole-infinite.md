@@ -1,7 +1,7 @@
 ---
 id: "black_hole_infinite"
 name: "Black Hole Infinite"
-aka: ["Procedural Black Hole", "All in a Row Infinite", "Quasar"]
+aka: []
 family: "Golf"
 ancestor: "black_hole"
 decks: 1

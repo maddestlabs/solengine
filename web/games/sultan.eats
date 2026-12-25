@@ -161,6 +161,7 @@ sol.define_game({
     family: "Sultan",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "auto_refill", "double_deck", "redeal", "wrapping"],
     layout: "grid",

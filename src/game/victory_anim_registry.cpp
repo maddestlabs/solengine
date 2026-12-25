@@ -1,4 +1,5 @@
 #include "solengine/victory_anim_registry.hpp"
+#include "solengine/eats_package_loader.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 
 #include <algorithm>
@@ -76,13 +77,13 @@ bool parseVictoryStageFromDict(const eatsbits::eatscript::Value& dictVal, Victor
             case VictoryAnimType::FigureEight:
             case VictoryAnimType::SpiralVortex:
             case VictoryAnimType::OrbitRing:
+            case VictoryAnimType::DeckDrop:
                 outSpec.source = VictoryCardSource::AllPiles;
                 break;
             case VictoryAnimType::Fireworks:
                 outSpec.source = VictoryCardSource::SyntheticDeck;
                 break;
             case VictoryAnimType::CascadeBounce:
-            case VictoryAnimType::DeckDrop:
             default:
                 outSpec.source = VictoryCardSource::Foundation;
                 break;
@@ -149,8 +150,8 @@ void VictoryAnimRegistry::registerBuiltinsLocked() {
                "Card rockets launching upward and bursting into spinning showers.",
                VictoryAnimType::Fireworks, VictoryCardSource::SyntheticDeck);
     addBuiltin("deck_drop", "Deck Drop",
-               "Decks lift, drop onto the felt, scatter across the table, and vacuum back.",
-               VictoryAnimType::DeckDrop, VictoryCardSource::Foundation);
+               "All remaining card stacks lift, drop onto the felt, scatter across the table, and vacuum back.",
+               VictoryAnimType::DeckDrop, VictoryCardSource::AllPiles);
 }
 
 bool VictoryAnimRegistry::registerAnim(VictoryAnimDef def) {
@@ -168,6 +169,18 @@ bool VictoryAnimRegistry::registerAnim(VictoryAnimDef def) {
     }
     anims_.push_back(std::move(def));
     return true;
+}
+
+size_t VictoryAnimRegistry::loadDirectory(const std::string& dirName) {
+    const auto files = EatsPackageLoader::listEatsFiles(dirName);
+    size_t loaded = 0;
+    for (const auto& fp : files) {
+        EatsLoadResult res;
+        if (EatsPackageLoader::loadFile(fp, res) && !res.victoryAnimIds.empty()) {
+            ++loaded;
+        }
+    }
+    return loaded;
 }
 
 std::string VictoryAnimRegistry::canonicalId(const std::string& idOrAlias) const {

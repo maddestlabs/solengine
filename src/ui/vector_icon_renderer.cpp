@@ -797,11 +797,27 @@ void drawGameLayoutIcon(
 
     // Data-driven `card-layout/1` (CL1:) icon rendering — single source of truth from on_layout()
     if (!def.layoutCl1.empty()) {
+        enum class IconPileRole : uint8_t {
+            Tableau = 0,
+            Foundation = 1,
+            Stock = 2,
+            Reserve = 3,
+        };
+        struct CompactIconPile {
+            float x{0.0f};
+            float y{0.0f};
+            float fanUpX{0.0f};
+            float fanUpY{0.0f};
+            float cosR{1.0f};
+            float sinR{0.0f};
+            IconPileRole role{IconPileRole::Tableau};
+            bool rotated{false};
+        };
         struct CachedIconLayout {
             bool valid{false};
             float minX{0.0f}, maxX{1.0f}, minY{0.0f}, maxY{1.4f};
             float aspect{1.4f};
-            std::vector<CardLayoutPile> piles;
+            std::vector<CompactIconPile> piles;
         };
         static std::unordered_map<std::string, CachedIconLayout> s_cl1Cache;
         auto it = s_cl1Cache.find(def.id);
@@ -811,22 +827,43 @@ void drawGameLayoutIcon(
             if (parseCardLayoutJson(def.layoutCl1, doc) && !doc.piles.empty()) {
                 entry.valid = true;
                 entry.aspect = (doc.cardAspect > 0.4f && doc.cardAspect < 3.0f) ? doc.cardAspect : 1.4f;
-                entry.piles = std::move(doc.piles);
-                std::stable_sort(entry.piles.begin(), entry.piles.end(),
+                std::stable_sort(doc.piles.begin(), doc.piles.end(),
                                  [](const CardLayoutPile& a, const CardLayoutPile& b) { return a.z < b.z; });
                 constexpr float kDegToRad = 3.14159265359f / 180.0f;
                 entry.minX = 1e9f; entry.maxX = -1e9f;
                 entry.minY = 1e9f; entry.maxY = -1e9f;
-                for (const auto& p : entry.piles) {
+                entry.piles.reserve(doc.piles.size());
+                for (const auto& p : doc.piles) {
                     const float rad = p.rot * kDegToRad;
-                    const float ca = std::abs(std::cos(rad));
-                    const float sa = std::abs(std::sin(rad));
+                    const float c = std::cos(rad);
+                    const float s = std::sin(rad);
+                    const float ca = std::abs(c);
+                    const float sa = std::abs(s);
                     const float hw = 0.5f * ca + 0.5f * entry.aspect * sa;
                     const float hh = 0.5f * sa + 0.5f * entry.aspect * ca;
                     entry.minX = std::min(entry.minX, p.x - hw);
                     entry.maxX = std::max(entry.maxX, p.x + hw);
                     entry.minY = std::min(entry.minY, p.y - hh);
                     entry.maxY = std::max(entry.maxY, p.y + hh);
+
+                    CompactIconPile cp;
+                    cp.x = p.x;
+                    cp.y = p.y;
+                    cp.fanUpX = p.fanUpX;
+                    cp.fanUpY = p.fanUpY;
+                    cp.cosR = c;
+                    cp.sinR = s;
+                    cp.rotated = (std::abs(p.rot) > 0.5f);
+                    if (p.role == "foundation") {
+                        cp.role = IconPileRole::Foundation;
+                    } else if (p.role == "stock") {
+                        cp.role = IconPileRole::Stock;
+                    } else if (p.role == "reserve" || p.role == "freecell") {
+                        cp.role = IconPileRole::Reserve;
+                    } else {
+                        cp.role = IconPileRole::Tableau;
+                    }
+                    entry.piles.push_back(cp);
                 }
             }
             it = s_cl1Cache.emplace(def.id, std::move(entry)).first;
@@ -840,12 +877,8 @@ void drawGameLayoutIcon(
             const float ch = cw * cl.aspect;
             const float ox = ix + (iw - spanW * cw) * 0.5f - cl.minX * cw;
             const float oy = iy + (ih - spanH * cw) * 0.5f - cl.minY * cw;
-            constexpr float kDegToRad = 3.14159265359f / 180.0f;
 
-            auto drawRotatedCard = [&](float cx, float cy, float rotDeg, bool faceUp, bool isFoundation, bool isReserve) {
-                const float rad = rotDeg * kDegToRad;
-                const float c = std::cos(rad);
-                const float s = std::sin(rad);
+            auto drawRotatedCard = [&](float cx, float cy, float c, float s, bool faceUp, bool isFoundation, bool isReserve) {
                 const float hw = cw * 0.5f;
                 const float hh = ch * 0.5f;
                 eatsbits::ui::Point2D pts[4] = {
@@ -874,14 +907,14 @@ void drawGameLayoutIcon(
             };
 
             for (const auto& p : cl.piles) {
-                const bool isFnd = (p.role == "foundation");
-                const bool isStk = (p.role == "stock");
-                const bool isRes = (p.role == "reserve" || p.role == "freecell");
+                const bool isFnd = (p.role == IconPileRole::Foundation);
+                const bool isStk = (p.role == IconPileRole::Stock);
+                const bool isRes = (p.role == IconPileRole::Reserve);
                 const bool faceUp = !isStk;
                 const float cx = ox + p.x * cw;
                 const float cy = oy + p.y * cw;
 
-                if (std::abs(p.rot) > 0.5f) {
+                if (p.rotated) {
                     if (isRes && std::abs(p.fanUpY) > 0.05f) {
                         // Tall fanned reserve / spine (e.g. Backbone's 11-card slanted spine):
                         // render a compact 5-step cascade so the full spine connects to the Cap.
@@ -890,12 +923,12 @@ void drawGameLayoutIcon(
                         for (int k = 0; k < steps; ++k) {
                             const float offX = p.fanUpX * cw * (stepMul * static_cast<float>(k));
                             const float offY = p.fanUpY * cw * (stepMul * static_cast<float>(k));
-                            drawRotatedCard(cx + offX, cy + offY, p.rot, faceUp, isFnd, isRes);
+                            drawRotatedCard(cx + offX, cy + offY, p.cosR, p.sinR, faceUp, isFnd, isRes);
                         }
                     } else {
-                        drawRotatedCard(cx, cy, p.rot, faceUp, isFnd, isRes);
+                        drawRotatedCard(cx, cy, p.cosR, p.sinR, faceUp, isFnd, isRes);
                         if (detailed && (std::abs(p.fanUpX) > 0.05f || std::abs(p.fanUpY) > 0.05f)) {
-                            drawRotatedCard(cx + p.fanUpX * cw * 0.55f, cy + p.fanUpY * cw * 0.55f, p.rot, faceUp, isFnd, isRes);
+                            drawRotatedCard(cx + p.fanUpX * cw * 0.55f, cy + p.fanUpY * cw * 0.55f, p.cosR, p.sinR, faceUp, isFnd, isRes);
                         }
                     }
                 } else {

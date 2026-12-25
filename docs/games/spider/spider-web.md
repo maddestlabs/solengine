@@ -9,6 +9,7 @@ description: One-deck open Spider on 7 columns with a single FreeCell and unrest
 | Property | Value |
 | :--- | :--- |
 | **Family** | [Spider](./README.md) |
+| **Inventor** | Thomas Warfield (*Pretty Good Solitaire*) |
 | **Decks** | 1 (52 cards) |
 | **Layout** | 7 open columns (three 4s, four 3s) + 1 FreeCell + 4 Foundations + 28-card Stock |
 | **Building** | Down regardless of suit; same-suit sequences move together; completed K→A suit runs clear |

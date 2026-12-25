@@ -78,7 +78,7 @@ class SolLiteApp {
     window.addEventListener('resize', this._syncSize);
     this._syncSize();
 
-    // Listen for instant variant switching & offscreen pause/resume from parent VitePress docs page
+    // Listen for instant variant switching from parent VitePress docs page
     window.addEventListener('message', (ev) => {
       const msg = ev.data;
       if (!msg || typeof msg !== 'object') return;
@@ -87,14 +87,6 @@ class SolLiteApp {
           file: msg.file || this.currentFile,
           instant: msg.instant !== false,
         });
-      } else if (msg.type === 'sollite:visibility') {
-        this.embedPaused = !msg.visible;
-        if (this.embedPaused && this.rafId) {
-          cancelAnimationFrame(this.rafId);
-          this.rafId = 0;
-        } else if (!this.embedPaused) {
-          this._requestFrame();
-        }
       }
     });
 
@@ -285,7 +277,6 @@ class SolLiteApp {
   // ---------------------------------------------------------------------------
 
   _requestFrame() {
-    if (this.embedPaused) return;
     if (!this.rafId) {
       this.lastTs = performance.now();
       this.rafId = requestAnimationFrame((ts) => this._loop(ts));

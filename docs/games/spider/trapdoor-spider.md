@@ -9,6 +9,7 @@ description: Two-deck Spider with 10 Trapdoor Reserves that dump onto paired col
 | Property | Value |
 | :--- | :--- |
 | **Family** | [Spider](./README.md) |
+| **Inventor** | Thomas Warfield (*Pretty Good Solitaire*) |
 | **Decks** | 2 (104 cards) |
 | **Layout** | 10 columns of 3 (2 down, 1 up) + 10 Trapdoor Reserves + 8 Foundations + 64-card Stock |
 | **Building** | Down regardless of suit; same-suit sequences move; completed K→A suit runs clear |

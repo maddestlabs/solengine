@@ -20,6 +20,7 @@ video: null
 | :--- | :--- |
 | **Game ID(s)** | `duchess` |
 | **Family** | [Canfield](./README.md) |
+| **Inventor(s)** | Albert H. Morehead & Geoffrey Mott-Smith (1949) |
 | **Decks** | 1 (52 cards) |
 | **Reserve** | 4 × 3 fans (open) |
 | **Tableau Build** | Alt-color (wrap) |

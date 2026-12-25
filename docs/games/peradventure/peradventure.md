@@ -1,7 +1,7 @@
 ---
 id: "peradventure"
 name: "Peradventure"
-aka: ["Peradventure Solitaire", "Fairytale Campaign"]
+aka: []
 family: "Peradventure"
 ancestor: null
 decks: 1

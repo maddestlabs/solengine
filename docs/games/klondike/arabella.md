@@ -30,6 +30,7 @@ eatscript: "../../../games/klondike.eats"
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 - **Lineage:** Three-deck Spider-style hybrid of [Triple Klondike](./triple-klondike.md) (analogous to [Lady Jane](./lady-jane.md) in two decks), documented across `[PySolFC]`, `[WolterSolitaire]`, and `[GoodsolPGS]`.
 
 ---

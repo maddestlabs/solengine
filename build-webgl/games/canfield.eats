@@ -486,6 +486,67 @@ def ew_drop(fz, i, tz):
 def ew_te():
     return cf_turn_end(6, 13, 14, 14, True)
 
+def ew_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(50.0, get_safe_bottom() + 42.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(220.0, bw - pad_x * 2.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    cw = clamp(min(avail_w / 10.8, avail_h / 5.7), 28.0, 120.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    total_h = 3.92 * ch
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+    cx = bw * 0.5
+    step_x = cw * 1.14
+    fan_y = ch * 0.24
+
+    # 4 Foundations (Zones 2..5) centered above the eagle's body
+    f_step = cw * 1.12
+    f_start_x = cx - 1.5 * f_step - cw * 0.5
+    i = 0
+    while i < 4:
+        set_zone_pose(2 + i, f_start_x + i * f_step, top_y, 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Central Trunk Reserve (Zone 14) forming the eagle's body
+    trunk_y = top_y + ch * 1.38
+    set_zone_pose(14, cx - cw * 0.5, trunk_y, 0.0, 30)
+    set_zone_fan(14, 0.0, 0.0)
+
+    # 8 Wing Columns (Zones 6..9 left wing, Zones 10..13 right wing)
+    # Outermost wingtips sweep upward & tilt slightly to depict an eagle in flight
+    wing_lifts = [0.52, 0.32, 0.16, 0.06]
+    wing_angles = [-10.0, -6.5, -3.5, -1.5]
+
+    i = 0
+    while i < 4:
+        # Left wing: i=0 -> zone 6 (outermost), i=3 -> zone 9 (innermost)
+        dist = 4 - i
+        lx = cx - dist * step_x - cw * 0.5
+        ly = trunk_y - wing_lifts[i] * ch
+        set_zone_pose(6 + i, lx, ly, wing_angles[i], 20 + i)
+        set_zone_fan(6 + i, 0.0, 1.0)
+        set_zone_fan_step(6 + i, fan_y)
+
+        # Right wing mirror: i=0 -> zone 13 (outermost), i=3 -> zone 10 (innermost)
+        rx = cx + dist * step_x - cw * 0.5
+        set_zone_pose(13 - i, rx, ly, -wing_angles[i], 24 + i)
+        set_zone_fan(13 - i, 0.0, 1.0)
+        set_zone_fan_step(13 - i, fan_y)
+        i = i + 1
+
+    # Stock (Zone 0) & Waste (Zone 1) anchored beneath the Trunk
+    bot_y = trunk_y + ch * 1.52
+    set_zone_pose(0, cx - cw * 1.12, bot_y, 0.0, 40)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, cx + cw * 0.12, bot_y, 0.0, 41)
+    set_zone_fan(1, 0.0, 0.0)
+    return True
+
 # --- Duchess (1d, 4F 2..5 chosen from res wrap, 4T 6..9, 4 Res 10..13 (3 up each), alt-color, D1/1R) ---
 def du_deal():
     return cf_deal_custom(0, False, 2, 5, 6, 9, 10, 13, 3, True)
@@ -1153,6 +1214,7 @@ sol.define_game({
     demo_seeds: [2026],
     eval_heuristic: ew_eval,
     on_deal: ew_deal,
+    on_layout: ew_layout,
     can_pick: ew_pick,
     can_drop: ew_drop,
     on_stock_click: sh_stock,

@@ -31,6 +31,7 @@ eatscript: "../../../games/klondike.eats"
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 - **Lineage:** Three-deck expansion of [Easthaven](./easthaven.md) and [Double Easthaven](./double-easthaven.md) (cataloged as *Gypsy (3 Decks)* in `[PySolFC]`), documented across `[PySolFC]`, `[WolterSolitaire]`, and `[GoodsolPGS]`.
 
 ---

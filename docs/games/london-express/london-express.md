@@ -1,7 +1,7 @@
 ---
 id: "london_express"
 name: "London Express"
-aka: ["London Train Solitaire", "Victorian Express"]
+aka: []
 family: "London Express"
 ancestor: null
 decks: 1

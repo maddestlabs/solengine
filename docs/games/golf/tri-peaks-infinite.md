@@ -1,7 +1,7 @@
 ---
 id: "tri_peaks_infinite"
 name: "TriPeaks Infinite"
-aka: ["Golf Infinite", "Golf Engine", "Procedural TriPeaks", "Clockwork Dial"]
+aka: []
 family: "Golf"
 ancestor: "tri_peaks"
 decks: 1

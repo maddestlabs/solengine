@@ -4304,7 +4304,11 @@ struct VictorySourceCard {
     Card card;
     float startX{0.0f};
     float startY{0.0f};
+    float pileHomeX{0.0f};
+    float pileHomeY{0.0f};
+    float origRoll{0.0f};
     uint8_t pileIndex{0};
+    uint32_t stackId{0};
     size_t cardIndexInPile{0};
     bool origFaceUp{true};
 };
@@ -4447,17 +4451,26 @@ std::vector<VictorySourceCard> collectDeckDropSourceCards(
     int32_t countOverride) {
     std::vector<VictorySourceCard> cards;
     auto gatherFromBoard = [&](bool foundationsOnly) {
-        for (const auto& p : board.piles()) {
+        const auto& piles = board.piles();
+        for (size_t pIdx = 0; pIdx < piles.size(); ++pIdx) {
+            const auto& p = piles[pIdx];
             if (foundationsOnly && p.type != PileType::Foundation) continue;
+            const float anchorX = p.x + cw * 0.5f;
+            const float anchorY = p.y + ch * 0.5f;
             for (size_t cIdx = 0; cIdx < p.cards.size(); ++cIdx) {
+                const Card& c = p.cards[cIdx];
                 VictorySourceCard sc{};
-                sc.card = p.cards[cIdx];
+                sc.card = c;
                 sc.origFaceUp = sc.card.faceUp;
                 sc.card.faceUp = true;
                 sc.card.flipAngle = 0.0f;
-                sc.startX = p.x + cw * 0.5f;
-                sc.startY = p.y + ch * 0.5f;
+                sc.startX = c.x + cw * 0.5f;
+                sc.startY = c.y + ch * 0.5f;
+                sc.pileHomeX = anchorX;
+                sc.pileHomeY = anchorY;
+                sc.origRoll = c.angle;
                 sc.pileIndex = p.index;
+                sc.stackId = static_cast<uint32_t>(pIdx);
                 sc.cardIndexInPile = cIdx;
                 cards.push_back(sc);
             }
@@ -4487,7 +4500,11 @@ std::vector<VictorySourceCard> collectDeckDropSourceCards(
             sc.card.flipAngle = 0.0f;
             sc.startX = width * (0.26f + static_cast<float>(stackIdx) * 0.16f);
             sc.startY = height * 0.24f;
+            sc.pileHomeX = sc.startX;
+            sc.pileHomeY = sc.startY;
+            sc.origRoll = 0.0f;
             sc.pileIndex = static_cast<uint8_t>(stackIdx);
+            sc.stackId = static_cast<uint32_t>(stackIdx);
             sc.cardIndexInPile = cardInStack;
             cards.push_back(sc);
         }
@@ -4527,20 +4544,24 @@ void evaluateVictoryStage(
         const auto sourceCards = collectDeckDropSourceCards(board, spec.source, cw, ch, width, height, spec.count);
         if (sourceCards.empty()) return;
 
-        // Group cards by pileIndex to identify each deck/stack
-        std::vector<uint8_t> stackPileIds;
+        // Group cards by unique board pile (stackId) to identify each deck/stack
+        std::vector<uint32_t> stackIds;
         std::vector<size_t> stackCounts;
+        std::vector<float> stackHomeX;
+        std::vector<float> stackHomeY;
         for (const auto& sc : sourceCards) {
-            auto it = std::find(stackPileIds.begin(), stackPileIds.end(), sc.pileIndex);
-            if (it == stackPileIds.end()) {
-                stackPileIds.push_back(sc.pileIndex);
+            auto it = std::find(stackIds.begin(), stackIds.end(), sc.stackId);
+            if (it == stackIds.end()) {
+                stackIds.push_back(sc.stackId);
                 stackCounts.push_back(1u);
+                stackHomeX.push_back(sc.pileHomeX);
+                stackHomeY.push_back(sc.pileHomeY);
             } else {
-                ++stackCounts[static_cast<size_t>(it - stackPileIds.begin())];
+                ++stackCounts[static_cast<size_t>(it - stackIds.begin())];
             }
         }
 
-        const size_t numStacks = stackPileIds.size();
+        const size_t numStacks = stackIds.size();
         const float speed = std::max(0.25f, spec.speed);
         const float tLift    = 0.60f / speed;
         const float tDrop    = 0.34f / speed;
@@ -4564,7 +4585,7 @@ void evaluateVictoryStage(
         for (size_t i = 0; i < sourceCards.size(); ++i) {
             const auto& sc = sourceCards[i];
             const size_t sIdx = static_cast<size_t>(
-                std::find(stackPileIds.begin(), stackPileIds.end(), sc.pileIndex) - stackPileIds.begin());
+                std::find(stackIds.begin(), stackIds.end(), sc.stackId) - stackIds.begin());
             const size_t stackSize = stackCounts[sIdx];
             const float zHome = std::min(22.0f, static_cast<float>(sc.cardIndexInPile) * 0.46f);
 
@@ -4580,6 +4601,7 @@ void evaluateVictoryStage(
                 xf.cy = sc.startY;
                 xf.cz = zHome;
                 xf.yaw = sc.origFaceUp ? 0.0f : 3.1415926f;
+                xf.roll = sc.origRoll;
                 vac.xf = xf;
                 outAirborne.push_back(vac);
                 continue;
@@ -4591,8 +4613,8 @@ void evaluateVictoryStage(
             const uint32_t stackSeed = victoryHash(cycleIdx * 7919u + static_cast<uint32_t>(sIdx) * 313u + 97u);
             const float rawDropX = width * (0.24f + 0.52f * victoryHashFloat(stackSeed + 1u));
             const float rawDropY = height * (0.36f + 0.30f * victoryHashFloat(stackSeed + 2u));
-            const float dropX = std::clamp(sc.startX * 0.30f + rawDropX * 0.70f, minX + cw * 0.3f, maxX - cw * 0.3f);
-            const float dropY = std::clamp(sc.startY * 0.20f + rawDropY * 0.80f, minY + ch * 0.3f, maxY - ch * 0.3f);
+            const float dropX = std::clamp(stackHomeX[sIdx] * 0.30f + rawDropX * 0.70f, minX + cw * 0.3f, maxX - cw * 0.3f);
+            const float dropY = std::clamp(stackHomeY[sIdx] * 0.20f + rawDropY * 0.80f, minY + ch * 0.3f, maxY - ch * 0.3f);
             const float liftZ = 185.0f + 40.0f * victoryHashFloat(stackSeed + 3u);
             const float liftPitch = (victoryHashFloat(stackSeed + 4u) - 0.5f) * 0.26f;
             const float liftYaw = (victoryHashFloat(stackSeed + 5u) - 0.5f) * 0.22f;
@@ -4637,7 +4659,7 @@ void evaluateVictoryStage(
                 xf.cz = zHome + (peakZ - zHome) * ease;
                 xf.yaw = homeYaw + liftYaw * std::sin(3.1415926f * u);
                 xf.pitch = liftPitch * std::sin(3.1415926f * u);
-                xf.roll = stackRoll * ease;
+                xf.roll = sc.origRoll + (stackRoll - sc.origRoll) * ease;
             } else if (tLocal < tLift + tDrop) {
                 const float u = std::clamp((tLocal - tLift) / tDrop, 0.0f, 1.0f);
                 const float fall = u * u;
@@ -4686,14 +4708,14 @@ void evaluateVictoryStage(
                 xf.cz = restZ + (zHome - restZ) * e + arc * (95.0f + 45.0f * normHeight);
                 xf.yaw = restYaw + (homeYaw - restYaw) * e + arc * 0.20f * swirlSign;
                 xf.pitch = arc * 0.26f;
-                xf.roll = restRoll * (1.0f - e) + arc * 0.65f * swirlSign * spec.spin;
+                xf.roll = restRoll + (sc.origRoll - restRoll) * e + arc * 0.65f * swirlSign * spec.spin;
             } else {
                 xf.cx = sc.startX;
                 xf.cy = sc.startY;
                 xf.cz = zHome;
                 xf.yaw = homeYaw;
                 xf.pitch = 0.0f;
-                xf.roll = 0.0f;
+                xf.roll = sc.origRoll;
             }
 
             vac.xf = xf;
@@ -5388,16 +5410,20 @@ private:
             const auto sourceCards = collectDeckDropSourceCards(board, spec.source, cw, ch, width, height, spec.count);
             if (sourceCards.empty()) return;
 
-            std::vector<uint8_t> stackPileIds;
+            std::vector<uint32_t> stackIds;
             std::vector<float> stackHomeX;
             for (const auto& sc : sourceCards) {
-                if (std::find(stackPileIds.begin(), stackPileIds.end(), sc.pileIndex) == stackPileIds.end()) {
-                    stackPileIds.push_back(sc.pileIndex);
-                    stackHomeX.push_back(sc.startX);
+                if (std::find(stackIds.begin(), stackIds.end(), sc.stackId) == stackIds.end()) {
+                    stackIds.push_back(sc.stackId);
+                    stackHomeX.push_back(sc.pileHomeX);
                 }
             }
 
-            const size_t numStacks = stackPileIds.size();
+            const size_t numStacks = stackIds.size();
+            const float stackGain = (numStacks > 4u)
+                ? std::sqrt(4.0f / static_cast<float>(numStacks))
+                : 1.0f;
+            const float deckEnv = env * stackGain;
             const float ddSpeed = std::max(0.25f, spec.speed);
             const float tLift    = 0.60f / ddSpeed;
             const float tDrop    = 0.34f / ddSpeed;
@@ -5432,20 +5458,20 @@ private:
                 const bool lifted = (tPrev < 0.0f && tCur >= 0.0f) || (spec.loop && tPrev >= 0.0f && cycleCur > cyclePrev);
                 if (lifted) {
                     const float pitchVar = 0.94f + 0.14f * victoryHashFloat(stackSeed + 7u);
-                    fireNow(foley, FoleySound::Drag, 0.36f * env, homePan, pitchVar, 0.8f);
+                    fireNow(foley, FoleySound::Drag, 0.36f * deckEnv, homePan, pitchVar, 0.8f);
                 }
 
                 // Deck drop impact + card scatter across felt
                 const bool impacted = (!lifted && localPrev < tImpact && localCur >= tImpact) || (lifted && localCur >= tImpact);
                 if (impacted) {
                     const float basePitch = 0.84f + 0.16f * victoryHashFloat(stackSeed + 8u);
-                    fireNow(foley, FoleySound::Place, 0.88f * env, dropPan, 0.78f * basePitch, 0.7f);
+                    fireNow(foley, FoleySound::Place, 0.88f * deckEnv, dropPan, 0.78f * basePitch, 0.7f);
                     for (int c = 0; c < 3; ++c) {
                         const uint32_t cSeed = stackSeed + static_cast<uint32_t>(c + 1) * 419u;
                         const float spread = (victoryHashFloat(cSeed + 1u) - 0.5f) * 0.56f;
                         const float delay = 0.025f + static_cast<float>(c) * 0.045f + victoryHashFloat(cSeed + 2u) * 0.02f;
                         const uint16_t sid = (c == 0) ? FoleySound::Slide : ((c == 1) ? FoleySound::Deal : FoleySound::Snap);
-                        const float amp = (0.52f - static_cast<float>(c) * 0.08f) * env;
+                        const float amp = (0.52f - static_cast<float>(c) * 0.08f) * deckEnv;
                         const float pitch = 0.92f + victoryHashFloat(cSeed + 3u) * 0.34f;
                         scheduleHit(delay, sid, amp, dropPan + spread, pitch);
                     }
@@ -5455,8 +5481,8 @@ private:
                 const bool vacStarted = (!lifted && localPrev < tVacStart && localCur >= tVacStart);
                 if (vacStarted) {
                     const float pitchVar = 1.04f + 0.14f * victoryHashFloat(stackSeed + 9u);
-                    fireNow(foley, FoleySound::Shuffle, 0.50f * env, dropPan * 0.5f + homePan * 0.5f, pitchVar, 0.8f);
-                    scheduleHit(tVacuum * 0.82f, FoleySound::Snap, 0.44f * env, homePan, 1.12f);
+                    fireNow(foley, FoleySound::Shuffle, 0.50f * deckEnv, dropPan * 0.5f + homePan * 0.5f, pitchVar, 0.8f);
+                    scheduleHit(tVacuum * 0.82f, FoleySound::Snap, 0.44f * deckEnv, homePan, 1.12f);
                 }
             }
             return;
@@ -7027,6 +7053,45 @@ void TableRenderer::renderBoard(
 
     static const auto sAnimStart = std::chrono::steady_clock::now();
     const float sAnimTime = std::chrono::duration<float>(std::chrono::steady_clock::now() - sAnimStart).count();
+
+    if (!board.blackboard().zoneHighlights.empty()) {
+        const float pulseVal = 0.78f + 0.22f * std::sin(sAnimTime * 4.2f);
+        for (const auto& zhItem : board.blackboard().zoneHighlights) {
+            if (zhItem.zoneIdx < 0 || static_cast<size_t>(zhItem.zoneIdx) >= piles.size()) continue;
+            const auto& zp = piles[static_cast<size_t>(zhItem.zoneIdx)];
+            float minX = zp.x;
+            float minY = zp.y;
+            float maxX = zp.x + cw;
+            float maxY = zp.y + ch;
+            for (const auto& c : zp.cards) {
+                minX = std::min(minX, c.x);
+                minY = std::min(minY, c.y);
+                maxX = std::max(maxX, c.x + cw);
+                maxY = std::max(maxY, c.y + ch);
+            }
+            const float hx = minX - 4.5f;
+            const float hy = minY - 4.5f;
+            const float hw = (maxX - minX) + 9.0f;
+            const float hh = (maxY - minY) + 9.0f;
+            const float hAng = (hw <= cw * 1.35f && hh <= ch * 1.35f)
+                ? (!zp.cards.empty() ? zp.cards.back().angle : zp.angle)
+                : 0.0f;
+            ScopedCardRotation zhRotGuard(r, hAng, hx + hw * 0.5f, hy + hh * 0.5f);
+
+            float hr = pal.accentR, hg = pal.accentG, hb = pal.accentB;
+            if (zhItem.style == 1) {
+                hr = 0.26f; hg = 0.86f; hb = 0.88f;
+            } else if (zhItem.style == 2) {
+                hr = 0.95f; hg = 0.34f; hb = 0.28f;
+            }
+            const float pAlpha = zhItem.pulse ? pulseVal : 0.95f;
+            r.drawRoundedRect(hx, hy, hw, hh, 8.5f, hr, hg, hb, 0.12f * pAlpha, 4);
+            r.drawRoundedRectOutline(hx - 1.5f, hy - 1.5f, hw + 3.0f, hh + 3.0f, 10.0f,
+                                     0.04f, 0.02f, 0.01f, 0.72f * pAlpha, 3.8f, 4);
+            r.drawRoundedRectOutline(hx, hy, hw, hh, 8.5f,
+                                     hr, hg, hb, 0.95f * pAlpha, 2.4f, 4);
+        }
+    }
 
     if (highlightedHelpZone >= 0 && static_cast<size_t>(highlightedHelpZone) < piles.size()) {
         float zx = 0.0f, zy = 0.0f, zw = 0.0f, zh = 0.0f;
@@ -11759,6 +11824,7 @@ struct InteractiveContext {
         : board(b), foley(f), width(w), height(h) {
         SettingsManager::instance().load();
         SettingsManager::instance().loadPresets();
+        VictoryAnimRegistry::instance().loadDirectory();
         // Defer texture loading and conditioning to async startup flow to keep cold boot instantaneous
         SettingsManager::instance().applyToGame(board, foley, false);
         lightController.setPreset(SettingsManager::instance().settings().lightingPreset);

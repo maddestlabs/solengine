@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,7 +19,7 @@ export interface LayoutIconSymbol {
 }
 
 export interface LayoutIconsData {
-  symbols: LayoutIconSymbol[]
+  hash: string
   map: Record<string, string>
 }
 
@@ -495,6 +496,65 @@ function buildLayoutGeometry(g: ManifestGame): Omit<LayoutIconSymbol, 'id'> {
   return finish()
 }
 
+const BADGE_SIZE = 13
+const BADGE_X = VB_W - BADGE_SIZE - 2
+const BADGE_Y = VB_H - BADGE_SIZE - 2
+const BADGE_CX = BADGE_X + BADGE_SIZE / 2
+const BADGE_CY = BADGE_Y + BADGE_SIZE / 2 + 0.4
+
+function badgeColor(kind: 'g' | 'v' | 'r'): string {
+  if (kind === 'v') return 'var(--sol-lay-badge-green, #73eb8c)'
+  if (kind === 'r') return 'var(--sol-lay-badge-red, #f07a6b)'
+  return 'var(--sol-lay-accent, #f0cc5c)'
+}
+
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function renderSpriteSvg(symbols: LayoutIconSymbol[]): string {
+  const parts: string[] = [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true"><defs>'
+  ]
+  for (const sym of symbols) {
+    parts.push(`<symbol id="${sym.id}" viewBox="0 0 ${VB_W} ${VB_H}">`)
+    parts.push(
+      '<rect x="0.75" y="0.75" width="62.5" height="44.5" rx="5" fill="var(--sol-lay-felt, #0d2117)" stroke="var(--sol-lay-border, rgba(199, 158, 56, 0.45))" stroke-width="1.2"/>'
+    )
+    if (sym.d) {
+      parts.push(`<path d="${sym.d}" fill="var(--sol-lay-down, #8f7752)"/>`)
+    }
+    if (sym.c) {
+      parts.push(
+        `<path d="${sym.c}" fill="none" stroke="var(--sol-lay-fc, rgba(199, 158, 56, 0.72))" stroke-width="1" stroke-linejoin="round"/>`
+      )
+    }
+    if (sym.f) {
+      parts.push(
+        `<path d="${sym.f}" fill="var(--sol-lay-fnd-fill, #3c3422)" stroke="var(--sol-lay-accent, #f0cc5c)" stroke-width="1" stroke-linejoin="round"/>`
+      )
+    }
+    for (const layerPath of sym.u) {
+      parts.push(
+        `<path d="${layerPath}" fill="var(--sol-lay-up, #f0e8d9)" stroke="var(--sol-lay-up-stroke, rgba(38, 30, 22, 0.62))" stroke-width="0.7" stroke-linejoin="round"/>`
+      )
+    }
+    if (sym.b) {
+      const col = badgeColor(sym.b.k)
+      parts.push(
+        `<g><rect x="${BADGE_X}" y="${BADGE_Y}" width="${BADGE_SIZE}" height="${BADGE_SIZE}" rx="5.2" fill="#100e0c" fill-opacity="0.94" stroke="${col}" stroke-width="1"/><text x="${BADGE_CX}" y="${BADGE_CY}" text-anchor="middle" dominant-baseline="central" fill="${col}" font-size="8.8" font-weight="700" font-family="var(--vp-font-family-mono, monospace)">${escapeXml(sym.b.t)}</text></g>`
+      )
+    }
+    parts.push('</symbol>')
+  }
+  parts.push('</defs></svg>')
+  return parts.join('')
+}
+
 export default defineLoader({
   watch: ['../../../../games/manifest.json'],
   load(): LayoutIconsData {
@@ -518,6 +578,15 @@ export default defineLoader({
       map[game.id] = symId
     }
 
-    return { symbols, map }
+    const svgText = renderSpriteSvg(symbols)
+    const hash = crypto.createHash('sha256').update(svgText).digest('hex').slice(0, 8)
+    const spriteOutPath = path.resolve(here, '../../../public/layout-sprite.svg')
+    const existing = fs.existsSync(spriteOutPath) ? fs.readFileSync(spriteOutPath, 'utf-8') : ''
+    if (existing !== svgText) {
+      fs.mkdirSync(path.dirname(spriteOutPath), { recursive: true })
+      fs.writeFileSync(spriteOutPath, svgText, 'utf-8')
+    }
+
+    return { hash, map }
   }
 })

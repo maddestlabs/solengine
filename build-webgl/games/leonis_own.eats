@@ -106,6 +106,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "any_face_up",
     grid_cols: 7,
     foundation_mode: "custom",

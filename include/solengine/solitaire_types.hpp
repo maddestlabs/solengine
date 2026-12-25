@@ -334,12 +334,19 @@ struct BoardBadge {
     float ageSec{0.0f};           // Elapsed lifetime for floating badges
 };
 
+struct BoardZoneHighlight {
+    int32_t zoneIdx{-1};
+    uint8_t style{0}; // 0 = primary (theme accent/gold), 1 = accent (teal), 2 = caution (coral)
+    bool pulse{true};
+};
+
 struct BoardBlackboard {
     std::map<std::string, int32_t> intStats;
     std::map<std::string, std::string> strStats;
     std::vector<std::string> hudStats; // Ordered stat keys to display in HUD
     std::vector<BoardWidgetCard> widgetCards;
     std::vector<BoardBadge> badges;
+    std::vector<BoardZoneHighlight> zoneHighlights;
     float cardBadgeScale{1.0f};
 
     [[nodiscard]] int32_t getInt(const std::string& key, int32_t fallback = 0) const noexcept {
@@ -395,8 +402,10 @@ struct TurnTransaction {
     bool hasWidgetSnapshot{false};
     std::vector<BoardWidgetCard> prevWidgetCards;
     std::vector<BoardBadge> prevBadges;
+    std::vector<BoardZoneHighlight> prevZoneHighlights;
     std::vector<BoardWidgetCard> nextWidgetCards;
     std::vector<BoardBadge> nextBadges;
+    std::vector<BoardZoneHighlight> nextZoneHighlights;
 };
 
 struct ZoneDoc {

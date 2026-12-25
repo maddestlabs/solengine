@@ -148,7 +148,7 @@ bool SessionManager::saveSession(const SolitaireBoard& board) {
     // Serialize blackboard (RPG stats, widget stat cards, zone badges)
     const auto& bb = board.blackboard();
     if (!bb.intStats.empty() || !bb.strStats.empty() || !bb.hudStats.empty() ||
-        !bb.widgetCards.empty() || !bb.badges.empty() || std::abs(bb.cardBadgeScale - 1.0f) > 0.001f) {
+        !bb.widgetCards.empty() || !bb.badges.empty() || !bb.zoneHighlights.empty() || std::abs(bb.cardBadgeScale - 1.0f) > 0.001f) {
         json::Object bbObj;
         if (std::abs(bb.cardBadgeScale - 1.0f) > 0.001f) {
             bbObj["cardBadgeScale"] = bb.cardBadgeScale;
@@ -222,6 +222,17 @@ bool SessionManager::saveSession(const SolitaireBoard& board) {
                 bArr.push_back(json::Value{bObj});
             }
             bbObj["badges"] = bArr;
+        }
+        if (!bb.zoneHighlights.empty()) {
+            json::Array hArr;
+            for (const auto& h : bb.zoneHighlights) {
+                json::Object hObj;
+                hObj["zoneIdx"] = static_cast<int>(h.zoneIdx);
+                hObj["style"] = static_cast<int>(h.style);
+                hObj["pulse"] = h.pulse;
+                hArr.push_back(json::Value{hObj});
+            }
+            bbObj["zoneHighlights"] = hArr;
         }
         root["blackboard"] = bbObj;
     }
@@ -498,6 +509,18 @@ bool SessionManager::loadSession(SolitaireBoard& board) {
                         }
                     }
                     restoredBb.badges.push_back(std::move(b));
+                }
+            }
+            if (bbVal.contains("zoneHighlights") && bbVal["zoneHighlights"].isArray()) {
+                for (const auto& hv : bbVal["zoneHighlights"].asArray()) {
+                    if (!hv.isObject()) continue;
+                    BoardZoneHighlight h{};
+                    h.zoneIdx = static_cast<int32_t>(hv["zoneIdx"].asInt(-1));
+                    h.style = static_cast<uint8_t>(std::clamp(hv["style"].asInt(0), 0, 2));
+                    h.pulse = hv["pulse"].asBool(true);
+                    if (h.zoneIdx >= 0) {
+                        restoredBb.zoneHighlights.push_back(h);
+                    }
                 }
             }
         }

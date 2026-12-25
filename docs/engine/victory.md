@@ -17,7 +17,7 @@ Inside a game's `on_deal` or top-level setup, set the banner text and default ce
 
 ```python
 doc_victory("ROYAL TRIUMPH", "All four foundations completed!")
-doc_victory_anim("deck_drop", source="foundation", count=52)
+doc_victory_anim("deck_drop", source="all_piles", count=52)
 ```
 
 You can also reference any registered custom victory animation by ID:
@@ -52,7 +52,7 @@ All 6 built-in styles are pre-registered in `VictoryAnimRegistry` and available 
 | `spiral_vortex` | `spiral` | `all_piles` | Cards orbiting and pulsing into a swirling 3D vortex. |
 | `orbit_ring` | `orbit` | `all_piles` | Cards rising into a tilted 3D planetary halo around the table. |
 | `fireworks` | `firework`, `firework_burst` | `synthetic_deck` | Card rockets launching upward and bursting into spinning showers. |
-| `deck_drop` | `deckdrop`, `scatter_vacuum` | `foundation` | Stacks lift, drop onto the felt, scatter across the table, and vacuum back. |
+| `deck_drop` | `deckdrop`, `scatter_vacuum` | `all_piles` | All remaining card stacks lift, drop onto the felt, scatter across the table, and vacuum back. |
 
 ---
 
@@ -71,7 +71,7 @@ sol.define_victory_anim({
     author: "SolEngine",
     description: "Deck drop into a classic trailing cascade and firework bursts.",
     stages: [
-        { type: "deck_drop", source: "foundation", duration: 4.5, loop: False },
+        { type: "deck_drop", source: "all_piles", duration: 4.5, loop: False },
         {
             type: "cascade_bounce",
             source: "all_piles",

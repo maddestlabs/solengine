@@ -227,7 +227,7 @@ void GameBrowserDialog::open(const std::string& activeGameId) {
     updateFilter();
 
     for (size_t i = 0; i < filteredGames_.size(); ++i) {
-        if (filteredGames_[i].id == activeGameId_) {
+        if (filteredGames_[i]->id == activeGameId_) {
             highlightedIndex_ = static_cast<int>(i);
             pendingScrollToHighlighted_ = true;
             break;
@@ -371,7 +371,7 @@ void GameBrowserDialog::syncPreviewToSelection(bool forceNextSeed) {
         return;
     }
 
-    const SolitaireGameDef& def = filteredGames_[static_cast<size_t>(highlightedIndex_)];
+    const SolitaireGameDef& def = *filteredGames_[static_cast<size_t>(highlightedIndex_)];
     liveDemo_.setGame(def, forceNextSeed, 0.22f);
 }
 
@@ -383,6 +383,7 @@ void GameBrowserDialog::update(float dt) {
         openAnim_ = std::max(0.0f, openAnim_ - clampedDt / 0.12f);
         if (openAnim_ <= 0.001f) {
             liveDemo_.stop();
+            filteredGames_.clear();
         }
         return;
     }
@@ -741,11 +742,11 @@ void GameBrowserDialog::updateFilter(bool preserveHighlight) {
     std::string prevId;
     if (preserveHighlight && highlightedIndex_ >= 0 &&
         highlightedIndex_ < static_cast<int>(filteredGames_.size())) {
-        prevId = filteredGames_[static_cast<size_t>(highlightedIndex_)].id;
+        prevId = filteredGames_[static_cast<size_t>(highlightedIndex_)]->id;
     }
 
     pendingScrollToHighlighted_ = false;
-    filteredGames_ = GameRegistry::instance().search(
+    filteredGames_ = GameRegistry::instance().searchPtrs(
         searchQuery_, selectedCategory_, selectedMechanic_, selectedVisibility_, selectedFamily_, selectedDecks_, selectedInventor_, selectedSkill_);
 
     const std::string lowerQuery = toLowerAscii(searchQuery_);
@@ -762,7 +763,9 @@ void GameBrowserDialog::updateFilter(bool preserveHighlight) {
     }
 
     std::stable_sort(filteredGames_.begin(), filteredGames_.end(),
-        [&](const SolitaireGameDef& a, const SolitaireGameDef& b) {
+        [&](const SolitaireGameDef* ap, const SolitaireGameDef* bp) {
+            const SolitaireGameDef& a = *ap;
+            const SolitaireGameDef& b = *bp;
             if (hasQuery) {
                 const int ta = searchRelevanceTier(a, lowerQuery);
                 const int tb = searchRelevanceTier(b, lowerQuery);
@@ -843,7 +846,7 @@ void GameBrowserDialog::updateFilter(bool preserveHighlight) {
     if (!prevId.empty()) {
         bool found = false;
         for (size_t i = 0; i < filteredGames_.size(); ++i) {
-            if (filteredGames_[i].id == prevId) {
+            if (filteredGames_[i]->id == prevId) {
                 highlightedIndex_ = static_cast<int>(i);
                 pendingScrollToHighlighted_ = true;
                 found = true;
@@ -888,7 +891,8 @@ void GameBrowserDialog::rebuildValidCharMask() {
         }
     };
 
-    for (const auto& g : filteredGames_) {
+    for (const SolitaireGameDef* gp : filteredGames_) {
+        const auto& g = *gp;
         scanField(g.name);
         scanField(g.family);
         scanField(g.seriesName);
@@ -933,7 +937,7 @@ bool GameBrowserDialog::launchSelectedGame(AudioFoleyEngine& foley) {
         return false;
     }
 
-    return launchGameDef(filteredGames_[static_cast<size_t>(highlightedIndex_)], foley);
+    return launchGameDef(*filteredGames_[static_cast<size_t>(highlightedIndex_)], foley);
 }
 
 void GameBrowserDialog::render(
@@ -1824,7 +1828,7 @@ void GameBrowserDialog::render(
             r.drawRoundedRectOutline(barRect.x, barRect.y, barRect.w, barRect.h, 6.0f,
                                      pal.trimR, pal.trimG, pal.trimB, 0.55f, 1.0f, 4);
             std::string barTxt = hasSelection
-                ? ("Live Demo: " + filteredGames_[static_cast<size_t>(highlightedIndex_)].name)
+                ? ("Live Demo: " + filteredGames_[static_cast<size_t>(highlightedIndex_)]->name)
                 : "Live Demo";
             eatsbits::ui::glyph::drawVectorText(r, barTxt.c_str(), barRect.x + 10.0f, barRect.y + 9.5f, 10.0f,
                                                 pal.accentR, pal.accentG, pal.accentB, 0.95f);
@@ -1841,7 +1845,7 @@ void GameBrowserDialog::render(
             opts.showSpeedButton = false;
             opts.showCollapseButton = true;
             opts.titleSuffix = hasSelection
-                ? filteredGames_[static_cast<size_t>(highlightedIndex_)].name.c_str()
+                ? filteredGames_[static_cast<size_t>(highlightedIndex_)]->name.c_str()
                 : nullptr;
             liveDemo_.render(r, listX_, bodyY, listW_, stageH, mouseX, mouseY, pal, opts);
 
@@ -1886,7 +1890,7 @@ void GameBrowserDialog::render(
 
         // Selected game details below the stage
         if (hasSelection && stageY + stageH + 22.0f <= paneY + paneH - 6.0f) {
-            const auto& sel = filteredGames_[static_cast<size_t>(highlightedIndex_)];
+            const auto& sel = *filteredGames_[static_cast<size_t>(highlightedIndex_)];
             const float infoX = paneX + 12.0f;
             float infoY = stageY + stageH + 10.0f;
             const float infoW = paneW - 24.0f;
@@ -2055,10 +2059,19 @@ void GameBrowserDialog::render(
     {
         auto scissor = r.makeScissorScope(listX_, cardsAreaY_ + 2.0f, listW_, cardsAreaH_ - 4.0f);
 
-        for (size_t i = 0; i < totalCards; ++i) {
-            const auto& g = filteredGames_[i];
+        const float rowStride = cardH + cardPad;
+        const size_t firstVisible = (scrollY > cardPad)
+            ? static_cast<size_t>(std::floor((scrollY - cardPad) / rowStride))
+            : 0;
+        const size_t lastVisible = std::min(
+            totalCards,
+            static_cast<size_t>(std::ceil((scrollY + cardsAreaH_) / rowStride)) + 1
+        );
+
+        for (size_t i = firstVisible; i < lastVisible; ++i) {
+            const auto& g = *filteredGames_[i];
             const float cx = listX_ + 8.0f;
-            const float cy = cardsAreaY_ + cardPad + static_cast<float>(i) * (cardH + cardPad) - scrollY;
+            const float cy = cardsAreaY_ + cardPad + static_cast<float>(i) * rowStride - scrollY;
 
             // Skip cards outside the visible clipping area
             if (cy + cardH < cardsAreaY_ || cy > cardsAreaY_ + cardsAreaH_) continue;
@@ -2646,7 +2659,7 @@ bool GameBrowserDialog::handleMouseButton(
         if (docsBtnRect_.contains(mouseX, mouseY) &&
             !filteredGames_.empty() && highlightedIndex_ >= 0 &&
             highlightedIndex_ < static_cast<int>(filteredGames_.size())) {
-            openExternalUrl(gameDocsUrl(filteredGames_[static_cast<size_t>(highlightedIndex_)]));
+            openExternalUrl(gameDocsUrl(*filteredGames_[static_cast<size_t>(highlightedIndex_)]));
             foley.triggerSound(FoleySound::WoodClick, 0.85f);
             return true;
         }
@@ -2794,7 +2807,7 @@ bool GameBrowserDialog::handleMouseButton(
                     const float cy = cardsAreaY_ + cardPad + static_cast<float>(i) * (cardH + cardPad) - scrollY;
 
                     if (mouseX >= cx && mouseX <= cx + cardW && mouseY >= cy && mouseY <= cy + cardH) {
-                        const auto& sel = filteredGames_[i];
+                        const auto& sel = *filteredGames_[i];
 
                         // Check if star favorite button was clicked
                         const float starBtnW = 28.0f;

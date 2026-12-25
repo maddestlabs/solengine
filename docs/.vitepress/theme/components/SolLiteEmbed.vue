@@ -41,16 +41,60 @@ const hasGame = computed(() => gameIds.value.length > 0)
 
 const activeGameId = computed(() => gameIds.value[activeIdx.value] || gameIds.value[0] || '')
 
-// Initial iframe URL (locked per route so variant clicks use fast postMessage without reloading WASM)
+// Initial iframe URL (locked while browsing game pages so route & variant changes
+// reuse the live SolLite WASM instance via fast postMessage instead of cold-booting)
 const iframeBaseGame = ref('')
 const iframeBaseFile = ref('')
+const iframeLoaded = ref(false)
+let pendingSwitch: { game: string; file: string } | null = null
+
+function postSwitch(game: string, file: string) {
+  const win = iframeRef.value?.contentWindow
+  if (iframeLoaded.value && win) {
+    win.postMessage({ type: 'sollite:switch', game, file, instant: true }, '*')
+    pendingSwitch = null
+  } else {
+    pendingSwitch = { game, file }
+  }
+}
+
+function onIframeLoad() {
+  iframeLoaded.value = true
+  if (pendingSwitch) {
+    const { game, file } = pendingSwitch
+    pendingSwitch = null
+    iframeRef.value?.contentWindow?.postMessage(
+      { type: 'sollite:switch', game, file, instant: true },
+      '*'
+    )
+  }
+}
 
 function syncRouteDefaults() {
   activeIdx.value = 0
   mobileMode.value = 'play'
   liveSeed.value = null
-  iframeBaseGame.value = gameIds.value[0] || ''
-  iframeBaseFile.value = eatsFile.value
+  const nextGame = gameIds.value[0] || ''
+  const nextFile = eatsFile.value
+
+  if (!nextGame) {
+    // Navigated to a non-game page — allow v-if to unmount the iframe cleanly
+    iframeBaseGame.value = ''
+    iframeBaseFile.value = ''
+    iframeLoaded.value = false
+    pendingSwitch = null
+    return
+  }
+
+  if (!iframeBaseGame.value) {
+    // First game page visited: boot SolLite directly into this game
+    iframeBaseGame.value = nextGame
+    iframeBaseFile.value = nextFile
+    pendingSwitch = null
+  } else {
+    // Already mounted on a game page: switch in-place without reloading WASM
+    postSwitch(nextGame, nextFile)
+  }
 }
 
 watch(() => route.path, syncRouteDefaults, { immediate: true })
@@ -98,15 +142,7 @@ function selectVariant(idx: number) {
   const nextId = gameIds.value[idx]
   if (!nextId) return
   mobileMode.value = 'play'
-  const win = iframeRef.value?.contentWindow
-  if (win) {
-    win.postMessage(
-      { type: 'sollite:switch', game: nextId, file: eatsFile.value, instant: true },
-      '*'
-    )
-  } else {
-    iframeBaseGame.value = nextId
-  }
+  postSwitch(nextId, eatsFile.value)
 }
 
 function onMessage(ev: MessageEvent) {
@@ -199,12 +235,12 @@ onBeforeUnmount(() => {
       <iframe
         v-show="mobileMode === 'play'"
         ref="iframeRef"
-        :key="iframeSrc"
         :src="iframeSrc"
         :title="`Play ${gameName} in SolLite`"
         class="sollite-frame"
         allow="fullscreen"
         loading="eager"
+        @load="onIframeLoad"
       />
       <iframe
         v-if="videoId && mobileMode === 'video'"

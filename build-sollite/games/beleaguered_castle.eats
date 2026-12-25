@@ -430,6 +430,64 @@ def tab2_status():
         return "victory"
     return "playing"
 
+def bc_castle_layout(bw, bh, num_tab):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Classic Castle topology: 4 Foundations (2..5) stacked vertically down the center,
+    # flanked by half the Tableau rows fanning LEFT and half fanning RIGHT
+    half = math.floor(num_tab / 2)
+    rows = max(4, half)
+    cw = clamp(min(avail_w / 9.2, avail_h / (rows * 1.56)), 26.0, 96.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gap_y = ch * 0.14
+    total_h = rows * ch + (rows - 1) * gap_y
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Hide unused Stock (0) & Waste (1)
+    set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(0, False)
+    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(1, False)
+
+    # Central 4 Foundations (2..5) vertically centered
+    f_total_h = 4.0 * ch + 3.0 * gap_y
+    f_top_y = pad_top + max(0.0, (avail_h - f_total_h) * 0.5)
+    i = 0
+    while i < 4:
+        set_zone_pose(2 + i, cx - cw * 0.5, f_top_y + i * (ch + gap_y), 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Flanking Tableau wings: left side fans leftward, right side fans rightward
+    wing_gap = cw * 0.55
+    lx = cx - cw * 0.5 - wing_gap - cw
+    rx = cx + cw * 0.5 + wing_gap
+    fan_step = cw * 0.24
+    i = 0
+    while i < half:
+        ry = top_y + i * (ch + gap_y)
+        set_zone_pose(6 + i,        lx, ry, 0.0, 20 + i)
+        set_zone_fan(6 + i, -1.0, 0.0)
+        set_zone_fan_step(6 + i, fan_step)
+        set_zone_pose(6 + half + i, rx, ry, 0.0, 30 + i)
+        set_zone_fan(6 + half + i,  1.0, 0.0)
+        set_zone_fan_step(6 + half + i, fan_step)
+        i = i + 1
+    return True
+
+def bc8_layout(bw, bh):
+    return bc_castle_layout(bw, bh, 8)
+
+def bc10_layout(bw, bh):
+    return bc_castle_layout(bw, bh, 10)
+
 sol.define_game({
     id: "beleaguered_castle",
     name: "Beleaguered Castle",
@@ -458,6 +516,7 @@ sol.define_game({
     demo_seeds: [42],
     eval_heuristic: bc8_eval,
     on_deal: bc_deal_castle,
+    on_layout: bc8_layout,
     can_pick: bc8_pick,
     can_drop: bc8_drop,
     get_status: bc_std_status,
@@ -499,6 +558,7 @@ sol.define_game({
     demo_seed: 6,
     demo_seeds: [6],
     eval_heuristic: bc8_eval,
+    on_layout: bc8_layout,
     can_pick: bc8_pick,
     can_drop: bc8_drop,
     get_status: bc_std_status,
@@ -541,6 +601,7 @@ sol.define_game({
     demo_seeds: [21],
     eval_heuristic: bc8_eval,
     on_deal: bc_deal_citadel,
+    on_layout: bc8_layout,
     can_pick: bc8_pick,
     can_drop: bc8_drop,
     get_status: bc_std_status,
@@ -582,6 +643,7 @@ sol.define_game({
     demo_seed: 37,
     demo_seeds: [37],
     eval_heuristic: bc10_eval,
+    on_layout: bc10_layout,
     can_pick: bc10_pick,
     can_drop: fort_drop,
     get_status: bc_std_status,
@@ -623,6 +685,7 @@ sol.define_game({
     demo_seed: 2026,
     demo_seeds: [2026],
     eval_heuristic: bc10_eval,
+    on_layout: bc10_layout,
     can_pick: bc10_pick,
     can_drop: chess_drop,
     get_status: bc_std_status,
@@ -778,6 +841,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "auto_refill"],
     layout: "grid",
     tableau_build: "alt_color",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -820,6 +884,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "open", "same_suit"],
     layout: "grid",
     tableau_build: "same_suit",
+    empty_tableau: "any",
     move_group: "ordered",
     grid_cols: 8,
     foundation_mode: "suit_up",
@@ -1462,6 +1527,7 @@ sol.define_game({
     demo_seed: 17,
     demo_seeds: [17, 29, 33],
     eval_heuristic: bc10_eval,
+    on_layout: bc10_layout,
     can_pick: bc10_pick,
     can_drop: mhd_drop,
     get_status: bc_std_status,
@@ -1671,6 +1737,7 @@ sol.define_game({
     demo_seed: 1,
     demo_seeds: [1, 2, 17],
     eval_heuristic: bc10_eval,
+    on_layout: bc10_layout,
     can_pick: bc10_pick,
     can_drop: mrph_drop,
     get_status: bc_std_status,

@@ -6341,6 +6341,54 @@ def bsq_status():
         return "victory"
     return "playing"
 
+def bsq_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # British Square: Central 4x4 square grid (4..19), Stock (21) & Waste (20) on left rail,
+    # 4 Switchback Foundations (0..3) stacked vertically on right rail
+    cw = clamp(min(avail_w / 7.8, avail_h / 6.4), 26.0, 102.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.14
+    gy = ch * 0.12
+    cx = bw * 0.5
+    grid_w = 4.0 * cw + 3.0 * gx
+    grid_h = 4.0 * ch + 3.0 * gy
+    gx0 = cx - grid_w * 0.5
+    top_y = pad_top + max(0.0, (avail_h - grid_h) * 0.5)
+
+    # Left rail: Stock (21) & Waste (20)
+    lx = gx0 - cw - gx * 2.6
+    set_zone_pose(21, lx, top_y,           0.0, 30)
+    set_zone_fan(21, 0.0, 0.0)
+    set_zone_pose(20, lx, top_y + ch + gy, 0.0, 31)
+    set_zone_fan(20, 0.0, 0.0)
+
+    # Central 4x4 Grid (4..19)
+    r = 0
+    while r < 4:
+        c = 0
+        while c < 4:
+            z = 4 + r * 4 + c
+            set_zone_pose(z, gx0 + c * (cw + gx), top_y + r * (ch + gy), 0.0, 20 + r * 4 + c)
+            set_zone_fan(z, 0.0, 0.0)
+            c = c + 1
+        r = r + 1
+
+    # Right rail: 4 Switchback Foundations (0..3)
+    rx = gx0 + grid_w + gx * 2.6
+    r = 0
+    while r < 4:
+        set_zone_pose(r, rx, top_y + r * (ch + gy), 0.0, 10 + r)
+        set_zone_fan(r, 0.0, 0.0)
+        r = r + 1
+    return True
+
 sol.define_game({
     id: "algerian",
     name: "Algerian",
@@ -6399,6 +6447,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "reserve", "freecell"],
     layout: "grid",
     tableau_build: "same_suit",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "suit_up",
@@ -6444,6 +6493,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "auto_refill"],
     layout: "grid",
     tableau_build: "same_suit_updown",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -6462,6 +6512,7 @@ sol.define_game({
     demo_seeds: [21],
     eval_heuristic: bsq_eval,
     on_deal: bsq_deal,
+    on_layout: bsq_layout,
     can_pick: bsq_pick,
     can_drop: bsq_drop,
     on_stock_click: bsq_stock,
@@ -6599,6 +6650,7 @@ sol.define_game({
     family: "Alhambra",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
     layout: "grid",
@@ -6646,6 +6698,7 @@ sol.define_game({
     tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
     layout: "grid",
     tableau_build: "same_suit_updown",
+    empty_tableau: "none",
     move_group: "single",
     foundation_mode: "custom",
     wrap_ranks: True,
@@ -6771,6 +6824,7 @@ sol.define_game({
     family: "Alhambra",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
     layout: "grid",
@@ -6895,6 +6949,7 @@ sol.define_game({
     family: "Alhambra",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
     layout: "grid",
@@ -7104,6 +7159,7 @@ sol.define_game({
     tags: ["classic", "quick", "row_deal", "single_deck", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     grid_cols: 4,
     move_group: "any_face_up",
     foundation_mode: "custom",
@@ -7149,6 +7205,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "open", "redeal"],
     layout: "grid",
     tableau_build: "alt_color",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -7701,6 +7758,89 @@ def bkb_status():
         return "victory"
     return "playing"
 
+def bkb_layout(bw, bh):
+    # HW3-inspired anatomical Backbone layout:
+    #   Center Spine:
+    #     Zone 8: Left Backbone (11 cards, -45 deg slanted ribs fanning down)
+    #     Zone 9: Right Backbone (11 cards, +45 deg slanted ribs fanning down)
+    #     Zone 10: Horizontal Cap / Coccyx (90 deg) bridging & locking both tips
+    #   Flanking Ribs (horizontal 90 deg, fanning outward from the spine):
+    #     Zones 11..14: 4 Left Rib tableau piles (fan left)
+    #     Zones 15..18: 4 Right Rib tableau piles (fan right)
+    #   Bottom Rail (upright 0 deg):
+    #     Zones 0..3: 4 Left Foundations | Zone 20: Stock | Zone 19: Waste | Zones 4..7: 4 Right Foundations
+    pad_top = max(20.0, get_safe_top() + 12.0)
+    pad_bot = max(52.0, get_safe_bottom() + 44.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(260.0, bw - pad_x * 2.0)
+    avail_h = max(220.0, bh - pad_top - pad_bot)
+
+    cw = clamp(min(avail_w / 11.45, avail_h / 6.65), 30.0, 108.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    bone_step = ch * 0.21
+    total_h = cw * 6.52
+    y0 = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Center Backbone: two 11-card slanted columns (-45 deg left, +45 deg right)
+    bone_top_cy = y0 + cw * 0.85
+    set_zone_pose(8, cx - cw * 0.90 - cw * 0.5, bone_top_cy - ch * 0.5, -45.0, 20)
+    set_zone_fan(8, 0.0, 1.0)
+    set_zone_fan_step(8, bone_step)
+
+    set_zone_pose(9, cx + cw * 0.90 - cw * 0.5, bone_top_cy - ch * 0.5, 45.0, 21)
+    set_zone_fan(9, 0.0, 1.0)
+    set_zone_fan_step(9, bone_step)
+
+    # Horizontal Cap / Coccyx bridging the bottom tips of both Backbone columns
+    cap_cy = bone_top_cy + bone_step * 10.0 + cw * 0.55
+    set_zone_pose(10, cx - cw * 0.5, cap_cy - ch * 0.5, 90.0, 35)
+    set_zone_fan(10, 0.0, 0.0)
+
+    # 8 Flanking Horizontal Rib Piles (4 left: 11..14 fanning left; 4 right: 15..18 fanning right)
+    rib_top_cy = y0 + cw * 0.60
+    rib_step = cw * 1.14
+    lrib_cx = cx - cw * 2.65
+    rrib_cx = cx + cw * 2.65
+    r = 0
+    while r < 4:
+        rcy = rib_top_cy + rib_step * r
+        set_zone_pose(11 + r, lrib_cx - cw * 0.5, rcy - ch * 0.5, 90.0, 10 + r)
+        set_zone_fan(11 + r, -1.0, 0.0)
+        set_zone_fan_step(11 + r, cw * 0.34)
+
+        set_zone_pose(15 + r, rrib_cx - cw * 0.5, rcy - ch * 0.5, 90.0, 14 + r)
+        set_zone_fan(15 + r, 1.0, 0.0)
+        set_zone_fan_step(15 + r, cw * 0.34)
+        r = r + 1
+
+    # Bottom Rail: 4 Left Foundations (0..3), Stock (20) & Waste (19), 4 Right Foundations (4..7)
+    bot_y = cap_cy + cw * 0.50 + cw * 0.28
+    fgap = cw * 0.10
+    sgap = cw * 0.12
+    rail_gap = cw * 0.28
+    stock_x = cx - cw - sgap * 0.5
+    waste_x = cx + sgap * 0.5
+    set_zone_pose(20, stock_x, bot_y, 0.0, 30)
+    set_zone_pose(19, waste_x, bot_y, 0.0, 31)
+    set_zone_fan(20, 0.0, 0.0)
+    set_zone_fan(19, 0.0, 0.0)
+
+    lf_right = stock_x - rail_gap
+    rf_left = waste_x + cw + rail_gap
+    k = 0
+    while k < 4:
+        lfx = lf_right - (4 - k) * cw - (3 - k) * fgap
+        rfx = rf_left + k * (cw + fgap)
+        set_zone_pose(k, lfx, bot_y, 0.0, 40 + k)
+        set_zone_pose(4 + k, rfx, bot_y, 0.0, 44 + k)
+        set_zone_fan(k, 0.0, 0.0)
+        set_zone_fan(4 + k, 0.0, 0.0)
+        k = k + 1
+    return True
+
 sol.define_game({
     id: "backbone",
     name: "Backbone",
@@ -7710,11 +7850,11 @@ sol.define_game({
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "double_deck", "redeal"],
     layout: "grid",
-    tableau_build: "same_suit_down",
+    tableau_build: "same_suit",
     empty_tableau: "any",
     move_group: "single",
     foundation_mode: "suit_up",
-    description: "Two-deck patience with two 11-card Backbone columns locked beneath a single Coccyx card. Clear the Coccyx first to unlock the Backbone; build the 8 Rib tableau piles down in suit (1 redeal).",
+    description: "Two-deck patience with two slanted 11-card Backbone columns locked beneath a horizontal Cap card. Clear the Cap first to unlock the Backbone; build the 8 flanking Rib piles down in suit (1 redeal).",
     decks: 2,
     tableaus: 12,
     foundations: 8,
@@ -7730,6 +7870,7 @@ sol.define_game({
     demo_seeds: [14],
     eval_heuristic: bkb_eval,
     on_deal: bkb_deal,
+    on_layout: bkb_layout,
     can_pick: bkb_pick,
     can_drop: bkb_drop,
     on_stock_click: bkb_stock,
@@ -7739,10 +7880,12 @@ sol.define_game({
         aliases: [],
         goal: ["Build all 8 foundations up in suit from Ace to King.", "No legal moves remain after 1 redeal."],
         zones: [
-            { index: 0, name: "Foundations (8)", desc: "Build up in suit from Ace to King." },
-            { index: 8, name: "Backbone (2x11) & Coccyx", desc: "Clear the Coccyx card (10) first to unlock the tops of both 11-card Backbone columns." },
-            { index: 11, name: "8 Rib Piles", desc: "Build down in suit (single cards only); any card fills an empty Rib." },
-            { index: 20, name: "Stock & Waste", desc: "Draw 1 card at a time (1 redeal)." }
+            { index: 0, name: "Foundations (8)", desc: "Build up in suit from Ace to King (4 bottom-left, 4 bottom-right)." },
+            { index: 8, name: "Backbone Reserve (2 Columns)", desc: "Two slanted 11-card spine columns; unlocked once the horizontal Cap card is played." },
+            { index: 10, name: "Cap / Coccyx Reserve", desc: "Horizontal card locking the bottom of both Backbone columns; play it first to unlock the Backbone." },
+            { index: 11, name: "8 Rib Piles", desc: "4 left and 4 right horizontal tableau piles fanning outward; build down in suit (single cards), any card fills empty." },
+            { index: 19, name: "Waste", desc: "Top card is playable to any Foundation or Rib pile." },
+            { index: 20, name: "Stock", desc: "Draw 1 card at a time to Waste (1 redeal)." }
         ]
     }
 })
@@ -9041,6 +9184,64 @@ def tab2_status():
         return "victory"
     return "playing"
 
+def bc_castle_layout(bw, bh, num_tab):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Classic Castle topology: 4 Foundations (2..5) stacked vertically down the center,
+    # flanked by half the Tableau rows fanning LEFT and half fanning RIGHT
+    half = math.floor(num_tab / 2)
+    rows = max(4, half)
+    cw = clamp(min(avail_w / 9.2, avail_h / (rows * 1.56)), 26.0, 96.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gap_y = ch * 0.14
+    total_h = rows * ch + (rows - 1) * gap_y
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Hide unused Stock (0) & Waste (1)
+    set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(0, False)
+    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(1, False)
+
+    # Central 4 Foundations (2..5) vertically centered
+    f_total_h = 4.0 * ch + 3.0 * gap_y
+    f_top_y = pad_top + max(0.0, (avail_h - f_total_h) * 0.5)
+    i = 0
+    while i < 4:
+        set_zone_pose(2 + i, cx - cw * 0.5, f_top_y + i * (ch + gap_y), 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Flanking Tableau wings: left side fans leftward, right side fans rightward
+    wing_gap = cw * 0.55
+    lx = cx - cw * 0.5 - wing_gap - cw
+    rx = cx + cw * 0.5 + wing_gap
+    fan_step = cw * 0.24
+    i = 0
+    while i < half:
+        ry = top_y + i * (ch + gap_y)
+        set_zone_pose(6 + i,        lx, ry, 0.0, 20 + i)
+        set_zone_fan(6 + i, -1.0, 0.0)
+        set_zone_fan_step(6 + i, fan_step)
+        set_zone_pose(6 + half + i, rx, ry, 0.0, 30 + i)
+        set_zone_fan(6 + half + i,  1.0, 0.0)
+        set_zone_fan_step(6 + half + i, fan_step)
+        i = i + 1
+    return True
+
+def bc8_layout(bw, bh):
+    return bc_castle_layout(bw, bh, 8)
+
+def bc10_layout(bw, bh):
+    return bc_castle_layout(bw, bh, 10)
+
 sol.define_game({
     id: "beleaguered_castle",
     name: "Beleaguered Castle",
@@ -9069,6 +9270,7 @@ sol.define_game({
     demo_seeds: [42],
     eval_heuristic: bc8_eval,
     on_deal: bc_deal_castle,
+    on_layout: bc8_layout,
     can_pick: bc8_pick,
     can_drop: bc8_drop,
     get_status: bc_std_status,
@@ -9110,6 +9312,7 @@ sol.define_game({
     demo_seed: 6,
     demo_seeds: [6],
     eval_heuristic: bc8_eval,
+    on_layout: bc8_layout,
     can_pick: bc8_pick,
     can_drop: bc8_drop,
     get_status: bc_std_status,
@@ -9152,6 +9355,7 @@ sol.define_game({
     demo_seeds: [21],
     eval_heuristic: bc8_eval,
     on_deal: bc_deal_citadel,
+    on_layout: bc8_layout,
     can_pick: bc8_pick,
     can_drop: bc8_drop,
     get_status: bc_std_status,
@@ -9193,6 +9397,7 @@ sol.define_game({
     demo_seed: 37,
     demo_seeds: [37],
     eval_heuristic: bc10_eval,
+    on_layout: bc10_layout,
     can_pick: bc10_pick,
     can_drop: fort_drop,
     get_status: bc_std_status,
@@ -9234,6 +9439,7 @@ sol.define_game({
     demo_seed: 2026,
     demo_seeds: [2026],
     eval_heuristic: bc10_eval,
+    on_layout: bc10_layout,
     can_pick: bc10_pick,
     can_drop: chess_drop,
     get_status: bc_std_status,
@@ -9389,6 +9595,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "auto_refill"],
     layout: "grid",
     tableau_build: "alt_color",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -9431,6 +9638,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "open", "same_suit"],
     layout: "grid",
     tableau_build: "same_suit",
+    empty_tableau: "any",
     move_group: "ordered",
     grid_cols: 8,
     foundation_mode: "suit_up",
@@ -10073,6 +10281,7 @@ sol.define_game({
     demo_seed: 17,
     demo_seeds: [17, 29, 33],
     eval_heuristic: bc10_eval,
+    on_layout: bc10_layout,
     can_pick: bc10_pick,
     can_drop: mhd_drop,
     get_status: bc_std_status,
@@ -10282,6 +10491,7 @@ sol.define_game({
     demo_seed: 1,
     demo_seeds: [1, 2, 17],
     eval_heuristic: bc10_eval,
+    on_layout: bc10_layout,
     can_pick: bc10_pick,
     can_drop: mrph_drop,
     get_status: bc_std_status,
@@ -10930,6 +11140,36 @@ def bowl_refresh_widgets():
     set_zone_badge(11, "bottom", "BALL A", zone_size(11) > 0)
     set_zone_badge(12, "bottom", "BALL B", zone_size(12) > 0)
     set_zone_badge(13, "bottom", "BALL C", zone_size(13) > 0)
+
+    # Highlight active selection, matching Ball piles, or Next Ball/Frame control
+    clear_zone_highlights()
+    if frame <= 10:
+        if standing == 0:
+            set_zone_highlight(14, "primary", True)
+        elif sel_cnt > 0:
+            any_match = False
+            bz = 11
+            while bz <= 13:
+                if zone_size(bz) > 0 and bowl_val(card_rank(bz, zone_size(bz) - 1)) == need:
+                    set_zone_highlight(bz, "primary", True)
+                    any_match = True
+                bz = bz + 1
+
+            pin_style = "accent"
+            if not any_match and sel_cnt >= 3:
+                pin_style = "caution"
+            sa = get_stat("SEL_A", 0)
+            sb = get_stat("SEL_B", 0)
+            sc = get_stat("SEL_C", 0)
+            if sel_cnt >= 1 and sa >= 1 and zone_size(sa) > 0:
+                set_zone_highlight(sa, pin_style, False)
+            if sel_cnt >= 2 and sb >= 1 and zone_size(sb) > 0:
+                set_zone_highlight(sb, pin_style, False)
+            if sel_cnt >= 3 and sc >= 1 and zone_size(sc) > 0:
+                set_zone_highlight(sc, pin_style, False)
+        elif not is_solver_sim():
+            if len(bowl_find_best_combo()) == 0:
+                set_zone_highlight(14, "primary", True)
     return True
 
 def bowl_deal_frame():
@@ -11711,12 +11951,87 @@ def brd_status():
         return "victory"
     return "playing"
 
+def brd_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # 9-column symmetric Braid layout:
+    # [2x2 Left Fnd (0..3)] [2x2 Left Res (9..12)] [Central Braid (8)] [2x2 Right Res (13..16)] [2x2 Right Fnd (4..7)]
+    # with Stock (18) & Waste (17) centered neatly below
+    cw = clamp(min(avail_w / 10.6, avail_h / 5.4), 28.0, 114.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.14
+    gy = ch * 0.16
+    cx = bw * 0.5
+    total_h = ch * 3.55
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Central Braid (Zone 8): vertical overlapping column down the heart of the board
+    set_zone_pose(8, cx - cw * 0.5, top_y, 0.0, 30)
+    set_zone_fan(8, 0.0, 1.0)
+    set_zone_fan_step(8, ch * 0.07)
+
+    # 4 Left Reserve Cells (9..12) in 2x2 block flanking left of Braid
+    lres_x1 = cx - cw * 0.5 - gx * 1.8 - cw
+    lres_x0 = lres_x1 - cw - gx
+    rres_x0 = cx + cw * 0.5 + gx * 1.8
+    rres_x1 = rres_x0 + cw + gx
+
+    # 4 Left Foundations (0..3) & 4 Right Foundations (4..7) in outer 2x2 blocks
+    lfnd_x1 = lres_x0 - gx * 2.0 - cw
+    lfnd_x0 = lfnd_x1 - cw - gx
+    rfnd_x0 = rres_x1 + cw + gx * 2.0
+    rfnd_x1 = rfnd_x0 + cw + gx
+
+    row0_y = top_y
+    row1_y = top_y + ch + gy
+
+    # Left Foundations (0..3)
+    set_zone_pose(0, lfnd_x0, row0_y, 0.0, 10)
+    set_zone_pose(1, lfnd_x1, row0_y, 0.0, 11)
+    set_zone_pose(2, lfnd_x0, row1_y, 0.0, 12)
+    set_zone_pose(3, lfnd_x1, row1_y, 0.0, 13)
+    # Right Foundations (4..7)
+    set_zone_pose(4, rfnd_x0, row0_y, 0.0, 14)
+    set_zone_pose(5, rfnd_x1, row0_y, 0.0, 15)
+    set_zone_pose(6, rfnd_x0, row1_y, 0.0, 16)
+    set_zone_pose(7, rfnd_x1, row1_y, 0.0, 17)
+
+    # Left Reserves (9..12)
+    set_zone_pose(9,  lres_x0, row0_y, 0.0, 20)
+    set_zone_pose(10, lres_x1, row0_y, 0.0, 21)
+    set_zone_pose(11, lres_x0, row1_y, 0.0, 22)
+    set_zone_pose(12, lres_x1, row1_y, 0.0, 23)
+    # Right Reserves (13..16)
+    set_zone_pose(13, rres_x0, row0_y, 0.0, 24)
+    set_zone_pose(14, rres_x1, row0_y, 0.0, 25)
+    set_zone_pose(15, rres_x0, row1_y, 0.0, 26)
+    set_zone_pose(16, rres_x1, row1_y, 0.0, 27)
+
+    # Stock (18) & Waste (17) centered cleanly below the 2x2 reserve blocks
+    bot_y = row1_y + ch + gy * 1.4
+    set_zone_pose(18, lres_x0 + cw * 0.5, bot_y, 0.0, 40)
+    set_zone_pose(17, rres_x0 + cw * 0.5, bot_y, 0.0, 41)
+
+    z = 0
+    while z <= 18:
+        if z != 8:
+            set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
 sol.define_game({
     id: "braid",
     name: "Braid",
     family: "Braid",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
     layout: "grid",
@@ -11738,6 +12053,7 @@ sol.define_game({
     demo_seeds: [28],
     eval_heuristic: brd_eval,
     on_deal: brd_deal,
+    on_layout: brd_layout,
     can_pick: brd_pick,
     can_drop: brd_drop,
     on_stock_click: brd_stock,
@@ -11762,6 +12078,7 @@ sol.define_game({
     family: "Braid",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "any",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
     layout: "grid",
@@ -11783,6 +12100,7 @@ sol.define_game({
     demo_seeds: [94],
     eval_heuristic: brd_eval,
     on_deal: lbrd_deal,
+    on_layout: brd_layout,
     can_pick: brd_pick,
     can_drop: lbrd_drop,
     on_stock_click: brd_stock,
@@ -11860,6 +12178,7 @@ sol.define_game({
     family: "Braid",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "double_deck", "dual_foundation", "redeal"],
     layout: "grid",
@@ -11880,6 +12199,7 @@ sol.define_game({
     demo_seeds: [19, 21, 31],
     eval_heuristic: brd_eval,
     on_deal: fort_deal,
+    on_layout: brd_layout,
     can_pick: brd_pick,
     can_drop: fort_drop,
     on_stock_click: brd_stock,
@@ -12812,6 +13132,7 @@ sol.define_game({
     tags: ["classic", "math", "open", "single_deck", "skill"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -12853,6 +13174,7 @@ sol.define_game({
     tags: ["classic", "single_deck", "grid", "wrapping", "redeal"],
     layout: "grid",
     tableau_build: "any",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -12897,6 +13219,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "math", "redeal"],
     layout: "grid",
     tableau_build: "any",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -13262,6 +13585,93 @@ def gw_status():
         return "victory"
     return "playing"
 
+def gw_layout(bw, bh):
+    pad_top = max(14.0, get_safe_top() + 8.0)
+    pad_bot = max(36.0, get_safe_bottom() + 28.0)
+    pad_x = max(12.0, max(get_safe_left(), get_safe_right()) + 10.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    ar = avail_w / avail_h
+
+    # Great Wheel: 16 Odd/Even Foundations (2..17) form an elliptical wheel around
+    # central Stock (0), Ace Castoff Hub (26), and Waste (1), with 8 Tableau stacks (18..25) below.
+    # Responsive: 1x8 tableau on Landscape/Tablet, 2x4 tableau + taller wheel on Portrait Mobile.
+    if ar >= 0.72:
+        rx_u = 5.10
+        ry_u = 1.78
+        tab_rows = 1
+        fan_u = 0.13
+        fan_budget_ch = 0.56
+        gap_below_wheel_ch = 0.68
+        need_w_u = 2.0 * rx_u + 1.25
+        total_h_ch = 0.50 + 2.0 * ry_u + gap_below_wheel_ch + 1.00 + fan_budget_ch
+    else:
+        rx_u = 3.85
+        ry_u = 2.15
+        tab_rows = 2
+        fan_u = 0.12
+        fan_budget_ch = 0.48
+        gap_below_wheel_ch = 0.66
+        tier_step_ch = 1.48
+        need_w_u = 2.0 * rx_u + 1.20
+        total_h_ch = 0.50 + 2.0 * ry_u + gap_below_wheel_ch + tier_step_ch + 1.00 + fan_budget_ch
+
+    cw = clamp(min(avail_w / need_w_u, avail_h / (total_h_ch * 1.4)), 24.0, 90.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    rx = cw * rx_u
+    ry = ch * ry_u
+    total_h = total_h_ch * ch
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+    cy = top_y + ry + ch * 0.5
+
+    # 16 Foundations around the wheel (2..9 Odd on upper/left half, 10..17 Even on lower/right half)
+    pi = 3.14159265
+    i = 0
+    while i < 16:
+        theta = -pi * 0.5 + (i / 16.0) * 2.0 * pi
+        px = cx + math.cos(theta) * rx - cw * 0.5
+        py = cy + math.sin(theta) * ry - ch * 0.5
+        set_zone_pose(2 + i, px, py, 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Central Hub: Stock (0) | Ace Castoff (26) | Waste (1)
+    hub_step = cw * 1.18
+    set_zone_pose(0,  cx - hub_step - cw * 0.5, cy - ch * 0.5, 0.0, 30)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(26, cx - cw * 0.5,            cy - ch * 0.5, 0.0, 31)
+    set_zone_fan(26, 0.0, 0.0)
+    set_zone_pose(1,  cx + hub_step - cw * 0.5, cy - ch * 0.5, 0.0, 32)
+    set_zone_fan(1, 0.0, 0.0)
+
+    # 8 Tableau stacks (18..25) along the bottom
+    t_y0 = cy + ry + ch * gap_below_wheel_ch
+    if tab_rows == 1:
+        t_step = cw * 1.15
+        t_x0 = cx - 3.5 * t_step - cw * 0.5
+        i = 0
+        while i < 8:
+            set_zone_pose(18 + i, t_x0 + i * t_step, t_y0, 0.0, 40 + i)
+            set_zone_fan(18 + i, 0.0, 1.0)
+            set_zone_fan_step(18 + i, ch * fan_u)
+            i = i + 1
+    else:
+        t_step = cw * 1.24
+        t_x0 = cx - 1.5 * t_step - cw * 0.5
+        tier_dy = ch * 1.48
+        i = 0
+        while i < 8:
+            tr = math.floor(i / 4)
+            tc = i - tr * 4
+            set_zone_pose(18 + i, t_x0 + tc * t_step, t_y0 + tr * tier_dy, 0.0, 40 + i)
+            set_zone_fan(18 + i, 0.0, 1.0)
+            set_zone_fan_step(18 + i, ch * fan_u)
+            i = i + 1
+    return True
+
 sol.define_game({
     id: "great_wheel",
     name: "Great Wheel",
@@ -13290,6 +13700,7 @@ sol.define_game({
     demo_seed: 2026,
     demo_seeds: [2026],
     eval_heuristic: gw_eval,
+    on_layout: gw_layout,
     can_pick: gw_pick,
     can_drop: gw_drop,
     on_stock_click: gw_stock,
@@ -13813,6 +14224,58 @@ def grw_status():
         return "victory"
     return "playing"
 
+def grw_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Greater Wheel (4 decks, 47 zones): Two panoramic arched rows of 16 Foundations
+    # (Odd 2..17, Even 18..33), central Stock/Ace-Castoff/Waste hub, and 12 Tableau stacks (34..45)
+    cw = clamp(min(avail_w / 17.6, avail_h / 6.8), 22.0, 74.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    f_step = cw * 1.08
+    f_x0 = cx - 7.5 * f_step - cw * 0.5
+    total_h = ch * 4.55
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    i = 0
+    while i < 16:
+        # Gentle wheel-rim curve across the 16 foundation columns
+        u = (i - 7.5) / 7.5
+        arch = u * u * ch * 0.28
+        fx = f_x0 + i * f_step
+        set_zone_pose(2 + i,  fx, top_y + arch, 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        set_zone_pose(18 + i, fx, top_y + ch * 1.08 + arch, 0.0, 26 + i)
+        set_zone_fan(18 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Central Hub Row: Stock (0) | Ace Castoff (46) | Waste (1)
+    hub_y = top_y + ch * 2.48
+    set_zone_pose(0,  cx - cw * 1.80, hub_y, 0.0, 45)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(46, cx - cw * 0.50, hub_y, 0.0, 46)
+    set_zone_fan(46, 0.0, 0.0)
+    set_zone_pose(1,  cx + cw * 0.80, hub_y, 0.0, 47)
+    set_zone_fan(1, 0.0, 0.0)
+
+    # 12 Tableau stacks (34..45) across the bottom
+    t_step = cw * 1.14
+    t_x0 = cx - 5.5 * t_step - cw * 0.5
+    t_y = hub_y + ch * 1.15
+    i = 0
+    while i < 12:
+        set_zone_pose(34 + i, t_x0 + i * t_step, t_y, 0.0, 50 + i)
+        set_zone_fan(34 + i, 0.0, 1.0)
+        set_zone_fan_step(34 + i, ch * 0.10)
+        i = i + 1
+    return True
+
 sol.define_game({
     id: "greater_wheel",
     name: "Greater Wheel",
@@ -13841,6 +14304,7 @@ sol.define_game({
     demo_seed: 1,
     demo_seeds: [1],
     eval_heuristic: grw_eval,
+    on_layout: grw_layout,
     can_pick: grw_pick,
     can_drop: grw_drop,
     on_stock_click: gw_stock,
@@ -14346,6 +14810,67 @@ def ew_drop(fz, i, tz):
     return cf_can_drop(2, 5, 6, 13, 14, 14, "same_suit", 0, True, 3, False, fz, i, tz)
 def ew_te():
     return cf_turn_end(6, 13, 14, 14, True)
+
+def ew_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(50.0, get_safe_bottom() + 42.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(220.0, bw - pad_x * 2.0)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    cw = clamp(min(avail_w / 10.8, avail_h / 5.7), 28.0, 120.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    total_h = 3.92 * ch
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+    cx = bw * 0.5
+    step_x = cw * 1.14
+    fan_y = ch * 0.24
+
+    # 4 Foundations (Zones 2..5) centered above the eagle's body
+    f_step = cw * 1.12
+    f_start_x = cx - 1.5 * f_step - cw * 0.5
+    i = 0
+    while i < 4:
+        set_zone_pose(2 + i, f_start_x + i * f_step, top_y, 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Central Trunk Reserve (Zone 14) forming the eagle's body
+    trunk_y = top_y + ch * 1.38
+    set_zone_pose(14, cx - cw * 0.5, trunk_y, 0.0, 30)
+    set_zone_fan(14, 0.0, 0.0)
+
+    # 8 Wing Columns (Zones 6..9 left wing, Zones 10..13 right wing)
+    # Outermost wingtips sweep upward & tilt slightly to depict an eagle in flight
+    wing_lifts = [0.52, 0.32, 0.16, 0.06]
+    wing_angles = [-10.0, -6.5, -3.5, -1.5]
+
+    i = 0
+    while i < 4:
+        # Left wing: i=0 -> zone 6 (outermost), i=3 -> zone 9 (innermost)
+        dist = 4 - i
+        lx = cx - dist * step_x - cw * 0.5
+        ly = trunk_y - wing_lifts[i] * ch
+        set_zone_pose(6 + i, lx, ly, wing_angles[i], 20 + i)
+        set_zone_fan(6 + i, 0.0, 1.0)
+        set_zone_fan_step(6 + i, fan_y)
+
+        # Right wing mirror: i=0 -> zone 13 (outermost), i=3 -> zone 10 (innermost)
+        rx = cx + dist * step_x - cw * 0.5
+        set_zone_pose(13 - i, rx, ly, -wing_angles[i], 24 + i)
+        set_zone_fan(13 - i, 0.0, 1.0)
+        set_zone_fan_step(13 - i, fan_y)
+        i = i + 1
+
+    # Stock (Zone 0) & Waste (Zone 1) anchored beneath the Trunk
+    bot_y = trunk_y + ch * 1.52
+    set_zone_pose(0, cx - cw * 1.12, bot_y, 0.0, 40)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, cx + cw * 0.12, bot_y, 0.0, 41)
+    set_zone_fan(1, 0.0, 0.0)
+    return True
 
 # --- Duchess (1d, 4F 2..5 chosen from res wrap, 4T 6..9, 4 Res 10..13 (3 up each), alt-color, D1/1R) ---
 def du_deal():
@@ -15014,6 +15539,7 @@ sol.define_game({
     demo_seeds: [2026],
     eval_heuristic: ew_eval,
     on_deal: ew_deal,
+    on_layout: ew_layout,
     can_pick: ew_pick,
     can_drop: ew_drop,
     on_stock_click: sh_stock,
@@ -17278,6 +17804,7 @@ sol.define_game({
     tags: ["classic", "grid", "single_deck", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -17322,6 +17849,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     grid_cols: 4,
     move_group: "any_face_up",
     foundation_mode: "custom",
@@ -17368,6 +17896,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "any_face_up",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -17413,6 +17942,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "reserve"],
     layout: "grid",
     tableau_build: "same_suit",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "suit_up",
@@ -17536,6 +18066,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -17554,6 +18085,7 @@ sol.define_game({
     demo_seeds: [1, 9, 13],
     eval_heuristic: btc_eval,
     on_deal: btc_deal,
+    on_layout: btc_layout,
     can_pick: btc_pick,
     can_drop: btc_drop,
     on_stock_click: btc_stock,
@@ -17642,6 +18174,63 @@ def dut_status():
     if f == 104:
         return "victory"
     return "playing"
+
+def btc_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Boxing the Compass: 4 symmetric suit-locked rows (Spades/Hearts/Diamonds/Clubs)
+    # Left half: [F0..3] + 4x4 grid (8..23); Right half: 4x4 grid (24..39) + [F4..7]
+    # Stock (41) & Waste (40) centered cleanly at the bottom
+    cw = clamp(min(avail_w / 12.2, avail_h / 7.5), 24.0, 96.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.12
+    gy = ch * 0.12
+    cx = bw * 0.5
+    total_h = 5.0 * ch + 4.4 * gy
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Half-table X coordinates
+    mid_gap = cw * 0.36
+    fnd_gap = cw * 0.28
+    r_grid_x0 = cx + mid_gap * 0.5
+    l_grid_x3 = cx - mid_gap * 0.5 - cw
+    l_grid_x0 = l_grid_x3 - 3.0 * (cw + gx)
+    l_fnd_x = l_grid_x0 - fnd_gap - cw
+    r_fnd_x = r_grid_x0 + 3.0 * (cw + gx) + cw + fnd_gap
+
+    r = 0
+    while r < 4:
+        ry = top_y + r * (ch + gy)
+        # Left Ace Foundation (0..3) & Right Ace Foundation (4..7) flanking their matching suit rows
+        set_zone_pose(r,     l_fnd_x, ry, 0.0, 10 + r)
+        set_zone_fan(r, 0.0, 0.0)
+        set_zone_pose(4 + r, r_fnd_x, ry, 0.0, 14 + r)
+        set_zone_fan(4 + r, 0.0, 0.0)
+
+        c = 0
+        while c < 4:
+            lz = 8 + r * 4 + c
+            rz = 24 + r * 4 + c
+            set_zone_pose(lz, l_grid_x0 + c * (cw + gx), ry, 0.0, 20 + r * 4 + c)
+            set_zone_fan(lz, 0.0, 0.0)
+            set_zone_pose(rz, r_grid_x0 + c * (cw + gx), ry, 0.0, 36 + r * 4 + c)
+            set_zone_fan(rz, 0.0, 0.0)
+            c = c + 1
+        r = r + 1
+
+    # Stock (41) & Waste (40) centered below the compass grid
+    bot_y = top_y + 4.0 * (ch + gy) + gy * 0.5
+    set_zone_pose(41, cx - cw - gx * 1.2, bot_y, 0.0, 60)
+    set_zone_fan(41, 0.0, 0.0)
+    set_zone_pose(40, cx + gx * 1.2,      bot_y, 0.0, 61)
+    set_zone_fan(40, 0.0, 0.0)
+    return True
 
 sol.define_game({
     id: "dutch_solitaire",
@@ -18409,6 +18998,7 @@ sol.define_game({
     family: "Clock",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "clock", "radial", "single_deck", "redeal"],
     layout: "grid",
@@ -18504,6 +19094,7 @@ sol.define_game({
     family: "Clock",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "clock", "radial", "single_deck", "redeal"],
     layout: "grid",
@@ -18646,6 +19237,60 @@ def crs_status():
         return "victory"
     return "playing"
 
+def crs_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Crescent (La Demi-Lune): 16 tableau piles (8..23) form a sweeping crescent arc
+    # around 2x4 central Foundations (0..3 Aces up, 4..7 Kings down), with Shift (24) below
+    cw = clamp(min(avail_w / 11.8, avail_h / 6.8), 26.0, 102.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    rx = cw * 5.05
+    ry = ch * 2.15
+    # Center of ellipse positioned so arc top sits cleanly near pad_top
+    arc_top_y = pad_top + ch * 0.55
+    cy = arc_top_y + ry
+
+    pi = 3.14159265
+    # Sweep 16 piles across a 216-degree horseshoe/crescent arc (from lower-left over top to lower-right)
+    start_ang = -pi - 0.10 * pi
+    end_ang = 0.10 * pi
+    i = 0
+    while i < 16:
+        t = i / 15.0
+        theta = start_ang + t * (end_ang - start_ang)
+        px = cx + math.cos(theta) * rx - cw * 0.5
+        py = cy + math.sin(theta) * ry - ch * 0.5
+        # Subtle radial tilt along the crescent
+        tilt = (t - 0.5) * 44.0
+        set_zone_pose(8 + i, px, py, tilt, 20 + i)
+        set_zone_fan(8 + i, 0.0, 0.0)
+        i = i + 1
+
+    # 8 Central Foundations in 2 rows of 4 nestled inside the crescent
+    f_step = cw * 1.14
+    f_x0 = cx - 1.5 * f_step - cw * 0.5
+    f_row0 = cy - ch * 1.08
+    f_row1 = cy + ch * 0.04
+    i = 0
+    while i < 4:
+        set_zone_pose(i,     f_x0 + i * f_step, f_row0, 0.0, 10 + i)
+        set_zone_fan(i, 0.0, 0.0)
+        set_zone_pose(4 + i, f_x0 + i * f_step, f_row1, 0.0, 14 + i)
+        set_zone_fan(4 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Shift Trigger (Zone 24) centered at the bottom opening of the crescent
+    set_zone_pose(24, cx - cw * 0.5, f_row1 + ch * 1.18, 0.0, 40)
+    set_zone_fan(24, 0.0, 0.0)
+    return True
+
 sol.define_game({
     id: "crescent",
     name: "Crescent",
@@ -18676,6 +19321,7 @@ sol.define_game({
     demo_seeds: [127],
     eval_heuristic: crs_eval,
     on_deal: crs_deal,
+    on_layout: crs_layout,
     can_pick: crs_pick,
     can_drop: crs_drop,
     on_stock_click: crs_stock,
@@ -19244,9 +19890,71 @@ def the_fan_can_drop(fz, i, tz):
 # =============================================================================
 
 
-# --- Belvedere (1d grid: 0..3 Fnd A-up suit [1 Ace pre-placed], 4..11 8 fans of 3 down any suit, 12..14 3 waste piles, 15 Stock) ---
+# --- Shared Bristol / Belvedere Authentic Layout (4 Fnd top, 2x4 Fans mid, Stock + 3 Reserves bottom) ---
+def bristol_layout_ex(bw, bh, z_stock, z_fnd0, z_fan0, z_res0, hide_z):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    cell_u = 1.98
+    cw = clamp(min(avail_w / (4.0 * cell_u), avail_h / 6.55), 26.0, 108.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gap_y1 = ch * 0.20
+    gap_y2 = ch * 0.18
+    gap_y3 = ch * 0.24
+    total_h = 4.0 * ch + gap_y1 + gap_y2 + gap_y3
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    if hide_z >= 0:
+        set_zone_pose(hide_z, -2000.0, -2000.0, 0.0, -10)
+        set_zone_show_slot(hide_z, False)
+
+    # Top row: 4 Foundations
+    f_step = cw * 1.18
+    fx0 = cx - (3.0 * f_step + cw) * 0.5
+    i = 0
+    while i < 4:
+        set_zone_pose(z_fnd0 + i, fx0 + i * f_step, top_y, 0.0, 10 + i)
+        set_zone_fan(z_fnd0 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Middle: 8 horizontal fans in 2 rows of 4
+    cell_w = cw * cell_u
+    fan_dx = cw * 0.25
+    fans_w = 3.0 * cell_w + cw * 1.50
+    gx0 = cx - fans_w * 0.5
+    gy0 = top_y + ch + gap_y1
+    i = 0
+    while i < 8:
+        row = math.floor(i / 4)
+        col = i - row * 4
+        set_zone_pose(z_fan0 + i, gx0 + col * cell_w, gy0 + row * (ch + gap_y2), 0.0, 20 + i)
+        set_zone_fan(z_fan0 + i, 1.0, 0.0)
+        set_zone_fan_step(z_fan0 + i, fan_dx)
+        i = i + 1
+
+    # Bottom row: Stock + 3 Reserve piles
+    bot_y = gy0 + 2.0 * ch + gap_y2 + gap_y3
+    stock_gap = cw * 0.22
+    bot_w = 3.0 * f_step + cw + stock_gap
+    bx0 = cx - bot_w * 0.5
+    set_zone_pose(z_stock, bx0, bot_y, 0.0, 30)
+    set_zone_fan(z_stock, 0.0, 0.0)
+    i = 0
+    while i < 3:
+        set_zone_pose(z_res0 + i, bx0 + f_step + stock_gap + i * f_step, bot_y, 0.0, 31 + i)
+        set_zone_fan(z_res0 + i, 0.0, 0.0)
+        i = i + 1
+    return True
+
+# --- Belvedere (1d grid: 0..3 Fnd suitless A->K [1 Ace pre-placed], 4..11 8 fans of 3 down any suit, 12..14 3 reserve piles, 15 Stock) ---
 def bel_deal():
-    # Pre-place 1 Ace
+    # Pre-place 1 Ace onto Foundation 0
     i = zone_size(15) - 1
     while i >= 0:
         if card_rank(15, i) == 1:
@@ -19254,7 +19962,7 @@ def bel_deal():
             flip_card(0, 0, True)
             i = -1
         i = i - 1
-    # Deal 8 fans of 3
+    # Deal 8 fans of 3 (zones 4..11)
     z = 4
     while z <= 11:
         k = 0
@@ -19263,7 +19971,22 @@ def bel_deal():
             flip_card(z, zone_size(z) - 1, True)
             k = k + 1
         z = z + 1
-    # Deal 3 reserve cards
+    # Bristol/Belvedere King rule: sink any Kings dealt into the 8 fans to the bottom of their fan
+    # using empty Foundations 1 (non-Kings) and 2 (Kings) as scratch buffers
+    z = 4
+    while z <= 11:
+        while zone_size(z) > 0:
+            top = zone_size(z) - 1
+            if card_rank(z, top) == 13:
+                move_cards(z, top, 2)
+            else:
+                move_cards(z, top, 1)
+        while zone_size(2) > 0:
+            move_cards(2, zone_size(2) - 1, z)
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, z)
+        z = z + 1
+    # Deal 3 initial face-up reserve cards (24 remain in Stock)
     z = 12
     while z <= 14 and zone_size(15) > 0:
         move_cards(15, zone_size(15) - 1, z)
@@ -19271,8 +19994,24 @@ def bel_deal():
         z = z + 1
     return True
 
+def bel_layout(bw, bh):
+    return bristol_layout_ex(bw, bh, 15, 0, 4, 12, -1)
+
 def bel_eval():
-    return (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)) * 300 - zone_size(15)
+    score = (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)) * 200
+    z = 4
+    while z <= 11:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 30
+        else:
+            i = 0
+            while i < sz - 1:
+                if card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    score = score + 20
+                i = i + 1
+        z = z + 1
+    return score
 
 def bel_pick(z, i):
     return z >= 4 and z <= 14 and zone_size(z) > 0 and i == zone_size(z) - 1
@@ -19281,12 +20020,11 @@ def bel_drop(fz, i, tz):
     if fz == tz or not bel_pick(fz, i):
         return False
     r = card_rank(fz, i)
-    s = card_suit(fz, i)
     if tz <= 3:
         fsz = zone_size(tz)
         if fsz == 0:
             return r == 1
-        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+        return r == card_rank(tz, fsz - 1) + 1
     if tz >= 4 and tz <= 11:
         tsz = zone_size(tz)
         if tsz == 0:
@@ -19770,16 +20508,45 @@ def br_deal():
             flip_card(z, zone_size(z) - 1, True)
             k = k + 1
         z = z + 1
+    # Morehead & Mott-Smith rule: sink any Kings dealt into the 8 fans to the bottom of their fan
+    # using empty Foundations 2 (non-Kings) and 3 (Kings) as temporary buffers
+    z = 6
+    while z <= 13:
+        while zone_size(z) > 0:
+            top = zone_size(z) - 1
+            if card_rank(z, top) == 13:
+                move_cards(z, top, 3)
+            else:
+                move_cards(z, top, 2)
+        while zone_size(3) > 0:
+            move_cards(3, zone_size(3) - 1, z)
+        while zone_size(2) > 0:
+            move_cards(2, zone_size(2) - 1, z)
+        z = z + 1
+    # Deal 3 initial face-up cards to the 3 reserve piles (25 cards remain in Stock)
     r = 14
     while r <= 16 and zone_size(0) > 0:
         move_cards(0, zone_size(0) - 1, r)
         flip_card(r, 0, True)
-        if not is_solver_sim():
-            set_zone_badge(r, "top", "RES", True)
         r = r + 1
     return True
+def br_layout(bw, bh):
+    return bristol_layout_ex(bw, bh, 0, 2, 6, 14, 1)
 def br_eval():
-    return (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 180
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 200
+    z = 6
+    while z <= 13:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 30
+        else:
+            i = 0
+            while i < sz - 1:
+                if card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    score = score + 20
+                i = i + 1
+        z = z + 1
+    return score
 def br_pick(z, i):
     if (z >= 6 and z <= 16) and zone_size(z) > 0:
         return i == zone_size(z) - 1
@@ -19793,7 +20560,8 @@ def br_drop(fz, i, tz):
         if fsz == 0:
             return r == 1
         return r == card_rank(tz, fsz - 1) + 1
-    if tz >= 6 and tz <= 16:
+    # Only the 8 Tableau Fans (6..13) can be built upon; cards cannot be played onto the 3 Reserve piles (14..16)
+    if tz >= 6 and tz <= 13:
         tsz = zone_size(tz)
         if tsz == 0:
             return False
@@ -19967,6 +20735,548 @@ def hw_status():
     if tot == 104:
         return "victory"
     return "playing"
+
+# --- Responsive Layouts for House in the Woods & House on the Hill ---
+# Adapts cleanly across Landscape (8 cols), Tablet/Square (6-7 cols), and Portrait Mobile (5 cols).
+# Zones: 0=Stock(unused), 1=Waste(unused), 2..9=8 Foundations, 10..44=35 Fans.
+
+def hw_place_foundations(cx, top_y, cw, ch, f_rows, split_dual):
+    # Hide unused Stock (0) and Waste (1)
+    set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(0, False)
+    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(1, False)
+
+    f_gap_x = cw * 0.12
+    f_step = cw + f_gap_x
+    if f_rows == 1:
+        split_gap = 0.0
+        if split_dual:
+            split_gap = cw * 0.24
+        total_w = 8.0 * cw + 7.0 * f_gap_x + split_gap
+        fx0 = cx - total_w * 0.5
+        i = 0
+        while i < 8:
+            extra = 0.0
+            if split_dual and i >= 4:
+                extra = split_gap
+            set_zone_pose(2 + i, fx0 + i * f_step + extra, top_y, 0.0, 10 + i)
+            set_zone_fan(2 + i, 0.0, 0.0)
+            i = i + 1
+        return ch
+    else:
+        # Portrait mobile: 2 rows of 4 foundations (Up 2..5 on row 0, Down 6..9 on row 1)
+        f_gap_y = ch * 0.10
+        row_w = 4.0 * cw + 3.0 * f_gap_x
+        fx0 = cx - row_w * 0.5
+        i = 0
+        while i < 8:
+            fr = math.floor(i / 4)
+            fc = i - fr * 4
+            set_zone_pose(2 + i, fx0 + fc * f_step, top_y + fr * (ch + f_gap_y), 0.0, 10 + i)
+            set_zone_fan(2 + i, 0.0, 0.0)
+            i = i + 1
+        return 2.0 * ch + f_gap_y
+
+def hitw_layout(bw, bh):
+    pad_top = max(14.0, get_safe_top() + 8.0)
+    pad_bot = max(34.0, get_safe_bottom() + 24.0)
+    pad_x = max(10.0, max(get_safe_left(), get_safe_right()) + 8.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    ar = avail_w / avail_h
+
+    # Responsive grid selection:
+    # - Landscape / Desktop: 8 cols (4x8 + 3) matching classic BVS layout
+    # - Tablet / Square:     6 cols (5x6 + 5)
+    # - Portrait Mobile:     5 cols (7x5) with 2x4 Foundations
+    if ar >= 1.15:
+        row_counts = [8, 8, 8, 8, 3]
+        max_cols = 8
+        f_rows = 1
+        fan_u = 0.24
+        cell_u = 1.82
+        gap_y_u = 0.16
+    elif ar >= 0.72:
+        row_counts = [6, 6, 6, 6, 6, 5]
+        max_cols = 6
+        f_rows = 1
+        fan_u = 0.22
+        cell_u = 1.78
+        gap_y_u = 0.14
+    else:
+        row_counts = [5, 5, 5, 5, 5, 5, 5]
+        max_cols = 5
+        f_rows = 2
+        fan_u = 0.21
+        cell_u = 1.72
+        gap_y_u = 0.12
+
+    num_rows = len(row_counts)
+    # Width in cw units: (max_cols - 1) * cell_u + 3-card fan span + subtle sway/slant margin
+    fan_span_u = 1.0 + 2.0 * fan_u
+    min_f_w_u = 4.5
+    f_h_u = 2.10
+    gap_f_u = 0.18
+    if f_rows == 1:
+        min_f_w_u = 8.96
+        f_h_u = 1.0
+        gap_f_u = 0.24
+    need_w_u = max(min_f_w_u, (max_cols - 1) * cell_u + fan_span_u + 0.36)
+    # Extra 0.14*ch for subtle forest vertical stagger & slant corners
+    need_h_u = (f_h_u + gap_f_u + num_rows + (num_rows - 1) * gap_y_u + 0.14) * 1.4
+
+    cw = clamp(min(avail_w / need_w_u, avail_h / need_h_u), 24.0, 92.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gap_y = ch * gap_y_u
+    gap_f = ch * gap_f_u
+    f_h_px = 2.0 * ch + ch * 0.10
+    if f_rows == 1:
+        f_h_px = ch
+    total_h = f_h_px + gap_f + num_rows * ch + (num_rows - 1) * gap_y + ch * 0.10
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    hw_place_foundations(cx, top_y, cw, ch, f_rows, False)
+
+    # Tableau: 35 fans with subtle organic slants & gentle grove stagger ("Woods")
+    cell_w = cw * cell_u
+    fan_dx = cw * fan_u
+    fan_span = cw * fan_span_u
+    gy0 = top_y + f_h_px + gap_f + ch * 0.04
+    deg2rad = 3.14159265 / 180.0
+    # Deterministic subtle slant pattern (degrees) evoking leaning trees in a wood
+    slants = [-3.6, 2.4, -1.8, 3.8, -2.9, 1.9, -3.2, 2.7, 3.1, -2.5, 1.6, -3.5]
+
+    idx = 0
+    r = 0
+    while r < num_rows:
+        rc = row_counts[r]
+        row_w = (rc - 1) * cell_w + fan_span
+        # Subtle alternating horizontal sway on full rows; center partial bottom row
+        row_sway = 0.0
+        if rc == max_cols:
+            if r - math.floor(r / 2) * 2 == 1:
+                row_sway = cw * 0.08
+            else:
+                row_sway = -cw * 0.06
+        rx0 = cx - row_w * 0.5 + row_sway
+        ry = gy0 + r * (ch + gap_y)
+
+        c = 0
+        while c < rc and idx < 35:
+            z = 10 + idx
+            # Pick a subtle slant angle (-3.6..+3.8 deg) that varies smoothly across neighbors
+            si = (idx * 5 + r * 3) - math.floor((idx * 5 + r * 3) / 12) * 12
+            ang = slants[si]
+            # Tiny organic vertical offset so rows feel like uneven woodland floor
+            y_jit = math.sin(idx * 1.7 + r * 2.3) * (ch * 0.038)
+            rad = ang * deg2rad
+            set_zone_pose(z, rx0 + c * cell_w, ry + y_jit, ang, 20 + idx)
+            set_zone_fan(z, math.cos(rad), math.sin(rad))
+            set_zone_fan_step(z, fan_dx)
+            c = c + 1
+            idx = idx + 1
+        r = r + 1
+    return True
+
+def hoth_layout(bw, bh):
+    pad_top = max(14.0, get_safe_top() + 8.0)
+    pad_bot = max(34.0, get_safe_bottom() + 24.0)
+    pad_x = max(10.0, max(get_safe_left(), get_safe_right()) + 8.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    ar = avail_w / avail_h
+
+    # Responsive hilltop silhouette:
+    # - Landscape / Desktop: 3-fan "house" at peak over 4x8 hillside
+    # - Tablet / Square:     3-fan peak -> 4-fan crest -> 4x7 hillside
+    # - Portrait Mobile:     3-fan peak -> 3x4 upper slope -> 4x5 lower hill + 2x4 Foundations
+    if ar >= 1.15:
+        row_counts = [3, 8, 8, 8, 8]
+        max_cols = 8
+        f_rows = 1
+        fan_u = 0.24
+        cell_u = 1.82
+        gap_y_u = 0.16
+        arch_u = 0.17
+    elif ar >= 0.72:
+        row_counts = [3, 4, 7, 7, 7, 7]
+        max_cols = 7
+        f_rows = 1
+        fan_u = 0.22
+        cell_u = 1.76
+        gap_y_u = 0.14
+        arch_u = 0.15
+    else:
+        row_counts = [3, 4, 4, 4, 5, 5, 5, 5]
+        max_cols = 5
+        f_rows = 2
+        fan_u = 0.21
+        cell_u = 1.72
+        gap_y_u = 0.10
+        arch_u = 0.12
+
+    num_rows = len(row_counts)
+    fan_span_u = 1.0 + 2.0 * fan_u
+    min_f_w_u = 4.5
+    f_h_u = 2.10
+    gap_f_u = 0.16
+    if f_rows == 1:
+        min_f_w_u = 9.20
+        f_h_u = 1.0
+        gap_f_u = 0.24
+    need_w_u = max(min_f_w_u, (max_cols - 1) * cell_u + fan_span_u + 0.30)
+    need_h_u = (f_h_u + gap_f_u + num_rows + (num_rows - 1) * gap_y_u + arch_u + 0.06) * 1.4
+
+    cw = clamp(min(avail_w / need_w_u, avail_h / need_h_u), 24.0, 92.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gap_y = ch * gap_y_u
+    gap_f = ch * gap_f_u
+    f_h_px = 2.0 * ch + ch * 0.10
+    if f_rows == 1:
+        f_h_px = ch
+    total_h = f_h_px + gap_f + num_rows * ch + (num_rows - 1) * gap_y + ch * arch_u
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    hw_place_foundations(cx, top_y, cw, ch, f_rows, True)
+
+    # Tableau: 3-fan "house" perched at the top, hillside curving gently down on the flanks
+    cell_w = cw * cell_u
+    fan_dx = cw * fan_u
+    fan_span = cw * fan_span_u
+    gy0 = top_y + f_h_px + gap_f
+    deg2rad = 3.14159265 / 180.0
+
+    idx = 0
+    r = 0
+    while r < num_rows:
+        rc = row_counts[r]
+        # Tuck the 3-fan hilltop house slightly tighter together so it reads as a focal house
+        row_cell_w = cell_w
+        if r == 0:
+            row_cell_w = cell_w * 0.94
+        row_w = (rc - 1) * row_cell_w + fan_span
+        rx0 = cx - row_w * 0.5
+        ry = gy0 + r * (ch + gap_y)
+
+        c = 0
+        while c < rc and idx < 35:
+            z = 10 + idx
+            if r == 0:
+                # Hilltop house: upright and level, center fan lifted a whisper like a gable
+                ang = 0.0
+                y_off = 0.0
+                if c == 1:
+                    y_off = -ch * 0.04
+            else:
+                # Hillside rows: gentle convex arch + whisper-light outward contour slope
+                half_span = max(1.0, (rc - 1) * 0.5)
+                t = (c - half_span) / half_span
+                y_off = (t * t) * (ch * arch_u)
+                ang = t * 2.6
+            rad = ang * deg2rad
+            set_zone_pose(z, rx0 + c * row_cell_w, ry + y_off, ang, 20 + idx)
+            set_zone_fan(z, math.cos(rad), math.sin(rad))
+            set_zone_fan_step(z, fan_dx)
+            c = c + 1
+            idx = idx + 1
+        r = r + 1
+    return True
+
+# --- Shared Responsive Fan Grid Layouts (1-Deck & 2-Deck) ---
+# Automatically adapts column count and top-row wrapping across Desktop, Tablet, and Portrait Mobile.
+
+def fan_grid_layout(bw, bh, num_fans, desk_cols, has_redeal, num_fc):
+    pad_top = max(14.0, get_safe_top() + 8.0)
+    pad_bot = max(34.0, get_safe_bottom() + 24.0)
+    pad_x = max(10.0, max(get_safe_left(), get_safe_right()) + 8.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    ar = avail_w / avail_h
+
+    cols = desk_cols
+    fan_u = 0.24
+    cell_u = 1.88
+    gap_y_u = 0.16
+    if ar < 0.72:
+        if cols > 4:
+            cols = 4
+        if num_fans <= 12 and cols > 3:
+            cols = 3
+        fan_u = 0.21
+        cell_u = 1.72
+        gap_y_u = 0.12
+    elif ar < 1.05:
+        if cols > 5:
+            cols = 5
+        fan_u = 0.22
+        cell_u = 1.80
+        gap_y_u = 0.14
+
+    rows = math.floor((num_fans + cols - 1) / cols)
+    fan_span_u = 1.0 + 2.0 * fan_u
+    top_n = 4
+    if num_fc > 0:
+        top_n = num_fc + 4
+    elif has_redeal:
+        top_n = 5
+    need_w_u = max(top_n * 1.15, (cols - 1) * cell_u + fan_span_u + 0.20)
+    need_h_u = (1.0 + 0.24 + rows + (rows - 1) * gap_y_u) * 1.4
+    cw = clamp(min(avail_w / need_w_u, avail_h / need_h_u), 24.0, 96.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gap_y = ch * gap_y_u
+    gap_f = ch * 0.24
+    total_h = ch + gap_f + rows * ch + (rows - 1) * gap_y
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    f_step = cw * 1.14
+    if num_fc > 0:
+        tx0 = cx - (top_n * cw + (top_n - 1) * (cw * 0.14)) * 0.5
+        i = 0
+        while i < num_fc:
+            set_zone_pose(i, tx0 + i * f_step, top_y, 0.0, 10 + i)
+            set_zone_fan(i, 0.0, 0.0)
+            i = i + 1
+        i = 0
+        while i < 4:
+            set_zone_pose(num_fc + i, tx0 + (num_fc + i) * f_step, top_y, 0.0, 15 + i)
+            set_zone_fan(num_fc + i, 0.0, 0.0)
+            i = i + 1
+        tab_start = num_fc + 4
+    else:
+        if has_redeal:
+            tx0 = cx - (5.0 * cw + 4.0 * (cw * 0.14) + cw * 0.28) * 0.5
+            set_zone_pose(0, tx0, top_y, 0.0, 10)
+            set_zone_fan(0, 0.0, 0.0)
+            fx0 = tx0 + f_step + cw * 0.28
+        else:
+            set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+            set_zone_show_slot(0, False)
+            fx0 = cx - (4.0 * cw + 3.0 * (cw * 0.14)) * 0.5
+        set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+        set_zone_show_slot(1, False)
+        i = 0
+        while i < 4:
+            set_zone_pose(2 + i, fx0 + i * f_step, top_y, 0.0, 15 + i)
+            set_zone_fan(2 + i, 0.0, 0.0)
+            i = i + 1
+        tab_start = 6
+
+    cell_w = cw * cell_u
+    fan_dx = cw * fan_u
+    fan_span = cw * fan_span_u
+    gy0 = top_y + ch + gap_f
+    i = 0
+    while i < num_fans:
+        r = math.floor(i / cols)
+        c = i - r * cols
+        rem = num_fans - r * cols
+        row_cols = min(cols, rem)
+        row_w = (row_cols - 1) * cell_w + fan_span
+        rx0 = cx - row_w * 0.5
+        set_zone_pose(tab_start + i, rx0 + c * cell_w, gy0 + r * (ch + gap_y), 0.0, 20 + i)
+        set_zone_fan(tab_start + i, 1.0, 0.0)
+        set_zone_fan_step(tab_start + i, fan_dx)
+        i = i + 1
+    return True
+
+def fan_grid_2d_layout(bw, bh, num_fans, desk_cols, has_redeal, num_fc, split_dual):
+    pad_top = max(14.0, get_safe_top() + 8.0)
+    pad_bot = max(34.0, get_safe_bottom() + 24.0)
+    pad_x = max(10.0, max(get_safe_left(), get_safe_right()) + 8.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    ar = avail_w / avail_h
+
+    cols = desk_cols
+    fan_u = 0.22
+    cell_u = 1.84
+    gap_y_u = 0.14
+    top_rows = 1
+    if num_fc > 0:
+        top_rows = 2
+    if ar < 0.72:
+        cols = 4
+        if num_fans > 22:
+            cols = 5
+        fan_u = 0.19
+        cell_u = 1.66
+        gap_y_u = 0.10
+        top_rows = 2
+        if num_fc > 0:
+            top_rows = 2
+    elif ar < 1.05:
+        if cols > 5:
+            cols = 5
+        fan_u = 0.20
+        cell_u = 1.74
+        gap_y_u = 0.12
+
+    rows = math.floor((num_fans + cols - 1) / cols)
+    fan_span_u = 1.0 + 2.5 * fan_u
+    top_max_cols = 8
+    if num_fc > 0:
+        if ar < 0.72:
+            top_max_cols = 8
+        else:
+            top_max_cols = max(num_fc, 8)
+    elif top_rows == 1:
+        top_max_cols = 8
+        if has_redeal:
+            top_max_cols = 9
+    else:
+        top_max_cols = 5
+
+    f_h_u = 1.0
+    if top_rows == 2:
+        f_h_u = 2.10
+    gap_f_u = 0.22
+    if top_rows == 2:
+        gap_f_u = 0.16
+    need_w_u = max(top_max_cols * 1.12, (cols - 1) * cell_u + fan_span_u + 0.20)
+    need_h_u = (f_h_u + gap_f_u + rows + (rows - 1) * gap_y_u) * 1.4
+
+    cw = clamp(min(avail_w / need_w_u, avail_h / need_h_u), 24.0, 88.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gap_y = ch * gap_y_u
+    gap_f = ch * gap_f_u
+    f_gap_x = cw * 0.10
+    f_step = cw + f_gap_x
+    f_gap_y = ch * 0.10
+    f_h_px = ch
+    if top_rows == 2:
+        f_h_px = 2.0 * ch + f_gap_y
+    total_h = f_h_px + gap_f + rows * ch + (rows - 1) * gap_y
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    if num_fc > 0:
+        # Row 0: FreeCells (0..num_fc-1), Row 1: 8 Foundations (num_fc..num_fc+7)
+        fc_w = num_fc * cw + (num_fc - 1) * f_gap_x
+        fc_x0 = cx - fc_w * 0.5
+        i = 0
+        while i < num_fc:
+            set_zone_pose(i, fc_x0 + i * f_step, top_y, 0.0, 10 + i)
+            set_zone_fan(i, 0.0, 0.0)
+            i = i + 1
+        split_gap = 0.0
+        if split_dual and ar >= 0.72:
+            split_gap = cw * 0.20
+        f_w = 8.0 * cw + 7.0 * f_gap_x + split_gap
+        fx0 = cx - f_w * 0.5
+        fy = top_y + ch + f_gap_y
+        i = 0
+        while i < 8:
+            extra = 0.0
+            if i >= 4:
+                extra = split_gap
+            set_zone_pose(num_fc + i, fx0 + i * f_step + extra, fy, 0.0, 18 + i)
+            set_zone_fan(num_fc + i, 0.0, 0.0)
+            i = i + 1
+        tab_start = num_fc + 8
+    else:
+        set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+        set_zone_show_slot(1, False)
+        if top_rows == 1:
+            split_gap = 0.0
+            if split_dual:
+                split_gap = cw * 0.20
+            if has_redeal:
+                redeal_gap = cw * 0.24
+                tot_w = 9.0 * cw + 7.0 * f_gap_x + redeal_gap + split_gap
+                tx0 = cx - tot_w * 0.5
+                set_zone_pose(0, tx0, top_y, 0.0, 10)
+                set_zone_fan(0, 0.0, 0.0)
+                fx0 = tx0 + cw + redeal_gap
+            else:
+                set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+                set_zone_show_slot(0, False)
+                fx0 = cx - (8.0 * cw + 7.0 * f_gap_x + split_gap) * 0.5
+            i = 0
+            while i < 8:
+                extra = 0.0
+                if i >= 4:
+                    extra = split_gap
+                set_zone_pose(2 + i, fx0 + i * f_step + extra, top_y, 0.0, 12 + i)
+                set_zone_fan(2 + i, 0.0, 0.0)
+                i = i + 1
+        else:
+            # Portrait 2-row top bar: Stock (if any) + 4 Foundations on row 0, 4 Foundations on row 1
+            if has_redeal:
+                r0_w = 5.0 * cw + 4.0 * f_gap_x
+                r0_x0 = cx - r0_w * 0.5
+                set_zone_pose(0, r0_x0, top_y, 0.0, 10)
+                set_zone_fan(0, 0.0, 0.0)
+                f0_x0 = r0_x0 + f_step
+            else:
+                set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+                set_zone_show_slot(0, False)
+                f0_x0 = cx - (4.0 * cw + 3.0 * f_gap_x) * 0.5
+            i = 0
+            while i < 4:
+                set_zone_pose(2 + i, f0_x0 + i * f_step, top_y, 0.0, 12 + i)
+                set_zone_fan(2 + i, 0.0, 0.0)
+                i = i + 1
+            f1_x0 = cx - (4.0 * cw + 3.0 * f_gap_x) * 0.5
+            i = 0
+            while i < 4:
+                set_zone_pose(6 + i, f1_x0 + i * f_step, top_y + ch + f_gap_y, 0.0, 16 + i)
+                set_zone_fan(6 + i, 0.0, 0.0)
+                i = i + 1
+        tab_start = 10
+
+    cell_w = cw * cell_u
+    fan_dx = cw * fan_u
+    fan_span = cw * fan_span_u
+    gy0 = top_y + f_h_px + gap_f
+    i = 0
+    while i < num_fans:
+        r = math.floor(i / cols)
+        c = i - r * cols
+        rem = num_fans - r * cols
+        row_cols = min(cols, rem)
+        row_w = (row_cols - 1) * cell_w + fan_span
+        rx0 = cx - row_w * 0.5
+        set_zone_pose(tab_start + i, rx0 + c * cell_w, gy0 + r * (ch + gap_y), 0.0, 30 + i)
+        set_zone_fan(tab_start + i, 1.0, 0.0)
+        set_zone_fan_step(tab_start + i, fan_dx)
+        i = i + 1
+    return True
+
+def fan16_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 16, 4, False, 0)
+
+def fan16r_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 16, 4, True, 0)
+
+def fan18_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 18, 6, False, 0)
+
+def fan18r_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 18, 6, True, 0)
+
+def int_layout(bw, bh):
+    return fan_grid_2d_layout(bw, bh, 18, 6, True, 0, False)
+
+def bb_layout(bw, bh):
+    return fan_grid_2d_layout(bw, bh, 26, 7, False, 8, True)
+
+def lb_layout(bw, bh):
+    return fan_grid_2d_layout(bw, bh, 24, 6, False, 8, True)
+
+def rbf_layout(bw, bh):
+    return fan_grid_2d_layout(bw, bh, 20, 5, True, 0, True)
 
 # --- Cruel Rules (Generic Columns: 0=Stock/Redeal, 1=Waste(unused), 2..5=Foundations, 6..17=12 Piles of 4) ---
 
@@ -20155,13 +21465,14 @@ sol.define_game({
     category: "POPULAR",
     mechanic: "building",
     visibility: "half_open",
+    inventors: ["albert_morehead", "geoffrey_mott_smith"],
     tags: ["classic", "fans", "any_suit", "reserve", "single_deck"],
     layout: "columns",
     tableau_build: "any_suit",
     empty_tableau: "none",
     move_group: "single",
     foundation_mode: "any_suit_up",
-    description: "8 fans of 3 plus 3 reserve piles. Build Foundations UP regardless of suit; build fans DOWN regardless of suit; deal 3 from stock to reserves.",
+    description: "Invented by Morehead & Mott-Smith (1949). 8 fans of 3 (Kings sink to bottom) plus 3 Stock-fed reserve piles. Build Foundations UP and fans DOWN regardless of suit.",
     decks: 1,
     tableaus: 11,
     foundations: 4,
@@ -20172,10 +21483,11 @@ sol.define_game({
     stock_deal_mode: "custom",
     stock_deal_count: 3,
     max_redeals: 0,
-    demo_seed: 2026,
-    demo_seeds: [2026],
+    demo_seed: 5,
+    demo_seeds: [5, 17, 25, 29, 2026],
     eval_heuristic: br_eval,
     on_deal: br_deal,
+    on_layout: br_layout,
     can_pick: br_pick,
     can_drop: br_drop,
     on_stock_click: br_stock,
@@ -20185,10 +21497,10 @@ sol.define_game({
         aliases: [],
         goal: ["Build all 4 Foundations up regardless of suit from Ace to King.", "No legal moves remain."],
         zones: [
-            { index: 0, name: "Stock", desc: "Click to deal 1 card onto each of the 3 Reserve piles (25 cards)." },
+            { index: 0, name: "Stock", desc: "Click to deal 3 cards at a time — 1 card face-up onto each of the 3 Reserve piles (25 cards remain after deal; no redeal)." },
             { index: 2, name: "Foundations (1-4)", desc: "Build up regardless of suit from Ace to King." },
-            { index: 6, name: "Fans (1-8)", desc: "Build down regardless of suit; empty fans cannot be filled." },
-            { index: 14, name: "Reserves (1-3)", desc: "Top card playable; empty reserves cannot be manually filled." }
+            { index: 6, name: "Fans (1-8)", desc: "8 fans of 3 (Kings dealt into a fan sink to its bottom). Build down regardless of suit, single cards only; empty fans cannot be filled." },
+            { index: 14, name: "3 Reserve Piles", desc: "Top card is playable onto Foundations or Fans. Cards cannot be built onto Reserve piles; Stock deals refill them." }
         ]
     }
 })
@@ -20389,6 +21701,7 @@ sol.define_game({
     demo_seeds: [42],
     eval_heuristic: br_eval,
     on_deal: trf_deal,
+    on_layout: fan16r_layout,
     can_pick: trf_pick,
     can_drop: trf_drop,
     on_stock_click: trf_stock,
@@ -20433,6 +21746,7 @@ sol.define_game({
     demo_seed: 27,
     demo_seeds: [27],
     eval_heuristic: hw_eval,
+    on_layout: hitw_layout,
     can_pick: hw_pick,
     can_drop: hitw_drop,
     get_status: hw_status,
@@ -20474,6 +21788,7 @@ sol.define_game({
     demo_seed: 123,
     demo_seeds: [123],
     eval_heuristic: hw_eval,
+    on_layout: hoth_layout,
     can_pick: hw_pick,
     can_drop: hoth_drop,
     get_status: hw_status,
@@ -20496,13 +21811,14 @@ sol.define_game({
     category: "POPULAR",
     mechanic: "building",
     visibility: "half_open",
-    tags: ["classic", "single_deck", "grid", "fan"],
+    tags: ["classic", "single_deck", "fans", "any_suit", "reserve"],
     layout: "grid",
     tableau_build: "any_suit",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 8,
-    foundation_mode: "custom",
-    description: "Classic Bristol variant with one Ace pre-placed on the foundations. 8 fans of 3 build down regardless of suit (empty spaces never filled); Stock deals 3 cards at a time onto 3 reserve piles.",
+    foundation_mode: "any_suit_up",
+    description: "Bristol variant with one Ace pre-placed on the Foundations. 8 fans of 3 (Kings sink to bottom) build down regardless of suit; Foundations build up regardless of suit; Stock deals 3 onto 3 reserve piles.",
     decks: 1,
     tableaus: 11,
     foundations: 4,
@@ -20513,10 +21829,11 @@ sol.define_game({
     stock_deal_mode: "custom",
     stock_deal_count: 3,
     max_redeals: 0,
-    demo_seed: 83,
-    demo_seeds: [83],
+    demo_seed: 9,
+    demo_seeds: [9, 22, 24, 39, 83],
     eval_heuristic: bel_eval,
     on_deal: bel_deal,
+    on_layout: bel_layout,
     can_pick: bel_pick,
     can_drop: bel_drop,
     on_stock_click: bel_stock,
@@ -20524,11 +21841,12 @@ sol.define_game({
     doc: {
         meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
         aliases: [],
-        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted with no legal moves."],
+        goal: ["Build all 4 Foundations up regardless of suit from Ace to King.", "Stock is exhausted with no legal moves."],
         zones: [
-            { index: 0, name: "Foundations (1-4)", desc: "1 Ace pre-placed; build up in suit to King." },
-            { index: 4, name: "8 Fans of 3", desc: "Build down regardless of suit (single cards); empty spaces never filled." },
-            { index: 12, name: "3 Reserve Piles", desc: "Stock deals 1 card onto each reserve pile." }
+            { index: 0, name: "Foundations (1-4)", desc: "1 Ace pre-placed; build up regardless of suit from Ace to King." },
+            { index: 4, name: "8 Fans of 3", desc: "Kings dealt into a fan sink to its bottom. Build down regardless of suit (single cards); empty fans are never filled." },
+            { index: 12, name: "3 Reserve Piles", desc: "Top card is playable onto Foundations or Fans; cards cannot be built onto Reserve piles." },
+            { index: 15, name: "Stock", desc: "Click to deal 3 cards at a time — 1 card face-up onto each of the 3 Reserve piles (24 cards remain after deal; no redeal)." }
         ]
     }
 })
@@ -20543,6 +21861,7 @@ sol.define_game({
     tags: ["classic", "single_deck", "grid", "fan", "redeal"],
     layout: "grid",
     tableau_build: "same_suit",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 6,
     foundation_mode: "custom",
@@ -20603,6 +21922,7 @@ sol.define_game({
     demo_seeds: [35],
     eval_heuristic: int_eval,
     on_deal: int_deal,
+    on_layout: int_layout,
     can_pick: int_pick,
     can_drop: int_drop,
     on_stock_click: int_stock,
@@ -20647,6 +21967,7 @@ sol.define_game({
     demo_seed: 2026,
     demo_seeds: [2026],
     eval_heuristic: bb_eval,
+    on_layout: bb_layout,
     can_pick: bb_pick,
     can_drop: bb_drop,
     get_status: bb_status,
@@ -20690,6 +22011,7 @@ sol.define_game({
     demo_seed: 2026,
     demo_seeds: [2026],
     eval_heuristic: sp_eval,
+    on_layout: fan18_layout,
     can_pick: sp_pick,
     can_drop: sp_drop,
     get_status: sp_status,
@@ -20860,6 +22182,7 @@ sol.define_game({
     demo_seeds: [65],
     eval_heuristic: ffn_eval,
     on_deal: ffn_deal,
+    on_layout: fan18r_layout,
     can_pick: ffn_pick,
     can_drop: ffn_drop,
     on_stock_click: ffn_stock,
@@ -20949,6 +22272,7 @@ sol.define_game({
     demo_seed: 4,
     demo_seeds: [4],
     eval_heuristic: bxf_eval,
+    on_layout: fan16_layout,
     can_pick: bxf_pick,
     can_drop: bxf_drop,
     get_status: ffn_status,
@@ -21057,6 +22381,7 @@ sol.define_game({
     demo_seeds: [2026],
     eval_heuristic: cfn_eval,
     on_deal: cfn_deal,
+    on_layout: fan18r_layout,
     can_pick: cfn_pick,
     can_drop: cfn_drop,
     on_stock_click: cfn_stock,
@@ -21194,6 +22519,7 @@ sol.define_game({
     demo_seeds: [45],
     eval_heuristic: rbf_eval,
     on_deal: rbf_deal,
+    on_layout: rbf_layout,
     can_pick: rbf_pick,
     can_drop: rbf_drop,
     on_stock_click: rbf_stock,
@@ -21416,6 +22742,21 @@ def ffan_drop(fz, i, tz):
         return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
     return False
 
+def ffan_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 18, 6, False, 2)
+
+def fan12_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 12, 4, False, 0)
+
+def fan12r_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 12, 4, True, 0)
+
+def fan13_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 13, 5, False, 0)
+
+def fan13r_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 13, 5, True, 0)
+
 sol.define_game({
     id: "free_fan",
     name: "Free Fan",
@@ -21443,6 +22784,7 @@ sol.define_game({
     demo_seed: 5,
     demo_seeds: [5, 21, 2026],
     eval_heuristic: ffan_eval,
+    on_layout: ffan_layout,
     can_pick: ffan_pick,
     can_drop: ffan_drop,
     get_status: cruel_status,
@@ -21540,6 +22882,7 @@ sol.define_game({
     demo_seeds: [5, 6, 14],
     eval_heuristic: atg_eval,
     on_deal: atg_deal,
+    on_layout: fan12_layout,
     can_pick: atg_pick,
     can_drop: atg_drop,
     get_status: cruel_status,
@@ -21656,6 +22999,7 @@ sol.define_game({
     demo_seed: 29,
     demo_seeds: [29, 45, 2026],
     eval_heuristic: rf_eval,
+    on_layout: fan13r_layout,
     can_pick: rf_pick,
     can_drop: rf_drop,
     on_stock_click: rf_redeal,
@@ -21743,6 +23087,7 @@ sol.define_game({
     demo_seeds: [5, 17, 2026],
     eval_heuristic: atg_eval,
     on_deal: atg_deal,
+    on_layout: fan12r_layout,
     can_pick: atg_pick,
     can_drop: indf_drop,
     on_stock_click: indf_redeal,
@@ -21869,6 +23214,9 @@ def unu_status():
         return "victory"
     return "playing"
 
+def unu_layout(bw, bh):
+    return fan_grid_2d_layout(bw, bh, 24, 6, True, 0, False)
+
 sol.define_game({
     id: "unusual",
     name: "Unusual",
@@ -21897,6 +23245,7 @@ sol.define_game({
     demo_seeds: [41],
     eval_heuristic: unu_eval,
     on_deal: unu_deal,
+    on_layout: unu_layout,
     can_pick: unu_pick,
     can_drop: unu_drop,
     on_stock_click: unu_redeal,
@@ -21982,6 +23331,7 @@ sol.define_game({
     demo_seeds: [25, 46, 55],
     eval_heuristic: atg_eval,
     on_deal: royf_deal,
+    on_layout: fan12r_layout,
     can_pick: atg_pick,
     can_drop: royf_drop,
     on_stock_click: indf_redeal,
@@ -22055,6 +23405,7 @@ sol.define_game({
     demo_seed: 6,
     demo_seeds: [6, 37, 45],
     eval_heuristic: lp_eval,
+    on_layout: fan13_layout,
     can_pick: rf_pick,
     can_drop: lp_drop,
     get_status: cruel_status,
@@ -22284,6 +23635,7 @@ sol.define_game({
     demo_seeds: [1, 3, 25],
     eval_heuristic: lb_eval,
     on_deal: lb_deal,
+    on_layout: lb_layout,
     can_pick: lb_pick,
     can_drop: lb_drop,
     get_status: lb_status,
@@ -22708,7 +24060,7 @@ def p52_layout(bw, bh):
     return True
 
 doc_victory("Deck Reassembled!", "You actually picked up all 52 cards. Wanna play again?")
-doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
+doc_victory_anim("deck_drop", source="all_piles", count=52, speed=1.0)
 
 sol.define_game({
     id: "fifty_two_card_pickup",
@@ -22790,7 +24142,7 @@ def s52_compress_staging():
 
 def s52_on_deal():
     doc_victory("All 52 Sorted!", "You excavated the entire heap into 4 neat foundations.")
-    doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
+    doc_victory_anim("deck_drop", source="all_piles", count=52, speed=1.0)
     s52_compress_staging()
     return True
 
@@ -23022,7 +24374,7 @@ sol.define_game({
     get_status: s52_status,
     doc: {
         meta: [3, "Medium", 1, "Pure Skill", 4, "Spatial"],
-        aliases: ["Scatter FreeCell", "Scatter Excavation", "52 Card Sort"],
+        aliases: [],
         goal: ["Excavate all 52 scattered cards and build all 4 suit foundations from Ace to King.", "Only unblocked top cards can be moved; park and stack blockers in descending runs (any suit) across the 6 staging columns while digging for buried Aces and low cards."],
         zones: [
             { range: [0, 3], name: "Foundations (1-4)", desc: "Build up by suit from Ace to King." },
@@ -24567,7 +25919,7 @@ sol.define_game({
     eval_heuristic: fg_eval,
     doc: {
         meta: [2, "Dynamic", 3, "Procedural", 2, "Solitaire Forge"],
-        aliases: ["Forge", "Procedural Mechanics", "Solitaire Lab"],
+        aliases: [],
         goal: [
             "Every seed forges a brand-new solitaire variant by combining a procedural layout (Cascade, 3D Pagoda, or Planar Motif), a core clearing or pairing rule, and a layout-coupled mutator.",
             "Clear every tableau card using the forged rule shown on the right-hand Forge card. Lock a favorite variant to replay its exact layout and rules with new deals, or click FORGE NEW to roll a fresh game!"
@@ -25245,31 +26597,130 @@ def ds_deal():
     return True
 
 
-# --- Rouge et Noir (2d: 0 Stock, 1 Waste, 2..5 A-up by COLOR, 6..9 A-up alt-color/suit, 10..19 10 cols [8,7,6,5,4,3,2,1,1,0]) ---
+# --- Rouge et Noir (Charles Jewell's canonical 2-deck patience) ---
+# Zones: 0 Stock (row-deal to 10 cols), 1 Waste (unused), 2..5 Left Fnd (A->K by color, 2R+2B),
+#        6..9 Right Fnd (completed K->A alt-color runs, 2R-K+2B-K), 10..19 Tab [8,7,6,5,4,3,2,1,1,0]
+def ren_eval():
+    s = 0
+    z = 2
+    while z <= 9:
+        s = s + zone_size(z) * 120
+        z = z + 1
+    z = 10
+    while z <= 19:
+        sz = zone_size(z)
+        if sz == 0:
+            s = s + 30
+        else:
+            k = 0
+            while k < sz:
+                if card_face_up(z, k):
+                    s = s + 10
+                    if k > 0 and card_face_up(z, k - 1):
+                        if card_is_red(z, k) != card_is_red(z, k - 1) and card_rank(z, k - 1) == card_rank(z, k) + 1:
+                            s = s + 22
+                else:
+                    s = s - 20
+                k = k + 1
+        z = z + 1
+    return s - zone_size(0) * 2
+
+def ren_pick(z, i):
+    if z < 10 or z > 19:
+        return False
+    sz = zone_size(z)
+    if i < 0 or i >= sz or not card_face_up(z, i):
+        return False
+    k = i
+    while k < sz - 1:
+        if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
 def ren_drop(fz, i, tz):
-    if fz == tz or not dp_pick(fz, i):
+    if fz == tz or not ren_pick(fz, i):
         return False
     r = card_rank(fz, i)
+    sz = zone_size(fz)
     if tz >= 2 and tz <= 5:
-        if i != zone_size(fz) - 1:
+        if i != sz - 1:
             return False
         fsz = zone_size(tz)
         if fsz == 0:
-            return r == 1
+            if r != 1:
+                return False
+            want_red = card_is_red(fz, i)
+            same_col = 0
+            f = 2
+            while f <= 5:
+                if zone_size(f) > 0 and card_is_red(f, 0) == want_red:
+                    same_col = same_col + 1
+                f = f + 1
+            return same_col < 2
         return card_is_red(tz, fsz - 1) == card_is_red(fz, i) and r == card_rank(tz, fsz - 1) + 1
     if tz >= 6 and tz <= 9:
-        if i != zone_size(fz) - 1:
+        if zone_size(tz) != 0 or r != 13 or (sz - i) != 13:
             return False
-        fsz = zone_size(tz)
-        if fsz == 0:
-            return r == 1
-        return card_is_red(tz, fsz - 1) != card_is_red(fz, i) and r == card_rank(tz, fsz - 1) + 1
+        want_red = card_is_red(fz, i)
+        same_col = 0
+        f = 6
+        while f <= 9:
+            if zone_size(f) > 0 and card_is_red(f, 0) == want_red:
+                same_col = same_col + 1
+            f = f + 1
+        return same_col < 2
     if tz >= 10 and tz <= 19:
         tsz = zone_size(tz)
         if tsz == 0:
-            return True
+            return r == 13
         return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
     return False
+
+def ren_on_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 19 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def ren_te():
+    z = 10
+    while z <= 19:
+        sz = zone_size(z)
+        if sz >= 13:
+            start = sz - 13
+            ok = True
+            k = 0
+            while k < 13:
+                idx = start + k
+                if not card_face_up(z, idx) or card_rank(z, idx) != 13 - k:
+                    ok = False
+                elif k > 0 and card_is_red(z, idx) == card_is_red(z, idx - 1):
+                    ok = False
+                k = k + 1
+            if ok:
+                want_red = card_is_red(z, start)
+                same_col = 0
+                f = 6
+                while f <= 9:
+                    if zone_size(f) > 0 and card_is_red(f, 0) == want_red:
+                        same_col = same_col + 1
+                    f = f + 1
+                if same_col < 2:
+                    f = 6
+                    while f <= 9:
+                        if zone_size(f) == 0:
+                            move_cards(z, start, f)
+                            add_score(100)
+                            f = 99
+                        f = f + 1
+        z = z + 1
+    return ftv_flip_tops(10, 19)
 
 # --- Tier 1B Forty Thieves Batch Helpers (Carre Napoleon, Q.C., Triple Line, The Spark, Wheatsheaf) ---
 def ft_eval_12_ac():
@@ -26538,13 +27989,13 @@ sol.define_game({
     category: "POPULAR",
     mechanic: "building",
     visibility: "half_open",
-    tags: ["classic", "two_deck", "alt_color"],
+    tags: ["classic", "two_deck", "alt_color", "completed_runs", "row_deal"],
     layout: "columns",
     tableau_build: "alt_color",
-    empty_tableau: "any",
+    empty_tableau: "king",
     move_group: "ordered",
     foundation_mode: "custom",
-    description: "Classic French 2-deck patience combining two foundation styles: the left 4 Aces build up IN COLOR (red-on-red, black-on-black) while the right 4 build up in ALTERNATING COLORS. Ten stepped tableau columns (8 down to 0) build down in alternating colors. Draw 1, 0 redeals.",
+    description: "Charles Jewell's classic 2-deck hybrid combining Klondike-style color foundations with Spider-style run clearing: build 4 Left Foundations up from Ace to King by color (2 red, 2 black) and complete four 13-card K-to-A alternating-color runs on the tableau for the 4 Right Foundations. Kings only in empty columns; Stock deals 1 card to each of the 10 columns (no redeals).",
     decks: 2,
     tableaus: 10,
     foundations: 8,
@@ -26552,25 +28003,26 @@ sol.define_game({
     tableau_deal_counts: [8, 7, 6, 5, 4, 3, 2, 1, 1, 0],
     tableau_all_face_up: False,
     foundation_starter_card: False,
-    stock_deal_mode: "waste_draw_1",
-    stock_deal_count: 1,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 10,
     max_redeals: 0,
-    demo_seed: 17,
-    demo_seeds: [17],
-    eval_heuristic: dp_eval,
-    can_pick: dp_pick,
+    demo_seed: 29,
+    demo_seeds: [29, 33, 43],
+    eval_heuristic: ren_eval,
+    can_pick: ren_pick,
     can_drop: ren_drop,
-    on_stock_click: ft_on_stock,
-    on_turn_end: dp_te,
+    on_stock_click: ren_on_stock,
+    on_turn_end: ren_te,
     get_status: ft_status,
     doc: {
-        meta: [3, "Medium", 2, "Accessible", 4, "Strategic"],
+        meta: [4, "Hard", 2, "Accessible", 5, "Deep"],
         aliases: [],
-        goal: ["Build all 8 Foundations up from Ace to King (4 by color, 4 alternating).", "Stock is exhausted with no legal moves."],
+        goal: ["Build 4 Left Foundations up A→K by color (2 red, 2 black) and clear four completed K→A alternating-color runs to the 4 Right Foundations.", "Stock is exhausted with no legal moves."],
         zones: [
-            { index: 2, name: "Left Foundations (4)", desc: "Build up IN COLOR (red on red, black on black)." },
-            { index: 6, name: "Right Foundations (4)", desc: "Build up in ALTERNATING COLORS." },
-            { index: 10, name: "Tableau (10 Columns)", desc: "Stepped 8..1 plus 1 empty column; build down alternating colors; ordered runs move together." }
+            { index: 0, name: "Stock", desc: "Deals 1 face-up card onto each of the 10 tableau columns (no redeals)." },
+            { index: 2, name: "Left Foundations (4)", desc: "Build up A→K IN COLOR (2 red, 2 black)." },
+            { index: 6, name: "Right Foundations (4)", desc: "Receive completed 13-card K→A alternating-color runs from the tableau (2 Red-K, 2 Black-K)." },
+            { index: 10, name: "Tableau (10 Columns)", desc: "Stepped 8..1 plus 1 empty column; build down alternating colors; ordered runs move together; Kings only on empty columns." }
         ]
     }
 })
@@ -28029,6 +29481,66 @@ def octg_drop(fz, i, tz):
 def octg_stock():
     return ftv_stock_limited(3)
 
+def octg_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Classic Octagon: 8 Ace Foundations (2..9) form an octagon ring around central Stock (0) & Waste (1),
+    # with 4 corner Tableau piles (10..13) positioned at NW, NE, SW, SE
+    cw = clamp(min(avail_w / 9.2, avail_h / 6.2), 28.0, 108.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    cy = pad_top + avail_h * 0.5
+    gx = cw * 0.18
+    gy = ch * 0.16
+
+    # Center: Stock (0) & Waste (1)
+    set_zone_pose(0, cx - cw - gx * 0.5, cy - ch * 0.5, 0.0, 30)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, cx + gx * 0.5,      cy - ch * 0.5, 0.0, 31)
+    set_zone_fan(1, 0.0, 0.0)
+
+    # 8 Foundations (2..9) forming the octagon perimeter (2 top, 2 right, 2 bottom, 2 left)
+    top_y = cy - ch * 1.5 - gy
+    bot_y = cy + ch * 0.5 + gy
+    left_x = cx - cw * 2.0 - gx * 2.2
+    right_x = cx + cw * 1.0 + gx * 2.2
+
+    set_zone_pose(2, cx - cw - gx * 0.5, top_y, 0.0, 10)
+    set_zone_pose(3, cx + gx * 0.5,      top_y, 0.0, 11)
+    set_zone_pose(4, right_x, cy - ch - gy * 0.5, 0.0, 12)
+    set_zone_pose(5, right_x, cy + gy * 0.5,      0.0, 13)
+    set_zone_pose(6, cx + gx * 0.5,      bot_y, 0.0, 14)
+    set_zone_pose(7, cx - cw - gx * 0.5, bot_y, 0.0, 15)
+    set_zone_pose(8, left_x,  cy + gy * 0.5,      0.0, 16)
+    set_zone_pose(9, left_x,  cy - ch - gy * 0.5, 0.0, 17)
+    z = 2
+    while z <= 9:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+
+    # 4 Corner Tableau piles (10..13) at NW, NE, SW, SE outside the octagon
+    cor_lx = left_x - cw - gx * 1.4
+    cor_rx = right_x + cw + gx * 1.4
+    cor_ty = top_y - ch * 0.10
+    cor_by = cy + gy * 0.45
+
+    set_zone_pose(10, cor_lx, cor_ty, 0.0, 20)
+    set_zone_pose(11, cor_rx, cor_ty, 0.0, 21)
+    set_zone_pose(12, cor_lx, cor_by, 0.0, 22)
+    set_zone_pose(13, cor_rx, cor_by, 0.0, 23)
+    z = 10
+    while z <= 13:
+        set_zone_fan(z, 0.0, 1.0)
+        set_zone_fan_step(z, ch * 0.18)
+        z = z + 1
+    return True
+
 sol.define_game({
     id: "octagon",
     name: "Octagon",
@@ -28057,6 +29569,7 @@ sol.define_game({
     demo_seeds: [21],
     eval_heuristic: octg_eval,
     on_deal: octg_deal,
+    on_layout: octg_layout,
     can_pick: octg_pick,
     can_drop: octg_drop,
     on_stock_click: octg_stock,
@@ -28273,6 +29786,7 @@ sol.define_game({
     demo_seed: 91,
     demo_seeds: [91],
     eval_heuristic: prp_eval,
+    on_layout: prp_layout,
     can_pick: prp_pick,
     can_drop: prp_drop,
     on_stock_click: ft_on_stock,
@@ -32281,6 +33795,64 @@ def sen_drop_core(t_end, r_start, r_end, fz, i, tz):
         return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
     return False
 
+def prp_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Princess Patience: Twin 4x4 Wings (Left 10..25, Right 26..41) flanking
+    # central 2x4 Foundations (2..9) so inner exposed edges are immediately clear,
+    # with Stock (0) & Waste (1) centered below the foundations
+    cw = clamp(min(avail_w / 12.4, avail_h / 7.5), 24.0, 92.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.12
+    gy = ch * 0.12
+    cx = bw * 0.5
+    total_h = 5.0 * ch + 4.4 * gy
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Central 2x4 Foundations (2..9)
+    f_x0 = cx - cw - gx * 0.5
+    f_x1 = cx + gx * 0.5
+    r = 0
+    while r < 4:
+        ry = top_y + r * (ch + gy)
+        set_zone_pose(2 + r, f_x0, ry, 0.0, 10 + r)
+        set_zone_fan(2 + r, 0.0, 0.0)
+        set_zone_pose(6 + r, f_x1, ry, 0.0, 14 + r)
+        set_zone_fan(6 + r, 0.0, 0.0)
+        r = r + 1
+
+    # Left 4x4 Wing (10..25) & Right 4x4 Wing (26..41)
+    wing_gap = cw * 0.34
+    l_x0 = f_x0 - wing_gap - 4.0 * cw - 3.0 * gx
+    r_x0 = f_x1 + cw + wing_gap
+    r = 0
+    while r < 4:
+        ry = top_y + r * (ch + gy)
+        c = 0
+        while c < 4:
+            lz = 10 + r * 4 + c
+            rz = 26 + r * 4 + c
+            set_zone_pose(lz, l_x0 + c * (cw + gx), ry, 0.0, 20 + r * 4 + c)
+            set_zone_fan(lz, 0.0, 0.0)
+            set_zone_pose(rz, r_x0 + c * (cw + gx), ry, 0.0, 36 + r * 4 + c)
+            set_zone_fan(rz, 0.0, 0.0)
+            c = c + 1
+        r = r + 1
+
+    # Stock (0) & Waste (1) centered below the foundations
+    bot_y = top_y + 4.0 * (ch + gy) + gy * 0.4
+    set_zone_pose(0, f_x0, bot_y, 0.0, 60)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, f_x1, bot_y, 0.0, 61)
+    set_zone_fan(1, 0.0, 0.0)
+    return True
+
 def sen_stock_core(r_start, r_end):
     if zone_size(0) == 0:
         return False
@@ -33044,6 +34616,51 @@ def kitc_te():
         flip_card(17, 0, True)
     return True
 
+def kitc_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Kings in the Corners: Central 4x4 Royal Grid (1..16), Stock (18) & Active (17) on left rail,
+    # Discard (0) on right rail
+    cw = clamp(min(avail_w / 7.8, avail_h / 6.4), 26.0, 102.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.14
+    gy = ch * 0.12
+    cx = bw * 0.5
+    grid_w = 4.0 * cw + 3.0 * gx
+    grid_h = 4.0 * ch + 3.0 * gy
+    gx0 = cx - grid_w * 0.5
+    top_y = pad_top + max(0.0, (avail_h - grid_h) * 0.5)
+
+    # Left rail: Stock (18) & Active Card (17)
+    lx = gx0 - cw - gx * 2.6
+    set_zone_pose(18, lx, top_y,           0.0, 30)
+    set_zone_fan(18, 0.0, 0.0)
+    set_zone_pose(17, lx, top_y + ch + gy, 0.0, 31)
+    set_zone_fan(17, 0.0, 0.0)
+
+    # Central 4x4 Grid (1..16)
+    r = 0
+    while r < 4:
+        c = 0
+        while c < 4:
+            z = 1 + r * 4 + c
+            set_zone_pose(z, gx0 + c * (cw + gx), top_y + r * (ch + gy), 0.0, 20 + r * 4 + c)
+            set_zone_fan(z, 0.0, 0.0)
+            c = c + 1
+        r = r + 1
+
+    # Right rail: Discard (0)
+    rx = gx0 + grid_w + gx * 2.6
+    set_zone_pose(0, rx, top_y + ch * 1.5 + gy * 1.5, 0.0, 10)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
 def kitc_status():
     if zone_size(0) == 40 and zone_size(17) == 0 and zone_size(18) == 0:
         return "victory"
@@ -33397,6 +35014,7 @@ sol.define_game({
     demo_seeds: [2026],
     eval_heuristic: kitc_eval,
     on_deal: kitc_deal,
+    on_layout: kitc_layout,
     can_pick: kitc_pick,
     can_drop: kitc_drop,
     can_target: kitc_can_target,
@@ -33556,6 +35174,61 @@ sol.define_game({
     }
 })
 
+def fc2_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Four Corners (Les Quatre Coins): 6 tableau piles across top (8..13), 6 across bottom (14..19),
+    # framing the central 2x4 Foundations (0..3 Aces up, 4..7 Kings down) and central Stock (20)
+    cw = clamp(min(avail_w / 9.2, avail_h / 6.6), 26.0, 96.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.16
+    gy = ch * 0.16
+    cx = bw * 0.5
+    total_h = 4.0 * ch + 3.4 * gy
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Top row: 6 piles (8..13)
+    t_step = cw + gx
+    t_x0 = cx - 2.5 * t_step - cw * 0.5
+    i = 0
+    while i < 6:
+        set_zone_pose(8 + i,  t_x0 + i * t_step, top_y, 0.0, 20 + i)
+        set_zone_fan(8 + i, 0.0, 0.0)
+        set_zone_pose(14 + i, t_x0 + i * t_step, top_y + 3.0 * (ch + gy) + gy * 0.4, 0.0, 30 + i)
+        set_zone_fan(14 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Middle 2 rows: 2x2 Ace Foundations (0..3) left, Stock (20) center, 2x2 King Foundations (4..7) right
+    mid_y0 = top_y + ch + gy * 1.2
+    mid_y1 = mid_y0 + ch + gy
+    set_zone_pose(20, cx - cw * 0.5, mid_y0 + (ch + gy) * 0.5, 0.0, 40)
+    set_zone_fan(20, 0.0, 0.0)
+
+    lf_x1 = cx - cw * 0.5 - gx * 2.2 - cw
+    lf_x0 = lf_x1 - cw - gx
+    rf_x0 = cx + cw * 0.5 + gx * 2.2
+    rf_x1 = rf_x0 + cw + gx
+
+    set_zone_pose(0, lf_x0, mid_y0, 0.0, 10)
+    set_zone_pose(1, lf_x1, mid_y0, 0.0, 11)
+    set_zone_pose(2, lf_x0, mid_y1, 0.0, 12)
+    set_zone_pose(3, lf_x1, mid_y1, 0.0, 13)
+    set_zone_pose(4, rf_x0, mid_y0, 0.0, 14)
+    set_zone_pose(5, rf_x1, mid_y0, 0.0, 15)
+    set_zone_pose(6, rf_x0, mid_y1, 0.0, 16)
+    set_zone_pose(7, rf_x1, mid_y1, 0.0, 17)
+    z = 0
+    while z <= 7:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
 sol.define_game({
     id: "four_corners",
     name: "Four Corners",
@@ -33566,6 +35239,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "row_deal", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 6,
     foundation_mode: "custom",
@@ -33584,6 +35258,7 @@ sol.define_game({
     demo_seeds: [31],
     eval_heuristic: fc2_eval,
     on_deal: fc2_deal,
+    on_layout: fc2_layout,
     can_pick: fc2_pick,
     can_drop: fc2_drop,
     on_stock_click: fc2_stock,
@@ -33610,6 +35285,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping", "reserve"],
     layout: "grid",
     tableau_build: "any_suit",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 6,
     foundation_mode: "custom",
@@ -39190,7 +40866,7 @@ sol.define_game({
     get_status: ge_status,
     doc: {
         meta: [2, "Quick", 3, "Balanced", 2, "Casual"],
-        aliases: ["Golf Infinite", "Golf Engine", "Procedural TriPeaks", "Clockwork Dial"],
+        aliases: [],
         goal: ["Clear all cards from the procedurally generated layout onto the Foundation.", "No playable cards remain and Stock is empty."],
         zones: [
             { index: 0, name: "Foundation", desc: "Build +-1 in rank regardless of suit, wrapping King <-> Ace.", examples: ["KH", "AS", "2D"] }
@@ -39277,7 +40953,7 @@ sol.define_game({
     get_status: bhi_status,
     doc: {
         meta: [2, "Quick", 1, "Pure Skill", 4, "Tactical"],
-        aliases: ["Procedural Black Hole", "All in a Row Infinite", "Quasar", "Event Horizon"],
+        aliases: [],
         goal: ["Pull all 51 face-up cards into the Black Hole (52 cards total) with zero stock.", "No playable card is within +-1 rank of the Black Hole."],
         zones: [
             { index: 17, name: "Black Hole", desc: "Starts with the Ace of Spades. Build +-1 in rank regardless of suit, wrapping King <-> Ace.", examples: ["AS", "2H", "AC", "KD"] },
@@ -41194,6 +42870,7 @@ sol.define_game({
     tags: ["classic", "grid", "single_deck", "auto_refill"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -41237,6 +42914,7 @@ sol.define_game({
     tags: ["classic", "single_deck", "grid", "wrapping", "redeal"],
     layout: "grid",
     tableau_build: "any",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -43926,6 +45604,46 @@ def etr_status():
         return "victory"
     return "playing"
 
+def etr_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Eternal Triangle: Stock (0) + 8 Foundations (2..9) cleanly across top (hiding unused Waste 1),
+    # and 10 open staircase triangle columns (10..19) across the full width below
+    cw = clamp(min(avail_w / 11.4, avail_h / 5.4), 26.0, 108.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    step_x = cw * 1.12
+    row_w = 9.0 * step_x + cw
+    left_x = (bw - row_w) * 0.5
+
+    # Stock (0) top-left; hide unused Waste (1)
+    set_zone_pose(0, left_x, pad_top, 0.0, 10)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(1, False)
+
+    # 8 Foundations (2..9) aligned right across columns 2..9
+    i = 0
+    while i < 8:
+        set_zone_pose(2 + i, left_x + (2 + i) * step_x, pad_top, 0.0, 20 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        i = i + 1
+
+    # 10 Open Triangle Tableau columns (10..19)
+    t_y = pad_top + ch + ch * 0.22
+    i = 0
+    while i < 10:
+        set_zone_pose(10 + i, left_x + i * step_x, t_y, 0.0, 30 + i)
+        set_zone_fan(10 + i, 0.0, 1.0)
+        set_zone_fan_step(10 + i, ch * 0.20)
+        i = i + 1
+    return True
+
 sol.define_game({
     id: "eternal_triangle",
     name: "Eternal Triangle",
@@ -43953,6 +45671,7 @@ sol.define_game({
     demo_seed: 29,
     demo_seeds: [29],
     eval_heuristic: etr_eval,
+    on_layout: etr_layout,
     can_pick: etr_pick,
     can_drop: etr_drop,
     on_stock_click: etr_stock,
@@ -47813,6 +49532,7 @@ sol.define_game({
     tags: ["classic", "single_deck", "grid", "row_deal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "any_face_up",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -47858,6 +49578,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "row_deal", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "any_face_up",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -47902,6 +49623,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "row_deal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "any_face_up",
     grid_cols: 10,
     foundation_mode: "custom",
@@ -48043,6 +49765,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "any_face_up",
     grid_cols: 7,
     foundation_mode: "custom",
@@ -49160,7 +50883,7 @@ sol.define_game({
     eval_heuristic: le_eval,
     doc: {
         meta: [2, "Medium", 4, "Railway", 2, "Campaign"],
-        aliases: ["London Train Solitaire", "Victorian Express"],
+        aliases: [],
         goal: [
             "Travel across 4 London rail legs (Paddington -> Kew Gardens -> Baker Street -> King's Cross -> Victoria Terminus) by clearing exposed cards +-1 rank (wrapping K <-> A).",
             "Listen for the whistle, tunnel passages, and braking station stops — and take on provisions at each depot!"
@@ -49463,7 +51186,7 @@ sol.define_game({
     get_status: mj_status,
     doc: {
         meta: [2, "Quick", 2, "Low Luck", 4, "Tactical"],
-        aliases: ["Card Mahjong", "Card Mahjong Engine", "Shanghai Solitaire", "Mahjong Infinite", "Tile Pairs"],
+        aliases: [],
         goal: ["Clear all stacked cards by pairing exposed equal-rank cards from top layers down.", "No open matching pairs remain on the board."],
         zones: [
             { index: 0, name: "Matched Pairs", desc: "Cleared pairs of equal-rank cards." }
@@ -49483,7 +51206,7 @@ sol.define_game({
 #   - Memory Infinite (Seeded Procedural Layouts: Curves + Motifs + Symmetry)
 #   - Buried Memory (3-Tier Symmetrical Occluded Memory — Reverse-Dealt Solvable)
 #   - Buried Memory Infinite (Seeded Generative Occluded Memory — Cascades & Compact Pagodas)
-#   - Heap Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory)
+#   - 52 Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory)
 # =============================================================================
 
 # --- Shared Memory Rules ---
@@ -49974,7 +51697,7 @@ sol.define_game({
     get_status: mem_engine_status,
     doc: {
         meta: [2, "Quick", 1, "Pure Memory", 3, "Focus"],
-        aliases: ["Memory Engine", "Procedural Memory", "Memory Procgen", "Shaped Memory"],
+        aliases: [],
         goal: ["Match and collect all pairs of equal-rank cards from the procedurally generated layout.", "No lose condition — finish in as few turns as possible."],
         zones: [
             { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
@@ -50189,7 +51912,7 @@ sol.define_game({
     get_status: bm_status,
     doc: {
         meta: [2, "Quick", 1, "Pure Memory", 3, "Focus"],
-        aliases: ["Pyramid Memory", "Stacked Memory", "Layered Memory"],
+        aliases: [],
         goal: ["Excavate and match all 13 exact pairs from the 3-tier symmetrical stack.", "Every deal is reverse-dealt to be 100% deadlock-free — finish in as few turns as possible."],
         zones: [
             { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
@@ -50471,7 +52194,7 @@ sol.define_game({
     get_status: bmi_status,
     doc: {
         meta: [2, "Quick", 1, "Pure Memory", 3, "Focus"],
-        aliases: ["Pyramid Memory Infinite", "Stacked Memory Infinite", "Layered Memory Infinite"],
+        aliases: [],
         goal: ["Excavate and match all exact pairs from the procedurally generated layered stack.", "Every deal is reverse-dealt across unique pairs to be 100% deadlock-free — finish in as few turns as possible."],
         zones: [
             { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
@@ -50483,7 +52206,7 @@ sol.define_game({
     }
 })
 
-# --- Heap Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory) ---
+# --- 52 Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory) ---
 # Zone 0      = Matched Pairs Stack (top-left corner; lifts & drops on victory!)
 # Zones 1..52 = 52 Face-Down Scattered Cards dropped from above across the felt.
 # Match any two unblocked equal-rank cards to peel the heap away layer by layer.
@@ -50516,7 +52239,7 @@ def hm_refresh_card():
     pairs = get_stat("PAIRS", 0)
     turns = get_stat("TURNS", 0)
     open_n = hm_count_open()
-    set_board_card("hm_stats", "HEAP MEMORY", "top_right")
+    set_board_card("hm_stats", "52 MEMORY", "top_right")
     clear_card_rows("hm_stats")
     add_card_bar("hm_stats", "PAIRS", pairs, 26)
     add_card_row("hm_stats", "OPEN", str(open_n))
@@ -50536,7 +52259,7 @@ def hm_on_deal():
     set_stat("PAIRS", 0)
     set_stat("DEALT_SOLVABLE", 0)
     doc_victory("Heap Cleared!", "You remembered your way through all 26 scattered pairs.")
-    doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
+    doc_victory_anim("deck_drop", source="all_piles", count=52, speed=1.0)
     hm_refresh_card()
     return True
 
@@ -50711,7 +52434,7 @@ def hm_layout(bw, bh):
 
 sol.define_game({
     id: "heap_memory",
-    name: "Heap Memory",
+    name: "52 Memory",
     family: "Memory",
     category: "MATCHING",
     mechanic: "matching",
@@ -50741,7 +52464,7 @@ sol.define_game({
     get_status: hm_status,
     doc: {
         meta: [3, "Medium", 1, "Pure Memory", 3, "Focus"],
-        aliases: ["Scatter Memory", "Messy Memory", "Scattered Concentration"],
+        aliases: [],
         goal: ["Excavate and match all 26 unique rank-and-color pairs (Red with Red, Black with Black) from the dropped 52-card heap.", "Only unblocked top cards can be flipped; every deal is reverse-dealt to be 100% deadlock-free."],
         zones: [
             { index: 0, name: "Matched Pairs", desc: "Your neat stack of collected rank-and-color pairs." }
@@ -51570,6 +53293,69 @@ def rc_stock():
 def rc_te():
     return rc_refill_lords()
 
+def rc_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Royal Cotillion (Lords & Ladies):
+    # [Left Ladies Wing (4 piles, 8..11)] [Central 2x4 Foundations (0..7)] [Right Lords 4x4 Grid (12..27)]
+    # with Stock (29) & Waste (28) cleanly under the Ladies Wing
+    cw = clamp(min(avail_w / 10.2, avail_h / 6.6), 24.0, 96.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.14
+    gy = ch * 0.14
+    cx = bw * 0.5
+    total_h = 4.0 * ch + 3.0 * gy
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Central 2x4 Foundations (0..3 Aces left col, 4..7 Twos right col)
+    f_x0 = cx - cw * 1.55
+    f_x1 = f_x0 + cw + gx
+    r = 0
+    while r < 4:
+        ry = top_y + r * (ch + gy)
+        set_zone_pose(r,     f_x0, ry, 0.0, 10 + r)
+        set_zone_fan(r, 0.0, 0.0)
+        set_zone_pose(4 + r, f_x1, ry, 0.0, 14 + r)
+        set_zone_fan(4 + r, 0.0, 0.0)
+        r = r + 1
+
+    # Left Ladies Wing: 4 piles (8..11) in a 2x2 block + Stock (29) & Waste (28) below
+    l_x1 = f_x0 - cw - gx * 2.4
+    l_x0 = l_x1 - cw - gx
+    set_zone_pose(8,  l_x0, top_y,              0.0, 20)
+    set_zone_pose(9,  l_x1, top_y,              0.0, 21)
+    set_zone_pose(10, l_x0, top_y + ch + gy,    0.0, 22)
+    set_zone_pose(11, l_x1, top_y + ch + gy,    0.0, 23)
+    z = 8
+    while z <= 11:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+
+    bot_y = top_y + 3.0 * (ch + gy)
+    set_zone_pose(29, l_x0, bot_y, 0.0, 40)
+    set_zone_fan(29, 0.0, 0.0)
+    set_zone_pose(28, l_x1, bot_y, 0.0, 41)
+    set_zone_fan(28, 0.0, 0.0)
+
+    # Right Lords Wing: 4x4 open grid (12..27)
+    r_x0 = f_x1 + cw + gx * 2.4
+    r = 0
+    while r < 4:
+        c = 0
+        while c < 4:
+            z = 12 + r * 4 + c
+            set_zone_pose(z, r_x0 + c * (cw + gx), top_y + r * (ch + gy), 0.0, 24 + r * 4 + c)
+            set_zone_fan(z, 0.0, 0.0)
+            c = c + 1
+        r = r + 1
+    return True
+
 
 # --- 4. Patriarchs & Picture Patience (0..3 A-up suit, 4..7 K-down suit, 8..16 3x3 reserve, 17 Waste, 18 Stock) ---
 def pat_deal():
@@ -52045,6 +53831,7 @@ sol.define_game({
     family: "Odd and Even",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "auto_refill", "double_deck", "redeal"],
     layout: "grid",
@@ -52089,6 +53876,7 @@ sol.define_game({
     family: "Royal Cotillion",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "auto_refill", "double_deck"],
     layout: "grid",
@@ -52110,6 +53898,7 @@ sol.define_game({
     demo_seeds: [13],
     eval_heuristic: rc_eval,
     on_deal: rc_deal,
+    on_layout: rc_layout,
     can_pick: rc_pick,
     can_drop: rc_drop,
     on_stock_click: rc_stock,
@@ -52137,6 +53926,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "king",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -52182,6 +53972,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "king",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -52227,6 +54018,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "wrapping", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -52271,6 +54063,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -52315,6 +54108,7 @@ sol.define_game({
     tags: ["classic", "single_deck", "grid", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -52359,6 +54153,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "math", "redeal"],
     layout: "grid",
     tableau_build: "alt_color",
+    empty_tableau: "any",
     move_group: "ordered",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -52403,6 +54198,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping", "row_deal", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -52447,6 +54243,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping", "row_deal", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -52491,6 +54288,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "math", "auto_refill"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -52666,6 +54464,7 @@ sol.define_game({
     tags: ["classic", "open", "quick", "puzzle", "single_deck"],
     layout: "grid",
     tableau_build: "any",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 7,
     foundation_mode: "custom",
@@ -52923,6 +54722,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -52968,6 +54768,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -53013,6 +54814,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation"],
     layout: "grid",
     tableau_build: "same_suit_updown",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -53058,6 +54860,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "reserve"],
     layout: "grid",
     tableau_build: "alt_color",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "suit_up",
@@ -53190,6 +54993,7 @@ sol.define_game({
     family: "Osmosis",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "single_deck", "draw_3"],
     layout: "grid",
@@ -53242,6 +55046,7 @@ sol.define_game({
     family: "Osmosis",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "single_deck", "draw_3"],
     layout: "grid",
@@ -53300,6 +55105,7 @@ sol.define_game({
     family: "Osmosis",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "single_deck", "draw_3"],
     layout: "grid",
@@ -53401,6 +55207,7 @@ sol.define_game({
     family: "Osmosis",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "open",
     tags: ["classic", "open", "grid", "reserve", "pure_skill", "single_deck"],
     layout: "grid",
@@ -53433,6 +55240,411 @@ sol.define_game({
             { index: 0, name: "Foundations (1-4)", desc: "Foundation 1 accepts any card of its suit; Foundations 2-4 require the same rank to already be in the row above." },
             { index: 4, name: "4 Reserve Piles (4 Each)", desc: "All 16 cards start face-up; top card of each pile is playable." },
             { index: 8, name: "Open Reserve (35 Cards)", desc: "All 35 remaining cards start face-up and may be played to Foundations at any time." }
+        ]
+    }
+})
+# =============================================================================
+# SolEngine Game Family: Pathway (.eats)
+# Original Expedition Solitaire:
+#   - Pathway (12-Card S-Path, 6-Card Hand, 2 Wild Jokers)
+# =============================================================================
+#
+# Zone Layout (layout: "columns", foundations: 1, tableaus: 18):
+#   Z0       = Stock (36 unused deck cards, hidden off-screen)
+#   Z1       = Waste (temporary transit buffer for atomic swaps, hidden off-screen)
+#   Z2       = Foundation (unused, hidden off-screen)
+#   Z3..Z14  = 12 Path Steps in an 'S' curve (Z3 = Start, Z14 = Destination)
+#   Z15..Z20 = 6 Player Hand slots along the bottom
+# =============================================================================
+
+def pw_is_joker(z, i):
+    if zone_size(z) <= i or i < 0:
+        return False
+    return card_has_tag(z, i, "joker")
+
+def pw_card_power(z, i):
+    if pw_is_joker(z, i):
+        return 15
+    r = card_rank(z, i)
+    if r == 1:
+        return 14
+    return r
+
+def pw_rank_label(z, i):
+    if pw_is_joker(z, i):
+        return "JOKER"
+    r = card_rank(z, i)
+    if r == 1:
+        return "A"
+    if r == 11:
+        return "J"
+    if r == 12:
+        return "Q"
+    if r == 13:
+        return "K"
+    return str(r)
+
+def pw_suit_label(z, i):
+    if pw_is_joker(z, i):
+        return ""
+    s = card_suit(z, i)
+    if s == 0:
+        return "S"
+    if s == 1:
+        return "H"
+    if s == 2:
+        return "D"
+    return "C"
+
+def pw_can_beat(hand_z, path_z):
+    if hand_z < 15 or hand_z > 20:
+        return False
+    if path_z < 3 or path_z > 14:
+        return False
+    if zone_size(hand_z) == 0 or zone_size(path_z) == 0:
+        return False
+    if not card_face_up(hand_z, 0) or not card_face_up(path_z, 0):
+        return False
+    # Jokers are wild: a Joker in hand beats any path card,
+    # and a Joker on the path can be crossed by any hand card.
+    if pw_is_joker(hand_z, 0) or pw_is_joker(path_z, 0):
+        return True
+    return pw_card_power(hand_z, 0) >= pw_card_power(path_z, 0)
+
+def pw_legal_move_count():
+    step = get_stat("STEP", 0)
+    if step >= 12:
+        return 0
+    cur_z = 3 + step
+    cnt = 0
+    hz = 15
+    while hz <= 20:
+        if pw_can_beat(hz, cur_z):
+            cnt = cnt + 1
+        hz = hz + 1
+    return cnt
+
+def pw_refresh_card():
+    step = get_stat("STEP", 0)
+    clear_zone_highlights()
+    pz = 3
+    while pz <= 14:
+        set_zone_badge(pz, "top", "", False)
+        pz = pz + 1
+
+    set_board_card("pathway_stats", "PATHWAY", "top_right_slot", font_scale=1.08)
+    clear_card_rows("pathway_stats")
+    add_card_bar("pathway_stats", "PATH", step, 12)
+    if step >= 12:
+        add_card_row("pathway_stats", "NEXT:", "ARRIVED!")
+        add_card_pill("pathway_stats", "STATUS", "COMPLETE", True)
+        set_zone_badge(14, "top", "DONE", True)
+    else:
+        cur_z = 3 + step
+        lbl = pw_rank_label(cur_z, 0) + pw_suit_label(cur_z, 0)
+        moves = pw_legal_move_count()
+        add_card_row("pathway_stats", "STEP:", str(step + 1) + " / 12")
+        add_card_row("pathway_stats", "NEXT:", lbl)
+        if moves > 0:
+            add_card_pill("pathway_stats", "PLAYABLE", str(moves), True)
+            set_zone_highlight(cur_z, "primary", True)
+        else:
+            add_card_pill("pathway_stats", "STRANDED", "0", False)
+            set_zone_highlight(cur_z, "caution", True)
+
+        if step == 0:
+            set_zone_badge(cur_z, "top", "START", True)
+            set_zone_badge(14, "top", "GOAL", False)
+        elif step == 11:
+            set_zone_badge(cur_z, "top", "GOAL", True)
+        else:
+            set_zone_badge(cur_z, "top", "NEXT", True)
+            set_zone_badge(14, "top", "GOAL", False)
+    return True
+
+def pw_layout(bw, bh):
+    # Hide unused stock, waste transit buffer, and foundation off-screen
+    set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(0, False)
+    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(1, False)
+    set_zone_pose(2, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(2, False)
+
+    pad_top = max(20.0, get_safe_top() + 14.0)
+    pad_bot = max(20.0, get_safe_bottom() + 16.0)
+    pad_x = max(10.0, max(get_safe_left(), get_safe_right()) + min(18.0, bw * 0.025))
+    avail_w = max(220.0, bw - pad_x * 2.0)
+    avail_h = max(220.0, bh - pad_top - pad_bot)
+
+    # Continuously responsive -90 deg CCW S-path (Start bottom-left near Hand, Goal top-right):
+    #   Portrait  (aspect <= 0.62, t=0.0): compact tall S  (R=1.30, step=2.00, 6.20 x 8.44 cw -> big mobile cards)
+    #   Square    (aspect ~  0.98, t=0.5): balanced S      (R=1.83, step=1.90, 8.50 x 7.96 cw)
+    #   Landscape (aspect >= 1.35, t=1.0): sweeping S-road (R=2.35, step=1.80, 10.46 x 7.40 cw)
+    pi = 3.14159265
+    rad_to_deg = 180.0 / pi
+    aspect = avail_w / avail_h
+    t = clamp((aspect - 0.62) / (1.35 - 0.62), 0.0, 1.0)
+
+    r_u = 1.30 + 1.05 * t
+    step_u = 2.00 - 0.20 * t
+    arc_u = pi * r_u
+    w_u = (11.0 * step_u - 2.0 * arc_u) / 3.0
+
+    hand_gap_r = 0.05 + 0.09 * t
+    hand_sep_u = 0.44
+    path_w_u = 4.0 * r_u + 1.20
+    path_h_u = w_u + 2.0 * r_u + 1.24
+    total_w_u = max(path_w_u, 6.0 + 5.0 * hand_gap_r)
+    total_h_u = path_h_u + hand_sep_u + 1.48
+
+    cw_t = min(132.0, min(avail_w / total_w_u, avail_h / total_h_u))
+    set_card_size(cw_t)
+    cw = get_card_width()
+    ch = get_card_height()
+
+    path_cx = bw * 0.5
+    top_y = pad_top + max(0.0, (avail_h - total_h_u * cw) * 0.45)
+    path_cy = top_y + (path_h_u * 0.5) * cw
+
+    step = 0
+    while step < 12:
+        s = step * step_u
+        bx = 0.0
+        by = 0.0
+        bang = 90.0
+
+        if s <= w_u:
+            # Base top straight -> rotated -90 deg becomes left leg going UP from Start
+            bx = -w_u * 0.5 + s
+            by = -2.0 * r_u
+            bang = 90.0
+        elif s <= w_u + arc_u:
+            # Base right U-turn -> rotated -90 deg becomes top-left arch curving right
+            u = s - w_u
+            a = -pi * 0.5 + u / r_u
+            bx = w_u * 0.5 + r_u * math.cos(a)
+            by = -r_u + r_u * math.sin(a)
+            bang = 90.0 + (u / r_u) * rad_to_deg
+        elif s <= 2.0 * w_u + arc_u:
+            # Base middle straight -> rotated -90 deg becomes center leg going DOWN
+            u = s - (w_u + arc_u)
+            bx = w_u * 0.5 - u
+            by = 0.0
+            bang = 270.0
+        elif s <= 2.0 * w_u + 2.0 * arc_u:
+            # Base left U-turn -> rotated -90 deg becomes bottom-right arch curving right
+            u = s - (2.0 * w_u + arc_u)
+            a = -pi * 0.5 - u / r_u
+            bx = -w_u * 0.5 + r_u * math.cos(a)
+            by = r_u + r_u * math.sin(a)
+            bang = 270.0 - (u / r_u) * rad_to_deg
+        else:
+            # Base bottom straight -> rotated -90 deg becomes right leg going UP to Goal
+            u = s - (2.0 * w_u + 2.0 * arc_u)
+            bx = -w_u * 0.5 + u
+            by = 2.0 * r_u
+            bang = 90.0
+
+        # Apply -90 deg CCW rotation: (bx, by) -> (by, -bx), angle -> bang - 90
+        px_u = by
+        py_u = -bx
+        ang = bang - 90.0
+
+        px = path_cx + px_u * cw - cw * 0.5
+        py = path_cy + py_u * cw - ch * 0.5
+        z = 3 + step
+        set_zone_pose(z, px, py, ang, 10 + step)
+        set_zone_fan(z, 0.0, 0.0)
+        set_zone_show_slot(z, True)
+        step = step + 1
+
+    # 6-card Player Hand along the bottom with a gentle fan arc
+    hand_gx = max(6.0, cw * hand_gap_r)
+    hand_w = 6.0 * cw + 5.0 * hand_gx
+    hand_sx = (bw - hand_w) * 0.5
+    hand_y = top_y + (path_h_u + hand_sep_u) * cw
+
+    hi = 0
+    while hi < 6:
+        offset = hi - 2.5
+        hx = hand_sx + hi * (cw + hand_gx)
+        hy = hand_y + (offset * offset) * (ch * 0.012)
+        hang = offset * 1.6
+        hz = 15 + hi
+        set_zone_pose(hz, hx, hy, hang, 30 + hi)
+        set_zone_fan(hz, 0.0, 0.0)
+        set_zone_show_slot(hz, True)
+        hi = hi + 1
+
+    return True
+
+def pw_on_deal():
+    set_stat("STEP", 0)
+    pw_refresh_card()
+    return True
+
+def pw_cross(hand_z):
+    step = get_stat("STEP", 0)
+    if step >= 12:
+        return False
+    cur_z = 3 + step
+    if not pw_can_beat(hand_z, cur_z):
+        return False
+
+    # Atomic swap via hidden transit zone Z1:
+    # 1) Lift the crossed path card into Z1
+    # 2) Move the played hand card onto the path slot and flip it face-down
+    # 3) Move the crossed path card face-up into the player's hand slot
+    move_cards(cur_z, 0, 1)
+    move_cards(hand_z, 0, cur_z)
+    flip_card(cur_z, 0, False)
+    move_cards(1, 0, hand_z)
+    flip_card(hand_z, 0, True)
+
+    set_stat("STEP", step + 1)
+    add_score(100)
+    return True
+
+def pw_can_pick(z, i):
+    if z < 15 or z > 20:
+        return False
+    if zone_size(z) == 0 or i != 0:
+        return False
+    return card_face_up(z, 0)
+
+def pw_can_drop(from_z, i, to_z):
+    step = get_stat("STEP", 0)
+    if step >= 12:
+        return False
+    cur_z = 3 + step
+    if to_z != cur_z:
+        return False
+    return pw_can_beat(from_z, cur_z)
+
+def pw_on_drop(from_z, i, to_z):
+    if not pw_can_drop(from_z, i, to_z):
+        return False
+    return pw_cross(from_z)
+
+def pw_on_card_click(z, i):
+    # During solver/Show Me simulations, defer to can_drop/on_drop so walkthroughs
+    # animate an explicit card drag from the Hand onto the target card on the path.
+    if is_solver_sim():
+        return False
+    if z < 15 or z > 20:
+        return False
+    return pw_cross(z)
+
+def pw_on_turn_end():
+    pw_refresh_card()
+    return True
+
+def pw_get_status():
+    step = get_stat("STEP", 0)
+    if step >= 12:
+        return "victory"
+    if pw_legal_move_count() == 0:
+        return "defeat"
+    return "playing"
+
+def pw_eval():
+    step = get_stat("STEP", 0)
+    if step >= 12:
+        return 100000
+    hand_val = 0
+    jokers = 0
+    hz = 15
+    while hz <= 20:
+        if zone_size(hz) > 0:
+            if pw_is_joker(hz, 0):
+                jokers = jokers + 1
+                hand_val = hand_val + 22
+            else:
+                hand_val = hand_val + pw_card_power(hz, 0)
+        hz = hz + 1
+    # Prefer advancing along the path while preserving high-rank cards and Jokers in hand
+    return step * 500 + hand_val * 24 + jokers * 80 + pw_legal_move_count() * 15
+
+def pw_describe_move(action, from_z, to_z, card_idx):
+    step = get_stat("STEP", 0)
+    if step >= 12 or from_z < 15 or from_z > 20 or zone_size(from_z) == 0:
+        return ""
+    cur_z = 3 + step
+    if zone_size(cur_z) == 0:
+        return ""
+    h_lbl = pw_rank_label(from_z, 0) + pw_suit_label(from_z, 0)
+    p_lbl = pw_rank_label(cur_z, 0) + pw_suit_label(cur_z, 0)
+    return "Cross step " + str(step + 1) + " (" + p_lbl + ") with " + h_lbl + ": place " + h_lbl + " face-down on the path and take " + p_lbl + " into your hand."
+
+# =============================================================================
+# Variant Definition
+# =============================================================================
+
+sol.define_game({
+    id: "pathway",
+    name: "Pathway",
+    family: "Pathway",
+    category: "ORIGINAL",
+    mechanic: "expedition",
+    visibility: "open",
+    tags: ["path", "expedition", "hand_management", "jokers", "modern", "single_deck", "original"],
+    layout: "columns",
+    description: "Traverse a 12-card S-shaped path from start to destination by playing equal or higher cards from your 6-card hand (with 2 wild Jokers) and taking each crossed card into your hand.",
+    decks: 1,
+    jokers: 2,
+    tableaus: 18,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    foundation_mode: "none",
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21, 28, 30, 53, 89],
+    eval_heuristic: pw_eval,
+    on_layout: pw_layout,
+    on_deal: pw_on_deal,
+    can_pick: pw_can_pick,
+    can_drop: pw_can_drop,
+    on_drop: pw_on_drop,
+    on_card_click: pw_on_card_click,
+    on_turn_end: pw_on_turn_end,
+    get_status: pw_get_status,
+    describe_move: pw_describe_move,
+    victory_message: "Destination Reached!",
+    victory_subtitle: "You crossed all 12 steps of the Pathway.",
+    doc: {
+        meta: [2, "Quick", 3, "35%-60%", 3, "Tactical"],
+        aliases: [],
+        goal: [
+            "Cross all 12 cards along the winding S-path from Start (bottom-left) to Destination (top-right).",
+            "You are stranded (defeat) if no card in your 6-card hand can beat the next uncrossed card on the path."
+        ],
+        rules: [
+            ["Setup", [
+                "Uses one 54-card deck (standard 52 cards plus 2 wild Jokers).",
+                "12 cards are dealt face-up in a winding S-shaped path from bottom-left to top-right.",
+                "6 cards are dealt face-up into your Hand along the bottom; the remaining 36 cards are set aside."
+            ]],
+            ["Crossing the Path", [
+                "You must cross the path strictly in order from Step 1 (bottom-left) to Step 12 (top-right).",
+                "Drag a card from your Hand onto the next face-up path card (or click the Hand card) to cross it.",
+                "Any equal or higher rank (regardless of suit, Ace high: 2 < 3 < ... < K < A) crosses the path card.",
+                "Jokers are wild: a Joker in your Hand crosses any card, and a Joker on the path can be crossed by any card in your Hand.",
+                "When you cross a path card, your played card is placed face-down in its spot on the path, and you take the crossed card face-up into your Hand."
+            ]]
+        ],
+        stats: [
+            ["STEP", "Path Progress", "Number of path steps crossed so far (0 to 12)."]
+        ],
+        zones: [
+            [3, "Path Start (Step 1)", "First card on the 12-step S-shaped expedition path."],
+            [14, "Path Destination (Step 12)", "Final step of the path. Cross this card to win."],
+            [15, "Player Hand (Slot 1)", "One of 6 active cards in your hand. Play equal or higher cards onto the path and collect crossed cards here."]
         ]
     }
 })
@@ -54087,7 +56299,7 @@ sol.define_game({
     eval_heuristic: pa_eval,
     doc: {
         meta: [2, "Medium", 3, "Roguelite", 2, "Campaign"],
-        aliases: ["Peradventure Solitaire", "Fairytale Campaign"],
+        aliases: [],
         goal: [
             "Journey across 3 procedural stages (Castle Gate -> River Crossing -> The Deep Vault) by playing exposed cards +-1 rank (wrapping K <-> A).",
             "Wield Jokers as natural Wilds, light Torches to breach Sealed cards, and choose a relic between stages!"
@@ -54387,6 +56599,7 @@ sol.define_game({
     family: "Picture Gallery",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "grid", "row_deal", "double_deck", "math"],
     layout: "grid",
@@ -54434,6 +56647,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "math", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -54479,6 +56693,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "math", "row_deal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -54535,6 +56750,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "math", "row_deal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -54674,6 +56890,7 @@ sol.define_game({
     tags: ["classic", "three_deck", "grid", "math", "row_deal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 12,
     foundation_mode: "custom",
@@ -56145,7 +58362,7 @@ sol.define_game({
     get_status: t13_status,
     doc: {
         meta: [2, "Quick", 3, "Balanced", 2, "Casual"],
-        aliases: ["Pyramid Infinite", "Sum 13 Infinite", "Giza Infinite"],
+        aliases: [],
         goal: ["Clear all cards from the procedurally generated cascade by pairing ranks totaling 13 (Kings solo).", "No pairs remain and redeals are exhausted."],
         zones: [
             { index: 0, name: "Foundation", desc: "Cleared Kings and paired cards totaling 13.", examples: ["KS", "9H", "4C"] }
@@ -56297,6 +58514,7 @@ sol.define_game({
     family: "Pyramid",
     category: "ADDING",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "pyramid", "freecell", "double_deck", "redeal"],
     layout: "grid",
@@ -57134,6 +59352,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "open"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -57175,6 +59394,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "open"],
     layout: "grid",
     tableau_build: "any_suit",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -57216,6 +59436,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "open"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -57258,6 +59479,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "open"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -57300,6 +59522,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "open"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -59154,7 +61377,7 @@ sol.define_game({
     describe_move: sc_describe_move,
     doc: {
         meta: [1, "Quick", 4, "55%-85%", 2, "Tactical"],
-        aliases: ["Scoundrel Rookie", "Scoundrel Easy", "52-Card Scoundrel", "Dungeon Solitaire Easy"],
+        aliases: [],
         goal: ["Clear the entire 52-card Dungeon deck and Room without falling to 0 HP.", "Your HP drops to 0 during combat."],
         defeat: ["Alas, you are no more!", "Click or press [N] for a new run  |  [Z] Undo"],
         zones: [
@@ -61308,6 +63531,45 @@ sol.define_game({
     }
 })
 
+def lcd_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # La Croix d'Honneur: 13-card Cross of Honor (1 + 3 + 5 + 3 + 1) in center,
+    # Stock (14) on top-left corner, Discard (0) on top-right corner
+    cw = clamp(min(avail_w / 7.2, avail_h / 7.8), 24.0, 92.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.14
+    gy = ch * 0.12
+    cx = bw * 0.5
+    total_h = 5.0 * ch + 4.0 * gy
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+    step_x = cw + gx
+    step_y = ch + gy
+
+    # 13 Cross positions (col offset from center -2..+2, row 0..4)
+    cols = [0, -1, 0, 1, -2, -1, 0, 1, 2, -1, 0, 1, 0]
+    rows = [0,  1, 1, 1,  2,  2, 2, 2, 2,  3, 3, 3, 4]
+    i = 0
+    while i < 13:
+        px = cx + cols[i] * step_x - cw * 0.5
+        py = top_y + rows[i] * step_y
+        set_zone_pose(1 + i, px, py, 0.0, 20 + i)
+        set_zone_fan(1 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Stock (14) top-left, Discard (0) top-right
+    set_zone_pose(14, cx - 2.2 * step_x - cw * 0.5, top_y, 0.0, 40)
+    set_zone_fan(14, 0.0, 0.0)
+    set_zone_pose(0,  cx + 2.2 * step_x - cw * 0.5, top_y, 0.0, 10)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
 sol.define_game({
     id: "la_croix_dhonneur",
     name: "La Croix d'Honneur",
@@ -61332,6 +63594,7 @@ sol.define_game({
     demo_seed: 2026,
     demo_seeds: [2026],
     eval_heuristic: asq_eval,
+    on_layout: lcd_layout,
     can_pick: lcd_pick,
     can_target: lcd_can_target,
     on_target: lcd_on_target,
@@ -63999,6 +66262,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping", "dual_foundation"],
     layout: "grid",
     tableau_build: "any",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 11,
     foundation_mode: "custom",
@@ -64045,6 +66309,7 @@ sol.define_game({
     tags: ["classic", "single_deck", "grid", "wrapping", "row_deal", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -64507,6 +66772,49 @@ def sp2_status():
         return "victory"
     return "playing"
 
+def sp2_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # S Patience: 13 Foundations (2..14, A..K) arranged in a calligraphic 'S' curve,
+    # Stock (0) & Draw (1) on the left rail, 2 Waste parking piles (15..16) on the right rail
+    cw = clamp(min(avail_w / 9.2, avail_h / 7.8), 24.0, 88.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    sx = cw * 1.15
+    sy = ch * 1.10
+    total_h = 4.0 * sy + ch
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # 13 points tracing an S from top-right (Ace, Z2) to bottom-left (King, Z14)
+    xs = [1.9, 0.9, -0.2, -1.3, -1.9, -1.2, 0.0, 1.2, 1.9, 1.3, 0.2, -0.9, -1.9]
+    ys = [0.3, 0.0,  0.0,  0.3,  1.1,  1.85, 2.0, 2.15, 2.9, 3.7, 4.0, 4.0, 3.7]
+    i = 0
+    while i < 13:
+        set_zone_pose(2 + i, cx + xs[i] * sx - cw * 0.5, top_y + ys[i] * sy, 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Left rail: Stock (0) & Draw (1)
+    lx = cx - 3.35 * sx - cw * 0.5
+    set_zone_pose(0, lx, top_y + 1.2 * sy, 0.0, 30)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, lx, top_y + 2.4 * sy, 0.0, 31)
+    set_zone_fan(1, 0.0, 0.0)
+
+    # Right rail: 2 Waste parking piles (15, 16)
+    rx = cx + 3.35 * sx - cw * 0.5
+    set_zone_pose(15, rx, top_y + 1.2 * sy, 0.0, 40)
+    set_zone_fan(15, 0.0, 0.0)
+    set_zone_pose(16, rx, top_y + 2.4 * sy, 0.0, 41)
+    set_zone_fan(16, 0.0, 0.0)
+    return True
+
 sol.define_game({
     id: "s_patience",
     name: "S Patience",
@@ -64536,6 +66844,7 @@ sol.define_game({
     demo_seeds: [29],
     eval_heuristic: sp2_eval,
     on_deal: sp2_deal,
+    on_layout: sp2_layout,
     can_pick: sp2_pick,
     can_drop: sp2_drop,
     on_stock_click: st_stock,
@@ -64918,6 +67227,56 @@ def tr_status():
         return "victory"
     return "playing"
 
+def tr_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Two concentric foundation rings (2..9 inner 7-up, 10..17 outer 6-down) around central Stock (0),
+    # with 8 row-dealt Tableau piles (18..25) aligned cleanly along the bottom
+    cw = clamp(min(avail_w / 10.2, avail_h / 8.5), 24.0, 92.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    rx1 = cw * 2.25
+    ry1 = ch * 1.18
+    rx2 = cw * 3.85
+    ry2 = ch * 2.02
+    total_h = ry2 * 2.0 + ch * 2.35
+    cy = pad_top + max(0.0, (avail_h - total_h) * 0.5) + ry2 + ch * 0.5
+
+    # Stock (0) at center of concentric rings; hide unused Waste (1)
+    set_zone_pose(0, cx - cw * 0.5, cy - ch * 0.5, 0.0, 30)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(1, False)
+
+    pi = 3.14159265
+    i = 0
+    while i < 8:
+        a1 = -pi * 0.5 + (i / 8.0) * 2.0 * pi
+        set_zone_pose(2 + i, cx + math.cos(a1) * rx1 - cw * 0.5, cy + math.sin(a1) * ry1 - ch * 0.5, 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+
+        a2 = a1 + pi / 8.0
+        set_zone_pose(10 + i, cx + math.cos(a2) * rx2 - cw * 0.5, cy + math.sin(a2) * ry2 - ch * 0.5, 0.0, 20 + i)
+        set_zone_fan(10 + i, 0.0, 0.0)
+        i = i + 1
+
+    # 8 Tableau piles (18..25) in a clean row along the bottom
+    t_step = cw * 1.14
+    t_x0 = cx - 3.5 * t_step - cw * 0.5
+    t_y = cy + ry2 + ch * 0.72
+    i = 0
+    while i < 8:
+        set_zone_pose(18 + i, t_x0 + i * t_step, t_y, 0.0, 40 + i)
+        set_zone_fan(18 + i, 0.0, 0.0)
+        i = i + 1
+    return True
+
 sol.define_game({
     id: "two_rings",
     name: "Two Rings",
@@ -64946,6 +67305,7 @@ sol.define_game({
     demo_seeds: [2026],
     eval_heuristic: tr_eval,
     on_deal: tr_deal,
+    on_layout: tr_layout,
     can_pick: tr_pick,
     can_drop: tr_drop,
     on_stock_click: tr_stock,
@@ -67475,6 +69835,7 @@ sol.define_game({
     tags: ["classic", "open", "single_deck", "skill", "same_suit"],
     layout: "grid",
     tableau_build: "custom",
+    empty_tableau: "any",
     move_group: "ordered",
     grid_cols: 13,
     foundation_mode: "custom",
@@ -69152,6 +71513,7 @@ sol.define_game({
     tags: ["classic", "open", "single_deck", "skill", "same_suit"],
     layout: "grid",
     tableau_build: "custom",
+    empty_tableau: "king",
     move_group: "ordered",
     grid_cols: 10,
     foundation_mode: "custom",
@@ -69669,6 +72031,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping", "dual_foundation"],
     layout: "grid",
     tableau_build: "any_suit_updown",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -69712,6 +72075,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "same_suit_updown",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -69754,6 +72118,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "same_suit_updown",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -69796,6 +72161,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping", "redeal"],
     layout: "grid",
     tableau_build: "any_suit_updown",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -69900,6 +72266,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping"],
     layout: "grid",
     tableau_build: "any_suit_updown",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 5,
     foundation_mode: "custom",
@@ -70160,12 +72527,76 @@ def sul_status():
         return "victory"
     return "playing"
 
+def sul_layout(bw, bh):
+    # Traditional Sultan layout:
+    #   Center 3x3 Throne:
+    #     Top:    K♦ (4)   A♥ (8)   K♦ (5)
+    #     Middle: K♣ (6)   K♥ (0)   K♣ (7)   [0 = The Sultan, untouched]
+    #     Bottom: K♠ (2)   K♥ (1)   K♠ (3)
+    #   Left Divan column:  9..12 (4 reserve cards, top to bottom)
+    #   Right Divan column: 13..16 (4 reserve cards, top to bottom)
+    #   Bottom center:      Stock (18) left, Waste (17) right
+    pad_top = max(22.0, get_safe_top() + 14.0)
+    pad_bot = max(56.0, get_safe_bottom() + 48.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - pad_x * 2.0)
+    avail_h = max(220.0, bh - pad_top - pad_bot)
+
+    cw = clamp(min(avail_w / 6.65, avail_h / 6.55), 36.0, 118.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gx = cw * 1.12
+    flank_gap = cw * 0.65
+    gy_side = ch * 1.10
+    gy_grid = ch * 1.08
+
+    total_h = ch * 4.62
+    y0 = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+    y_grid0 = y0 + ch * 0.20
+    y_stock = y0 + ch * 3.62
+
+    # Center 3x3 foundations: Sultan (0) in center surrounded by 8 outer foundations
+    set_zone_pose(4, cx - gx - cw * 0.5, y_grid0, 0.0, 10)
+    set_zone_pose(8, cx - cw * 0.5, y_grid0, 0.0, 11)
+    set_zone_pose(5, cx + gx - cw * 0.5, y_grid0, 0.0, 12)
+
+    set_zone_pose(6, cx - gx - cw * 0.5, y_grid0 + gy_grid, 0.0, 13)
+    set_zone_pose(0, cx - cw * 0.5, y_grid0 + gy_grid, 0.0, 14)
+    set_zone_pose(7, cx + gx - cw * 0.5, y_grid0 + gy_grid, 0.0, 15)
+
+    set_zone_pose(2, cx - gx - cw * 0.5, y_grid0 + gy_grid * 2.0, 0.0, 16)
+    set_zone_pose(1, cx - cw * 0.5, y_grid0 + gy_grid * 2.0, 0.0, 17)
+    set_zone_pose(3, cx + gx - cw * 0.5, y_grid0 + gy_grid * 2.0, 0.0, 18)
+
+    # Flanking Divan reserve columns (4 left: 9..12, 4 right: 13..16)
+    lx = cx - gx - cw * 0.5 - flank_gap - cw
+    rx = cx + gx + cw * 0.5 + flank_gap
+    r = 0
+    while r < 4:
+        ry = y0 + gy_side * r
+        set_zone_pose(9 + r, lx, ry, 0.0, 20 + r)
+        set_zone_pose(13 + r, rx, ry, 0.0, 24 + r)
+        r = r + 1
+
+    # Stock (18) and Waste (17) centered below the 3x3 throne
+    set_zone_pose(18, cx - cw - cw * 0.10, y_stock, 0.0, 30)
+    set_zone_pose(17, cx + cw * 0.10, y_stock, 0.0, 31)
+
+    z = 0
+    while z <= 18:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
 sol.define_game({
     id: "sultan",
     name: "Sultan",
     family: "Sultan",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "auto_refill", "double_deck", "redeal", "wrapping"],
     layout: "grid",
@@ -70176,7 +72607,7 @@ sol.define_game({
     tableaus: 9,
     foundations: 9,
     freecells: 0,
-    grid_cols: 4,
+    grid_cols: 3,
     tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
     tableau_all_face_up: True,
     foundation_starter_card: False,
@@ -70187,6 +72618,7 @@ sol.define_game({
     demo_seeds: [2026],
     eval_heuristic: sul_eval,
     on_deal: sul_deal,
+    on_layout: sul_layout,
     can_pick: sul_pick,
     can_drop: sul_drop,
     on_stock_click: sul_stock,
@@ -70194,13 +72626,14 @@ sol.define_game({
     get_status: sul_status,
     doc: {
         meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
-        aliases: ["Emperor of Germany"],
+        aliases: ["Sultan of Turkey", "Emperor of Germany", "Harem"],
         goal: ["Build all 8 outer foundations up in suit (wrapping K to A) until all 8 show Queens.", "No moves remain after 2 redeals."],
         zones: [
-            { index: 0, name: "The Sultan (KH)", desc: "Remains untouched in the center." },
-            { index: 1, name: "8 Outer Foundations", desc: "7 Kings and A♥; build up by suit (wrapping K to A) stopping on Queen." },
-            { index: 9, name: "Divan (8 Reserve Cards)", desc: "Auto-refills from Waste/Stock whenever a card is played." },
-            { index: 18, name: "Stock & Waste", desc: "Draw 1 card at a time (2 redeals)." }
+            { index: 0, name: "The Sultan (KH, Hub)", desc: "Remains untouched in the center of the 3x3 throne." },
+            { index: 1, name: "8 Outer Foundations", desc: "7 Kings and A♥ surrounding the Sultan; build up by suit (wrapping K to A) stopping on Queen." },
+            { index: 9, name: "Divan (8 Reserve Cards)", desc: "4 left and 4 right flanking slots; auto-refills from Waste/Stock whenever a card is played." },
+            { index: 17, name: "Waste", desc: "Top card is playable to any outer foundation or refills the Divan." },
+            { index: 18, name: "Stock", desc: "Draw 1 card at a time to Waste (2 redeals)." }
         ]
     }
 })
@@ -71968,6 +74401,7 @@ sol.define_game({
     tags: ["classic", "open", "quick", "puzzle", "single_deck"],
     layout: "grid",
     tableau_build: "any_suit",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 3,
     foundation_mode: "custom",
@@ -72506,6 +74940,47 @@ def lw_status():
         return "victory"
     return "playing"
 
+def lw_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Little Windmill: 3x3 cross — 5 Cross Piles (4..8) at N/W/C/E/S,
+    # 4 Foundations (0..3) in the 4 corners, Stock (10) & Waste (9) on the left rail
+    cw = clamp(min(avail_w / 6.8, avail_h / 5.0), 28.0, 114.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.22
+    gy = ch * 0.18
+    cx = bw * 0.5 + cw * 0.45
+    cy = pad_top + avail_h * 0.5
+
+    # 4 Corner Foundations (0..3)
+    set_zone_pose(0, cx - cw * 1.5 - gx, cy - ch * 1.5 - gy, 0.0, 10)
+    set_zone_pose(1, cx + cw * 0.5 + gx, cy - ch * 1.5 - gy, 0.0, 11)
+    set_zone_pose(2, cx - cw * 1.5 - gx, cy + ch * 0.5 + gy, 0.0, 12)
+    set_zone_pose(3, cx + cw * 0.5 + gx, cy + ch * 0.5 + gy, 0.0, 13)
+    # 5 Cross Tableau Piles (4..8: Top, Left, Center, Right, Bottom)
+    set_zone_pose(4, cx - cw * 0.5,      cy - ch * 1.5 - gy, 0.0, 20)
+    set_zone_pose(5, cx - cw * 1.5 - gx, cy - ch * 0.5,      0.0, 21)
+    set_zone_pose(6, cx - cw * 0.5,      cy - ch * 0.5,      0.0, 22)
+    set_zone_pose(7, cx + cw * 0.5 + gx, cy - ch * 0.5,      0.0, 23)
+    set_zone_pose(8, cx - cw * 0.5,      cy + ch * 0.5 + gy, 0.0, 24)
+
+    # Stock (10) & Waste (9) on the left rail
+    lx = cx - cw * 2.5 - gx * 3.0
+    set_zone_pose(10, lx, cy - ch - gy * 0.5, 0.0, 30)
+    set_zone_pose(9,  lx, cy + gy * 0.5,      0.0, 31)
+
+    z = 0
+    while z <= 10:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
 sol.define_game({
     id: "little_windmill",
     name: "Little Windmill",
@@ -72535,6 +75010,7 @@ sol.define_game({
     demo_seeds: [2026],
     eval_heuristic: lw_eval,
     on_deal: lw_deal,
+    on_layout: lw_layout,
     can_pick: lw_pick,
     can_drop: lw_drop,
     on_stock_click: lw_stock,

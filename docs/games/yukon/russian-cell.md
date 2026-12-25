@@ -30,6 +30,7 @@ video: null
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 *Russian Cell* adds two single-card Free Cells to [Russian Solitaire](./russian-solitaire.md), softening its strict same-suit building `[WolterSolitaire]`, `[PySolFC]`.
 
 ---

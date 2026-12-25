@@ -30,6 +30,7 @@ eatscript: "../../../games/scorpion.eats"
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 - **Lineage:** Three-deck expansion of [Scorpion](./scorpion.md) and [Double Scorpion](./double-scorpion.md), documented in `[PySolFC]`, `[GoodsolPGS]`, and `[WolterSolitaire]`.
 
 ---

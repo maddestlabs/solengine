@@ -1,0 +1,120 @@
+# Royal Crown Mosaic — SolEngine Victory Animation
+# Sorts red and black cards into a shimmering 3D crown & emblem mosaic across the table.
+
+st = {}
+
+def mosaic_init():
+    vic.set_trail(False)
+    st["chime_done"] = False
+
+def mosaic_frame(t, dt):
+    n = vic.card_count()
+    w = vic.width()
+    h = vic.height()
+    cx = w * 0.5
+    cy = h * 0.52
+    min_dim = min(w, h)
+    blend = vic.smoothstep(0.0, 1.35, t)
+
+    if t > 1.25 and not st["chime_done"]:
+        st["chime_done"] = True
+        vic.play_sfx("chime", 0.55, 0.0, 1.0)
+        vic.play_sfx("magic", 0.45, 0.0, 1.12)
+
+    # Crown geometry:
+    # - Black cards (suits 0, 3) form the outer crown silhouette (base band + 3 majestic peaks)
+    # - Red cards (suits 1, 2) form the glowing inner velvet jewels & central heart/diamond crest
+    black_total = 0
+    red_total = 0
+    i = 0
+    while i < n:
+        s = vic.card_suit(i)
+        if s == 1 or s == 2:
+            red_total = red_total + 1
+        else:
+            black_total = black_total + 1
+        i = i + 1
+
+    crown_w = min(w * 0.68, min_dim * 0.92)
+    crown_h = min(h * 0.50, min_dim * 0.62)
+
+    b_idx = 0
+    r_idx = 0
+    i = 0
+    while i < n:
+        s = vic.card_suit(i)
+        is_red = (s == 1 or s == 2)
+        sx = vic.start_x(i)
+        sy = vic.start_y(i)
+
+        if not is_red:
+            # Outer crown silhouette: 0..0.42 base band, 0.42..1.0 three-peak zig-zag crown rim
+            u = b_idx / max(1.0, black_total - 1)
+            b_idx = b_idx + 1
+            if u < 0.38:
+                bu = u / 0.38
+                tx = cx + (bu - 0.5) * crown_w * 0.86
+                ty = cy + crown_h * 0.38 + math.sin(bu * math.pi) * 14.0
+                ang = (bu - 0.5) * 0.14
+            else:
+                pu = (u - 0.38) / 0.62
+                tx = cx + (pu - 0.5) * crown_w
+                # 3 crown peaks at pu = 0.0, 0.5, 1.0 with valleys at 0.25, 0.75
+                peak_wave = abs(math.cos(pu * math.pi * 2.0))
+                center_boost = 1.0 - abs(pu - 0.5) * 0.55
+                ty = cy + crown_h * 0.14 - peak_wave * crown_h * 0.56 * center_boost
+                ang = (pu - 0.5) * 0.35
+
+            shimmer = math.sin(t * 2.6 - u * 7.5)
+            tz = 55.0 + shimmer * 24.0
+            yaw = 0.0
+            pitch = 0.16 * shimmer
+            roll = ang
+            sc = 0.76 + 0.06 * shimmer
+        else:
+            # Inner crimson jewels & central diamond crest
+            u = r_idx / max(1.0, red_total - 1)
+            r_idx = r_idx + 1
+            if u < 0.32:
+                # Row of 5-8 ruby jewels along the crown band
+                ju = u / 0.32
+                tx = cx + (ju - 0.5) * crown_w * 0.72
+                ty = cy + crown_h * 0.22
+                tz = 95.0 + 18.0 * math.sin(t * 3.0 + ju * 6.0)
+                ang = 0.0
+            else:
+                # Central floating heart/diamond emblem
+                eu = (u - 0.32) / 0.68
+                a = eu * math.pi * 2.0 + t * 0.35
+                # Parametric heart-diamond fusion
+                hx = 16.0 * math.sin(a) * math.sin(a) * math.sin(a)
+                hy = -(13.0 * math.cos(a) - 5.0 * math.cos(2.0 * a) - 2.0 * math.cos(3.0 * a) - math.cos(4.0 * a))
+                scale_e = crown_h * 0.0115
+                tx = cx + hx * scale_e
+                ty = cy - crown_h * 0.05 + hy * scale_e
+                tz = 125.0 + 28.0 * math.sin(t * 2.4 + a * 2.0)
+                ang = a + math.pi * 0.5
+
+            shimmer = math.sin(t * 3.2 + u * 8.0)
+            yaw = 0.0
+            if (int(math.floor(t * 0.5 + u * 4.0)) % 6) == 0:
+                yaw = math.sin(t * 3.14) * 0.45
+            pitch = 0.22 * shimmer
+            roll = ang
+            sc = 0.72 + 0.08 * shimmer
+
+        x = vic.lerp(sx, tx, blend)
+        y = vic.lerp(sy, ty, blend)
+        z = tz * blend
+        vic.set_card(i, x, y, z, yaw * blend, pitch * blend, roll * blend, scale=vic.lerp(1.0, sc, blend))
+        i = i + 1
+
+sol.define_victory_anim({
+    id: "royal_mosaic",
+    name: "Royal Crown Mosaic",
+    author: "SolEngine",
+    description: "Suit-sorted cards assemble into a shimmering 3D crown and crimson heart emblem.",
+    source: "all_piles",
+    on_init: mosaic_init,
+    on_frame: mosaic_frame
+})

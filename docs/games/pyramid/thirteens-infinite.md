@@ -1,7 +1,7 @@
 ---
 id: "thirteens_infinite"
 name: "Thirteens Infinite"
-aka: ["Pyramid Infinite", "Sum 13 Infinite", "Giza Infinite"]
+aka: []
 family: "Pyramid"
 ancestor: "pyramid"
 decks: 1

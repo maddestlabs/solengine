@@ -1073,7 +1073,7 @@ sol.define_game({
     get_status: t13_status,
     doc: {
         meta: [2, "Quick", 3, "Balanced", 2, "Casual"],
-        aliases: ["Pyramid Infinite", "Sum 13 Infinite", "Giza Infinite"],
+        aliases: [],
         goal: ["Clear all cards from the procedurally generated cascade by pairing ranks totaling 13 (Kings solo).", "No pairs remain and redeals are exhausted."],
         zones: [
             { index: 0, name: "Foundation", desc: "Cleared Kings and paired cards totaling 13.", examples: ["KS", "9H", "4C"] }
@@ -1225,6 +1225,7 @@ sol.define_game({
     family: "Pyramid",
     category: "ADDING",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "pyramid", "freecell", "double_deck", "redeal"],
     layout: "grid",

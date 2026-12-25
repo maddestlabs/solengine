@@ -30,6 +30,7 @@ video: null
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 Three-deck (156-card) expansion of Forty Thieves dealing 60 cards across 12 columns of 5 `[WolterSolitaire]`, `[GoodsolPGS]`.
 
 ---

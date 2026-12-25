@@ -1225,6 +1225,7 @@ sol.define_game({
     family: "Pyramid",
     category: "ADDING",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "pyramid", "freecell", "double_deck", "redeal"],
     layout: "grid",

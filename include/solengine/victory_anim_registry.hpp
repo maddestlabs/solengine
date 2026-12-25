@@ -63,6 +63,10 @@ public:
     /// Returns false if id is empty or choreography has no stages.
     bool registerAnim(VictoryAnimDef def);
 
+    /// Scan a content directory (default: "victory") for *.eats files and register
+    /// any `sol.define_victory_anim` definitions found. Returns number of files loaded.
+    size_t loadDirectory(const std::string& dirName = "victory");
+
     /// Normalize an id or legacy alias (e.g. "figure8" -> "figure_eight", "" -> "game_default").
     [[nodiscard]] std::string canonicalId(const std::string& idOrAlias) const;
 

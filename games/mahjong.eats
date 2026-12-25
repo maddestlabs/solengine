@@ -278,7 +278,7 @@ sol.define_game({
     get_status: mj_status,
     doc: {
         meta: [2, "Quick", 2, "Low Luck", 4, "Tactical"],
-        aliases: ["Card Mahjong", "Card Mahjong Engine", "Shanghai Solitaire", "Mahjong Infinite", "Tile Pairs"],
+        aliases: [],
         goal: ["Clear all stacked cards by pairing exposed equal-rank cards from top layers down.", "No open matching pairs remain on the board."],
         zones: [
             { index: 0, name: "Matched Pairs", desc: "Cleared pairs of equal-rank cards." }

@@ -1,4 +1,5 @@
 #include "eatstextures/field_ops.hpp"
+#include "eatstextures/proctex_gpu.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -8,6 +9,8 @@
 namespace eatstextures {
 
 namespace {
+
+constexpr size_t kMinGpuFieldPixels = 65536u; // 256x256 threshold where GPU dispatch beats CPU+readback
 
 constexpr float kPi = 3.14159265358979323846f;
 constexpr float kTwoPi = 6.28318530717958647692f;
@@ -211,6 +214,14 @@ FloatField generateFbm(uint32_t width, uint32_t height,
                        float scaleX, float scaleY,
                        int octaves, float persistence, float lacunarity,
                        const std::string& mode, uint32_t seed) {
+    if (static_cast<size_t>(width) * height >= kMinGpuFieldPixels) {
+        if (auto* gpu = getGlobalProcTexGpuAccelerator(); gpu && gpu->isAvailable()) {
+            FloatField gpuOut;
+            if (gpu->generateFbm(width, height, scaleX, scaleY, octaves, persistence, lacunarity, mode, seed, gpuOut)) {
+                return opNormalize(gpuOut);
+            }
+        }
+    }
     FloatField out(width, height, 0.5f);
     octaves = std::clamp(octaves, 1, 10);
     const int basePx = std::max(1, static_cast<int>(std::lround(scaleX)));
@@ -264,6 +275,14 @@ FloatField generateWorley(uint32_t width, uint32_t height,
                           float scaleX, float scaleY,
                           float jitter, const std::string& mode,
                           const std::string& metric, uint32_t seed) {
+    if (static_cast<size_t>(width) * height >= kMinGpuFieldPixels) {
+        if (auto* gpu = getGlobalProcTexGpuAccelerator(); gpu && gpu->isAvailable()) {
+            FloatField gpuOut;
+            if (gpu->generateWorley(width, height, scaleX, scaleY, jitter, mode, metric, seed, gpuOut)) {
+                return gpuOut;
+            }
+        }
+    }
     FloatField out(width, height, 0.0f);
     const int cellsX = std::max(1, static_cast<int>(std::lround(scaleX)));
     const int cellsY = std::max(1, static_cast<int>(std::lround(scaleY)));
@@ -788,6 +807,14 @@ FloatField opSlopeBlur(const FloatField& src,
 }
 
 FloatField opBlur(const FloatField& src, float radius) {
+    if (static_cast<size_t>(src.width) * src.height >= kMinGpuFieldPixels && !src.data.empty()) {
+        if (auto* gpu = getGlobalProcTexGpuAccelerator(); gpu && gpu->isAvailable()) {
+            FloatField gpuOut;
+            if (gpu->opBlur(src, radius, gpuOut)) {
+                return gpuOut;
+            }
+        }
+    }
     const int r = std::clamp(static_cast<int>(std::ceil(radius)), 1, 32);
     FloatField temp(src.width, src.height, 0.0f);
     FloatField out(src.width, src.height, 0.0f);
@@ -1078,6 +1105,14 @@ FloatField computeCurvature(const FloatField& heightField, float strength, int r
 }
 
 FloatField computeAmbientOcclusion(const FloatField& heightField, int radius, float intensity) {
+    if (static_cast<size_t>(heightField.width) * heightField.height >= kMinGpuFieldPixels && !heightField.data.empty()) {
+        if (auto* gpu = getGlobalProcTexGpuAccelerator(); gpu && gpu->isAvailable()) {
+            FloatField gpuOut;
+            if (gpu->computeAmbientOcclusion(heightField, radius, intensity, gpuOut)) {
+                return gpuOut;
+            }
+        }
+    }
     FloatField out(heightField.width, heightField.height, 1.0f);
     radius = std::clamp(radius, 1, 32);
 

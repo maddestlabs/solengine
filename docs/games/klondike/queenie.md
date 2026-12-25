@@ -31,6 +31,7 @@ video: null
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 - **Nomenclature & Reference Coverage:** Documented in modern solitaire compendiums including `[PySolFC]`, `[WolterSolitaire]` (Politaire), and `[GoodsolPGS]`.
 - **Lineage:** Blends the 7-column triangular deal of [Klondike](./klondike.md) with the arbitrary face-up substack movement of [Yukon](../yukon/README.md) and the row-deal Stock mechanic of [Easthaven](./easthaven.md) and [Spider](../spider/README.md).
 

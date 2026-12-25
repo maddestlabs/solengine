@@ -1,0 +1,91 @@
+# Domino Ripple Matrix — SolEngine Victory Animation
+# Arranges the deck into a crisp grid and runs layered 3D flip ripples across it.
+
+st = {}
+
+def domino_init():
+    vic.set_trail(False)
+    st["last_wave"] = -1
+
+def domino_frame(t, dt):
+    n = vic.card_count()
+    w = vic.width()
+    h = vic.height()
+    cx = w * 0.5
+    cy = h * 0.5
+    blend = vic.smoothstep(0.0, 0.9, t)
+
+    # 13 columns x 4 rows for a 52-card deck (scales gracefully for other counts)
+    cols = 13
+    if n < 26:
+        cols = max(1, int(math.floor(math.sqrt(n) + 0.5)))
+    rows = max(1, int(math.floor((n + cols - 1) / cols)))
+
+    grid_w = w * 0.78
+    grid_h = h * 0.58
+    dx = grid_w / max(1, cols - 1)
+    dy = grid_h / max(1, rows - 1)
+    x0 = cx - grid_w * 0.5
+    y0 = cy - grid_h * 0.5
+
+    # Cycle through 3 wave patterns every 3.5 seconds
+    wave_period = 3.5
+    wave_idx = int(math.floor(max(0.0, t - 0.6) / wave_period))
+    wt = max(0.0, t - 0.6) - wave_idx * wave_period
+    mode = wave_idx % 3
+
+    # Subtle rhythmic flip cue as each wave sweeps
+    beat = int(math.floor(wt * 6.0))
+    wave_beat_id = wave_idx * 100 + beat
+    if t > 0.7 and beat < 10 and wave_beat_id != st["last_wave"]:
+        st["last_wave"] = wave_beat_id
+        pan = vic.clamp((beat / 9.0) * 1.6 - 0.8, -0.85, 0.85)
+        vic.play_sfx("flip", 0.30, pan, 0.88 + beat * 0.04)
+
+    two_pi = math.pi * 2.0
+    i = 0
+    while i < n:
+        r = int(math.floor(i / cols))
+        c = i - r * cols
+        tx = x0 + c * dx
+        ty = y0 + r * dy
+
+        # Normalized distance from wave origin (0..1)
+        if mode == 0:
+            # Radial ripple from center
+            nx = (c - (cols - 1) * 0.5) / max(1.0, cols * 0.5)
+            ny = (r - (rows - 1) * 0.5) / max(1.0, rows * 0.5)
+            dist = math.sqrt(nx * nx + ny * ny) * 0.75
+        elif mode == 1:
+            # Diagonal domino sweep top-left to bottom-right
+            dist = ((c / max(1.0, cols - 1)) * 0.7 + (r / max(1.0, rows - 1)) * 0.3)
+        else:
+            # Twin-origin pincer wave from left & right edges
+            edge_c = min(c, (cols - 1) - c)
+            dist = (edge_c / max(1.0, cols * 0.5)) * 0.85
+
+        local_t = wt - dist * 1.35
+        flip_prog = vic.smoothstep(0.0, 0.72, local_t)
+        lift = math.sin(flip_prog * math.pi)
+
+        x = vic.lerp(vic.start_x(i), tx, blend)
+        y = vic.lerp(vic.start_y(i), ty, blend)
+        z = (8.0 + lift * 95.0) * blend
+
+        yaw = flip_prog * two_pi
+        pitch = lift * 0.42
+        roll = math.sin(t * 1.4 + c * 0.35 + r * 0.6) * 0.06 * blend
+        sc = vic.lerp(1.0, 0.76 + lift * 0.14, blend)
+
+        vic.set_card(i, x, y, z, yaw, pitch, roll, scale=sc)
+        i = i + 1
+
+sol.define_victory_anim({
+    id: "domino_ripple",
+    name: "Domino Ripple",
+    author: "SolEngine",
+    description: "Cards form a tabletop matrix and cascade through layered 3D flip waves.",
+    source: "all_piles",
+    on_init: domino_init,
+    on_frame: domino_frame
+})

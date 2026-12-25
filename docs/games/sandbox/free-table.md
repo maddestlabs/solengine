@@ -1,7 +1,7 @@
 ---
 id: "free_table"
 name: "Free Table"
-aka: ["Sandbox", "Tabletop Sandbox", "Open Table", "Dealer's Table"]
+aka: []
 family: "Sandbox"
 ancestor: null
 decks: 1

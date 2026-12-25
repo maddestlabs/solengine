@@ -767,6 +767,7 @@ sol.define_game({
     tags: ["classic", "grid", "single_deck", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -811,6 +812,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     grid_cols: 4,
     move_group: "any_face_up",
     foundation_mode: "custom",
@@ -857,6 +859,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "any_face_up",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -902,6 +905,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "reserve"],
     layout: "grid",
     tableau_build: "same_suit",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "suit_up",
@@ -1025,6 +1029,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -1043,6 +1048,7 @@ sol.define_game({
     demo_seeds: [1, 9, 13],
     eval_heuristic: btc_eval,
     on_deal: btc_deal,
+    on_layout: btc_layout,
     can_pick: btc_pick,
     can_drop: btc_drop,
     on_stock_click: btc_stock,
@@ -1131,6 +1137,63 @@ def dut_status():
     if f == 104:
         return "victory"
     return "playing"
+
+def btc_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Boxing the Compass: 4 symmetric suit-locked rows (Spades/Hearts/Diamonds/Clubs)
+    # Left half: [F0..3] + 4x4 grid (8..23); Right half: 4x4 grid (24..39) + [F4..7]
+    # Stock (41) & Waste (40) centered cleanly at the bottom
+    cw = clamp(min(avail_w / 12.2, avail_h / 7.5), 24.0, 96.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.12
+    gy = ch * 0.12
+    cx = bw * 0.5
+    total_h = 5.0 * ch + 4.4 * gy
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Half-table X coordinates
+    mid_gap = cw * 0.36
+    fnd_gap = cw * 0.28
+    r_grid_x0 = cx + mid_gap * 0.5
+    l_grid_x3 = cx - mid_gap * 0.5 - cw
+    l_grid_x0 = l_grid_x3 - 3.0 * (cw + gx)
+    l_fnd_x = l_grid_x0 - fnd_gap - cw
+    r_fnd_x = r_grid_x0 + 3.0 * (cw + gx) + cw + fnd_gap
+
+    r = 0
+    while r < 4:
+        ry = top_y + r * (ch + gy)
+        # Left Ace Foundation (0..3) & Right Ace Foundation (4..7) flanking their matching suit rows
+        set_zone_pose(r,     l_fnd_x, ry, 0.0, 10 + r)
+        set_zone_fan(r, 0.0, 0.0)
+        set_zone_pose(4 + r, r_fnd_x, ry, 0.0, 14 + r)
+        set_zone_fan(4 + r, 0.0, 0.0)
+
+        c = 0
+        while c < 4:
+            lz = 8 + r * 4 + c
+            rz = 24 + r * 4 + c
+            set_zone_pose(lz, l_grid_x0 + c * (cw + gx), ry, 0.0, 20 + r * 4 + c)
+            set_zone_fan(lz, 0.0, 0.0)
+            set_zone_pose(rz, r_grid_x0 + c * (cw + gx), ry, 0.0, 36 + r * 4 + c)
+            set_zone_fan(rz, 0.0, 0.0)
+            c = c + 1
+        r = r + 1
+
+    # Stock (41) & Waste (40) centered below the compass grid
+    bot_y = top_y + 4.0 * (ch + gy) + gy * 0.5
+    set_zone_pose(41, cx - cw - gx * 1.2, bot_y, 0.0, 60)
+    set_zone_fan(41, 0.0, 0.0)
+    set_zone_pose(40, cx + gx * 1.2,      bot_y, 0.0, 61)
+    set_zone_fan(40, 0.0, 0.0)
+    return True
 
 sol.define_game({
     id: "dutch_solitaire",

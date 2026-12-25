@@ -912,6 +912,7 @@ sol.define_game({
     tags: ["classic", "math", "open", "single_deck", "skill"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -953,6 +954,7 @@ sol.define_game({
     tags: ["classic", "single_deck", "grid", "wrapping", "redeal"],
     layout: "grid",
     tableau_build: "any",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -997,6 +999,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "math", "redeal"],
     layout: "grid",
     tableau_build: "any",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -1363,23 +1366,46 @@ def gw_status():
     return "playing"
 
 def gw_layout(bw, bh):
-    pad_top = max(18.0, get_safe_top() + 12.0)
-    pad_bot = max(48.0, get_safe_bottom() + 40.0)
-    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    pad_top = max(14.0, get_safe_top() + 8.0)
+    pad_bot = max(36.0, get_safe_bottom() + 28.0)
+    pad_x = max(12.0, max(get_safe_left(), get_safe_right()) + 10.0)
     avail_w = max(240.0, bw - 2.0 * pad_x)
     avail_h = max(200.0, bh - pad_top - pad_bot)
+    ar = avail_w / avail_h
 
     # Great Wheel: 16 Odd/Even Foundations (2..17) form an elliptical wheel around
-    # central Stock (0), Ace Castoff Hub (26), and Waste (1), with 8 Tableau stacks (18..25) below
-    cw = clamp(min(avail_w / 12.2, avail_h / 7.8), 24.0, 90.0)
+    # central Stock (0), Ace Castoff Hub (26), and Waste (1), with 8 Tableau stacks (18..25) below.
+    # Responsive: 1x8 tableau on Landscape/Tablet, 2x4 tableau + taller wheel on Portrait Mobile.
+    if ar >= 0.72:
+        rx_u = 5.10
+        ry_u = 1.78
+        tab_rows = 1
+        fan_u = 0.13
+        fan_budget_ch = 0.56
+        gap_below_wheel_ch = 0.68
+        need_w_u = 2.0 * rx_u + 1.25
+        total_h_ch = 0.50 + 2.0 * ry_u + gap_below_wheel_ch + 1.00 + fan_budget_ch
+    else:
+        rx_u = 3.85
+        ry_u = 2.15
+        tab_rows = 2
+        fan_u = 0.12
+        fan_budget_ch = 0.48
+        gap_below_wheel_ch = 0.66
+        tier_step_ch = 1.48
+        need_w_u = 2.0 * rx_u + 1.20
+        total_h_ch = 0.50 + 2.0 * ry_u + gap_below_wheel_ch + tier_step_ch + 1.00 + fan_budget_ch
+
+    cw = clamp(min(avail_w / need_w_u, avail_h / (total_h_ch * 1.4)), 24.0, 90.0)
     ch = cw * 1.4
     set_card_size(cw, ch)
 
     cx = bw * 0.5
-    rx = cw * 5.25
-    ry = ch * 1.85
-    total_h = ry * 2.0 + ch * 2.45
-    cy = pad_top + max(0.0, (avail_h - total_h) * 0.5) + ry + ch * 0.5
+    rx = cw * rx_u
+    ry = ch * ry_u
+    total_h = total_h_ch * ch
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+    cy = top_y + ry + ch * 0.5
 
     # 16 Foundations around the wheel (2..9 Odd on upper/left half, 10..17 Even on lower/right half)
     pi = 3.14159265
@@ -1393,23 +1419,37 @@ def gw_layout(bw, bh):
         i = i + 1
 
     # Central Hub: Stock (0) | Ace Castoff (26) | Waste (1)
-    set_zone_pose(0,  cx - cw * 1.75, cy - ch * 0.5, 0.0, 30)
+    hub_step = cw * 1.18
+    set_zone_pose(0,  cx - hub_step - cw * 0.5, cy - ch * 0.5, 0.0, 30)
     set_zone_fan(0, 0.0, 0.0)
-    set_zone_pose(26, cx - cw * 0.50, cy - ch * 0.5, 0.0, 31)
+    set_zone_pose(26, cx - cw * 0.5,            cy - ch * 0.5, 0.0, 31)
     set_zone_fan(26, 0.0, 0.0)
-    set_zone_pose(1,  cx + cw * 0.75, cy - ch * 0.5, 0.0, 32)
+    set_zone_pose(1,  cx + hub_step - cw * 0.5, cy - ch * 0.5, 0.0, 32)
     set_zone_fan(1, 0.0, 0.0)
 
     # 8 Tableau stacks (18..25) along the bottom
-    t_step = cw * 1.15
-    t_x0 = cx - 3.5 * t_step - cw * 0.5
-    t_y = cy + ry + ch * 0.72
-    i = 0
-    while i < 8:
-        set_zone_pose(18 + i, t_x0 + i * t_step, t_y, 0.0, 40 + i)
-        set_zone_fan(18 + i, 0.0, 1.0)
-        set_zone_fan_step(18 + i, ch * 0.12)
-        i = i + 1
+    t_y0 = cy + ry + ch * gap_below_wheel_ch
+    if tab_rows == 1:
+        t_step = cw * 1.15
+        t_x0 = cx - 3.5 * t_step - cw * 0.5
+        i = 0
+        while i < 8:
+            set_zone_pose(18 + i, t_x0 + i * t_step, t_y0, 0.0, 40 + i)
+            set_zone_fan(18 + i, 0.0, 1.0)
+            set_zone_fan_step(18 + i, ch * fan_u)
+            i = i + 1
+    else:
+        t_step = cw * 1.24
+        t_x0 = cx - 1.5 * t_step - cw * 0.5
+        tier_dy = ch * 1.48
+        i = 0
+        while i < 8:
+            tr = math.floor(i / 4)
+            tc = i - tr * 4
+            set_zone_pose(18 + i, t_x0 + tc * t_step, t_y0 + tr * tier_dy, 0.0, 40 + i)
+            set_zone_fan(18 + i, 0.0, 1.0)
+            set_zone_fan_step(18 + i, ch * fan_u)
+            i = i + 1
     return True
 
 sol.define_game({

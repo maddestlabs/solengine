@@ -374,7 +374,7 @@ sol.define_game({
     describe_move: sc_describe_move,
     doc: {
         meta: [1, "Quick", 4, "55%-85%", 2, "Tactical"],
-        aliases: ["Scoundrel Rookie", "Scoundrel Easy", "52-Card Scoundrel", "Dungeon Solitaire Easy"],
+        aliases: [],
         goal: ["Clear the entire 52-card Dungeon deck and Room without falling to 0 HP.", "Your HP drops to 0 during combat."],
         defeat: ["Alas, you are no more!", "Click or press [N] for a new run  |  [Z] Undo"],
         zones: [

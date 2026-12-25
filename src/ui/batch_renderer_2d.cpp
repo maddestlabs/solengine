@@ -35,6 +35,7 @@
 #elif defined(EATS_ENABLE_WEBGPU)
 #include <webgpu/webgpu.h>
 #include <webgpu/wgpu.h>
+#include "eatstextures/proctex_gpu.hpp"
 #endif
 
 namespace eatsbits::ui {
@@ -2330,6 +2331,823 @@ static inline WGPUStringView makeWgpuStringView(const char* s) {
     return WGPUStringView{ s, WGPU_STRLEN };
 }
 
+#if !defined(__EMSCRIPTEN__)
+// Native WebGPU Compute Accelerator for eats_proctex (fbm, worley, separable blur, horizon AO).
+// WebGL2, software, CLI, and Emscripten builds skip this and automatically use CPU field_ops.
+class WebGpuProcTexAccelerator final : public eatstextures::IProcTexGpuAccelerator {
+public:
+    void attach(WGPUDevice device, WGPUQueue queue) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        device_ = device;
+        queue_ = queue;
+    }
+
+    void detach() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        releaseResourcesLocked();
+        device_ = nullptr;
+        queue_ = nullptr;
+    }
+
+    bool isAvailable() const noexcept override {
+        return device_ != nullptr && queue_ != nullptr;
+    }
+
+    bool generateFbm(uint32_t width, uint32_t height,
+                     float scaleX, float scaleY,
+                     int octaves, float persistence, float lacunarity,
+                     const std::string& mode, uint32_t seed,
+                     eatstextures::FloatField& out) override {
+        if (width == 0u || height == 0u) return false;
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!device_ || !queue_ || !ensureFbmPipelineLocked()) return false;
+
+        const size_t pixelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
+        const size_t byteSize = pixelCount * sizeof(float);
+        if (!ensureBuffersLocked(byteSize, /*needSrc=*/false, /*needTmp=*/false)) return false;
+
+        struct FbmUbo {
+            uint32_t width;
+            uint32_t height;
+            int32_t basePx;
+            int32_t basePy;
+            int32_t octaves;
+            int32_t mode;
+            uint32_t seed;
+            uint32_t pad0;
+            float persistence;
+            float lacunarity;
+            float pad1;
+            float pad2;
+        };
+        const int modeCode = (mode == "value") ? 1
+                           : (mode == "ridge") ? 2
+                           : ((mode == "billow" || mode == "turbulence") ? 3 : 0);
+        FbmUbo ubo{};
+        ubo.width = width;
+        ubo.height = height;
+        ubo.basePx = std::max(1, static_cast<int>(std::lround(scaleX)));
+        ubo.basePy = std::max(1, static_cast<int>(std::lround(scaleY)));
+        ubo.octaves = std::clamp(octaves, 1, 10);
+        ubo.mode = modeCode;
+        ubo.seed = seed;
+        ubo.persistence = persistence;
+        ubo.lacunarity = lacunarity;
+        wgpuQueueWriteBuffer(queue_, uboBuf_, 0, &ubo, sizeof(ubo));
+
+        WGPUBindGroupEntry entries[2]{};
+        entries[0].binding = 0; entries[0].buffer = uboBuf_; entries[0].offset = 0; entries[0].size = sizeof(ubo);
+        entries[1].binding = 1; entries[1].buffer = dstBuf_; entries[1].offset = 0; entries[1].size = byteSize;
+        WGPUBindGroupDescriptor bgDesc{};
+        bgDesc.layout = genBgl_;
+        bgDesc.entryCount = 2;
+        bgDesc.entries = entries;
+        WGPUBindGroup bg = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+        if (!bg) return false;
+
+        WGPUCommandEncoderDescriptor encDesc{};
+        WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+        if (!enc) { wgpuBindGroupRelease(bg); return false; }
+
+        WGPUComputePassDescriptor cpDesc{};
+        WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &cpDesc);
+        if (pass) {
+            wgpuComputePassEncoderSetPipeline(pass, fbmPipe_);
+            wgpuComputePassEncoderSetBindGroup(pass, 0, bg, 0, nullptr);
+            wgpuComputePassEncoderDispatchWorkgroups(pass, (width + 7u) / 8u, (height + 7u) / 8u, 1u);
+            wgpuComputePassEncoderEnd(pass);
+            wgpuComputePassEncoderRelease(pass);
+        }
+        wgpuCommandEncoderCopyBufferToBuffer(enc, dstBuf_, 0, readbackBuf_, 0, byteSize);
+        WGPUCommandBufferDescriptor cmdDesc{};
+        WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+        wgpuCommandEncoderRelease(enc);
+        wgpuBindGroupRelease(bg);
+        if (!cmd) return false;
+
+        wgpuQueueSubmit(queue_, 1, &cmd);
+        wgpuCommandBufferRelease(cmd);
+        return readbackFloatFieldLocked(width, height, byteSize, out);
+    }
+
+    bool generateWorley(uint32_t width, uint32_t height,
+                        float scaleX, float scaleY,
+                        float jitter, const std::string& mode,
+                        const std::string& metric, uint32_t seed,
+                        eatstextures::FloatField& out) override {
+        if (width == 0u || height == 0u) return false;
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!device_ || !queue_ || !ensureWorleyPipelineLocked()) return false;
+
+        const size_t pixelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
+        const size_t byteSize = pixelCount * sizeof(float);
+        if (!ensureBuffersLocked(byteSize, /*needSrc=*/false, /*needTmp=*/false)) return false;
+
+        struct WorleyUbo {
+            uint32_t width;
+            uint32_t height;
+            int32_t cellsX;
+            int32_t cellsY;
+            int32_t modeType;
+            int32_t metricType;
+            uint32_t seed;
+            float jitter;
+        };
+        WorleyUbo ubo{};
+        ubo.width = width;
+        ubo.height = height;
+        ubo.cellsX = std::max(1, static_cast<int>(std::lround(scaleX)));
+        ubo.cellsY = std::max(1, static_cast<int>(std::lround(scaleY)));
+        ubo.modeType = (mode == "f2") ? 1
+                     : (mode == "f2_minus_f1") ? 2
+                     : (mode == "cracks") ? 3
+                     : (mode == "cell_id") ? 4 : 0;
+        ubo.metricType = (metric == "manhattan") ? 1 : ((metric == "chebyshev") ? 2 : 0);
+        ubo.seed = seed;
+        ubo.jitter = std::clamp(jitter, 0.0f, 1.0f);
+        wgpuQueueWriteBuffer(queue_, uboBuf_, 0, &ubo, sizeof(ubo));
+
+        WGPUBindGroupEntry entries[2]{};
+        entries[0].binding = 0; entries[0].buffer = uboBuf_; entries[0].offset = 0; entries[0].size = sizeof(ubo);
+        entries[1].binding = 1; entries[1].buffer = dstBuf_; entries[1].offset = 0; entries[1].size = byteSize;
+        WGPUBindGroupDescriptor bgDesc{};
+        bgDesc.layout = genBgl_;
+        bgDesc.entryCount = 2;
+        bgDesc.entries = entries;
+        WGPUBindGroup bg = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+        if (!bg) return false;
+
+        WGPUCommandEncoderDescriptor encDesc{};
+        WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+        if (!enc) { wgpuBindGroupRelease(bg); return false; }
+
+        WGPUComputePassDescriptor cpDesc{};
+        WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &cpDesc);
+        if (pass) {
+            wgpuComputePassEncoderSetPipeline(pass, worleyPipe_);
+            wgpuComputePassEncoderSetBindGroup(pass, 0, bg, 0, nullptr);
+            wgpuComputePassEncoderDispatchWorkgroups(pass, (width + 7u) / 8u, (height + 7u) / 8u, 1u);
+            wgpuComputePassEncoderEnd(pass);
+            wgpuComputePassEncoderRelease(pass);
+        }
+        wgpuCommandEncoderCopyBufferToBuffer(enc, dstBuf_, 0, readbackBuf_, 0, byteSize);
+        WGPUCommandBufferDescriptor cmdDesc{};
+        WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+        wgpuCommandEncoderRelease(enc);
+        wgpuBindGroupRelease(bg);
+        if (!cmd) return false;
+
+        wgpuQueueSubmit(queue_, 1, &cmd);
+        wgpuCommandBufferRelease(cmd);
+        return readbackFloatFieldLocked(width, height, byteSize, out);
+    }
+
+    bool opBlur(const eatstextures::FloatField& src, float radius, eatstextures::FloatField& out) override {
+        if (src.width == 0u || src.height == 0u || src.data.empty()) return false;
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!device_ || !queue_ || !ensureBlurPipelineLocked()) return false;
+
+        const size_t byteSize = src.data.size() * sizeof(float);
+        if (!ensureBuffersLocked(byteSize, /*needSrc=*/true, /*needTmp=*/true)) return false;
+
+        wgpuQueueWriteBuffer(queue_, srcBuf_, 0, src.data.data(), byteSize);
+
+        struct BlurUbo {
+            uint32_t width;
+            uint32_t height;
+            int32_t radius;
+            int32_t dirX;
+            int32_t dirY;
+            float invTwoSigmaSq;
+            uint32_t pad0;
+            uint32_t pad1;
+        };
+        const int r = std::clamp(static_cast<int>(std::ceil(radius)), 1, 32);
+        const float sigma = std::max(0.5f, radius * 0.5f);
+        const float invTwoSigmaSq = 1.0f / (2.0f * sigma * sigma);
+        BlurUbo uboH{ src.width, src.height, r, 1, 0, invTwoSigmaSq, 0u, 0u };
+        BlurUbo uboV{ src.width, src.height, r, 0, 1, invTwoSigmaSq, 0u, 0u };
+        std::array<uint8_t, 512> uboStaging{};
+        std::memcpy(uboStaging.data(), &uboH, sizeof(uboH));
+        std::memcpy(uboStaging.data() + 256u, &uboV, sizeof(uboV));
+        wgpuQueueWriteBuffer(queue_, uboBuf_, 0, uboStaging.data(), uboStaging.size());
+
+        WGPUBindGroupEntry eH[3]{};
+        eH[0].binding = 0; eH[0].buffer = uboBuf_; eH[0].offset = 0; eH[0].size = sizeof(BlurUbo);
+        eH[1].binding = 1; eH[1].buffer = srcBuf_; eH[1].offset = 0; eH[1].size = byteSize;
+        eH[2].binding = 2; eH[2].buffer = tmpBuf_; eH[2].offset = 0; eH[2].size = byteSize;
+        WGPUBindGroupDescriptor bgDescH{};
+        bgDescH.layout = filterBgl_;
+        bgDescH.entryCount = 3;
+        bgDescH.entries = eH;
+        WGPUBindGroup bgH = wgpuDeviceCreateBindGroup(device_, &bgDescH);
+
+        WGPUBindGroupEntry eV[3]{};
+        eV[0].binding = 0; eV[0].buffer = uboBuf_; eV[0].offset = 256u; eV[0].size = sizeof(BlurUbo);
+        eV[1].binding = 1; eV[1].buffer = tmpBuf_; eV[1].offset = 0; eV[1].size = byteSize;
+        eV[2].binding = 2; eV[2].buffer = dstBuf_; eV[2].offset = 0; eV[2].size = byteSize;
+        WGPUBindGroupDescriptor bgDescV{};
+        bgDescV.layout = filterBgl_;
+        bgDescV.entryCount = 3;
+        bgDescV.entries = eV;
+        WGPUBindGroup bgV = wgpuDeviceCreateBindGroup(device_, &bgDescV);
+
+        if (!bgH || !bgV) {
+            if (bgH) wgpuBindGroupRelease(bgH);
+            if (bgV) wgpuBindGroupRelease(bgV);
+            return false;
+        }
+
+        WGPUCommandEncoderDescriptor encDesc{};
+        WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+        if (!enc) {
+            wgpuBindGroupRelease(bgH);
+            wgpuBindGroupRelease(bgV);
+            return false;
+        }
+
+        const uint32_t wgX = (src.width + 7u) / 8u;
+        const uint32_t wgY = (src.height + 7u) / 8u;
+        {
+            WGPUComputePassDescriptor cpDesc{};
+            WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &cpDesc);
+            if (pass) {
+                wgpuComputePassEncoderSetPipeline(pass, blurPipe_);
+                wgpuComputePassEncoderSetBindGroup(pass, 0, bgH, 0, nullptr);
+                wgpuComputePassEncoderDispatchWorkgroups(pass, wgX, wgY, 1u);
+                wgpuComputePassEncoderEnd(pass);
+                wgpuComputePassEncoderRelease(pass);
+            }
+        }
+        {
+            WGPUComputePassDescriptor cpDesc{};
+            WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &cpDesc);
+            if (pass) {
+                wgpuComputePassEncoderSetPipeline(pass, blurPipe_);
+                wgpuComputePassEncoderSetBindGroup(pass, 0, bgV, 0, nullptr);
+                wgpuComputePassEncoderDispatchWorkgroups(pass, wgX, wgY, 1u);
+                wgpuComputePassEncoderEnd(pass);
+                wgpuComputePassEncoderRelease(pass);
+            }
+        }
+        wgpuCommandEncoderCopyBufferToBuffer(enc, dstBuf_, 0, readbackBuf_, 0, byteSize);
+        WGPUCommandBufferDescriptor cmdDesc{};
+        WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+        wgpuCommandEncoderRelease(enc);
+        wgpuBindGroupRelease(bgH);
+        wgpuBindGroupRelease(bgV);
+        if (!cmd) return false;
+
+        wgpuQueueSubmit(queue_, 1, &cmd);
+        wgpuCommandBufferRelease(cmd);
+        return readbackFloatFieldLocked(src.width, src.height, byteSize, out);
+    }
+
+    bool computeAmbientOcclusion(const eatstextures::FloatField& heightField,
+                                 int radius, float intensity,
+                                 eatstextures::FloatField& out) override {
+        if (heightField.width == 0u || heightField.height == 0u || heightField.data.empty()) return false;
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!device_ || !queue_ || !ensureAoPipelineLocked()) return false;
+
+        const size_t byteSize = heightField.data.size() * sizeof(float);
+        if (!ensureBuffersLocked(byteSize, /*needSrc=*/true, /*needTmp=*/false)) return false;
+
+        wgpuQueueWriteBuffer(queue_, srcBuf_, 0, heightField.data.data(), byteSize);
+
+        struct AoUbo {
+            uint32_t width;
+            uint32_t height;
+            int32_t radius;
+            float intensity;
+            uint32_t pad0;
+            uint32_t pad1;
+            uint32_t pad2;
+            uint32_t pad3;
+        };
+        AoUbo ubo{ heightField.width, heightField.height, std::clamp(radius, 1, 32), intensity, 0u, 0u, 0u, 0u };
+        wgpuQueueWriteBuffer(queue_, uboBuf_, 0, &ubo, sizeof(ubo));
+
+        WGPUBindGroupEntry entries[3]{};
+        entries[0].binding = 0; entries[0].buffer = uboBuf_; entries[0].offset = 0; entries[0].size = sizeof(ubo);
+        entries[1].binding = 1; entries[1].buffer = srcBuf_; entries[1].offset = 0; entries[1].size = byteSize;
+        entries[2].binding = 2; entries[2].buffer = dstBuf_; entries[2].offset = 0; entries[2].size = byteSize;
+        WGPUBindGroupDescriptor bgDesc{};
+        bgDesc.layout = filterBgl_;
+        bgDesc.entryCount = 3;
+        bgDesc.entries = entries;
+        WGPUBindGroup bg = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+        if (!bg) return false;
+
+        WGPUCommandEncoderDescriptor encDesc{};
+        WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+        if (!enc) { wgpuBindGroupRelease(bg); return false; }
+
+        WGPUComputePassDescriptor cpDesc{};
+        WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &cpDesc);
+        if (pass) {
+            wgpuComputePassEncoderSetPipeline(pass, aoPipe_);
+            wgpuComputePassEncoderSetBindGroup(pass, 0, bg, 0, nullptr);
+            wgpuComputePassEncoderDispatchWorkgroups(pass, (heightField.width + 7u) / 8u, (heightField.height + 7u) / 8u, 1u);
+            wgpuComputePassEncoderEnd(pass);
+            wgpuComputePassEncoderRelease(pass);
+        }
+        wgpuCommandEncoderCopyBufferToBuffer(enc, dstBuf_, 0, readbackBuf_, 0, byteSize);
+        WGPUCommandBufferDescriptor cmdDesc{};
+        WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+        wgpuCommandEncoderRelease(enc);
+        wgpuBindGroupRelease(bg);
+        if (!cmd) return false;
+
+        wgpuQueueSubmit(queue_, 1, &cmd);
+        wgpuCommandBufferRelease(cmd);
+        return readbackFloatFieldLocked(heightField.width, heightField.height, byteSize, out);
+    }
+
+private:
+    bool ensureLayoutsLocked() {
+        if (!uboBuf_) {
+            WGPUBufferDescriptor ubDesc{};
+            ubDesc.size = 512u;
+            ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            uboBuf_ = wgpuDeviceCreateBuffer(device_, &ubDesc);
+            if (!uboBuf_) return false;
+        }
+        if (!genBgl_) {
+            WGPUBindGroupLayoutEntry e[2]{};
+            e[0].binding = 0; e[0].visibility = WGPUShaderStage_Compute;
+            e[0].buffer.type = WGPUBufferBindingType_Uniform;
+            e[1].binding = 1; e[1].visibility = WGPUShaderStage_Compute;
+            e[1].buffer.type = WGPUBufferBindingType_Storage;
+            WGPUBindGroupLayoutDescriptor d{}; d.entryCount = 2; d.entries = e;
+            genBgl_ = wgpuDeviceCreateBindGroupLayout(device_, &d);
+            if (!genBgl_) return false;
+            WGPUPipelineLayoutDescriptor pl{}; pl.bindGroupLayoutCount = 1; pl.bindGroupLayouts = &genBgl_;
+            genPl_ = wgpuDeviceCreatePipelineLayout(device_, &pl);
+            if (!genPl_) return false;
+        }
+        if (!filterBgl_) {
+            WGPUBindGroupLayoutEntry e[3]{};
+            e[0].binding = 0; e[0].visibility = WGPUShaderStage_Compute;
+            e[0].buffer.type = WGPUBufferBindingType_Uniform;
+            e[1].binding = 1; e[1].visibility = WGPUShaderStage_Compute;
+            e[1].buffer.type = WGPUBufferBindingType_ReadOnlyStorage;
+            e[2].binding = 2; e[2].visibility = WGPUShaderStage_Compute;
+            e[2].buffer.type = WGPUBufferBindingType_Storage;
+            WGPUBindGroupLayoutDescriptor d{}; d.entryCount = 3; d.entries = e;
+            filterBgl_ = wgpuDeviceCreateBindGroupLayout(device_, &d);
+            if (!filterBgl_) return false;
+            WGPUPipelineLayoutDescriptor pl{}; pl.bindGroupLayoutCount = 1; pl.bindGroupLayouts = &filterBgl_;
+            filterPl_ = wgpuDeviceCreatePipelineLayout(device_, &pl);
+            if (!filterPl_) return false;
+        }
+        return true;
+    }
+
+    WGPUComputePipeline createPipeLocked(WGPUPipelineLayout pl, const char* wgsl) {
+        WGPUShaderSourceWGSL wgslDesc{};
+        wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+        wgslDesc.code = makeWgpuStringView(wgsl);
+        WGPUShaderModuleDescriptor smDesc{};
+        smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+        WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+        if (!sm) return nullptr;
+        WGPUComputePipelineDescriptor cpDesc{};
+        cpDesc.layout = pl;
+        cpDesc.compute.module = sm;
+        cpDesc.compute.entryPoint = makeWgpuStringView("cs_main");
+        WGPUComputePipeline pipe = wgpuDeviceCreateComputePipeline(device_, &cpDesc);
+        wgpuShaderModuleRelease(sm);
+        return pipe;
+    }
+
+    bool ensureFbmPipelineLocked() {
+        if (fbmPipe_) return true;
+        if (!ensureLayoutsLocked()) return false;
+        static constexpr const char* kFbmWgsl = R"(
+struct FbmUbo {
+    width: u32,
+    height: u32,
+    basePx: i32,
+    basePy: i32,
+    octaves: i32,
+    mode: i32,
+    seed: u32,
+    pad0: u32,
+    persistence: f32,
+    lacunarity: f32,
+    pad1: f32,
+    pad2: f32,
+};
+@group(0) @binding(0) var<uniform> u: FbmUbo;
+@group(0) @binding(1) var<storage, read_write> outBuf: array<f32>;
+
+fn wrapPeriod(v: i32, period: i32) -> i32 {
+    if (period <= 1) { return 0; }
+    let r = v % period;
+    return select(r, r + period, r < 0);
+}
+fn fadeQuintic(t: f32) -> f32 {
+    return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+}
+fn hashU32(x: i32, y: i32, seed: u32) -> u32 {
+    var h = bitcast<u32>(x) * 374761393u + bitcast<u32>(y) * 668265263u + seed * 2246822519u + 3266489917u;
+    h = (h ^ (h >> 15u)) * 2246822519u;
+    h = (h ^ (h >> 13u)) * 3266489917u;
+    return h ^ (h >> 16u);
+}
+fn hashFloat01(x: i32, y: i32, seed: u32) -> f32 {
+    return f32(hashU32(x, y, seed) & 0x00FFFFFFu) / f32(0x01000000u);
+}
+fn hashGrad2D(x: i32, y: i32, seed: u32) -> vec2<f32> {
+    let idx = (hashU32(x, y, seed) >> 24u) & 15u;
+    let ang = f32(idx) * 0.39269908169872414;
+    return vec2<f32>(cos(ang), sin(ang));
+}
+fn perlinPeriodic(uv: vec2<f32>, periodX: i32, periodY: i32, seed: u32) -> f32 {
+    let px = uv.x * f32(periodX);
+    let py = uv.y * f32(periodY);
+    let ix = i32(floor(px));
+    let iy = i32(floor(py));
+    let fx = px - f32(ix);
+    let fy = py - f32(iy);
+    let x0 = wrapPeriod(ix, periodX);
+    let y0 = wrapPeriod(iy, periodY);
+    let x1 = wrapPeriod(ix + 1, periodX);
+    let y1 = wrapPeriod(iy + 1, periodY);
+    let n00 = dot(hashGrad2D(x0, y0, seed), vec2<f32>(fx, fy));
+    let n10 = dot(hashGrad2D(x1, y0, seed), vec2<f32>(fx - 1.0, fy));
+    let n01 = dot(hashGrad2D(x0, y1, seed), vec2<f32>(fx, fy - 1.0));
+    let n11 = dot(hashGrad2D(x1, y1, seed), vec2<f32>(fx - 1.0, fy - 1.0));
+    let wx = fadeQuintic(fx);
+    let wy = fadeQuintic(fy);
+    return mix(mix(n00, n10, wx), mix(n01, n11, wx), wy) * 1.41421356;
+}
+fn valuePeriodic(uv: vec2<f32>, periodX: i32, periodY: i32, seed: u32) -> f32 {
+    let px = uv.x * f32(periodX);
+    let py = uv.y * f32(periodY);
+    let ix = i32(floor(px));
+    let iy = i32(floor(py));
+    let fx = px - f32(ix);
+    let fy = py - f32(iy);
+    let x0 = wrapPeriod(ix, periodX);
+    let y0 = wrapPeriod(iy, periodY);
+    let x1 = wrapPeriod(ix + 1, periodX);
+    let y1 = wrapPeriod(iy + 1, periodY);
+    let v00 = hashFloat01(x0, y0, seed) * 2.0 - 1.0;
+    let v10 = hashFloat01(x1, y0, seed) * 2.0 - 1.0;
+    let v01 = hashFloat01(x0, y1, seed) * 2.0 - 1.0;
+    let v11 = hashFloat01(x1, y1, seed) * 2.0 - 1.0;
+    let wx = fadeQuintic(fx);
+    let wy = fadeQuintic(fy);
+    return mix(mix(v00, v10, wx), mix(v01, v11, wx), wy);
+}
+
+@compute @workgroup_size(8, 8, 1)
+fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {
+    if (gid.x >= u.width || gid.y >= u.height) { return; }
+    let uv = vec2<f32>(f32(gid.x) / f32(u.width), f32(gid.y) / f32(u.height));
+    var sum = 0.0;
+    var amp = 1.0;
+    var maxAmp = 0.0;
+    var freqMul = 1.0;
+    var weight = 1.0;
+    for (var o = 0; o < u.octaves; o = o + 1) {
+        let px = max(1, i32(round(f32(u.basePx) * freqMul)));
+        let py = max(1, i32(round(f32(u.basePy) * freqMul)));
+        let octSeed = u.seed + u32(o) * 1013u;
+        var n = select(perlinPeriodic(uv, px, py, octSeed), valuePeriodic(uv, px, py, octSeed), u.mode == 1);
+        if (u.mode == 2) {
+            n = 1.0 - abs(n);
+            n = n * n * weight;
+            weight = clamp(n * 2.0, 0.0, 1.0);
+            sum = sum + n * amp;
+        } else if (u.mode == 3) {
+            sum = sum + abs(n) * amp;
+        } else {
+            sum = sum + (n * 0.5 + 0.5) * amp;
+        }
+        maxAmp = maxAmp + amp;
+        amp = amp * u.persistence;
+        freqMul = freqMul * u.lacunarity;
+    }
+    let val = select(0.5, sum / maxAmp, maxAmp > 0.0);
+    outBuf[gid.y * u.width + gid.x] = clamp(val, 0.0, 1.0);
+}
+)";
+        fbmPipe_ = createPipeLocked(genPl_, kFbmWgsl);
+        return fbmPipe_ != nullptr;
+    }
+
+    bool ensureWorleyPipelineLocked() {
+        if (worleyPipe_) return true;
+        if (!ensureLayoutsLocked()) return false;
+        static constexpr const char* kWorleyWgsl = R"(
+struct WorleyUbo {
+    width: u32,
+    height: u32,
+    cellsX: i32,
+    cellsY: i32,
+    modeType: i32,
+    metricType: i32,
+    seed: u32,
+    jitter: f32,
+};
+@group(0) @binding(0) var<uniform> u: WorleyUbo;
+@group(0) @binding(1) var<storage, read_write> outBuf: array<f32>;
+
+fn wrapPeriod(v: i32, period: i32) -> i32 {
+    if (period <= 1) { return 0; }
+    let r = v % period;
+    return select(r, r + period, r < 0);
+}
+fn hashU32(x: i32, y: i32, seed: u32) -> u32 {
+    var h = bitcast<u32>(x) * 374761393u + bitcast<u32>(y) * 668265263u + seed * 2246822519u + 3266489917u;
+    h = (h ^ (h >> 15u)) * 2246822519u;
+    h = (h ^ (h >> 13u)) * 3266489917u;
+    return h ^ (h >> 16u);
+}
+fn hashFloat01(x: i32, y: i32, seed: u32) -> f32 {
+    return f32(hashU32(x, y, seed) & 0x00FFFFFFu) / f32(0x01000000u);
+}
+
+@compute @workgroup_size(8, 8, 1)
+fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {
+    if (gid.x >= u.width || gid.y >= u.height) { return; }
+    let px = (f32(gid.x) / f32(u.width)) * f32(u.cellsX);
+    let py = (f32(gid.y) / f32(u.height)) * f32(u.cellsY);
+    let cx = i32(floor(px));
+    let cy = i32(floor(py));
+    let fx = px - f32(cx);
+    let fy = py - f32(cy);
+
+    var f1 = 1e9;
+    var f2 = 1e9;
+    var bestX = 0;
+    var bestY = 0;
+    for (var dy = -1; dy <= 1; dy = dy + 1) {
+        for (var dx = -1; dx <= 1; dx = dx + 1) {
+            let wx = wrapPeriod(cx + dx, u.cellsX);
+            let wy = wrapPeriod(cy + dy, u.cellsY);
+            let rx = 0.5 + (hashFloat01(wx, wy, u.seed) - 0.5) * u.jitter;
+            let ry = 0.5 + (hashFloat01(wx, wy, u.seed + 7919u) - 0.5) * u.jitter;
+            let vx = f32(dx) + rx - fx;
+            let vy = f32(dy) + ry - fy;
+            var dist = vx * vx + vy * vy;
+            if (u.metricType == 1) {
+                dist = abs(vx) + abs(vy);
+            } else if (u.metricType == 2) {
+                dist = max(abs(vx), abs(vy));
+            }
+            if (dist < f1) {
+                f2 = f1;
+                f1 = dist;
+                bestX = wx;
+                bestY = wy;
+            } else if (dist < f2) {
+                f2 = dist;
+            }
+        }
+    }
+    if (u.metricType == 0) {
+        f1 = sqrt(f1);
+        f2 = sqrt(f2);
+    }
+    var val = clamp(f1 * 0.85, 0.0, 1.0);
+    if (u.modeType == 1) {
+        val = clamp(f2 * 0.7, 0.0, 1.0);
+    } else if (u.modeType == 2) {
+        val = clamp(f2 - f1, 0.0, 1.0);
+    } else if (u.modeType == 3) {
+        val = smoothstep(0.01, 0.14, f2 - f1);
+    } else if (u.modeType == 4) {
+        val = hashFloat01(bestX, bestY, u.seed + 31337u);
+    }
+    outBuf[gid.y * u.width + gid.x] = val;
+}
+)";
+        worleyPipe_ = createPipeLocked(genPl_, kWorleyWgsl);
+        return worleyPipe_ != nullptr;
+    }
+
+    bool ensureBlurPipelineLocked() {
+        if (blurPipe_) return true;
+        if (!ensureLayoutsLocked()) return false;
+        static constexpr const char* kBlurWgsl = R"(
+struct BlurUbo {
+    width: u32,
+    height: u32,
+    radius: i32,
+    dirX: i32,
+    dirY: i32,
+    invTwoSigmaSq: f32,
+    pad0: u32,
+    pad1: u32,
+};
+@group(0) @binding(0) var<uniform> u: BlurUbo;
+@group(0) @binding(1) var<storage, read> srcBuf: array<f32>;
+@group(0) @binding(2) var<storage, read_write> dstBuf: array<f32>;
+
+fn wrapC(v: i32, sz: i32) -> u32 {
+    let r = v % sz;
+    return u32(select(r, r + sz, r < 0));
+}
+
+@compute @workgroup_size(8, 8, 1)
+fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {
+    if (gid.x >= u.width || gid.y >= u.height) { return; }
+    let w = i32(u.width);
+    let h = i32(u.height);
+    let cx = i32(gid.x);
+    let cy = i32(gid.y);
+    var sum = 0.0;
+    var wSum = 0.0;
+    for (var k = -u.radius; k <= u.radius; k = k + 1) {
+        let wt = exp(-f32(k * k) * u.invTwoSigmaSq);
+        let sx = wrapC(cx + k * u.dirX, w);
+        let sy = wrapC(cy + k * u.dirY, h);
+        sum = sum + srcBuf[sy * u.width + sx] * wt;
+        wSum = wSum + wt;
+    }
+    dstBuf[gid.y * u.width + gid.x] = sum / max(wSum, 1e-6);
+}
+)";
+        blurPipe_ = createPipeLocked(filterPl_, kBlurWgsl);
+        return blurPipe_ != nullptr;
+    }
+
+    bool ensureAoPipelineLocked() {
+        if (aoPipe_) return true;
+        if (!ensureLayoutsLocked()) return false;
+        static constexpr const char* kAoWgsl = R"(
+struct AoUbo {
+    width: u32,
+    height: u32,
+    radius: i32,
+    intensity: f32,
+    pad0: u32,
+    pad1: u32,
+    pad2: u32,
+    pad3: u32,
+};
+@group(0) @binding(0) var<uniform> u: AoUbo;
+@group(0) @binding(1) var<storage, read> srcBuf: array<f32>;
+@group(0) @binding(2) var<storage, read_write> dstBuf: array<f32>;
+
+fn wrapC(v: i32, sz: i32) -> u32 {
+    let r = v % sz;
+    return u32(select(r, r + sz, r < 0));
+}
+
+@compute @workgroup_size(8, 8, 1)
+fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {
+    if (gid.x >= u.width || gid.y >= u.height) { return; }
+    let w = i32(u.width);
+    let h = i32(u.height);
+    let cx = i32(gid.x);
+    let cy = i32(gid.y);
+    let h0 = srcBuf[gid.y * u.width + gid.x];
+
+    let dx = array<i32, 8>(1, 1, 0, -1, -1, -1, 0, 1);
+    let dy = array<i32, 8>(0, 1, 1, 1, 0, -1, -1, -1);
+    let invLen = array<f32, 8>(1.0, 0.70710678, 1.0, 0.70710678, 1.0, 0.70710678, 1.0, 0.70710678);
+
+    var occSum = 0.0;
+    for (var d = 0; d < 8; d = d + 1) {
+        var maxSlope = 0.0;
+        let dirScale = 12.0 * invLen[d];
+        for (var s = 1; s <= u.radius; s = s + 1) {
+            let sx = wrapC(cx + dx[d] * s, w);
+            let sy = wrapC(cy + dy[d] * s, h);
+            let dh = srcBuf[sy * u.width + sx] - h0;
+            if (dh > 0.0) {
+                maxSlope = max(maxSlope, (dh * dirScale) / f32(s));
+            }
+        }
+        occSum = occSum + atan(maxSlope) / 1.57079632679;
+    }
+    let ao = 1.0 - (occSum * 0.125) * u.intensity;
+    dstBuf[gid.y * u.width + gid.x] = clamp(ao, 0.0, 1.0);
+}
+)";
+        aoPipe_ = createPipeLocked(filterPl_, kAoWgsl);
+        return aoPipe_ != nullptr;
+    }
+
+    bool ensureBuffersLocked(size_t byteSize, bool needSrc, bool needTmp) {
+        if (byteSize > bufCapacity_) {
+            releaseStorageBuffersLocked();
+            bufCapacity_ = byteSize;
+        }
+        if (!dstBuf_) {
+            WGPUBufferDescriptor d{};
+            d.size = bufCapacity_;
+            d.usage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopySrc;
+            dstBuf_ = wgpuDeviceCreateBuffer(device_, &d);
+            if (!dstBuf_) return false;
+        }
+        if (!readbackBuf_) {
+            WGPUBufferDescriptor d{};
+            d.size = bufCapacity_;
+            d.usage = WGPUBufferUsage_CopyDst | WGPUBufferUsage_MapRead;
+            readbackBuf_ = wgpuDeviceCreateBuffer(device_, &d);
+            if (!readbackBuf_) return false;
+        }
+        if (needSrc && !srcBuf_) {
+            WGPUBufferDescriptor d{};
+            d.size = bufCapacity_;
+            d.usage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst;
+            srcBuf_ = wgpuDeviceCreateBuffer(device_, &d);
+            if (!srcBuf_) return false;
+        }
+        if (needTmp && !tmpBuf_) {
+            WGPUBufferDescriptor d{};
+            d.size = bufCapacity_;
+            d.usage = WGPUBufferUsage_Storage;
+            tmpBuf_ = wgpuDeviceCreateBuffer(device_, &d);
+            if (!tmpBuf_) return false;
+        }
+        return true;
+    }
+
+    bool readbackFloatFieldLocked(uint32_t width, uint32_t height, size_t byteSize, eatstextures::FloatField& out) {
+        struct MapState {
+            bool done{false};
+            WGPUMapAsyncStatus status{};
+        } mapState;
+
+        WGPUBufferMapCallbackInfo cbInfo = WGPU_BUFFER_MAP_CALLBACK_INFO_INIT;
+        cbInfo.mode = WGPUCallbackMode_AllowSpontaneous;
+        cbInfo.userdata1 = &mapState;
+        cbInfo.callback = [](WGPUMapAsyncStatus status, WGPUStringView /*msg*/, void* u1, void* /*u2*/) {
+            if (auto* st = static_cast<MapState*>(u1)) {
+                st->status = status;
+                st->done = true;
+            }
+        };
+
+        wgpuBufferMapAsync(readbackBuf_, WGPUMapMode_Read, 0, byteSize, cbInfo);
+        while (!mapState.done) {
+            wgpuDevicePoll(device_, true, nullptr);
+        }
+        if (mapState.status != WGPUMapAsyncStatus_Success) {
+            return false;
+        }
+
+        const void* mapped = wgpuBufferGetConstMappedRange(readbackBuf_, 0, byteSize);
+        if (!mapped) {
+            wgpuBufferUnmap(readbackBuf_);
+            return false;
+        }
+        out.width = width;
+        out.height = height;
+        out.data.resize(static_cast<size_t>(width) * static_cast<size_t>(height));
+        std::memcpy(out.data.data(), mapped, byteSize);
+        wgpuBufferUnmap(readbackBuf_);
+        return true;
+    }
+
+    void releaseStorageBuffersLocked() {
+        if (srcBuf_) { wgpuBufferDestroy(srcBuf_); wgpuBufferRelease(srcBuf_); srcBuf_ = nullptr; }
+        if (tmpBuf_) { wgpuBufferDestroy(tmpBuf_); wgpuBufferRelease(tmpBuf_); tmpBuf_ = nullptr; }
+        if (dstBuf_) { wgpuBufferDestroy(dstBuf_); wgpuBufferRelease(dstBuf_); dstBuf_ = nullptr; }
+        if (readbackBuf_) { wgpuBufferDestroy(readbackBuf_); wgpuBufferRelease(readbackBuf_); readbackBuf_ = nullptr; }
+        bufCapacity_ = 0u;
+    }
+
+    void releaseResourcesLocked() {
+        releaseStorageBuffersLocked();
+        if (fbmPipe_) { wgpuComputePipelineRelease(fbmPipe_); fbmPipe_ = nullptr; }
+        if (worleyPipe_) { wgpuComputePipelineRelease(worleyPipe_); worleyPipe_ = nullptr; }
+        if (blurPipe_) { wgpuComputePipelineRelease(blurPipe_); blurPipe_ = nullptr; }
+        if (aoPipe_) { wgpuComputePipelineRelease(aoPipe_); aoPipe_ = nullptr; }
+        if (genPl_) { wgpuPipelineLayoutRelease(genPl_); genPl_ = nullptr; }
+        if (genBgl_) { wgpuBindGroupLayoutRelease(genBgl_); genBgl_ = nullptr; }
+        if (filterPl_) { wgpuPipelineLayoutRelease(filterPl_); filterPl_ = nullptr; }
+        if (filterBgl_) { wgpuBindGroupLayoutRelease(filterBgl_); filterBgl_ = nullptr; }
+        if (uboBuf_) { wgpuBufferDestroy(uboBuf_); wgpuBufferRelease(uboBuf_); uboBuf_ = nullptr; }
+    }
+
+    std::mutex mutex_;
+    WGPUDevice device_{nullptr};
+    WGPUQueue queue_{nullptr};
+    WGPUBuffer uboBuf_{nullptr};
+    WGPUBuffer srcBuf_{nullptr};
+    WGPUBuffer tmpBuf_{nullptr};
+    WGPUBuffer dstBuf_{nullptr};
+    WGPUBuffer readbackBuf_{nullptr};
+    size_t bufCapacity_{0u};
+    WGPUBindGroupLayout genBgl_{nullptr};
+    WGPUPipelineLayout genPl_{nullptr};
+    WGPUBindGroupLayout filterBgl_{nullptr};
+    WGPUPipelineLayout filterPl_{nullptr};
+    WGPUComputePipeline fbmPipe_{nullptr};
+    WGPUComputePipeline worleyPipe_{nullptr};
+    WGPUComputePipeline blurPipe_{nullptr};
+    WGPUComputePipeline aoPipe_{nullptr};
+};
+#endif // !defined(__EMSCRIPTEN__)
+
 class WebGpuBatchBackend : public IBatchRenderBackend {
 public:
     WebGpuBatchBackend() = default;
@@ -2562,10 +3380,20 @@ public:
 
         queue_ = wgpuDeviceGetQueue(device_);
         initShadersAndPipeline();
+#if !defined(__EMSCRIPTEN__)
+        procTexGpuAccel_.attach(device_, queue_);
+        eatstextures::setGlobalProcTexGpuAccelerator(&procTexGpuAccel_);
+#endif
         return true;
     }
 
     void shutdown() override {
+#if !defined(__EMSCRIPTEN__)
+        if (eatstextures::getGlobalProcTexGpuAccelerator() == &procTexGpuAccel_) {
+            eatstextures::setGlobalProcTexGpuAccelerator(nullptr);
+        }
+        procTexGpuAccel_.detach();
+#endif
         if (msaaTextureView_) {
             wgpuTextureViewRelease(msaaTextureView_);
             msaaTextureView_ = nullptr;
@@ -2634,6 +3462,10 @@ public:
             wgpuTextureRelease(currentSurfaceTexture_.texture);
             currentSurfaceTexture_.texture = nullptr;
         }
+        if (rgbaTextureMip0View_) {
+            wgpuTextureViewRelease(rgbaTextureMip0View_);
+            rgbaTextureMip0View_ = nullptr;
+        }
         if (rgbaTextureView_) {
             wgpuTextureViewRelease(rgbaTextureView_);
             rgbaTextureView_ = nullptr;
@@ -2643,6 +3475,24 @@ public:
             wgpuTextureRelease(rgbaTexture_);
             rgbaTexture_ = nullptr;
         }
+        if (mipmapComputePipeline_) {
+            wgpuComputePipelineRelease(mipmapComputePipeline_);
+            mipmapComputePipeline_ = nullptr;
+        }
+        if (mipmapComputePipelineLayout_) {
+            wgpuPipelineLayoutRelease(mipmapComputePipelineLayout_);
+            mipmapComputePipelineLayout_ = nullptr;
+        }
+        if (mipmapComputeBindGroupLayout_) {
+            wgpuBindGroupLayoutRelease(mipmapComputeBindGroupLayout_);
+            mipmapComputeBindGroupLayout_ = nullptr;
+        }
+        if (mipmapComputeUniformBuffer_) {
+            wgpuBufferDestroy(mipmapComputeUniformBuffer_);
+            wgpuBufferRelease(mipmapComputeUniformBuffer_);
+            mipmapComputeUniformBuffer_ = nullptr;
+        }
+        releaseMarbleComputeResources();
         if (bgTextureView_) {
             wgpuTextureViewRelease(bgTextureView_);
             bgTextureView_ = nullptr;
@@ -3330,6 +4180,10 @@ public:
             updateGoboMaskPass(encoder);
             goboMaskUpdatedThisFrame_ = true;
         }
+        if (rgbaAtlasMipsDirty_ && rgbaTexture_) {
+            encodeMipmapChainCompute(encoder, rgbaTexture_, 4096u, 4096u, kCardAtlasMips, false);
+            rgbaAtlasMipsDirty_ = false;
+        }
 
         WGPURenderPassColorAttachment colorAttachment{};
         const bool scaledScenePass = (renderToPostFxScene && postFxSceneW_ > 0 && postFxSceneH_ > 0 &&
@@ -3760,6 +4614,23 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         const uint32_t bw = std::clamp(bakeW, 1u, 2048u);
         const uint32_t bh = std::clamp(bakeH, 1u, 2048u);
 
+        // Focused WebGPU compute marble bakers (Bianco Carrara, Nero Marquina, Verde Alpi; other stones use native WGSL fragment shader)
+        if (wgslSource.rfind("// @compute_marble", 0) == 0 && bgMaterialView_) {
+            if (isBiancoCarrara(u0, u1, u2, u3) && bakeCarraraCompute(bw, bh, seed, roughness, reliefStrength)) {
+                lastBgRgba_ = nullptr;
+                return true;
+            }
+            if (isNeroMarquina(u0, u1, u2, u3) && bakeNeroMarquinaCompute(bw, bh, seed, roughness, reliefStrength)) {
+                lastBgRgba_ = nullptr;
+                return true;
+            }
+            if (isVerdeAlpi(u0, u1, u2, u3) && bakeVerdeAlpiCompute(bw, bh, seed, roughness, reliefStrength)) {
+                lastBgRgba_ = nullptr;
+                return true;
+            }
+            // Fall through to native WGSL fragment shader if compute pipeline creation fails
+        }
+
         if (!bgBakeBindGroupLayout_) {
             WGPUBindGroupLayoutEntry bglEntry{};
             bglEntry.binding = 0;
@@ -3974,9 +4845,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
                              float baseR, float baseG, float baseB,
                              float seed, bool intoBaseAtlas,
                              float timeOverride) override {
-        if (!device_ || !queue_ || !rgbaTextureView_ || wgslSource.empty()) return false;
+        if (!device_ || !queue_ || !rgbaTextureMip0View_ || wgslSource.empty()) return false;
         if (dstX < 0 || dstY < 0 || dstW <= 0 || dstH <= 0 || dstX + dstW > 4096 || dstY + dstH > 4096) return false;
-        WGPUTextureView targetView = rgbaTextureView_;
+        WGPUTextureView targetView = rgbaTextureMip0View_;
         if (intoBaseAtlas) {
             if (!ensureCardBaseAtlas()) return false;
             targetView = cardBaseAtlasTextureView_;
@@ -4117,6 +4988,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         if (cmd) {
             wgpuQueueSubmit(queue_, 1, &cmd);
             wgpuCommandBufferRelease(cmd);
+        }
+        if (!intoBaseAtlas) {
+            rgbaAtlasMipsDirty_ = true;
         }
         return true;
     }
@@ -4918,7 +5792,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             if (!enc) return false;
 
             WGPURenderPassColorAttachment att{};
-            att.view = intoStyleScratch ? cardStyleScratchTextureView_ : rgbaTextureView_;
+            att.view = intoStyleScratch ? cardStyleScratchTextureView_ : rgbaTextureMip0View_;
             att.resolveTarget = nullptr;
             att.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
             att.loadOp = WGPULoadOp_Load;
@@ -4953,6 +5827,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
                 wgpuQueueSubmit(queue_, 1, &cmd);
                 wgpuCommandBufferRelease(cmd);
             }
+        }
+        if (!intoStyleScratch) {
+            rgbaAtlasMipsDirty_ = true;
         }
         return true;
     }
@@ -5127,7 +6004,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             if (!enc) return false;
 
             WGPURenderPassColorAttachment att{};
-            att.view = rgbaTextureView_;
+            att.view = rgbaTextureMip0View_;
             att.resolveTarget = nullptr;
             att.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
             att.loadOp = WGPULoadOp_Load;
@@ -5163,6 +6040,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
                 wgpuCommandBufferRelease(cmd);
             }
         }
+        rgbaAtlasMipsDirty_ = true;
         return true;
     }
 
@@ -5519,6 +6397,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             }
             wgpuQueueWriteTexture(queue_, &dst, bgAlignedUploadBuf_.data(), totalAlignedSize, &layout, &writeSize);
         }
+        rgbaAtlasMipsDirty_ = true;
     }
 
     void endPass() override {
@@ -6582,9 +7461,11 @@ private:
             @fragment
             fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
                 var col = in.color;
-                // Screen-space derivatives evaluated in uniform control flow for AA micro-normals & SDF edges
+                // Screen-space derivatives evaluated in uniform control flow for AA micro-normals, SDF edges & atlas mip LOD
                 let uvDeriv = fwidth(in.localUV);
                 let posDeriv = fwidth(in.localPos);
+                let atlasUvDerivX = dpdx(in.uv);
+                let atlasUvDerivY = dpdy(in.uv);
                 var cardMicroNorm = vec2<f32>(0.0, 0.0);
                 var cardMicroAA = 1.0;
                 var bgMatSample = vec4<f32>(0.5, 0.5, 0.85, 0.5);
@@ -6676,7 +7557,13 @@ private:
                             discard;
                         }
                     } else {
-                        tex = textureSampleLevel(rgbaTexture, fontSampler, sampleUV, 0.0);
+                        let ts = vec2<f32>(textureDimensions(rgbaTexture, 0));
+                        let dxTex = atlasUvDerivX * ts;
+                        let dyTex = atlasUvDerivY * ts;
+                        let rho = max(dot(dxTex, dxTex), dot(dyTex, dyTex));
+                        let maxLod = f32(max(textureNumLevels(rgbaTexture), 1u) - 1u);
+                        let cardMipLod = clamp(0.5 * log2(max(rho, 1e-8)), 0.0, maxLod);
+                        tex = textureSampleLevel(rgbaTexture, fontSampler, sampleUV, cardMipLod);
                     }
                     col = tex * in.color;
 
@@ -7664,13 +8551,14 @@ private:
         tvDesc.aspect = WGPUTextureAspect_All;
         fontTextureView_ = wgpuTextureCreateView(fontTexture_, &tvDesc);
 
-        // 2. Create RGBA texture for rasterized SVG bitmaps & icons & card atlas (4096x4096 RGBA8Unorm, GPU bakeable)
+        // 2. Create RGBA texture for rasterized SVG bitmaps & icons & card atlas (4096x4096 RGBA8Unorm, GPU bakeable + compute mipmapped)
         WGPUTextureDescriptor rgbaTexDesc{};
         rgbaTexDesc.dimension = WGPUTextureDimension_2D;
         rgbaTexDesc.size = WGPUExtent3D{ 4096, 4096, 1 };
         rgbaTexDesc.format = WGPUTextureFormat_RGBA8Unorm;
-        rgbaTexDesc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst | WGPUTextureUsage_RenderAttachment;
-        rgbaTexDesc.mipLevelCount = 1;
+        rgbaTexDesc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst |
+                            WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_StorageBinding;
+        rgbaTexDesc.mipLevelCount = kCardAtlasMips;
         rgbaTexDesc.sampleCount = 1;
         rgbaTexture_ = wgpuDeviceCreateTexture(device_, &rgbaTexDesc);
         if (!rgbaTexture_) return;
@@ -7679,16 +8567,21 @@ private:
         rtvDesc.format = WGPUTextureFormat_RGBA8Unorm;
         rtvDesc.dimension = WGPUTextureViewDimension_2D;
         rtvDesc.baseMipLevel = 0;
-        rtvDesc.mipLevelCount = 1;
+        rtvDesc.mipLevelCount = kCardAtlasMips;
         rtvDesc.baseArrayLayer = 0;
         rtvDesc.arrayLayerCount = 1;
         rtvDesc.aspect = WGPUTextureAspect_All;
         rgbaTextureView_ = wgpuTextureCreateView(rgbaTexture_, &rtvDesc);
 
-        // 3. Create dedicated Background / Large Surface Texture (2048x2048 RGBA8Unorm, GPU bakeable)
+        rtvDesc.mipLevelCount = 1;
+        rgbaTextureMip0View_ = wgpuTextureCreateView(rgbaTexture_, &rtvDesc);
+
+        // 3. Create dedicated Background / Large Surface Texture (2048x2048 RGBA8Unorm, GPU bakeable + compute writable)
         WGPUTextureDescriptor bgTexDesc = rgbaTexDesc;
         bgTexDesc.size = WGPUExtent3D{ 2048, 2048, 1 };
-        bgTexDesc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst | WGPUTextureUsage_RenderAttachment;
+        bgTexDesc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst |
+                          WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_StorageBinding;
+        bgTexDesc.mipLevelCount = 1;
         bgTexture_ = wgpuDeviceCreateTexture(device_, &bgTexDesc);
         if (!bgTexture_) return;
         bgTextureView_ = wgpuTextureCreateView(bgTexture_, &rtvDesc);
@@ -7719,7 +8612,7 @@ private:
             cDesc.dimension = WGPUTextureDimension_2D;
             cDesc.size = WGPUExtent3D{ kAtmoSize, kAtmoSize, 1 };
             cDesc.format = WGPUTextureFormat_RGBA8Unorm;
-            cDesc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst;
+            cDesc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst | WGPUTextureUsage_StorageBinding;
             cDesc.mipLevelCount = kAtmoMips;
             cDesc.sampleCount = 1;
             cloudTexture_ = wgpuDeviceCreateTexture(device_, &cDesc);
@@ -7895,73 +8788,152 @@ private:
                         }
                     }
                 }
-                blurToroidal(buf, blurRadius);
-                blurToroidal(buf, std::max(1, blurRadius - 1));
+                if (blurRadius > 0) {
+                    blurToroidal(buf, blurRadius);
+                    blurToroidal(buf, std::max(1, blurRadius - 1));
+                }
             };
 
             std::vector<float> upperCanopy(kAtmoSize * kAtmoSize, 0.0f);
             std::vector<float> lowerCanopy(kAtmoSize * kAtmoSize, 0.0f);
             std::vector<float> fineCanopy(kAtmoSize * kAtmoSize, 0.0f);
-            bakeCanopyLayer(upperCanopy, 0xA17C3E29u, 9,  4, 7, 1.05f, 0.0085f, 4);
-            bakeCanopyLayer(lowerCanopy, 0x5B92D417u, 11, 4, 6, 0.80f, 0.0060f, 3);
-            bakeCanopyLayer(fineCanopy,  0xD34F8A61u, 14, 3, 4, 0.52f, 0.0038f, 2);
+            // Stamp raw canopy silhouettes on CPU; offload toroidal blurs, 4-octave tile noise, and 6-level mip chain to WebGPU compute
+            const bool useComputeAtmo = ensureMipmapComputePipeline();
+            bakeCanopyLayer(upperCanopy, 0xA17C3E29u, 9,  4, 7, 1.05f, 0.0085f, useComputeAtmo ? 0 : 4);
+            bakeCanopyLayer(lowerCanopy, 0x5B92D417u, 11, 4, 6, 0.80f, 0.0060f, useComputeAtmo ? 0 : 3);
+            bakeCanopyLayer(fineCanopy,  0xD34F8A61u, 14, 3, 4, 0.52f, 0.0038f, useComputeAtmo ? 0 : 2);
 
             std::vector<uint8_t> mipBytes(kAtmoSize * kAtmoSize * 4u);
-            for (uint32_t y = 0; y < kAtmoSize; ++y) {
-                float v = static_cast<float>(y) / static_cast<float>(kAtmoSize);
-                for (uint32_t x = 0; x < kAtmoSize; ++x) {
-                    float u = static_cast<float>(x) / static_cast<float>(kAtmoSize);
-                    float n = tileNoise(u, v, 4) * 0.50f
-                            + tileNoise(u, v, 8) * 0.28f
-                            + tileNoise(u, v, 16) * 0.14f
-                            + tileNoise(u, v, 32) * 0.08f;
-                    const uint32_t idx = y * kAtmoSize + x;
-                    mipBytes[idx * 4u + 0u] = static_cast<uint8_t>(std::clamp(n * 255.0f, 0.0f, 255.0f));
+            if (useComputeAtmo) {
+                for (uint32_t idx = 0; idx < kAtmoSize * kAtmoSize; ++idx) {
+                    mipBytes[idx * 4u + 0u] = 0u;
                     mipBytes[idx * 4u + 1u] = static_cast<uint8_t>(std::clamp(upperCanopy[idx] * 255.0f, 0.0f, 255.0f));
                     mipBytes[idx * 4u + 2u] = static_cast<uint8_t>(std::clamp(lowerCanopy[idx] * 255.0f, 0.0f, 255.0f));
                     mipBytes[idx * 4u + 3u] = static_cast<uint8_t>(std::clamp(fineCanopy[idx] * 255.0f, 0.0f, 255.0f));
                 }
-            }
-
-            // Upload mip 0 and generate toroidal 2x2 downsampled mips 1..(kAtmoMips-1)
-            uint32_t mipW = kAtmoSize;
-            uint32_t mipH = kAtmoSize;
-            for (uint32_t mip = 0; mip < kAtmoMips; ++mip) {
                 WGPUTexelCopyTextureInfo dst{};
                 dst.texture = cloudTexture_;
-                dst.mipLevel = mip;
+                dst.mipLevel = 0;
                 dst.origin = WGPUOrigin3D{ 0, 0, 0 };
                 dst.aspect = WGPUTextureAspect_All;
                 WGPUTexelCopyBufferLayout layout{};
-                layout.bytesPerRow = mipW * 4u;
-                layout.rowsPerImage = mipH;
-                WGPUExtent3D writeSize{ mipW, mipH, 1 };
+                layout.bytesPerRow = kAtmoSize * 4u;
+                layout.rowsPerImage = kAtmoSize;
+                WGPUExtent3D writeSize{ kAtmoSize, kAtmoSize, 1 };
                 wgpuQueueWriteTexture(queue_, &dst, mipBytes.data(), mipBytes.size(), &layout, &writeSize);
 
-                if (mip + 1 < kAtmoMips) {
-                    const uint32_t nextW = std::max(1u, mipW / 2u);
-                    const uint32_t nextH = std::max(1u, mipH / 2u);
-                    std::vector<uint8_t> nextBytes(nextW * nextH * 4u);
-                    for (uint32_t y = 0; y < nextH; ++y) {
-                        const uint32_t sy0 = (y * 2u) % mipH;
-                        const uint32_t sy1 = (y * 2u + 1u) % mipH;
-                        for (uint32_t x = 0; x < nextW; ++x) {
-                            const uint32_t sx0 = (x * 2u) % mipW;
-                            const uint32_t sx1 = (x * 2u + 1u) % mipW;
-                            const size_t i00 = (sy0 * mipW + sx0) * 4u;
-                            const size_t i10 = (sy0 * mipW + sx1) * 4u;
-                            const size_t i01 = (sy1 * mipW + sx0) * 4u;
-                            const size_t i11 = (sy1 * mipW + sx1) * 4u;
-                            const size_t outI = (y * nextW + x) * 4u;
-                            for (size_t c = 0; c < 4u; ++c) {
-                                uint32_t sum = mipBytes[i00 + c] + mipBytes[i10 + c] + mipBytes[i01 + c] + mipBytes[i11 + c];
-                                nextBytes[outI + c] = static_cast<uint8_t>((sum + 2u) >> 2u);
-                            }
+                if (!bakeCloudTextureCompute(kAtmoSize, kAtmoMips)) {
+                    // Graceful CPU fallback if compute bake fails on an exotic driver
+                    blurToroidal(upperCanopy, 4); blurToroidal(upperCanopy, 3);
+                    blurToroidal(lowerCanopy, 3); blurToroidal(lowerCanopy, 2);
+                    blurToroidal(fineCanopy,  2); blurToroidal(fineCanopy,  1);
+                    for (uint32_t y = 0; y < kAtmoSize; ++y) {
+                        float v = static_cast<float>(y) / static_cast<float>(kAtmoSize);
+                        for (uint32_t x = 0; x < kAtmoSize; ++x) {
+                            float u = static_cast<float>(x) / static_cast<float>(kAtmoSize);
+                            float n = tileNoise(u, v, 4) * 0.50f
+                                    + tileNoise(u, v, 8) * 0.28f
+                                    + tileNoise(u, v, 16) * 0.14f
+                                    + tileNoise(u, v, 32) * 0.08f;
+                            const uint32_t idx = y * kAtmoSize + x;
+                            mipBytes[idx * 4u + 0u] = static_cast<uint8_t>(std::clamp(n * 255.0f, 0.0f, 255.0f));
+                            mipBytes[idx * 4u + 1u] = static_cast<uint8_t>(std::clamp(upperCanopy[idx] * 255.0f, 0.0f, 255.0f));
+                            mipBytes[idx * 4u + 2u] = static_cast<uint8_t>(std::clamp(lowerCanopy[idx] * 255.0f, 0.0f, 255.0f));
+                            mipBytes[idx * 4u + 3u] = static_cast<uint8_t>(std::clamp(fineCanopy[idx] * 255.0f, 0.0f, 255.0f));
                         }
                     }
-                    mipBytes.swap(nextBytes);
-                    mipW = nextW;
-                    mipH = nextH;
+                    uint32_t mipW = kAtmoSize;
+                    uint32_t mipH = kAtmoSize;
+                    for (uint32_t mip = 0; mip < kAtmoMips; ++mip) {
+                        dst.mipLevel = mip;
+                        layout.bytesPerRow = mipW * 4u;
+                        layout.rowsPerImage = mipH;
+                        writeSize = WGPUExtent3D{ mipW, mipH, 1 };
+                        wgpuQueueWriteTexture(queue_, &dst, mipBytes.data(), mipBytes.size(), &layout, &writeSize);
+                        if (mip + 1 < kAtmoMips) {
+                            const uint32_t nextW = std::max(1u, mipW / 2u);
+                            const uint32_t nextH = std::max(1u, mipH / 2u);
+                            std::vector<uint8_t> nextBytes(nextW * nextH * 4u);
+                            for (uint32_t y = 0; y < nextH; ++y) {
+                                const uint32_t sy0 = (y * 2u) % mipH;
+                                const uint32_t sy1 = (y * 2u + 1u) % mipH;
+                                for (uint32_t x = 0; x < nextW; ++x) {
+                                    const uint32_t sx0 = (x * 2u) % mipW;
+                                    const uint32_t sx1 = (x * 2u + 1u) % mipW;
+                                    const size_t i00 = (sy0 * mipW + sx0) * 4u;
+                                    const size_t i10 = (sy0 * mipW + sx1) * 4u;
+                                    const size_t i01 = (sy1 * mipW + sx0) * 4u;
+                                    const size_t i11 = (sy1 * mipW + sx1) * 4u;
+                                    const size_t outI = (y * nextW + x) * 4u;
+                                    for (size_t c = 0; c < 4u; ++c) {
+                                        uint32_t sum = mipBytes[i00 + c] + mipBytes[i10 + c] + mipBytes[i01 + c] + mipBytes[i11 + c];
+                                        nextBytes[outI + c] = static_cast<uint8_t>((sum + 2u) >> 2u);
+                                    }
+                                }
+                            }
+                            mipBytes.swap(nextBytes);
+                            mipW = nextW;
+                            mipH = nextH;
+                        }
+                    }
+                }
+            } else {
+                for (uint32_t y = 0; y < kAtmoSize; ++y) {
+                    float v = static_cast<float>(y) / static_cast<float>(kAtmoSize);
+                    for (uint32_t x = 0; x < kAtmoSize; ++x) {
+                        float u = static_cast<float>(x) / static_cast<float>(kAtmoSize);
+                        float n = tileNoise(u, v, 4) * 0.50f
+                                + tileNoise(u, v, 8) * 0.28f
+                                + tileNoise(u, v, 16) * 0.14f
+                                + tileNoise(u, v, 32) * 0.08f;
+                        const uint32_t idx = y * kAtmoSize + x;
+                        mipBytes[idx * 4u + 0u] = static_cast<uint8_t>(std::clamp(n * 255.0f, 0.0f, 255.0f));
+                        mipBytes[idx * 4u + 1u] = static_cast<uint8_t>(std::clamp(upperCanopy[idx] * 255.0f, 0.0f, 255.0f));
+                        mipBytes[idx * 4u + 2u] = static_cast<uint8_t>(std::clamp(lowerCanopy[idx] * 255.0f, 0.0f, 255.0f));
+                        mipBytes[idx * 4u + 3u] = static_cast<uint8_t>(std::clamp(fineCanopy[idx] * 255.0f, 0.0f, 255.0f));
+                    }
+                }
+
+                // Upload mip 0 and generate toroidal 2x2 downsampled mips 1..(kAtmoMips-1)
+                uint32_t mipW = kAtmoSize;
+                uint32_t mipH = kAtmoSize;
+                for (uint32_t mip = 0; mip < kAtmoMips; ++mip) {
+                    WGPUTexelCopyTextureInfo dst{};
+                    dst.texture = cloudTexture_;
+                    dst.mipLevel = mip;
+                    dst.origin = WGPUOrigin3D{ 0, 0, 0 };
+                    dst.aspect = WGPUTextureAspect_All;
+                    WGPUTexelCopyBufferLayout layout{};
+                    layout.bytesPerRow = mipW * 4u;
+                    layout.rowsPerImage = mipH;
+                    WGPUExtent3D writeSize{ mipW, mipH, 1 };
+                    wgpuQueueWriteTexture(queue_, &dst, mipBytes.data(), mipBytes.size(), &layout, &writeSize);
+
+                    if (mip + 1 < kAtmoMips) {
+                        const uint32_t nextW = std::max(1u, mipW / 2u);
+                        const uint32_t nextH = std::max(1u, mipH / 2u);
+                        std::vector<uint8_t> nextBytes(nextW * nextH * 4u);
+                        for (uint32_t y = 0; y < nextH; ++y) {
+                            const uint32_t sy0 = (y * 2u) % mipH;
+                            const uint32_t sy1 = (y * 2u + 1u) % mipH;
+                            for (uint32_t x = 0; x < nextW; ++x) {
+                                const uint32_t sx0 = (x * 2u) % mipW;
+                                const uint32_t sx1 = (x * 2u + 1u) % mipW;
+                                const size_t i00 = (sy0 * mipW + sx0) * 4u;
+                                const size_t i10 = (sy0 * mipW + sx1) * 4u;
+                                const size_t i01 = (sy1 * mipW + sx0) * 4u;
+                                const size_t i11 = (sy1 * mipW + sx1) * 4u;
+                                const size_t outI = (y * nextW + x) * 4u;
+                                for (size_t c = 0; c < 4u; ++c) {
+                                    uint32_t sum = mipBytes[i00 + c] + mipBytes[i10 + c] + mipBytes[i01 + c] + mipBytes[i11 + c];
+                                    nextBytes[outI + c] = static_cast<uint8_t>((sum + 2u) >> 2u);
+                                }
+                            }
+                        }
+                        mipBytes.swap(nextBytes);
+                        mipW = nextW;
+                        mipH = nextH;
+                    }
                 }
             }
         }
@@ -8847,8 +9819,1453 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     WGPUTexture fontTexture_{nullptr};
     WGPUTextureView fontTextureView_{nullptr};
     WGPUSampler fontSampler_{nullptr};
+    static constexpr uint32_t kCardAtlasMips = 4u; // 4096 -> 2048 -> 1024 -> 512 (safe within 4px slot gutter)
+
+    bool ensureMipmapComputePipeline() {
+        if (mipmapComputePipeline_ && mipmapComputeBindGroupLayout_ &&
+            mipmapComputePipelineLayout_ && mipmapComputeUniformBuffer_) {
+            return true;
+        }
+        if (!device_) return false;
+
+        if (!mipmapComputeBindGroupLayout_) {
+            WGPUBindGroupLayoutEntry entries[3]{};
+            entries[0].binding = 0;
+            entries[0].visibility = WGPUShaderStage_Compute;
+            entries[0].texture.sampleType = WGPUTextureSampleType_Float;
+            entries[0].texture.viewDimension = WGPUTextureViewDimension_2D;
+
+            entries[1].binding = 1;
+            entries[1].visibility = WGPUShaderStage_Compute;
+            entries[1].storageTexture.access = WGPUStorageTextureAccess_WriteOnly;
+            entries[1].storageTexture.format = WGPUTextureFormat_RGBA8Unorm;
+            entries[1].storageTexture.viewDimension = WGPUTextureViewDimension_2D;
+
+            entries[2].binding = 2;
+            entries[2].visibility = WGPUShaderStage_Compute;
+            entries[2].buffer.type = WGPUBufferBindingType_Uniform;
+            entries[2].buffer.hasDynamicOffset = true;
+            entries[2].buffer.minBindingSize = 32;
+
+            WGPUBindGroupLayoutDescriptor bglDesc{};
+            bglDesc.entryCount = 3;
+            bglDesc.entries = entries;
+            mipmapComputeBindGroupLayout_ = wgpuDeviceCreateBindGroupLayout(device_, &bglDesc);
+            if (!mipmapComputeBindGroupLayout_) return false;
+        }
+
+        if (!mipmapComputePipelineLayout_) {
+            WGPUPipelineLayoutDescriptor plDesc{};
+            plDesc.bindGroupLayoutCount = 1;
+            plDesc.bindGroupLayouts = &mipmapComputeBindGroupLayout_;
+            mipmapComputePipelineLayout_ = wgpuDeviceCreatePipelineLayout(device_, &plDesc);
+            if (!mipmapComputePipelineLayout_) return false;
+        }
+
+        if (!mipmapComputeUniformBuffer_) {
+            WGPUBufferDescriptor ubDesc{};
+            ubDesc.size = 16u * 256u; // Up to 16 mip dispatches per command buffer
+            ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            mipmapComputeUniformBuffer_ = wgpuDeviceCreateBuffer(device_, &ubDesc);
+            if (!mipmapComputeUniformBuffer_) return false;
+        }
+
+        if (!mipmapComputePipeline_) {
+            static constexpr const char* kMipmapWgsl = R"(
+struct MipParams {
+    dstW: u32,
+    dstH: u32,
+    srcW: u32,
+    srcH: u32,
+    wrap: u32,
+    pad0: u32,
+    pad1: u32,
+    pad2: u32,
+};
+
+@group(0) @binding(0) var srcTex: texture_2d<f32>;
+@group(0) @binding(1) var dstTex: texture_storage_2d<rgba8unorm, write>;
+@group(0) @binding(2) var<uniform> p: MipParams;
+
+@compute @workgroup_size(8, 8, 1)
+fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {
+    if (gid.x >= p.dstW || gid.y >= p.dstH) {
+        return;
+    }
+    let sx0 = gid.x * 2u;
+    let sy0 = gid.y * 2u;
+    let sx1 = select(min(sx0 + 1u, p.srcW - 1u), (sx0 + 1u) % p.srcW, p.wrap != 0u);
+    let sy1 = select(min(sy0 + 1u, p.srcH - 1u), (sy0 + 1u) % p.srcH, p.wrap != 0u);
+
+    let c00 = textureLoad(srcTex, vec2<i32>(i32(sx0), i32(sy0)), 0);
+    let c10 = textureLoad(srcTex, vec2<i32>(i32(sx1), i32(sy0)), 0);
+    let c01 = textureLoad(srcTex, vec2<i32>(i32(sx0), i32(sy1)), 0);
+    let c11 = textureLoad(srcTex, vec2<i32>(i32(sx1), i32(sy1)), 0);
+    textureStore(dstTex, vec2<i32>(i32(gid.x), i32(gid.y)), (c00 + c10 + c01 + c11) * 0.25);
+}
+)";
+            WGPUShaderSourceWGSL wgslDesc{};
+            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wgslDesc.code = makeWgpuStringView(kMipmapWgsl);
+            WGPUShaderModuleDescriptor smDesc{};
+            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+            WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+            if (!sm) return false;
+
+            WGPUComputePipelineDescriptor cpDesc{};
+            cpDesc.layout = mipmapComputePipelineLayout_;
+            cpDesc.compute.module = sm;
+            cpDesc.compute.entryPoint = makeWgpuStringView("cs_main");
+            mipmapComputePipeline_ = wgpuDeviceCreateComputePipeline(device_, &cpDesc);
+            wgpuShaderModuleRelease(sm);
+            if (!mipmapComputePipeline_) return false;
+        }
+        return true;
+    }
+
+    bool encodeMipmapChainCompute(WGPUCommandEncoder enc, WGPUTexture tex,
+                                  uint32_t baseW, uint32_t baseH, uint32_t mipLevels,
+                                  bool wrapToroidal) {
+        if (!enc || !tex || !device_ || !queue_ || mipLevels <= 1u || baseW == 0u || baseH == 0u) return false;
+        if (!ensureMipmapComputePipeline()) return false;
+
+        const uint32_t maxLevels = std::min(mipLevels, 16u);
+        std::vector<uint8_t> staging((maxLevels - 1u) * 256u, 0u);
+        uint32_t srcW = baseW;
+        uint32_t srcH = baseH;
+        for (uint32_t mip = 1u; mip < maxLevels; ++mip) {
+            const uint32_t dstW = std::max(1u, srcW >> 1u);
+            const uint32_t dstH = std::max(1u, srcH >> 1u);
+            const uint32_t vals[8] = { dstW, dstH, srcW, srcH, wrapToroidal ? 1u : 0u, 0u, 0u, 0u };
+            std::memcpy(staging.data() + (mip - 1u) * 256u, vals, sizeof(vals));
+            srcW = dstW;
+            srcH = dstH;
+        }
+        wgpuQueueWriteBuffer(queue_, mipmapComputeUniformBuffer_, 0, staging.data(), staging.size());
+
+        srcW = baseW;
+        srcH = baseH;
+        for (uint32_t mip = 1u; mip < maxLevels; ++mip) {
+            const uint32_t dstW = std::max(1u, srcW >> 1u);
+            const uint32_t dstH = std::max(1u, srcH >> 1u);
+
+            WGPUTextureViewDescriptor srcViewDesc{};
+            srcViewDesc.format = WGPUTextureFormat_RGBA8Unorm;
+            srcViewDesc.dimension = WGPUTextureViewDimension_2D;
+            srcViewDesc.baseMipLevel = mip - 1u;
+            srcViewDesc.mipLevelCount = 1u;
+            srcViewDesc.baseArrayLayer = 0u;
+            srcViewDesc.arrayLayerCount = 1u;
+            srcViewDesc.aspect = WGPUTextureAspect_All;
+            WGPUTextureView srcView = wgpuTextureCreateView(tex, &srcViewDesc);
+
+            WGPUTextureViewDescriptor dstViewDesc = srcViewDesc;
+            dstViewDesc.baseMipLevel = mip;
+            WGPUTextureView dstView = wgpuTextureCreateView(tex, &dstViewDesc);
+
+            if (!srcView || !dstView) {
+                if (srcView) wgpuTextureViewRelease(srcView);
+                if (dstView) wgpuTextureViewRelease(dstView);
+                return false;
+            }
+
+            WGPUBindGroupEntry bgEntries[3]{};
+            bgEntries[0].binding = 0;
+            bgEntries[0].textureView = srcView;
+            bgEntries[1].binding = 1;
+            bgEntries[1].textureView = dstView;
+            bgEntries[2].binding = 2;
+            bgEntries[2].buffer = mipmapComputeUniformBuffer_;
+            bgEntries[2].offset = 0;
+            bgEntries[2].size = 32;
+
+            WGPUBindGroupDescriptor bgDesc{};
+            bgDesc.layout = mipmapComputeBindGroupLayout_;
+            bgDesc.entryCount = 3;
+            bgDesc.entries = bgEntries;
+            WGPUBindGroup bg = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+
+            if (bg) {
+                WGPUComputePassDescriptor cpDesc{};
+                WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &cpDesc);
+                if (pass) {
+                    uint32_t dynOffset = (mip - 1u) * 256u;
+                    wgpuComputePassEncoderSetPipeline(pass, mipmapComputePipeline_);
+                    wgpuComputePassEncoderSetBindGroup(pass, 0, bg, 1, &dynOffset);
+                    wgpuComputePassEncoderDispatchWorkgroups(pass, (dstW + 7u) / 8u, (dstH + 7u) / 8u, 1u);
+                    wgpuComputePassEncoderEnd(pass);
+                    wgpuComputePassEncoderRelease(pass);
+                }
+                wgpuBindGroupRelease(bg);
+            }
+            wgpuTextureViewRelease(srcView);
+            wgpuTextureViewRelease(dstView);
+            srcW = dstW;
+            srcH = dstH;
+        }
+        return true;
+    }
+
+    bool bakeCloudTextureCompute(uint32_t atmoSize, uint32_t atmoMips) {
+        if (!device_ || !queue_ || !cloudTexture_ || atmoSize == 0u || atmoMips == 0u) return false;
+        if (!ensureMipmapComputePipeline()) return false;
+
+        static constexpr const char* kAtmoBakeWgsl = R"(
+struct AtmoParams {
+    size: u32,
+    dirX: i32,
+    dirY: i32,
+    genNoise: u32,
+    radG: i32,
+    radB: i32,
+    radA: i32,
+    pad0: u32,
+};
+
+@group(0) @binding(0) var srcTex: texture_2d<f32>;
+@group(0) @binding(1) var dstTex: texture_storage_2d<rgba8unorm, write>;
+@group(0) @binding(2) var<uniform> p: AtmoParams;
+
+fn hash2(x: i32, y: i32, period: i32) -> f32 {
+    let px = ((x % period) + period) % period;
+    let py = ((y % period) + period) % period;
+    var h = u32(px) * 374761393u + u32(py) * 668265263u;
+    h = (h ^ (h >> 13u)) * 1274126177u;
+    return f32((h ^ (h >> 16u)) & 0xFFFFu) / 65535.0;
+}
+
+fn tileNoise(u: f32, v: f32, period: i32) -> f32 {
+    let fx = u * f32(period);
+    let fy = v * f32(period);
+    let ix = i32(floor(fx));
+    let iy = i32(floor(fy));
+    let tx = fx - f32(ix);
+    let ty = fy - f32(iy);
+    let sx = tx * tx * (3.0 - 2.0 * tx);
+    let sy = ty * ty * (3.0 - 2.0 * ty);
+    let n00 = hash2(ix, iy, period);
+    let n10 = hash2(ix + 1, iy, period);
+    let n01 = hash2(ix, iy + 1, period);
+    let n11 = hash2(ix + 1, iy + 1, period);
+    return mix(mix(n00, n10, sx), mix(n01, n11, sx), sy);
+}
+
+fn wrapCoord(c: i32, sz: i32) -> i32 {
+    let m = c % sz;
+    return select(m, m + sz, m < 0);
+}
+
+@compute @workgroup_size(8, 8, 1)
+fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {
+    if (gid.x >= p.size || gid.y >= p.size) {
+        return;
+    }
+    let sz = i32(p.size);
+    let cx = i32(gid.x);
+    let cy = i32(gid.y);
+
+    var rVal = textureLoad(srcTex, vec2<i32>(cx, cy), 0).r;
+    if (p.genNoise != 0u) {
+        let u = f32(gid.x) / f32(p.size);
+        let v = f32(gid.y) / f32(p.size);
+        rVal = tileNoise(u, v, 4) * 0.50
+             + tileNoise(u, v, 8) * 0.28
+             + tileNoise(u, v, 16) * 0.14
+             + tileNoise(u, v, 32) * 0.08;
+    }
+
+    var sumG = 0.0;
+    for (var d = -p.radG; d <= p.radG; d = d + 1) {
+        let sx = wrapCoord(cx + d * p.dirX, sz);
+        let sy = wrapCoord(cy + d * p.dirY, sz);
+        sumG = sumG + textureLoad(srcTex, vec2<i32>(sx, sy), 0).g;
+    }
+    let gVal = sumG / f32(p.radG * 2 + 1);
+
+    var sumB = 0.0;
+    for (var d = -p.radB; d <= p.radB; d = d + 1) {
+        let sx = wrapCoord(cx + d * p.dirX, sz);
+        let sy = wrapCoord(cy + d * p.dirY, sz);
+        sumB = sumB + textureLoad(srcTex, vec2<i32>(sx, sy), 0).b;
+    }
+    let bVal = sumB / f32(p.radB * 2 + 1);
+
+    var sumA = 0.0;
+    for (var d = -p.radA; d <= p.radA; d = d + 1) {
+        let sx = wrapCoord(cx + d * p.dirX, sz);
+        let sy = wrapCoord(cy + d * p.dirY, sz);
+        sumA = sumA + textureLoad(srcTex, vec2<i32>(sx, sy), 0).a;
+    }
+    let aVal = sumA / f32(p.radA * 2 + 1);
+
+    textureStore(dstTex, vec2<i32>(cx, cy), vec4<f32>(rVal, gVal, bVal, aVal));
+}
+)";
+        WGPUShaderSourceWGSL wgslDesc{};
+        wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+        wgslDesc.code = makeWgpuStringView(kAtmoBakeWgsl);
+        WGPUShaderModuleDescriptor smDesc{};
+        smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+        WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+        if (!sm) return false;
+
+        WGPUComputePipelineDescriptor cpDesc{};
+        cpDesc.layout = mipmapComputePipelineLayout_;
+        cpDesc.compute.module = sm;
+        cpDesc.compute.entryPoint = makeWgpuStringView("cs_main");
+        WGPUComputePipeline atmoPipe = wgpuDeviceCreateComputePipeline(device_, &cpDesc);
+        wgpuShaderModuleRelease(sm);
+        if (!atmoPipe) return false;
+
+        // Temporary ping-pong texture for separable toroidal blur
+        WGPUTextureDescriptor tmpDesc{};
+        tmpDesc.dimension = WGPUTextureDimension_2D;
+        tmpDesc.size = WGPUExtent3D{ atmoSize, atmoSize, 1 };
+        tmpDesc.format = WGPUTextureFormat_RGBA8Unorm;
+        tmpDesc.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_StorageBinding;
+        tmpDesc.mipLevelCount = 1;
+        tmpDesc.sampleCount = 1;
+        WGPUTexture tmpTex = wgpuDeviceCreateTexture(device_, &tmpDesc);
+        if (!tmpTex) {
+            wgpuComputePipelineRelease(atmoPipe);
+            return false;
+        }
+
+        WGPUTextureViewDescriptor mip0Desc{};
+        mip0Desc.format = WGPUTextureFormat_RGBA8Unorm;
+        mip0Desc.dimension = WGPUTextureViewDimension_2D;
+        mip0Desc.baseMipLevel = 0;
+        mip0Desc.mipLevelCount = 1;
+        mip0Desc.baseArrayLayer = 0;
+        mip0Desc.arrayLayerCount = 1;
+        mip0Desc.aspect = WGPUTextureAspect_All;
+        WGPUTextureView cloudMip0View = wgpuTextureCreateView(cloudTexture_, &mip0Desc);
+        WGPUTextureView tmpView = wgpuTextureCreateView(tmpTex, &mip0Desc);
+
+        WGPUBufferDescriptor ubDesc{};
+        ubDesc.size = 4u * 256u;
+        ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+        WGPUBuffer atmoUbo = wgpuDeviceCreateBuffer(device_, &ubDesc);
+
+        bool ok = (cloudMip0View && tmpView && atmoUbo);
+        if (ok) {
+            struct AtmoPassUbo {
+                uint32_t size;
+                int32_t dirX;
+                int32_t dirY;
+                uint32_t genNoise;
+                int32_t radG;
+                int32_t radB;
+                int32_t radA;
+                uint32_t pad0;
+            };
+            const AtmoPassUbo passes[4] = {
+                { atmoSize, 1, 0, 1u, 4, 3, 2, 0u }, // H-blur pass 1 + 4-octave cloud noise in R
+                { atmoSize, 0, 1, 0u, 4, 3, 2, 0u }, // V-blur pass 1
+                { atmoSize, 1, 0, 0u, 3, 2, 1, 0u }, // H-blur pass 2
+                { atmoSize, 0, 1, 0u, 3, 2, 1, 0u }  // V-blur pass 2
+            };
+            std::vector<uint8_t> staging(4u * 256u, 0u);
+            for (int i = 0; i < 4; ++i) {
+                std::memcpy(staging.data() + static_cast<size_t>(i) * 256u, &passes[i], sizeof(AtmoPassUbo));
+            }
+            wgpuQueueWriteBuffer(queue_, atmoUbo, 0, staging.data(), staging.size());
+
+            WGPUBindGroupEntry e0[3]{};
+            e0[0].binding = 0; e0[0].textureView = cloudMip0View;
+            e0[1].binding = 1; e0[1].textureView = tmpView;
+            e0[2].binding = 2; e0[2].buffer = atmoUbo; e0[2].offset = 0; e0[2].size = 32;
+            WGPUBindGroupDescriptor bgDesc0{};
+            bgDesc0.layout = mipmapComputeBindGroupLayout_;
+            bgDesc0.entryCount = 3;
+            bgDesc0.entries = e0;
+            WGPUBindGroup bgCloudToTmp = wgpuDeviceCreateBindGroup(device_, &bgDesc0);
+
+            WGPUBindGroupEntry e1[3]{};
+            e1[0].binding = 0; e1[0].textureView = tmpView;
+            e1[1].binding = 1; e1[1].textureView = cloudMip0View;
+            e1[2].binding = 2; e1[2].buffer = atmoUbo; e1[2].offset = 0; e1[2].size = 32;
+            WGPUBindGroupDescriptor bgDesc1{};
+            bgDesc1.layout = mipmapComputeBindGroupLayout_;
+            bgDesc1.entryCount = 3;
+            bgDesc1.entries = e1;
+            WGPUBindGroup bgTmpToCloud = wgpuDeviceCreateBindGroup(device_, &bgDesc1);
+
+            WGPUCommandEncoderDescriptor encDesc{};
+            WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+            if (enc && bgCloudToTmp && bgTmpToCloud) {
+                const uint32_t wg = (atmoSize + 7u) / 8u;
+                for (int i = 0; i < 4; ++i) {
+                    WGPUComputePassDescriptor passDesc{};
+                    WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &passDesc);
+                    if (pass) {
+                        uint32_t dynOffset = static_cast<uint32_t>(i) * 256u;
+                        wgpuComputePassEncoderSetPipeline(pass, atmoPipe);
+                        wgpuComputePassEncoderSetBindGroup(pass, 0, (i % 2 == 0) ? bgCloudToTmp : bgTmpToCloud, 1, &dynOffset);
+                        wgpuComputePassEncoderDispatchWorkgroups(pass, wg, wg, 1u);
+                        wgpuComputePassEncoderEnd(pass);
+                        wgpuComputePassEncoderRelease(pass);
+                    }
+                }
+                encodeMipmapChainCompute(enc, cloudTexture_, atmoSize, atmoSize, atmoMips, true);
+
+                WGPUCommandBufferDescriptor cmdDesc{};
+                WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+                wgpuCommandEncoderRelease(enc);
+                if (cmd) {
+                    wgpuQueueSubmit(queue_, 1, &cmd);
+                    wgpuCommandBufferRelease(cmd);
+                } else {
+                    ok = false;
+                }
+            } else {
+                if (enc) wgpuCommandEncoderRelease(enc);
+                ok = false;
+            }
+            if (bgCloudToTmp) wgpuBindGroupRelease(bgCloudToTmp);
+            if (bgTmpToCloud) wgpuBindGroupRelease(bgTmpToCloud);
+        }
+
+        if (atmoUbo) { wgpuBufferDestroy(atmoUbo); wgpuBufferRelease(atmoUbo); }
+        if (cloudMip0View) wgpuTextureViewRelease(cloudMip0View);
+        if (tmpView) wgpuTextureViewRelease(tmpView);
+        wgpuTextureDestroy(tmpTex);
+        wgpuTextureRelease(tmpTex);
+        wgpuComputePipelineRelease(atmoPipe);
+        return ok;
+    }
+
     WGPUTexture rgbaTexture_{nullptr};
     WGPUTextureView rgbaTextureView_{nullptr};
+    WGPUTextureView rgbaTextureMip0View_{nullptr};
+    bool rgbaAtlasMipsDirty_{false};
+    void releaseMarbleComputeResources() {
+        if (carraraCompPipe_) { wgpuComputePipelineRelease(carraraCompPipe_); carraraCompPipe_ = nullptr; }
+        if (neroCompPipe_) { wgpuComputePipelineRelease(neroCompPipe_); neroCompPipe_ = nullptr; }
+        if (verdeCompPipe_) { wgpuComputePipelineRelease(verdeCompPipe_); verdeCompPipe_ = nullptr; }
+        if (carraraCompPl_) { wgpuPipelineLayoutRelease(carraraCompPl_); carraraCompPl_ = nullptr; }
+        if (carraraCompBgl_) { wgpuBindGroupLayoutRelease(carraraCompBgl_); carraraCompBgl_ = nullptr; }
+        if (carraraUbo_) { wgpuBufferDestroy(carraraUbo_); wgpuBufferRelease(carraraUbo_); carraraUbo_ = nullptr; }
+    }
+
+    static bool isBiancoCarrara(float u0, float u1, float u2, float u3) noexcept {
+        if (u0 + u1 + u2 < 0.001f) return true; // Default unset option = Bianco Carrara
+        const float d0 = u0 - 0.89f;
+        const float d1 = u1 - 0.89f;
+        const float d2 = u2 - 0.88f;
+        const float d3 = u3 - (-0.5f);
+        return (d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3) < 0.02f;
+    }
+
+    static bool isNeroMarquina(float u0, float u1, float u2, float u3) noexcept {
+        if (u0 + u1 + u2 < 0.001f) return false;
+        const float d0 = u0 - 0.09f;
+        const float d1 = u1 - 0.095f;
+        const float d2 = u2 - 0.11f;
+        const float d3 = u3 - 1.0f;
+        return (d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3) < 0.02f;
+    }
+
+    static bool isVerdeAlpi(float u0, float u1, float u2, float u3) noexcept {
+        if (u0 + u1 + u2 < 0.001f) return false;
+        const float d0 = u0 - 0.085f;
+        const float d1 = u1 - 0.175f;
+        const float d2 = u2 - 0.12f;
+        const float d3 = u3 - 0.8f;
+        return (d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3) < 0.02f;
+    }
+
+    bool ensureCarraraComputePipeline() {
+        if (carraraCompPipe_ && carraraCompBgl_ && carraraCompPl_ && carraraUbo_) {
+            return true;
+        }
+        if (!device_) return false;
+
+        if (!carraraUbo_) {
+            WGPUBufferDescriptor ubDesc{};
+            ubDesc.size = 32u;
+            ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            carraraUbo_ = wgpuDeviceCreateBuffer(device_, &ubDesc);
+            if (!carraraUbo_) return false;
+        }
+        if (!carraraCompBgl_) {
+            WGPUBindGroupLayoutEntry e[3]{};
+            e[0].binding = 0; e[0].visibility = WGPUShaderStage_Compute;
+            e[0].buffer.type = WGPUBufferBindingType_Uniform;
+            e[0].buffer.minBindingSize = 32;
+            e[1].binding = 1; e[1].visibility = WGPUShaderStage_Compute;
+            e[1].storageTexture.access = WGPUStorageTextureAccess_WriteOnly;
+            e[1].storageTexture.format = WGPUTextureFormat_RGBA8Unorm;
+            e[1].storageTexture.viewDimension = WGPUTextureViewDimension_2D;
+            e[2].binding = 2; e[2].visibility = WGPUShaderStage_Compute;
+            e[2].storageTexture.access = WGPUStorageTextureAccess_WriteOnly;
+            e[2].storageTexture.format = WGPUTextureFormat_RGBA8Unorm;
+            e[2].storageTexture.viewDimension = WGPUTextureViewDimension_2D;
+            WGPUBindGroupLayoutDescriptor d{}; d.entryCount = 3; d.entries = e;
+            carraraCompBgl_ = wgpuDeviceCreateBindGroupLayout(device_, &d);
+            if (!carraraCompBgl_) return false;
+            WGPUPipelineLayoutDescriptor pl{}; pl.bindGroupLayoutCount = 1; pl.bindGroupLayouts = &carraraCompBgl_;
+            carraraCompPl_ = wgpuDeviceCreatePipelineLayout(device_, &pl);
+            if (!carraraCompPl_) return false;
+        }
+        if (!carraraCompPipe_) {
+            static constexpr const char* kCarraraWgsl = R"(
+struct CarraraUbo {
+    width: u32,
+    height: u32,
+    seed: f32,
+    roughness: f32,
+    relief: f32,
+    pad0: f32,
+    pad1: f32,
+    pad2: f32,
+};
+
+@group(0) @binding(0) var<uniform> u: CarraraUbo;
+@group(0) @binding(1) var outAlbedo: texture_storage_2d<rgba8unorm, write>;
+@group(0) @binding(2) var outMat: texture_storage_2d<rgba8unorm, write>;
+
+fn hash21(p: vec2<f32>) -> f32 {
+    var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+    p3 = p3 + vec3<f32>(dot(p3, vec3<f32>(p3.y + 33.33, p3.z + 33.33, p3.x + 33.33)));
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+fn grad2(ip: vec2<f32>) -> vec2<f32> {
+    let a = hash21(ip) * 6.28318530718;
+    return vec2<f32>(cos(a), sin(a));
+}
+
+// Smooth quintic 2D gradient noise in [-1, 1]
+fn snoise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let a = dot(grad2(i + vec2<f32>(0.0, 0.0)), f - vec2<f32>(0.0, 0.0));
+    let b = dot(grad2(i + vec2<f32>(1.0, 0.0)), f - vec2<f32>(1.0, 0.0));
+    let c = dot(grad2(i + vec2<f32>(0.0, 1.0)), f - vec2<f32>(0.0, 1.0));
+    let d = dot(grad2(i + vec2<f32>(1.0, 1.0)), f - vec2<f32>(1.0, 1.0));
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y) * 1.41421356;
+}
+
+fn rot2(p: vec2<f32>, c: f32, s: f32) -> vec2<f32> {
+    return vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c);
+}
+
+// 6-octave smooth FBM in [0, 1]
+fn fbm6(pIn: vec2<f32>) -> f32 {
+    var p = pIn;
+    var sum = 0.0;
+    var amp = 0.5;
+    var norm = 0.0;
+    for (var i = 0; i < 6; i = i + 1) {
+        sum = sum + (snoise(p) * 0.5 + 0.5) * amp;
+        norm = norm + amp;
+        p = rot2(p * 2.02 + vec2<f32>(13.7, 7.9), 0.80, 0.60);
+        amp = amp * 0.52;
+    }
+    return sum / norm;
+}
+
+// Musgrave ridged multifractal in [0, 1] — produces delicate branching mineral wisps
+fn ridged5(pIn: vec2<f32>) -> f32 {
+    var p = pIn;
+    var sum = 0.0;
+    var amp = 0.5;
+    var weight = 1.0;
+    var norm = 0.0;
+    for (var i = 0; i < 5; i = i + 1) {
+        var n = 1.0 - abs(snoise(p));
+        n = n * n * weight;
+        weight = clamp(n * 1.85, 0.0, 1.0);
+        sum = sum + n * amp;
+        norm = norm + amp;
+        p = rot2(p * 2.07 + vec2<f32>(9.3, 17.1), 0.80, -0.60);
+        amp = amp * 0.52;
+    }
+    return sum / norm;
+}
+
+// Evaluates Bianco Carrara geological density fields at slab point p:
+// returns vec4(broadCloud, midFeatheredBand, fineMineralWisp, microCrystalHeight)
+fn evalCarrara(p: vec2<f32>) -> vec4<f32> {
+    // 1. Two-level Inigo Quilez nested domain warp (full f32 precision, zero ping-pong blur)
+    let q = vec2<f32>(
+        fbm6(p * 0.85 + vec2<f32>(1.7, 9.2)),
+        fbm6(p * 0.85 + vec2<f32>(8.3, 2.8))
+    ) - vec2<f32>(0.5);
+
+    let r = vec2<f32>(
+        fbm6(p * 1.65 + q * 2.10 + vec2<f32>(4.1, 6.7)),
+        fbm6(p * 1.65 + q * 2.10 + vec2<f32>(12.4, 3.3))
+    ) - vec2<f32>(0.5);
+
+    let warped = p + q * 1.25 + r * 0.58;
+
+    // 2. Broad, soft diagonal milky/smoky-grey calcite clouds (calm misty base)
+    let diagCloud = fbm6(vec2<f32>(warped.x * 0.55, warped.y * 1.35) + vec2<f32>(2.4, 5.1));
+    let subCloud  = fbm6(vec2<f32>(warped.x * 1.15, warped.y * 2.25) + vec2<f32>(14.2, 8.7));
+    let broadCloud = clamp(diagCloud * 0.65 + subCloud * 0.35, 0.0, 1.0);
+
+    // 3. Soft feathered diagonal smoky-grey mineral bands (dissolve organically across the slab)
+    let densityMask = smoothstep(0.28, 0.78, fbm6(p * 0.62 + q * 0.65 + vec2<f32>(19.3, 4.4)));
+    let bandField = ridged5(vec2<f32>(warped.x * 0.72, warped.y * 1.95) + vec2<f32>(6.8, 11.2));
+    let midBand = smoothstep(0.36, 0.84, bandField) * mix(0.28, 1.0, densityMask);
+
+    // 4. Delicate secondary branching grey-mineral wisps (feathery, never harsh black lines)
+    let wispCoord = rot2(warped, 0.94, -0.34) * vec2<f32>(1.45, 2.85) + r * 0.45;
+    let wispField = ridged5(wispCoord + vec2<f32>(23.1, 7.6));
+    let wispMask  = smoothstep(0.34, 0.82, fbm6(warped * 1.20 + vec2<f32>(3.5, 16.9)));
+    let fineWisp  = smoothstep(0.56, 0.94, wispField) * wispMask;
+
+    // 5. Fine powdery crystalline calcite texture
+    let crystal = fbm6(p * 11.5 + r * 1.4);
+
+    return vec4<f32>(broadCloud, midBand, fineWisp, crystal);
+}
+
+// Organic 35mm photographic film grain (triangular fine silver-halide + soft 2px clump + subtle chroma)
+fn applyPhotographicGrain(col: vec3<f32>, gid: vec2<u32>, seed: f32) -> vec3<f32> {
+    let p1 = vec2<f32>(f32(gid.x), f32(gid.y)) + vec2<f32>(seed * 13.7, seed * 29.3);
+    let p2 = floor(p1 * 0.5);
+    let fineLuma = (hash21(p1) + hash21(p1 + vec2<f32>(37.1, 17.9)) - 1.0) * 0.020;
+    let clumpLuma = (hash21(p2 + vec2<f32>(11.3, 53.7)) + hash21(p2 + vec2<f32>(71.9, 23.1)) - 1.0) * 0.012;
+    let chR = (hash21(p1 + vec2<f32>(91.2, 4.7)) - 0.5) * 0.006;
+    let chB = (hash21(p1 + vec2<f32>(19.4, 83.1)) - 0.5) * 0.006;
+
+    let luma = dot(col, vec3<f32>(0.299, 0.587, 0.114));
+    let midWeight = 0.60 + 0.40 * (1.0 - abs(luma * 2.0 - 1.0));
+    let gL = (fineLuma + clumpLuma) * midWeight;
+    return col + vec3<f32>(gL + chR * midWeight, gL, gL + chB * midWeight);
+}
+
+@compute @workgroup_size(8, 8, 1)
+fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {
+    if (gid.x >= u.width || gid.y >= u.height) { return; }
+    let coord = vec2<i32>(i32(gid.x), i32(gid.y));
+    let uv = (vec2<f32>(f32(gid.x), f32(gid.y)) + vec2<f32>(0.5)) / vec2<f32>(f32(u.width), f32(u.height));
+    let aspect = f32(u.width) / max(f32(u.height), 1.0);
+
+    let seedOff = vec2<f32>(
+        fract(sin(u.seed * 12.9898 + 1.7) * 43758.5453) * 24.0,
+        fract(sin(u.seed * 78.233 + 4.3) * 28461.9137) * 24.0
+    );
+
+    // Gentle ~32 deg diagonal metamorphic strike (bottom-left to top-right, matching Carrara reference)
+    let p0 = vec2<f32>((uv.x - 0.5) * aspect, uv.y - 0.5) * 1.95;
+    let slab = rot2(p0, 0.848, -0.530) + seedOff;
+
+    let fC = evalCarrara(slab);
+
+    // Bianco Carrara palette calibrated to reference tile:
+    // Luminous cool-white calcite base + misty pale silver-grey clouds + soft dove-grey feathered wisps
+    let brightCalcite = vec3<f32>(0.915, 0.922, 0.925);
+    let baseCalcite   = vec3<f32>(0.845, 0.855, 0.862);
+    let mistyGrey     = vec3<f32>(0.735, 0.748, 0.760);
+    let doveVein      = vec3<f32>(0.585, 0.600, 0.618);
+    let deepMineral   = vec3<f32>(0.465, 0.480, 0.498);
+
+    // 1. Milky translucent calcite base with subtle broad diagonal luminance drift
+    var col = mix(baseCalcite, brightCalcite, smoothstep(0.28, 0.78, fC.x));
+    // Subtle powdery crystalline variation inside the white matrix
+    col = col * mix(0.975, 1.020, fC.w);
+
+    // 2. Broad hazy smoky-grey subsurface clouds
+    let cloudAmt = smoothstep(0.32, 0.86, 1.0 - fC.x) * 0.52 + fC.y * 0.36;
+    col = mix(col, mistyGrey, clamp(cloudAmt, 0.0, 0.72));
+
+    // 3. Feathered diagonal dove-grey mineral bands
+    col = mix(col, doveVein, clamp(fC.y * 0.56, 0.0, 0.62));
+
+    // 4. Delicate darker mineral wisps & fine dusty graphite specks
+    col = mix(col, deepMineral, clamp(fC.z * 0.54, 0.0, 0.58));
+
+    // 5. Very soft, natural lens/tabletop edge falloff + organic 35mm photographic film grain
+    let dVig = length(vec2<f32>((uv.x - 0.5) * 1.24, (uv.y - 0.5) * 1.24));
+    let vig = 1.0 - smoothstep(0.52, 1.20, dVig) * 0.09;
+    col = applyPhotographicGrain(col * vig, gid.xy, u.seed);
+    col = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));
+
+    // 6. Subtle honed/polished Carrara PBR material map (analytical central-difference micro-relief)
+    let eps = 1.95 / max(f32(u.height), 1.0);
+    let hC = 0.5 + (fC.w - 0.5) * 0.14 - fC.z * 0.18 - fC.y * 0.06;
+    let fR = evalCarrara(slab + vec2<f32>(eps, 0.0));
+    let fU = evalCarrara(slab + vec2<f32>(0.0, eps));
+    let hR = 0.5 + (fR.w - 0.5) * 0.14 - fR.z * 0.18 - fR.y * 0.06;
+    let hU = 0.5 + (fU.w - 0.5) * 0.14 - fU.z * 0.18 - fU.y * 0.06;
+
+    let rawSlope = vec2<f32>(-(hR - hC), -(hU - hC)) * max(0.05, u.relief * 6.0);
+    let slopeLen = length(rawSlope);
+    let compLen = 0.22 * (slopeLen / (slopeLen + 0.45));
+    let nXY = select(vec2<f32>(0.0, 0.0), rawSlope * (compLen / slopeLen), slopeLen > 1e-5);
+    let n = normalize(vec3<f32>(nXY, sqrt(max(0.01, 1.0 - dot(nXY, nXY)))));
+
+    let roughOut = clamp(u.roughness + fC.z * 0.09 + fC.y * 0.03, 0.04, 0.55);
+
+    textureStore(outAlbedo, coord, vec4<f32>(col, 1.0));
+    textureStore(outMat, coord, vec4<f32>(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, roughOut, clamp(hC, 0.0, 1.0)));
+}
+)";
+            WGPUShaderSourceWGSL wgslDesc{};
+            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wgslDesc.code = makeWgpuStringView(kCarraraWgsl);
+            WGPUShaderModuleDescriptor smDesc{};
+            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+            WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+            if (!sm) return false;
+            WGPUComputePipelineDescriptor cpDesc{};
+            cpDesc.layout = carraraCompPl_;
+            cpDesc.compute.module = sm;
+            cpDesc.compute.entryPoint = makeWgpuStringView("cs_main");
+            carraraCompPipe_ = wgpuDeviceCreateComputePipeline(device_, &cpDesc);
+            wgpuShaderModuleRelease(sm);
+            if (!carraraCompPipe_) return false;
+        }
+        return true;
+    }
+
+    bool bakeCarraraCompute(uint32_t bw, uint32_t bh, float seed, float roughness, float reliefStrength) {
+        if (!device_ || !queue_ || !bgTextureView_ || !bgMaterialView_ || bw == 0u || bh == 0u) return false;
+        if (!ensureCarraraComputePipeline()) return false;
+
+        struct CarraraUbo {
+            uint32_t width;
+            uint32_t height;
+            float seed;
+            float roughness;
+            float relief;
+            float pad0, pad1, pad2;
+        } ubo{ bw, bh, seed, roughness, reliefStrength, 0.0f, 0.0f, 0.0f };
+        wgpuQueueWriteBuffer(queue_, carraraUbo_, 0, &ubo, sizeof(ubo));
+
+        WGPUBindGroupEntry e[3]{};
+        e[0].binding = 0; e[0].buffer = carraraUbo_; e[0].offset = 0; e[0].size = sizeof(ubo);
+        e[1].binding = 1; e[1].textureView = bgTextureView_;
+        e[2].binding = 2; e[2].textureView = bgMaterialView_;
+        WGPUBindGroupDescriptor bgDesc{};
+        bgDesc.layout = carraraCompBgl_;
+        bgDesc.entryCount = 3;
+        bgDesc.entries = e;
+        WGPUBindGroup bg = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+        if (!bg) return false;
+
+        WGPUCommandEncoderDescriptor encDesc{};
+        WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+        if (!enc) { wgpuBindGroupRelease(bg); return false; }
+
+        WGPUComputePassDescriptor cpDesc{};
+        WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &cpDesc);
+        if (pass) {
+            wgpuComputePassEncoderSetPipeline(pass, carraraCompPipe_);
+            wgpuComputePassEncoderSetBindGroup(pass, 0, bg, 0, nullptr);
+            wgpuComputePassEncoderDispatchWorkgroups(pass, (bw + 7u) / 8u, (bh + 7u) / 8u, 1u);
+            wgpuComputePassEncoderEnd(pass);
+            wgpuComputePassEncoderRelease(pass);
+        }
+        WGPUCommandBufferDescriptor cmdDesc{};
+        WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+        wgpuCommandEncoderRelease(enc);
+        wgpuBindGroupRelease(bg);
+        if (!cmd) return false;
+
+        wgpuQueueSubmit(queue_, 1, &cmd);
+        wgpuCommandBufferRelease(cmd);
+        return true;
+    }
+
+    bool ensureNeroMarquinaComputePipeline() {
+        if (neroCompPipe_ && carraraCompBgl_ && carraraCompPl_ && carraraUbo_) {
+            return true;
+        }
+        if (!ensureCarraraComputePipeline()) return false;
+        if (!neroCompPipe_) {
+            static constexpr const char* kNeroWgsl = R"(
+struct MarbleUbo {
+    width: u32,
+    height: u32,
+    seed: f32,
+    roughness: f32,
+    relief: f32,
+    pad0: f32,
+    pad1: f32,
+    pad2: f32,
+};
+
+@group(0) @binding(0) var<uniform> u: MarbleUbo;
+@group(0) @binding(1) var outAlbedo: texture_storage_2d<rgba8unorm, write>;
+@group(0) @binding(2) var outMat: texture_storage_2d<rgba8unorm, write>;
+
+fn hash21(p: vec2<f32>) -> f32 {
+    var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+    p3 = p3 + vec3<f32>(dot(p3, vec3<f32>(p3.y + 33.33, p3.z + 33.33, p3.x + 33.33)));
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+fn grad2(ip: vec2<f32>) -> vec2<f32> {
+    let a = hash21(ip) * 6.28318530718;
+    return vec2<f32>(cos(a), sin(a));
+}
+
+fn snoise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let a = dot(grad2(i + vec2<f32>(0.0, 0.0)), f - vec2<f32>(0.0, 0.0));
+    let b = dot(grad2(i + vec2<f32>(1.0, 0.0)), f - vec2<f32>(1.0, 0.0));
+    let c = dot(grad2(i + vec2<f32>(0.0, 1.0)), f - vec2<f32>(0.0, 1.0));
+    let d = dot(grad2(i + vec2<f32>(1.0, 1.0)), f - vec2<f32>(1.0, 1.0));
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y) * 1.41421356;
+}
+
+fn rot2(p: vec2<f32>, c: f32, s: f32) -> vec2<f32> {
+    return vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c);
+}
+
+fn fbm4(pIn: vec2<f32>) -> f32 {
+    var p = pIn;
+    var sum = 0.0;
+    var amp = 0.5;
+    var norm = 0.0;
+    for (var i = 0; i < 4; i = i + 1) {
+        sum = sum + (snoise(p) * 0.5 + 0.5) * amp;
+        norm = norm + amp;
+        p = rot2(p * 2.04 + vec2<f32>(13.7, 7.9), 0.80, 0.60);
+        amp = amp * 0.52;
+    }
+    return sum / norm;
+}
+
+// Brittle tectonic kink displacement: sweeping wave-like macro curve + angular kinks + jagged micro-sawtooth
+fn faultDisp(p: vec2<f32>, seedOff: vec2<f32>, ampScale: f32) -> f32 {
+    let q = p + seedOff;
+    let macroWave  = snoise(q * 0.58) * 0.46;
+    let midBend    = snoise(q * 1.55 + vec2<f32>(5.3, 11.7)) * 0.17;
+    let sharpKink  = (abs(snoise(q * 3.60 + vec2<f32>(14.1, 3.2))) - 0.5) * 0.11;
+    let jagMicro   = snoise(q * 11.0 + vec2<f32>(21.7, 9.4)) * 0.022
+                   + snoise(q * 25.0 + vec2<f32>(7.2, 31.8)) * 0.007;
+    return (macroWave + midBend + sharpKink + jagMicro) * ampScale;
+}
+
+// Evaluates a brittle calcite fracture with sparse, localized sea-foam splashes (early-outs ~88% of pixels!)
+// returns vec3(crispCalciteCore, sparseSeaFoamSplash, subsurfaceSmoke)
+fn evalNeroVein(p: vec2<f32>, normal: vec2<f32>, offset: f32, seedOff: vec2<f32>,
+                baseWidth: f32, pixW: f32, allowFoam: f32) -> vec3<f32> {
+    let disp = faultDisp(p, seedOff, 1.0);
+    let signedD = dot(p, normal) - offset + disp;
+    let dist = abs(signedD);
+
+    // Fast spatial early-out: skip all expensive foam/presence noise when far from this fracture
+    let maxReach = select(0.035, 0.135, allowFoam > 0.5);
+    if (dist > maxReach) {
+        return vec3<f32>(0.0);
+    }
+
+    // Along-fault variation: pinches, fades out in places, stays crisp elsewhere
+    let along = fbm4(p * 1.25 + seedOff * 1.3);
+    let presence = smoothstep(0.20, 0.74, along);
+    if (presence < 0.01) {
+        return vec3<f32>(0.0);
+    }
+
+    let wCore = max(pixW * 0.85, baseWidth * (0.28 + 1.35 * pow(along, 1.55)));
+    // Mostly clean, crisp jagged calcite fracture (subtle edge micro-breakup, not uniformly foamy)
+    let edgeNoise = snoise(p * 26.0 + seedOff) * 0.5 + 0.5;
+    let core = (1.0 - smoothstep(wCore * 0.25, wCore * (0.85 + 0.45 * edgeNoise) + pixW * 0.9, dist)) * presence;
+
+    // Sparse, inconsistent localized sea-foam splashes (only ~20-30% of fracture length erupts into lacy foam!)
+    var spray = 0.0;
+    var smoke = 0.0;
+    if (allowFoam > 0.5 && dist < 0.135) {
+        let foamPatch = smoothstep(0.62, 0.86, fbm4(p * 2.05 + seedOff * 2.1 + vec2<f32>(8.3, 15.7))) * presence;
+        if (foamPatch > 0.01) {
+            let crestSide = mix(0.55, 1.45, smoothstep(-0.03, 0.03, signedD));
+            let sprayWidth = wCore + 0.082 * foamPatch * crestSide;
+            if (dist < sprayWidth * 1.8 + pixW * 3.0) {
+                let foamCoarse = fbm4(p * 7.5 + seedOff * 1.7);
+                let foamFine   = fbm4(p * 22.0 + seedOff * 2.3);
+                let lacy = foamCoarse * 0.52 + foamFine * 0.48;
+                let sprayEnv = 1.0 - smoothstep(wCore * 0.3, sprayWidth + pixW * 2.0, dist);
+                spray = smoothstep(0.42, 0.76, sprayEnv * (0.30 + 1.20 * lacy)) * foamPatch;
+                smoke = (1.0 - smoothstep(wCore * 0.4, sprayWidth * 1.75 + pixW * 3.0, dist)) * foamPatch * (0.35 + 0.65 * foamCoarse);
+            }
+        }
+    }
+
+    // Subtle tight crystalline transition right next to crisp fracture
+    smoke = max(smoke, (1.0 - smoothstep(wCore * 0.5, wCore * 3.8 + pixW * 2.5, dist)) * 0.35 * presence);
+    return vec3<f32>(core, spray, smoke);
+}
+
+// Sparse, intermittent hairline calcite thread (fast early-out)
+fn evalHairline(p: vec2<f32>, normal: vec2<f32>, offset: f32, seedOff: vec2<f32>, pixW: f32) -> f32 {
+    let disp = faultDisp(p, seedOff, 0.85);
+    let dist = abs(dot(p, normal) - offset + disp);
+    if (dist > 0.014) {
+        return 0.0;
+    }
+    let presence = smoothstep(0.38, 0.80, fbm4(p * 1.45 + seedOff * 1.9));
+    let w = max(pixW * 0.75, 0.0017);
+    return (1.0 - smoothstep(w * 0.2, w + pixW * 0.85, dist)) * presence;
+}
+
+// Evaluates Nero Marquina fractures, sparse localized sea-foam splashes, and limestone impurities:
+// returns vec4(brightCalcite, lacySeaFoam, smokySubsurface, darkBodyWave)
+fn evalNero(p: vec2<f32>, pixW: f32) -> vec4<f32> {
+    let nMain   = vec2<f32>(0.829, -0.559); // ~56 deg primary diagonal
+    let nCross1 = vec2<f32>(0.423, -0.906); // ~25 deg cross-hairline
+    let nCross2 = vec2<f32>(0.643,  0.766); // ~-40 deg cross-hairline
+
+    // 1. THREE primary diagonal fractures (slightly more lines, sparse localized foam)
+    let s0 = evalNeroVein(p, nMain, -0.78, vec2<f32>( 3.4, 11.2), 0.0052, pixW, 1.0);
+    let s1 = evalNeroVein(p, nMain,  0.04, vec2<f32>(18.7,  5.9), 0.0060, pixW, 1.0);
+    let s2 = evalNeroVein(p, nMain,  0.84, vec2<f32>(31.5, 19.4), 0.0044, pixW, 1.0);
+
+    // 2. One bifurcating splinter fork branching off the center main fracture
+    var forkCore = 0.0;
+    var forkSpray = 0.0;
+    let forkDisp = faultDisp(p, vec2<f32>(18.7, 5.9), 0.76) + faultDisp(p * 1.55, vec2<f32>(41.2, 9.5), 0.24);
+    let forkD = abs(dot(p, nMain) - (0.10) + forkDisp);
+    if (forkD < 0.06) {
+        let forkEnv = smoothstep(0.40, 0.80, fbm4(p * 1.7 + vec2<f32>(6.1, 22.4)));
+        let forkW = max(pixW * 0.8, 0.0026);
+        forkCore = (1.0 - smoothstep(forkW * 0.2, forkW + pixW * 0.85, forkD)) * forkEnv * 0.80;
+        let forkFoamPatch = smoothstep(0.68, 0.88, fbm4(p * 2.5 + vec2<f32>(14.3, 8.7)));
+        if (forkFoamPatch > 0.01) {
+            forkSpray = (1.0 - smoothstep(forkW * 0.2, forkW * 4.5 + pixW * 2.0, forkD)) * forkEnv * forkFoamPatch * 0.60;
+        }
+    }
+
+    // 3. THREE sparse, intermittent cross-cutting hairline fractures
+    let h1 = evalHairline(p, nCross1, -0.46, vec2<f32>(61.3,  7.2), pixW) * 0.68;
+    let h2 = evalHairline(p, nCross1,  0.48, vec2<f32>(74.8, 18.5), pixW) * 0.58;
+    let h3 = evalHairline(p, nCross2,  0.18, vec2<f32>(88.1, 31.4), pixW) * 0.62;
+
+    // 4. Organic limestone impurities (cheaper single-warp evaluation):
+    //    (a) Rare isolated floating smoky-white mineral smudges
+    let smudgeMacro = smoothstep(0.73, 0.91, fbm4(p * 2.2 + vec2<f32>(31.2, 14.8)));
+    var floatingFoam = 0.0;
+    if (smudgeMacro > 0.01) {
+        let smudgeDetail = fbm4(p * 15.0 + vec2<f32>(7.4, 21.1));
+        floatingFoam = smudgeMacro * smoothstep(0.48, 0.82, smudgeDetail) * 0.48;
+    }
+
+    //    (b) Tiny scattered pale calcite / fossil pinpoint flecks
+    let fleckA = snoise(p * 36.0 + vec2<f32>(5.2, 17.9)) * 0.5 + 0.5;
+    let fleckB = snoise(p * 64.0 + vec2<f32>(23.1, 8.4)) * 0.5 + 0.5;
+    let fossilFlecks = smoothstep(0.70, 0.83, fleckA * fleckB) * 0.48;
+
+    //    (c) Subtle dark wave-like slate swells in the obsidian body
+    let bodyWave = fbm4(rot2(p, 0.83, -0.56) * vec2<f32>(1.15, 2.15) + vec2<f32>(12.4, 8.9));
+
+    let brightCore = clamp(max(max(max(s0.x, s1.x), s2.x), max(forkCore, max(h1, max(h2, h3)))), 0.0, 1.0);
+    let lacySpray  = clamp(max(max(max(s0.y, s1.y), s2.y), max(forkSpray, floatingFoam)) + fossilFlecks * 0.60, 0.0, 1.0);
+    let smoke      = clamp(max(max(s0.z, s1.z), s2.z) + smudgeMacro * 0.24, 0.0, 1.0);
+    return vec4<f32>(brightCore, lacySpray, smoke, bodyWave);
+}
+
+fn applyNeroGrain(col: vec3<f32>, gid: vec2<u32>, seed: f32) -> vec3<f32> {
+    let p1 = vec2<f32>(f32(gid.x), f32(gid.y)) + vec2<f32>(seed * 13.7, seed * 29.3);
+    let p2 = floor(p1 * 0.5);
+    let fineLuma = (hash21(p1) + hash21(p1 + vec2<f32>(37.1, 17.9)) - 1.0) * 0.018;
+    let clumpLuma = (hash21(p2 + vec2<f32>(11.3, 53.7)) + hash21(p2 + vec2<f32>(71.9, 23.1)) - 1.0) * 0.011;
+    let chR = (hash21(p1 + vec2<f32>(91.2, 4.7)) - 0.5) * 0.005;
+    let chB = (hash21(p1 + vec2<f32>(19.4, 83.1)) - 0.5) * 0.005;
+
+    let luma = dot(col, vec3<f32>(0.299, 0.587, 0.114));
+    let weight = 0.50 + 0.50 * (1.0 - abs(luma * 2.0 - 1.0));
+    let gL = (fineLuma + clumpLuma) * weight;
+    return col + vec3<f32>(gL + chR * weight, gL, gL + chB * weight);
+}
+
+// Workgroup shared height tile eliminates 2 redundant evalNero() calls per pixel (3x speedup!)
+var<workgroup> wgHeight: array<f32, 64>;
+
+@compute @workgroup_size(8, 8, 1)
+fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>,
+           @builtin(local_invocation_id) lid: vec3<u32>) {
+    let inBounds = (gid.x < u.width && gid.y < u.height);
+    let lx = lid.x;
+    let ly = lid.y;
+    let lIdx = ly * 8u + lx;
+
+    var col = vec3<f32>(0.0);
+    var hC = 0.5;
+    var roughOut = 0.10;
+
+    if (inBounds) {
+        let uv = (vec2<f32>(f32(gid.x), f32(gid.y)) + vec2<f32>(0.5)) / vec2<f32>(f32(u.width), f32(u.height));
+        let aspect = f32(u.width) / max(f32(u.height), 1.0);
+        let seedOff = vec2<f32>(
+            fract(sin(u.seed * 12.9898 + 1.7) * 43758.5453) * 0.65 - 0.325,
+            fract(sin(u.seed * 78.233 + 4.3) * 28461.9137) * 0.65 - 0.325
+        );
+
+        let slabScale = 2.05;
+        let p = vec2<f32>((uv.x - 0.5) * aspect, uv.y - 0.5) * slabScale + seedOff;
+        let pixW = slabScale / max(f32(u.height), 1.0);
+
+        let vC = evalNero(p, pixW);
+
+        // Velvety obsidian-black limestone body with subtle dark wave-like slate swells
+        let deepObsidian = vec3<f32>(0.032, 0.035, 0.040);
+        let slateSwell   = vec3<f32>(0.092, 0.097, 0.108);
+        col = mix(deepObsidian, slateSwell, smoothstep(0.30, 0.86, vC.w) * 0.55);
+
+        // Subtle smoky-grey subsurface cloud beneath localized foamy calcite splashes
+        let smokySub = vec3<f32>(0.30, 0.32, 0.35);
+        col = mix(col, smokySub, clamp(vC.z * 0.36, 0.0, 0.42));
+
+        // Sparse lacy sea-foam splashes & scattered pale fossil flecks
+        let foamShade = 0.72 + 0.24 * (snoise(p * 18.0 + vec2<f32>(4.2, 9.1)) * 0.5 + 0.5);
+        col = mix(col, vec3<f32>(0.90, 0.91, 0.92) * foamShade, clamp(vC.y * 0.86, 0.0, 0.90));
+
+        // Crisp bright alabaster-white calcite fracture cores
+        let whiteShade = 0.88 + 0.11 * (snoise(p * 22.0) * 0.5 + 0.5);
+        col = mix(col, vec3<f32>(0.98, 0.98, 0.975) * whiteShade, clamp(vC.x * 0.95, 0.0, 0.97));
+
+        // Gentle edge vignette + organic photographic film grain
+        let dVig = length(vec2<f32>((uv.x - 0.5) * 1.26, (uv.y - 0.5) * 1.26));
+        let vig = 1.0 - smoothstep(0.54, 1.22, dVig) * 0.12;
+        col = clamp(applyNeroGrain(col * vig, gid.xy, u.seed), vec3<f32>(0.0), vec3<f32>(1.0));
+
+        hC = 0.5 + vC.x * 0.14 + vC.y * 0.09 + (vC.w - 0.5) * 0.06;
+        roughOut = clamp(u.roughness - vC.x * 0.02 + vC.y * 0.04, 0.04, 0.50);
+    }
+
+    wgHeight[lIdx] = hC;
+    workgroupBarrier();
+
+    if (!inBounds) { return; }
+
+    // Finite-difference normal from workgroup shared memory (zero extra noise evaluations!)
+    let hL = wgHeight[ly * 8u + select(lx - 1u, lx, lx == 0u)];
+    let hR = wgHeight[ly * 8u + select(lx + 1u, lx, lx == 7u)];
+    let hT = wgHeight[select(ly - 1u, ly, ly == 0u) * 8u + lx];
+    let hB = wgHeight[select(ly + 1u, ly, ly == 7u) * 8u + lx];
+    let dX = (hR - hL) * select(0.5, 1.0, lx == 0u || lx == 7u);
+    let dY = (hB - hT) * select(0.5, 1.0, ly == 0u || ly == 7u);
+
+    let rawSlope = vec2<f32>(-dX, -dY) * max(0.05, u.relief * 5.0);
+    let slopeLen = length(rawSlope);
+    let compLen = 0.22 * (slopeLen / (slopeLen + 0.45));
+    let nXY = select(vec2<f32>(0.0, 0.0), rawSlope * (compLen / slopeLen), slopeLen > 1e-5);
+    let n = normalize(vec3<f32>(nXY, sqrt(max(0.01, 1.0 - dot(nXY, nXY)))));
+
+    let coord = vec2<i32>(i32(gid.x), i32(gid.y));
+    textureStore(outAlbedo, coord, vec4<f32>(col, 1.0));
+    textureStore(outMat, coord, vec4<f32>(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, roughOut, clamp(hC, 0.0, 1.0)));
+}
+)";
+            WGPUShaderSourceWGSL wgslDesc{};
+            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wgslDesc.code = makeWgpuStringView(kNeroWgsl);
+            WGPUShaderModuleDescriptor smDesc{};
+            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+            WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+            if (!sm) return false;
+            WGPUComputePipelineDescriptor cpDesc{};
+            cpDesc.layout = carraraCompPl_;
+            cpDesc.compute.module = sm;
+            cpDesc.compute.entryPoint = makeWgpuStringView("cs_main");
+            neroCompPipe_ = wgpuDeviceCreateComputePipeline(device_, &cpDesc);
+            wgpuShaderModuleRelease(sm);
+            if (!neroCompPipe_) return false;
+        }
+        return true;
+    }
+
+    bool bakeNeroMarquinaCompute(uint32_t bw, uint32_t bh, float seed, float roughness, float reliefStrength) {
+        if (!device_ || !queue_ || !bgTextureView_ || !bgMaterialView_ || bw == 0u || bh == 0u) return false;
+        if (!ensureNeroMarquinaComputePipeline()) return false;
+
+        struct MarbleUbo {
+            uint32_t width;
+            uint32_t height;
+            float seed;
+            float roughness;
+            float relief;
+            float pad0, pad1, pad2;
+        } ubo{ bw, bh, seed, roughness, reliefStrength, 0.0f, 0.0f, 0.0f };
+        wgpuQueueWriteBuffer(queue_, carraraUbo_, 0, &ubo, sizeof(ubo));
+
+        WGPUBindGroupEntry e[3]{};
+        e[0].binding = 0; e[0].buffer = carraraUbo_; e[0].offset = 0; e[0].size = sizeof(ubo);
+        e[1].binding = 1; e[1].textureView = bgTextureView_;
+        e[2].binding = 2; e[2].textureView = bgMaterialView_;
+        WGPUBindGroupDescriptor bgDesc{};
+        bgDesc.layout = carraraCompBgl_;
+        bgDesc.entryCount = 3;
+        bgDesc.entries = e;
+        WGPUBindGroup bg = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+        if (!bg) return false;
+
+        WGPUCommandEncoderDescriptor encDesc{};
+        WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+        if (!enc) { wgpuBindGroupRelease(bg); return false; }
+
+        WGPUComputePassDescriptor cpDesc{};
+        WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &cpDesc);
+        if (pass) {
+            wgpuComputePassEncoderSetPipeline(pass, neroCompPipe_);
+            wgpuComputePassEncoderSetBindGroup(pass, 0, bg, 0, nullptr);
+            wgpuComputePassEncoderDispatchWorkgroups(pass, (bw + 7u) / 8u, (bh + 7u) / 8u, 1u);
+            wgpuComputePassEncoderEnd(pass);
+            wgpuComputePassEncoderRelease(pass);
+        }
+        WGPUCommandBufferDescriptor cmdDesc{};
+        WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+        wgpuCommandEncoderRelease(enc);
+        wgpuBindGroupRelease(bg);
+        if (!cmd) return false;
+
+        wgpuQueueSubmit(queue_, 1, &cmd);
+        wgpuCommandBufferRelease(cmd);
+        return true;
+    }
+
+    bool ensureVerdeAlpiComputePipeline() {
+        if (verdeCompPipe_ && carraraCompBgl_ && carraraCompPl_ && carraraUbo_) {
+            return true;
+        }
+        if (!ensureCarraraComputePipeline()) return false;
+        if (!verdeCompPipe_) {
+            static constexpr const char* kVerdeWgsl = R"(
+struct MarbleUbo {
+    width: u32,
+    height: u32,
+    seed: f32,
+    roughness: f32,
+    relief: f32,
+    pad0: f32,
+    pad1: f32,
+    pad2: f32,
+};
+
+@group(0) @binding(0) var<uniform> u: MarbleUbo;
+@group(0) @binding(1) var outAlbedo: texture_storage_2d<rgba8unorm, write>;
+@group(0) @binding(2) var outMat: texture_storage_2d<rgba8unorm, write>;
+
+fn hash21(p: vec2<f32>) -> f32 {
+    var p3 = fract(vec3<f32>(p.x, p.y, p.x) * 0.1031);
+    p3 = p3 + vec3<f32>(dot(p3, vec3<f32>(p3.y + 33.33, p3.z + 33.33, p3.x + 33.33)));
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+fn hash22(p: vec2<f32>) -> vec2<f32> {
+    var p3 = fract(vec3<f32>(p.x, p.y, p.x) * vec3<f32>(0.1031, 0.1030, 0.0973));
+    p3 = p3 + vec3<f32>(dot(p3, vec3<f32>(p3.y + 33.33, p3.z + 33.33, p3.x + 33.33)));
+    return fract(vec2<f32>((p3.x + p3.y) * p3.z, (p3.x + p3.z) * p3.y));
+}
+
+fn grad2(ip: vec2<f32>) -> vec2<f32> {
+    let a = hash21(ip) * 6.28318530718;
+    return vec2<f32>(cos(a), sin(a));
+}
+
+fn snoise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let a = dot(grad2(i + vec2<f32>(0.0, 0.0)), f - vec2<f32>(0.0, 0.0));
+    let b = dot(grad2(i + vec2<f32>(1.0, 0.0)), f - vec2<f32>(1.0, 0.0));
+    let c = dot(grad2(i + vec2<f32>(0.0, 1.0)), f - vec2<f32>(0.0, 1.0));
+    let d = dot(grad2(i + vec2<f32>(1.0, 1.0)), f - vec2<f32>(1.0, 1.0));
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y) * 1.41421356;
+}
+
+fn rot2(p: vec2<f32>, c: f32, s: f32) -> vec2<f32> {
+    return vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c);
+}
+
+fn fbm4(pIn: vec2<f32>) -> f32 {
+    var p = pIn;
+    var sum = 0.0;
+    var amp = 0.5;
+    var norm = 0.0;
+    for (var i = 0; i < 4; i = i + 1) {
+        sum = sum + (snoise(p) * 0.5 + 0.5) * amp;
+        norm = norm + amp;
+        p = rot2(p * 2.04 + vec2<f32>(13.7, 7.9), 0.80, 0.60);
+        amp = amp * 0.52;
+    }
+    return sum / norm;
+}
+
+fn ridged4(pIn: vec2<f32>) -> f32 {
+    var p = pIn;
+    var sum = 0.0;
+    var amp = 0.5;
+    var weight = 1.0;
+    var norm = 0.0;
+    for (var i = 0; i < 4; i = i + 1) {
+        var n = 1.0 - abs(snoise(p));
+        n = n * n * weight;
+        weight = clamp(n * 1.85, 0.0, 1.0);
+        sum = sum + n * amp;
+        norm = norm + amp;
+        p = rot2(p * 2.08 + vec2<f32>(9.1, 16.3), 0.80, -0.60);
+        amp = amp * 0.52;
+    }
+    return sum / norm;
+}
+
+// Fast 3x3 Voronoi returning vec2(distToCenter, cellId) for embedded dark serpentine/magnetite clasts
+fn voronoiClast(p: vec2<f32>) -> vec2<f32> {
+    let n = floor(p);
+    let f = fract(p);
+    var md = 8.0;
+    var cid = 0.0;
+    for (var j = -1; j <= 1; j = j + 1) {
+        for (var i = -1; i <= 1; i = i + 1) {
+            let g = vec2<f32>(f32(i), f32(j));
+            let o = hash22(n + g) * 0.82 + vec2<f32>(0.09, 0.09);
+            let r = g + o - f;
+            let d = dot(r, r);
+            if (d < md) {
+                md = d;
+                cid = hash21(n + g + vec2<f32>(29.1, 53.7));
+            }
+        }
+    }
+    return vec2<f32>(sqrt(md), cid);
+}
+
+fn shearDisp(p: vec2<f32>, seedOff: vec2<f32>) -> f32 {
+    let q = p + seedOff;
+    return snoise(q * 0.62) * 0.44
+         + snoise(q * 1.65 + vec2<f32>(6.1, 12.4)) * 0.16
+         + (abs(snoise(q * 3.80 + vec2<f32>(15.3, 4.7))) - 0.5) * 0.09
+         + snoise(q * 10.5 + vec2<f32>(22.1, 8.9)) * 0.020;
+}
+
+// Broad cloudy braided sage/white calcite shear band with fast spatial early-out
+// returns vec2(cloudySageZone, crispWhiteBraid)
+fn evalShearZone(p: vec2<f32>, normal: vec2<f32>, offset: f32, seedOff: vec2<f32>,
+                 bandHalfW: f32, pixW: f32) -> vec2<f32> {
+    let disp = shearDisp(p, seedOff);
+    let dist = abs(dot(p, normal) - offset + disp);
+    let maxReach = bandHalfW * 2.4 + 0.08;
+    if (dist > maxReach) {
+        return vec2<f32>(0.0);
+    }
+
+    let along = fbm4(p * 1.25 + seedOff * 1.4);
+    let detail = fbm4(p * 5.2 + seedOff * 2.1);
+    let fine = fbm4(p * 14.0 + seedOff * 0.8);
+
+    // Broad misty sage-white calcite shear cloud (swells dramatically in braided pockets)
+    let wZone = bandHalfW * (0.35 + 1.55 * pow(along, 1.25));
+    let cloudEnv = 1.0 - smoothstep(wZone * 0.15, wZone * (1.1 + detail * 0.85) + pixW * 2.0, dist);
+    let cloud = smoothstep(0.18, 0.78, cloudEnv * (0.45 + 0.95 * (detail * 0.6 + fine * 0.4)));
+
+    // Braided bright pale-mint/white calcite filaments twisting through the shear band
+    let braidDist = abs(dist - wZone * 0.28 * (detail - 0.5));
+    let wCore = max(pixW * 1.1, bandHalfW * (0.06 + 0.18 * along));
+    let braid = (1.0 - smoothstep(wCore * 0.25, wCore * (0.9 + fine * 0.8) + pixW, braidDist))
+              * smoothstep(0.24, 0.76, fine + 0.25 * along);
+
+    return vec2<f32>(cloud, braid);
+}
+
+fn applyVerdeGrain(col: vec3<f32>, gid: vec2<u32>, seed: f32) -> vec3<f32> {
+    let p1 = vec2<f32>(f32(gid.x), f32(gid.y)) + vec2<f32>(seed * 13.7, seed * 29.3);
+    let p2 = floor(p1 * 0.5);
+    let fineLuma = (hash21(p1) + hash21(p1 + vec2<f32>(37.1, 17.9)) - 1.0) * 0.020;
+    let clumpLuma = (hash21(p2 + vec2<f32>(11.3, 53.7)) + hash21(p2 + vec2<f32>(71.9, 23.1)) - 1.0) * 0.012;
+    let chR = (hash21(p1 + vec2<f32>(91.2, 4.7)) - 0.5) * 0.006;
+    let chB = (hash21(p1 + vec2<f32>(19.4, 83.1)) - 0.5) * 0.006;
+
+    let luma = dot(col, vec3<f32>(0.299, 0.587, 0.114));
+    let weight = 0.54 + 0.46 * (1.0 - abs(luma * 2.0 - 1.0));
+    let gL = (fineLuma + clumpLuma) * weight;
+    return col + vec3<f32>(gL + chR * weight, gL, gL + chB * weight);
+}
+
+var<workgroup> wgVerdeHeight: array<f32, 64>;
+
+@compute @workgroup_size(8, 8, 1)
+fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>,
+           @builtin(local_invocation_id) lid: vec3<u32>) {
+    let inBounds = (gid.x < u.width && gid.y < u.height);
+    let lx = lid.x;
+    let ly = lid.y;
+    let lIdx = ly * 8u + lx;
+
+    var col = vec3<f32>(0.0);
+    var hC = 0.5;
+    var roughOut = 0.12;
+
+    if (inBounds) {
+        let uv = (vec2<f32>(f32(gid.x), f32(gid.y)) + vec2<f32>(0.5)) / vec2<f32>(f32(u.width), f32(u.height));
+        let aspect = f32(u.width) / max(f32(u.height), 1.0);
+        let seedOff = vec2<f32>(
+            fract(sin(u.seed * 12.9898 + 1.7) * 43758.5453) * 0.80 - 0.40,
+            fract(sin(u.seed * 78.233 + 4.3) * 28461.9137) * 0.80 - 0.40
+        );
+
+        let slabScale = 2.05;
+        let p = vec2<f32>((uv.x - 0.5) * aspect, uv.y - 0.5) * slabScale + seedOff;
+        let pixW = slabScale / max(f32(u.height), 1.0);
+
+        // 1. Organic serpentine domain warp for deep emerald matrix & fibrous cross-hatching
+        let w1 = vec2<f32>(fbm4(p * 1.15 + vec2<f32>(2.3, 6.7)), fbm4(p * 1.15 + vec2<f32>(9.8, 3.1))) - vec2<f32>(0.5);
+        let wp = p + w1 * 0.62;
+
+        // 2. Deep serpentine emerald-forest body with rich organic mottled variation
+        let greenCloud = fbm4(wp * 1.65 + vec2<f32>(4.1, 11.3));
+        let greenFine  = fbm4(wp * 6.80 + vec2<f32>(17.2, 5.4));
+        let deepPine    = vec3<f32>(0.032, 0.095, 0.060);
+        let emeraldBody = vec3<f32>(0.088, 0.215, 0.135);
+        let mossyJade   = vec3<f32>(0.150, 0.285, 0.185);
+        col = mix(deepPine, emeraldBody, smoothstep(0.22, 0.78, greenCloud));
+        col = mix(col, mossyJade, smoothstep(0.58, 0.92, greenCloud * 0.65 + greenFine * 0.35) * 0.55);
+
+        // 3. Distinctive dark pine-black cross-hatched fibrous serpentine veining inside the emerald body
+        let hatchA = ridged4(rot2(wp, 0.82, -0.57) * vec2<f32>(2.4, 5.6) + vec2<f32>(3.2, 8.9));
+        let hatchB = ridged4(rot2(wp, 0.48,  0.88) * vec2<f32>(2.8, 6.2) + vec2<f32>(14.6, 2.7));
+        let darkWeb = clamp(smoothstep(0.56, 0.92, hatchA) * 0.72 + smoothstep(0.60, 0.94, hatchB) * 0.58, 0.0, 1.0);
+        let darkSerp = vec3<f32>(0.015, 0.040, 0.028);
+        col = mix(col, darkSerp, darkWeb * 0.78);
+
+        // 4. Broad, cloudy braided sage-mint & milky-white diagonal calcite shear zones
+        let nShear1 = vec2<f32>(0.766, -0.643); // ~50 deg major diagonal shear band
+        let nShear2 = vec2<f32>(0.927,  0.375); // ~-68 deg steep secondary branch
+        let nCrack  = vec2<f32>(0.342, -0.940); // crisp pale cross-fracture
+
+        let z0 = evalShearZone(p, nShear1,  0.42, vec2<f32>( 5.3, 12.1), 0.185, pixW);
+        let z1 = evalShearZone(p, nShear1, -0.82, vec2<f32>(21.7,  4.8), 0.095, pixW);
+        let z2 = evalShearZone(p, nShear2, -0.26, vec2<f32>(37.4, 16.9), 0.072, pixW);
+        let z3 = evalShearZone(p, nCrack,   0.18, vec2<f32>(52.8,  9.3), 0.022, pixW);
+
+        let sageCloud = clamp(max(max(z0.x, z1.x * 0.85), max(z2.x * 0.80, z3.x * 0.55)), 0.0, 1.0);
+        let whiteBraid = clamp(max(max(z0.y, z1.y * 0.88), max(z2.y * 0.82, z3.y * 0.75)), 0.0, 1.0);
+
+        // 5. Embedded dark magnetite / obsidian-green angular breccia clasts (even trapped inside pale shear zones!)
+        let vc = voronoiClast(wp * 2.35 + vec2<f32>(8.4, 3.7));
+        let clastCore = (1.0 - smoothstep(0.16, 0.42, vc.x)) * smoothstep(0.72, 0.92, vc.y);
+        let clastDark = clastCore * smoothstep(0.28, 0.68, fbm4(wp * 8.5));
+
+        // Composite cloudy sage/pale-mint shear bands, then punch dark trapped clasts & crisp white calcite braids
+        let sageCol = mix(vec3<f32>(0.34, 0.46, 0.39), vec3<f32>(0.64, 0.74, 0.68), greenFine);
+        let whiteMint = mix(vec3<f32>(0.80, 0.87, 0.82), vec3<f32>(0.95, 0.97, 0.94), fbm4(p * 12.0));
+        col = mix(col, sageCol, sageCloud * 0.82);
+        // Trapped dark serpentine/magnetite rock chunks stand out sharply against both emerald and sage shear clouds
+        col = mix(col, vec3<f32>(0.014, 0.026, 0.020), clastDark * 0.88);
+        // Bright braided calcite filaments weave across the shear zones
+        col = mix(col, whiteMint, whiteBraid * 0.90);
+
+        // 6. Gentle vignette + organic photographic film grain
+        let dVig = length(vec2<f32>((uv.x - 0.5) * 1.26, (uv.y - 0.5) * 1.26));
+        let vig = 1.0 - smoothstep(0.52, 1.20, dVig) * 0.12;
+        col = clamp(applyVerdeGrain(col * vig, gid.xy, u.seed), vec3<f32>(0.0), vec3<f32>(1.0));
+
+        hC = 0.5 + whiteBraid * 0.12 + sageCloud * 0.05 - darkWeb * 0.14 - clastDark * 0.08;
+        roughOut = clamp(u.roughness + darkWeb * 0.10 + clastDark * 0.06 - whiteBraid * 0.02, 0.04, 0.55);
+    }
+
+    wgVerdeHeight[lIdx] = hC;
+    workgroupBarrier();
+
+    if (!inBounds) { return; }
+
+    let hL = wgVerdeHeight[ly * 8u + select(lx - 1u, lx, lx == 0u)];
+    let hR = wgVerdeHeight[ly * 8u + select(lx + 1u, lx, lx == 7u)];
+    let hT = wgVerdeHeight[select(ly - 1u, ly, ly == 0u) * 8u + lx];
+    let hB = wgVerdeHeight[select(ly + 1u, ly, ly == 7u) * 8u + lx];
+    let dX = (hR - hL) * select(0.5, 1.0, lx == 0u || lx == 7u);
+    let dY = (hB - hT) * select(0.5, 1.0, ly == 0u || ly == 7u);
+
+    let rawSlope = vec2<f32>(-dX, -dY) * max(0.05, u.relief * 5.0);
+    let slopeLen = length(rawSlope);
+    let compLen = 0.24 * (slopeLen / (slopeLen + 0.45));
+    let nXY = select(vec2<f32>(0.0, 0.0), rawSlope * (compLen / slopeLen), slopeLen > 1e-5);
+    let n = normalize(vec3<f32>(nXY, sqrt(max(0.01, 1.0 - dot(nXY, nXY)))));
+
+    let coord = vec2<i32>(i32(gid.x), i32(gid.y));
+    textureStore(outAlbedo, coord, vec4<f32>(col, 1.0));
+    textureStore(outMat, coord, vec4<f32>(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, roughOut, clamp(hC, 0.0, 1.0)));
+}
+)";
+            WGPUShaderSourceWGSL wgslDesc{};
+            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wgslDesc.code = makeWgpuStringView(kVerdeWgsl);
+            WGPUShaderModuleDescriptor smDesc{};
+            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+            WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+            if (!sm) return false;
+            WGPUComputePipelineDescriptor cpDesc{};
+            cpDesc.layout = carraraCompPl_;
+            cpDesc.compute.module = sm;
+            cpDesc.compute.entryPoint = makeWgpuStringView("cs_main");
+            verdeCompPipe_ = wgpuDeviceCreateComputePipeline(device_, &cpDesc);
+            wgpuShaderModuleRelease(sm);
+            if (!verdeCompPipe_) return false;
+        }
+        return true;
+    }
+
+    bool bakeVerdeAlpiCompute(uint32_t bw, uint32_t bh, float seed, float roughness, float reliefStrength) {
+        if (!device_ || !queue_ || !bgTextureView_ || !bgMaterialView_ || bw == 0u || bh == 0u) return false;
+        if (!ensureVerdeAlpiComputePipeline()) return false;
+
+        struct MarbleUbo {
+            uint32_t width;
+            uint32_t height;
+            float seed;
+            float roughness;
+            float relief;
+            float pad0, pad1, pad2;
+        } ubo{ bw, bh, seed, roughness, reliefStrength, 0.0f, 0.0f, 0.0f };
+        wgpuQueueWriteBuffer(queue_, carraraUbo_, 0, &ubo, sizeof(ubo));
+
+        WGPUBindGroupEntry e[3]{};
+        e[0].binding = 0; e[0].buffer = carraraUbo_; e[0].offset = 0; e[0].size = sizeof(ubo);
+        e[1].binding = 1; e[1].textureView = bgTextureView_;
+        e[2].binding = 2; e[2].textureView = bgMaterialView_;
+        WGPUBindGroupDescriptor bgDesc{};
+        bgDesc.layout = carraraCompBgl_;
+        bgDesc.entryCount = 3;
+        bgDesc.entries = e;
+        WGPUBindGroup bg = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+        if (!bg) return false;
+
+        WGPUCommandEncoderDescriptor encDesc{};
+        WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device_, &encDesc);
+        if (!enc) { wgpuBindGroupRelease(bg); return false; }
+
+        WGPUComputePassDescriptor cpDesc{};
+        WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &cpDesc);
+        if (pass) {
+            wgpuComputePassEncoderSetPipeline(pass, verdeCompPipe_);
+            wgpuComputePassEncoderSetBindGroup(pass, 0, bg, 0, nullptr);
+            wgpuComputePassEncoderDispatchWorkgroups(pass, (bw + 7u) / 8u, (bh + 7u) / 8u, 1u);
+            wgpuComputePassEncoderEnd(pass);
+            wgpuComputePassEncoderRelease(pass);
+        }
+        WGPUCommandBufferDescriptor cmdDesc{};
+        WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
+        wgpuCommandEncoderRelease(enc);
+        wgpuBindGroupRelease(bg);
+        if (!cmd) return false;
+
+        wgpuQueueSubmit(queue_, 1, &cmd);
+        wgpuCommandBufferRelease(cmd);
+        return true;
+    }
+
+    WGPUBindGroupLayout mipmapComputeBindGroupLayout_{nullptr};
+    WGPUPipelineLayout mipmapComputePipelineLayout_{nullptr};
+    WGPUBuffer mipmapComputeUniformBuffer_{nullptr};
+    WGPUComputePipeline mipmapComputePipeline_{nullptr};
+    WGPUBindGroupLayout carraraCompBgl_{nullptr};
+    WGPUPipelineLayout carraraCompPl_{nullptr};
+    WGPUBuffer carraraUbo_{nullptr};
+    WGPUComputePipeline carraraCompPipe_{nullptr};
+    WGPUComputePipeline neroCompPipe_{nullptr};
+    WGPUComputePipeline verdeCompPipe_{nullptr};
+#if !defined(__EMSCRIPTEN__)
+    WebGpuProcTexAccelerator procTexGpuAccel_;
+#endif
     WGPUTexture bgTexture_{nullptr};
     WGPUTextureView bgTextureView_{nullptr};
     WGPUTexture bgMaterialTexture_{nullptr};

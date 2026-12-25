@@ -100,7 +100,7 @@ bool executeDemoSolverMove(const SolverMove& m) {
 //   [10] elevation
 //   [11] zOrder (pile.zIndex * 1000 + cardIdx)
 //   [12] blocked (0 or 1)
-//   [13] flags (bit 0 = enshadedGlow, bit 1 = animDelayed/hidden)
+//   [13] flags (bit 0 = enshadedGlow, bit 1 = animDelayed/hidden, bit 2 = isJoker)
 std::vector<float> g_frameBuf;
 
 // Sound event buffer: pairs of [kind, pan] where kind:
@@ -354,6 +354,7 @@ SOLLITE_API int sollite_pack_frame() {
             uint32_t cflags = 0;
             if (c.enshadedGlow) cflags |= 1u;
             if (c.animDelaySec > 0.001f) cflags |= 2u;
+            if (c.hasTag("joker")) cflags |= 4u;
 
             out[off + 0]  = static_cast<float>(pi);
             out[off + 1]  = static_cast<float>(ci);
@@ -436,6 +437,14 @@ SOLLITE_API const char* sollite_get_hud_json() {
            << "\",\"highlight\":" << (b.highlight ? "true" : "false")
            << ",\"floatDur\":" << b.floatDurationSec
            << ",\"age\":" << b.ageSec << "}";
+    }
+    os << "],\"zoneHighlights\":[";
+    for (size_t i = 0; i < bb.zoneHighlights.size(); ++i) {
+        if (i > 0) os << ",";
+        const auto& h = bb.zoneHighlights[i];
+        os << "{\"zoneIdx\":" << h.zoneIdx
+           << ",\"style\":" << static_cast<int>(h.style)
+           << ",\"pulse\":" << (h.pulse ? "true" : "false") << "}";
     }
     os << "]}";
     g_hudJson = os.str();

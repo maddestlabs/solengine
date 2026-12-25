@@ -92,12 +92,76 @@ def sul_status():
         return "victory"
     return "playing"
 
+def sul_layout(bw, bh):
+    # Traditional Sultan layout:
+    #   Center 3x3 Throne:
+    #     Top:    K♦ (4)   A♥ (8)   K♦ (5)
+    #     Middle: K♣ (6)   K♥ (0)   K♣ (7)   [0 = The Sultan, untouched]
+    #     Bottom: K♠ (2)   K♥ (1)   K♠ (3)
+    #   Left Divan column:  9..12 (4 reserve cards, top to bottom)
+    #   Right Divan column: 13..16 (4 reserve cards, top to bottom)
+    #   Bottom center:      Stock (18) left, Waste (17) right
+    pad_top = max(22.0, get_safe_top() + 14.0)
+    pad_bot = max(56.0, get_safe_bottom() + 48.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - pad_x * 2.0)
+    avail_h = max(220.0, bh - pad_top - pad_bot)
+
+    cw = clamp(min(avail_w / 6.65, avail_h / 6.55), 36.0, 118.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gx = cw * 1.12
+    flank_gap = cw * 0.65
+    gy_side = ch * 1.10
+    gy_grid = ch * 1.08
+
+    total_h = ch * 4.62
+    y0 = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+    y_grid0 = y0 + ch * 0.20
+    y_stock = y0 + ch * 3.62
+
+    # Center 3x3 foundations: Sultan (0) in center surrounded by 8 outer foundations
+    set_zone_pose(4, cx - gx - cw * 0.5, y_grid0, 0.0, 10)
+    set_zone_pose(8, cx - cw * 0.5, y_grid0, 0.0, 11)
+    set_zone_pose(5, cx + gx - cw * 0.5, y_grid0, 0.0, 12)
+
+    set_zone_pose(6, cx - gx - cw * 0.5, y_grid0 + gy_grid, 0.0, 13)
+    set_zone_pose(0, cx - cw * 0.5, y_grid0 + gy_grid, 0.0, 14)
+    set_zone_pose(7, cx + gx - cw * 0.5, y_grid0 + gy_grid, 0.0, 15)
+
+    set_zone_pose(2, cx - gx - cw * 0.5, y_grid0 + gy_grid * 2.0, 0.0, 16)
+    set_zone_pose(1, cx - cw * 0.5, y_grid0 + gy_grid * 2.0, 0.0, 17)
+    set_zone_pose(3, cx + gx - cw * 0.5, y_grid0 + gy_grid * 2.0, 0.0, 18)
+
+    # Flanking Divan reserve columns (4 left: 9..12, 4 right: 13..16)
+    lx = cx - gx - cw * 0.5 - flank_gap - cw
+    rx = cx + gx + cw * 0.5 + flank_gap
+    r = 0
+    while r < 4:
+        ry = y0 + gy_side * r
+        set_zone_pose(9 + r, lx, ry, 0.0, 20 + r)
+        set_zone_pose(13 + r, rx, ry, 0.0, 24 + r)
+        r = r + 1
+
+    # Stock (18) and Waste (17) centered below the 3x3 throne
+    set_zone_pose(18, cx - cw - cw * 0.10, y_stock, 0.0, 30)
+    set_zone_pose(17, cx + cw * 0.10, y_stock, 0.0, 31)
+
+    z = 0
+    while z <= 18:
+        set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
 sol.define_game({
     id: "sultan",
     name: "Sultan",
     family: "Sultan",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "auto_refill", "double_deck", "redeal", "wrapping"],
     layout: "grid",
@@ -108,7 +172,7 @@ sol.define_game({
     tableaus: 9,
     foundations: 9,
     freecells: 0,
-    grid_cols: 4,
+    grid_cols: 3,
     tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
     tableau_all_face_up: True,
     foundation_starter_card: False,
@@ -119,6 +183,7 @@ sol.define_game({
     demo_seeds: [2026],
     eval_heuristic: sul_eval,
     on_deal: sul_deal,
+    on_layout: sul_layout,
     can_pick: sul_pick,
     can_drop: sul_drop,
     on_stock_click: sul_stock,
@@ -126,13 +191,14 @@ sol.define_game({
     get_status: sul_status,
     doc: {
         meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
-        aliases: ["Emperor of Germany"],
+        aliases: ["Sultan of Turkey", "Emperor of Germany", "Harem"],
         goal: ["Build all 8 outer foundations up in suit (wrapping K to A) until all 8 show Queens.", "No moves remain after 2 redeals."],
         zones: [
-            { index: 0, name: "The Sultan (KH)", desc: "Remains untouched in the center." },
-            { index: 1, name: "8 Outer Foundations", desc: "7 Kings and A♥; build up by suit (wrapping K to A) stopping on Queen." },
-            { index: 9, name: "Divan (8 Reserve Cards)", desc: "Auto-refills from Waste/Stock whenever a card is played." },
-            { index: 18, name: "Stock & Waste", desc: "Draw 1 card at a time (2 redeals)." }
+            { index: 0, name: "The Sultan (KH, Hub)", desc: "Remains untouched in the center of the 3x3 throne." },
+            { index: 1, name: "8 Outer Foundations", desc: "7 Kings and A♥ surrounding the Sultan; build up by suit (wrapping K to A) stopping on Queen." },
+            { index: 9, name: "Divan (8 Reserve Cards)", desc: "4 left and 4 right flanking slots; auto-refills from Waste/Stock whenever a card is played." },
+            { index: 17, name: "Waste", desc: "Top card is playable to any outer foundation or refills the Divan." },
+            { index: 18, name: "Stock", desc: "Draw 1 card at a time to Waste (2 redeals)." }
         ]
     }
 })

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { withBase } from 'vitepress'
 import { data as layoutIcons } from '../data/layoutIcons.data'
 
 const props = withDefaults(
@@ -12,19 +13,23 @@ const props = withDefaults(
   }
 )
 
-const symbolId = computed(() => layoutIcons.map[props.gameId] ?? null)
+const spriteBase = withBase(`/layout-sprite.svg?v=${layoutIcons.hash}`)
+const symbolHref = computed(() => {
+  const id = layoutIcons.map[props.gameId]
+  return id ? `${spriteBase}#${id}` : null
+})
 </script>
 
 <template>
   <svg
-    v-if="symbolId"
+    v-if="symbolHref"
     class="sol-layout-icon"
     :class="`sol-layout-icon--${size}`"
     viewBox="0 0 64 46"
     aria-hidden="true"
     focusable="false"
   >
-    <use :href="`#${symbolId}`" />
+    <use :href="symbolHref" />
   </svg>
 </template>
 

@@ -30,6 +30,7 @@ eatscript: "../../../games/pyramid.eats"
 
 ## 1. History & Lineage
 
+- **Inventor:** Bryan Stout `[GoodsolPGS]`.
 - **Lineage:** Three-peak variant of [Pyramid](./pyramid.md), documented across `[PySolFC]`, `[WolterSolitaire]`, and `[GoodsolPGS]`.
 
 ---

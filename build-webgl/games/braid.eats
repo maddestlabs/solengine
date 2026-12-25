@@ -128,12 +128,87 @@ def brd_status():
         return "victory"
     return "playing"
 
+def brd_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # 9-column symmetric Braid layout:
+    # [2x2 Left Fnd (0..3)] [2x2 Left Res (9..12)] [Central Braid (8)] [2x2 Right Res (13..16)] [2x2 Right Fnd (4..7)]
+    # with Stock (18) & Waste (17) centered neatly below
+    cw = clamp(min(avail_w / 10.6, avail_h / 5.4), 28.0, 114.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.14
+    gy = ch * 0.16
+    cx = bw * 0.5
+    total_h = ch * 3.55
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Central Braid (Zone 8): vertical overlapping column down the heart of the board
+    set_zone_pose(8, cx - cw * 0.5, top_y, 0.0, 30)
+    set_zone_fan(8, 0.0, 1.0)
+    set_zone_fan_step(8, ch * 0.07)
+
+    # 4 Left Reserve Cells (9..12) in 2x2 block flanking left of Braid
+    lres_x1 = cx - cw * 0.5 - gx * 1.8 - cw
+    lres_x0 = lres_x1 - cw - gx
+    rres_x0 = cx + cw * 0.5 + gx * 1.8
+    rres_x1 = rres_x0 + cw + gx
+
+    # 4 Left Foundations (0..3) & 4 Right Foundations (4..7) in outer 2x2 blocks
+    lfnd_x1 = lres_x0 - gx * 2.0 - cw
+    lfnd_x0 = lfnd_x1 - cw - gx
+    rfnd_x0 = rres_x1 + cw + gx * 2.0
+    rfnd_x1 = rfnd_x0 + cw + gx
+
+    row0_y = top_y
+    row1_y = top_y + ch + gy
+
+    # Left Foundations (0..3)
+    set_zone_pose(0, lfnd_x0, row0_y, 0.0, 10)
+    set_zone_pose(1, lfnd_x1, row0_y, 0.0, 11)
+    set_zone_pose(2, lfnd_x0, row1_y, 0.0, 12)
+    set_zone_pose(3, lfnd_x1, row1_y, 0.0, 13)
+    # Right Foundations (4..7)
+    set_zone_pose(4, rfnd_x0, row0_y, 0.0, 14)
+    set_zone_pose(5, rfnd_x1, row0_y, 0.0, 15)
+    set_zone_pose(6, rfnd_x0, row1_y, 0.0, 16)
+    set_zone_pose(7, rfnd_x1, row1_y, 0.0, 17)
+
+    # Left Reserves (9..12)
+    set_zone_pose(9,  lres_x0, row0_y, 0.0, 20)
+    set_zone_pose(10, lres_x1, row0_y, 0.0, 21)
+    set_zone_pose(11, lres_x0, row1_y, 0.0, 22)
+    set_zone_pose(12, lres_x1, row1_y, 0.0, 23)
+    # Right Reserves (13..16)
+    set_zone_pose(13, rres_x0, row0_y, 0.0, 24)
+    set_zone_pose(14, rres_x1, row0_y, 0.0, 25)
+    set_zone_pose(15, rres_x0, row1_y, 0.0, 26)
+    set_zone_pose(16, rres_x1, row1_y, 0.0, 27)
+
+    # Stock (18) & Waste (17) centered cleanly below the 2x2 reserve blocks
+    bot_y = row1_y + ch + gy * 1.4
+    set_zone_pose(18, lres_x0 + cw * 0.5, bot_y, 0.0, 40)
+    set_zone_pose(17, rres_x0 + cw * 0.5, bot_y, 0.0, 41)
+
+    z = 0
+    while z <= 18:
+        if z != 8:
+            set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
 sol.define_game({
     id: "braid",
     name: "Braid",
     family: "Braid",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
     layout: "grid",
@@ -155,6 +230,7 @@ sol.define_game({
     demo_seeds: [28],
     eval_heuristic: brd_eval,
     on_deal: brd_deal,
+    on_layout: brd_layout,
     can_pick: brd_pick,
     can_drop: brd_drop,
     on_stock_click: brd_stock,
@@ -179,6 +255,7 @@ sol.define_game({
     family: "Braid",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "any",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "double_deck", "redeal", "wrapping"],
     layout: "grid",
@@ -200,6 +277,7 @@ sol.define_game({
     demo_seeds: [94],
     eval_heuristic: brd_eval,
     on_deal: lbrd_deal,
+    on_layout: brd_layout,
     can_pick: brd_pick,
     can_drop: lbrd_drop,
     on_stock_click: brd_stock,
@@ -277,6 +355,7 @@ sol.define_game({
     family: "Braid",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "double_deck", "dual_foundation", "redeal"],
     layout: "grid",
@@ -297,6 +376,7 @@ sol.define_game({
     demo_seeds: [19, 21, 31],
     eval_heuristic: brd_eval,
     on_deal: fort_deal,
+    on_layout: brd_layout,
     can_pick: brd_pick,
     can_drop: fort_drop,
     on_stock_click: brd_stock,

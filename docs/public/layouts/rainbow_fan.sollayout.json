@@ -10,291 +10,284 @@
     {
       "id": "z0",
       "role": "stock",
-      "x": -10.83,
-      "y": -0.91,
+      "x": -4.57,
+      "y": -3.25,
       "z": 10
-    },
-    {
-      "id": "z1",
-      "role": "waste",
-      "x": -9.69,
-      "y": -0.91,
-      "z": 11
     },
     {
       "id": "z2",
       "role": "foundation",
-      "x": 2.85,
-      "y": -0.91,
-      "z": 20
+      "x": -3.33,
+      "y": -3.25,
+      "z": 12
     },
     {
       "id": "z3",
       "role": "foundation",
-      "x": 3.99,
-      "y": -0.91,
-      "z": 21
+      "x": -2.23,
+      "y": -3.25,
+      "z": 13
     },
     {
       "id": "z4",
       "role": "foundation",
-      "x": 5.13,
-      "y": -0.91,
-      "z": 22
+      "x": -1.13,
+      "y": -3.25,
+      "z": 14
     },
     {
       "id": "z5",
       "role": "foundation",
-      "x": 6.27,
-      "y": -0.91,
-      "z": 23
+      "x": -0.03,
+      "y": -3.25,
+      "z": 15
     },
     {
       "id": "z6",
       "role": "foundation",
-      "x": 7.41,
-      "y": -0.91,
-      "z": 24
+      "x": 1.27,
+      "y": -3.25,
+      "z": 16
     },
     {
       "id": "z7",
       "role": "foundation",
-      "x": 8.55,
-      "y": -0.91,
-      "z": 25
+      "x": 2.37,
+      "y": -3.25,
+      "z": 17
     },
     {
       "id": "z8",
       "role": "foundation",
-      "x": 9.69,
-      "y": -0.91,
-      "z": 26
+      "x": 3.47,
+      "y": -3.25,
+      "z": 18
     },
     {
       "id": "z9",
       "role": "foundation",
-      "x": 10.83,
-      "y": -0.91,
-      "z": 27
+      "x": 4.57,
+      "y": -3.25,
+      "z": 19
     },
     {
       "id": "z10",
       "role": "tableau",
-      "x": -10.83,
-      "y": 0.91,
+      "x": -3.96,
+      "y": -1.54,
       "z": 30,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z11",
       "role": "tableau",
-      "x": -9.69,
-      "y": 0.91,
+      "x": -2.12,
+      "y": -1.54,
       "z": 31,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z12",
       "role": "tableau",
-      "x": -8.55,
-      "y": 0.91,
+      "x": -0.28,
+      "y": -1.54,
       "z": 32,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z13",
       "role": "tableau",
-      "x": -7.41,
-      "y": 0.91,
+      "x": 1.56,
+      "y": -1.54,
       "z": 33,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z14",
       "role": "tableau",
-      "x": -6.27,
-      "y": 0.91,
+      "x": 3.4,
+      "y": -1.54,
       "z": 34,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z15",
       "role": "tableau",
-      "x": -5.13,
-      "y": 0.91,
+      "x": -3.96,
+      "y": 0.06,
       "z": 35,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z16",
       "role": "tableau",
-      "x": -3.99,
-      "y": 0.91,
+      "x": -2.12,
+      "y": 0.06,
       "z": 36,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z17",
       "role": "tableau",
-      "x": -2.85,
-      "y": 0.91,
+      "x": -0.28,
+      "y": 0.06,
       "z": 37,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z18",
       "role": "tableau",
-      "x": -1.71,
-      "y": 0.91,
+      "x": 1.56,
+      "y": 0.06,
       "z": 38,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z19",
       "role": "tableau",
-      "x": -0.57,
-      "y": 0.91,
+      "x": 3.4,
+      "y": 0.06,
       "z": 39,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z20",
       "role": "tableau",
-      "x": 0.57,
-      "y": 0.91,
+      "x": -3.96,
+      "y": 1.65,
       "z": 40,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z21",
       "role": "tableau",
-      "x": 1.71,
-      "y": 0.91,
+      "x": -2.12,
+      "y": 1.65,
       "z": 41,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z22",
       "role": "tableau",
-      "x": 2.85,
-      "y": 0.91,
+      "x": -0.28,
+      "y": 1.65,
       "z": 42,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z23",
       "role": "tableau",
-      "x": 3.99,
-      "y": 0.91,
+      "x": 1.56,
+      "y": 1.65,
       "z": 43,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z24",
       "role": "tableau",
-      "x": 5.13,
-      "y": 0.91,
+      "x": 3.4,
+      "y": 1.65,
       "z": 44,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z25",
       "role": "tableau",
-      "x": 6.27,
-      "y": 0.91,
+      "x": -3.96,
+      "y": 3.25,
       "z": 45,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z26",
       "role": "tableau",
-      "x": 7.41,
-      "y": 0.91,
+      "x": -2.12,
+      "y": 3.25,
       "z": 46,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z27",
       "role": "tableau",
-      "x": 8.55,
-      "y": 0.91,
+      "x": -0.28,
+      "y": 3.25,
       "z": 47,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z28",
       "role": "tableau",
-      "x": 9.69,
-      "y": 0.91,
+      "x": 1.56,
+      "y": 3.25,
       "z": 48,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     },
     {
       "id": "z29",
       "role": "tableau",
-      "x": 10.83,
-      "y": 0.91,
+      "x": 3.4,
+      "y": 3.25,
       "z": 49,
       "fan": [
-        0.0,
-        0.31
+        0.22,
+        0.0
       ]
     }
   ],
@@ -302,21 +295,13 @@
     "solengine": {
       "game_id": "rainbow_fan",
       "family": "Fan",
-      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJSYWluYm93IEZhbiIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotMTAuODMsInkiOi0wLjkxLCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6Indhc3RlIiwieCI6LTkuNjksInkiOi0wLjkxLCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjg1LCJ5IjotMC45MSwieiI6MjB9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My45OSwieSI6LTAuOTEsInoiOjIxfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjUuMTMsInkiOi0wLjkxLCJ6IjoyMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo2LjI3LCJ5IjotMC45MSwieiI6MjN9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ny40MSwieSI6LTAuOTEsInoiOjI0fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjguNTUsInkiOi0wLjkxLCJ6IjoyNX0seyJpZCI6Ino4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo5LjY5LCJ5IjotMC45MSwieiI6MjZ9LHsiaWQiOiJ6OSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MTAuODMsInkiOi0wLjkxLCJ6IjoyN30seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEwLjgzLCJ5IjowLjkxLCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotOS42OSwieSI6MC45MSwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTguNTUsInkiOjAuOTEsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOi03LjQxLCJ5IjowLjkxLCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi4yNywieSI6MC45MSwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuMTMsInkiOjAuOTEsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjowLjkxLCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC45MSwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuOTEsInoiOjM4LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjkxLCJ6IjozOSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjkxLCJ6Ijo0MCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjkxLCJ6Ijo0MSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjkxLCJ6Ijo0MiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjowLjkxLCJ6Ijo0MywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjEzLCJ5IjowLjkxLCJ6Ijo0NCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI1Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo2LjI3LCJ5IjowLjkxLCJ6Ijo0NSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI2Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo3LjQxLCJ5IjowLjkxLCJ6Ijo0NiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI3Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo4LjU1LCJ5IjowLjkxLCJ6Ijo0NywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI4Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo5LjY5LCJ5IjowLjkxLCJ6Ijo0OCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxMC44MywieSI6MC45MSwieiI6NDksImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJSYWluYm93IEZhbiIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotNC41NywieSI6LTMuMjUsInoiOjEwfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0zLjMzLCJ5IjotMy4yNSwieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTIuMjMsInkiOi0zLjI1LCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS4xMywieSI6LTMuMjUsInoiOjE0fSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjAzLCJ5IjotMy4yNSwieiI6MTV9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS4yNywieSI6LTMuMjUsInoiOjE2fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuMzcsInkiOi0zLjI1LCJ6IjoxN30seyJpZCI6Ino4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjQ3LCJ5IjotMy4yNSwieiI6MTh9LHsiaWQiOiJ6OSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NC41NywieSI6LTMuMjUsInoiOjE5fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45NiwieSI6LTEuNTQsInoiOjMwLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjEyLCJ5IjotMS41NCwieiI6MzEsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuMjgsInkiOi0xLjU0LCJ6IjozMiwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjU2LCJ5IjotMS41NCwieiI6MzMsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My40LCJ5IjotMS41NCwieiI6MzQsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTYsInkiOjAuMDYsInoiOjM1LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjEyLCJ5IjowLjA2LCJ6IjozNiwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC4yOCwieSI6MC4wNiwieiI6MzcsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS41NiwieSI6MC4wNiwieiI6MzgsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My40LCJ5IjowLjA2LCJ6IjozOSwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45NiwieSI6MS42NSwieiI6NDAsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoyMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMTIsInkiOjEuNjUsInoiOjQxLCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MjIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjI4LCJ5IjoxLjY1LCJ6Ijo0MiwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjU2LCJ5IjoxLjY1LCJ6Ijo0MywiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQsInkiOjEuNjUsInoiOjQ0LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MjUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk2LCJ5IjozLjI1LCJ6Ijo0NSwiZmFuIjpbMC4yMiwwLjBdfSx7ImlkIjoiejI2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4xMiwieSI6My4yNSwieiI6NDYsImZhbiI6WzAuMjIsMC4wXX0seyJpZCI6InoyNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuMjgsInkiOjMuMjUsInoiOjQ3LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MjgiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNTYsInkiOjMuMjUsInoiOjQ4LCJmYW4iOlswLjIyLDAuMF19LHsiaWQiOiJ6MjkiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNCwieSI6My4yNSwieiI6NDksImZhbiI6WzAuMjIsMC4wXX1dfQ",
       "zones": [
         {
           "id": "z0",
           "index": 0,
           "label": "STK",
           "role": "stock",
-          "name": "Stock / Rotate (3)",
-          "desc": "44 cards auto-refill empty fans; click to rotate the top card of each multi-card fan to its bottom (up to 3 times)."
-        },
-        {
-          "id": "z1",
-          "index": 1,
-          "label": "WST",
-          "role": "waste",
           "name": "Stock / Rotate (3)",
           "desc": "44 cards auto-refill empty fans; click to rotate the top card of each multi-card fan to its bottom (up to 3 times)."
         },

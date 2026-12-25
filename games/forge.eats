@@ -1070,7 +1070,7 @@ sol.define_game({
     eval_heuristic: fg_eval,
     doc: {
         meta: [2, "Dynamic", 3, "Procedural", 2, "Solitaire Forge"],
-        aliases: ["Forge", "Procedural Mechanics", "Solitaire Lab"],
+        aliases: [],
         goal: [
             "Every seed forges a brand-new solitaire variant by combining a procedural layout (Cascade, 3D Pagoda, or Planar Motif), a core clearing or pairing rule, and a layout-coupled mutator.",
             "Clear every tableau card using the forged rule shown on the right-hand Forge card. Lock a favorite variant to replay its exact layout and rules with new deals, or click FORGE NEW to roll a fresh game!"

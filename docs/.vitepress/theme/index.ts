@@ -1,14 +1,16 @@
+import { defineAsyncComponent } from 'vue'
 import DefaultTheme from 'vitepress/theme'
 import type { Theme } from 'vitepress'
 import Layout from './Layout.vue'
-import GameLibrary from './components/GameLibrary.vue'
-import ApiCheatsheet from './components/ApiCheatsheet.vue'
-import InventorDirectory from './components/InventorDirectory.vue'
-import InventorProfile from './components/InventorProfile.vue'
-import GameLayoutIcon from './components/GameLayoutIcon.vue'
-import GameLayoutDiagram from './components/GameLayoutDiagram.vue'
 import ZoneRef from './components/ZoneRef.vue'
 import './custom.css'
+
+const GameLibrary = defineAsyncComponent(() => import('./components/GameLibrary.vue'))
+const ApiCheatsheet = defineAsyncComponent(() => import('./components/ApiCheatsheet.vue'))
+const InventorDirectory = defineAsyncComponent(() => import('./components/InventorDirectory.vue'))
+const InventorProfile = defineAsyncComponent(() => import('./components/InventorProfile.vue'))
+const GameLayoutIcon = defineAsyncComponent(() => import('./components/GameLayoutIcon.vue'))
+const GameLayoutDiagram = defineAsyncComponent(() => import('./components/GameLayoutDiagram.vue'))
 
 export default {
   extends: DefaultTheme,

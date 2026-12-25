@@ -532,7 +532,7 @@ flowchart LR
 - **[Memory](memory/README.md)** (7) — [games/memory.eats](../../games/memory.eats)
   - **[Buried Memory](memory/buried-memory.md)** (`buried_memory`) — `documented` · `implemented`
   - **[Buried Memory Infinite](memory/buried-memory-infinite.md)** (`buried_memory_infinite`) — `documented` · `implemented`
-  - **[Heap Memory](memory/heap-memory.md)** (`heap_memory`) — `documented` · `implemented`
+  - **[52 Memory](memory/heap-memory.md)** (`heap_memory`) — `documented` · `implemented`
   - **[Memory](memory/memory.md)** (`memory`) — `documented` · `implemented`
   - **[Memory (4x4)](memory/memory.md)** (`memory_4x4`) — `documented` · `implemented`
   - **[Memory (13x4)](memory/memory.md)** (`memory_13x4`) — `documented` · `implemented`
@@ -568,6 +568,8 @@ flowchart LR
   - **[Open Peek](osmosis/open-peek.md)** (`open_peek`) — `documented` · `implemented`
   - **[Osmosis](osmosis/osmosis.md)** (`osmosis`) — `documented` · `implemented`
   - **[Peek](osmosis/peek.md)** (`peek`) — `documented` · `implemented`
+- **[Pathway](pathway/README.md)** (1) — [games/pathway.eats](../../games/pathway.eats)
+  - **[Pathway](pathway/pathway.md)** (`pathway`) — `documented` · `implemented`
 - **Peradventure** (1) — [games/peradventure.eats](../../games/peradventure.eats)
   - **[Peradventure](peradventure/peradventure.md)** (`peradventure`) — `documented` · `implemented`
 - **Picture Gallery** (5) — [games/picture_gallery.eats](../../games/picture_gallery.eats)

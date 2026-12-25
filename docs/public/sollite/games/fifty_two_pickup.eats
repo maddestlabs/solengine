@@ -193,7 +193,7 @@ def p52_layout(bw, bh):
     return True
 
 doc_victory("Deck Reassembled!", "You actually picked up all 52 cards. Wanna play again?")
-doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
+doc_victory_anim("deck_drop", source="all_piles", count=52, speed=1.0)
 
 sol.define_game({
     id: "fifty_two_card_pickup",
@@ -275,7 +275,7 @@ def s52_compress_staging():
 
 def s52_on_deal():
     doc_victory("All 52 Sorted!", "You excavated the entire heap into 4 neat foundations.")
-    doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
+    doc_victory_anim("deck_drop", source="all_piles", count=52, speed=1.0)
     s52_compress_staging()
     return True
 
@@ -507,7 +507,7 @@ sol.define_game({
     get_status: s52_status,
     doc: {
         meta: [3, "Medium", 1, "Pure Skill", 4, "Spatial"],
-        aliases: ["Scatter FreeCell", "Scatter Excavation", "52 Card Sort"],
+        aliases: [],
         goal: ["Excavate all 52 scattered cards and build all 4 suit foundations from Ace to King.", "Only unblocked top cards can be moved; park and stack blockers in descending runs (any suit) across the 6 staging columns while digging for buried Aces and low cards."],
         zones: [
             { range: [0, 3], name: "Foundations (1-4)", desc: "Build up by suit from Ace to King." },

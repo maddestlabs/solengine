@@ -165,6 +165,36 @@ def bowl_refresh_widgets():
     set_zone_badge(11, "bottom", "BALL A", zone_size(11) > 0)
     set_zone_badge(12, "bottom", "BALL B", zone_size(12) > 0)
     set_zone_badge(13, "bottom", "BALL C", zone_size(13) > 0)
+
+    # Highlight active selection, matching Ball piles, or Next Ball/Frame control
+    clear_zone_highlights()
+    if frame <= 10:
+        if standing == 0:
+            set_zone_highlight(14, "primary", True)
+        elif sel_cnt > 0:
+            any_match = False
+            bz = 11
+            while bz <= 13:
+                if zone_size(bz) > 0 and bowl_val(card_rank(bz, zone_size(bz) - 1)) == need:
+                    set_zone_highlight(bz, "primary", True)
+                    any_match = True
+                bz = bz + 1
+
+            pin_style = "accent"
+            if not any_match and sel_cnt >= 3:
+                pin_style = "caution"
+            sa = get_stat("SEL_A", 0)
+            sb = get_stat("SEL_B", 0)
+            sc = get_stat("SEL_C", 0)
+            if sel_cnt >= 1 and sa >= 1 and zone_size(sa) > 0:
+                set_zone_highlight(sa, pin_style, False)
+            if sel_cnt >= 2 and sb >= 1 and zone_size(sb) > 0:
+                set_zone_highlight(sb, pin_style, False)
+            if sel_cnt >= 3 and sc >= 1 and zone_size(sc) > 0:
+                set_zone_highlight(sc, pin_style, False)
+        elif not is_solver_sim():
+            if len(bowl_find_best_combo()) == 0:
+                set_zone_highlight(14, "primary", True)
     return True
 
 def bowl_deal_frame():

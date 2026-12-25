@@ -531,62 +531,173 @@ def compute_standard_layout(meta: dict[str, Any], bw: float, bh: float) -> Eatsc
             env.poses[2 + f + i] = ZonePose(2 + f + i, x0 + c * cell_w, y0 + r * (ch + gap_y), 0.0, 20 + i, 1.0, 0.0, cw * 0.22)
         return env
 
-    # 5. Grid layout (foundations top + grid of tableaus)
+    # 5. Grid layout (matches SolitaireBoard::recomputeLayout responsive 1..4 top-row wrapping)
     if lay == "grid":
-        cols = meta["grid_cols"] if meta["grid_cols"] > 0 else min(10, max(3, math.ceil(math.sqrt(max(1, t)))))
+        has_stock = meta["stock_deal_mode"] != "none"
+        top_slots = f + (1 if has_stock else 0)
+        if meta["grid_cols"] > 0:
+            cols = max(1, min(t, meta["grid_cols"]))
+        else:
+            aspect = avail_w / max(1.0, avail_h)
+            cols = max(2, min(t, int(round(math.sqrt(max(1, t) * aspect * 1.4)))))
         rows = math.ceil(max(1, t) / cols)
-        has_top = f > 0
-        cw = max(26.0, min(96.0, avail_w / (cols * 1.16), avail_h / ((rows + (1.2 if has_top else 0.0)) * 1.52)))
+        gap_x_r, gap_y_r = 0.14, 0.16
+        grid_units_h = rows + max(0, rows - 1) * gap_y_r
+
+        best_top_rows = 1 if top_slots > 0 else 0
+        best_fnd_per_row = f
+        best_stock_extra = has_stock
+        best_top_cols = top_slots
+        best_cw = 0.0
+        if top_slots == 0:
+            sw = cols + max(0, cols - 1) * gap_x_r
+            best_cw = min(avail_w / sw, avail_h / (1.4 * grid_units_h))
+        else:
+            max_tr = min(f, 4) if f > 0 else 1
+            for r_tr in range(1, max_tr + 1):
+                fpr = math.ceil(f / r_tr) if f > 0 else 0
+                s_extra = has_stock and (f == 0 or r_tr * fpr <= f)
+                cand_tc = (1 if has_stock else 0) if f == 0 else (fpr + (1 if s_extra else 0))
+                eff_c = max(cols, cand_tc)
+                sw = eff_c + max(0, eff_c - 1) * gap_x_r
+                top_uh = r_tr + (max(0, r_tr - 1) + 1.2) * gap_y_r
+                cand_w = min(avail_w / sw, avail_h / (1.4 * (top_uh + grid_units_h)))
+                if r_tr == 1 or cand_w > best_cw * 1.02:
+                    best_cw = cand_w
+                    best_top_rows = r_tr
+                    best_fnd_per_row = fpr
+                    best_stock_extra = s_extra
+                    best_top_cols = cand_tc
+
+        cw = max(min(26.0, best_cw), min(96.0, best_cw))
         ch = cw * 1.4
         env.cw, env.ch = cw, ch
-        gap = cw * 0.14
-        y0 = pad_top
-        if has_top:
-            fw = f * cw + max(0, f - 1) * gap
-            fx0 = (bw - fw) * 0.5
+        gap_x = max(2.0, cw * gap_x_r)
+        gap_y = max(3.0, ch * gap_y_r)
+        top_sec_h = (best_top_rows * ch + max(0, best_top_rows - 1) * gap_y + gap_y * 1.2) if best_top_rows > 0 else 0.0
+        grid_h = rows * ch + max(0, rows - 1) * gap_y
+        top_y = pad_top + max(0.0, (avail_h - (top_sec_h + grid_h)) * 0.5)
+        if top_slots > 0:
+            top_w = best_top_cols * cw + max(0, best_top_cols - 1) * gap_x
+            tx0 = (bw - top_w) * 0.5
             for i in range(f):
-                env.poses[i] = ZonePose(i, fx0 + i * (cw + gap), pad_top, 0.0, 10 + i)
-            y0 = pad_top + ch + 20.0
-        gw = cols * cw + max(0, cols - 1) * gap
+                tr = (i // best_fnd_per_row) if best_fnd_per_row > 0 else 0
+                tc = (i % best_fnd_per_row) if best_fnd_per_row > 0 else i
+                env.poses[i] = ZonePose(i, tx0 + tc * (cw + gap_x), top_y + tr * (ch + gap_y), 0.0, 10 + i)
+            if has_stock:
+                sr = 0 if best_stock_extra else (f // max(1, best_fnd_per_row))
+                sc = best_fnd_per_row if best_stock_extra else (f % max(1, best_fnd_per_row))
+                env.poses[f + t] = ZonePose(f + t, tx0 + sc * (cw + gap_x), top_y + sr * (ch + gap_y), 0.0, 15)
+        gw = cols * cw + max(0, cols - 1) * gap_x
         gx0 = (bw - gw) * 0.5
+        y0 = top_y + top_sec_h
         for i in range(t):
             r, c = divmod(i, cols)
-            env.poses[f + i] = ZonePose(f + i, gx0 + c * (cw + gap), y0 + r * (ch + gap), 0.0, 20 + i)
+            env.poses[f + i] = ZonePose(f + i, gx0 + c * (cw + gap_x), y0 + r * (ch + gap_y), 0.0, 20 + i)
         return env
 
-    # 6. Default Columns / FreeCell / Canfield
-    cols = max(t, (fc + f) if fc > 0 else (2 + f))
-    cw = max(28.0, min(110.0, avail_w / (cols * 1.15), avail_h / 4.8))
+    # 6. Default Columns / FreeCell / Canfield (matches SolitaireBoard::recomputeLayout responsive wrapping)
+    gap_x_r, gap_y_r = 0.14, 0.16
+    is_fc = (fc > 0 and lay != "canfield")
+    has_stock = (meta["stock_deal_mode"] != "none")
+    top1_cols = (fc + f) if is_fc else ((2 if has_stock else 0) + f)
+    split_fc_even = is_fc and (fc > 10 or f > 10)
+    top2_cols = ((top1_cols + 1) // 2) if (not is_fc or split_fc_even) else max(fc, f)
+
+    def eval_cand(eff_c: int, tr: int, tab_r: int) -> float:
+        sw = eff_c + max(0, eff_c - 1) * gap_x_r
+        hu = tr + max(0, tr - 1) * (gap_y_r * 0.75) + gap_y_r + tab_r * (1.0 + (0.65 if tab_r == 2 else 1.45)) + max(0, tab_r - 1) * gap_y_r
+        return min(avail_w / max(1.0, sw), avail_h / max(1.0, 1.4 * hu))
+
+    best_tr, best_tab_r = 1, 1
+    base_top_cols = top1_cols if is_fc else max(top1_cols, 2 + f)
+    w11 = eval_cand(max(base_top_cols, t), 1, 1)
+    best_w = w11
+    if top1_cols > 8 or t >= 11 or w11 < 44.0:
+        if is_fc or f >= 6:
+            w21 = eval_cand(max(top2_cols, t), 2, 1)
+            if w21 > best_w * 1.12 or (w11 < 34.0 and w21 > best_w):
+                best_w, best_tr, best_tab_r = w21, 2, 1
+        if t >= 11 and w11 < 44.0:
+            t2c = (t + 1) // 2
+            w12 = eval_cand(max(top1_cols, t2c), 1, 2)
+            if w12 > best_w * 1.12:
+                best_w, best_tr, best_tab_r = w12, 1, 2
+            if is_fc or f >= 6:
+                w22 = eval_cand(max(top2_cols, t2c), 2, 2)
+                if w22 > best_w * 1.12 or (best_w < 34.0 and w22 > best_w):
+                    best_w, best_tr, best_tab_r = w22, 2, 2
+
+    cw = max(min(24.0, best_w), min(110.0, best_w))
     ch = cw * 1.4
     env.cw, env.ch = cw, ch
-    gap = cw * 0.14
+    gap = max(2.0, cw * gap_x_r)
+    row_gap = max(3.0, ch * gap_y_r)
+    top_gap_y = max(2.0, row_gap * 0.75)
 
-    if fc > 0 and lay != "canfield":
-        top_n = fc + f
-        start_x = (bw - (top_n * cw + (top_n - 1) * gap)) * 0.5
-        for i in range(fc):
-            env.poses[i] = ZonePose(i, start_x + i * (cw + gap), pad_top, 0.0, 10 + i)
-        for i in range(f):
-            env.poses[fc + i] = ZonePose(fc + i, start_x + (fc + i) * (cw + gap), pad_top, 0.0, 20 + i)
+    if is_fc:
+        if best_tr == 1:
+            start_x = (bw - (top1_cols * cw + max(0, top1_cols - 1) * gap)) * 0.5
+            for i in range(fc):
+                env.poses[i] = ZonePose(i, start_x + i * (cw + gap), pad_top, 0.0, 10 + i)
+            for i in range(f):
+                env.poses[fc + i] = ZonePose(fc + i, start_x + (fc + i) * (cw + gap), pad_top, 0.0, 20 + i)
+        elif not split_fc_even:
+            fc_x0 = (bw - (fc * cw + max(0, fc - 1) * gap)) * 0.5
+            for i in range(fc):
+                env.poses[i] = ZonePose(i, fc_x0 + i * (cw + gap), pad_top, 0.0, 10 + i)
+            f_x0 = (bw - (f * cw + max(0, f - 1) * gap)) * 0.5
+            for i in range(f):
+                env.poses[fc + i] = ZonePose(fc + i, f_x0 + i * (cw + gap), pad_top + ch + top_gap_y, 0.0, 20 + i)
+        else:
+            per = top2_cols
+            rem = top1_cols - per
+            r0x = (bw - (per * cw + max(0, per - 1) * gap)) * 0.5
+            r1x = (bw - (rem * cw + max(0, rem - 1) * gap)) * 0.5
+            for k in range(top1_cols):
+                sec = k >= per
+                c = (k - per) if sec else k
+                env.poses[k] = ZonePose(k, (r1x if sec else r0x) + c * (cw + gap), pad_top + (ch + top_gap_y if sec else 0.0), 0.0, 10 + k)
         tab_start = fc + f
     else:
-        top_n = max(t, 2 + f)
-        row_w = top_n * cw + (top_n - 1) * gap
-        left_x = (bw - row_w) * 0.5
-        if meta["stock_deal_mode"] != "none":
-            env.poses[0] = ZonePose(0, left_x, pad_top, 0.0, 10)
-            if meta["stock_deal_mode"] in ("waste_draw_1", "waste_draw_3", "custom"):
-                env.poses[1] = ZonePose(1, left_x + (cw + gap), pad_top, 0.0, 11)
-        f_left = left_x + row_w - (f * cw + max(0, f - 1) * gap)
-        for i in range(f):
-            env.poses[2 + i] = ZonePose(2 + i, f_left + i * (cw + gap), pad_top, 0.0, 20 + i)
+        if best_tr == 1:
+            tab_per_top = ((t + 1) // 2) if best_tab_r == 2 else t
+            top_n = max(tab_per_top, (2 if has_stock else 0) + f)
+            row_w = top_n * cw + max(0, top_n - 1) * gap
+            left_x = (bw - row_w) * 0.5
+            if has_stock:
+                env.poses[0] = ZonePose(0, left_x, pad_top, 0.0, 10)
+                if meta["stock_deal_mode"] in ("waste_draw_1", "waste_draw_3", "custom"):
+                    env.poses[1] = ZonePose(1, left_x + (cw + gap), pad_top, 0.0, 11)
+            f_left = left_x + row_w - (f * cw + max(0, f - 1) * gap)
+            for i in range(f):
+                env.poses[2 + i] = ZonePose(2 + i, f_left + i * (cw + gap), pad_top, 0.0, 20 + i)
+        else:
+            per = (top1_cols + 1) // 2
+            rem = top1_cols - per
+            r0x = (bw - (per * cw + max(0, per - 1) * gap)) * 0.5
+            r1x = (bw - (rem * cw + max(0, rem - 1) * gap)) * 0.5
+            if has_stock:
+                env.poses[0] = ZonePose(0, r0x, pad_top, 0.0, 10)
+                env.poses[1] = ZonePose(1, r0x + (cw + gap), pad_top, 0.0, 11)
+            f_off = 2 if has_stock else 0
+            for i in range(f):
+                slot = f_off + i
+                sec = slot >= per
+                c = (slot - per) if sec else slot
+                env.poses[2 + i] = ZonePose(2 + i, (r1x if sec else r0x) + c * (cw + gap), pad_top + (ch + top_gap_y if sec else 0.0), 0.0, 20 + i)
         tab_start = 2 + f
 
-    t_row_w = t * cw + max(0, t - 1) * gap
-    t_left = (bw - t_row_w) * 0.5
-    t_y = pad_top + ch + 22.0
+    t_y = pad_top + best_tr * ch + max(0, best_tr - 1) * top_gap_y + row_gap
+    tab_per = ((t + 1) // 2) if best_tab_r == 2 else t
+    tier_step_y = max(ch * 1.25, (bh - pad_bot - t_y) * 0.50)
     for i in range(t):
-        env.poses[tab_start + i] = ZonePose(tab_start + i, t_left + i * (cw + gap), t_y, 0.0, 30 + i, 0.0, 1.0, ch * 0.22)
+        tr = 1 if (best_tab_r == 2 and i >= tab_per) else 0
+        tc = (i - tab_per) if tr == 1 else i
+        rc = (t - tab_per) if tr == 1 else min(t, tab_per)
+        rw = rc * cw + max(0, rc - 1) * gap
+        rx0 = (bw - rw) * 0.5
+        env.poses[tab_start + i] = ZonePose(tab_start + i, rx0 + tc * (cw + gap), t_y + tr * tier_step_y, 0.0, 30 + i, 0.0, 1.0, ch * 0.22)
     return env
 
 

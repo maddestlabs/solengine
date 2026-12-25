@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { withBase } from 'vitepress'
-import catalog from '../../../games/catalog.json'
+import { data as activeGames } from '../data/gameCatalog.data'
 import inventorsData from '../../../games/inventors.json'
 
 interface InventorRecord {
@@ -16,10 +16,7 @@ interface InventorRecord {
   links?: { label: string; url: string }[]
 }
 
-const ACTIVE_STATUSES = new Set(['documented', 'implemented', 'solver-tuned'])
 const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
-
-const activeGames = (catalog.games as any[]).filter((g) => ACTIVE_STATUSES.has(g.solengine?.status))
 
 const inventorsWithCounts = computed(() => {
   const counts = new Map<string, number>()

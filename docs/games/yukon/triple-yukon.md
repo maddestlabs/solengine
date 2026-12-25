@@ -30,6 +30,7 @@ eatscript: "../../../games/yukon.eats"
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 - **Lineage:** Three-deck scaling of [Yukon](./yukon.md) and [Double Yukon](./double-yukon.md), documented across `[PySolFC]`, `[WolterSolitaire]`, and `[GoodsolPGS]`.
 
 ---

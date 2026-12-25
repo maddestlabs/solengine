@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { withBase } from 'vitepress'
-import catalog from '../../../games/catalog.json'
+import { data as allGames } from '../data/gameCatalog.data'
 import inventorsData from '../../../games/inventors.json'
-import GameLayoutSprite from './GameLayoutSprite.vue'
 import GameLayoutIcon from './GameLayoutIcon.vue'
 
 const props = defineProps<{ slug: string }>()
@@ -18,7 +17,6 @@ interface InventorRecord {
   links?: { label: string; url: string }[]
 }
 
-const ACTIVE_STATUSES = new Set(['documented', 'implemented', 'solver-tuned'])
 const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 const skillLabels: Record<number, string> = {
   1: 'Pure Luck',
@@ -33,9 +31,8 @@ const inventor = computed(() =>
 )
 
 const games = computed(() =>
-  (catalog.games as any[])
+  allGames
     .filter((g) => {
-      if (!ACTIVE_STATUSES.has(g.solengine?.status)) return false
       const invs: string[] = g.inventors && g.inventors.length ? g.inventors : ['traditional']
       return invs.includes(props.slug)
     })
@@ -80,7 +77,6 @@ function docUrl(docPath: string | null): string | null {
 
     <h2>Games in SolEngine ({{ games.length }})</h2>
 
-    <GameLayoutSprite />
     <div class="inv-games-grid">
       <article v-for="g in games" :key="g.id" class="inv-game-card">
         <div class="inv-game-top">

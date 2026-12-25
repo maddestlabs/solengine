@@ -1331,7 +1331,7 @@ const char* gameSortModeBadge(GameSortMode mode) noexcept {
     return "";
 }
 
-std::vector<SolitaireGameDef> GameRegistry::search(
+std::vector<const SolitaireGameDef*> GameRegistry::searchPtrs(
     const std::string& query,
     const std::string& category,
     const std::string& mechanic,
@@ -1341,7 +1341,8 @@ std::vector<SolitaireGameDef> GameRegistry::search(
     const std::string& inventor,
     int skillLevel
 ) const {
-    std::vector<SolitaireGameDef> results;
+    std::vector<const SolitaireGameDef*> results;
+    results.reserve(games_.size());
     std::string q = toLowerStr(query);
     std::string cat = toLowerStr(category);
     std::string mech = toLowerStr(mechanic);
@@ -1393,7 +1394,7 @@ std::vector<SolitaireGameDef> GameRegistry::search(
             if (gVis != vis) continue;
         }
         if (q.empty()) {
-            results.push_back(g);
+            results.push_back(&g);
             continue;
         }
         bool matched =
@@ -1419,8 +1420,27 @@ std::vector<SolitaireGameDef> GameRegistry::search(
             }
         }
         if (matched) {
-            results.push_back(g);
+            results.push_back(&g);
         }
+    }
+    return results;
+}
+
+std::vector<SolitaireGameDef> GameRegistry::search(
+    const std::string& query,
+    const std::string& category,
+    const std::string& mechanic,
+    const std::string& visibility,
+    const std::string& family,
+    int decks,
+    const std::string& inventor,
+    int skillLevel
+) const {
+    auto ptrs = searchPtrs(query, category, mechanic, visibility, family, decks, inventor, skillLevel);
+    std::vector<SolitaireGameDef> results;
+    results.reserve(ptrs.size());
+    for (const SolitaireGameDef* g : ptrs) {
+        results.push_back(*g);
     }
     return results;
 }

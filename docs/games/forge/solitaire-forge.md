@@ -1,7 +1,7 @@
 ---
 id: "solitaire_forge"
 name: "Solitaire Forge"
-aka: ["Forge", "Procedural Mechanics", "Solitaire Lab"]
+aka: []
 family: "Forge"
 ancestor: null
 decks: 1

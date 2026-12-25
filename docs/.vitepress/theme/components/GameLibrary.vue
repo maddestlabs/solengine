@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
-import catalog from '../../../games/catalog.json'
+import { data as games, type SlimCatalogGame as CatalogGame } from '../data/gameCatalog.data'
 import inventorsData from '../../../games/inventors.json'
-import GameLayoutSprite from './GameLayoutSprite.vue'
 import GameLayoutIcon from './GameLayoutIcon.vue'
 
 interface InventorRecord {
@@ -13,31 +12,9 @@ interface InventorRecord {
   is_special?: boolean
 }
 
-interface CatalogGame {
-  id: string
-  name: string
-  family: string
-  decks: number
-  mechanic: string
-  visibility: string
-  aliases: string[]
-  inventors?: string[]
-  skill_level?: number
-  win_chance?: number
-  popularity?: number
-  solengine: {
-    status: string
-    eatscript: string | null
-    doc: string | null
-    play_url: string
-    video: string | null
-  }
-}
-
 const REPO_BLOB = 'https://github.com/maddestlabs/solengine/blob/main/'
 
 const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
-const ACTIVE_STATUSES = new Set(['documented', 'implemented', 'solver-tuned'])
 
 const inventorMap = new Map<string, InventorRecord>()
 for (const inv of inventorsData.inventors as InventorRecord[]) {
@@ -54,10 +31,23 @@ function getInventorSortKey(g: CatalogGame): string {
   return rec?.sort_name ?? rec?.name ?? 'zzzz_Traditional'
 }
 
-const games = (catalog.games as CatalogGame[])
-  .filter((g) => ACTIVE_STATUSES.has(g.solengine?.status))
+const PAGE_SIZE = 48
 
 const searchQuery = ref('')
+const debouncedSearch = ref('')
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+
+watch(searchQuery, (val) => {
+  if (searchTimer) clearTimeout(searchTimer)
+  if (!val.trim()) {
+    debouncedSearch.value = ''
+    return
+  }
+  searchTimer = setTimeout(() => {
+    debouncedSearch.value = val
+  }, 120)
+})
+
 const selectedFamily = ref('ALL')
 const selectedInventor = ref('ALL')
 const selectedSkill = ref<number | 'ALL'>('ALL')
@@ -185,7 +175,7 @@ function searchTier(g: CatalogGame, q: string): number {
 }
 
 const filteredGames = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
+  const q = debouncedSearch.value.trim().toLowerCase()
   const matched = games.filter((g) => {
     if (selectedFamily.value !== 'ALL' && g.family !== selectedFamily.value) return false
     if (selectedInventor.value !== 'ALL') {
@@ -261,8 +251,54 @@ const filteredGames = computed(() => {
   })
 })
 
+const visibleCount = ref(PAGE_SIZE)
+const visibleGames = computed(() => filteredGames.value.slice(0, visibleCount.value))
+const remainingCount = computed(() => Math.max(0, filteredGames.value.length - visibleCount.value))
+const loadMoreSentinel = ref<HTMLElement | null>(null)
+let loadObserver: IntersectionObserver | null = null
+
+watch(filteredGames, () => {
+  visibleCount.value = PAGE_SIZE
+})
+
+function loadMore() {
+  if (visibleCount.value < filteredGames.value.length) {
+    visibleCount.value = Math.min(filteredGames.value.length, visibleCount.value + PAGE_SIZE)
+  }
+}
+
+function showAll() {
+  visibleCount.value = filteredGames.value.length
+}
+
+function setupObserver() {
+  loadObserver?.disconnect()
+  loadObserver = null
+  if (typeof IntersectionObserver === 'undefined' || !loadMoreSentinel.value) return
+  loadObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        loadMore()
+      }
+    },
+    { rootMargin: '400px 0px' }
+  )
+  loadObserver.observe(loadMoreSentinel.value)
+}
+
+onMounted(setupObserver)
+watch(loadMoreSentinel, setupObserver)
+
+onBeforeUnmount(() => {
+  if (searchTimer) clearTimeout(searchTimer)
+  loadObserver?.disconnect()
+  loadObserver = null
+})
+
 function resetFilters() {
+  if (searchTimer) clearTimeout(searchTimer)
   searchQuery.value = ''
+  debouncedSearch.value = ''
   selectedFamily.value = 'ALL'
   selectedInventor.value = 'ALL'
   selectedSkill.value = 'ALL'
@@ -289,7 +325,6 @@ function eatscriptUrl(relPath: string | null): string | null {
 
 <template>
   <div class="sol-library">
-    <GameLayoutSprite />
     <!-- Top Stats & Search Chassis -->
     <div class="sol-chassis">
       <div class="sol-chassis-header">
@@ -474,13 +509,14 @@ function eatscriptUrl(relPath: string | null): string | null {
     </div>
 
     <!-- Game Cards Grid -->
-    <div v-else class="sol-grid">
-      <article
-        v-for="game in filteredGames"
-        :key="game.id"
-        class="sol-card"
-        :class="{ 'is-documented': Boolean(game.solengine.doc) }"
-      >
+    <template v-else>
+      <div class="sol-grid">
+        <article
+          v-for="game in visibleGames"
+          :key="game.id"
+          class="sol-card"
+          :class="{ 'is-documented': Boolean(game.solengine.doc) }"
+        >
         <div class="sol-card-top">
           <GameLayoutIcon :game-id="game.id" size="md" class="sol-card-icon" />
           <div class="sol-card-heading">
@@ -552,7 +588,22 @@ function eatscriptUrl(relPath: string | null): string | null {
           </a>
         </div>
       </article>
-    </div>
+      </div>
+
+      <div v-if="remainingCount > 0" ref="loadMoreSentinel" class="sol-load-more">
+        <span class="sol-load-more-status">
+          Showing {{ visibleGames.length }} of {{ filteredGames.length }}
+        </span>
+        <div class="sol-load-more-actions">
+          <button type="button" class="sol-load-more-btn" @click="loadMore">
+            Load {{ Math.min(PAGE_SIZE, remainingCount) }} More
+          </button>
+          <button type="button" class="sol-load-more-all" @click="showAll">
+            Show All ({{ remainingCount }} remaining)
+          </button>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -946,5 +997,63 @@ function eatscriptUrl(relPath: string | null): string | null {
 
 .sol-meta-skill {
   border-color: rgba(212, 168, 67, 0.35);
+}
+
+.sol-load-more {
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--sol-card-bg);
+}
+
+.sol-load-more-status {
+  font-size: 0.85rem;
+  color: var(--vp-c-text-2);
+}
+
+.sol-load-more-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sol-load-more-btn {
+  padding: 0.45rem 0.95rem;
+  border-radius: 8px;
+  border: 1px solid var(--sol-brass-mid);
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s ease, border-color 0.15s ease;
+}
+
+.sol-load-more-btn:hover {
+  border-color: var(--sol-brass-bright);
+  filter: brightness(1.08);
+}
+
+.sol-load-more-all {
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--vp-c-divider);
+  background: transparent;
+  color: var(--vp-c-text-2);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.sol-load-more-all:hover {
+  border-color: var(--sol-brass-mid);
+  color: var(--vp-c-text-1);
 }
 </style>

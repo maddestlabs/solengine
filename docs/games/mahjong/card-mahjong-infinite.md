@@ -1,7 +1,7 @@
 ---
 id: "card_mahjong_infinite"
 name: "Card Mahjong Infinite"
-aka: ["Card Mahjong", "Card Mahjong Engine", "Shanghai Solitaire", "Mahjong Infinite", "Tile Pairs"]
+aka: []
 family: "Mahjong"
 ancestor: null
 decks: 1

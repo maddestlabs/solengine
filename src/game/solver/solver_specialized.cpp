@@ -2578,24 +2578,60 @@ SolveResult solveFinalNineBoard(
         res.statesExplored = exp; return res;
     }
 
-    // --- Rouge et Noir (2d: 0 stk, 1 w, 2..5 same-color up, 6..9 alt-color up, 10..19 alt-color tab ordered runs) ---
+    // --- Rouge et Noir (Charles Jewell's canonical 2d: 0 stk row-deal, 2..5 A->K by color [2R+2B], 6..9 completed K->A alt-color runs [2R-K+2B-K], 10..19 alt-color tab, Kings on empty) ---
     if (gid == "rouge_et_noir") {
         auto tPair = [&](uint8_t below, uint8_t above) noexcept -> bool { return isRedC(below) != isRedC(above) && c2dRank(below & 0x7F) == c2dRank(above & 0x7F) + 1; };
-        struct State { uint8_t fTop[8]{}, fLen[8]{}, fCnt = 0, t[10][24]{}, tLen[10]{}, w[104]{}, wLen = 0, stk[104]{}, sLen = 0; };
+        struct State { uint8_t fTop[8]{}, fLen[8]{}, fCnt = 0, t[10][32]{}, tLen[10]{}, stk[104]{}, sLen = 0; };
         State init{};
         for (const auto& c : piles[0].cards) init.stk[init.sLen++] = pack2dCard(c);
-        for (const auto& c : piles[1].cards) init.w[init.wLen++] = pack2dCard(c);
-        for (int f = 0; f < 8; ++f) { init.fLen[f] = static_cast<uint8_t>(piles[2 + f].cards.size()); init.fCnt += init.fLen[f]; if (init.fLen[f]) init.fTop[f] = pack2dCard(piles[2 + f].cards.back()); }
-        for (int k = 0; k < 10; ++k) for (const auto& c : piles[10 + k].cards) init.t[k][init.tLen[k]++] = static_cast<uint8_t>(pack2dCard(c) | (c.faceUp ? 0x80 : 0));
+        for (int f = 0; f < 8; ++f) {
+            init.fLen[f] = static_cast<uint8_t>(piles[2 + f].cards.size());
+            init.fCnt += init.fLen[f];
+            if (init.fLen[f]) init.fTop[f] = pack2dCard(f < 4 ? piles[2 + f].cards.back() : piles[2 + f].cards.front());
+        }
+        for (int k = 0; k < 10; ++k) for (const auto& c : piles[10 + k].cards) if (init.tLen[k] < 32) init.t[k][init.tLen[k]++] = static_cast<uint8_t>(pack2dCard(c) | (c.faceUp ? 0x80 : 0));
+        auto applyTE = [&](State& ns) {
+            for (int k = 0; k < 10; ++k) {
+                if (ns.tLen[k] >= 13) {
+                    int start = ns.tLen[k] - 13;
+                    bool ok = true;
+                    for (int m = 0; m < 13 && ok; ++m) {
+                        uint8_t c = ns.t[k][start + m];
+                        if (!(c & 0x80) || c2dRank(c & 0x7F) != 13 - m) ok = false;
+                        else if (m > 0 && isRedC(c) == isRedC(ns.t[k][start + m - 1])) ok = false;
+                    }
+                    if (ok) {
+                        bool redK = isRedC(ns.t[k][start]);
+                        int sameCol = 0;
+                        for (int f = 4; f < 8; ++f) if (ns.fLen[f] > 0 && isRedC(ns.fTop[f]) == redK) ++sameCol;
+                        if (sameCol < 2) {
+                            for (int f = 4; f < 8; ++f) if (ns.fLen[f] == 0) {
+                                ns.fTop[f] = static_cast<uint8_t>(ns.t[k][start] & 0x7F);
+                                ns.fLen[f] = 13;
+                                ns.fCnt += 13;
+                                ns.tLen[k] = static_cast<uint8_t>(start);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            for (int k = 0; k < 10; ++k) if (ns.tLen[k]) ns.t[k][ns.tLen[k] - 1] |= 0x80;
+        };
         auto fndT = [&](const State& s, uint8_t c) -> int {
             uint8_t r = c2dRank(c & 0x7F); bool red = isRedC(c);
-            for (int f = 0; f < 4; ++f) if (s.fLen[f] == 0 ? r == 1 : (isRedC(s.fTop[f]) == red && r == c2dRank(s.fTop[f]) + 1)) return f;
-            for (int f = 4; f < 8; ++f) if (s.fLen[f] == 0 ? r == 1 : (isRedC(s.fTop[f]) != red && r == c2dRank(s.fTop[f]) + 1)) return f;
+            for (int f = 0; f < 4; ++f) if (s.fLen[f] > 0 && isRedC(s.fTop[f]) == red && r == c2dRank(s.fTop[f]) + 1) return f;
+            if (r == 1) {
+                int sameCol = 0;
+                for (int f = 0; f < 4; ++f) if (s.fLen[f] > 0 && isRedC(s.fTop[f]) == red) ++sameCol;
+                if (sameCol < 2) for (int f = 0; f < 4; ++f) if (s.fLen[f] == 0) return f;
+            }
             return -1;
         };
         auto hashS = [](const State& s) -> uint64_t {
             uint64_t h = kFnvOffsetBasis;
-            h = fnvMix(h, (uint64_t(s.fCnt) << 16) | (s.wLen << 8) | s.sLen);
+            h = fnvMix(h, (uint64_t(s.fCnt) << 8) | s.sLen);
+            for (int f = 0; f < 8; ++f) h = fnvMix(h, (uint64_t(s.fLen[f]) << 8) | s.fTop[f]);
             for (int k = 0; k < 10; ++k) { h = fnvMix(h, 0xFF00ULL | s.tLen[k]); for (int i = 0; i < s.tLen[k]; ++i) h = fnvMix(h, s.t[k][i]); }
             return h;
         };
@@ -2607,12 +2643,12 @@ SolveResult solveFinalNineBoard(
         FlatHashSet64 vis; vis.insert(hashS(init));
         auto push = [&](uint32_t pid, const State& ns, const SolverMove& mv) -> bool {
             if (!vis.insert(hashS(ns)).second) return false;
-            int sc = ns.fCnt * 700 - ns.sLen;
+            int sc = ns.fCnt * 700 - ns.sLen * 3;
             for (int k = 0; k < 10; ++k) {
-                if (!ns.tLen[k]) sc += 75;
+                if (!ns.tLen[k]) sc += 90;
                 else for (int i = 0; i < ns.tLen[k]; ++i) {
-                    if (!(ns.t[k][i] & 0x80)) sc -= 35;
-                    else if (i > 0 && (ns.t[k][i - 1] & 0x80) && tPair(ns.t[k][i - 1], ns.t[k][i])) sc += 30;
+                    if (!(ns.t[k][i] & 0x80)) sc -= 40;
+                    else if (i > 0 && (ns.t[k][i - 1] & 0x80) && tPair(ns.t[k][i - 1], ns.t[k][i])) sc += 35;
                 }
             }
             uint32_t id = static_cast<uint32_t>(nodes.size()); nodes.push_back({ns, pid, mv, sc});
@@ -2623,45 +2659,45 @@ SolveResult solveFinalNineBoard(
         while (!pq.empty() && exp < maxStates) {
             if ((exp & 1023) == 0 && ((cancelSignal && cancelSignal->load()) || std::chrono::duration<float, std::milli>(std::chrono::high_resolution_clock::now() - t0).count() > timeoutMs)) break;
             uint32_t uid = pq.top(); pq.pop(); ++exp; const State cur = nodes[uid].st;
-            bool forced = false;
-            for (int k = 0; k < 10 && !forced; ++k) if (cur.tLen[k]) {
+            for (int k = 0; k < 10; ++k) if (cur.tLen[k]) {
                 int ft = fndT(cur, cur.t[k][cur.tLen[k] - 1]);
                 if (ft >= 0) {
                     State ns = cur; ns.fTop[ft] = static_cast<uint8_t>(ns.t[k][--ns.tLen[k]] & 0x7F);
-                    if (ns.tLen[k]) ns.t[k][ns.tLen[k] - 1] |= 0x80;
                     ++ns.fLen[ft]; ++ns.fCnt;
-                    if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(10 + k), ns.tLen[k], static_cast<uint8_t>(2 + ft)})) { res.statesExplored = exp; return res; }
-                    forced = true;
-                }
-            }
-            if (!forced && cur.wLen) {
-                int ft = fndT(cur, cur.w[cur.wLen - 1]);
-                if (ft >= 0) { State ns = cur; ns.fTop[ft] = ns.w[--ns.wLen]; ++ns.fLen[ft]; ++ns.fCnt; if (push(uid, ns, {SolverMove::Action::MoveCards, 1, ns.wLen, static_cast<uint8_t>(2 + ft)})) { res.statesExplored = exp; return res; } forced = true; }
-            }
-            if (forced) continue;
-            if (cur.wLen) {
-                uint8_t ci = cur.w[cur.wLen - 1]; bool se = false;
-                for (int j = 0; j < 10; ++j) if (cur.tLen[j] < 24) {
-                    if (!cur.tLen[j]) { if (se) continue; se = true; }
-                    else if (!tPair(cur.t[j][cur.tLen[j] - 1], ci)) continue;
-                    State ns = cur; ns.t[j][ns.tLen[j]++] = static_cast<uint8_t>(ns.w[--ns.wLen] | 0x80);
-                    if (push(uid, ns, {SolverMove::Action::MoveCards, 1, ns.wLen, static_cast<uint8_t>(10 + j)})) { res.statesExplored = exp; return res; }
+                    applyTE(ns);
+                    if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(10 + k), static_cast<uint8_t>(cur.tLen[k] - 1), static_cast<uint8_t>(2 + ft)})) { res.statesExplored = exp; return res; }
                 }
             }
             for (int i = 0; i < 10; ++i) if (cur.tLen[i]) {
                 int runStart = cur.tLen[i] - 1;
                 while (runStart > 0 && (cur.t[i][runStart - 1] & 0x80) && tPair(cur.t[i][runStart - 1], cur.t[i][runStart])) --runStart;
-                uint8_t ci = cur.t[i][runStart]; int len = cur.tLen[i] - runStart; bool se = false;
-                for (int j = 0; j < 10; ++j) if (i != j && cur.tLen[j] + len <= 24) {
-                    if (!cur.tLen[j]) { if (se || runStart == 0) continue; se = true; }
-                    else if (!tPair(cur.t[j][cur.tLen[j] - 1], ci)) continue;
-                    State ns = cur; for (int m = 0; m < len; ++m) ns.t[j][ns.tLen[j]++] = cur.t[i][runStart + m];
-                    ns.tLen[i] = static_cast<uint8_t>(runStart);
-                    if (ns.tLen[i]) ns.t[i][ns.tLen[i] - 1] |= 0x80;
-                    if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(10 + i), static_cast<uint8_t>(runStart), static_cast<uint8_t>(10 + j)})) { res.statesExplored = exp; return res; }
+                for (int m = runStart; m < cur.tLen[i]; ++m) {
+                    uint8_t ci = cur.t[i][m]; int len = cur.tLen[i] - m; bool se = false;
+                    bool isKing = (c2dRank(ci & 0x7F) == 13);
+                    for (int j = 0; j < 10; ++j) if (i != j && cur.tLen[j] + len <= 32) {
+                        if (!cur.tLen[j]) { if (se || !isKing || m == 0) continue; se = true; }
+                        else if (!tPair(cur.t[j][cur.tLen[j] - 1], ci)) continue;
+                        // Avoid splitting a valid run onto an identical-parent rank unless exposing a different card or empty
+                        if (m > runStart && cur.tLen[j] > 0 && tPair(cur.t[i][m - 1], ci) && m + 1 == cur.tLen[i] && fndT(cur, cur.t[i][m - 1]) < 0) continue;
+                        State ns = cur; for (int q = 0; q < len; ++q) ns.t[j][ns.tLen[j]++] = cur.t[i][m + q];
+                        ns.tLen[i] = static_cast<uint8_t>(m);
+                        applyTE(ns);
+                        if (push(uid, ns, {SolverMove::Action::MoveCards, static_cast<uint8_t>(10 + i), static_cast<uint8_t>(m), static_cast<uint8_t>(10 + j)})) { res.statesExplored = exp; return res; }
+                    }
                 }
             }
-            if (cur.sLen) { State ns = cur; ns.w[ns.wLen++] = ns.stk[--ns.sLen]; if (push(uid, ns, {SolverMove::Action::DrawStock})) { res.statesExplored = exp; return res; } }
+            if (cur.sLen) {
+                State ns = cur;
+                bool ok = true;
+                for (int k = 0; k < 10 && ns.sLen > 0; ++k) {
+                    if (ns.tLen[k] >= 32) { ok = false; break; }
+                    ns.t[k][ns.tLen[k]++] = static_cast<uint8_t>(ns.stk[--ns.sLen] | 0x80);
+                }
+                if (ok) {
+                    applyTE(ns);
+                    if (push(uid, ns, {SolverMove::Action::DrawStock})) { res.statesExplored = exp; return res; }
+                }
+            }
         }
         res.statesExplored = exp; return res;
     }

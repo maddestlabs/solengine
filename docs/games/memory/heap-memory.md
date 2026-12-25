@@ -1,7 +1,7 @@
 ---
 id: "heap_memory"
-name: "Heap Memory"
-aka: ["Scatter Memory", "Messy Memory", "Scattered Concentration"]
+name: "52 Memory"
+aka: []
 family: "Memory"
 ancestor: "memory"
 decks: 1
@@ -12,7 +12,7 @@ eatscript: "../../../games/memory.eats"
 video: null
 ---
 
-# Heap Memory
+# 52 Memory
 
 > **One-line summary:** Full 52-card face-down Memory dealt from a dropped deck scatter — flip unblocked pairs of matching rank and color (26 unique pairs) to peel away the messy heap layer by layer.
 
@@ -24,7 +24,7 @@ video: null
 | **Information Model** | Hidden (`visibility: "closed"`) |
 | **Status** | `documented` · `implemented` |
 | **Eatscript Source** | [games/memory.eats](../../../games/memory.eats#L1215) |
-| **Play Online** | [Play Heap Memory](https://solitaireengine.org/?game=heap_memory) |
+| **Play Online** | [Play 52 Memory](https://solitaireengine.org/?game=heap_memory) |
 
 ---
 

@@ -30,6 +30,7 @@ eatscript: "../../../games/fan.eats"
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 - **Lineage:** Classic open 12-fan patience closely related to *Clover Leaf* (16 fans of 3), documented in `[PySolFC]`, `[WolterSolitaire]`, and `[GoodsolPGS]`.
 
 ---

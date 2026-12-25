@@ -33,8 +33,8 @@
   },
   "stats": {
     "total": 615,
-    "documented": 664,
-    "implemented": 664,
+    "documented": 665,
+    "implemented": 665,
     "superseded": 30,
     "planned": 0
   },
@@ -1716,12 +1716,7 @@
       "decks": 1,
       "mechanic": "rpg",
       "visibility": "half_open",
-      "aliases": [
-        "Scoundrel Rookie",
-        "Scoundrel Easy",
-        "52-Card Scoundrel",
-        "Dungeon Solitaire Easy"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/scoundrel.eats",
@@ -3091,11 +3086,7 @@
       "decks": 1,
       "mechanic": "freecell",
       "visibility": "open",
-      "aliases": [
-        "Scatter FreeCell",
-        "Scatter Excavation",
-        "52 Card Sort"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/fifty_two_pickup.eats",
@@ -3127,11 +3118,7 @@
       "decks": 1,
       "mechanic": "clearing",
       "visibility": "open",
-      "aliases": [
-        "Forge",
-        "Procedural Mechanics",
-        "Solitaire Lab"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/forge.eats",
@@ -3194,12 +3181,7 @@
       "decks": 1,
       "mechanic": "clearing",
       "visibility": "half_open",
-      "aliases": [
-        "Golf Infinite",
-        "Golf Engine",
-        "Procedural TriPeaks",
-        "Clockwork Dial"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/golf.eats",
@@ -3232,11 +3214,7 @@
       "decks": 1,
       "mechanic": "clearing",
       "visibility": "open",
-      "aliases": [
-        "Procedural Black Hole",
-        "All in a Row Infinite",
-        "Quasar"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/golf.eats",
@@ -3312,10 +3290,7 @@
       "decks": 1,
       "mechanic": "clearing",
       "visibility": "half_open",
-      "aliases": [
-        "London Train Solitaire",
-        "Victorian Express"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/london_express.eats",
@@ -3333,7 +3308,7 @@
       "compilations": [],
       "wikipedia_url": null,
       "inventors": [
-        "traditional"
+        "solengine"
       ],
       "skill_level": 3,
       "win_chance": 3,
@@ -3347,13 +3322,7 @@
       "decks": 1,
       "mechanic": "pairing",
       "visibility": "open",
-      "aliases": [
-        "Card Mahjong",
-        "Card Mahjong Engine",
-        "Shanghai Solitaire",
-        "Mahjong Infinite",
-        "Tile Pairs"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/mahjong.eats",
@@ -3385,12 +3354,7 @@
       "decks": 1,
       "mechanic": "matching",
       "visibility": "closed",
-      "aliases": [
-        "Memory Engine",
-        "Procedural Memory",
-        "Memory Procgen",
-        "Shaped Memory"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/memory.eats",
@@ -3422,11 +3386,7 @@
       "decks": 1,
       "mechanic": "matching",
       "visibility": "closed",
-      "aliases": [
-        "Pyramid Memory",
-        "Stacked Memory",
-        "Layered Memory"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/memory.eats",
@@ -3458,11 +3418,7 @@
       "decks": 1,
       "mechanic": "matching",
       "visibility": "closed",
-      "aliases": [
-        "Pyramid Memory Infinite",
-        "Stacked Memory Infinite",
-        "Layered Memory Infinite"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/memory.eats",
@@ -3489,16 +3445,12 @@
     },
     {
       "id": "heap_memory",
-      "name": "Heap Memory",
+      "name": "52 Memory",
       "family": "Memory",
       "decks": 1,
       "mechanic": "matching",
       "visibility": "closed",
-      "aliases": [
-        "Scatter Memory",
-        "Messy Memory",
-        "Scattered Concentration"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/memory.eats",
@@ -3530,10 +3482,7 @@
       "decks": 1,
       "mechanic": "clearing",
       "visibility": "half_open",
-      "aliases": [
-        "Peradventure Solitaire",
-        "Fairytale Campaign"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/peradventure.eats",
@@ -3551,7 +3500,7 @@
       "compilations": [],
       "wikipedia_url": null,
       "inventors": [
-        "traditional"
+        "solengine"
       ],
       "skill_level": 3,
       "win_chance": 3,
@@ -3754,11 +3703,7 @@
       "decks": 1,
       "mechanic": "clearing",
       "visibility": "half_open",
-      "aliases": [
-        "Pyramid Infinite",
-        "Sum 13 Infinite",
-        "Giza Infinite"
-      ],
+      "aliases": [],
       "solengine": {
         "status": "documented",
         "eatscript": "games/pyramid.eats",
@@ -6978,7 +6923,8 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "albert_morehead",
+        "geoffrey_mott_smith"
       ],
       "skill_level": 3,
       "win_chance": 3,
@@ -7921,7 +7867,8 @@
         "SolitaireForever2"
       ],
       "inventors": [
-        "traditional"
+        "albert_morehead",
+        "geoffrey_mott_smith"
       ],
       "skill_level": 3,
       "win_chance": 2,
@@ -12289,7 +12236,7 @@
       },
       "references": [],
       "inventors": [
-        "traditional"
+        "charles_jewell"
       ],
       "skill_level": 4,
       "win_chance": 2,
@@ -12780,7 +12727,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 4,
       "win_chance": 2,
@@ -13216,7 +13163,8 @@
         "MoreheadMottSmith1949"
       ],
       "inventors": [
-        "traditional"
+        "albert_morehead",
+        "geoffrey_mott_smith"
       ],
       "skill_level": 4,
       "win_chance": 3,
@@ -13927,7 +13875,8 @@
       },
       "references": [],
       "inventors": [
-        "traditional"
+        "albert_morehead",
+        "geoffrey_mott_smith"
       ],
       "skill_level": 3,
       "win_chance": 3,
@@ -14256,7 +14205,8 @@
       },
       "references": [],
       "inventors": [
-        "traditional"
+        "albert_morehead",
+        "geoffrey_mott_smith"
       ],
       "skill_level": 3,
       "win_chance": 2,
@@ -19087,7 +19037,7 @@
       "year": null,
       "era": "computer_era",
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "other_engines": {
         "politaire": {
@@ -19719,7 +19669,7 @@
       "year": null,
       "era": "unknown",
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "other_engines": {
         "politaire": {
@@ -20785,7 +20735,7 @@
       "year": null,
       "era": "unknown",
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "references": [
         "PySolFC",
@@ -21853,7 +21803,7 @@
         "WolterSolitaire"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 5,
       "win_chance": 1,
@@ -22073,7 +22023,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 4,
       "win_chance": 4,
@@ -22163,7 +22113,7 @@
         "WolterSolitaire"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 4,
       "win_chance": 3,
@@ -22210,7 +22160,7 @@
         "WolterSolitaire"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 3,
       "win_chance": 4,
@@ -22993,7 +22943,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 4,
       "win_chance": 4,
@@ -24286,7 +24236,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 4,
       "win_chance": 5,
@@ -24333,7 +24283,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 3,
       "win_chance": 4,
@@ -24376,7 +24326,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 3,
       "win_chance": 4,
@@ -24421,7 +24371,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 3,
       "win_chance": 4,
@@ -24837,7 +24787,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 4,
       "win_chance": 3,
@@ -25757,7 +25707,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "bryan_stout"
       ],
       "skill_level": 2,
       "win_chance": 4,
@@ -25974,7 +25924,8 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "lillian_davies",
+        "christa_baran"
       ],
       "skill_level": 4,
       "win_chance": 4,
@@ -26236,7 +26187,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "david_bernazzani"
       ],
       "skill_level": 4,
       "win_chance": 3,
@@ -26581,7 +26532,7 @@
         "PySolFC"
       ],
       "inventors": [
-        "traditional"
+        "rick_holzgrafe"
       ],
       "skill_level": 4,
       "win_chance": 3,
@@ -26672,7 +26623,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 3,
       "win_chance": 3,
@@ -26715,7 +26666,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 3,
       "win_chance": 3,
@@ -26802,7 +26753,7 @@
         "GoodsolPGS"
       ],
       "inventors": [
-        "traditional"
+        "thomas_warfield"
       ],
       "skill_level": 4,
       "win_chance": 3,
@@ -28292,6 +28243,9 @@
       "sources": [
         "GoodsolPGS",
         "PySolFC"
+      ],
+      "inventors": [
+        "bill_taylor"
       ]
     },
     {
@@ -28730,6 +28684,9 @@
       "sources": [
         "GoodsolPGS",
         "PySolFC"
+      ],
+      "inventors": [
+        "thomas_warfield"
       ]
     },
     {
@@ -28949,6 +28906,9 @@
       "sources": [
         "GoodsolPGS",
         "PySolFC"
+      ],
+      "inventors": [
+        "thomas_warfield"
       ]
     },
     {
@@ -29058,6 +29018,35 @@
       "sources": [
         "GoodsolPGS",
         "PySolFC"
+      ]
+    },
+    {
+      "id": "pathway",
+      "name": "Pathway",
+      "family": "Pathway",
+      "decks": 1,
+      "mechanic": "expedition",
+      "visibility": "open",
+      "layout_style": "figurative",
+      "aliases": [],
+      "solengine": {
+        "status": "documented",
+        "eatscript": "games/pathway.eats",
+        "doc": "pathway/pathway.md",
+        "play_url": "https://solitaireengine.org/?game=pathway",
+        "video": null,
+        "seed_status": "verified",
+        "layout_status": "authentic"
+      },
+      "other_engines": {},
+      "references": [],
+      "year": 2026,
+      "era": "modern",
+      "parent_game": null,
+      "compilations": [],
+      "wikipedia_url": null,
+      "inventors": [
+        "solengine"
       ]
     }
   ]

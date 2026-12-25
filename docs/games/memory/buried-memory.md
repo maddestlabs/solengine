@@ -1,7 +1,7 @@
 ---
 id: "buried_memory"
 name: "Buried Memory"
-aka: ["Pyramid Memory", "Stacked Memory", "Layered Memory"]
+aka: []
 family: "Memory"
 ancestor: "memory"
 decks: 1

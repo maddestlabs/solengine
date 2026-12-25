@@ -30,6 +30,7 @@ eatscript: "../../../games/klondike.eats"
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 - **Lineage:** Same-suit open descendant of [Big Harp](./big-harp.md), documented across `[GoodsolPGS]`, `[PySolFC]`, and `[WolterSolitaire]`.
 
 ---

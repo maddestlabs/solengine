@@ -918,6 +918,548 @@ def hw_status():
         return "victory"
     return "playing"
 
+# --- Responsive Layouts for House in the Woods & House on the Hill ---
+# Adapts cleanly across Landscape (8 cols), Tablet/Square (6-7 cols), and Portrait Mobile (5 cols).
+# Zones: 0=Stock(unused), 1=Waste(unused), 2..9=8 Foundations, 10..44=35 Fans.
+
+def hw_place_foundations(cx, top_y, cw, ch, f_rows, split_dual):
+    # Hide unused Stock (0) and Waste (1)
+    set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(0, False)
+    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(1, False)
+
+    f_gap_x = cw * 0.12
+    f_step = cw + f_gap_x
+    if f_rows == 1:
+        split_gap = 0.0
+        if split_dual:
+            split_gap = cw * 0.24
+        total_w = 8.0 * cw + 7.0 * f_gap_x + split_gap
+        fx0 = cx - total_w * 0.5
+        i = 0
+        while i < 8:
+            extra = 0.0
+            if split_dual and i >= 4:
+                extra = split_gap
+            set_zone_pose(2 + i, fx0 + i * f_step + extra, top_y, 0.0, 10 + i)
+            set_zone_fan(2 + i, 0.0, 0.0)
+            i = i + 1
+        return ch
+    else:
+        # Portrait mobile: 2 rows of 4 foundations (Up 2..5 on row 0, Down 6..9 on row 1)
+        f_gap_y = ch * 0.10
+        row_w = 4.0 * cw + 3.0 * f_gap_x
+        fx0 = cx - row_w * 0.5
+        i = 0
+        while i < 8:
+            fr = math.floor(i / 4)
+            fc = i - fr * 4
+            set_zone_pose(2 + i, fx0 + fc * f_step, top_y + fr * (ch + f_gap_y), 0.0, 10 + i)
+            set_zone_fan(2 + i, 0.0, 0.0)
+            i = i + 1
+        return 2.0 * ch + f_gap_y
+
+def hitw_layout(bw, bh):
+    pad_top = max(14.0, get_safe_top() + 8.0)
+    pad_bot = max(34.0, get_safe_bottom() + 24.0)
+    pad_x = max(10.0, max(get_safe_left(), get_safe_right()) + 8.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    ar = avail_w / avail_h
+
+    # Responsive grid selection:
+    # - Landscape / Desktop: 8 cols (4x8 + 3) matching classic BVS layout
+    # - Tablet / Square:     6 cols (5x6 + 5)
+    # - Portrait Mobile:     5 cols (7x5) with 2x4 Foundations
+    if ar >= 1.15:
+        row_counts = [8, 8, 8, 8, 3]
+        max_cols = 8
+        f_rows = 1
+        fan_u = 0.24
+        cell_u = 1.82
+        gap_y_u = 0.16
+    elif ar >= 0.72:
+        row_counts = [6, 6, 6, 6, 6, 5]
+        max_cols = 6
+        f_rows = 1
+        fan_u = 0.22
+        cell_u = 1.78
+        gap_y_u = 0.14
+    else:
+        row_counts = [5, 5, 5, 5, 5, 5, 5]
+        max_cols = 5
+        f_rows = 2
+        fan_u = 0.21
+        cell_u = 1.72
+        gap_y_u = 0.12
+
+    num_rows = len(row_counts)
+    # Width in cw units: (max_cols - 1) * cell_u + 3-card fan span + subtle sway/slant margin
+    fan_span_u = 1.0 + 2.0 * fan_u
+    min_f_w_u = 4.5
+    f_h_u = 2.10
+    gap_f_u = 0.18
+    if f_rows == 1:
+        min_f_w_u = 8.96
+        f_h_u = 1.0
+        gap_f_u = 0.24
+    need_w_u = max(min_f_w_u, (max_cols - 1) * cell_u + fan_span_u + 0.36)
+    # Extra 0.14*ch for subtle forest vertical stagger & slant corners
+    need_h_u = (f_h_u + gap_f_u + num_rows + (num_rows - 1) * gap_y_u + 0.14) * 1.4
+
+    cw = clamp(min(avail_w / need_w_u, avail_h / need_h_u), 24.0, 92.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gap_y = ch * gap_y_u
+    gap_f = ch * gap_f_u
+    f_h_px = 2.0 * ch + ch * 0.10
+    if f_rows == 1:
+        f_h_px = ch
+    total_h = f_h_px + gap_f + num_rows * ch + (num_rows - 1) * gap_y + ch * 0.10
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    hw_place_foundations(cx, top_y, cw, ch, f_rows, False)
+
+    # Tableau: 35 fans with subtle organic slants & gentle grove stagger ("Woods")
+    cell_w = cw * cell_u
+    fan_dx = cw * fan_u
+    fan_span = cw * fan_span_u
+    gy0 = top_y + f_h_px + gap_f + ch * 0.04
+    deg2rad = 3.14159265 / 180.0
+    # Deterministic subtle slant pattern (degrees) evoking leaning trees in a wood
+    slants = [-3.6, 2.4, -1.8, 3.8, -2.9, 1.9, -3.2, 2.7, 3.1, -2.5, 1.6, -3.5]
+
+    idx = 0
+    r = 0
+    while r < num_rows:
+        rc = row_counts[r]
+        row_w = (rc - 1) * cell_w + fan_span
+        # Subtle alternating horizontal sway on full rows; center partial bottom row
+        row_sway = 0.0
+        if rc == max_cols:
+            if r - math.floor(r / 2) * 2 == 1:
+                row_sway = cw * 0.08
+            else:
+                row_sway = -cw * 0.06
+        rx0 = cx - row_w * 0.5 + row_sway
+        ry = gy0 + r * (ch + gap_y)
+
+        c = 0
+        while c < rc and idx < 35:
+            z = 10 + idx
+            # Pick a subtle slant angle (-3.6..+3.8 deg) that varies smoothly across neighbors
+            si = (idx * 5 + r * 3) - math.floor((idx * 5 + r * 3) / 12) * 12
+            ang = slants[si]
+            # Tiny organic vertical offset so rows feel like uneven woodland floor
+            y_jit = math.sin(idx * 1.7 + r * 2.3) * (ch * 0.038)
+            rad = ang * deg2rad
+            set_zone_pose(z, rx0 + c * cell_w, ry + y_jit, ang, 20 + idx)
+            set_zone_fan(z, math.cos(rad), math.sin(rad))
+            set_zone_fan_step(z, fan_dx)
+            c = c + 1
+            idx = idx + 1
+        r = r + 1
+    return True
+
+def hoth_layout(bw, bh):
+    pad_top = max(14.0, get_safe_top() + 8.0)
+    pad_bot = max(34.0, get_safe_bottom() + 24.0)
+    pad_x = max(10.0, max(get_safe_left(), get_safe_right()) + 8.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    ar = avail_w / avail_h
+
+    # Responsive hilltop silhouette:
+    # - Landscape / Desktop: 3-fan "house" at peak over 4x8 hillside
+    # - Tablet / Square:     3-fan peak -> 4-fan crest -> 4x7 hillside
+    # - Portrait Mobile:     3-fan peak -> 3x4 upper slope -> 4x5 lower hill + 2x4 Foundations
+    if ar >= 1.15:
+        row_counts = [3, 8, 8, 8, 8]
+        max_cols = 8
+        f_rows = 1
+        fan_u = 0.24
+        cell_u = 1.82
+        gap_y_u = 0.16
+        arch_u = 0.17
+    elif ar >= 0.72:
+        row_counts = [3, 4, 7, 7, 7, 7]
+        max_cols = 7
+        f_rows = 1
+        fan_u = 0.22
+        cell_u = 1.76
+        gap_y_u = 0.14
+        arch_u = 0.15
+    else:
+        row_counts = [3, 4, 4, 4, 5, 5, 5, 5]
+        max_cols = 5
+        f_rows = 2
+        fan_u = 0.21
+        cell_u = 1.72
+        gap_y_u = 0.10
+        arch_u = 0.12
+
+    num_rows = len(row_counts)
+    fan_span_u = 1.0 + 2.0 * fan_u
+    min_f_w_u = 4.5
+    f_h_u = 2.10
+    gap_f_u = 0.16
+    if f_rows == 1:
+        min_f_w_u = 9.20
+        f_h_u = 1.0
+        gap_f_u = 0.24
+    need_w_u = max(min_f_w_u, (max_cols - 1) * cell_u + fan_span_u + 0.30)
+    need_h_u = (f_h_u + gap_f_u + num_rows + (num_rows - 1) * gap_y_u + arch_u + 0.06) * 1.4
+
+    cw = clamp(min(avail_w / need_w_u, avail_h / need_h_u), 24.0, 92.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gap_y = ch * gap_y_u
+    gap_f = ch * gap_f_u
+    f_h_px = 2.0 * ch + ch * 0.10
+    if f_rows == 1:
+        f_h_px = ch
+    total_h = f_h_px + gap_f + num_rows * ch + (num_rows - 1) * gap_y + ch * arch_u
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    hw_place_foundations(cx, top_y, cw, ch, f_rows, True)
+
+    # Tableau: 3-fan "house" perched at the top, hillside curving gently down on the flanks
+    cell_w = cw * cell_u
+    fan_dx = cw * fan_u
+    fan_span = cw * fan_span_u
+    gy0 = top_y + f_h_px + gap_f
+    deg2rad = 3.14159265 / 180.0
+
+    idx = 0
+    r = 0
+    while r < num_rows:
+        rc = row_counts[r]
+        # Tuck the 3-fan hilltop house slightly tighter together so it reads as a focal house
+        row_cell_w = cell_w
+        if r == 0:
+            row_cell_w = cell_w * 0.94
+        row_w = (rc - 1) * row_cell_w + fan_span
+        rx0 = cx - row_w * 0.5
+        ry = gy0 + r * (ch + gap_y)
+
+        c = 0
+        while c < rc and idx < 35:
+            z = 10 + idx
+            if r == 0:
+                # Hilltop house: upright and level, center fan lifted a whisper like a gable
+                ang = 0.0
+                y_off = 0.0
+                if c == 1:
+                    y_off = -ch * 0.04
+            else:
+                # Hillside rows: gentle convex arch + whisper-light outward contour slope
+                half_span = max(1.0, (rc - 1) * 0.5)
+                t = (c - half_span) / half_span
+                y_off = (t * t) * (ch * arch_u)
+                ang = t * 2.6
+            rad = ang * deg2rad
+            set_zone_pose(z, rx0 + c * row_cell_w, ry + y_off, ang, 20 + idx)
+            set_zone_fan(z, math.cos(rad), math.sin(rad))
+            set_zone_fan_step(z, fan_dx)
+            c = c + 1
+            idx = idx + 1
+        r = r + 1
+    return True
+
+# --- Shared Responsive Fan Grid Layouts (1-Deck & 2-Deck) ---
+# Automatically adapts column count and top-row wrapping across Desktop, Tablet, and Portrait Mobile.
+
+def fan_grid_layout(bw, bh, num_fans, desk_cols, has_redeal, num_fc):
+    pad_top = max(14.0, get_safe_top() + 8.0)
+    pad_bot = max(34.0, get_safe_bottom() + 24.0)
+    pad_x = max(10.0, max(get_safe_left(), get_safe_right()) + 8.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    ar = avail_w / avail_h
+
+    cols = desk_cols
+    fan_u = 0.24
+    cell_u = 1.88
+    gap_y_u = 0.16
+    if ar < 0.72:
+        if cols > 4:
+            cols = 4
+        if num_fans <= 12 and cols > 3:
+            cols = 3
+        fan_u = 0.21
+        cell_u = 1.72
+        gap_y_u = 0.12
+    elif ar < 1.05:
+        if cols > 5:
+            cols = 5
+        fan_u = 0.22
+        cell_u = 1.80
+        gap_y_u = 0.14
+
+    rows = math.floor((num_fans + cols - 1) / cols)
+    fan_span_u = 1.0 + 2.0 * fan_u
+    top_n = 4
+    if num_fc > 0:
+        top_n = num_fc + 4
+    elif has_redeal:
+        top_n = 5
+    need_w_u = max(top_n * 1.15, (cols - 1) * cell_u + fan_span_u + 0.20)
+    need_h_u = (1.0 + 0.24 + rows + (rows - 1) * gap_y_u) * 1.4
+    cw = clamp(min(avail_w / need_w_u, avail_h / need_h_u), 24.0, 96.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gap_y = ch * gap_y_u
+    gap_f = ch * 0.24
+    total_h = ch + gap_f + rows * ch + (rows - 1) * gap_y
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    f_step = cw * 1.14
+    if num_fc > 0:
+        tx0 = cx - (top_n * cw + (top_n - 1) * (cw * 0.14)) * 0.5
+        i = 0
+        while i < num_fc:
+            set_zone_pose(i, tx0 + i * f_step, top_y, 0.0, 10 + i)
+            set_zone_fan(i, 0.0, 0.0)
+            i = i + 1
+        i = 0
+        while i < 4:
+            set_zone_pose(num_fc + i, tx0 + (num_fc + i) * f_step, top_y, 0.0, 15 + i)
+            set_zone_fan(num_fc + i, 0.0, 0.0)
+            i = i + 1
+        tab_start = num_fc + 4
+    else:
+        if has_redeal:
+            tx0 = cx - (5.0 * cw + 4.0 * (cw * 0.14) + cw * 0.28) * 0.5
+            set_zone_pose(0, tx0, top_y, 0.0, 10)
+            set_zone_fan(0, 0.0, 0.0)
+            fx0 = tx0 + f_step + cw * 0.28
+        else:
+            set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+            set_zone_show_slot(0, False)
+            fx0 = cx - (4.0 * cw + 3.0 * (cw * 0.14)) * 0.5
+        set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+        set_zone_show_slot(1, False)
+        i = 0
+        while i < 4:
+            set_zone_pose(2 + i, fx0 + i * f_step, top_y, 0.0, 15 + i)
+            set_zone_fan(2 + i, 0.0, 0.0)
+            i = i + 1
+        tab_start = 6
+
+    cell_w = cw * cell_u
+    fan_dx = cw * fan_u
+    fan_span = cw * fan_span_u
+    gy0 = top_y + ch + gap_f
+    i = 0
+    while i < num_fans:
+        r = math.floor(i / cols)
+        c = i - r * cols
+        rem = num_fans - r * cols
+        row_cols = min(cols, rem)
+        row_w = (row_cols - 1) * cell_w + fan_span
+        rx0 = cx - row_w * 0.5
+        set_zone_pose(tab_start + i, rx0 + c * cell_w, gy0 + r * (ch + gap_y), 0.0, 20 + i)
+        set_zone_fan(tab_start + i, 1.0, 0.0)
+        set_zone_fan_step(tab_start + i, fan_dx)
+        i = i + 1
+    return True
+
+def fan_grid_2d_layout(bw, bh, num_fans, desk_cols, has_redeal, num_fc, split_dual):
+    pad_top = max(14.0, get_safe_top() + 8.0)
+    pad_bot = max(34.0, get_safe_bottom() + 24.0)
+    pad_x = max(10.0, max(get_safe_left(), get_safe_right()) + 8.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+    ar = avail_w / avail_h
+
+    cols = desk_cols
+    fan_u = 0.22
+    cell_u = 1.84
+    gap_y_u = 0.14
+    top_rows = 1
+    if num_fc > 0:
+        top_rows = 2
+    if ar < 0.72:
+        cols = 4
+        if num_fans > 22:
+            cols = 5
+        fan_u = 0.19
+        cell_u = 1.66
+        gap_y_u = 0.10
+        top_rows = 2
+        if num_fc > 0:
+            top_rows = 2
+    elif ar < 1.05:
+        if cols > 5:
+            cols = 5
+        fan_u = 0.20
+        cell_u = 1.74
+        gap_y_u = 0.12
+
+    rows = math.floor((num_fans + cols - 1) / cols)
+    fan_span_u = 1.0 + 2.5 * fan_u
+    top_max_cols = 8
+    if num_fc > 0:
+        if ar < 0.72:
+            top_max_cols = 8
+        else:
+            top_max_cols = max(num_fc, 8)
+    elif top_rows == 1:
+        top_max_cols = 8
+        if has_redeal:
+            top_max_cols = 9
+    else:
+        top_max_cols = 5
+
+    f_h_u = 1.0
+    if top_rows == 2:
+        f_h_u = 2.10
+    gap_f_u = 0.22
+    if top_rows == 2:
+        gap_f_u = 0.16
+    need_w_u = max(top_max_cols * 1.12, (cols - 1) * cell_u + fan_span_u + 0.20)
+    need_h_u = (f_h_u + gap_f_u + rows + (rows - 1) * gap_y_u) * 1.4
+
+    cw = clamp(min(avail_w / need_w_u, avail_h / need_h_u), 24.0, 88.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    gap_y = ch * gap_y_u
+    gap_f = ch * gap_f_u
+    f_gap_x = cw * 0.10
+    f_step = cw + f_gap_x
+    f_gap_y = ch * 0.10
+    f_h_px = ch
+    if top_rows == 2:
+        f_h_px = 2.0 * ch + f_gap_y
+    total_h = f_h_px + gap_f + rows * ch + (rows - 1) * gap_y
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    if num_fc > 0:
+        # Row 0: FreeCells (0..num_fc-1), Row 1: 8 Foundations (num_fc..num_fc+7)
+        fc_w = num_fc * cw + (num_fc - 1) * f_gap_x
+        fc_x0 = cx - fc_w * 0.5
+        i = 0
+        while i < num_fc:
+            set_zone_pose(i, fc_x0 + i * f_step, top_y, 0.0, 10 + i)
+            set_zone_fan(i, 0.0, 0.0)
+            i = i + 1
+        split_gap = 0.0
+        if split_dual and ar >= 0.72:
+            split_gap = cw * 0.20
+        f_w = 8.0 * cw + 7.0 * f_gap_x + split_gap
+        fx0 = cx - f_w * 0.5
+        fy = top_y + ch + f_gap_y
+        i = 0
+        while i < 8:
+            extra = 0.0
+            if i >= 4:
+                extra = split_gap
+            set_zone_pose(num_fc + i, fx0 + i * f_step + extra, fy, 0.0, 18 + i)
+            set_zone_fan(num_fc + i, 0.0, 0.0)
+            i = i + 1
+        tab_start = num_fc + 8
+    else:
+        set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+        set_zone_show_slot(1, False)
+        if top_rows == 1:
+            split_gap = 0.0
+            if split_dual:
+                split_gap = cw * 0.20
+            if has_redeal:
+                redeal_gap = cw * 0.24
+                tot_w = 9.0 * cw + 7.0 * f_gap_x + redeal_gap + split_gap
+                tx0 = cx - tot_w * 0.5
+                set_zone_pose(0, tx0, top_y, 0.0, 10)
+                set_zone_fan(0, 0.0, 0.0)
+                fx0 = tx0 + cw + redeal_gap
+            else:
+                set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+                set_zone_show_slot(0, False)
+                fx0 = cx - (8.0 * cw + 7.0 * f_gap_x + split_gap) * 0.5
+            i = 0
+            while i < 8:
+                extra = 0.0
+                if i >= 4:
+                    extra = split_gap
+                set_zone_pose(2 + i, fx0 + i * f_step + extra, top_y, 0.0, 12 + i)
+                set_zone_fan(2 + i, 0.0, 0.0)
+                i = i + 1
+        else:
+            # Portrait 2-row top bar: Stock (if any) + 4 Foundations on row 0, 4 Foundations on row 1
+            if has_redeal:
+                r0_w = 5.0 * cw + 4.0 * f_gap_x
+                r0_x0 = cx - r0_w * 0.5
+                set_zone_pose(0, r0_x0, top_y, 0.0, 10)
+                set_zone_fan(0, 0.0, 0.0)
+                f0_x0 = r0_x0 + f_step
+            else:
+                set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+                set_zone_show_slot(0, False)
+                f0_x0 = cx - (4.0 * cw + 3.0 * f_gap_x) * 0.5
+            i = 0
+            while i < 4:
+                set_zone_pose(2 + i, f0_x0 + i * f_step, top_y, 0.0, 12 + i)
+                set_zone_fan(2 + i, 0.0, 0.0)
+                i = i + 1
+            f1_x0 = cx - (4.0 * cw + 3.0 * f_gap_x) * 0.5
+            i = 0
+            while i < 4:
+                set_zone_pose(6 + i, f1_x0 + i * f_step, top_y + ch + f_gap_y, 0.0, 16 + i)
+                set_zone_fan(6 + i, 0.0, 0.0)
+                i = i + 1
+        tab_start = 10
+
+    cell_w = cw * cell_u
+    fan_dx = cw * fan_u
+    fan_span = cw * fan_span_u
+    gy0 = top_y + f_h_px + gap_f
+    i = 0
+    while i < num_fans:
+        r = math.floor(i / cols)
+        c = i - r * cols
+        rem = num_fans - r * cols
+        row_cols = min(cols, rem)
+        row_w = (row_cols - 1) * cell_w + fan_span
+        rx0 = cx - row_w * 0.5
+        set_zone_pose(tab_start + i, rx0 + c * cell_w, gy0 + r * (ch + gap_y), 0.0, 30 + i)
+        set_zone_fan(tab_start + i, 1.0, 0.0)
+        set_zone_fan_step(tab_start + i, fan_dx)
+        i = i + 1
+    return True
+
+def fan16_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 16, 4, False, 0)
+
+def fan16r_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 16, 4, True, 0)
+
+def fan18_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 18, 6, False, 0)
+
+def fan18r_layout(bw, bh):
+    return fan_grid_layout(bw, bh, 18, 6, True, 0)
+
+def int_layout(bw, bh):
+    return fan_grid_2d_layout(bw, bh, 18, 6, True, 0, False)
+
+def bb_layout(bw, bh):
+    return fan_grid_2d_layout(bw, bh, 26, 7, False, 8, True)
+
+def lb_layout(bw, bh):
+    return fan_grid_2d_layout(bw, bh, 24, 6, False, 8, True)
+
+def rbf_layout(bw, bh):
+    return fan_grid_2d_layout(bw, bh, 20, 5, True, 0, True)
+
 # --- Cruel Rules (Generic Columns: 0=Stock/Redeal, 1=Waste(unused), 2..5=Foundations, 6..17=12 Piles of 4) ---
 
 def cruel_on_deal():
@@ -1341,6 +1883,7 @@ sol.define_game({
     demo_seeds: [42],
     eval_heuristic: br_eval,
     on_deal: trf_deal,
+    on_layout: fan16r_layout,
     can_pick: trf_pick,
     can_drop: trf_drop,
     on_stock_click: trf_stock,
@@ -1385,6 +1928,7 @@ sol.define_game({
     demo_seed: 27,
     demo_seeds: [27],
     eval_heuristic: hw_eval,
+    on_layout: hitw_layout,
     can_pick: hw_pick,
     can_drop: hitw_drop,
     get_status: hw_status,
@@ -1426,6 +1970,7 @@ sol.define_game({
     demo_seed: 123,
     demo_seeds: [123],
     eval_heuristic: hw_eval,
+    on_layout: hoth_layout,
     can_pick: hw_pick,
     can_drop: hoth_drop,
     get_status: hw_status,
@@ -1498,6 +2043,7 @@ sol.define_game({
     tags: ["classic", "single_deck", "grid", "fan", "redeal"],
     layout: "grid",
     tableau_build: "same_suit",
+    empty_tableau: "none",
     move_group: "single",
     grid_cols: 6,
     foundation_mode: "custom",
@@ -1558,6 +2104,7 @@ sol.define_game({
     demo_seeds: [35],
     eval_heuristic: int_eval,
     on_deal: int_deal,
+    on_layout: int_layout,
     can_pick: int_pick,
     can_drop: int_drop,
     on_stock_click: int_stock,
@@ -1602,6 +2149,7 @@ sol.define_game({
     demo_seed: 2026,
     demo_seeds: [2026],
     eval_heuristic: bb_eval,
+    on_layout: bb_layout,
     can_pick: bb_pick,
     can_drop: bb_drop,
     get_status: bb_status,
@@ -1645,6 +2193,7 @@ sol.define_game({
     demo_seed: 2026,
     demo_seeds: [2026],
     eval_heuristic: sp_eval,
+    on_layout: fan18_layout,
     can_pick: sp_pick,
     can_drop: sp_drop,
     get_status: sp_status,
@@ -1815,6 +2364,7 @@ sol.define_game({
     demo_seeds: [65],
     eval_heuristic: ffn_eval,
     on_deal: ffn_deal,
+    on_layout: fan18r_layout,
     can_pick: ffn_pick,
     can_drop: ffn_drop,
     on_stock_click: ffn_stock,
@@ -1904,6 +2454,7 @@ sol.define_game({
     demo_seed: 4,
     demo_seeds: [4],
     eval_heuristic: bxf_eval,
+    on_layout: fan16_layout,
     can_pick: bxf_pick,
     can_drop: bxf_drop,
     get_status: ffn_status,
@@ -2012,6 +2563,7 @@ sol.define_game({
     demo_seeds: [2026],
     eval_heuristic: cfn_eval,
     on_deal: cfn_deal,
+    on_layout: fan18r_layout,
     can_pick: cfn_pick,
     can_drop: cfn_drop,
     on_stock_click: cfn_stock,
@@ -2149,6 +2701,7 @@ sol.define_game({
     demo_seeds: [45],
     eval_heuristic: rbf_eval,
     on_deal: rbf_deal,
+    on_layout: rbf_layout,
     can_pick: rbf_pick,
     can_drop: rbf_drop,
     on_stock_click: rbf_stock,
@@ -2370,80 +2923,6 @@ def ffan_drop(fz, i, tz):
             return r == 13
         return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
     return False
-
-def fan_grid_layout(bw, bh, num_fans, cols, has_redeal, num_fc):
-    pad_top = max(18.0, get_safe_top() + 12.0)
-    pad_bot = max(48.0, get_safe_bottom() + 40.0)
-    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
-    avail_w = max(240.0, bw - 2.0 * pad_x)
-    avail_h = max(200.0, bh - pad_top - pad_bot)
-
-    rows = math.floor((num_fans + cols - 1) / cols)
-    # Each fan holds 3-4 cards splayed horizontally (+0.24*cw per card)
-    cell_u = 1.92
-    cw = clamp(min(avail_w / (cols * cell_u + 0.3), avail_h / ((rows + 1.28) * 1.56)), 26.0, 96.0)
-    ch = cw * 1.4
-    set_card_size(cw, ch)
-
-    cx = bw * 0.5
-    gap_y = ch * 0.18
-    total_h = (rows + 1) * ch + (rows + 0.4) * gap_y
-    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
-
-    # Top row: Foundations (2..5) + optional FreeCells (0..num_fc-1) or Redeal (0)
-    f_step = cw * 1.15
-    if num_fc > 0:
-        top_n = num_fc + 4
-        tx0 = cx - (top_n * cw + (top_n - 1) * (cw * 0.15)) * 0.5
-        i = 0
-        while i < num_fc:
-            set_zone_pose(i, tx0 + i * f_step, top_y, 0.0, 10 + i)
-            set_zone_fan(i, 0.0, 0.0)
-            i = i + 1
-        i = 0
-        while i < 4:
-            set_zone_pose(num_fc + i, tx0 + (num_fc + i) * f_step, top_y, 0.0, 15 + i)
-            set_zone_fan(num_fc + i, 0.0, 0.0)
-            i = i + 1
-        tab_start = num_fc + 4
-    else:
-        if has_redeal:
-            tx0 = cx - (5.0 * cw + 4.0 * (cw * 0.15) + cw * 0.35) * 0.5
-            set_zone_pose(0, tx0, top_y, 0.0, 10)
-            set_zone_fan(0, 0.0, 0.0)
-            fx0 = tx0 + f_step + cw * 0.35
-        else:
-            set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
-            set_zone_show_slot(0, False)
-            fx0 = cx - (4.0 * cw + 3.0 * (cw * 0.15)) * 0.5
-        set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
-        set_zone_show_slot(1, False)
-        i = 0
-        while i < 4:
-            set_zone_pose(2 + i, fx0 + i * f_step, top_y, 0.0, 15 + i)
-            set_zone_fan(2 + i, 0.0, 0.0)
-            i = i + 1
-        tab_start = 6
-
-    # Horizontal fan grid below
-    cell_w = cw * cell_u
-    grid_w = cols * cell_w - cw * 0.42
-    gx0 = cx - grid_w * 0.5
-    gy0 = top_y + ch + gap_y * 1.4
-    fan_dx = cw * 0.24
-    i = 0
-    while i < num_fans:
-        r = math.floor(i / cols)
-        c = i - r * cols
-        # Center the last row if it has fewer than `cols` fans
-        rem = num_fans - r * cols
-        row_cols = min(cols, rem)
-        row_offset = (cols - row_cols) * cell_w * 0.5
-        set_zone_pose(tab_start + i, gx0 + row_offset + c * cell_w, gy0 + r * (ch + gap_y), 0.0, 20 + i)
-        set_zone_fan(tab_start + i, 1.0, 0.0)
-        set_zone_fan_step(tab_start + i, fan_dx)
-        i = i + 1
-    return True
 
 def ffan_layout(bw, bh):
     return fan_grid_layout(bw, bh, 18, 6, False, 2)
@@ -2918,54 +3397,7 @@ def unu_status():
     return "playing"
 
 def unu_layout(bw, bh):
-    pad_top = max(18.0, get_safe_top() + 12.0)
-    pad_bot = max(48.0, get_safe_bottom() + 40.0)
-    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
-    avail_w = max(240.0, bw - 2.0 * pad_x)
-    avail_h = max(200.0, bh - pad_top - pad_bot)
-
-    # Unusual (2-deck Cruel): Redeal (0) + 8 Foundations (2..9) across top,
-    # 6x4 grid of 24 horizontal splayed fans (10..33) below
-    cols = 6
-    rows = 4
-    cell_u = 1.92
-    cw = clamp(min(avail_w / (cols * cell_u + 0.3), avail_h / ((rows + 1.28) * 1.54)), 24.0, 86.0)
-    ch = cw * 1.4
-    set_card_size(cw, ch)
-
-    cx = bw * 0.5
-    gap_y = ch * 0.16
-    total_h = (rows + 1) * ch + (rows + 0.4) * gap_y
-    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
-
-    # Top row: Ordered Redeal (0) + 8 Foundations (2..9); hide unused Waste (1)
-    f_step = cw * 1.12
-    tx0 = cx - (9.0 * cw + 8.0 * (cw * 0.12) + cw * 0.30) * 0.5
-    set_zone_pose(0, tx0, top_y, 0.0, 10)
-    set_zone_fan(0, 0.0, 0.0)
-    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
-    set_zone_show_slot(1, False)
-    fx0 = tx0 + f_step + cw * 0.30
-    i = 0
-    while i < 8:
-        set_zone_pose(2 + i, fx0 + i * f_step, top_y, 0.0, 12 + i)
-        set_zone_fan(2 + i, 0.0, 0.0)
-        i = i + 1
-
-    cell_w = cw * cell_u
-    grid_w = cols * cell_w - cw * 0.42
-    gx0 = cx - grid_w * 0.5
-    gy0 = top_y + ch + gap_y * 1.4
-    fan_dx = cw * 0.24
-    i = 0
-    while i < 24:
-        r = math.floor(i / cols)
-        c = i - r * cols
-        set_zone_pose(10 + i, gx0 + c * cell_w, gy0 + r * (ch + gap_y), 0.0, 20 + i)
-        set_zone_fan(10 + i, 1.0, 0.0)
-        set_zone_fan_step(10 + i, fan_dx)
-        i = i + 1
-    return True
+    return fan_grid_2d_layout(bw, bh, 24, 6, True, 0, False)
 
 sol.define_game({
     id: "unusual",
@@ -3385,6 +3817,7 @@ sol.define_game({
     demo_seeds: [1, 3, 25],
     eval_heuristic: lb_eval,
     on_deal: lb_deal,
+    on_layout: lb_layout,
     can_pick: lb_pick,
     can_drop: lb_drop,
     get_status: lb_status,

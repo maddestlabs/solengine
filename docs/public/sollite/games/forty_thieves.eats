@@ -655,31 +655,130 @@ def ds_deal():
     return True
 
 
-# --- Rouge et Noir (2d: 0 Stock, 1 Waste, 2..5 A-up by COLOR, 6..9 A-up alt-color/suit, 10..19 10 cols [8,7,6,5,4,3,2,1,1,0]) ---
+# --- Rouge et Noir (Charles Jewell's canonical 2-deck patience) ---
+# Zones: 0 Stock (row-deal to 10 cols), 1 Waste (unused), 2..5 Left Fnd (A->K by color, 2R+2B),
+#        6..9 Right Fnd (completed K->A alt-color runs, 2R-K+2B-K), 10..19 Tab [8,7,6,5,4,3,2,1,1,0]
+def ren_eval():
+    s = 0
+    z = 2
+    while z <= 9:
+        s = s + zone_size(z) * 120
+        z = z + 1
+    z = 10
+    while z <= 19:
+        sz = zone_size(z)
+        if sz == 0:
+            s = s + 30
+        else:
+            k = 0
+            while k < sz:
+                if card_face_up(z, k):
+                    s = s + 10
+                    if k > 0 and card_face_up(z, k - 1):
+                        if card_is_red(z, k) != card_is_red(z, k - 1) and card_rank(z, k - 1) == card_rank(z, k) + 1:
+                            s = s + 22
+                else:
+                    s = s - 20
+                k = k + 1
+        z = z + 1
+    return s - zone_size(0) * 2
+
+def ren_pick(z, i):
+    if z < 10 or z > 19:
+        return False
+    sz = zone_size(z)
+    if i < 0 or i >= sz or not card_face_up(z, i):
+        return False
+    k = i
+    while k < sz - 1:
+        if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
 def ren_drop(fz, i, tz):
-    if fz == tz or not dp_pick(fz, i):
+    if fz == tz or not ren_pick(fz, i):
         return False
     r = card_rank(fz, i)
+    sz = zone_size(fz)
     if tz >= 2 and tz <= 5:
-        if i != zone_size(fz) - 1:
+        if i != sz - 1:
             return False
         fsz = zone_size(tz)
         if fsz == 0:
-            return r == 1
+            if r != 1:
+                return False
+            want_red = card_is_red(fz, i)
+            same_col = 0
+            f = 2
+            while f <= 5:
+                if zone_size(f) > 0 and card_is_red(f, 0) == want_red:
+                    same_col = same_col + 1
+                f = f + 1
+            return same_col < 2
         return card_is_red(tz, fsz - 1) == card_is_red(fz, i) and r == card_rank(tz, fsz - 1) + 1
     if tz >= 6 and tz <= 9:
-        if i != zone_size(fz) - 1:
+        if zone_size(tz) != 0 or r != 13 or (sz - i) != 13:
             return False
-        fsz = zone_size(tz)
-        if fsz == 0:
-            return r == 1
-        return card_is_red(tz, fsz - 1) != card_is_red(fz, i) and r == card_rank(tz, fsz - 1) + 1
+        want_red = card_is_red(fz, i)
+        same_col = 0
+        f = 6
+        while f <= 9:
+            if zone_size(f) > 0 and card_is_red(f, 0) == want_red:
+                same_col = same_col + 1
+            f = f + 1
+        return same_col < 2
     if tz >= 10 and tz <= 19:
         tsz = zone_size(tz)
         if tsz == 0:
-            return True
+            return r == 13
         return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
     return False
+
+def ren_on_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 19 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def ren_te():
+    z = 10
+    while z <= 19:
+        sz = zone_size(z)
+        if sz >= 13:
+            start = sz - 13
+            ok = True
+            k = 0
+            while k < 13:
+                idx = start + k
+                if not card_face_up(z, idx) or card_rank(z, idx) != 13 - k:
+                    ok = False
+                elif k > 0 and card_is_red(z, idx) == card_is_red(z, idx - 1):
+                    ok = False
+                k = k + 1
+            if ok:
+                want_red = card_is_red(z, start)
+                same_col = 0
+                f = 6
+                while f <= 9:
+                    if zone_size(f) > 0 and card_is_red(f, 0) == want_red:
+                        same_col = same_col + 1
+                    f = f + 1
+                if same_col < 2:
+                    f = 6
+                    while f <= 9:
+                        if zone_size(f) == 0:
+                            move_cards(z, start, f)
+                            add_score(100)
+                            f = 99
+                        f = f + 1
+        z = z + 1
+    return ftv_flip_tops(10, 19)
 
 # --- Tier 1B Forty Thieves Batch Helpers (Carre Napoleon, Q.C., Triple Line, The Spark, Wheatsheaf) ---
 def ft_eval_12_ac():
@@ -1948,13 +2047,13 @@ sol.define_game({
     category: "POPULAR",
     mechanic: "building",
     visibility: "half_open",
-    tags: ["classic", "two_deck", "alt_color"],
+    tags: ["classic", "two_deck", "alt_color", "completed_runs", "row_deal"],
     layout: "columns",
     tableau_build: "alt_color",
-    empty_tableau: "any",
+    empty_tableau: "king",
     move_group: "ordered",
     foundation_mode: "custom",
-    description: "Classic French 2-deck patience combining two foundation styles: the left 4 Aces build up IN COLOR (red-on-red, black-on-black) while the right 4 build up in ALTERNATING COLORS. Ten stepped tableau columns (8 down to 0) build down in alternating colors. Draw 1, 0 redeals.",
+    description: "Charles Jewell's classic 2-deck hybrid combining Klondike-style color foundations with Spider-style run clearing: build 4 Left Foundations up from Ace to King by color (2 red, 2 black) and complete four 13-card K-to-A alternating-color runs on the tableau for the 4 Right Foundations. Kings only in empty columns; Stock deals 1 card to each of the 10 columns (no redeals).",
     decks: 2,
     tableaus: 10,
     foundations: 8,
@@ -1962,25 +2061,26 @@ sol.define_game({
     tableau_deal_counts: [8, 7, 6, 5, 4, 3, 2, 1, 1, 0],
     tableau_all_face_up: False,
     foundation_starter_card: False,
-    stock_deal_mode: "waste_draw_1",
-    stock_deal_count: 1,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 10,
     max_redeals: 0,
-    demo_seed: 17,
-    demo_seeds: [17],
-    eval_heuristic: dp_eval,
-    can_pick: dp_pick,
+    demo_seed: 29,
+    demo_seeds: [29, 33, 43],
+    eval_heuristic: ren_eval,
+    can_pick: ren_pick,
     can_drop: ren_drop,
-    on_stock_click: ft_on_stock,
-    on_turn_end: dp_te,
+    on_stock_click: ren_on_stock,
+    on_turn_end: ren_te,
     get_status: ft_status,
     doc: {
-        meta: [3, "Medium", 2, "Accessible", 4, "Strategic"],
+        meta: [4, "Hard", 2, "Accessible", 5, "Deep"],
         aliases: [],
-        goal: ["Build all 8 Foundations up from Ace to King (4 by color, 4 alternating).", "Stock is exhausted with no legal moves."],
+        goal: ["Build 4 Left Foundations up A→K by color (2 red, 2 black) and clear four completed K→A alternating-color runs to the 4 Right Foundations.", "Stock is exhausted with no legal moves."],
         zones: [
-            { index: 2, name: "Left Foundations (4)", desc: "Build up IN COLOR (red on red, black on black)." },
-            { index: 6, name: "Right Foundations (4)", desc: "Build up in ALTERNATING COLORS." },
-            { index: 10, name: "Tableau (10 Columns)", desc: "Stepped 8..1 plus 1 empty column; build down alternating colors; ordered runs move together." }
+            { index: 0, name: "Stock", desc: "Deals 1 face-up card onto each of the 10 tableau columns (no redeals)." },
+            { index: 2, name: "Left Foundations (4)", desc: "Build up A→K IN COLOR (2 red, 2 black)." },
+            { index: 6, name: "Right Foundations (4)", desc: "Receive completed 13-card K→A alternating-color runs from the tableau (2 Red-K, 2 Black-K)." },
+            { index: 10, name: "Tableau (10 Columns)", desc: "Stepped 8..1 plus 1 empty column; build down alternating colors; ordered runs move together; Kings only on empty columns." }
         ]
     }
 })

@@ -960,7 +960,7 @@ sol.define_game({
     eval_heuristic: le_eval,
     doc: {
         meta: [2, "Medium", 4, "Railway", 2, "Campaign"],
-        aliases: ["London Train Solitaire", "Victorian Express"],
+        aliases: [],
         goal: [
             "Travel across 4 London rail legs (Paddington -> Kew Gardens -> Baker Street -> King's Cross -> Victoria Terminus) by clearing exposed cards +-1 rank (wrapping K <-> A).",
             "Listen for the whistle, tunnel passages, and braking station stops — and take on provisions at each depot!"

@@ -172,6 +172,111 @@ function emitJumboCourt3D(g, suit, rank) {
   drawSuitVec(g, suit, 50.0, 126.5, 6.2, '#fcfcfa');
 }
 
+function emitJumboJoker3D(g, isRed) {
+  // 3D flat-shaded low-poly Jester bust matching SolPoly court art
+  const primary = isRed
+    ? ['#8f141e', '#b81d29', '#dc2634', '#f44756']
+    : ['#181c28', '#252b3d', '#363f58', '#4c5775'];
+  const accent = isRed
+    ? ['#1d2436', '#2c364f', '#3d4a6b', '#54648c']
+    : ['#7b1e6a', '#9e2889', '#c236a8', '#de52c4'];
+  const gold   = ['#8f6916', '#b88a1e', '#dfb032', '#f7d25b'];
+  const skin   = ['#b98e68', '#d2a67d', '#e4bc96', '#f2d0ae'];
+
+  const tris = [];
+  const addTri = (v0, v1, v2, ramp) => tris.push([v0, v1, v2, ramp]);
+  const addQuad = (v0, v1, v2, v3, ramp) => {
+    addTri(v0, v1, v2, ramp);
+    addTri(v0, v2, v3, ramp);
+  };
+
+  // Jester Motley Torso (split primary / accent)
+  addQuad([-24, 30, 0], [0, 30, 7], [0, 10, 7], [-18, 12, 2], primary);
+  addQuad([0, 30, 7], [24, 30, 0], [18, 12, 2], [0, 10, 7], accent);
+
+  // Scalloped Gold Collar
+  addTri([-18, 12, 3], [-8, 18, 8], [0, 10, 8], gold);
+  addTri([0, 10, 8], [-8, 18, 8], [8, 18, 8], gold);
+  addTri([0, 10, 8], [8, 18, 8], [18, 12, 3], gold);
+
+  // Chiseled Head & Neck
+  addQuad([-6, 12, 4], [6, 12, 4], [5, 5, 6], [-5, 5, 6], skin);
+  addTri([-11, -13, 3], [0, -17, 10], [0, -1, 13], skin);
+  addTri([0, -17, 10], [11, -13, 3], [0, -1, 13], skin);
+  addTri([-11, -13, 3], [0, -1, 13], [-9, 4, 6], skin);
+  addTri([11, -13, 3], [9, 4, 6], [0, -1, 13], skin);
+  addTri([-9, 4, 6], [0, -1, 13], [0, 9, 10], skin);
+  addTri([9, 4, 6], [0, 9, 10], [0, -1, 13], skin);
+
+  // 3-Pronged Jester Cap (Left, Center, Right horns curving outward)
+  // Left horn (primary)
+  addTri([-11, -13, 6], [-26, -24, 2], [-6, -20, 10], primary);
+  addTri([-26, -24, 2], [-30, -12, 1], [-14, -15, 5], primary);
+  // Center horn (gold/accent)
+  addTri([-7, -18, 9], [0, -34, 8], [7, -18, 9], gold);
+  addTri([-7, -18, 9], [0, -24, 13], [0, -34, 8], accent);
+  addTri([7, -18, 9], [0, -34, 8], [0, -24, 13], primary);
+  // Right horn (accent)
+  addTri([11, -13, 6], [6, -20, 10], [26, -24, 2], accent);
+  addTri([26, -24, 2], [14, -15, 5], [30, -12, 1], accent);
+
+  // Golden Cap Bells (small diamond facets at horn tips)
+  const addBell = (bx, by) => {
+    addTri([bx, by - 4.5, 9], [bx + 4, by, 7], [bx, by + 4.5, 9], gold);
+    addTri([bx, by - 4.5, 9], [bx, by + 4.5, 9], [bx - 4, by, 7], gold);
+  };
+  addBell(-30, -11);
+  addBell(0, -35);
+  addBell(30, -11);
+
+  const cx = 50.0, cy = 96.5, s = 1.18;
+  const items = tris.map(([v0, v1, v2, ramp], idx) => {
+    const ux = v1[0] - v0[0], uy = v1[1] - v0[1], uz = v1[2] - v0[2];
+    const vx = v2[0] - v0[0], vy = v2[1] - v0[1], vz = v2[2] - v0[2];
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nx /= len; ny /= len; nz /= len;
+    if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const dot = nx * LIGHT_DIR[0] + ny * LIGHT_DIR[1] + nz * LIGHT_DIR[2];
+    const intensity = Math.max(0, Math.min(1, 0.5 + 0.5 * dot));
+    const col = ramp[Math.min(3, (intensity * 4) | 0)];
+    return {
+      depth: (v0[2] + v1[2] + v2[2]) / 3,
+      idx,
+      pts: [
+        [cx + v0[0] * s, cy + v0[1] * s],
+        [cx + v1[0] * s, cy + v1[1] * s],
+        [cx + v2[0] * s, cy + v2[1] * s],
+      ],
+      col,
+    };
+  });
+
+  items.sort((a, b) => (a.depth - b.depth) || (a.idx - b.idx));
+  for (let i = 0; i < items.length; i++) {
+    drawPoly(g, items[i].pts, items[i].col);
+  }
+}
+
+function drawStarVec(g, cx, cy, outerR, innerR, color) {
+  g.save();
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = (i % 2 === 0) ? outerR : innerR;
+    const a = -Math.PI * 0.5 + (i * Math.PI) / 5;
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    if (i === 0) g.moveTo(x, y);
+    else g.lineTo(x, y);
+  }
+  g.closePath();
+  g.fillStyle = color;
+  g.fill();
+  g.restore();
+}
+
 function roundRectPath(ctx, x, y, w, h, r) {
   const rad = Math.min(r, w * 0.5, h * 0.5);
   ctx.beginPath();
@@ -434,17 +539,27 @@ export class MinimalElegantRenderer {
     g.save();
     g.scale(w / 100.0, h / 140.0);
 
-    // Center art: 3D flat-shaded royal bust for J/Q/K, bold jumbo suit emblem for A..10
-    if (rank >= 11 && rank <= 13) {
+    // Center art: 3D flat-shaded Joker (rank === 0), royal bust (J/Q/K), or jumbo suit emblem (A..10)
+    if (rank === 0) {
+      const isRed = (suit === 1 || suit === 2);
+      emitJumboJoker3D(g, isRed);
+      // Top strip: bold "JKR" badge + golden star
+      g.fillStyle = inkCol;
+      g.font = '800 18px system-ui, -apple-system, sans-serif';
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.fillText('JKR', 9.0, 21.5);
+      drawStarVec(g, 76.0, 21.5, 13.5, 6.0, '#d49b1a');
+    } else if (rank >= 11 && rank <= 13) {
       emitJumboCourt3D(g, suit, rank);
+      drawRankVec(g, rank, 25.0, 21.5, 32.5, inkCol, 1.05);
+      drawSuitVec(g, suit, 75.0, 21.5, 14.0, inkCol);
     } else {
       const pipRadius = rank === 1 ? 41.0 : 38.0;
       drawSuitVec(g, suit, 50.0, 91.0, pipRadius, inkCol);
+      drawRankVec(g, rank, 25.0, 21.5, 32.5, inkCol, 1.05);
+      drawSuitVec(g, suit, 75.0, 21.5, 14.0, inkCol);
     }
-
-    // Side-by-side oversized top strip (fits cleanly inside SolEngine's 24% tableau cascade)
-    drawRankVec(g, rank, 25.0, 21.5, 32.5, inkCol, 1.05);
-    drawSuitVec(g, suit, 75.0, 21.5, 14.0, inkCol);
 
     g.restore();
     g.restore();
@@ -577,7 +692,9 @@ export class MinimalElegantRenderer {
       const item = list[i];
       const off = item.off;
       const suit = frame[off + 3] | 0;
-      const rank = frame[off + 4] | 0;
+      const rawRank = frame[off + 4] | 0;
+      const cflags = frame[off + 13] | 0;
+      const rank = (cflags & 4) ? 0 : rawRank;
       const faceUp = frame[off + 5] > 0.5;
       let cx = frame[off + 6];
       let cy = frame[off + 7];
@@ -639,13 +756,49 @@ export class MinimalElegantRenderer {
       ctx.restore();
     }
 
-    // 5. Optional blackboard badges (for RPG / scoring games)
+    // 5. Script-driven zone highlights (set_zone_highlight)
+    if (hudData && hudData.zoneHighlights && hudData.zoneHighlights.length > 0) {
+      const pulseVal = 0.72 + 0.28 * Math.sin(nowMs * 0.0045);
+      for (const h of hudData.zoneHighlights) {
+        if (h.zoneIdx < 0 || h.zoneIdx >= pileCount) continue;
+        const poff = pileOffset + h.zoneIdx * 7;
+        const px = frame[poff + 2];
+        const py = frame[poff + 3];
+        const pang = frame[poff + 4];
+        const alpha = h.pulse ? pulseVal : 0.92;
+        let strokeCol = `rgba(218, 165, 48, ${alpha.toFixed(2)})`;
+        let fillCol = `rgba(218, 165, 48, ${(0.13 * alpha).toFixed(3)})`;
+        if (h.style === 1) {
+          strokeCol = `rgba(42, 184, 192, ${alpha.toFixed(2)})`;
+          fillCol = `rgba(42, 184, 192, ${(0.13 * alpha).toFixed(3)})`;
+        } else if (h.style === 2) {
+          strokeCol = `rgba(224, 72, 62, ${alpha.toFixed(2)})`;
+          fillCol = `rgba(224, 72, 62, ${(0.14 * alpha).toFixed(3)})`;
+        }
+        ctx.save();
+        ctx.translate(px + cardW * 0.5, py + cardH * 0.5);
+        if (Math.abs(pang) > 0.0005) ctx.rotate(pang);
+        roundRectPath(ctx, -cardW * 0.5 - 3, -cardH * 0.5 - 3, cardW + 6, cardH + 6, cornerR + 3);
+        ctx.fillStyle = fillCol;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(24, 16, 10, 0.55)';
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 6. Optional blackboard badges (for RPG / scoring / path games)
     if (hudData && hudData.badges && hudData.badges.length > 0) {
       ctx.save();
       ctx.font = '600 12px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       for (const b of hudData.badges) {
+        if (!b.text) continue;
         let bx = b.x;
         let by = b.y;
         if (b.zoneIdx >= 0 && b.zoneIdx < pileCount) {

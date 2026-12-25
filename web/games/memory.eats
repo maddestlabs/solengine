@@ -7,7 +7,7 @@
 #   - Memory Infinite (Seeded Procedural Layouts: Curves + Motifs + Symmetry)
 #   - Buried Memory (3-Tier Symmetrical Occluded Memory — Reverse-Dealt Solvable)
 #   - Buried Memory Infinite (Seeded Generative Occluded Memory — Cascades & Compact Pagodas)
-#   - Heap Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory)
+#   - 52 Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory)
 # =============================================================================
 
 # --- Shared Memory Rules ---
@@ -498,7 +498,7 @@ sol.define_game({
     get_status: mem_engine_status,
     doc: {
         meta: [2, "Quick", 1, "Pure Memory", 3, "Focus"],
-        aliases: ["Memory Engine", "Procedural Memory", "Memory Procgen", "Shaped Memory"],
+        aliases: [],
         goal: ["Match and collect all pairs of equal-rank cards from the procedurally generated layout.", "No lose condition — finish in as few turns as possible."],
         zones: [
             { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
@@ -713,7 +713,7 @@ sol.define_game({
     get_status: bm_status,
     doc: {
         meta: [2, "Quick", 1, "Pure Memory", 3, "Focus"],
-        aliases: ["Pyramid Memory", "Stacked Memory", "Layered Memory"],
+        aliases: [],
         goal: ["Excavate and match all 13 exact pairs from the 3-tier symmetrical stack.", "Every deal is reverse-dealt to be 100% deadlock-free — finish in as few turns as possible."],
         zones: [
             { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
@@ -995,7 +995,7 @@ sol.define_game({
     get_status: bmi_status,
     doc: {
         meta: [2, "Quick", 1, "Pure Memory", 3, "Focus"],
-        aliases: ["Pyramid Memory Infinite", "Stacked Memory Infinite", "Layered Memory Infinite"],
+        aliases: [],
         goal: ["Excavate and match all exact pairs from the procedurally generated layered stack.", "Every deal is reverse-dealt across unique pairs to be 100% deadlock-free — finish in as few turns as possible."],
         zones: [
             { index: 0, name: "Matched Pairs", desc: "Collected pairs of matching rank." }
@@ -1007,7 +1007,7 @@ sol.define_game({
     }
 })
 
-# --- Heap Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory) ---
+# --- 52 Memory (52-Card Scattered Face-Down Memory — DeckDrop Deal & Victory) ---
 # Zone 0      = Matched Pairs Stack (top-left corner; lifts & drops on victory!)
 # Zones 1..52 = 52 Face-Down Scattered Cards dropped from above across the felt.
 # Match any two unblocked equal-rank cards to peel the heap away layer by layer.
@@ -1040,7 +1040,7 @@ def hm_refresh_card():
     pairs = get_stat("PAIRS", 0)
     turns = get_stat("TURNS", 0)
     open_n = hm_count_open()
-    set_board_card("hm_stats", "HEAP MEMORY", "top_right")
+    set_board_card("hm_stats", "52 MEMORY", "top_right")
     clear_card_rows("hm_stats")
     add_card_bar("hm_stats", "PAIRS", pairs, 26)
     add_card_row("hm_stats", "OPEN", str(open_n))
@@ -1060,7 +1060,7 @@ def hm_on_deal():
     set_stat("PAIRS", 0)
     set_stat("DEALT_SOLVABLE", 0)
     doc_victory("Heap Cleared!", "You remembered your way through all 26 scattered pairs.")
-    doc_victory_anim("deck_drop", source="foundation", count=52, speed=1.0)
+    doc_victory_anim("deck_drop", source="all_piles", count=52, speed=1.0)
     hm_refresh_card()
     return True
 
@@ -1235,7 +1235,7 @@ def hm_layout(bw, bh):
 
 sol.define_game({
     id: "heap_memory",
-    name: "Heap Memory",
+    name: "52 Memory",
     family: "Memory",
     category: "MATCHING",
     mechanic: "matching",
@@ -1265,7 +1265,7 @@ sol.define_game({
     get_status: hm_status,
     doc: {
         meta: [3, "Medium", 1, "Pure Memory", 3, "Focus"],
-        aliases: ["Scatter Memory", "Messy Memory", "Scattered Concentration"],
+        aliases: [],
         goal: ["Excavate and match all 26 unique rank-and-color pairs (Red with Red, Black with Black) from the dropped 52-card heap.", "Only unblocked top cards can be flipped; every deal is reverse-dealt to be 100% deadlock-free."],
         zones: [
             { index: 0, name: "Matched Pairs", desc: "Your neat stack of collected rank-and-color pairs." }

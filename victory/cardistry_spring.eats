@@ -1,0 +1,126 @@
+# Cardistry Spring & Peacock Fan — SolEngine Victory Animation
+# High-arc parabolic magician's card spring blooming into a giant 360-degree fan.
+
+st = {}
+
+def spring_init():
+    vic.set_trail(True, 6, 0.032, 0.34)
+    st["last_sfx"] = -1
+
+def spring_frame(t, dt):
+    n = vic.card_count()
+    w = vic.width()
+    h = vic.height()
+    cx = w * 0.5
+    cy = h * 0.52
+    min_dim = min(w, h)
+
+    # 8.5s cycle:
+    # 0.0 - 0.7s: Gather to left "hand"
+    # 0.7 - 3.6s: High-arc parabolic spring from left hand to right hand
+    # 3.6 - 7.5s: Bloom into a rotating 360-degree peacock fan at center
+    # 7.5 - 8.5s: Fold back toward left hand for next cycle
+    cycle_len = 8.5
+    cyc = int(math.floor(t / cycle_len))
+    ct = t - cyc * cycle_len
+
+    left_x = w * 0.18
+    right_x = w * 0.82
+    hand_y = h * 0.62
+    arc_h = h * 0.34
+    fan_r = min_dim * 0.25
+    two_pi = math.pi * 2.0
+
+    # Audio rhythm during the spring launch
+    if ct >= 0.7 and ct <= 3.1:
+        step = int(math.floor((ct - 0.7) * 14.0))
+        tag = cyc * 200 + step
+        if tag != st["last_sfx"]:
+            st["last_sfx"] = tag
+            frac = vic.clamp((ct - 0.7) / 2.4, 0.0, 1.0)
+            vic.play_sfx("deal", 0.36, -0.75 + frac * 1.5, 0.85 + frac * 0.45)
+    elif ct >= 3.6 and ct <= 3.8:
+        tag = cyc * 200 + 99
+        if tag != st["last_sfx"]:
+            st["last_sfx"] = tag
+            vic.play_sfx("shuffle", 0.65, 0.0, 1.1)
+
+    i = 0
+    while i < n:
+        u = i / max(1.0, n - 1)
+        sx = vic.start_x(i)
+        sy = vic.start_y(i)
+
+        # Left hand packet position
+        lx = left_x + (u - 0.5) * 14.0
+        ly = hand_y - u * 10.0
+        lz = 14.0 + i * 0.5
+
+        # Right hand packet position
+        rx = right_x + (u - 0.5) * 14.0
+        ry = hand_y - (1.0 - u) * 10.0
+        rz = 14.0 + (n - i) * 0.5
+
+        # Spring flight progress for card i
+        launch_t = 0.7 + u * 1.85
+        flight = vic.smoothstep(launch_t, launch_t + 0.95, ct)
+        arc = math.sin(flight * math.pi)
+
+        sp_x = vic.lerp(lx, rx, flight)
+        sp_y = vic.lerp(ly, ry, flight) - arc * arc_h
+        sp_z = vic.lerp(lz, rz, flight) + arc * 210.0
+        sp_yaw = arc * 0.45 * math.sin(flight * 9.0 + i)
+        sp_pitch = arc * 0.65
+        sp_roll = (flight - 0.5) * 1.15
+
+        # First cycle blends smoothly from board start positions
+        if cyc == 0 and ct < 0.7:
+            g = vic.smoothstep(0.0, 0.7, ct)
+            sp_x = vic.lerp(sx, lx, g)
+            sp_y = vic.lerp(sy, ly, g)
+            sp_z = vic.lerp(2.0, lz, g) + math.sin(g * math.pi) * 40.0
+            sp_roll = 0.0
+            sp_pitch = 0.0
+            sp_yaw = 0.0
+
+        # Peacock fan target
+        fan_angle = u * two_pi + (ct - 3.6) * 0.55
+        fan_breathe = 1.0 + 0.12 * math.sin(ct * 2.2 + u * two_pi * 2.0)
+        fx = cx + math.cos(fan_angle) * fan_r * fan_breathe
+        fy = cy + math.sin(fan_angle) * fan_r * fan_breathe
+        fz = 75.0 + 35.0 * math.sin(fan_angle * 2.0 + ct * 2.0) + i * 0.6
+        f_yaw = 0.0
+        f_pitch = 0.25 * math.sin(fan_angle + ct)
+        f_roll = fan_angle + math.pi * 0.5
+
+        # Blend spring -> fan -> fold back to left hand
+        to_fan = vic.smoothstep(3.55, 4.45, ct)
+        to_fold = vic.smoothstep(7.45, 8.45, ct)
+
+        x = vic.lerp(sp_x, fx, to_fan)
+        y = vic.lerp(sp_y, fy, to_fan)
+        z = vic.lerp(sp_z, fz, to_fan)
+        yaw = vic.lerp(sp_yaw, f_yaw, to_fan)
+        pitch = vic.lerp(sp_pitch, f_pitch, to_fan)
+        roll = vic.lerp(sp_roll, f_roll, to_fan)
+
+        if to_fold > 0.001:
+            x = vic.lerp(x, lx, to_fold)
+            y = vic.lerp(y, ly, to_fold)
+            z = vic.lerp(z, lz, to_fold)
+            yaw = vic.lerp(yaw, 0.0, to_fold)
+            pitch = vic.lerp(pitch, 0.0, to_fold)
+            roll = vic.lerp(roll, 0.0, to_fold)
+
+        vic.set_card(i, x, y, z, yaw, pitch, roll, scale=0.88)
+        i = i + 1
+
+sol.define_victory_anim({
+    id: "cardistry_spring",
+    name: "Cardistry Spring & Fan",
+    author: "SolEngine",
+    description: "Parabolic hand-to-hand card spring blooming into a rotating 360-degree fan.",
+    source: "all_piles",
+    on_init: spring_init,
+    on_frame: spring_frame
+})

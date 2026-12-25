@@ -30,6 +30,7 @@ eatscript: "../../../games/freecell.eats"
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 - **Lineage:** Three-deck expansion of [FreeCell](./freecell.md) and [Double FreeCell](./double-freecell.md), documented across `[PySolFC]`, `[WolterSolitaire]`, and `[GoodsolPGS]`.
 
 ---

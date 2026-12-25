@@ -30,6 +30,7 @@ eatscript: "../../../games/canfield.eats"
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 - **Lineage:** Three-deck expansion of [Canfield](./canfield.md) and [Double Canfield](./double-canfield.md), documented across `[PySolFC]`, `[WolterSolitaire]`, and `[GoodsolPGS]`.
 
 ---

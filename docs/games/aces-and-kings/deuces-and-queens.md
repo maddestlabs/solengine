@@ -30,6 +30,7 @@ eatscript: "../../../games/aces_and_kings.eats"
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 - **Lineage:** Wrapping dual-foundation variant of [Aces and Kings](./aces-and-kings.md) with buildable tableau piles, documented across `[PySolFC]`, `[WolterSolitaire]`, and `[GoodsolPGS]`.
 
 ---

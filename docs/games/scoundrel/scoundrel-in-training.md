@@ -1,7 +1,7 @@
 ---
 id: "scoundrel_in_training"
 name: "Scoundrel in Training"
-aka: ["Scoundrel Rookie", "52-Card Scoundrel"]
+aka: []
 family: "Scoundrel"
 ancestor: "scoundrel"
 decks: 1

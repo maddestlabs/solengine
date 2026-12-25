@@ -1,27 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
-import catalog from '../../../games/catalog.json'
-
-interface EngineEntry {
-  name?: string
-  url?: string
-}
-
-interface ExternalSourceItem {
-  label: string
-  url: string
-  kind?: 'encyclopedia' | 'rules' | 'archive' | 'paper'
-}
-
-interface CatalogGameRecord {
-  id: string
-  name: string
-  wikipedia_url?: string | null
-  other_engines?: Record<string, EngineEntry>
-  references?: string[]
-  external_sources?: ExternalSourceItem[]
-}
+import { data as externalSourcesById } from '../data/externalSources.data'
 
 const ENGINE_LABELS: Record<string, string> = {
   pretty_good_solitaire: 'Pretty Good Solitaire',
@@ -82,11 +62,6 @@ const REFERENCE_LINKS: Record<string, { label: string; url: string; external: bo
   },
 }
 
-const catalogById = new Map<string, CatalogGameRecord>()
-for (const g of (catalog as { games: CatalogGameRecord[] }).games) {
-  catalogById.set(g.id, g)
-}
-
 const { frontmatter } = useData()
 
 const gameIds = computed<string[]>(() => {
@@ -119,7 +94,7 @@ const links = computed<ResolvedLink[]>(() => {
   }
 
   for (const id of gameIds.value) {
-    const rec = catalogById.get(id)
+    const rec = externalSourcesById[id]
     if (!rec) continue
 
     if (rec.wikipedia_url) {

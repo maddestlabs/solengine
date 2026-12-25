@@ -960,6 +960,45 @@ sol.define_game({
     }
 })
 
+def lcd_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # La Croix d'Honneur: 13-card Cross of Honor (1 + 3 + 5 + 3 + 1) in center,
+    # Stock (14) on top-left corner, Discard (0) on top-right corner
+    cw = clamp(min(avail_w / 7.2, avail_h / 7.8), 24.0, 92.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.14
+    gy = ch * 0.12
+    cx = bw * 0.5
+    total_h = 5.0 * ch + 4.0 * gy
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+    step_x = cw + gx
+    step_y = ch + gy
+
+    # 13 Cross positions (col offset from center -2..+2, row 0..4)
+    cols = [0, -1, 0, 1, -2, -1, 0, 1, 2, -1, 0, 1, 0]
+    rows = [0,  1, 1, 1,  2,  2, 2, 2, 2,  3, 3, 3, 4]
+    i = 0
+    while i < 13:
+        px = cx + cols[i] * step_x - cw * 0.5
+        py = top_y + rows[i] * step_y
+        set_zone_pose(1 + i, px, py, 0.0, 20 + i)
+        set_zone_fan(1 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Stock (14) top-left, Discard (0) top-right
+    set_zone_pose(14, cx - 2.2 * step_x - cw * 0.5, top_y, 0.0, 40)
+    set_zone_fan(14, 0.0, 0.0)
+    set_zone_pose(0,  cx + 2.2 * step_x - cw * 0.5, top_y, 0.0, 10)
+    set_zone_fan(0, 0.0, 0.0)
+    return True
+
 sol.define_game({
     id: "la_croix_dhonneur",
     name: "La Croix d'Honneur",
@@ -984,6 +1023,7 @@ sol.define_game({
     demo_seed: 2026,
     demo_seeds: [2026],
     eval_heuristic: asq_eval,
+    on_layout: lcd_layout,
     can_pick: lcd_pick,
     can_target: lcd_can_target,
     on_target: lcd_on_target,

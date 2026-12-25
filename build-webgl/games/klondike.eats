@@ -2652,6 +2652,46 @@ def etr_status():
         return "victory"
     return "playing"
 
+def etr_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Eternal Triangle: Stock (0) + 8 Foundations (2..9) cleanly across top (hiding unused Waste 1),
+    # and 10 open staircase triangle columns (10..19) across the full width below
+    cw = clamp(min(avail_w / 11.4, avail_h / 5.4), 26.0, 108.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    step_x = cw * 1.12
+    row_w = 9.0 * step_x + cw
+    left_x = (bw - row_w) * 0.5
+
+    # Stock (0) top-left; hide unused Waste (1)
+    set_zone_pose(0, left_x, pad_top, 0.0, 10)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(1, False)
+
+    # 8 Foundations (2..9) aligned right across columns 2..9
+    i = 0
+    while i < 8:
+        set_zone_pose(2 + i, left_x + (2 + i) * step_x, pad_top, 0.0, 20 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        i = i + 1
+
+    # 10 Open Triangle Tableau columns (10..19)
+    t_y = pad_top + ch + ch * 0.22
+    i = 0
+    while i < 10:
+        set_zone_pose(10 + i, left_x + i * step_x, t_y, 0.0, 30 + i)
+        set_zone_fan(10 + i, 0.0, 1.0)
+        set_zone_fan_step(10 + i, ch * 0.20)
+        i = i + 1
+    return True
+
 sol.define_game({
     id: "eternal_triangle",
     name: "Eternal Triangle",
@@ -2679,6 +2719,7 @@ sol.define_game({
     demo_seed: 29,
     demo_seeds: [29],
     eval_heuristic: etr_eval,
+    on_layout: etr_layout,
     can_pick: etr_pick,
     can_drop: etr_drop,
     on_stock_click: etr_stock,

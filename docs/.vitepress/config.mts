@@ -16,10 +16,13 @@ interface CatalogEntry {
 const ACTIVE_STATUSES = new Set(['documented', 'implemented', 'solver-tuned'])
 
 /**
- * Dynamically builds the `/games/` sidebar directly from `docs/games/catalog.json`
- * so adding new games never requires hand-editing VitePress config.
+ * Dynamically builds per-family `/games/<dir>/` sidebars plus a compact `/games/`
+ * index sidebar directly from `docs/games/catalog.json`.
+ *
+ * Splitting by directory keeps each game page's sidebar to only its own family
+ * (~5–50 links) instead of hydrating all 690+ game links on every page.
  */
-function buildGamesSidebar(): DefaultTheme.SidebarItem[] {
+function buildGamesSidebars(): Record<string, DefaultTheme.SidebarItem[]> {
   const gamesDir = path.resolve(__dirname, '../games')
   const catalogPath = path.join(gamesDir, 'catalog.json')
   const raw = JSON.parse(fs.readFileSync(catalogPath, 'utf-8')) as { games: CatalogEntry[] }
@@ -40,25 +43,27 @@ function buildGamesSidebar(): DefaultTheme.SidebarItem[] {
     bucket.games.push(g)
   }
 
-  const sidebar: DefaultTheme.SidebarItem[] = [
-    {
-      text: 'Game Encyclopedia',
-      items: [
-        { text: 'Interactive Game Library', link: '/games/' },
-        { text: 'Inventors & Creators', link: '/games/inventors/' },
-        { text: 'Taxonomy & Coverage Tree', link: '/games/README' },
-        { text: 'Master Bibliography', link: '/games/REFERENCES' }
-      ]
-    }
-  ]
+  const encyclopediaNav: DefaultTheme.SidebarItem = {
+    text: 'Game Encyclopedia',
+    items: [
+      { text: 'Interactive Game Library', link: '/games/' },
+      { text: 'Inventors & Creators', link: '/games/inventors/' },
+      { text: 'Taxonomy & Coverage Tree', link: '/games/README' },
+      { text: 'Master Bibliography', link: '/games/REFERENCES' }
+    ]
+  }
 
   const sortedFamilies = Array.from(byFamily.keys()).sort((a, b) => collator.compare(a, b))
+  const familyOverviewItems: DefaultTheme.SidebarItem[] = []
+  const byDirGroups = new Map<string, DefaultTheme.SidebarItem[]>()
+
   for (const family of sortedFamilies) {
     const { dir, games } = byFamily.get(family)!
     games.sort((a, b) => collator.compare(a.name, b.name))
 
     const items: DefaultTheme.SidebarItem[] = []
-    if (dir && fs.existsSync(path.join(gamesDir, dir, 'README.md'))) {
+    const hasReadme = Boolean(dir && fs.existsSync(path.join(gamesDir, dir, 'README.md')))
+    if (hasReadme) {
       items.push({ text: 'Family Overview', link: `/games/${dir}/README` })
     }
 
@@ -72,7 +77,9 @@ function buildGamesSidebar(): DefaultTheme.SidebarItem[] {
       byLink.set(link, names)
     }
 
+    let firstGameLink: string | null = null
     for (const [link, names] of byLink.entries()) {
+      if (!firstGameLink) firstGameLink = link
       let text = names[0]
       if (names.length > 1) {
         const base = names[0].replace(/\s*\([^)]*\)\s*$/, '').trim()
@@ -81,14 +88,44 @@ function buildGamesSidebar(): DefaultTheme.SidebarItem[] {
       items.push({ text, link })
     }
 
-    sidebar.push({
-      text: `${family} (${byLink.size})`,
-      collapsed: true,
-      items
-    })
+    const landingLink = hasReadme ? `/games/${dir}/README` : firstGameLink
+    if (landingLink) {
+      familyOverviewItems.push({
+        text: `${family} (${byLink.size})`,
+        link: landingLink
+      })
+    }
+
+    if (dir) {
+      const groups = byDirGroups.get(dir) ?? []
+      groups.push({
+        text: `${family} (${byLink.size})`,
+        collapsed: false,
+        items
+      })
+      byDirGroups.set(dir, groups)
+    }
   }
 
-  return sidebar
+  const sidebars: Record<string, DefaultTheme.SidebarItem[]> = {
+    '/games/': [
+      encyclopediaNav,
+      {
+        text: `Game Families (${familyOverviewItems.length})`,
+        collapsed: false,
+        items: familyOverviewItems
+      }
+    ]
+  }
+
+  for (const [dir, groups] of byDirGroups.entries()) {
+    sidebars[`/games/${dir}/`] = [
+      encyclopediaNav,
+      ...groups
+    ]
+  }
+
+  return sidebars
 }
 
 const REPO_BLOB_BASE = 'https://github.com/maddestlabs/solengine/blob/main/'
@@ -254,7 +291,7 @@ export default withMermaid(
           }
         ],
 
-        '/games/': buildGamesSidebar(),
+        ...buildGamesSidebars(),
 
         '/engine/': [
           {

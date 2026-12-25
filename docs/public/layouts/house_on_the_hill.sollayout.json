@@ -10,442 +10,474 @@
     {
       "id": "z2",
       "role": "foundation",
-      "x": 11.4,
-      "y": -1.06,
-      "z": 20
+      "x": -3.8,
+      "y": -4.24,
+      "z": 10
     },
     {
       "id": "z3",
       "role": "foundation",
-      "x": 12.54,
-      "y": -1.06,
-      "z": 21
+      "x": -2.68,
+      "y": -4.24,
+      "z": 11
     },
     {
       "id": "z4",
       "role": "foundation",
-      "x": 13.68,
-      "y": -1.06,
-      "z": 22
+      "x": -1.56,
+      "y": -4.24,
+      "z": 12
     },
     {
       "id": "z5",
       "role": "foundation",
-      "x": 14.82,
-      "y": -1.06,
-      "z": 23
+      "x": -0.44,
+      "y": -4.24,
+      "z": 13
     },
     {
       "id": "z6",
       "role": "foundation",
-      "x": 15.96,
-      "y": -1.06,
-      "z": 24
+      "x": 0.92,
+      "y": -4.24,
+      "z": 14
     },
     {
       "id": "z7",
       "role": "foundation",
-      "x": 17.1,
-      "y": -1.06,
-      "z": 25
+      "x": 2.04,
+      "y": -4.24,
+      "z": 15
     },
     {
       "id": "z8",
       "role": "foundation",
-      "x": 18.24,
-      "y": -1.06,
-      "z": 26
+      "x": 3.16,
+      "y": -4.24,
+      "z": 16
     },
     {
       "id": "z9",
       "role": "foundation",
-      "x": 19.38,
-      "y": -1.06,
-      "z": 27
+      "x": 4.28,
+      "y": -4.24,
+      "z": 17
     },
     {
       "id": "z10",
       "role": "tableau",
-      "x": -19.38,
-      "y": 1.06,
-      "z": 30,
+      "x": -1.71,
+      "y": -2.5,
+      "z": 20,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.0
       ]
     },
     {
       "id": "z11",
       "role": "tableau",
-      "x": -18.24,
-      "y": 1.06,
-      "z": 31,
+      "x": 0.0,
+      "y": -2.55,
+      "z": 21,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.0
       ]
     },
     {
       "id": "z12",
       "role": "tableau",
-      "x": -17.1,
-      "y": 1.06,
-      "z": 32,
+      "x": 1.71,
+      "y": -2.5,
+      "z": 22,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.0
       ]
     },
     {
       "id": "z13",
       "role": "tableau",
-      "x": -15.96,
-      "y": 1.06,
-      "z": 33,
+      "x": -6.37,
+      "y": -0.64,
+      "rot": -2.6,
+      "z": 23,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.01
       ]
     },
     {
       "id": "z14",
       "role": "tableau",
-      "x": -14.82,
-      "y": 1.06,
-      "z": 34,
+      "x": -4.55,
+      "y": -0.75,
+      "rot": -1.9,
+      "z": 24,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.01
       ]
     },
     {
       "id": "z15",
       "role": "tableau",
-      "x": -13.68,
-      "y": 1.06,
-      "z": 35,
+      "x": -2.73,
+      "y": -0.83,
+      "rot": -1.1,
+      "z": 25,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.0
       ]
     },
     {
       "id": "z16",
       "role": "tableau",
-      "x": -12.54,
-      "y": 1.06,
-      "z": 36,
+      "x": -0.91,
+      "y": -0.87,
+      "rot": -0.4,
+      "z": 26,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.0
       ]
     },
     {
       "id": "z17",
       "role": "tableau",
-      "x": -11.4,
-      "y": 1.06,
-      "z": 37,
+      "x": 0.91,
+      "y": -0.87,
+      "rot": 0.4,
+      "z": 27,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.0
       ]
     },
     {
       "id": "z18",
       "role": "tableau",
-      "x": -10.26,
-      "y": 1.06,
-      "z": 38,
+      "x": 2.73,
+      "y": -0.83,
+      "rot": 1.1,
+      "z": 28,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.0
       ]
     },
     {
       "id": "z19",
       "role": "tableau",
-      "x": -9.12,
-      "y": 1.06,
-      "z": 39,
+      "x": 4.55,
+      "y": -0.75,
+      "rot": 1.9,
+      "z": 29,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.01
       ]
     },
     {
       "id": "z20",
       "role": "tableau",
-      "x": -7.98,
-      "y": 1.06,
-      "z": 40,
+      "x": 6.37,
+      "y": -0.64,
+      "rot": 2.6,
+      "z": 30,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.01
       ]
     },
     {
       "id": "z21",
       "role": "tableau",
-      "x": -6.84,
-      "y": 1.06,
-      "z": 41,
+      "x": -6.37,
+      "y": 0.99,
+      "rot": -2.6,
+      "z": 31,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.01
       ]
     },
     {
       "id": "z22",
       "role": "tableau",
-      "x": -5.7,
-      "y": 1.06,
-      "z": 42,
+      "x": -4.55,
+      "y": 0.87,
+      "rot": -1.9,
+      "z": 32,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.01
       ]
     },
     {
       "id": "z23",
       "role": "tableau",
-      "x": -4.56,
-      "y": 1.06,
-      "z": 43,
+      "x": -2.73,
+      "y": 0.79,
+      "rot": -1.1,
+      "z": 33,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.0
       ]
     },
     {
       "id": "z24",
       "role": "tableau",
-      "x": -3.42,
-      "y": 1.06,
-      "z": 44,
+      "x": -0.91,
+      "y": 0.75,
+      "rot": -0.4,
+      "z": 34,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.0
       ]
     },
     {
       "id": "z25",
       "role": "tableau",
-      "x": -2.28,
-      "y": 1.06,
-      "z": 45,
+      "x": 0.91,
+      "y": 0.75,
+      "rot": 0.4,
+      "z": 35,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.0
       ]
     },
     {
       "id": "z26",
       "role": "tableau",
-      "x": -1.14,
-      "y": 1.06,
-      "z": 46,
+      "x": 2.73,
+      "y": 0.79,
+      "rot": 1.1,
+      "z": 36,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.0
       ]
     },
     {
       "id": "z27",
       "role": "tableau",
-      "x": 0.0,
-      "y": 1.06,
-      "z": 47,
+      "x": 4.55,
+      "y": 0.87,
+      "rot": 1.9,
+      "z": 37,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.01
       ]
     },
     {
       "id": "z28",
       "role": "tableau",
-      "x": 1.14,
-      "y": 1.06,
-      "z": 48,
+      "x": 6.37,
+      "y": 0.99,
+      "rot": 2.6,
+      "z": 38,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.01
       ]
     },
     {
       "id": "z29",
       "role": "tableau",
-      "x": 2.28,
-      "y": 1.06,
-      "z": 49,
+      "x": -6.37,
+      "y": 2.61,
+      "rot": -2.6,
+      "z": 39,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.01
       ]
     },
     {
       "id": "z30",
       "role": "tableau",
-      "x": 3.42,
-      "y": 1.06,
-      "z": 50,
+      "x": -4.55,
+      "y": 2.49,
+      "rot": -1.9,
+      "z": 40,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.01
       ]
     },
     {
       "id": "z31",
       "role": "tableau",
-      "x": 4.56,
-      "y": 1.06,
-      "z": 51,
+      "x": -2.73,
+      "y": 2.42,
+      "rot": -1.1,
+      "z": 41,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.0
       ]
     },
     {
       "id": "z32",
       "role": "tableau",
-      "x": 5.7,
-      "y": 1.06,
-      "z": 52,
+      "x": -0.91,
+      "y": 2.38,
+      "rot": -0.4,
+      "z": 42,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.0
       ]
     },
     {
       "id": "z33",
       "role": "tableau",
-      "x": 6.84,
-      "y": 1.06,
-      "z": 53,
+      "x": 0.91,
+      "y": 2.38,
+      "rot": 0.4,
+      "z": 43,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.0
       ]
     },
     {
       "id": "z34",
       "role": "tableau",
-      "x": 7.98,
-      "y": 1.06,
-      "z": 54,
+      "x": 2.73,
+      "y": 2.42,
+      "rot": 1.1,
+      "z": 44,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.0
       ]
     },
     {
       "id": "z35",
       "role": "tableau",
-      "x": 9.12,
-      "y": 1.06,
-      "z": 55,
+      "x": 4.55,
+      "y": 2.49,
+      "rot": 1.9,
+      "z": 45,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.01
       ]
     },
     {
       "id": "z36",
       "role": "tableau",
-      "x": 10.26,
-      "y": 1.06,
-      "z": 56,
+      "x": 6.37,
+      "y": 2.61,
+      "rot": 2.6,
+      "z": 46,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.01
       ]
     },
     {
       "id": "z37",
       "role": "tableau",
-      "x": 11.4,
-      "y": 1.06,
-      "z": 57,
+      "x": -6.37,
+      "y": 4.24,
+      "rot": -2.6,
+      "z": 47,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.01
       ]
     },
     {
       "id": "z38",
       "role": "tableau",
-      "x": 12.54,
-      "y": 1.06,
-      "z": 58,
+      "x": -4.55,
+      "y": 4.12,
+      "rot": -1.9,
+      "z": 48,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.01
       ]
     },
     {
       "id": "z39",
       "role": "tableau",
-      "x": 13.68,
-      "y": 1.06,
-      "z": 59,
+      "x": -2.73,
+      "y": 4.04,
+      "rot": -1.1,
+      "z": 49,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.0
       ]
     },
     {
       "id": "z40",
       "role": "tableau",
-      "x": 14.82,
-      "y": 1.06,
-      "z": 60,
+      "x": -0.91,
+      "y": 4.0,
+      "rot": -0.4,
+      "z": 50,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        -0.0
       ]
     },
     {
       "id": "z41",
       "role": "tableau",
-      "x": 15.96,
-      "y": 1.06,
-      "z": 61,
+      "x": 0.91,
+      "y": 4.0,
+      "rot": 0.4,
+      "z": 51,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.0
       ]
     },
     {
       "id": "z42",
       "role": "tableau",
-      "x": 17.1,
-      "y": 1.06,
-      "z": 62,
+      "x": 2.73,
+      "y": 4.04,
+      "rot": 1.1,
+      "z": 52,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.0
       ]
     },
     {
       "id": "z43",
       "role": "tableau",
-      "x": 18.24,
-      "y": 1.06,
-      "z": 63,
+      "x": 4.55,
+      "y": 4.12,
+      "rot": 1.9,
+      "z": 53,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.01
       ]
     },
     {
       "id": "z44",
       "role": "tableau",
-      "x": 19.38,
-      "y": 1.06,
-      "z": 64,
+      "x": 6.37,
+      "y": 4.24,
+      "rot": 2.6,
+      "z": 54,
       "fan": [
-        0.0,
-        0.31
+        0.24,
+        0.01
       ]
     }
   ],
@@ -453,7 +485,7 @@
     "solengine": {
       "game_id": "house_on_the_hill",
       "family": "Fan",
-      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJIb3VzZSBvbiB0aGUgSGlsbCIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjExLjQsInkiOi0xLjA2LCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxMi41NCwieSI6LTEuMDYsInoiOjIxfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEzLjY4LCJ5IjotMS4wNiwieiI6MjJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MTQuODIsInkiOi0xLjA2LCJ6IjoyM30seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxNS45NiwieSI6LTEuMDYsInoiOjI0fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjE3LjEsInkiOi0xLjA2LCJ6IjoyNX0seyJpZCI6Ino4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxOC4yNCwieSI6LTEuMDYsInoiOjI2fSx7ImlkIjoiejkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjE5LjM4LCJ5IjotMS4wNiwieiI6Mjd9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xOS4zOCwieSI6MS4wNiwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTE4LjI0LCJ5IjoxLjA2LCJ6IjozMSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMTcuMSwieSI6MS4wNiwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTE1Ljk2LCJ5IjoxLjA2LCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMTQuODIsInkiOjEuMDYsInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xMy42OCwieSI6MS4wNiwieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEyLjU0LCJ5IjoxLjA2LCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMTEuNCwieSI6MS4wNiwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEwLjI2LCJ5IjoxLjA2LCJ6IjozOCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotOS4xMiwieSI6MS4wNiwieiI6MzksImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTcuOTgsInkiOjEuMDYsInoiOjQwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOi02Ljg0LCJ5IjoxLjA2LCJ6Ijo0MSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS43LCJ5IjoxLjA2LCJ6Ijo0MiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC41NiwieSI6MS4wNiwieiI6NDMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNDIsInkiOjEuMDYsInoiOjQ0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjoxLjA2LCJ6Ijo0NSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MS4wNiwieiI6NDYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjoxLjA2LCJ6Ijo0NywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjoxLjA2LCJ6Ijo0OCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjoxLjA2LCJ6Ijo0OSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejMwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjoxLjA2LCJ6Ijo1MCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejMxIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjU2LCJ5IjoxLjA2LCJ6Ijo1MSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejMyIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjcsInkiOjEuMDYsInoiOjUyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzMiLCJyb2xlIjoidGFibGVhdSIsIngiOjYuODQsInkiOjEuMDYsInoiOjUzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzQiLCJyb2xlIjoidGFibGVhdSIsIngiOjcuOTgsInkiOjEuMDYsInoiOjU0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzUiLCJyb2xlIjoidGFibGVhdSIsIngiOjkuMTIsInkiOjEuMDYsInoiOjU1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzYiLCJyb2xlIjoidGFibGVhdSIsIngiOjEwLjI2LCJ5IjoxLjA2LCJ6Ijo1NiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejM3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxMS40LCJ5IjoxLjA2LCJ6Ijo1NywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejM4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxMi41NCwieSI6MS4wNiwieiI6NTgsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InozOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MTMuNjgsInkiOjEuMDYsInoiOjU5LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NDAiLCJyb2xlIjoidGFibGVhdSIsIngiOjE0LjgyLCJ5IjoxLjA2LCJ6Ijo2MCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejQxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxNS45NiwieSI6MS4wNiwieiI6NjEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino0MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MTcuMSwieSI6MS4wNiwieiI6NjIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino0MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MTguMjQsInkiOjEuMDYsInoiOjYzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NDQiLCJyb2xlIjoidGFibGVhdSIsIngiOjE5LjM4LCJ5IjoxLjA2LCJ6Ijo2NCwiZmFuIjpbMC4wLDAuMzFdfV19",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJIb3VzZSBvbiB0aGUgSGlsbCIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0zLjgsInkiOi00LjI0LCJ6IjoxMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMi42OCwieSI6LTQuMjQsInoiOjExfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjU2LCJ5IjotNC4yNCwieiI6MTJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNDQsInkiOi00LjI0LCJ6IjoxM30seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjkyLCJ5IjotNC4yNCwieiI6MTR9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi4wNCwieSI6LTQuMjQsInoiOjE1fSx7ImlkIjoiejgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuMTYsInkiOi00LjI0LCJ6IjoxNn0seyJpZCI6Ino5Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo0LjI4LCJ5IjotNC4yNCwieiI6MTd9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjotMi41LCJ6IjoyMCwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOi0yLjU1LCJ6IjoyMSwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjotMi41LCJ6IjoyMiwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi4zNywieSI6LTAuNjQsInJvdCI6LTIuNiwieiI6MjMsImZhbiI6WzAuMjQsLTAuMDFdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC41NSwieSI6LTAuNzUsInJvdCI6LTEuOSwieiI6MjQsImZhbiI6WzAuMjQsLTAuMDFdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi43MywieSI6LTAuODMsInJvdCI6LTEuMSwieiI6MjUsImZhbiI6WzAuMjQsLTAuMF19LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjkxLCJ5IjotMC44Nywicm90IjotMC40LCJ6IjoyNiwiZmFuIjpbMC4yNCwtMC4wXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC45MSwieSI6LTAuODcsInJvdCI6MC40LCJ6IjoyNywiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjczLCJ5IjotMC44Mywicm90IjoxLjEsInoiOjI4LCJmYW4iOlswLjI0LDAuMF19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOjQuNTUsInkiOi0wLjc1LCJyb3QiOjEuOSwieiI6MjksImZhbiI6WzAuMjQsMC4wMV19LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjYuMzcsInkiOi0wLjY0LCJyb3QiOjIuNiwieiI6MzAsImZhbiI6WzAuMjQsMC4wMV19LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOi02LjM3LCJ5IjowLjk5LCJyb3QiOi0yLjYsInoiOjMxLCJmYW4iOlswLjI0LC0wLjAxXX0seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTUsInkiOjAuODcsInJvdCI6LTEuOSwieiI6MzIsImZhbiI6WzAuMjQsLTAuMDFdfSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi43MywieSI6MC43OSwicm90IjotMS4xLCJ6IjozMywiZmFuIjpbMC4yNCwtMC4wXX0seyJpZCI6InoyNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuOTEsInkiOjAuNzUsInJvdCI6LTAuNCwieiI6MzQsImZhbiI6WzAuMjQsLTAuMF19LHsiaWQiOiJ6MjUiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuOTEsInkiOjAuNzUsInJvdCI6MC40LCJ6IjozNSwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejI2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjczLCJ5IjowLjc5LCJyb3QiOjEuMSwieiI6MzYsImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6InoyNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NC41NSwieSI6MC44Nywicm90IjoxLjksInoiOjM3LCJmYW4iOlswLjI0LDAuMDFdfSx7ImlkIjoiejI4Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo2LjM3LCJ5IjowLjk5LCJyb3QiOjIuNiwieiI6MzgsImZhbiI6WzAuMjQsMC4wMV19LHsiaWQiOiJ6MjkiLCJyb2xlIjoidGFibGVhdSIsIngiOi02LjM3LCJ5IjoyLjYxLCJyb3QiOi0yLjYsInoiOjM5LCJmYW4iOlswLjI0LC0wLjAxXX0seyJpZCI6InozMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTUsInkiOjIuNDksInJvdCI6LTEuOSwieiI6NDAsImZhbiI6WzAuMjQsLTAuMDFdfSx7ImlkIjoiejMxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi43MywieSI6Mi40Miwicm90IjotMS4xLCJ6Ijo0MSwiZmFuIjpbMC4yNCwtMC4wXX0seyJpZCI6InozMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuOTEsInkiOjIuMzgsInJvdCI6LTAuNCwieiI6NDIsImZhbiI6WzAuMjQsLTAuMF19LHsiaWQiOiJ6MzMiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuOTEsInkiOjIuMzgsInJvdCI6MC40LCJ6Ijo0MywiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejM0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjczLCJ5IjoyLjQyLCJyb3QiOjEuMSwieiI6NDQsImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6InozNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NC41NSwieSI6Mi40OSwicm90IjoxLjksInoiOjQ1LCJmYW4iOlswLjI0LDAuMDFdfSx7ImlkIjoiejM2Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo2LjM3LCJ5IjoyLjYxLCJyb3QiOjIuNiwieiI6NDYsImZhbiI6WzAuMjQsMC4wMV19LHsiaWQiOiJ6MzciLCJyb2xlIjoidGFibGVhdSIsIngiOi02LjM3LCJ5Ijo0LjI0LCJyb3QiOi0yLjYsInoiOjQ3LCJmYW4iOlswLjI0LC0wLjAxXX0seyJpZCI6InozOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTUsInkiOjQuMTIsInJvdCI6LTEuOSwieiI6NDgsImZhbiI6WzAuMjQsLTAuMDFdfSx7ImlkIjoiejM5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi43MywieSI6NC4wNCwicm90IjotMS4xLCJ6Ijo0OSwiZmFuIjpbMC4yNCwtMC4wXX0seyJpZCI6Ino0MCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuOTEsInkiOjQuMCwicm90IjotMC40LCJ6Ijo1MCwiZmFuIjpbMC4yNCwtMC4wXX0seyJpZCI6Ino0MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC45MSwieSI6NC4wLCJyb3QiOjAuNCwieiI6NTEsImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6Ino0MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi43MywieSI6NC4wNCwicm90IjoxLjEsInoiOjUyLCJmYW4iOlswLjI0LDAuMF19LHsiaWQiOiJ6NDMiLCJyb2xlIjoidGFibGVhdSIsIngiOjQuNTUsInkiOjQuMTIsInJvdCI6MS45LCJ6Ijo1MywiZmFuIjpbMC4yNCwwLjAxXX0seyJpZCI6Ino0NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni4zNywieSI6NC4yNCwicm90IjoyLjYsInoiOjU0LCJmYW4iOlswLjI0LDAuMDFdfV19",
       "zones": [
         {
           "id": "z2",

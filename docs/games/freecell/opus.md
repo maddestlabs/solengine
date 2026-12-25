@@ -30,6 +30,7 @@ eatscript: "../../../games/freecell.eats"
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 - **Lineage:** Five-cell tightening of David Parlett's [Penguin](./penguin.md) (which uses 7 Flipper cells), documented across `[PySolFC]`, `[WolterSolitaire]`, and `[GoodsolPGS]`.
 
 ---

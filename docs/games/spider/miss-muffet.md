@@ -9,6 +9,7 @@ description: Tighter 10-column variant of Curds and Whey building down in suit o
 | Property | Value |
 | :--- | :--- |
 | **Family** | [Spider](./README.md) |
+| **Inventor** | Bill Taylor |
 | **Decks** | 1 (52 cards) |
 | **Layout** | 10 open columns (two 6s, eight 5s) + 4 Foundations |
 | **Building** | Down in suit OR equal rank; Kings only on empty; completed K→A suit runs clear |

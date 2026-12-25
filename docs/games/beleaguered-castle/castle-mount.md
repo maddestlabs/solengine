@@ -30,6 +30,7 @@ video: null
 
 ## 1. History & Lineage
 
+- **Inventor:** Thomas Warfield (created for *Pretty Good Solitaire*) `[GoodsolPGS]`.
 *Castle Mount* scales [Beleaguered Castle](./beleaguered-castle.md) up to three full decks (156 cards) and allows moving descending same-suit sequences together `[WolterSolitaire]`, `[PySolFC]`.
 
 ---

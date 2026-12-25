@@ -7,13 +7,9 @@
 
 - stat cards and badges look terrible in 360p mode and visuals are disparate across higher res and this low res mode. can we based sizes of elements on our monospace font's metrics when in lower res modes?
 
-- onscreen keyboard: add empty/dumb keys to represent unused keys to allow us to keep the shape of a real keyboard, for familiarity
-
 - Accessible in-game timer. Pause timer when window loses focus.
 
 - compute shaders: is there anywhere we can/should be using compute for efficiency and performance?
-
-- user games should be able to use procgen including our procedural layouts.
 
 ## Language and Accessibility
 
