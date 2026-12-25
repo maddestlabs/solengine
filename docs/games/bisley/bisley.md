@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/bisley.eats](../../../games/bisley.eats) |
 | **Play Online** | [Play Bisley](https://solitaireengine.org/?game=bisley) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Classic English dual-foundation patience: 4 Aces build up and 4 Kings build down in suit across 13 open columns (3×4, 4×9) `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## 2. Solver Considerations

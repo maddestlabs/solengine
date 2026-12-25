@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="44%" r="65%">
+      <stop offset="0%" stop-color="#1c3829"/>
+      <stop offset="100%" stop-color="#0f1f17"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="720" rx="12" fill="url(#felt)"/>
+  <g>
+    <rect x="30.00" y="72.00" width="96.00" height="134.40" rx="7.68" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="78.00" y="145.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F1</text>
+  </g>
+  <g>
+    <rect x="259.28" y="72.00" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="307.28" y="145.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T7</text>
+  </g>
+  <g>
+    <rect x="376.40" y="72.00" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="424.40" y="145.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T8</text>
+  </g>
+  <g>
+    <rect x="493.52" y="72.00" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="541.52" y="145.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T9</text>
+  </g>
+  <g>
+    <rect x="610.64" y="72.00" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="658.64" y="145.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T10</text>
+  </g>
+  <g>
+    <rect x="317.84" y="155.33" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="365.84" y="228.83" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T4</text>
+  </g>
+  <g>
+    <rect x="434.96" y="155.33" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="482.96" y="228.83" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T5</text>
+  </g>
+  <g>
+    <rect x="552.08" y="155.33" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="600.08" y="228.83" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T6</text>
+  </g>
+  <g>
+    <rect x="376.40" y="238.66" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="424.40" y="312.16" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T2</text>
+  </g>
+  <g>
+    <rect x="493.52" y="238.66" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="541.52" y="312.16" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T3</text>
+  </g>
+  <g>
+    <rect x="434.96" y="321.98" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="482.96" y="395.48" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T1</text>
+  </g>
+  <g>
+    <rect x="259.28" y="482.73" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="307.28" y="556.23" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T11</text>
+  </g>
+  <g>
+    <rect x="376.40" y="482.73" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="424.40" y="556.23" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T12</text>
+  </g>
+  <g>
+    <rect x="493.52" y="482.73" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="541.52" y="556.23" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T13</text>
+  </g>
+  <g>
+    <rect x="610.64" y="482.73" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="658.64" y="556.23" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">Z14</text>
+  </g>
+</svg>

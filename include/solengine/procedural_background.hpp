@@ -26,8 +26,8 @@ struct TableThemeDef {
     std::string filePath;   // Relative or absolute path to .eats file (empty for PastelTan)
     TableThemeId legacyId{TableThemeId::PastelTan};
     bool isProcedural{true};
-    float lacquer{0.0f};    // 0.0 = completely matte (felt/fabric), 1.0 = high-gloss piano finish
-    float reliefBump{2.4f}; // micro-relief normal bump intensity
+    float roughness{0.85f}; // 0.0 = mirror-polished stone/glass, 1.0 = completely matte felt/fabric
+    float relief{1.6f};     // baked normal-map relief depth strength
     std::string optionLabel; // e.g. "Color", "Wash", "Leather", "Species" (defaults to "Option" if empty)
     std::vector<ThemeOptionChoice> options; // Author-defined theme sub-options
     std::vector<AccentLightDef> accentLights; // Optional theme-authored colored multi-light rig
@@ -83,9 +83,9 @@ public:
         uint32_t seed = 2026u
     );
 
-    [[nodiscard]] float activeLacquer() const noexcept;
-    [[nodiscard]] float activeReliefBump() const noexcept;
-    void setActiveLacquer(float lacquer, float reliefBump = 2.4f) noexcept;
+    [[nodiscard]] float activeRoughness() const noexcept;
+    [[nodiscard]] float activeRelief() const noexcept;
+    void setActiveMaterial(float roughness, float relief = 1.6f) noexcept;
 
     /**
      * Invalidate cached procedural textures (e.g. on window resize or theme switch).

@@ -290,3 +290,53 @@ sol.define_game({
         ]
     }
 })
+
+# --- Suits Up / Deck (1d Aces Up cousin: discard lower same-suit card [Aces high], win when 48 cards discarded leaving 4) ---
+def su_status():
+    if zone_size(0) == 0 and zone_size(2) >= 48:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "suits_up",
+    name: "Suits Up",
+    family: "Aces Up",
+    category: "POPULAR",
+    mechanic: "pairing",
+    visibility: "half_open",
+    tags: ["classic", "quick", "discard", "row_deal", "single_deck"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "discard",
+    description: "Aces Up cousin (also known as Deck): deal 4 cards at a time, discard any exposed top card outranked by another same-suit top card (Aces high), and move any top card to an empty space. Discard 48 cards leaving 4 to win.",
+    decks: 1,
+    tableaus: 4,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 4,
+    max_redeals: 0,
+    demo_seed: 11,
+    demo_seeds: [11, 34, 37],
+    eval_heuristic: aces_up_eval,
+    can_pick: aces_up_can_pick,
+    can_drop: aces_up_can_drop,
+    on_card_click: aces_up_on_card_click,
+    on_stock_click: aces_up_stock,
+    get_status: su_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Deck"],
+        goal: ["Discard 48 cards so only 4 cards (one per suit) remain on the tableau.", "Stock is exhausted and no discards or empty-column moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "48 cards; deals 1 face-up card onto each of the 4 tableau piles (no redeals)." },
+            { index: 2, name: "Discard Pile", desc: "Click or drag any top tableau card outranked by another exposed same-suit card (Aces high)." },
+            { index: 3, name: "Tableau (4 Piles)", desc: "Any top card may move into an empty pile." }
+        ]
+    }
+})

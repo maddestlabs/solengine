@@ -1,0 +1,379 @@
+{
+  "spec": "card-layout/1",
+  "name": "Cone",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -5.7,
+      "y": -0.81,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -4.56,
+      "y": -0.81,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -2.28,
+      "y": -0.81,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -1.14,
+      "y": -0.81,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.81,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.14,
+      "y": -0.81,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -0.81,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.81,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 4.56,
+      "y": -0.81,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 5.7,
+      "y": -0.81,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.81,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.81,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.81,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.81,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.81,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.81,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.81,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "reserve",
+      "x": 2.28,
+      "y": 0.81,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.81,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.81,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 0.81,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "cone",
+      "family": "Klondike",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJDb25lIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJzdG9jayIsIngiOi01LjcsInkiOi0wLjgxLCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6Indhc3RlIiwieCI6LTQuNTYsInkiOi0wLjgxLCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMi4yOCwieSI6LTAuODEsInoiOjIwfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjE0LCJ5IjotMC44MSwieiI6MjF9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotMC44MSwieiI6MjJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS4xNCwieSI6LTAuODEsInoiOjIzfSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuMjgsInkiOi0wLjgxLCJ6IjoyNH0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjQyLCJ5IjotMC44MSwieiI6MjV9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NC41NiwieSI6LTAuODEsInoiOjI2fSx7ImlkIjoiejkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjUuNywieSI6LTAuODEsInoiOjI3fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS43LCJ5IjowLjgxLCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC41NiwieSI6MC44MSwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNDIsInkiOjAuODEsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjowLjgxLCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MC44MSwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjgxLCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjowLjgxLCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE3Iiwicm9sZSI6InJlc2VydmUiLCJ4IjoyLjI4LCJ5IjowLjgxLCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjowLjgxLCJ6IjozOCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjU2LCJ5IjowLjgxLCJ6IjozOSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjcsInkiOjAuODEsInoiOjQwLCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "88 cards; deals 1 card to each of 7 columns (none may be empty); final 4 cards deal to the 4 Reserve slots."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (Cone 1-2-3-4-3-2-1)",
+          "desc": "16 open cards; build down alternating colors; ordered runs move together; any card fills spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (Cone 1-2-3-4-3-2-1)",
+          "desc": "16 open cards; build down alternating colors; ordered runs move together; any card fills spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (Cone 1-2-3-4-3-2-1)",
+          "desc": "16 open cards; build down alternating colors; ordered runs move together; any card fills spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (Cone 1-2-3-4-3-2-1)",
+          "desc": "16 open cards; build down alternating colors; ordered runs move together; any card fills spaces."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (Cone 1-2-3-4-3-2-1)",
+          "desc": "16 open cards; build down alternating colors; ordered runs move together; any card fills spaces."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (Cone 1-2-3-4-3-2-1)",
+          "desc": "16 open cards; build down alternating colors; ordered runs move together; any card fills spaces."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (Cone 1-2-3-4-3-2-1)",
+          "desc": "16 open cards; build down alternating colors; ordered runs move together; any card fills spaces."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "RES",
+          "role": "reserve",
+          "name": "4 Final-Deal Reserves",
+          "desc": "Receive the last 4 Stock cards face-up; freely playable to Tableau or Foundations."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T9",
+          "role": "tableau",
+          "name": "4 Final-Deal Reserves",
+          "desc": "Receive the last 4 Stock cards face-up; freely playable to Tableau or Foundations."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T10",
+          "role": "tableau",
+          "name": "4 Final-Deal Reserves",
+          "desc": "Receive the last 4 Stock cards face-up; freely playable to Tableau or Foundations."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T11",
+          "role": "tableau",
+          "name": "4 Final-Deal Reserves",
+          "desc": "Receive the last 4 Stock cards face-up; freely playable to Tableau or Foundations."
+        }
+      ]
+    }
+  }
+}

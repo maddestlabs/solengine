@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/canfield.eats](../../../games/canfield.eats) |
 | **Play Online** | [Play Acme](https://solitaireengine.org/?game=acme) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Canfield variant pre-placing all 4 Aces on Foundations; 4 tableau columns built down in suit (single card), Draw 1, 1 redeal `[BVSSolitaire]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

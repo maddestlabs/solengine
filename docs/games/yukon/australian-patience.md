@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/yukon.eats](../../../games/yukon.eats) |
 | **Play Online** | [Play Australian Patience](https://solitaireengine.org/?game=australian_patience) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Klondike-Yukon hybrid: 7 open columns of 4 plus a 24-card Stock (Draw 1, 0 redeals); down in suit; free-pick stacks; Kings only to empty `[Parlett1979]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

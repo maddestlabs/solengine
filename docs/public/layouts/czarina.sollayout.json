@@ -1,0 +1,181 @@
+{
+  "spec": "card-layout/1",
+  "name": "Czarina",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -1.26,
+      "y": -2.42
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": 1.26,
+      "y": -2.42
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.26,
+      "y": 0.65
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.26,
+      "y": 0.65
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -2.42,
+      "z": 1
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.26,
+      "y": -0.88,
+      "z": 1
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -0.88,
+      "z": 1
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 1.26,
+      "y": -0.88,
+      "z": 1
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.65,
+      "z": 1
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 0.55,
+      "y": 2.42,
+      "z": 2
+    },
+    {
+      "id": "z10",
+      "role": "stock",
+      "x": -0.55,
+      "y": 2.42,
+      "z": 2
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "czarina",
+      "family": "Four Seasons",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJDemFyaW5hIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuMjYsInkiOi0yLjQyfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuMjYsInkiOi0yLjQyfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjI2LCJ5IjowLjY1fSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuMjYsInkiOjAuNjV9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjotMi40MiwieiI6MX0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4yNiwieSI6LTAuODgsInoiOjF9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjotMC44OCwieiI6MX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjI2LCJ5IjotMC44OCwieiI6MX0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuNjUsInoiOjF9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NSwieSI6Mi40MiwieiI6Mn0seyJpZCI6InoxMCIsInJvbGUiOiJzdG9jayIsIngiOi0wLjU1LCJ5IjoyLjQyLCJ6IjoyfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Corner Foundations (4)",
+          "desc": "The 6th card dealt sets the base rank for all 4 corners. Build up by suit, wrapping K to A."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Corner Foundations (4)",
+          "desc": "The 6th card dealt sets the base rank for all 4 corners. Build up by suit, wrapping K to A."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Corner Foundations (4)",
+          "desc": "The 6th card dealt sets the base rank for all 4 corners. Build up by suit, wrapping K to A."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Corner Foundations (4)",
+          "desc": "The 6th card dealt sets the base rank for all 4 corners. Build up by suit, wrapping K to A."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Cross Tableau (5 Piles)",
+          "desc": "Build down regardless of suit, wrapping K on A (single cards only). Empty spaces auto-fill from Stock while available."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Cross Tableau (5 Piles)",
+          "desc": "Build down regardless of suit, wrapping K on A (single cards only). Empty spaces auto-fill from Stock while available."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Cross Tableau (5 Piles)",
+          "desc": "Build down regardless of suit, wrapping K on A (single cards only). Empty spaces auto-fill from Stock while available."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Cross Tableau (5 Piles)",
+          "desc": "Build down regardless of suit, wrapping K on A (single cards only). Empty spaces auto-fill from Stock while available."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Cross Tableau (5 Piles)",
+          "desc": "Build down regardless of suit, wrapping K on A (single cards only). Empty spaces auto-fill from Stock while available."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Cross Tableau (5 Piles)",
+          "desc": "Build down regardless of suit, wrapping K on A (single cards only). Empty spaces auto-fill from Stock while available."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "Draw 1 card at a time from Stock to Waste (no redeals)."
+        }
+      ]
+    }
+  }
+}

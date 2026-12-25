@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/yukon.eats](../../../games/yukon.eats) |
 | **Play Online** | [Play Milligan Yukon](https://solitaireengine.org/?game=milligan_yukon) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `2026` verified via `solcli`).
 

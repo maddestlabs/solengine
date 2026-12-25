@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/clock.eats](../../../games/clock.eats) |
 | **Play Online** | [Play German Clock](https://solitaireengine.org/?game=german_clock) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Popularized in German patience literature as *Die Uhr* (and often called *The Clock*), **German Clock** places 12 empty foundation slots around a clock face (`A=1..Q=12`) plus a 13th central slot for Kings. Draw cards one at a time from Stock (`14`) to Waste (`13`) with 2 redeals:
 
 - Each empty foundation accepts any card of its matching base rank (establishing its starting color).

@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 (52 cards) |
 | **Eatscript Source** | [games/forty_thieves.eats](../../../games/forty_thieves.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 **Fortune's Favor** is the single-deck counterpart to *Busy Aces* `[MoreheadMottSmith1949]`, `[BVSSolitaire]`. All 4 Aces start on foundations (`2..5`), and 12 face-up cards are dealt to 12 tableau columns (`6..17`). Build down by suit (single cards only). Empty columns automatically refill from Waste (`1`), then Stock (`0`). Draw 1 from Stock to Waste, 0 redeals.
 
 ## Solver Considerations

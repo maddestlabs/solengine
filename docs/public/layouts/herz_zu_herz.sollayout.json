@@ -1,0 +1,64 @@
+{
+  "spec": "card-layout/1",
+  "name": "Herz zu Herz",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 2.25,
+      "y": 0.0
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 1
+    },
+    {
+      "id": "z2",
+      "role": "stock",
+      "x": -2.25,
+      "y": 0.0,
+      "z": 2
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "herz_zu_herz",
+      "family": "Hit or Miss",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJIZXJ6IHp1IEhlcnoiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjI1LCJ5IjowLjB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjAsInoiOjF9LHsiaWQiOiJ6MiIsInJvbGUiOiJzdG9jayIsIngiOi0yLjI1LCJ5IjowLjAsInoiOjJ9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundation",
+          "desc": ""
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock (32 Cards)",
+          "desc": "Click to draw from the Skat deck."
+        }
+      ]
+    }
+  }
+}

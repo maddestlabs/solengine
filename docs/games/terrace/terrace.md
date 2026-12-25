@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/terrace.eats](../../../games/terrace.eats) |
 | **Play Online** | [Play Terrace](https://solitaireengine.org/?game=terrace) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `18` verified via `solcli`).
 

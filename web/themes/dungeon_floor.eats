@@ -13,8 +13,8 @@ sol.define_theme({
     description: "Pure procedural subterranean stone tabletops: rugged flagstone, cleft graphite slate, damp cavern bedrock, catacomb cobble, and carved obsidian vault tiles",
     version: 3,
     procedural: true,
-    lacquer: 0.52,
-    relief_bump: 2.8,
+    roughness: 0.55,
+    relief: 2.8,
     option_label: "Surface",
     options: [
         { id: "rugged_stone",            name: "Rugged Stone",              u: [0.30, 0.29, 0.27, 0.0] },
@@ -609,26 +609,26 @@ def obsidian_vault_straight_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
 
 def on_draw_background(ctx, w, h):
     if (option_id == "graphite"):
-        ctx.set_lacquer(0.28, 2.4)
+        ctx.set_material(0.62, 2.4)
         ctx.fill_rect(0, 0, w, h, "#22252b")
         ctx.apply_shader("graphite_shader", intensity=1.0)
     elif (option_id == "cavern_floor"):
-        ctx.set_lacquer(0.44, 2.5)
+        ctx.set_material(0.52, 2.5)
         ctx.fill_rect(0, 0, w, h, "#2b2a28")
         ctx.apply_shader("cavern_floor_shader", intensity=1.0)
     elif (option_id == "catacomb_cobble"):
-        ctx.set_lacquer(0.16, 3.0)
+        ctx.set_material(0.76, 3.0)
         ctx.fill_rect(0, 0, w, h, "#2b2824")
         ctx.apply_shader("catacomb_cobble_shader", intensity=1.0)
     elif (option_id == "obsidian_vault"):
-        ctx.set_lacquer(0.55, 2.0)
+        ctx.set_material(0.32, 2.0)
         ctx.fill_rect(0, 0, w, h, "#181a20")
         ctx.apply_shader("obsidian_vault_shader", intensity=1.0)
     elif (option_id == "obsidian_vault_straight"):
-        ctx.set_lacquer(0.55, 2.0)
+        ctx.set_material(0.32, 2.0)
         ctx.fill_rect(0, 0, w, h, "#181a20")
         ctx.apply_shader("obsidian_vault_straight_shader", intensity=1.0)
     else:
-        ctx.set_lacquer(0.08, 2.8)
+        ctx.set_material(0.84, 2.8)
         ctx.fill_rect(0, 0, w, h, "#2c2b29")
         ctx.apply_shader("rugged_stone_shader", intensity=1.0)

@@ -9,8 +9,8 @@ sol.define_theme({
     description: "Plush silk-pile royal velvet with anisotropic brushed nap, deep jewel shadows, and luminous grazing sheen",
     version: 2,
     procedural: true,
-    lacquer: 0.08,
-    relief_bump: 1.6,
+    roughness: 0.90,
+    relief: 1.6,
     option_label: "Velvet",
     options: [
         { id: "bordeaux",       name: "Bordeaux Wine",  u: [0.48, 0.12, 0.18, 0.85] },
@@ -107,5 +107,5 @@ def royal_velvet_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     ]
 
 def on_draw_background(ctx, w, h):
-    ctx.set_lacquer(0.08, 1.6)
+    ctx.set_material(0.90, 1.6)
     ctx.apply_shader("royal_velvet_shader", intensity=1.0)

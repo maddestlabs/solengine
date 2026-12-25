@@ -90,6 +90,7 @@ void SeedDialog::open(uint32_t currentSeed, const std::string& variantName, cons
     layoutSeed_ = currentLayoutSeed;
     supportsLayoutLock_ = supportsLayoutLock;
     seedText_ = formatSeedText();
+    textEdit_.moveToEnd(seedText_);
     variantName_ = variantName;
     targetGameId_ = gameId;
     activeBoardSeed_ = currentSeed;
@@ -123,6 +124,7 @@ void SeedDialog::close() noexcept {
     isOpen_ = false;
     editingSeed_ = false;
     historyScroller_.cancelDrag();
+    textEdit_.handleMouseUp();
     keypad_.clearHitRects();
     pressedHistoryIdx_ = -1;
     pressedHistoryPlay_ = false;
@@ -137,11 +139,30 @@ void SeedDialog::update(float dt) noexcept {
         return;
     }
     historyScroller_.update(clampedDt);
+    if (keypadVisible_) {
+        const auto rep = keypad_.updateRepeat(clampedDt);
+        if (rep.type == OnscreenKeypad::EventType::Char) {
+            handleChar(static_cast<unsigned int>(static_cast<unsigned char>(rep.ch)));
+        } else if (rep.type == OnscreenKeypad::EventType::Backspace) {
+            if (textEdit_.backspace(seedText_, false)) {
+                uint32_t parsedS = seed_, parsedL = layoutSeed_;
+                if (parseSeedText(seedText_, parsedS, parsedL)) {
+                    seed_ = parsedS;
+                    layoutSeed_ = parsedL;
+                } else {
+                    seed_ = 0u;
+                    layoutSeed_ = 0u;
+                }
+                cursorBlink_ = 0.0f;
+            }
+        }
+    }
 }
 
 void SeedDialog::randomizeSeed() {
     seed_ = generateRandomSeed();
     seedText_ = formatSeedText();
+    textEdit_.moveToEnd(seedText_);
     recordHistory(seed_, targetGameId_, variantName_, layoutSeed_);
     historyScroller_.scrollTo(0.0f, true);
 }
@@ -205,6 +226,7 @@ bool SeedDialog::pasteFromClipboard(void* nativeWindow, SolitaireBoard& board, A
         seed_ = parsedSeed;
         layoutSeed_ = parsedLayout;
         seedText_ = formatSeedText();
+        textEdit_.moveToEnd(seedText_);
         return true;
     }
     return false;
@@ -451,19 +473,39 @@ void SeedDialog::render(
     // Inner shadow for inset depth
     r.drawLine(contentX + 2.0f, curY + 2.0f, contentX + inputW - 2.0f, curY + 2.0f, 0.02f, 0.02f, 0.02f, 0.6f, 1.5f);
 
-    // Displayed seed text
-    const bool showCursor = editingSeed_ && (std::fmod(cursorBlink_, 1.0f) < 0.5f);
-    std::string dispStr = "# " + seedText_ + (showCursor ? "|" : "");
-    eatsbits::ui::glyph::drawVectorText(
-        r, dispStr.c_str(), contentX + 12.0f, curY + 11.0f, 15.0f,
-        cPal.brassHighlightR, cPal.brassHighlightG, cPal.brassHighlightB, 1.0f
-    );
-
     // Numeric keypad toggle button [123] inside right edge of input box
     keypadToggleW_ = 34.0f;
     keypadToggleH_ = 24.0f;
     keypadToggleX_ = contentX + inputW - keypadToggleW_ - 6.0f;
     keypadToggleY_ = curY + (inputH - keypadToggleH_) * 0.5f;
+
+    // Displayed seed text with selection highlight & caret
+    const bool showCursor = editingSeed_ && (std::fmod(cursorBlink_, 1.0f) < 0.5f);
+    const char* prefix = "# ";
+    const float prefixW = eatsbits::ui::glyph::getVectorTextWidth(15.0f, prefix);
+    const float seedTextX = contentX + 12.0f + prefixW;
+    const float maxSeedRightX = keypadToggleX_ - 6.0f;
+    eatsbits::ui::glyph::drawVectorText(
+        r, prefix, contentX + 12.0f, curY + 11.0f, 15.0f,
+        cPal.brassHighlightR, cPal.brassHighlightG, cPal.brassHighlightB, 0.85f
+    );
+    textEdit_.renderSelection(
+        r, seedText_, seedTextX, curY + 8.0f, inputH - 16.0f, 15.0f,
+        cPal.furnaceAmberR, cPal.furnaceAmberG, cPal.furnaceAmberB, maxSeedRightX
+    );
+    if (!seedText_.empty()) {
+        eatsbits::ui::glyph::drawVectorText(
+            r, seedText_.c_str(), seedTextX, curY + 11.0f, 15.0f,
+            cPal.brassHighlightR, cPal.brassHighlightG, cPal.brassHighlightB, 1.0f
+        );
+    }
+    if (showCursor) {
+        textEdit_.renderCaret(
+            r, seedText_, seedTextX, curY + 8.5f, inputH - 17.0f, 15.0f,
+            cPal.furnaceAmberR, cPal.furnaceAmberG, cPal.furnaceAmberB, maxSeedRightX
+        );
+    }
+
     const bool kpBtnHov = (mouseX >= keypadToggleX_ && mouseX <= keypadToggleX_ + keypadToggleW_ &&
                            mouseY >= keypadToggleY_ && mouseY <= keypadToggleY_ + keypadToggleH_);
     OnscreenKeypad::drawToggleButton(
@@ -740,6 +782,8 @@ bool SeedDialog::handleMouseButton(
     if (button != 0) return true;
 
     if (action == 0) {
+        textEdit_.handleMouseUp();
+        keypad_.cancelRepeat();
         if (historyScroller_.isPointerDown()) {
             const bool suppressClick = historyScroller_.endDrag();
             const int prevIdx = pressedHistoryIdx_;
@@ -754,6 +798,7 @@ bool SeedDialog::handleMouseButton(
                     seed_ = entry.seed;
                     layoutSeed_ = entry.layoutSeed;
                     seedText_ = formatSeedText();
+                    textEdit_.moveToEnd(seedText_);
                     if (!entry.gameId.empty()) targetGameId_ = entry.gameId;
                     if (!entry.gameName.empty()) variantName_ = entry.gameName;
                     editingSeed_ = true;
@@ -806,10 +851,13 @@ bool SeedDialog::handleMouseButton(
             foley.triggerSound(FoleySound::WoodClick, 0.7f);
             return true;
         }
-        if (isMobileLayout_ && !keypadVisible_) {
-            keypadVisible_ = true;
+        if (seedText_.empty()) {
+            keypadVisible_ = !keypadVisible_;
             keypadUserToggled_ = true;
             foley.triggerSound(FoleySound::WoodClick, 0.6f);
+        } else {
+            textEdit_.handleMouseDown(seedText_, mouseX, false);
+            cursorBlink_ = 0.0f;
         }
         return true;
     }
@@ -820,6 +868,7 @@ bool SeedDialog::handleMouseButton(
         if (seed_ > 1) {
             --seed_;
             seedText_ = formatSeedText();
+            textEdit_.moveToEnd(seedText_);
             foley.triggerSound(FoleySound::WoodClick, 0.6f);
         }
         return true;
@@ -830,6 +879,7 @@ bool SeedDialog::handleMouseButton(
     if (mouseX >= incX && mouseX <= incX + stepBtnW && mouseY >= curY && mouseY <= curY + inputH) {
         ++seed_;
         seedText_ = formatSeedText();
+        textEdit_.moveToEnd(seedText_);
         foley.triggerSound(FoleySound::WoodClick, 0.6f);
         return true;
     }
@@ -844,16 +894,21 @@ bool SeedDialog::handleMouseButton(
             if (ev.type == OnscreenKeypad::EventType::Char) {
                 handleChar(static_cast<unsigned int>(static_cast<unsigned char>(ev.ch)));
             } else if (ev.type == OnscreenKeypad::EventType::Backspace) {
-                if (!seedText_.empty()) {
-                    seedText_.pop_back();
+                if (textEdit_.backspace(seedText_, false)) {
                     uint32_t parsedS = seed_, parsedL = layoutSeed_;
                     if (parseSeedText(seedText_, parsedS, parsedL)) {
                         seed_ = parsedS;
                         layoutSeed_ = parsedL;
+                    } else {
+                        seed_ = 0u;
+                        layoutSeed_ = 0u;
                     }
+                    cursorBlink_ = 0.0f;
                 }
             } else if (ev.type == OnscreenKeypad::EventType::Clear) {
                 seedText_.clear();
+                textEdit_.moveToEnd(seedText_);
+                cursorBlink_ = 0.0f;
             } else if (ev.type == OnscreenKeypad::EventType::Submit) {
                 commitDeal(board, foley);
             }
@@ -1035,6 +1090,11 @@ bool SeedDialog::handleMouseButton(
 
 bool SeedDialog::handleMouseMove(float mouseX, float mouseY) {
     if (!isOpen_) return false;
+    keypad_.handleMouseMove(mouseX, mouseY);
+    if (textEdit_.handleMouseMove(seedText_, mouseX)) {
+        cursorBlink_ = 0.0f;
+        return true;
+    }
     if (historyScroller_.isPointerDown()) {
         if (historyScroller_.moveDrag(mouseX, mouseY)) {
             pressedHistoryIdx_ = -1;
@@ -1067,36 +1127,42 @@ bool SeedDialog::handleKey(
         return true;
     }
 
-    // Ctrl+C = Copy
-    if ((key == 67 || key == 'C') && (mods & 2)) {
-        copyToClipboard(nativeWindow);
-        foley.triggerSound(FoleySound::WoodClick, 0.6f);
-        return true;
-    }
-
     // Ctrl+V = Paste (seed or sol1: replay code)
-    if ((key == 86 || key == 'V') && (mods & 2)) {
+    if ((key == 86 || key == 'V') && (mods & (2 | 8))) {
         if (pasteFromClipboard(nativeWindow, board, foley) && isOpen_) {
             foley.triggerSound(FoleySound::WoodClick, 0.6f);
         }
         return true;
     }
 
-    // Backspace
-    if (key == 259 && editingSeed_) {
-        if (!seedText_.empty()) {
-            seedText_.pop_back();
-            uint32_t ps = 0u;
-            uint32_t pl = 0u;
-            if (parseSeedText(seedText_, ps, pl)) {
-                seed_ = ps;
-                layoutSeed_ = pl;
-            } else {
-                seed_ = 0u;
-                layoutSeed_ = 0u;
+    if (editingSeed_) {
+        const auto editRes = textEdit_.handleEditKey(seedText_, key, mods, 21, true, false);
+        if (editRes.handled) {
+            if (editRes.textChanged) {
+                uint32_t ps = 0u;
+                uint32_t pl = 0u;
+                if (parseSeedText(seedText_, ps, pl)) {
+                    seed_ = ps;
+                    layoutSeed_ = pl;
+                } else {
+                    seed_ = 0u;
+                    layoutSeed_ = 0u;
+                }
+                if (key == 259 || key == 261) {
+                    foley.triggerSound(FoleySound::WoodClick, 0.45f);
+                }
             }
-            foley.triggerSound(FoleySound::WoodClick, 0.5f);
+            if (editRes.cursorMoved || editRes.textChanged) {
+                cursorBlink_ = 0.0f;
+            }
+            return true;
         }
+    }
+
+    // Ctrl+C with no selection = Copy full seed
+    if ((key == 67 || key == 'C') && (mods & (2 | 8))) {
+        copyToClipboard(nativeWindow);
+        foley.triggerSound(FoleySound::WoodClick, 0.6f);
         return true;
     }
 
@@ -1108,15 +1174,16 @@ bool SeedDialog::handleChar(unsigned int codepoint) {
 
     const bool isDigit = (codepoint >= '0' && codepoint <= '9');
     const bool isColon = (codepoint == ':' && supportsLayoutLock_ && seedText_.find(':') == std::string::npos && !seedText_.empty());
-    if ((isDigit || isColon) && seedText_.size() < 21) {
-        seedText_.push_back(static_cast<char>(codepoint));
-        uint32_t ps = 0u;
-        uint32_t pl = 0u;
-        if (parseSeedText(seedText_, ps, pl)) {
-            seed_ = ps;
-            layoutSeed_ = pl;
+    if (isDigit || isColon) {
+        if (textEdit_.insertChar(seedText_, static_cast<char>(codepoint), 21)) {
+            uint32_t ps = 0u;
+            uint32_t pl = 0u;
+            if (parseSeedText(seedText_, ps, pl)) {
+                seed_ = ps;
+                layoutSeed_ = pl;
+            }
+            cursorBlink_ = 0.0f;
         }
-        return true;
     }
 
     return true;

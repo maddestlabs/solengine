@@ -11,8 +11,8 @@ sol.define_theme({
     description: "Cozy plaid fabrics: curly sherpa fleece plaid, heritage Scottish twill tartans, and brushed wool flannel checks",
     version: 1,
     procedural: true,
-    lacquer: 0.02,
-    relief_bump: 1.8,
+    roughness: 0.95,
+    relief: 1.8,
     option_label: "Fabric",
     options: [
         { id: "mint_sherpa",        name: "Mint Sherpa Fleece",      u: [0.44, 0.67, 0.63, 0.0] },
@@ -308,17 +308,17 @@ def flannel_check_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
 
 def on_draw_background(ctx, w, h):
     if (option_id == "black_watch"):
-        ctx.set_lacquer(0.02, 1.5)
+        ctx.set_material(0.94, 1.5)
         ctx.apply_shader("tartan_twill_shader", intensity=1.0)
     elif (option_id == "royal_stewart"):
-        ctx.set_lacquer(0.02, 1.5)
+        ctx.set_material(0.94, 1.5)
         ctx.apply_shader("tartan_twill_shader", intensity=1.0)
     elif (option_id == "crimson_lumberjack"):
-        ctx.set_lacquer(0.02, 1.7)
+        ctx.set_material(0.95, 1.7)
         ctx.apply_shader("flannel_check_shader", intensity=1.0)
     elif (option_id == "autumn_harvest"):
-        ctx.set_lacquer(0.02, 1.7)
+        ctx.set_material(0.95, 1.7)
         ctx.apply_shader("flannel_check_shader", intensity=1.0)
     else:
-        ctx.set_lacquer(0.02, 2.0)
+        ctx.set_material(0.97, 2.0)
         ctx.apply_shader("sherpa_plaid_shader", intensity=1.0)

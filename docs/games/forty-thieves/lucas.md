@@ -36,6 +36,7 @@ Named after French mathematician Édouard Lucas; deals 13 columns of 3 with all 
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 57 cards face-down.

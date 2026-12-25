@@ -36,6 +36,7 @@ Named after Empress Marie Louise; 9 columns of 4 open cards built down in altern
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 68 cards face-down.

@@ -1,0 +1,500 @@
+{
+  "spec": "card-layout/1",
+  "name": "Apophis",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -4.73,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -2.97,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -2.97,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -2.97,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -2.97,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -2.97,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -2.97,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -1.43,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -1.43,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -1.43,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -1.43,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -1.43,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -1.43,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.11,
+      "z": 32
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.11,
+      "z": 33
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.11,
+      "z": 34
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.11,
+      "z": 35
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.11,
+      "z": 36
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.11,
+      "z": 37
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 1.65,
+      "z": 38
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 1.65,
+      "z": 39
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 1.65,
+      "z": 40
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 1.65,
+      "z": 41
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 1.65,
+      "z": 42
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 1.65,
+      "z": 43
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 3.19,
+      "z": 44
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 3.19,
+      "z": 45
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 3.19,
+      "z": 46
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 3.19,
+      "z": 47
+    },
+    {
+      "id": "z29",
+      "role": "waste",
+      "x": 1.71,
+      "y": 3.19,
+      "z": 48
+    },
+    {
+      "id": "z30",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 3.19,
+      "z": 49
+    },
+    {
+      "id": "z31",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 4.73,
+      "z": 50
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "apophis",
+      "family": "Pyramid",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJBcG9waGlzIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotNC43MywieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOi0yLjk3LCJ6IjoyMH0seyJpZCI6InoyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6LTIuOTcsInoiOjIxfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjotMi45NywieiI6MjJ9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6LTIuOTcsInoiOjIzfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOi0yLjk3LCJ6IjoyNH0seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjotMi45NywieiI6MjV9LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOi0xLjQzLCJ6IjoyNn0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6LTEuNDMsInoiOjI3fSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjotMS40MywieiI6Mjh9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOi0xLjQzLCJ6IjoyOX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6LTEuNDMsInoiOjMwfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjotMS40MywieiI6MzF9LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjowLjExLCJ6IjozMn0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuMTEsInoiOjMzfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC4xMSwieiI6MzR9LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuMTEsInoiOjM1fSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjExLCJ6IjozNn0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC4xMSwieiI6Mzd9LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjoxLjY1LCJ6IjozOH0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjEuNjUsInoiOjM5fSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MS42NSwieiI6NDB9LHsiaWQiOiJ6MjIiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjEuNjUsInoiOjQxfSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjoxLjY1LCJ6Ijo0Mn0seyJpZCI6InoyNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MS42NSwieiI6NDN9LHsiaWQiOiJ6MjUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjozLjE5LCJ6Ijo0NH0seyJpZCI6InoyNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjMuMTksInoiOjQ1fSx7ImlkIjoiejI3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6My4xOSwieiI6NDZ9LHsiaWQiOiJ6MjgiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjMuMTksInoiOjQ3fSx7ImlkIjoiejI5Iiwicm9sZSI6Indhc3RlIiwieCI6MS43MSwieSI6My4xOSwieiI6NDh9LHsiaWQiOiJ6MzAiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjMuMTksInoiOjQ5fSx7ImlkIjoiejMxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6NC43MywieiI6NTB9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundation",
+          "desc": "Cleared Kings and paired cards totaling 13."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T19",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T20",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T21",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T22",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T23",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T24",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T25",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T26",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T27",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T28",
+          "role": "tableau",
+          "name": "Pyramid (28 Cards)",
+          "desc": "Uncover and pair cards totaling 13."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "WST",
+          "role": "waste",
+          "name": "Three Waste Piles",
+          "desc": "Top card of any Waste pile can pair with Pyramid cards or another Waste pile."
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "T30",
+          "role": "tableau",
+          "name": "Three Waste Piles",
+          "desc": "Top card of any Waste pile can pair with Pyramid cards or another Waste pile."
+        },
+        {
+          "id": "z31",
+          "index": 31,
+          "label": "T31",
+          "role": "tableau",
+          "name": "Three Waste Piles",
+          "desc": "Top card of any Waste pile can pair with Pyramid cards or another Waste pile."
+        }
+      ]
+    }
+  }
+}

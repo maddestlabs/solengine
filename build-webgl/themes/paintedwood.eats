@@ -8,8 +8,8 @@ sol.define_theme({
     description: "Weathered antique timber planks with visible grain, beveled seams, and milk paint finish",
     version: 3,
     procedural: true,
-    lacquer: 1.0,
-    relief_bump: 2.2,
+    roughness: 0.46,
+    relief: 2.2,
     option_label: "Finish",
     options: [
         { id: "red_cedar",     name: "Red Cedar",     u: [0.27, 0.25, 0.22, 1.0] },

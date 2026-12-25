@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/salic_law.eats](../../../games/salic_law.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 *Intrigue* variant where 5s and 6s remain inside the 8 Queen-headed columns instead of being extracted during the deal. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

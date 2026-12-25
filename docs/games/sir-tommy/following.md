@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Cyclic-suit patience: foundations (up) and 6 tableau columns (down, ordered runs) follow the strict H→C→D→S→H suit cycle (1 redeal). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

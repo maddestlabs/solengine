@@ -38,6 +38,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Reserve (1 pile):** 13 cards dealt with only the top card face-up.

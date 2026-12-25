@@ -1,0 +1,309 @@
+{
+  "spec": "card-layout/1",
+  "name": "Fort",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -4.81,
+      "y": -1.67,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -3.67,
+      "y": -1.67,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -4.81,
+      "y": -0.04,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -3.67,
+      "y": -0.04,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 3.67,
+      "y": -1.67,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 4.81,
+      "y": -1.67,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 3.67,
+      "y": -0.04,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 4.81,
+      "y": -0.04,
+      "z": 17
+    },
+    {
+      "id": "z9",
+      "role": "reserve",
+      "x": -2.39,
+      "y": -1.67,
+      "z": 20
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.25,
+      "y": -1.67,
+      "z": 21
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -2.39,
+      "y": -0.04,
+      "z": 22
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -1.25,
+      "y": -0.04,
+      "z": 23
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.25,
+      "y": -1.67,
+      "z": 24
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 2.39,
+      "y": -1.67,
+      "z": 25
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 1.25,
+      "y": -0.04,
+      "z": 26
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 2.39,
+      "y": -0.04,
+      "z": 27
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -0.0,
+      "y": -1.67,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.1
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -1.89,
+      "y": 1.67,
+      "z": 40
+    },
+    {
+      "id": "z17",
+      "role": "stock",
+      "x": 1.75,
+      "y": 1.67,
+      "z": 41
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "fort",
+      "family": "Braid",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJGb3J0IiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTQuODEsInkiOi0xLjY3LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMy42NywieSI6LTEuNjcsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi00LjgxLCJ5IjotMC4wNCwieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuNjcsInkiOi0wLjA0LCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjY3LCJ5IjotMS42NywieiI6MTR9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NC44MSwieSI6LTEuNjcsInoiOjE1fSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuNjcsInkiOi0wLjA0LCJ6IjoxNn0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo0LjgxLCJ5IjotMC4wNCwieiI6MTd9LHsiaWQiOiJ6OSIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTIuMzksInkiOi0xLjY3LCJ6IjoyMH0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMjUsInkiOi0xLjY3LCJ6IjoyMX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMzksInkiOi0wLjA0LCJ6IjoyMn0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMjUsInkiOi0wLjA0LCJ6IjoyM30seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4yNSwieSI6LTEuNjcsInoiOjI0fSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjM5LCJ5IjotMS42NywieiI6MjV9LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMjUsInkiOi0wLjA0LCJ6IjoyNn0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4zOSwieSI6LTAuMDQsInoiOjI3fSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjAsInkiOi0xLjY3LCJ6IjozMCwiZmFuIjpbMC4wLDAuMV19LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjg5LCJ5IjoxLjY3LCJ6Ijo0MH0seyJpZCI6InoxNyIsInJvbGUiOiJzdG9jayIsIngiOjEuNzUsInkiOjEuNjcsInoiOjQxfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations Up (4 Aces)",
+          "desc": "4 pre-placed Aces; build up in suit to King."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations Up (4 Aces)",
+          "desc": "4 pre-placed Aces; build up in suit to King."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations Up (4 Aces)",
+          "desc": "4 pre-placed Aces; build up in suit to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations Up (4 Aces)",
+          "desc": "4 pre-placed Aces; build up in suit to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations Down (4 Kings)",
+          "desc": "4 pre-placed Kings; build down in suit to Ace."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations Down (4 Kings)",
+          "desc": "4 pre-placed Kings; build down in suit to Ace."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations Down (4 Kings)",
+          "desc": "4 pre-placed Kings; build down in suit to Ace."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations Down (4 Kings)",
+          "desc": "4 pre-placed Kings; build down in suit to Ace."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "RES",
+          "role": "reserve",
+          "name": "8 Side Reserve Cells",
+          "desc": "4 Left cells auto-refill from Braid/Waste; 4 Right cells accept cards from Waste."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T3",
+          "role": "tableau",
+          "name": "8 Side Reserve Cells",
+          "desc": "4 Left cells auto-refill from Braid/Waste; 4 Right cells accept cards from Waste."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T4",
+          "role": "tableau",
+          "name": "8 Side Reserve Cells",
+          "desc": "4 Left cells auto-refill from Braid/Waste; 4 Right cells accept cards from Waste."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T5",
+          "role": "tableau",
+          "name": "8 Side Reserve Cells",
+          "desc": "4 Left cells auto-refill from Braid/Waste; 4 Right cells accept cards from Waste."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T6",
+          "role": "tableau",
+          "name": "8 Side Reserve Cells",
+          "desc": "4 Left cells auto-refill from Braid/Waste; 4 Right cells accept cards from Waste."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T7",
+          "role": "tableau",
+          "name": "8 Side Reserve Cells",
+          "desc": "4 Left cells auto-refill from Braid/Waste; 4 Right cells accept cards from Waste."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T8",
+          "role": "tableau",
+          "name": "8 Side Reserve Cells",
+          "desc": "4 Left cells auto-refill from Braid/Waste; 4 Right cells accept cards from Waste."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T9",
+          "role": "tableau",
+          "name": "8 Side Reserve Cells",
+          "desc": "4 Left cells auto-refill from Braid/Waste; 4 Right cells accept cards from Waste."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Central Braid (21 Cards)",
+          "desc": "Top card plays to Foundations and auto-refills Left Cells."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "Z18",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "STK",
+          "role": "stock",
+          "name": "Waste & Stock",
+          "desc": "67 cards in Stock; draw 1 to Waste (2 redeals)."
+        }
+      ]
+    }
+  }
+}

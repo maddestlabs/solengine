@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 A single-deck *Sir Tommy* family variant `[Parlett1979]`. Aces remain shuffled in the deck; 4 foundations build up regardless of suit. Four reserve piles (`6..9`) receive 1 card per Stock click, with **1 non-shuffled redeal**.
 
 ## Solver Considerations

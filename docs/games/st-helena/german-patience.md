@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/st_helena.eats](../../../games/st_helena.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck patience where 8 tableau piles ARE the foundations: build UP regardless of suit (wrapping K→A, max 13 cards each), 1 redeal. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

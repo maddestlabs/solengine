@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - Identical to [Scorpion](scorpion.md) in every detail **except empty tableau columns**: **any face-up card** (and any stack riding on top of it) may move into an empty column (`king_only_empty = False`).
 - **Victory:** Assemble all 4 K→A same-suit runs onto Foundations.
 

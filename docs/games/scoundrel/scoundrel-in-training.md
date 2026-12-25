@@ -32,3 +32,7 @@ video: null
 
 - **Full 52-Card Deck:** Retains `J, Q, K, A` of Hearts (`♥`) and Diamonds (`♦`) as high-powered **11–14 Weapons and Potions**, making it far more forgiving while teaching the exact same weapon-degradation, potion-per-room, and flee mechanics as classic [Scoundrel](scoundrel.md).
 - **Ideal Entry Point:** Great for learning how to manage HP pacing and weapon ladders before tackling the tighter 44-card classic deck.
+
+## Formal Rules
+
+<GameLayoutDiagram />

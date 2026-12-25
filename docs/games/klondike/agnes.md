@@ -36,6 +36,7 @@ Classic patience variant (specifically **Agnes Bernauer**, named by Dalton; dist
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Stock (`0`):** 16 cards face-down (after `on_deal` places the 17th card onto Foundation `2` as the starter base).
 - **Waste (`1`):** Unused.

@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** 36 cards face-up into **6 Flower Beds** of 6 cards each; remaining **16 cards** face-up in the **Bouquet** reserve.
 - **Foundations (4 piles):** Build **up in suit** from Ace to King.
 - **Flower Beds (6 columns):** Build **down by rank regardless of suit** (single top card only). Any single card (from a Flower Bed or the Bouquet) may fill an empty Flower Bed.

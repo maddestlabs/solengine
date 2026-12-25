@@ -1,0 +1,245 @@
+{
+  "spec": "card-layout/1",
+  "name": "La Croix d'Honneur",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 2.51,
+      "y": -3.14,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -3.14,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -1.14,
+      "y": -1.57,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -1.57,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.14,
+      "y": -1.57,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.0,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.0,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.0,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.0,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 1.57,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 1.57,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 1.57,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 3.14,
+      "z": 32
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -2.51,
+      "y": -3.14,
+      "z": 40
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "la_croix_dhonneur",
+      "family": "Simple Pairs",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJMYSBDcm9peCBkJ0hvbm5ldXIiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjUxLCJ5IjotMy4xNCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjotMy4xNCwieiI6MjB9LHsiaWQiOiJ6MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOi0xLjU3LCJ6IjoyMX0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOi0xLjU3LCJ6IjoyMn0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjotMS41NywieiI6MjN9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjAuMCwieiI6MjR9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuMCwieiI6MjV9LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjAsInoiOjI2fSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuMCwieiI6Mjd9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC4wLCJ6IjoyOH0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjEuNTcsInoiOjI5fSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjEuNTcsInoiOjMwfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjoxLjU3LCJ6IjozMX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjozLjE0LCJ6IjozMn0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuNTEsInkiOi0zLjE0LCJ6Ijo0MH1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard Pile",
+          "desc": "Cleared equal-rank pairs."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "Z14",
+          "role": "tableau",
+          "name": "Cross (13 Cards)",
+          "desc": "Pair any two exposed cards of equal rank; auto-refills from Stock."
+        }
+      ]
+    }
+  }
+}

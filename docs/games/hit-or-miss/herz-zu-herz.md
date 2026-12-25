@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/hit_or_miss.eats](../../../games/hit_or_miss.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 German 32-card Skat patience (*Heart to Heart*): extract all 8 Heart cards. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

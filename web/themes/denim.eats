@@ -8,8 +8,8 @@ sol.define_theme({
     description: "Denim with 2/1 twill diagonal ribs and horizontal weft slubs",
     version: 3,
     procedural: true,
-    lacquer: 0.5,
-    relief_bump: 1.0,
+    roughness: 0.90,
+    relief: 1.8,
     option_label: "Color",
     options: [
         { id: "navy_blue",  name: "Navy Blue",  u: [0.12, 0.22, 0.38, 1.0] },

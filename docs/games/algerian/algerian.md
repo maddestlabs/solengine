@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 (104 cards) |
 | **Eatscript Source** | [games/algerian.eats](../../../games/algerian.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 First recorded by "Tarbart" in 1905 `[Parlett1979]`, `[BVSSolitaire]`, **Algerian** (also *Algerian Patience*) uses 2 decks. Four foundations (`0..3`) build one Ace of each suit up to King; four (`4..7`) build one King of each suit down to Ace. Eight tableau piles (`8..15`) build **up or down in suit** (wrapping K ↔ A, single cards only; any card fills an empty space). Six reserve piles (`16..21`) start with 4 face-up cards each (24 total; top cards play to foundations or tableau). Stock (`22`, 80 cards) deals **2 cards to each reserve** (6 deals = 72 cards), then deals the **final 8 cards 1 to each tableau pile** (0 redeals).
 
 ### Rule Ambiguities & SolEngine Conventions

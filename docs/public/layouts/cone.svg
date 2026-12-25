@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="44%" r="65%">
+      <stop offset="0%" stop-color="#1c3829"/>
+      <stop offset="100%" stop-color="#0f1f17"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="720" rx="12" fill="url(#felt)"/>
+  <g>
+    <rect x="40.09" y="56.00" width="96.76" height="135.46" rx="7.74" fill="#243447" stroke="#6ea8d8" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="88.47" y="130.03" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#cfe7fa">STK</text>
+  </g>
+  <g>
+    <rect x="150.40" y="56.00" width="96.76" height="135.46" rx="7.74" fill="#3a2f1d" stroke="#d9a24c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="198.78" y="130.03" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fbe4b4">WST</text>
+  </g>
+  <g>
+    <rect x="371.01" y="56.00" width="96.76" height="135.46" rx="7.74" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="419.39" y="130.03" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F1</text>
+  </g>
+  <g>
+    <rect x="481.32" y="56.00" width="96.76" height="135.46" rx="7.74" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="529.69" y="130.03" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F2</text>
+  </g>
+  <g>
+    <rect x="591.62" y="56.00" width="96.76" height="135.46" rx="7.74" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="640.00" y="130.03" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F3</text>
+  </g>
+  <g>
+    <rect x="701.93" y="56.00" width="96.76" height="135.46" rx="7.74" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="750.31" y="130.03" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F4</text>
+  </g>
+  <g>
+    <rect x="812.23" y="56.00" width="96.76" height="135.46" rx="7.74" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="860.61" y="130.03" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F5</text>
+  </g>
+  <g>
+    <rect x="922.54" y="56.00" width="96.76" height="135.46" rx="7.74" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="970.92" y="130.03" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F6</text>
+  </g>
+  <g>
+    <rect x="1032.84" y="56.00" width="96.76" height="135.46" rx="7.74" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="1081.22" y="130.03" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F7</text>
+  </g>
+  <g>
+    <rect x="1143.15" y="56.00" width="96.76" height="135.46" rx="7.74" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="1191.53" y="130.03" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F8</text>
+  </g>
+  <g>
+    <rect x="40.09" y="213.46" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <rect x="40.09" y="243.26" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.35" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <rect x="40.09" y="273.07" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.25" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <text x="88.47" y="287.49" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T1</text>
+  </g>
+  <g>
+    <rect x="150.40" y="213.46" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <rect x="150.40" y="243.26" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.35" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <rect x="150.40" y="273.07" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.25" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <text x="198.78" y="287.49" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T2</text>
+  </g>
+  <g>
+    <rect x="260.71" y="213.46" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <rect x="260.71" y="243.26" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.35" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <rect x="260.71" y="273.07" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.25" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <text x="309.08" y="287.49" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T3</text>
+  </g>
+  <g>
+    <rect x="371.01" y="213.46" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <rect x="371.01" y="243.26" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.35" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <rect x="371.01" y="273.07" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.25" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <text x="419.39" y="287.49" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T4</text>
+  </g>
+  <g>
+    <rect x="481.32" y="213.46" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <rect x="481.32" y="243.26" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.35" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <rect x="481.32" y="273.07" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.25" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <text x="529.69" y="287.49" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T5</text>
+  </g>
+  <g>
+    <rect x="591.62" y="213.46" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <rect x="591.62" y="243.26" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.35" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <rect x="591.62" y="273.07" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.25" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <text x="640.00" y="287.49" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T6</text>
+  </g>
+  <g>
+    <rect x="701.93" y="213.46" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <rect x="701.93" y="243.26" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.35" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <rect x="701.93" y="273.07" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.25" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <text x="750.31" y="287.49" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T7</text>
+  </g>
+  <g>
+    <rect x="812.23" y="213.46" width="96.76" height="135.46" rx="7.74" fill="#3d241c" stroke="#e08a57" stroke-width="2.0" fill-opacity="0.92"/>
+    <rect x="812.23" y="243.26" width="96.76" height="135.46" rx="7.74" fill="#3d241c" stroke="#e08a57" stroke-width="1.4" fill-opacity="0.35" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <rect x="812.23" y="273.07" width="96.76" height="135.46" rx="7.74" fill="#3d241c" stroke="#e08a57" stroke-width="1.4" fill-opacity="0.25" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <text x="860.61" y="287.49" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#ffd2b8">RES</text>
+  </g>
+  <g>
+    <rect x="922.54" y="213.46" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <rect x="922.54" y="243.26" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.35" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <rect x="922.54" y="273.07" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.25" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <text x="970.92" y="287.49" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T9</text>
+  </g>
+  <g>
+    <rect x="1032.84" y="213.46" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <rect x="1032.84" y="243.26" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.35" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <rect x="1032.84" y="273.07" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.25" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <text x="1081.22" y="287.49" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T10</text>
+  </g>
+  <g>
+    <rect x="1143.15" y="213.46" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <rect x="1143.15" y="243.26" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.35" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <rect x="1143.15" y="273.07" width="96.76" height="135.46" rx="7.74" fill="#1f3328" stroke="#74c69d" stroke-width="1.4" fill-opacity="0.25" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+    <text x="1191.53" y="287.49" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T11</text>
+  </g>
+</svg>

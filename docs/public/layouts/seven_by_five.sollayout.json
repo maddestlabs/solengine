@@ -1,0 +1,288 @@
+{
+  "spec": "card-layout/1",
+  "name": "Seven by Five",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -4.56,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -3.42,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -2.28,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -1.14,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": 0.0,
+      "y": -0.8,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.14,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -0.8,
+      "z": 21
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.8,
+      "z": 22
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 4.56,
+      "y": -0.8,
+      "z": 23
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.8,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.8,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.8,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "seven_by_five",
+      "family": "FreeCell",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJTZXZlbiBieSBGaXZlIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTQuNTYsInkiOi0wLjgsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0zLjQyLCJ5IjotMC44LCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMi4yOCwieSI6LTAuOCwieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTEuMTQsInkiOi0wLjgsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjAuMCwieSI6LTAuOCwieiI6MTR9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS4xNCwieSI6LTAuOCwieiI6MjB9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi4yOCwieSI6LTAuOCwieiI6MjF9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My40MiwieSI6LTAuOCwieiI6MjJ9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NC41NiwieSI6LTAuOCwieiI6MjN9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNDIsInkiOjAuOCwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjAuOCwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuOCwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjgsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuOCwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC44LCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjowLjgsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "FreeCells (1-5)",
+          "desc": "5 temporary single-card holding cells, starting empty."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "FreeCells (1-5)",
+          "desc": "5 temporary single-card holding cells, starting empty."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "FreeCells (1-5)",
+          "desc": "5 temporary single-card holding cells, starting empty."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "FreeCells (1-5)",
+          "desc": "5 temporary single-card holding cells, starting empty."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "C5",
+          "role": "reserve",
+          "name": "FreeCells (1-5)",
+          "desc": "5 temporary single-card holding cells, starting empty."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "All 52 cards face-up (8,8,8,7,7,7,7); build down alternating colors; any card fills spaces."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "All 52 cards face-up (8,8,8,7,7,7,7); build down alternating colors; any card fills spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "All 52 cards face-up (8,8,8,7,7,7,7); build down alternating colors; any card fills spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "All 52 cards face-up (8,8,8,7,7,7,7); build down alternating colors; any card fills spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "All 52 cards face-up (8,8,8,7,7,7,7); build down alternating colors; any card fills spaces."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "All 52 cards face-up (8,8,8,7,7,7,7); build down alternating colors; any card fills spaces."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "All 52 cards face-up (8,8,8,7,7,7,7); build down alternating colors; any card fills spaces."
+        }
+      ]
+    }
+  }
+}

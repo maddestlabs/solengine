@@ -110,6 +110,7 @@ You can also load portable `card-layout/1` JSON blueprints directly into the lay
 - **Felt HUD Cards:** Use `set_board_card(...)` with `add_card_row`, `add_card_bar`, `add_card_pill`, `add_card_button`, `set_card_bg`, and `set_card_font_scale` for RPG health/armor/deck counters (as used in *Scoundrel*).
 - **Dynamic Lighting, FX & Game SFX:** Script scene atmosphere with `set_light_pos`, `set_accent_lights`, `set_scene_darkness`, `set_gobo_biome`, `set_ambience_layer`, `spawn_fx`, and `define_sfx` / `play_sfx` (or `audio.register_sound` / `audio.play`).
 - **Interactive Help Sidebar:** Populate the in-game Help & Zone Highlighting sidebar using the `doc` dict inside `sol.define_game` or via `doc_goal`, `doc_zone`, `doc_meta`, `doc_aliases`, `doc_video`, `doc_stat`, `doc_tag`, and `doc_rule`.
+- **Victory Celebrations:** Assign a built-in or custom victory animation via `doc_victory(title, subtitle)`, `doc_victory_anim(id_or_stage)`, and `victory_add_stage({...})` — see [Victory Animations & Choreography](/engine/victory).
 - **Series & Multi-Room Runs:** Define multi-game campaigns with `sol.define_series({...})` and persist cross-room state with `get_run_stat` / `set_run_stat` and `request_next_room()`.
 
 For deep engine internals, see [GAME_API_AND_HELP_PIPELINE.md](../pipelines/GAME_API_AND_HELP_PIPELINE.md) and [PROCGEN_SOLITAIRE.md](../design/PROCGEN_SOLITAIRE.md).

@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 (104 cards) |
 | **Eatscript Source** | [games/miss_milligan.eats](../../../games/miss_milligan.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Combines [Miss Milligan](./miss-milligan.md)'s row-dealt Stock and Weaving pocket with Harp's triangular 1..8 tableau deal (`[1,2,3,4,5,6,7,8]`, tops face-up) and relaxed empty-column fill (any card or ordered run) `[Parlett1979]`.
 
 ## Solver Considerations

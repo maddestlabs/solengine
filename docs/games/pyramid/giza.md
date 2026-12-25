@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Pyramid (28 cards):** Identical 7-row overlapping face-up triangle.
 - **Open Reserve (24 cards):** Instead of a face-down Stock, the remaining 24 cards are dealt face-up into **8 columns of 3 cards** (only the bottom exposed card of each column is playable at a time).

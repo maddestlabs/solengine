@@ -9,8 +9,8 @@ sol.define_theme({
     description: "Pure procedural woodland surfaces: tactile forest loam with slender twigs, compacted dirt trail, and earthy woodland clearing grass",
     version: 1,
     procedural: true,
-    lacquer: 0.5,
-    relief_bump: 0.5,
+    roughness: 0.90,
+    relief: 2.3,
     option_label: "Terrain",
     options: [
         { id: "leaf_litter",  name: "Forest Floor",   u: [0.34, 0.25, 0.16, 0.0] },
@@ -316,14 +316,14 @@ def meadow_grass_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
 
 def on_draw_background(ctx, w, h):
     if (option_id == "dirt_path"):
-        ctx.set_lacquer(0.06, 2.3)
+        ctx.set_material(0.88, 2.3)
         ctx.fill_rect(0, 0, w, h, "#5c4732")
         ctx.apply_shader("dirt_path_shader", intensity=1.0)
     elif (option_id == "meadow_grass"):
-        ctx.set_lacquer(0.0, 2.2)
+        ctx.set_material(0.94, 2.2)
         ctx.fill_rect(0, 0, w, h, "#2c381f")
         ctx.apply_shader("meadow_grass_shader", intensity=1.0)
     else:
-        ctx.set_lacquer(0.05, 2.5)
+        ctx.set_material(0.86, 2.5)
         ctx.fill_rect(0, 0, w, h, "#2c2015")
         ctx.apply_shader("leaf_litter_shader", intensity=1.0)

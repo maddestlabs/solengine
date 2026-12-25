@@ -196,6 +196,36 @@ build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solitaire_solver.c
   OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
 
+build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solver/solver_scripted.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/solver/solver_scripted.cpp || cmake_object_order_depends_target_solengine_core
+  CONFIG = Release
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\solver\solver_scripted.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = CMakeFiles\solengine_core.dir
+  OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\solver
+  TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
+
+build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solver/solver_archetypes.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/solver/solver_archetypes.cpp || cmake_object_order_depends_target_solengine_core
+  CONFIG = Release
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\solver\solver_archetypes.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = CMakeFiles\solengine_core.dir
+  OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\solver
+  TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
+
+build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solver/solver_specialized.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/solver/solver_specialized.cpp || cmake_object_order_depends_target_solengine_core
+  CONFIG = Release
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\solver\solver_specialized.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = CMakeFiles\solengine_core.dir
+  OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\solver
+  TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
+
 build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/script_rule_engine.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/script_rule_engine.cpp || cmake_object_order_depends_target_solengine_core
   CONFIG = Release
   DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
@@ -220,6 +250,26 @@ build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/eats_package_loade
   CONFIG = Release
   DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\eats_package_loader.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = CMakeFiles\solengine_core.dir
+  OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game
+  TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
+
+build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/victory_anim_registry.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/victory_anim_registry.cpp || cmake_object_order_depends_target_solengine_core
+  CONFIG = Release
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\victory_anim_registry.cpp.o.d
+  FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
+  OBJECT_DIR = CMakeFiles\solengine_core.dir
+  OBJECT_FILE_DIR = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game
+  TARGET_SUPPORT_DIR = CMakeFiles\solengine_core.dir
+
+build CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/victory_script_runtime.cpp.o: CXX_COMPILER__solengine_core_unscanned_Release C$:/git/solengine/src/game/victory_script_runtime.cpp || cmake_object_order_depends_target_solengine_core
+  CONFIG = Release
+  DEFINES = -DEATS_ENABLE_WEBGL2 -DLIBXMP_STATIC -DNOMINMAX -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\solengine_core.dir\C_\git\solengine\src\game\victory_script_runtime.cpp.o.d
   FLAGS = -O3 -DNDEBUG -std=c++20 -Wall -Wextra -O3 -fwasm-exceptions -flto
   INCLUDES = -IC:/git/solengine/include -IC:/git/solengine/third_party/miniaudio -IC:/git/solengine/third_party/glfw/include -IC:/git/solengine/third_party/stb -IC:/git/solengine/third_party/libxmp-lite/include/libxmp-lite
   OBJECT_DIR = CMakeFiles\solengine_core.dir
@@ -424,7 +474,7 @@ build CMakeFiles/solengine_core.dir/webgl_batch_backend.cpp.o: CXX_COMPILER__sol
 #############################################
 # Link the static library libsolengine_core.a
 
-build libsolengine_core.a: CXX_STATIC_LIBRARY_LINKER__solengine_core_Release CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solitaire_board.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solitaire_solver.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/script_rule_engine.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/game_definition.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/eats_package_loader.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/campaign_store.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/session_manager.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/stats_manager.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/card_layout_codec.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/replay_track.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/walkthrough_builder.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/auto_play_controller.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/command_registry.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/move_command_parser.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/base64.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/audio/audio_foley.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/audio/sound_registry.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/batch_renderer_2d.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/vector_path.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/theme.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/vector_font.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/glyph_packs.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/third_party/stb/stb_image.c.o CMakeFiles/solengine_core.dir/webgl_batch_backend.cpp.o || libeats_script.a libxmp-lite/libxmp_lite_static.a
+build libsolengine_core.a: CXX_STATIC_LIBRARY_LINKER__solengine_core_Release CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solitaire_board.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solitaire_solver.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solver/solver_scripted.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solver/solver_archetypes.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/solver/solver_specialized.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/script_rule_engine.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/game_definition.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/eats_package_loader.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/victory_anim_registry.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/victory_script_runtime.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/campaign_store.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/session_manager.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/stats_manager.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/card_layout_codec.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/replay_track.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/walkthrough_builder.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/auto_play_controller.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/command_registry.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/game/move_command_parser.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/base64.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/audio/audio_foley.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/audio/sound_registry.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/batch_renderer_2d.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/vector_path.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/theme.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/vector_font.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/src/ui/glyph/glyph_packs.cpp.o CMakeFiles/solengine_core.dir/C_/git/solengine/third_party/stb/stb_image.c.o CMakeFiles/solengine_core.dir/webgl_batch_backend.cpp.o || libeats_script.a libxmp-lite/libxmp_lite_static.a
   CONFIG = Release
   LANGUAGE_COMPILE_FLAGS = -O3 -DNDEBUG
   OBJECT_DIR = CMakeFiles\solengine_core.dir

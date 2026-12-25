@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/tower_of_hanoy.eats](../../../games/tower_of_hanoy.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Uses only Ace through 9 of Spades dealt into 3 face-up piles of 3 (`1..3`; other 43 cards set aside) `[Parlett1979]`. Move single top cards onto an empty pile or any strictly higher-ranked card until one pile holds `9, 8, 7, 6, 5, 4, 3, 2, A`.
 
 ## Solver Considerations

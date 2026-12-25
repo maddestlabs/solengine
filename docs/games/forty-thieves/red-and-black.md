@@ -36,6 +36,7 @@ Two-deck variant where *both* foundations (up) and tableau (down) alternate colo
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 88 cards face-down.

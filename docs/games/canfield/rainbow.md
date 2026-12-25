@@ -37,6 +37,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - Identical to [Canfield](canfield.md): 13-card Reserve, 1 starter card on Foundation 1 (`BASE_RANK`), 4 single-card Tableau columns, and 34 cards in Stock.
 

@@ -1,0 +1,550 @@
+{
+  "spec": "card-layout/1",
+  "name": "Rainbow Fan",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -10.83,
+      "y": -0.91,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -9.69,
+      "y": -0.91,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.91,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.91,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.91,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.91,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.91,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 8.55,
+      "y": -0.91,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 9.69,
+      "y": -0.91,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 10.83,
+      "y": -0.91,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -10.83,
+      "y": 0.91,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -9.69,
+      "y": 0.91,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -8.55,
+      "y": 0.91,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -7.41,
+      "y": 0.91,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -6.27,
+      "y": 0.91,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.91,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.91,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.91,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.91,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.91,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.91,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.91,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.91,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.91,
+      "z": 43,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.91,
+      "z": 44,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": 6.27,
+      "y": 0.91,
+      "z": 45,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": 7.41,
+      "y": 0.91,
+      "z": 46,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": 8.55,
+      "y": 0.91,
+      "z": 47,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": 9.69,
+      "y": 0.91,
+      "z": 48,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": 10.83,
+      "y": 0.91,
+      "z": 49,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "rainbow_fan",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJSYWluYm93IEZhbiIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotMTAuODMsInkiOi0wLjkxLCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6Indhc3RlIiwieCI6LTkuNjksInkiOi0wLjkxLCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjg1LCJ5IjotMC45MSwieiI6MjB9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My45OSwieSI6LTAuOTEsInoiOjIxfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjUuMTMsInkiOi0wLjkxLCJ6IjoyMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo2LjI3LCJ5IjotMC45MSwieiI6MjN9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ny40MSwieSI6LTAuOTEsInoiOjI0fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjguNTUsInkiOi0wLjkxLCJ6IjoyNX0seyJpZCI6Ino4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo5LjY5LCJ5IjotMC45MSwieiI6MjZ9LHsiaWQiOiJ6OSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MTAuODMsInkiOi0wLjkxLCJ6IjoyN30seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEwLjgzLCJ5IjowLjkxLCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotOS42OSwieSI6MC45MSwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTguNTUsInkiOjAuOTEsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOi03LjQxLCJ5IjowLjkxLCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi4yNywieSI6MC45MSwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuMTMsInkiOjAuOTEsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjowLjkxLCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC45MSwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuOTEsInoiOjM4LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjkxLCJ6IjozOSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjkxLCJ6Ijo0MCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjkxLCJ6Ijo0MSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjkxLCJ6Ijo0MiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjowLjkxLCJ6Ijo0MywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjEzLCJ5IjowLjkxLCJ6Ijo0NCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI1Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo2LjI3LCJ5IjowLjkxLCJ6Ijo0NSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI2Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo3LjQxLCJ5IjowLjkxLCJ6Ijo0NiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI3Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo4LjU1LCJ5IjowLjkxLCJ6Ijo0NywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI4Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo5LjY5LCJ5IjowLjkxLCJ6Ijo0OCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxMC44MywieSI6MC45MSwieiI6NDksImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock / Rotate (3)",
+          "desc": "44 cards auto-refill empty fans; click to rotate the top card of each multi-card fan to its bottom (up to 3 times)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Stock / Rotate (3)",
+          "desc": "44 cards auto-refill empty fans; click to rotate the top card of each multi-card fan to its bottom (up to 3 times)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "First 4 build up in suit A-K; next 4 build down in suit K-A (top cards may return to tableau)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "First 4 build up in suit A-K; next 4 build down in suit K-A (top cards may return to tableau)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "First 4 build up in suit A-K; next 4 build down in suit K-A (top cards may return to tableau)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "First 4 build up in suit A-K; next 4 build down in suit K-A (top cards may return to tableau)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "First 4 build up in suit A-K; next 4 build down in suit K-A (top cards may return to tableau)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "First 4 build up in suit A-K; next 4 build down in suit K-A (top cards may return to tableau)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "First 4 build up in suit A-K; next 4 build down in suit K-A (top cards may return to tableau)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "First 4 build up in suit A-K; next 4 build down in suit K-A (top cards may return to tableau)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T1",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T2",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T3",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T4",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T5",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T6",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T7",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T8",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T9",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T10",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T11",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T12",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T13",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T14",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T15",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T16",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T17",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T18",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T19",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T20",
+          "role": "tableau",
+          "name": "20 Fans",
+          "desc": "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only."
+        }
+      ]
+    }
+  }
+}

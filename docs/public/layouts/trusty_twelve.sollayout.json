@@ -1,0 +1,200 @@
+{
+  "spec": "card-layout/1",
+  "name": "Trusty Twelve",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -0.77,
+      "z": 20
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.77,
+      "z": 21
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.77,
+      "z": 22
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.77,
+      "z": 23
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.77,
+      "z": 24
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -0.77,
+      "z": 25
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.77,
+      "z": 26
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.77,
+      "z": 27
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.77,
+      "z": 28
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.77,
+      "z": 29
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.77,
+      "z": 30
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.77,
+      "z": 31
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "trusty_twelve",
+      "family": "Sir Tommy",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJUcnVzdHkgVHdlbHZlIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOi0wLjc3LCJ6IjoyMH0seyJpZCI6InoxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6LTAuNzcsInoiOjIxfSx7ImlkIjoiejIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjotMC43NywieiI6MjJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6LTAuNzcsInoiOjIzfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOi0wLjc3LCJ6IjoyNH0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjotMC43NywieiI6MjV9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuNzcsInoiOjI2fSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjc3LCJ6IjoyN30seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC43NywieiI6Mjh9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC43NywieiI6Mjl9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuNzcsInoiOjMwfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjc3LCJ6IjozMX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "T1",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T2",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T3",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T4",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T5",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T6",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T7",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T8",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T9",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T10",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T11",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T12",
+          "role": "tableau",
+          "name": "12 Tableau Piles",
+          "desc": "Build down regardless of suit (single top cards); emptied piles auto-refill from Stock."
+        }
+      ]
+    }
+  }
+}

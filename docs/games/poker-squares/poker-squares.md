@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** Draw 1 card at a time from the shuffled 52-card Stock and place it into any empty cell of the **5×5 grid** (25 placements total; placed cards cannot move).
 - **Scoring (10 Hands = 5 Rows + 5 Columns):** Standard American Poker Squares scoring `[MoreheadMottSmith1949]`:
 

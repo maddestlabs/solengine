@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Grid:** An empty **4×4 grid** (16 slots).

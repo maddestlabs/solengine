@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="44%" r="65%">
+      <stop offset="0%" stop-color="#1c3829"/>
+      <stop offset="100%" stop-color="#0f1f17"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="720" rx="12" fill="url(#felt)"/>
+  <g>
+    <rect x="154.24" y="56.00" width="96.00" height="134.40" rx="7.68" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="202.24" y="129.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F1</text>
+  </g>
+  <g>
+    <rect x="263.68" y="56.00" width="96.00" height="134.40" rx="7.68" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="311.68" y="129.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F2</text>
+  </g>
+  <g>
+    <rect x="373.12" y="56.00" width="96.00" height="134.40" rx="7.68" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="421.12" y="129.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F3</text>
+  </g>
+  <g>
+    <rect x="482.56" y="56.00" width="96.00" height="134.40" rx="7.68" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="530.56" y="129.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F4</text>
+  </g>
+  <g>
+    <rect x="592.00" y="56.00" width="96.00" height="134.40" rx="7.68" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="640.00" y="129.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F5</text>
+  </g>
+  <g>
+    <rect x="701.44" y="56.00" width="96.00" height="134.40" rx="7.68" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="749.44" y="129.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F6</text>
+  </g>
+  <g>
+    <rect x="810.88" y="56.00" width="96.00" height="134.40" rx="7.68" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="858.88" y="129.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F7</text>
+  </g>
+  <g>
+    <rect x="920.32" y="56.00" width="96.00" height="134.40" rx="7.68" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="968.32" y="129.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F8</text>
+  </g>
+  <g>
+    <rect x="1029.76" y="56.00" width="96.00" height="134.40" rx="7.68" fill="#3b2e14" stroke="#f0cc5c" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="1077.76" y="129.50" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#fff0ba">F9</text>
+  </g>
+  <g>
+    <rect x="427.84" y="210.40" width="96.00" height="134.40" rx="7.68" fill="#1f3328" stroke="#74c69d" stroke-width="2.0" fill-opacity="0.92"/>
+    <text x="475.84" y="283.90" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18.0" font-weight="600" fill="#e8f7ee">T1</text>
+  </g>
+</svg>

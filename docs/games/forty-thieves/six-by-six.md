@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/forty_thieves.eats](../../../games/forty_thieves.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Deals 36 face-up cards into 6 columns of 6 (`6..11`) `[BVSSolitaire]`, `[Parlett1979]`. Build down by suit and move valid same-suit runs together; any card fills empty columns. Draw 1 from the remaining 16-card Stock (`0`) to Waste (`1`), 0 redeals.
 
 ## Solver Considerations

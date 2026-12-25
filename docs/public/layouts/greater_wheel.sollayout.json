@@ -1,0 +1,773 @@
+{
+  "spec": "card-layout/1",
+  "name": "Greater Wheel",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 4,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -8.1,
+      "y": -2.15,
+      "z": 10
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -7.02,
+      "y": -2.25,
+      "z": 11
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -5.94,
+      "y": -2.33,
+      "z": 12
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -4.86,
+      "y": -2.4,
+      "z": 13
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": -3.78,
+      "y": -2.46,
+      "z": 14
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -2.7,
+      "y": -2.5,
+      "z": 15
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": -1.62,
+      "y": -2.53,
+      "z": 16
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": -0.54,
+      "y": -2.54,
+      "z": 17
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 0.54,
+      "y": -2.54,
+      "z": 18
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 1.62,
+      "y": -2.53,
+      "z": 19
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": 2.7,
+      "y": -2.5,
+      "z": 20
+    },
+    {
+      "id": "z13",
+      "role": "foundation",
+      "x": 3.78,
+      "y": -2.46,
+      "z": 21
+    },
+    {
+      "id": "z14",
+      "role": "foundation",
+      "x": 4.86,
+      "y": -2.4,
+      "z": 22
+    },
+    {
+      "id": "z15",
+      "role": "foundation",
+      "x": 5.94,
+      "y": -2.33,
+      "z": 23
+    },
+    {
+      "id": "z16",
+      "role": "foundation",
+      "x": 7.02,
+      "y": -2.25,
+      "z": 24
+    },
+    {
+      "id": "z17",
+      "role": "foundation",
+      "x": 8.1,
+      "y": -2.15,
+      "z": 25
+    },
+    {
+      "id": "z18",
+      "role": "foundation",
+      "x": -8.1,
+      "y": -0.64,
+      "z": 26
+    },
+    {
+      "id": "z19",
+      "role": "foundation",
+      "x": -7.02,
+      "y": -0.74,
+      "z": 27
+    },
+    {
+      "id": "z20",
+      "role": "foundation",
+      "x": -5.94,
+      "y": -0.82,
+      "z": 28
+    },
+    {
+      "id": "z21",
+      "role": "foundation",
+      "x": -4.86,
+      "y": -0.89,
+      "z": 29
+    },
+    {
+      "id": "z22",
+      "role": "foundation",
+      "x": -3.78,
+      "y": -0.94,
+      "z": 30
+    },
+    {
+      "id": "z23",
+      "role": "foundation",
+      "x": -2.7,
+      "y": -0.99,
+      "z": 31
+    },
+    {
+      "id": "z24",
+      "role": "foundation",
+      "x": -1.62,
+      "y": -1.01,
+      "z": 32
+    },
+    {
+      "id": "z25",
+      "role": "foundation",
+      "x": -0.54,
+      "y": -1.03,
+      "z": 33
+    },
+    {
+      "id": "z26",
+      "role": "foundation",
+      "x": 0.54,
+      "y": -1.03,
+      "z": 34
+    },
+    {
+      "id": "z27",
+      "role": "foundation",
+      "x": 1.62,
+      "y": -1.01,
+      "z": 35
+    },
+    {
+      "id": "z28",
+      "role": "foundation",
+      "x": 2.7,
+      "y": -0.99,
+      "z": 36
+    },
+    {
+      "id": "z29",
+      "role": "foundation",
+      "x": 3.78,
+      "y": -0.94,
+      "z": 37
+    },
+    {
+      "id": "z30",
+      "role": "foundation",
+      "x": 4.86,
+      "y": -0.89,
+      "z": 38
+    },
+    {
+      "id": "z31",
+      "role": "foundation",
+      "x": 5.94,
+      "y": -0.82,
+      "z": 39
+    },
+    {
+      "id": "z32",
+      "role": "foundation",
+      "x": 7.02,
+      "y": -0.74,
+      "z": 40
+    },
+    {
+      "id": "z33",
+      "role": "foundation",
+      "x": 8.1,
+      "y": -0.64,
+      "z": 41
+    },
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -1.3,
+      "y": 0.93,
+      "z": 45
+    },
+    {
+      "id": "z46",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.93,
+      "z": 46
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": 1.3,
+      "y": 0.93,
+      "z": 47
+    },
+    {
+      "id": "z34",
+      "role": "tableau",
+      "x": -6.27,
+      "y": 2.54,
+      "z": 50,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    },
+    {
+      "id": "z35",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 2.54,
+      "z": 51,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    },
+    {
+      "id": "z36",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 2.54,
+      "z": 52,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    },
+    {
+      "id": "z37",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 2.54,
+      "z": 53,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    },
+    {
+      "id": "z38",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 2.54,
+      "z": 54,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    },
+    {
+      "id": "z39",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 2.54,
+      "z": 55,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    },
+    {
+      "id": "z40",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 2.54,
+      "z": 56,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    },
+    {
+      "id": "z41",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 2.54,
+      "z": 57,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    },
+    {
+      "id": "z42",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 2.54,
+      "z": 58,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    },
+    {
+      "id": "z43",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 2.54,
+      "z": 59,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    },
+    {
+      "id": "z44",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 2.54,
+      "z": 60,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    },
+    {
+      "id": "z45",
+      "role": "tableau",
+      "x": 6.27,
+      "y": 2.54,
+      "z": 61,
+      "fan": [
+        0.0,
+        0.14
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "greater_wheel",
+      "family": "Calculation",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJHcmVhdGVyIFdoZWVsIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjo0LCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTguMSwieSI6LTIuMTUsInoiOjEwfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi03LjAyLCJ5IjotMi4yNSwieiI6MTF9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTUuOTQsInkiOi0yLjMzLCJ6IjoxMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNC44NiwieSI6LTIuNCwieiI6MTN9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuNzgsInkiOi0yLjQ2LCJ6IjoxNH0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMi43LCJ5IjotMi41LCJ6IjoxNX0seyJpZCI6Ino4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS42MiwieSI6LTIuNTMsInoiOjE2fSx7ImlkIjoiejkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjU0LCJ5IjotMi41NCwieiI6MTd9LHsiaWQiOiJ6MTAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTQsInkiOi0yLjU0LCJ6IjoxOH0seyJpZCI6InoxMSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS42MiwieSI6LTIuNTMsInoiOjE5fSx7ImlkIjoiejEyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjcsInkiOi0yLjUsInoiOjIwfSx7ImlkIjoiejEzIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjc4LCJ5IjotMi40NiwieiI6MjF9LHsiaWQiOiJ6MTQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjQuODYsInkiOi0yLjQsInoiOjIyfSx7ImlkIjoiejE1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo1Ljk0LCJ5IjotMi4zMywieiI6MjN9LHsiaWQiOiJ6MTYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjcuMDIsInkiOi0yLjI1LCJ6IjoyNH0seyJpZCI6InoxNyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6OC4xLCJ5IjotMi4xNSwieiI6MjV9LHsiaWQiOiJ6MTgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi04LjEsInkiOi0wLjY0LCJ6IjoyNn0seyJpZCI6InoxOSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTcuMDIsInkiOi0wLjc0LCJ6IjoyN30seyJpZCI6InoyMCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTUuOTQsInkiOi0wLjgyLCJ6IjoyOH0seyJpZCI6InoyMSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTQuODYsInkiOi0wLjg5LCJ6IjoyOX0seyJpZCI6InoyMiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuNzgsInkiOi0wLjk0LCJ6IjozMH0seyJpZCI6InoyMyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTIuNywieSI6LTAuOTksInoiOjMxfSx7ImlkIjoiejI0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS42MiwieSI6LTEuMDEsInoiOjMyfSx7ImlkIjoiejI1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41NCwieSI6LTEuMDMsInoiOjMzfSx7ImlkIjoiejI2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU0LCJ5IjotMS4wMywieiI6MzR9LHsiaWQiOiJ6MjciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNjIsInkiOi0xLjAxLCJ6IjozNX0seyJpZCI6InoyOCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi43LCJ5IjotMC45OSwieiI6MzZ9LHsiaWQiOiJ6MjkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuNzgsInkiOi0wLjk0LCJ6IjozN30seyJpZCI6InozMCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NC44NiwieSI6LTAuODksInoiOjM4fSx7ImlkIjoiejMxIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo1Ljk0LCJ5IjotMC44MiwieiI6Mzl9LHsiaWQiOiJ6MzIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjcuMDIsInkiOi0wLjc0LCJ6Ijo0MH0seyJpZCI6InozMyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6OC4xLCJ5IjotMC42NCwieiI6NDF9LHsiaWQiOiJ6MCIsInJvbGUiOiJzdG9jayIsIngiOi0xLjMsInkiOjAuOTMsInoiOjQ1fSx7ImlkIjoiejQ2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuOTMsInoiOjQ2fSx7ImlkIjoiejEiLCJyb2xlIjoid2FzdGUiLCJ4IjoxLjMsInkiOjAuOTMsInoiOjQ3fSx7ImlkIjoiejM0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi4yNywieSI6Mi41NCwieiI6NTAsImZhbiI6WzAuMCwwLjE0XX0seyJpZCI6InozNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuMTMsInkiOjIuNTQsInoiOjUxLCJmYW4iOlswLjAsMC4xNF19LHsiaWQiOiJ6MzYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjoyLjU0LCJ6Ijo1MiwiZmFuIjpbMC4wLDAuMTRdfSx7ImlkIjoiejM3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6Mi41NCwieiI6NTMsImZhbiI6WzAuMCwwLjE0XX0seyJpZCI6InozOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjIuNTQsInoiOjU0LCJmYW4iOlswLjAsMC4xNF19LHsiaWQiOiJ6MzkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjoyLjU0LCJ6Ijo1NSwiZmFuIjpbMC4wLDAuMTRdfSx7ImlkIjoiejQwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjoyLjU0LCJ6Ijo1NiwiZmFuIjpbMC4wLDAuMTRdfSx7ImlkIjoiejQxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjoyLjU0LCJ6Ijo1NywiZmFuIjpbMC4wLDAuMTRdfSx7ImlkIjoiejQyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjoyLjU0LCJ6Ijo1OCwiZmFuIjpbMC4wLDAuMTRdfSx7ImlkIjoiejQzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjoyLjU0LCJ6Ijo1OSwiZmFuIjpbMC4wLDAuMTRdfSx7ImlkIjoiejQ0Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjEzLCJ5IjoyLjU0LCJ6Ijo2MCwiZmFuIjpbMC4wLDAuMTRdfSx7ImlkIjoiejQ1Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo2LjI3LCJ5IjoyLjU0LCJ6Ijo2MSwiZmFuIjpbMC4wLDAuMTRdfV19",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F10",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F11",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "F12",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "F13",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "F14",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "F15",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "F16",
+          "role": "foundation",
+          "name": "Odd Foundations (1-16)",
+          "desc": "Build up by +2 in suit: 3-5-7-9-J."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "F17",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "F18",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "F19",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "F20",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "F21",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "F22",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "F23",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "F24",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "F25",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "F26",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "F27",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "F28",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "F29",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z31",
+          "index": 31,
+          "label": "F30",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z32",
+          "index": 32,
+          "label": "F31",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z33",
+          "index": 33,
+          "label": "F32",
+          "role": "foundation",
+          "name": "Even Foundations (17-32)",
+          "desc": "Build up by +2 in suit: 2-4-6-8-10-Q."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "120 cards in Stock (Kings removed); draw 1 to Waste (0 redeals)."
+        },
+        {
+          "id": "z46",
+          "index": 46,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Ace Castoff",
+          "desc": "Collects all 16 Aces."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z34",
+          "index": 34,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        },
+        {
+          "id": "z35",
+          "index": 35,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        },
+        {
+          "id": "z36",
+          "index": 36,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        },
+        {
+          "id": "z37",
+          "index": 37,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        },
+        {
+          "id": "z38",
+          "index": 38,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        },
+        {
+          "id": "z39",
+          "index": 39,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        },
+        {
+          "id": "z40",
+          "index": 40,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        },
+        {
+          "id": "z41",
+          "index": 41,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        },
+        {
+          "id": "z42",
+          "index": 42,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        },
+        {
+          "id": "z43",
+          "index": 43,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        },
+        {
+          "id": "z44",
+          "index": 44,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        },
+        {
+          "id": "z45",
+          "index": 45,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau (12 x 6)",
+          "desc": "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit."
+        }
+      ]
+    }
+  }
+}

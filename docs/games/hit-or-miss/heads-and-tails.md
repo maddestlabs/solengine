@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/hit_or_miss.eats](../../../games/hit_or_miss.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Pure-luck 2-deck patience: turn 2 cards at a time, discarding matching-rank pairs (2 redeals). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

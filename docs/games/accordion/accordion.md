@@ -37,6 +37,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** All 52 cards dealt face-up into a continuous linear sequence of 52 piles.
 - **Compression:** Move any pile (as a complete stack) onto the pile **immediately to its left (`-1`)** OR **three spaces to its left (`-3`)** if their top cards share the **same suit or same rank**. Empty gaps close automatically from the right like an accordion bellows.
 - **Victory:** Compress all 52 cards into **1 single pile**.

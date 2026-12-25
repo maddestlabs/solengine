@@ -36,6 +36,7 @@ First appeared in print in Mary Whitmore Jones's *New Games of Patience* (1911) 
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Stock (`0`):** 22 cards face-down.
 - **Waste (`1`):** Empty.

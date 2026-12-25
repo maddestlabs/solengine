@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 (104 cards) |
 | **Eatscript Source** | [games/forty_thieves.eats](../../../games/forty_thieves.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 **Blockade** deals 1 face-up card onto each of 12 tableau columns (`10..21`) with 8 empty suit-up foundations (`2..9`) `[MoreheadMottSmith1949]`, `[Parlett1979]`. Build down by suit and move single cards or valid same-suit descending runs together. Empty columns immediately auto-refill from Stock (`0`) while cards remain (afterward any card or run may fill them). Clicking Stock deals 1 face-up card onto every tableau column (0 redeals).
 
 ## Solver Considerations

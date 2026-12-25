@@ -2652,6 +2652,36 @@ public:
             wgpuTextureRelease(bgTexture_);
             bgTexture_ = nullptr;
         }
+        if (bgMaterialView_) {
+            wgpuTextureViewRelease(bgMaterialView_);
+            bgMaterialView_ = nullptr;
+        }
+        if (bgMaterialTexture_) {
+            wgpuTextureDestroy(bgMaterialTexture_);
+            wgpuTextureRelease(bgMaterialTexture_);
+            bgMaterialTexture_ = nullptr;
+        }
+        if (bgMatBakePipeline_) {
+            wgpuRenderPipelineRelease(bgMatBakePipeline_);
+            bgMatBakePipeline_ = nullptr;
+        }
+        if (bgMatBakeBindGroup_) {
+            wgpuBindGroupRelease(bgMatBakeBindGroup_);
+            bgMatBakeBindGroup_ = nullptr;
+        }
+        if (bgMatBakeUniformBuffer_) {
+            wgpuBufferDestroy(bgMatBakeUniformBuffer_);
+            wgpuBufferRelease(bgMatBakeUniformBuffer_);
+            bgMatBakeUniformBuffer_ = nullptr;
+        }
+        if (bgMatBakePipelineLayout_) {
+            wgpuPipelineLayoutRelease(bgMatBakePipelineLayout_);
+            bgMatBakePipelineLayout_ = nullptr;
+        }
+        if (bgMatBakeBindGroupLayout_) {
+            wgpuBindGroupLayoutRelease(bgMatBakeBindGroupLayout_);
+            bgMatBakeBindGroupLayout_ = nullptr;
+        }
         if (bgBakePipeline_) {
             wgpuRenderPipelineRelease(bgBakePipeline_);
             bgBakePipeline_ = nullptr;
@@ -3474,6 +3504,20 @@ public:
                 }
                 wgpuQueueWriteTexture(queue_, &dst, bgAlignedUploadBuf_.data(), totalAlignedSize, &layout, &writeSize);
             }
+            if (bgTexture_ && bgMaterialView_) {
+                WGPUCommandEncoderDescriptor mEncDesc{};
+                WGPUCommandEncoder mEnc = wgpuDeviceCreateCommandEncoder(device_, &mEncDesc);
+                if (mEnc) {
+                    encodeBgMaterialBakePass(mEnc, uploadW, uploadH, tableRoughness_, tableRelief_);
+                    WGPUCommandBufferDescriptor mCmdDesc{};
+                    WGPUCommandBuffer mCmd = wgpuCommandEncoderFinish(mEnc, &mCmdDesc);
+                    wgpuCommandEncoderRelease(mEnc);
+                    if (mCmd) {
+                        wgpuQueueSubmit(queue_, 1, &mCmd);
+                        wgpuCommandBufferRelease(mCmd);
+                    }
+                }
+            }
         }
 
         float maxU = static_cast<float>(uploadW) / 2048.0f;
@@ -3489,12 +3533,12 @@ public:
         uint32_t vMode = (bgTexture_ ? VertexMode::BgTexture : 3u) | 16u;
 
         thread_local std::vector<Vertex2D> quad(6);
-        quad[0] = { x,     y,     qU0, qV0, col, vMode, {tableLacquer_, tableBump_} };
-        quad[1] = { x + w, y,     qU1, qV0, col, vMode, {tableLacquer_, tableBump_} };
-        quad[2] = { x + w, y + h, qU1, qV1, col, vMode, {tableLacquer_, tableBump_} };
-        quad[3] = { x,     y,     qU0, qV0, col, vMode, {tableLacquer_, tableBump_} };
-        quad[4] = { x + w, y + h, qU1, qV1, col, vMode, {tableLacquer_, tableBump_} };
-        quad[5] = { x,     y + h, qU0, qV1, col, vMode, {tableLacquer_, tableBump_} };
+        quad[0] = { x,     y,     qU0, qV0, col, vMode, {tableRoughness_, tableRelief_} };
+        quad[1] = { x + w, y,     qU1, qV0, col, vMode, {tableRoughness_, tableRelief_} };
+        quad[2] = { x + w, y + h, qU1, qV1, col, vMode, {tableRoughness_, tableRelief_} };
+        quad[3] = { x,     y,     qU0, qV0, col, vMode, {tableRoughness_, tableRelief_} };
+        quad[4] = { x + w, y + h, qU1, qV1, col, vMode, {tableRoughness_, tableRelief_} };
+        quad[5] = { x,     y + h, qU0, qV1, col, vMode, {tableRoughness_, tableRelief_} };
 
         renderBatch(quad);
     }
@@ -3507,9 +3551,211 @@ public:
         return device_ != nullptr && queue_ != nullptr && bgTextureView_ != nullptr;
     }
 
+    bool ensureBgMaterialBakeResources() {
+        if (bgMatBakePipeline_ && bgMatBakeBindGroup_ && bgMatBakeUniformBuffer_) return true;
+        if (!device_ || !bgTextureView_ || !bgMaterialView_ || !fontSampler_) return false;
+
+        if (!bgMatBakeBindGroupLayout_) {
+            WGPUBindGroupLayoutEntry bglEntries[3]{};
+            bglEntries[0].binding = 0;
+            bglEntries[0].visibility = WGPUShaderStage_Vertex | WGPUShaderStage_Fragment;
+            bglEntries[0].buffer.type = WGPUBufferBindingType_Uniform;
+            bglEntries[0].buffer.minBindingSize = 32;
+            bglEntries[1].binding = 1;
+            bglEntries[1].visibility = WGPUShaderStage_Fragment;
+            bglEntries[1].texture.sampleType = WGPUTextureSampleType_Float;
+            bglEntries[1].texture.viewDimension = WGPUTextureViewDimension_2D;
+            bglEntries[2].binding = 2;
+            bglEntries[2].visibility = WGPUShaderStage_Fragment;
+            bglEntries[2].sampler.type = WGPUSamplerBindingType_Filtering;
+            WGPUBindGroupLayoutDescriptor bglDesc{};
+            bglDesc.entryCount = 3;
+            bglDesc.entries = bglEntries;
+            bgMatBakeBindGroupLayout_ = wgpuDeviceCreateBindGroupLayout(device_, &bglDesc);
+            if (!bgMatBakeBindGroupLayout_) return false;
+        }
+        if (!bgMatBakePipelineLayout_) {
+            WGPUPipelineLayoutDescriptor plDesc{};
+            plDesc.bindGroupLayoutCount = 1;
+            plDesc.bindGroupLayouts = &bgMatBakeBindGroupLayout_;
+            bgMatBakePipelineLayout_ = wgpuDeviceCreatePipelineLayout(device_, &plDesc);
+            if (!bgMatBakePipelineLayout_) return false;
+        }
+        if (!bgMatBakeUniformBuffer_) {
+            WGPUBufferDescriptor ubDesc{};
+            ubDesc.size = 32;
+            ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+            bgMatBakeUniformBuffer_ = wgpuDeviceCreateBuffer(device_, &ubDesc);
+            if (!bgMatBakeUniformBuffer_) return false;
+        }
+        if (!bgMatBakeBindGroup_) {
+            WGPUBindGroupEntry bgEntries[3]{};
+            bgEntries[0].binding = 0;
+            bgEntries[0].buffer = bgMatBakeUniformBuffer_;
+            bgEntries[0].offset = 0;
+            bgEntries[0].size = 32;
+            bgEntries[1].binding = 1;
+            bgEntries[1].textureView = bgTextureView_;
+            bgEntries[2].binding = 2;
+            bgEntries[2].sampler = fontSampler_;
+            WGPUBindGroupDescriptor bgDesc{};
+            bgDesc.layout = bgMatBakeBindGroupLayout_;
+            bgDesc.entryCount = 3;
+            bgDesc.entries = bgEntries;
+            bgMatBakeBindGroup_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
+            if (!bgMatBakeBindGroup_) return false;
+        }
+        if (!bgMatBakePipeline_) {
+            static const char* kBgMatBakeWgsl = R"(
+struct BgMatUniforms {
+    texelX: f32,
+    texelY: f32,
+    maxU: f32,
+    maxV: f32,
+    roughness: f32,
+    relief: f32,
+    pad0: f32,
+    pad1: f32,
+};
+@group(0) @binding(0) var<uniform> u: BgMatUniforms;
+@group(0) @binding(1) var bgAlbedo: texture_2d<f32>;
+@group(0) @binding(2) var bgSamp: sampler;
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = f32((vid << 1u) & 2u);
+    let y = f32(vid & 2u);
+    out.pos = vec4<f32>(x * 2.0 - 1.0, 1.0 - y * 2.0, 0.0, 1.0);
+    out.uv = vec2<f32>(x * u.maxU, y * u.maxV);
+    return out;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let lumaW = vec3<f32>(0.299, 0.587, 0.114);
+    let uvMax = vec2<f32>(max(0.0, u.maxU - u.texelX), max(0.0, u.maxV - u.texelY));
+    let dx = vec2<f32>(u.texelX, 0.0);
+    let dy = vec2<f32>(0.0, u.texelY);
+
+    // 3x3 Sobel neighborhood (smooths out 1-pixel contrast dipoles that cause apparent texture shift)
+    let hC  = dot(textureSampleLevel(bgAlbedo, bgSamp, clamp(in.uv,           vec2<f32>(0.0), uvMax), 0.0).rgb, lumaW);
+    let hTL = dot(textureSampleLevel(bgAlbedo, bgSamp, clamp(in.uv - dx - dy, vec2<f32>(0.0), uvMax), 0.0).rgb, lumaW);
+    let hT  = dot(textureSampleLevel(bgAlbedo, bgSamp, clamp(in.uv      - dy, vec2<f32>(0.0), uvMax), 0.0).rgb, lumaW);
+    let hTR = dot(textureSampleLevel(bgAlbedo, bgSamp, clamp(in.uv + dx - dy, vec2<f32>(0.0), uvMax), 0.0).rgb, lumaW);
+    let hL  = dot(textureSampleLevel(bgAlbedo, bgSamp, clamp(in.uv - dx,      vec2<f32>(0.0), uvMax), 0.0).rgb, lumaW);
+    let hR  = dot(textureSampleLevel(bgAlbedo, bgSamp, clamp(in.uv + dx,      vec2<f32>(0.0), uvMax), 0.0).rgb, lumaW);
+    let hBL = dot(textureSampleLevel(bgAlbedo, bgSamp, clamp(in.uv - dx + dy, vec2<f32>(0.0), uvMax), 0.0).rgb, lumaW);
+    let hB  = dot(textureSampleLevel(bgAlbedo, bgSamp, clamp(in.uv      + dy, vec2<f32>(0.0), uvMax), 0.0).rgb, lumaW);
+    let hBR = dot(textureSampleLevel(bgAlbedo, bgSamp, clamp(in.uv + dx + dy, vec2<f32>(0.0), uvMax), 0.0).rgb, lumaW);
+
+    let dX = ((hTR + 2.0 * hR + hBR) - (hTL + 2.0 * hL + hBL)) * 0.25;
+    let dY = ((hBL + 2.0 * hB + hBR) - (hTL + 2.0 * hT + hTR)) * 0.25;
+    let avgN = (hTL + hT + hTR + hL + hR + hBL + hB + hBR) * 0.125;
+
+    // Soft-knee tilt compression (caps max normal tilt to ~24 deg so sharp 1px edges don't flip side-to-side)
+    let rawSlope = vec2<f32>(-dX, -dY) * u.relief;
+    let slopeLen = length(rawSlope);
+    let compressedLen = 0.42 * (slopeLen / (slopeLen + 0.55));
+    let nXY = select(vec2<f32>(0.0, 0.0), rawSlope * (compressedLen / slopeLen), slopeLen > 1e-5);
+    let n = normalize(vec3<f32>(nXY, sqrt(max(0.01, 1.0 - dot(nXY, nXY)))));
+
+    let gradMag = length(vec2<f32>(dX, dY));
+    let crevice = clamp((avgN - hC) * 3.0, -0.5, 1.0);
+    let baseRough = clamp(u.roughness, 0.04, 1.0);
+    let roughPolished = clamp(baseRough - (hC * 0.05 + gradMag * 0.08), 0.04, 1.0);
+    let roughTextured = clamp(baseRough + max(0.0, crevice) * 0.08, 0.04, 1.0);
+    let roughOut = mix(roughPolished, roughTextured, smoothstep(0.18, 0.40, baseRough));
+    let heightRel = clamp(0.5 + (hC - avgN) * 2.5, 0.0, 1.0);
+
+    return vec4<f32>(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, roughOut, heightRel);
+}
+)";
+            WGPUShaderSourceWGSL wgslDesc{};
+            wgslDesc.chain.sType = WGPUSType_ShaderSourceWGSL;
+            wgslDesc.code = makeWgpuStringView(kBgMatBakeWgsl);
+            WGPUShaderModuleDescriptor smDesc{};
+            smDesc.nextInChain = reinterpret_cast<WGPUChainedStruct*>(&wgslDesc);
+            WGPUShaderModule sm = wgpuDeviceCreateShaderModule(device_, &smDesc);
+            if (!sm) return false;
+
+            WGPUColorTargetState colorTarget{};
+            colorTarget.format = WGPUTextureFormat_RGBA8Unorm;
+            colorTarget.blend = nullptr;
+            colorTarget.writeMask = WGPUColorWriteMask_All;
+
+            WGPUFragmentState fragState{};
+            fragState.module = sm;
+            fragState.entryPoint = makeWgpuStringView("fs_main");
+            fragState.targetCount = 1;
+            fragState.targets = &colorTarget;
+
+            WGPURenderPipelineDescriptor pipeDesc{};
+            pipeDesc.layout = bgMatBakePipelineLayout_;
+            pipeDesc.vertex.module = sm;
+            pipeDesc.vertex.entryPoint = makeWgpuStringView("vs_main");
+            pipeDesc.primitive.topology = WGPUPrimitiveTopology_TriangleList;
+            pipeDesc.primitive.frontFace = WGPUFrontFace_CCW;
+            pipeDesc.primitive.cullMode = WGPUCullMode_None;
+            pipeDesc.multisample.count = 1;
+            pipeDesc.multisample.mask = 0xFFFFFFFF;
+            pipeDesc.fragment = &fragState;
+
+            bgMatBakePipeline_ = wgpuDeviceCreateRenderPipeline(device_, &pipeDesc);
+            wgpuShaderModuleRelease(sm);
+            if (!bgMatBakePipeline_) return false;
+        }
+        return true;
+    }
+
+    void encodeBgMaterialBakePass(WGPUCommandEncoder enc, uint32_t bw, uint32_t bh, float roughness, float relief) {
+        if (!enc || !queue_ || !bgMaterialView_ || !ensureBgMaterialBakeResources()) return;
+        struct BgMatUniforms {
+            float texelX, texelY, maxU, maxV;
+            float roughness, relief, pad0, pad1;
+        } matUbo{
+            1.0f / 2048.0f,
+            1.0f / 2048.0f,
+            static_cast<float>(bw) / 2048.0f,
+            static_cast<float>(bh) / 2048.0f,
+            std::clamp(roughness, 0.04f, 1.0f),
+            std::max(0.0f, relief),
+            0.0f, 0.0f
+        };
+        wgpuQueueWriteBuffer(queue_, bgMatBakeUniformBuffer_, 0, &matUbo, sizeof(matUbo));
+
+        WGPURenderPassColorAttachment matAtt{};
+        matAtt.view = bgMaterialView_;
+        matAtt.resolveTarget = nullptr;
+        matAtt.depthSlice = WGPU_DEPTH_SLICE_UNDEFINED;
+        matAtt.loadOp = WGPULoadOp_Load;
+        matAtt.storeOp = WGPUStoreOp_Store;
+
+        WGPURenderPassDescriptor matRpDesc{};
+        matRpDesc.colorAttachmentCount = 1;
+        matRpDesc.colorAttachments = &matAtt;
+
+        WGPURenderPassEncoder matPass = wgpuCommandEncoderBeginRenderPass(enc, &matRpDesc);
+        if (matPass) {
+            wgpuRenderPassEncoderSetPipeline(matPass, bgMatBakePipeline_);
+            wgpuRenderPassEncoderSetBindGroup(matPass, 0, bgMatBakeBindGroup_, 0, nullptr);
+            wgpuRenderPassEncoderSetViewport(matPass, 0.0f, 0.0f, static_cast<float>(bw), static_cast<float>(bh), 0.0f, 1.0f);
+            wgpuRenderPassEncoderSetScissorRect(matPass, 0, 0, bw, bh);
+            wgpuRenderPassEncoderDraw(matPass, 3, 1, 0, 0);
+            wgpuRenderPassEncoderEnd(matPass);
+            wgpuRenderPassEncoderRelease(matPass);
+        }
+    }
+
     bool bakeBgShader(const std::string& wgslSource, uint32_t bakeW, uint32_t bakeH,
                       float u0, float u1, float u2, float u3,
-                      float baseR, float baseG, float baseB, float seed) override {
+                      float baseR, float baseG, float baseB, float seed,
+                      float roughness = 0.85f, float reliefStrength = 1.6f) override {
         if (!device_ || !queue_ || !bgTextureView_ || wgslSource.empty()) return false;
         const uint32_t bw = std::clamp(bakeW, 1u, 2048u);
         const uint32_t bh = std::clamp(bakeH, 1u, 2048u);
@@ -3637,6 +3883,9 @@ public:
             wgpuRenderPassEncoderEnd(pass);
             wgpuRenderPassEncoderRelease(pass);
         }
+
+        // Bake companion normal + roughness + micro-height map in the same command buffer (1x per theme/resize)
+        encodeBgMaterialBakePass(enc, bw, bh, roughness, reliefStrength);
 
         WGPUCommandBufferDescriptor cmdDesc{};
         WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cmdDesc);
@@ -5223,12 +5472,12 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         const uint32_t vMode = VertexMode::BgTexture | 16u;
 
         thread_local std::vector<Vertex2D> quad(6);
-        quad[0] = { x,     y,     0.0f, 0.0f, col, vMode, {tableLacquer_, tableBump_} };
-        quad[1] = { x + w, y,     maxU, 0.0f, col, vMode, {tableLacquer_, tableBump_} };
-        quad[2] = { x + w, y + h, maxU, maxV, col, vMode, {tableLacquer_, tableBump_} };
-        quad[3] = { x,     y,     0.0f, 0.0f, col, vMode, {tableLacquer_, tableBump_} };
-        quad[4] = { x + w, y + h, maxU, maxV, col, vMode, {tableLacquer_, tableBump_} };
-        quad[5] = { x,     y + h, 0.0f, maxV, col, vMode, {tableLacquer_, tableBump_} };
+        quad[0] = { x,     y,     0.0f, 0.0f, col, vMode, {tableRoughness_, tableRelief_} };
+        quad[1] = { x + w, y,     maxU, 0.0f, col, vMode, {tableRoughness_, tableRelief_} };
+        quad[2] = { x + w, y + h, maxU, maxV, col, vMode, {tableRoughness_, tableRelief_} };
+        quad[3] = { x,     y,     0.0f, 0.0f, col, vMode, {tableRoughness_, tableRelief_} };
+        quad[4] = { x + w, y + h, maxU, maxV, col, vMode, {tableRoughness_, tableRelief_} };
+        quad[5] = { x,     y + h, 0.0f, maxV, col, vMode, {tableRoughness_, tableRelief_} };
         renderBatch(quad);
     }
 
@@ -5906,9 +6155,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         uniformsDirty_ = true;
     }
 
-    void setTableSurfaceLighting(float lacquerStrength, float bumpStrength = 2.4f) override {
-        tableLacquer_ = lacquerStrength;
-        tableBump_ = bumpStrength;
+    void setTableSurfaceMaterial(float roughness, float reliefStrength = 1.6f) override {
+        tableRoughness_ = std::clamp(roughness, 0.04f, 1.0f);
+        tableRelief_ = std::max(0.0f, reliefStrength);
     }
 
     void invalidateBgTexture() override {
@@ -6200,6 +6449,7 @@ private:
             @group(0) @binding(6) var cloudSampler: sampler;
             @group(0) @binding(7) var wetMapTexture: texture_2d<f32>;
             @group(0) @binding(8) var goboMaskTexture: texture_2d<f32>;
+            @group(0) @binding(9) var bgMaterialTexture: texture_2d<f32>;
 
             struct VertexInput {
                 @location(0) position: vec2<f32>,
@@ -6337,6 +6587,7 @@ private:
                 let posDeriv = fwidth(in.localPos);
                 var cardMicroNorm = vec2<f32>(0.0, 0.0);
                 var cardMicroAA = 1.0;
+                var bgMatSample = vec4<f32>(0.5, 0.5, 0.85, 0.5);
                 let baseMode = in.mode & 15u;
                 let isSceneLit = (in.mode & 16u) != 0u;
                 let goboBoardPos = toBoardSpace(in.worldPos);
@@ -6545,6 +6796,7 @@ private:
                 } else if (baseMode == 6u) {
             )" + R"(
                     let tex = textureSampleLevel(bgTexture, fontSampler, in.uv, 0.0);
+                    bgMatSample = textureSampleLevel(bgMaterialTexture, fontSampler, in.uv, 0.0);
                     col = tex * in.color;
                     if (uniforms.tableOverlayParams.x > 0.5 && uniforms.tableOverlayParams.y > 0.004) {
                         let sb = clamp(uniforms.tableOverlayParams.w, 0.0, 1.0);
@@ -6554,21 +6806,13 @@ private:
                         var creviceMod: f32 = 1.0;
 
                         if (sb > 0.005) {
-                            // 4-tap surface normal gradient from bgTexture for physical relief displacement
-                            let stepUV: f32 = 2.0 / 2048.0;
-                            let lR = dot(textureSampleLevel(bgTexture, fontSampler, in.uv + vec2<f32>(stepUV, 0.0), 0.0).rgb, vec3<f32>(0.299, 0.587, 0.114));
-                            let lL = dot(textureSampleLevel(bgTexture, fontSampler, in.uv - vec2<f32>(stepUV, 0.0), 0.0).rgb, vec3<f32>(0.299, 0.587, 0.114));
-                            let lD = dot(textureSampleLevel(bgTexture, fontSampler, in.uv + vec2<f32>(0.0, stepUV), 0.0).rgb, vec3<f32>(0.299, 0.587, 0.114));
-                            let lU = dot(textureSampleLevel(bgTexture, fontSampler, in.uv - vec2<f32>(0.0, stepUV), 0.0).rgb, vec3<f32>(0.299, 0.587, 0.114));
-                            let grad = vec2<f32>(lR - lL, lD - lU);
-                            let slope = length(grad);
-                            let avgLum = (lR + lL + lD + lU) * 0.25;
-                            dispOffset = grad * (0.048 * sb);
-                            // Analytical soft-blur compensation scaled by local texture slope
-                            softBoost = sb * (0.38 + clamp(slope * 5.2, 0.0, 1.35));
-                            // Crevice & grain-wear attenuation so lines break naturally in deep grooves
-                            let crevice = clamp((avgLum - baseLum) * 3.0, 0.0, 1.0);
-                            creviceMod = 1.0 - sb * (crevice * 0.45 + clamp(slope * 1.4, 0.0, 0.30));
+                            // Reuse pre-baked normal + micro-height map (0 extra texture taps)
+                            let bgNxy = bgMatSample.rg * 2.0 - vec2<f32>(1.0, 1.0);
+                            let slope = length(bgNxy);
+                            let crevice = clamp((0.5 - bgMatSample.a) * 1.6, 0.0, 1.0);
+                            dispOffset = -bgNxy * (0.017 * sb);
+                            softBoost = sb * (0.38 + clamp(slope * 2.4, 0.0, 1.35));
+                            creviceMod = 1.0 - sb * (crevice * 0.45 + clamp(slope * 0.65, 0.0, 0.30));
                         }
 
                         let totalBlur = clamp(uniforms.tableOverlayExtra.x + softBoost * 0.35, 0.0, 1.45);
@@ -7080,106 +7324,66 @@ private:
                         }
             )" + R"(
                     } else if (baseMode == 6u) {
-                        let lacquerLevel = in.localPos.x;
-                        var tableAccentNorm = vec3<f32>(0.0, 0.0, 1.0);
-                        var tableAccentSpecPow = 28.0;
-                        var tableAccentSpecScale = 0.06;
-                        if (lacquerLevel > 0.001) {
-                            // 3D vector from table surface point to dynamic overhead light
-                            let toLight = vec3<f32>(uniforms.lightPos.xy - in.worldPos, max(120.0, uniforms.lightPos.z));
-                            let lightDir = normalize(toLight);
-                            // View vector looking straight down onto table plane (+Z)
-                            let viewDir = vec3<f32>(0.0, 0.0, 1.0);
-                            let halfDir = normalize(lightDir + viewDir);
+                        // Unified PBR Normal + Roughness Tabletop Lighting (1 pre-baked material sample, 0 Sobel taps)
+                        let nx = bgMatSample.r * 2.0 - 1.0;
+                        let ny = bgMatSample.g * 2.0 - 1.0;
+                        let nz = sqrt(max(0.001, 1.0 - nx * nx - ny * ny));
+                        let bgNormal = vec3<f32>(nx, ny, nz);
+                        let roughness = clamp(bgMatSample.b, 0.04, 1.0);
+                        let smoothness = 1.0 - roughness;
+                        let smooth2 = smoothness * smoothness;
+                        let reliefMag = clamp(length(vec2<f32>(nx, ny)) * 2.2, 0.0, 1.0);
 
-                            if (in.localPos.y <= 0.05) {
-                                // Optically Flat Polished Marble / Stone Tabletop Lighting:
-                                // Ultra-subtle micro-crystalline normal whisper so veins catch a delicate glint
-                                // without looking bumpy or embossed.
-                                let texStep = vec2<f32>(1.0 / 2048.0, 1.0 / 2048.0);
-                                let lumaW = vec3<f32>(0.299, 0.587, 0.114);
-                                let hR = dot(textureSampleLevel(bgTexture, fontSampler, in.uv + vec2<f32>(texStep.x, 0.0), 0.0).rgb, lumaW);
-                                let hL = dot(textureSampleLevel(bgTexture, fontSampler, in.uv - vec2<f32>(texStep.x, 0.0), 0.0).rgb, lumaW);
-                                let hD = dot(textureSampleLevel(bgTexture, fontSampler, in.uv + vec2<f32>(0.0, texStep.y), 0.0).rgb, lumaW);
-                                let hU = dot(textureSampleLevel(bgTexture, fontSampler, in.uv - vec2<f32>(0.0, texStep.y), 0.0).rgb, lumaW);
-                                let microGrad = vec2<f32>(hR - hL, hD - hU);
-                                let stoneNormal = normalize(vec3<f32>(-microGrad.x * 0.14, -microGrad.y * 0.14, 1.0));
-                                tableAccentNorm = stoneNormal;
-                                tableAccentSpecPow = 140.0;
-                                tableAccentSpecScale = 0.42 * lacquerLevel;
+                        let vpSafe = max(uniforms.viewport.xy, vec2<f32>(1.0));
+                        let viewZ = max(900.0, max(vpSafe.x, vpSafe.y) * 1.15);
+                        let viewDir = normalize(vec3<f32>((vpSafe * 0.5 - in.worldPos) * 0.32, viewZ));
+                        let toLight = vec3<f32>(uniforms.lightPos.xy - in.worldPos, max(120.0, uniforms.lightPos.z));
+                        let lightDir = normalize(toLight);
+                        let halfDir = normalize(lightDir + viewDir);
 
-                                let nDotH = max(0.0, dot(stoneNormal, halfDir));
-                                let luma = dot(col.rgb, lumaW);
-                                let gradMag = length(microGrad);
+                        let nDotL = max(0.0, dot(bgNormal, lightDir));
+                        let nDotH = max(0.0, dot(bgNormal, halfDir));
+                        let nDotV = max(0.001, dot(bgNormal, viewDir));
 
-                                // Calcite veins & harder crystalline matrix polish to slightly tighter roughness
-                                let specPower = mix(115.0, 240.0, clamp(luma + gradMag * 1.4, 0.0, 1.0));
-                                let specCrisp = pow(nDotH, specPower);
-                                let specSatin = pow(nDotH, 20.0) * 0.16;
-                                // Physical dielectric Fresnel for polished marble (IOR ~1.55 -> F0 ~0.05)
-                                let fresnel = 0.05 + 0.95 * pow(1.0 - nDotH, 5.0);
+                        // Flat-plane anchored diffuse perturbation (prevents apparent pixel-shift on contrast edges)
+                        let flatDot = max(0.0, lightDir.z);
+                        let reliefDelta = clamp(nDotL - flatDot, -0.35, 0.35);
+                        let microAo = mix(0.96, 1.03, bgMatSample.a);
+                        gain = gain * (1.0 + reliefDelta * 0.18) * microAo;
 
-                                // Broad overhead room-light / window softbox reflection across the polished slab
-                                let vpSafe = max(uniforms.viewport.xy, vec2<f32>(1.0));
-                                let vuv = in.worldPos / vpSafe;
-                                let luv = uniforms.lightPos.xy / vpSafe;
-                                let sbCenter = mix(vec2<f32>(0.5, 0.34), luv, 0.62);
-                                let sbDelta = (vuv - sbCenter + microGrad * 0.025) * vec2<f32>(0.82, 1.50);
-                                let softbox = exp(-dot(sbDelta, sbDelta) * 3.4) * mix(0.085, 0.135, luma);
+                        // Branchless dielectric Schlick Fresnel (F0 = 0.045)
+                        let omV = 1.0 - nDotV;
+                        let omV2 = omV * omV;
+                        let fresnel = 0.045 + 0.955 * omV2 * omV2 * omV;
 
-                                // Subtle diagonal ceiling/window reflection strip for unmistakable tabletop polish
-                                let stripCoord = (vuv.x * 0.65 + vuv.y * 0.85) - (sbCenter.x * 0.65 + sbCenter.y * 0.85);
-                                let envStrip = exp(-stripCoord * stripCoord * 22.0) * 0.038 * (0.65 + 0.35 * fresnel);
+                        // Roughness-driven specular lobe + smooth room softbox reflection for polished surfaces
+                        let specPower = mix(8.0, 220.0, smooth2 * smoothness);
+                        let specCrisp = fastSpecPow(nDotH, specPower);
+                        let specSatin = fastSpecPow(nDotH, mix(6.0, 18.0, smoothness)) * mix(0.05, 0.24, smoothness);
+                        let specWeight = smooth2 * smooth2 * 0.44;
 
-                                // Dark stones show crisper specular contrast; light calcite stones get soft subsurface glow
-                                let darkContrast = mix(1.18, 0.84, luma);
-                                let stoneSheen = ((specCrisp * (1.05 + fresnel * 1.9) + specSatin) * 0.44 * darkContrast * falloff
-                                                 + (softbox + envStrip) * darkContrast) * strength * lacquerLevel;
-                                specHighlight = uniforms.lightColor.rgb * stoneSheen;
-
-                                // Subtle crystalline subsurface depth glow on translucent light marbles (Carrara, Rosa Portogallo)
-                                let subSurface = smoothstep(0.45, 0.88, luma) * pow(max(0.0, lightDir.z), 2.0) * falloff * 0.055 * lacquerLevel * strength;
-                                gain = gain + subSurface;
-                            } else {
-                                // Procedural Normal Relief & Lacquer Specular Clearcoat (Shadertoy / Sobel style)
-                                // Finite-difference sampling on background texture to derive micro-relief surface gradient
-                                let step = vec2<f32>(1.0 / 2048.0, 1.0 / 2048.0);
-                                let sR = textureSampleLevel(bgTexture, fontSampler, in.uv + vec2<f32>(step.x, 0.0), 0.0).rgb;
-                                let sL = textureSampleLevel(bgTexture, fontSampler, in.uv - vec2<f32>(step.x, 0.0), 0.0).rgb;
-                                let sD = textureSampleLevel(bgTexture, fontSampler, in.uv + vec2<f32>(0.0, step.y), 0.0).rgb;
-                                let sU = textureSampleLevel(bgTexture, fontSampler, in.uv - vec2<f32>(0.0, step.y), 0.0).rgb;
-
-                                // Perceptual luminance weights for micro-relief height reconstruction
-                                let lumaW = vec3<f32>(0.299, 0.587, 0.114);
-                                let hR = dot(sR, lumaW);
-                                let hL = dot(sL, lumaW);
-                                let hD = dot(sD, lumaW);
-                                let hU = dot(sU, lumaW);
-
-                                // Gradient of surface relief
-                                let dX = hR - hL;
-                                let dY = hD - hU;
-
-                                // Reconstructed tangent-space normal on tabletop plane (+Z normal)
-                                let bumpStrength = in.localPos.y;
-                                let bgNormal = normalize(vec3<f32>(-dX * bumpStrength, -dY * bumpStrength, 1.0));
-                                tableAccentNorm = bgNormal;
-                                tableAccentSpecPow = 36.0;
-                                tableAccentSpecScale = 0.28 * lacquerLevel;
-
-                                let nDotL = max(0.0, dot(bgNormal, lightDir));
-                                let nDotH = max(0.0, dot(bgNormal, halfDir));
-
-                                // Lacquer Clearcoat: Dual-lobe specular (crisp gloss reflection + soft satin sheen)
-                                let specGloss = pow(nDotH, 36.0);
-                                let specSatin = pow(nDotH, 10.0);
-                                let lacquerSheen = (specGloss * 0.70 + specSatin * 0.30) * 0.25 * strength * falloff * lacquerLevel;
-                                specHighlight = uniforms.lightColor.rgb * lacquerSheen;
-
-                                // Modulate gain by surface micro-relief: crevices get subtle self-shadow, ridges catch warmth
-                                gain = gain * mix(1.0, mix(0.90, 1.12, nDotL), clamp(lacquerLevel, 0.0, 1.0));
-                            }
+                        let polishW = smoothstep(0.38, 0.08, roughness);
+                        var envSheen = 0.0;
+                        if (polishW > 0.002) {
+                            let luma = dot(col.rgb, vec3<f32>(0.299, 0.587, 0.114));
+                            let vuv = in.worldPos / vpSafe;
+                            let luv = uniforms.lightPos.xy / vpSafe;
+                            let sbCenter = mix(vec2<f32>(0.5, 0.34), luv, 0.62);
+                            let sbDelta = (vuv - sbCenter - vec2<f32>(nx, ny) * 0.03) * vec2<f32>(0.82, 1.50);
+                            let softbox = exp(-dot(sbDelta, sbDelta) * 3.4) * mix(0.08, 0.13, luma);
+                            let stripCoord = (vuv.x * 0.65 + vuv.y * 0.85) - (sbCenter.x * 0.65 + sbCenter.y * 0.85);
+                            let envStrip = exp(-stripCoord * stripCoord * 22.0) * 0.036 * (0.65 + 0.35 * fresnel);
+                            let darkContrast = mix(1.16, 0.86, luma);
+                            envSheen = (softbox + envStrip) * darkContrast * polishW;
+                            // Subtle crystalline subsurface glow on polished light stone/ice
+                            gain = gain + smoothstep(0.45, 0.88, luma) * pow(max(0.0, lightDir.z), 2.0) * falloff * 0.045 * polishW * strength;
                         }
+                        let totalSpec = ((specCrisp * (0.85 + fresnel * 1.8) + specSatin) * specWeight * falloff + envSheen) * strength;
+                        specHighlight = uniforms.lightColor.rgb * totalSpec;
+
+                        var tableAccentNorm = bgNormal;
+                        var tableAccentSpecPow = specPower;
+                        var tableAccentSpecScale = mix(0.02, 0.42, smooth2);
             )" + R"(
                         // Tileable 512x512 Wet-Map Tabletop Rain (1 texture lookup vs 18-iteration Voronoi loop)
                         let rainLevel = clamp(uniforms.sceneAtmosphere.z, 0.0, 1.0);
@@ -7188,12 +7392,12 @@ private:
                             let lightDirW = normalize(toLightW);
                             let halfDirW = normalize(lightDirW + vec3<f32>(0.0, 0.0, 1.0));
 
-                            // Material response weights from table lacquerLevel:
-                            //   < 0.25: absorbent felt/wood/leather (dark soaking spots + micro-splash)
-                            //   0.25..0.65: satin/painted wood (beaded droplets + faint dampness)
-                            //   > 0.65: polished stone/water (tight thin-film micro-ripples + sheen)
-                            let absorbentW = 1.0 - smoothstep(0.15, 0.45, lacquerLevel);
-                            let glossFilmW = smoothstep(0.55, 0.85, lacquerLevel);
+                            // Material response weights from surface roughness:
+                            //   > 0.70: absorbent felt/wood/sand (dark soaking spots + micro-splash)
+                            //   0.35..0.70: satin/painted wood/leather (beaded droplets + faint dampness)
+                            //   < 0.35: polished stone/ice/water (tight thin-film micro-ripples + sheen)
+                            let absorbentW = smoothstep(0.55, 0.85, roughness);
+                            let glossFilmW = 1.0 - smoothstep(0.15, 0.45, roughness);
                             let beadW = clamp(1.0 - absorbentW * 0.85 - glossFilmW * 0.45, 0.0, 1.0);
 
                             // Gentle global damp darkening only as rain builds up (zero floor at 1%)
@@ -7489,6 +7693,11 @@ private:
         if (!bgTexture_) return;
         bgTextureView_ = wgpuTextureCreateView(bgTexture_, &rtvDesc);
 
+        // 3b. Companion Background Material Texture (2048x2048 RGBA8Unorm: R=nx, G=ny, B=roughness, A=micro-height)
+        bgMaterialTexture_ = wgpuDeviceCreateTexture(device_, &bgTexDesc);
+        if (!bgMaterialTexture_) return;
+        bgMaterialView_ = wgpuTextureCreateView(bgMaterialTexture_, &rtvDesc);
+
         WGPUSamplerDescriptor sampDesc{};
         sampDesc.addressModeU = WGPUAddressMode_ClampToEdge;
         sampDesc.addressModeV = WGPUAddressMode_ClampToEdge;
@@ -7779,7 +7988,7 @@ private:
             wetMapView_ = wgpuTextureCreateView(wetMapTexture_, &wvDesc);
 
             WGPUBufferDescriptor wUboDesc{};
-            wUboDesc.size = 16; // vec4<f32>(time, rainLevel, lacquer, pad)
+            wUboDesc.size = 16; // vec4<f32>(time, rainLevel, roughness, pad)
             wUboDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
             wetMapUniformBuffer_ = wgpuDeviceCreateBuffer(device_, &wUboDesc);
 
@@ -7787,7 +7996,7 @@ private:
 struct WetUniforms {
     time: f32,
     rainLevel: f32,
-    lacquer: f32,
+    roughness: f32,
     pad: f32,
 };
 @group(0) @binding(0) var<uniform> u: WetUniforms;
@@ -7820,8 +8029,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         return vec4<f32>(0.5, 0.5, 0.0, 0.0);
     }
     let wetDensity = rainLevel * (0.16 + 0.84 * rainLevel);
-    let absorbentW = 1.0 - smoothstep(0.15, 0.45, u.lacquer);
-    let glossFilmW = smoothstep(0.55, 0.85, u.lacquer);
+    let absorbentW = smoothstep(0.55, 0.85, u.roughness);
+    let glossFilmW = 1.0 - smoothstep(0.15, 0.45, u.roughness);
     let beadW = clamp(1.0 - absorbentW * 0.85 - glossFilmW * 0.45, 0.0, 1.0);
 
     var dampSpot = 0.0;
@@ -8560,8 +8769,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             }
         }
 
-        // Bind group matching layout (font texture, sampler, uniforms, rgba card atlas, bg texture, cloud texture/sampler, wetMapTexture, goboMaskTexture)
-        WGPUBindGroupEntry entries[9]{};
+        // Bind group matching layout (font, sampler, uniforms, rgba card atlas, bg albedo, cloud tex/sampler, wetMap, goboMask, bgMaterial)
+        WGPUBindGroupEntry entries[10]{};
         entries[0].binding = 0;
         entries[0].textureView = fontTextureView_;
         entries[1].binding = 1;
@@ -8582,12 +8791,14 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         entries[7].textureView = wetMapView_;
         entries[8].binding = 8;
         entries[8].textureView = goboMaskView_;
+        entries[9].binding = 9;
+        entries[9].textureView = bgMaterialView_;
 
         WGPUBindGroupDescriptor bgDesc{};
         if (pipeline1x_) {
             WGPUBindGroupLayout bgLayout1x = wgpuRenderPipelineGetBindGroupLayout(pipeline1x_, 0);
             bgDesc.layout = bgLayout1x;
-            bgDesc.entryCount = 9;
+            bgDesc.entryCount = 10;
             bgDesc.entries = entries;
             bindGroup1x_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
             wgpuBindGroupLayoutRelease(bgLayout1x);
@@ -8596,7 +8807,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         if (pipeline4x_) {
             WGPUBindGroupLayout bgLayout4x = wgpuRenderPipelineGetBindGroupLayout(pipeline4x_, 0);
             bgDesc.layout = bgLayout4x;
-            bgDesc.entryCount = 9;
+            bgDesc.entryCount = 10;
             bgDesc.entries = entries;
             bindGroup4x_ = wgpuDeviceCreateBindGroup(device_, &bgDesc);
             wgpuBindGroupLayoutRelease(bgLayout4x);
@@ -8640,6 +8851,13 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     WGPUTextureView rgbaTextureView_{nullptr};
     WGPUTexture bgTexture_{nullptr};
     WGPUTextureView bgTextureView_{nullptr};
+    WGPUTexture bgMaterialTexture_{nullptr};
+    WGPUTextureView bgMaterialView_{nullptr};
+    WGPUBindGroupLayout bgMatBakeBindGroupLayout_{nullptr};
+    WGPUPipelineLayout bgMatBakePipelineLayout_{nullptr};
+    WGPUBuffer bgMatBakeUniformBuffer_{nullptr};
+    WGPUBindGroup bgMatBakeBindGroup_{nullptr};
+    WGPURenderPipeline bgMatBakePipeline_{nullptr};
     WGPUBindGroupLayout bgBakeBindGroupLayout_{nullptr};
     WGPUPipelineLayout bgBakePipelineLayout_{nullptr};
     WGPUBuffer bgBakeUniformBuffer_{nullptr};
@@ -8694,8 +8912,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     float accentColorPower_[kMaxAccentLights][4]{};
     float accentSpotParams_[kMaxAccentLights][4]{};
     float shaderTime_{0.0f};
-    float tableLacquer_{0.0f};
-    float tableBump_{2.4f};
+    float tableRoughness_{0.85f};
+    float tableRelief_{1.6f};
     WGPUBindGroup bindGroup1x_{nullptr};
     WGPUBindGroup bindGroup4x_{nullptr};
     WGPUBindGroup bindGroup_{nullptr};
@@ -8769,17 +8987,17 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
     void updateWetMapPass(WGPUCommandEncoder encoder) {
         if (!encoder || !device_ || !queue_ || !wetMapPipeline_ || !wetMapBindGroup_ || !wetMapView_ || !wetMapUniformBuffer_) return;
-        // Throttle 512x512 wet-map synthesis to ~30 Hz unless rain intensity or lacquer changed
+        // Throttle 512x512 wet-map synthesis to ~30 Hz unless rain intensity or roughness changed
         if (std::abs(shaderTime_ - lastWetMapTime_) < (1.0f / 30.0f) &&
             std::abs(sceneAtmosphere_[2] - lastWetMapRain_) < 0.005f &&
-            std::abs(tableLacquer_ - lastWetMapLacquer_) < 0.02f) {
+            std::abs(tableRoughness_ - lastWetMapRoughness_) < 0.02f) {
             return;
         }
         lastWetMapTime_ = shaderTime_;
         lastWetMapRain_ = sceneAtmosphere_[2];
-        lastWetMapLacquer_ = tableLacquer_;
+        lastWetMapRoughness_ = tableRoughness_;
 
-        const float uData[4] = { shaderTime_, sceneAtmosphere_[2], tableLacquer_, 0.0f };
+        const float uData[4] = { shaderTime_, sceneAtmosphere_[2], tableRoughness_, 0.0f };
         wgpuQueueWriteBuffer(queue_, wetMapUniformBuffer_, 0, uData, sizeof(uData));
 
         WGPURenderPassColorAttachment att{};
@@ -9157,7 +9375,7 @@ struct VsOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, };
     bool wetMapUpdatedThisFrame_{false};
     float lastWetMapTime_{-10.0f};
     float lastWetMapRain_{-1.0f};
-    float lastWetMapLacquer_{-1.0f};
+    float lastWetMapRoughness_{-1.0f};
 
     // 1024x576 offscreen R8Unorm Gobo Mask pre-pass resources (evaluated once per frame, sampled by tabletop/shadows/cards/rain)
     WGPUTexture goboMaskTexture_{nullptr};
@@ -10433,11 +10651,11 @@ bool BatchRenderer2D::isLowCapabilityHardware() const {
     return backend_ ? backend_->isLowCapabilityHardware() : false;
 }
 
-void BatchRenderer2D::setTableSurfaceLighting(float lacquerStrength, float bumpStrength) noexcept {
-    tableLacquer_ = lacquerStrength;
-    tableBump_ = bumpStrength;
+void BatchRenderer2D::setTableSurfaceMaterial(float roughness, float reliefStrength) noexcept {
+    tableRoughness_ = std::clamp(roughness, 0.04f, 1.0f);
+    tableRelief_ = std::max(0.0f, reliefStrength);
     if (backend_) {
-        backend_->setTableSurfaceLighting(lacquerStrength, bumpStrength);
+        backend_->setTableSurfaceMaterial(tableRoughness_, tableRelief_);
     }
 }
 

@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/simple_addition.eats](../../../games/simple_addition.eats) |
 | **Play Online** | [Play Baroness](https://solitaireengine.org/?game=baroness) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Classic 5-pile pairing game (also known as *Five Piles*) `[Parlett1979]`, `[GoodsolPGS]`.
 
 ## 2. References

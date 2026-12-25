@@ -368,8 +368,8 @@ void WalkthroughBuilder::enrichSolverTrack(
             if (!goal.empty() && noteText.empty()) {
                 noteText = "Goal: " + goal;
                 appendDocOpeningHighlights(startBoard, highlights);
-            } else if (!goal.empty() && (goal.size() + noteText.size() + 10) <= ReplayTrack::kMaxNoteTextLen) {
-                noteText = "Goal: " + goal + " — " + noteText;
+            } else if (!goal.empty() && (goal.size() + noteText.size() + 8) <= ReplayTrack::kMaxNoteTextLen) {
+                noteText = "Goal: " + goal + "\n" + noteText;
             }
         }
 

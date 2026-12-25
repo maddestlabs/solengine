@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/freecell.eats](../../../games/freecell.eats) |
 | **Play Online** | [Play Stalactites](https://solitaireengine.org/?game=stalactites) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 4 starter cards seed suitless wrapping Foundations (13 cards each); 8 open columns of 6 with no tableau building and 2 free cells `[BVSSolitaire]`, `[Parlett1979]`.
 
 ## 2. Solver Considerations

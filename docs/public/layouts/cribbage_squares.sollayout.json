@@ -1,0 +1,290 @@
+{
+  "spec": "card-layout/1",
+  "name": "Cribbage Squares",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -3.14,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -3.14,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -1.48,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -1.48,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -1.48,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -1.48,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.06,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.06,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.06,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.06,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 1.6,
+      "z": 28
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 1.6,
+      "z": 29
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 1.6,
+      "z": 30
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 1.6,
+      "z": 31
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 3.14,
+      "z": 32
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 3.14,
+      "z": 33
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 3.14,
+      "z": 34
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 3.14,
+      "z": 35
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "cribbage_squares",
+      "family": "Cribbage Squares",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJDcmliYmFnZSBTcXVhcmVzIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0zLjE0LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU3LCJ5IjotMy4xNCwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOi0xLjQ4LCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTEuNDgsInoiOjIxfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOi0xLjQ4LCJ6IjoyMn0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjotMS40OCwieiI6MjN9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuMDYsInoiOjI0fSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjA2LCJ6IjoyNX0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjA2LCJ6IjoyNn0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjA2LCJ6IjoyN30seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjEuNiwieiI6Mjh9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjoxLjYsInoiOjI5fSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjoxLjYsInoiOjMwfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjoxLjYsInoiOjMxfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6My4xNCwieiI6MzJ9LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjozLjE0LCJ6IjozM30seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6My4xNCwieiI6MzR9LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjMuMTQsInoiOjM1fV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Active Card",
+          "desc": "Current card drawn from Stock. Drag or click to place into any empty grid square."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Starter Card",
+          "desc": "17th card automatically cut after placing all 16 cards; shared by all 8 hands for Fifteens, Pairs, Runs, Flushes, and His Nobs."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T1",
+          "role": "tableau",
+          "name": "4x4 Cribbage Grid",
+          "desc": "Each of the 4 rows and 4 columns is scored as a 5-card cribbage hand with the Starter card."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        }
+      ]
+    }
+  }
+}

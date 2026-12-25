@@ -1,0 +1,800 @@
+{
+  "spec": "card-layout/1",
+  "name": "Accordion",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "tableau",
+      "x": -6.84,
+      "y": -2.31,
+      "z": 20
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -5.7,
+      "y": -2.31,
+      "z": 21
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -4.56,
+      "y": -2.31,
+      "z": 22
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -3.42,
+      "y": -2.31,
+      "z": 23
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -2.28,
+      "y": -2.31,
+      "z": 24
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.14,
+      "y": -2.31,
+      "z": 25
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -2.31,
+      "z": 26
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 1.14,
+      "y": -2.31,
+      "z": 27
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 2.28,
+      "y": -2.31,
+      "z": 28
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 3.42,
+      "y": -2.31,
+      "z": 29
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 4.56,
+      "y": -2.31,
+      "z": 30
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 5.7,
+      "y": -2.31,
+      "z": 31
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 6.84,
+      "y": -2.31,
+      "z": 32
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -6.84,
+      "y": -0.77,
+      "z": 33
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -5.7,
+      "y": -0.77,
+      "z": 34
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -4.56,
+      "y": -0.77,
+      "z": 35
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -3.42,
+      "y": -0.77,
+      "z": 36
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -2.28,
+      "y": -0.77,
+      "z": 37
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -1.14,
+      "y": -0.77,
+      "z": 38
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -0.77,
+      "z": 39
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 1.14,
+      "y": -0.77,
+      "z": 40
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 2.28,
+      "y": -0.77,
+      "z": 41
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 3.42,
+      "y": -0.77,
+      "z": 42
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 4.56,
+      "y": -0.77,
+      "z": 43
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 5.7,
+      "y": -0.77,
+      "z": 44
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": 6.84,
+      "y": -0.77,
+      "z": 45
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 0.77,
+      "z": 46
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.77,
+      "z": 47
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.77,
+      "z": 48
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.77,
+      "z": 49
+    },
+    {
+      "id": "z30",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.77,
+      "z": 50
+    },
+    {
+      "id": "z31",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.77,
+      "z": 51
+    },
+    {
+      "id": "z32",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.77,
+      "z": 52
+    },
+    {
+      "id": "z33",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.77,
+      "z": 53
+    },
+    {
+      "id": "z34",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.77,
+      "z": 54
+    },
+    {
+      "id": "z35",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.77,
+      "z": 55
+    },
+    {
+      "id": "z36",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.77,
+      "z": 56
+    },
+    {
+      "id": "z37",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 0.77,
+      "z": 57
+    },
+    {
+      "id": "z38",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 0.77,
+      "z": 58
+    },
+    {
+      "id": "z39",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 2.31,
+      "z": 59
+    },
+    {
+      "id": "z40",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 2.31,
+      "z": 60
+    },
+    {
+      "id": "z41",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 2.31,
+      "z": 61
+    },
+    {
+      "id": "z42",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 2.31,
+      "z": 62
+    },
+    {
+      "id": "z43",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 2.31,
+      "z": 63
+    },
+    {
+      "id": "z44",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 2.31,
+      "z": 64
+    },
+    {
+      "id": "z45",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 2.31,
+      "z": 65
+    },
+    {
+      "id": "z46",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 2.31,
+      "z": 66
+    },
+    {
+      "id": "z47",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 2.31,
+      "z": 67
+    },
+    {
+      "id": "z48",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 2.31,
+      "z": 68
+    },
+    {
+      "id": "z49",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 2.31,
+      "z": 69
+    },
+    {
+      "id": "z50",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 2.31,
+      "z": 70
+    },
+    {
+      "id": "z51",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 2.31,
+      "z": 71
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "accordion",
+      "family": "Accordion",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJBY2NvcmRpb24iLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi44NCwieSI6LTIuMzEsInoiOjIwfSx7ImlkIjoiejEiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjcsInkiOi0yLjMxLCJ6IjoyMX0seyJpZCI6InoyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC41NiwieSI6LTIuMzEsInoiOjIyfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjotMi4zMSwieiI6MjN9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOi0yLjMxLCJ6IjoyNH0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6LTIuMzEsInoiOjI1fSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6LTIuMzEsInoiOjI2fSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOi0yLjMxLCJ6IjoyN30seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjotMi4zMSwieiI6Mjh9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My40MiwieSI6LTIuMzEsInoiOjI5fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjU2LCJ5IjotMi4zMSwieiI6MzB9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuNywieSI6LTIuMzEsInoiOjMxfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo2Ljg0LCJ5IjotMi4zMSwieiI6MzJ9LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOi02Ljg0LCJ5IjotMC43NywieiI6MzN9LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjcsInkiOi0wLjc3LCJ6IjozNH0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTYsInkiOi0wLjc3LCJ6IjozNX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNDIsInkiOi0wLjc3LCJ6IjozNn0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOi0wLjc3LCJ6IjozN30seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOi0wLjc3LCJ6IjozOH0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjotMC43NywieiI6Mzl9LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOi0wLjc3LCJ6Ijo0MH0seyJpZCI6InoyMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6LTAuNzcsInoiOjQxfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjotMC43NywieiI6NDJ9LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOjQuNTYsInkiOi0wLjc3LCJ6Ijo0M30seyJpZCI6InoyNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NS43LCJ5IjotMC43NywieiI6NDR9LHsiaWQiOiJ6MjUiLCJyb2xlIjoidGFibGVhdSIsIngiOjYuODQsInkiOi0wLjc3LCJ6Ijo0NX0seyJpZCI6InoyNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTYuODQsInkiOjAuNzcsInoiOjQ2fSx7ImlkIjoiejI3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS43LCJ5IjowLjc3LCJ6Ijo0N30seyJpZCI6InoyOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTYsInkiOjAuNzcsInoiOjQ4fSx7ImlkIjoiejI5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy40MiwieSI6MC43NywieiI6NDl9LHsiaWQiOiJ6MzAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjowLjc3LCJ6Ijo1MH0seyJpZCI6InozMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuNzcsInoiOjUxfSx7ImlkIjoiejMyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuNzcsInoiOjUyfSx7ImlkIjoiejMzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjowLjc3LCJ6Ijo1M30seyJpZCI6InozNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC43NywieiI6NTR9LHsiaWQiOiJ6MzUiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNDIsInkiOjAuNzcsInoiOjU1fSx7ImlkIjoiejM2Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjU2LCJ5IjowLjc3LCJ6Ijo1Nn0seyJpZCI6InozNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NS43LCJ5IjowLjc3LCJ6Ijo1N30seyJpZCI6InozOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni44NCwieSI6MC43NywieiI6NTh9LHsiaWQiOiJ6MzkiLCJyb2xlIjoidGFibGVhdSIsIngiOi02Ljg0LCJ5IjoyLjMxLCJ6Ijo1OX0seyJpZCI6Ino0MCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuNywieSI6Mi4zMSwieiI6NjB9LHsiaWQiOiJ6NDEiLCJyb2xlIjoidGFibGVhdSIsIngiOi00LjU2LCJ5IjoyLjMxLCJ6Ijo2MX0seyJpZCI6Ino0MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNDIsInkiOjIuMzEsInoiOjYyfSx7ImlkIjoiejQzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6Mi4zMSwieiI6NjN9LHsiaWQiOiJ6NDQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjoyLjMxLCJ6Ijo2NH0seyJpZCI6Ino0NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjoyLjMxLCJ6Ijo2NX0seyJpZCI6Ino0NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6Mi4zMSwieiI6NjZ9LHsiaWQiOiJ6NDciLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjIuMzEsInoiOjY3fSx7ImlkIjoiejQ4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjoyLjMxLCJ6Ijo2OH0seyJpZCI6Ino0OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NC41NiwieSI6Mi4zMSwieiI6Njl9LHsiaWQiOiJ6NTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuNywieSI6Mi4zMSwieiI6NzB9LHsiaWQiOiJ6NTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjYuODQsInkiOjIuMzEsInoiOjcxfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T19",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T20",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T21",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T22",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T23",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T24",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T25",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T26",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T27",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T28",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T29",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T30",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "T31",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z31",
+          "index": 31,
+          "label": "T32",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z32",
+          "index": 32,
+          "label": "T33",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z33",
+          "index": 33,
+          "label": "T34",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z34",
+          "index": 34,
+          "label": "T35",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z35",
+          "index": 35,
+          "label": "T36",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z36",
+          "index": 36,
+          "label": "T37",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z37",
+          "index": 37,
+          "label": "T38",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z38",
+          "index": 38,
+          "label": "T39",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z39",
+          "index": 39,
+          "label": "T40",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z40",
+          "index": 40,
+          "label": "T41",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z41",
+          "index": 41,
+          "label": "T42",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z42",
+          "index": 42,
+          "label": "T43",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z43",
+          "index": 43,
+          "label": "T44",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z44",
+          "index": 44,
+          "label": "T45",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z45",
+          "index": 45,
+          "label": "T46",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z46",
+          "index": 46,
+          "label": "T47",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z47",
+          "index": 47,
+          "label": "T48",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z48",
+          "index": 48,
+          "label": "T49",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z49",
+          "index": 49,
+          "label": "T50",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z50",
+          "index": 50,
+          "label": "T51",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        },
+        {
+          "id": "z51",
+          "index": 51,
+          "label": "T52",
+          "role": "tableau",
+          "name": "Accordion Ribbon (52 Piles)",
+          "desc": "Drag any pile onto the pile 1 space or 3 spaces to its left if their top cards match in suit or rank (or single-click to jump). Gaps automatically collapse left."
+        }
+      ]
+    }
+  }
+}

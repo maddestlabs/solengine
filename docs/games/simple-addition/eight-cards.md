@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/simple_addition.eats](../../../games/simple_addition.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Deals 8 face-up cards in a 4×2 grid (`1..8`) `[Parlett1979]`. Remove pairs summing to 11 (`A+10` through `5+6`) and matching-rank court pairs (`J+J`, `Q+Q`, `K+K`). Empty slots automatically refill from Stock (`9`).
 
 ## Solver Considerations

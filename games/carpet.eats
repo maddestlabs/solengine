@@ -767,6 +767,7 @@ sol.define_game({
     tags: ["classic", "grid", "single_deck", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -811,6 +812,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     grid_cols: 4,
     move_group: "any_face_up",
     foundation_mode: "custom",
@@ -857,6 +859,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "none",
     move_group: "any_face_up",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -902,6 +905,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "reserve"],
     layout: "grid",
     tableau_build: "same_suit",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "suit_up",
@@ -933,6 +937,305 @@ sol.define_game({
             { index: 0, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
             { index: 8, name: "Casket (8 Columns)", desc: "Build down by suit (single cards); any card fills empty spaces." },
             { index: 16, name: "Lid (5) & Jewels (13)", desc: "Empty Lid slots refill from Jewels; once Jewels empty, Lid slots become free cells." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Boxing the Compass (2 Decks Four Winds: 0..7 8 pre-placed Aces (2 per suit),
+#                     8..39 8x4 suit-locked grid, 40 Waste, 41 Stock, 1 Redeal)
+# =============================================================================
+
+def btc_deal():
+    set_stat("REDEALS", 0)
+    f = 0
+    while f < 8:
+        suit_need = f % 4
+        i = zone_size(41) - 1
+        while i >= 0:
+            if card_rank(41, i) == 1 and card_suit(41, i) == suit_need:
+                extract_card(41, i, f)
+                flip_card(f, 0, True)
+                i = -1
+            i = i - 1
+        f = f + 1
+    z = 8
+    while z <= 39 and zone_size(41) > 0:
+        move_cards(41, zone_size(41) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def btc_eval():
+    f = 0
+    z = 0
+    while z <= 7:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 300 + (1 - get_stat("REDEALS", 0)) * 60 - zone_size(41)
+
+def btc_pick(z, i):
+    if z == 40 or (z >= 8 and z <= 39):
+        return zone_size(z) > 0 and i == zone_size(z) - 1
+    return False
+
+def btc_drop(fz, i, tz):
+    if fz == tz or not btc_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 7:
+        fsz = zone_size(tz)
+        return fsz > 0 and card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 8 and tz <= 39:
+        if zone_size(tz) > 0:
+            return False
+        row = math.floor((tz - 8) / 4)
+        return s == (row % 4)
+    return False
+
+def btc_stock():
+    if zone_size(41) > 0:
+        move_cards(41, zone_size(41) - 1, 40)
+        flip_card(40, zone_size(40) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if zone_size(40) > 0 and red < 1:
+        while zone_size(40) > 0:
+            move_cards(40, zone_size(40) - 1, 41)
+            flip_card(41, zone_size(41) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+def btc_status():
+    f = 0
+    z = 0
+    while z <= 7:
+        f = f + zone_size(z)
+        z = z + 1
+    if f == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "boxing_the_compass",
+    name: "Boxing the Compass",
+    family: "Carpet",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "redeal"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "custom",
+    move_group: "single",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Two-deck Four Winds. 8 pre-placed Aces (2 per suit) and an 8x4 tableau grid where empty slots only accept cards matching their row's suit. Draw 1, 1 redeal.",
+    decks: 2,
+    tableaus: 33,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 1,
+    demo_seeds: [1, 9, 13],
+    eval_heuristic: btc_eval,
+    on_deal: btc_deal,
+    on_layout: btc_layout,
+    can_pick: btc_pick,
+    can_drop: btc_drop,
+    on_stock_click: btc_stock,
+    get_status: btc_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Build all 8 pre-placed Aces up by suit to King.", "Stock and 1 redeal are exhausted with no playable cards."],
+        zones: [
+            { index: 0, name: "Foundations (8 Aces)", desc: "8 pre-placed Aces (2 per suit); build up in suit to King." },
+            { index: 8, name: "8x4 Suit-Locked Grid", desc: "Empty cells accept only cards matching their row's suit." },
+            { index: 40, name: "Waste & Stock", desc: "Draw 1 card to Waste (1 redeal)." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Dutch Solitaire (2 Decks: 0..4 5 X-Pattern Foundations starting with 5 Aces,
+#                  5..10 6 Tableau piles of 10 cards, 11 Waste, 12 Stock;
+#                  both Foundations & Tableaus build +-1 rank any suit, single cards, 0 redeals)
+# =============================================================================
+
+def dut_deal():
+    f = 0
+    i = zone_size(12) - 1
+    while i >= 0 and f <= 4:
+        if card_rank(12, i) == 1:
+            extract_card(12, i, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        i = i - 1
+    z = 5
+    while z <= 10:
+        k = 0
+        while k < 10 and zone_size(12) > 0:
+            move_cards(12, zone_size(12) - 1, z)
+            flip_card(z, k, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def dut_eval():
+    f = 0
+    z = 0
+    while z <= 4:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 300 - zone_size(12) * 3 - zone_size(11) * 4
+
+def dut_pick(z, i):
+    if z >= 5 and z <= 11 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def dut_drop(fz, i, tz):
+    if fz == tz or not dut_pick(fz, i) or tz > 10:
+        return False
+    r = card_rank(fz, i)
+    tsz = zone_size(tz)
+    if tz >= 0 and tz <= 4:
+        if tsz == 0:
+            return r == 1
+        tr = card_rank(tz, tsz - 1)
+        return r == tr + 1 or r == tr - 1
+    if tz >= 5 and tz <= 10:
+        if tsz == 0:
+            return True
+        tr = card_rank(tz, tsz - 1)
+        return r == tr + 1 or r == tr - 1
+    return False
+
+def dut_stock():
+    if zone_size(12) == 0:
+        return False
+    move_cards(12, zone_size(12) - 1, 11)
+    flip_card(11, zone_size(11) - 1, True)
+    return True
+
+def dut_status():
+    f = 0
+    z = 0
+    while z <= 4:
+        f = f + zone_size(z)
+        z = z + 1
+    if f == 104:
+        return "victory"
+    return "playing"
+
+def btc_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Boxing the Compass: 4 symmetric suit-locked rows (Spades/Hearts/Diamonds/Clubs)
+    # Left half: [F0..3] + 4x4 grid (8..23); Right half: 4x4 grid (24..39) + [F4..7]
+    # Stock (41) & Waste (40) centered cleanly at the bottom
+    cw = clamp(min(avail_w / 12.2, avail_h / 7.5), 24.0, 96.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.12
+    gy = ch * 0.12
+    cx = bw * 0.5
+    total_h = 5.0 * ch + 4.4 * gy
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Half-table X coordinates
+    mid_gap = cw * 0.36
+    fnd_gap = cw * 0.28
+    r_grid_x0 = cx + mid_gap * 0.5
+    l_grid_x3 = cx - mid_gap * 0.5 - cw
+    l_grid_x0 = l_grid_x3 - 3.0 * (cw + gx)
+    l_fnd_x = l_grid_x0 - fnd_gap - cw
+    r_fnd_x = r_grid_x0 + 3.0 * (cw + gx) + cw + fnd_gap
+
+    r = 0
+    while r < 4:
+        ry = top_y + r * (ch + gy)
+        # Left Ace Foundation (0..3) & Right Ace Foundation (4..7) flanking their matching suit rows
+        set_zone_pose(r,     l_fnd_x, ry, 0.0, 10 + r)
+        set_zone_fan(r, 0.0, 0.0)
+        set_zone_pose(4 + r, r_fnd_x, ry, 0.0, 14 + r)
+        set_zone_fan(4 + r, 0.0, 0.0)
+
+        c = 0
+        while c < 4:
+            lz = 8 + r * 4 + c
+            rz = 24 + r * 4 + c
+            set_zone_pose(lz, l_grid_x0 + c * (cw + gx), ry, 0.0, 20 + r * 4 + c)
+            set_zone_fan(lz, 0.0, 0.0)
+            set_zone_pose(rz, r_grid_x0 + c * (cw + gx), ry, 0.0, 36 + r * 4 + c)
+            set_zone_fan(rz, 0.0, 0.0)
+            c = c + 1
+        r = r + 1
+
+    # Stock (41) & Waste (40) centered below the compass grid
+    bot_y = top_y + 4.0 * (ch + gy) + gy * 0.5
+    set_zone_pose(41, cx - cw - gx * 1.2, bot_y, 0.0, 60)
+    set_zone_fan(41, 0.0, 0.0)
+    set_zone_pose(40, cx + gx * 1.2,      bot_y, 0.0, 61)
+    set_zone_fan(40, 0.0, 0.0)
+    return True
+
+sol.define_game({
+    id: "dutch_solitaire",
+    name: "Dutch Solitaire",
+    family: "Carpet",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "single_card"],
+    layout: "grid",
+    grid_cols: 5,
+    tableau_build: "any_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Two-deck rank-oscillation patience: 5 Aces anchor an X-pattern of Foundations flanked by 6 ten-card piles. Both Foundations and Tableau piles build UP or DOWN by +-1 rank regardless of suit (0 redeals).",
+    decks: 2,
+    tableaus: 7,
+    foundations: 5,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: dut_eval,
+    on_deal: dut_deal,
+    can_pick: dut_pick,
+    can_drop: dut_drop,
+    on_stock_click: dut_stock,
+    get_status: dut_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Move all 104 cards onto the 5 central Foundations.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "5 Foundations (Aces)", desc: "Pre-seeded with 5 Aces; build UP or DOWN +-1 rank regardless of suit." },
+            { index: 5, name: "6 Tableau Piles (10 Each)", desc: "Build UP or DOWN +-1 rank regardless of suit (single cards only); any card fills empty." },
+            { index: 11, name: "Waste & Stock", desc: "39 cards in Stock; draw 1 to Waste (0 redeals)." }
         ]
     }
 })

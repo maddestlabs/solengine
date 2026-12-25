@@ -1,0 +1,2146 @@
+{
+  "index_fetched_at": "2026-12-22T00:22:31Z",
+  "count": 535,
+  "games": [
+    {
+      "name": "Klondike Solitaire",
+      "url": "https://politaire.com/help/klondike"
+    },
+    {
+      "name": "Canfield Solitaire",
+      "url": "https://politaire.com/help/canfield"
+    },
+    {
+      "name": "FreeCell Solitaire",
+      "url": "https://politaire.com/help/freecell"
+    },
+    {
+      "name": "Spider Solitaire",
+      "url": "https://politaire.com/help/spider"
+    },
+    {
+      "name": "Forty and Eight Solitaire",
+      "url": "https://politaire.com/help/fortyandeight"
+    },
+    {
+      "name": "Yukon Solitaire",
+      "url": "https://politaire.com/help/yukon"
+    },
+    {
+      "name": "Accordion Solitaire",
+      "url": "https://politaire.com/help/accordion"
+    },
+    {
+      "name": "Baker's Dozen Solitaire",
+      "url": "https://politaire.com/help/bakersdozen"
+    },
+    {
+      "name": "Miss Milligan Solitaire",
+      "url": "https://politaire.com/help/missmilligan"
+    },
+    {
+      "name": "Congress Solitaire",
+      "url": "https://politaire.com/help/congress"
+    },
+    {
+      "name": "Fourteen Out Solitaire",
+      "url": "https://politaire.com/help/fourteenout"
+    },
+    {
+      "name": "Pyramid Solitaire",
+      "url": "https://politaire.com/help/pyramid"
+    },
+    {
+      "name": "Flower Garden Solitaire",
+      "url": "https://politaire.com/help/flowergarden"
+    },
+    {
+      "name": "Cruel Solitaire",
+      "url": "https://politaire.com/help/cruel"
+    },
+    {
+      "name": "Tournament Solitaire",
+      "url": "https://politaire.com/help/tournament"
+    },
+    {
+      "name": "Penguin Solitaire",
+      "url": "https://politaire.com/help/penguin"
+    },
+    {
+      "name": "Astrocyte Solitaire",
+      "url": "https://politaire.com/help/astrocyte"
+    },
+    {
+      "name": "Canfield (Gallery Mode) Solitaire",
+      "url": "https://politaire.com/help/canfieldgallery"
+    },
+    {
+      "name": "Love a Duck Solitaire",
+      "url": "https://politaire.com/help/loveaduck"
+    },
+    {
+      "name": "Jumbo Klondike Solitaire",
+      "url": "https://politaire.com/help/jumboklondike"
+    },
+    {
+      "name": "Mondo Spider Solitaire",
+      "url": "https://politaire.com/help/mondospider"
+    },
+    {
+      "name": "Sarlacc Solitaire",
+      "url": "https://politaire.com/help/sarlacc"
+    },
+    {
+      "name": "Sevastopol Solitaire",
+      "url": "https://politaire.com/help/sevastopol"
+    },
+    {
+      "name": "Yakutat Bay Solitaire",
+      "url": "https://politaire.com/help/yakutatbay"
+    },
+    {
+      "name": "Ace of Hearts Solitaire",
+      "url": "https://politaire.com/help/aceofhearts"
+    },
+    {
+      "name": "Aces and Kings Solitaire",
+      "url": "https://politaire.com/help/acesandkings"
+    },
+    {
+      "name": "Acey and Kingsley Solitaire",
+      "url": "https://politaire.com/help/aceyandkingsley"
+    },
+    {
+      "name": "Acme Solitaire",
+      "url": "https://politaire.com/help/acme"
+    },
+    {
+      "name": "Acquaintance Solitaire",
+      "url": "https://politaire.com/help/acquaintance"
+    },
+    {
+      "name": "Adelaide Solitaire",
+      "url": "https://politaire.com/help/adelaide"
+    },
+    {
+      "name": "Agnes Bernauer Solitaire",
+      "url": "https://politaire.com/help/agnesbernauer"
+    },
+    {
+      "name": "Agnes Sorel Solitaire",
+      "url": "https://politaire.com/help/agnessorel"
+    },
+    {
+      "name": "Alaska Solitaire",
+      "url": "https://politaire.com/help/alaska"
+    },
+    {
+      "name": "Alexander the Great Solitaire",
+      "url": "https://politaire.com/help/alexanderthegreat"
+    },
+    {
+      "name": "Alexandria Solitaire",
+      "url": "https://politaire.com/help/alexandria"
+    },
+    {
+      "name": "Algiers Solitaire",
+      "url": "https://politaire.com/help/algiers"
+    },
+    {
+      "name": "Ali Baba Solitaire",
+      "url": "https://politaire.com/help/alibaba"
+    },
+    {
+      "name": "All in a Row Solitaire",
+      "url": "https://politaire.com/help/allinarow"
+    },
+    {
+      "name": "Alternate Solitaire",
+      "url": "https://politaire.com/help/alternate"
+    },
+    {
+      "name": "Alternations Solitaire",
+      "url": "https://politaire.com/help/alternations"
+    },
+    {
+      "name": "Alternative Solitaire",
+      "url": "https://politaire.com/help/alternative"
+    },
+    {
+      "name": "American Canister Solitaire",
+      "url": "https://politaire.com/help/americancanister"
+    },
+    {
+      "name": "American Toad Solitaire",
+      "url": "https://politaire.com/help/americantoad"
+    },
+    {
+      "name": "Antares Solitaire",
+      "url": "https://politaire.com/help/antares"
+    },
+    {
+      "name": "Anubis Solitaire",
+      "url": "https://politaire.com/help/anubis"
+    },
+    {
+      "name": "Ants Solitaire",
+      "url": "https://politaire.com/help/ants"
+    },
+    {
+      "name": "Apophis Solitaire",
+      "url": "https://politaire.com/help/apophis"
+    },
+    {
+      "name": "Applegate Solitaire",
+      "url": "https://politaire.com/help/applegate"
+    },
+    {
+      "name": "Arabella Solitaire",
+      "url": "https://politaire.com/help/arabella"
+    },
+    {
+      "name": "Arizona Solitaire",
+      "url": "https://politaire.com/help/arizona"
+    },
+    {
+      "name": "Assembly Solitaire",
+      "url": "https://politaire.com/help/assembly"
+    },
+    {
+      "name": "Athena Solitaire",
+      "url": "https://politaire.com/help/athena"
+    },
+    {
+      "name": "Auld Lang Syne Solitaire",
+      "url": "https://politaire.com/help/auldlangsyne"
+    },
+    {
+      "name": "Aunt Mary Solitaire",
+      "url": "https://politaire.com/help/auntmary"
+    },
+    {
+      "name": "Australian Solitaire",
+      "url": "https://politaire.com/help/australian"
+    },
+    {
+      "name": "Backbone Solitaire",
+      "url": "https://politaire.com/help/backbone"
+    },
+    {
+      "name": "Baker's Solitaire",
+      "url": "https://politaire.com/help/bakers"
+    },
+    {
+      "name": "Baker's Two-Deck Solitaire",
+      "url": "https://politaire.com/help/bakerstwodeck"
+    },
+    {
+      "name": "Balcony Solitaire",
+      "url": "https://politaire.com/help/balcony"
+    },
+    {
+      "name": "Barricade A Solitaire",
+      "url": "https://politaire.com/help/barricadea"
+    },
+    {
+      "name": "Barricade B Solitaire",
+      "url": "https://politaire.com/help/barricadeb"
+    },
+    {
+      "name": "Bastion Solitaire",
+      "url": "https://politaire.com/help/bastion"
+    },
+    {
+      "name": "Bath Solitaire",
+      "url": "https://politaire.com/help/bath"
+    },
+    {
+      "name": "Batsford Solitaire",
+      "url": "https://politaire.com/help/batsford"
+    },
+    {
+      "name": "Batsford Again Solitaire",
+      "url": "https://politaire.com/help/batsfordagain"
+    },
+    {
+      "name": "Bavarian Solitaire",
+      "url": "https://politaire.com/help/bavarian"
+    },
+    {
+      "name": "Bear River Solitaire",
+      "url": "https://politaire.com/help/bearriver"
+    },
+    {
+      "name": "Beehive Solitaire",
+      "url": "https://politaire.com/help/beehive"
+    },
+    {
+      "name": "Beehive (Gallery Mode) Solitaire",
+      "url": "https://politaire.com/help/beehivegallery"
+    },
+    {
+      "name": "Beleaguered Castle Solitaire",
+      "url": "https://politaire.com/help/beleagueredcastle"
+    },
+    {
+      "name": "Beleaguered Fortress Solitaire",
+      "url": "https://politaire.com/help/beleagueredfortress"
+    },
+    {
+      "name": "Beetle Solitaire",
+      "url": "https://politaire.com/help/beetle"
+    },
+    {
+      "name": "Big Apple Solitaire",
+      "url": "https://politaire.com/help/bigapple"
+    },
+    {
+      "name": "Big Bertha Solitaire",
+      "url": "https://politaire.com/help/bigbertha"
+    },
+    {
+      "name": "Big Forty Solitaire",
+      "url": "https://politaire.com/help/bigforty"
+    },
+    {
+      "name": "Big FreeCell Solitaire",
+      "url": "https://politaire.com/help/bigfreecell"
+    },
+    {
+      "name": "Big Harp Solitaire",
+      "url": "https://politaire.com/help/bigharp"
+    },
+    {
+      "name": "Big Spider Solitaire",
+      "url": "https://politaire.com/help/bigspider"
+    },
+    {
+      "name": "Bisley Solitaire",
+      "url": "https://politaire.com/help/bisley"
+    },
+    {
+      "name": "Black Hole Solitaire",
+      "url": "https://politaire.com/help/blackhole"
+    },
+    {
+      "name": "Binary Star Solitaire",
+      "url": "https://politaire.com/help/binarystar"
+    },
+    {
+      "name": "Black Widow Solitaire",
+      "url": "https://politaire.com/help/blackwidow"
+    },
+    {
+      "name": "Blind Alleys Solitaire",
+      "url": "https://politaire.com/help/blindalleys"
+    },
+    {
+      "name": "Block Solitaire",
+      "url": "https://politaire.com/help/block"
+    },
+    {
+      "name": "Blockade Solitaire",
+      "url": "https://politaire.com/help/blockade"
+    },
+    {
+      "name": "Block Ten Solitaire",
+      "url": "https://politaire.com/help/blockten"
+    },
+    {
+      "name": "Blondes and Brunettes Solitaire",
+      "url": "https://politaire.com/help/blondesandbrunettes"
+    },
+    {
+      "name": "Bobby Solitaire",
+      "url": "https://politaire.com/help/bobby"
+    },
+    {
+      "name": "Box Fan Solitaire",
+      "url": "https://politaire.com/help/boxfan"
+    },
+    {
+      "name": "Boulevard Solitaire",
+      "url": "https://politaire.com/help/boulevard"
+    },
+    {
+      "name": "Box Kite Solitaire",
+      "url": "https://politaire.com/help/boxkite"
+    },
+    {
+      "name": "Brazilian Solitaire",
+      "url": "https://politaire.com/help/brazilian"
+    },
+    {
+      "name": "Breakwater Solitaire",
+      "url": "https://politaire.com/help/breakwater"
+    },
+    {
+      "name": "Brigade Solitaire",
+      "url": "https://politaire.com/help/brigade"
+    },
+    {
+      "name": "Brisbane Solitaire",
+      "url": "https://politaire.com/help/brisbane"
+    },
+    {
+      "name": "Bristol Solitaire",
+      "url": "https://politaire.com/help/bristol"
+    },
+    {
+      "name": "British Canister Solitaire",
+      "url": "https://politaire.com/help/britishcanister"
+    },
+    {
+      "name": "Brown Recluse Solitaire",
+      "url": "https://politaire.com/help/brownrecluse"
+    },
+    {
+      "name": "Bucket Solitaire",
+      "url": "https://politaire.com/help/bucket"
+    },
+    {
+      "name": "Buffalo Bill Solitaire",
+      "url": "https://politaire.com/help/buffalobill"
+    },
+    {
+      "name": "Bunker Solitaire",
+      "url": "https://politaire.com/help/bunker"
+    },
+    {
+      "name": "Bureau Solitaire",
+      "url": "https://politaire.com/help/bureau"
+    },
+    {
+      "name": "Busy Aces Solitaire",
+      "url": "https://politaire.com/help/busyaces"
+    },
+    {
+      "name": "Calculation Solitaire",
+      "url": "https://politaire.com/help/calculation"
+    },
+    {
+      "name": "Canfield Rush Solitaire",
+      "url": "https://politaire.com/help/canfieldrush"
+    },
+    {
+      "name": "Canister Solitaire",
+      "url": "https://politaire.com/help/canister"
+    },
+    {
+      "name": "Caprice Solitaire",
+      "url": "https://politaire.com/help/caprice"
+    },
+    {
+      "name": "Captive Queens Solitaire",
+      "url": "https://politaire.com/help/captivequeens"
+    },
+    {
+      "name": "Carlton Solitaire",
+      "url": "https://politaire.com/help/carlton"
+    },
+    {
+      "name": "Carousel Solitaire",
+      "url": "https://politaire.com/help/carousel"
+    },
+    {
+      "name": "Carpet Solitaire",
+      "url": "https://politaire.com/help/carpet"
+    },
+    {
+      "name": "Carthage Solitaire",
+      "url": "https://politaire.com/help/carthage"
+    },
+    {
+      "name": "Cassim Solitaire",
+      "url": "https://politaire.com/help/cassim"
+    },
+    {
+      "name": "Castile Solitaire",
+      "url": "https://politaire.com/help/castile"
+    },
+    {
+      "name": "Castle Mount Solitaire",
+      "url": "https://politaire.com/help/castlemount"
+    },
+    {
+      "name": "Castle of Indolence Solitaire",
+      "url": "https://politaire.com/help/castleofindolence"
+    },
+    {
+      "name": "Castle's End Solitaire",
+      "url": "https://politaire.com/help/castlesend"
+    },
+    {
+      "name": "Castles in Spain Solitaire",
+      "url": "https://politaire.com/help/castlesinspain"
+    },
+    {
+      "name": "Cast Out Nines Solitaire",
+      "url": "https://politaire.com/help/castoutnines"
+    },
+    {
+      "name": "Ceiling Fan Solitaire",
+      "url": "https://politaire.com/help/ceilingfan"
+    },
+    {
+      "name": "Cell Eleven Solitaire",
+      "url": "https://politaire.com/help/celleleven"
+    },
+    {
+      "name": "Cleopatra Solitaire",
+      "url": "https://politaire.com/help/cleopatra"
+    },
+    {
+      "name": "Clover Leaf Solitaire",
+      "url": "https://politaire.com/help/cloverleaf"
+    },
+    {
+      "name": "Challenge FreeCell Solitaire",
+      "url": "https://politaire.com/help/challengefreecell"
+    },
+    {
+      "name": "Chameleon Solitaire",
+      "url": "https://politaire.com/help/chameleon"
+    },
+    {
+      "name": "Chateau Solitaire",
+      "url": "https://politaire.com/help/chateau"
+    },
+    {
+      "name": "Chelicera Solitaire",
+      "url": "https://politaire.com/help/chelicera"
+    },
+    {
+      "name": "Cheops Solitaire",
+      "url": "https://politaire.com/help/cheops"
+    },
+    {
+      "name": "Chequers Solitaire",
+      "url": "https://politaire.com/help/chequers"
+    },
+    {
+      "name": "Chessboard Solitaire",
+      "url": "https://politaire.com/help/chessboard"
+    },
+    {
+      "name": "Chinaman Solitaire",
+      "url": "https://politaire.com/help/chinaman"
+    },
+    {
+      "name": "Chinese Solitaire",
+      "url": "https://politaire.com/help/chinese"
+    },
+    {
+      "name": "Chinese FreeCell Solitaire",
+      "url": "https://politaire.com/help/chinesefreecell"
+    },
+    {
+      "name": "Chinese Klondike Solitaire",
+      "url": "https://politaire.com/help/chineseklondike"
+    },
+    {
+      "name": "Chinese Spider Solitaire",
+      "url": "https://politaire.com/help/chinesespider"
+    },
+    {
+      "name": "Cicely Solitaire",
+      "url": "https://politaire.com/help/cicely"
+    },
+    {
+      "name": "Circle Eight Solitaire",
+      "url": "https://politaire.com/help/circleeight"
+    },
+    {
+      "name": "Citadel Solitaire",
+      "url": "https://politaire.com/help/citadel"
+    },
+    {
+      "name": "Colonel Solitaire",
+      "url": "https://politaire.com/help/colonel"
+    },
+    {
+      "name": "Colorado Solitaire",
+      "url": "https://politaire.com/help/colorado"
+    },
+    {
+      "name": "Contradance Solitaire",
+      "url": "https://politaire.com/help/contradance"
+    },
+    {
+      "name": "Cornelius Solitaire",
+      "url": "https://politaire.com/help/cornelius"
+    },
+    {
+      "name": "Corners Solitaire",
+      "url": "https://politaire.com/help/corners"
+    },
+    {
+      "name": "Corner Suite Solitaire",
+      "url": "https://politaire.com/help/cornersuite"
+    },
+    {
+      "name": "Corona Solitaire",
+      "url": "https://politaire.com/help/corona"
+    },
+    {
+      "name": "Countess Solitaire",
+      "url": "https://politaire.com/help/countess"
+    },
+    {
+      "name": "Courtyard Solitaire",
+      "url": "https://politaire.com/help/courtyard"
+    },
+    {
+      "name": "Coyote Solitaire",
+      "url": "https://politaire.com/help/coyote"
+    },
+    {
+      "name": "Crescent Solitaire",
+      "url": "https://politaire.com/help/crescent"
+    },
+    {
+      "name": "Crescent Four Solitaire",
+      "url": "https://politaire.com/help/crescentfour"
+    },
+    {
+      "name": "Criss Cross Solitaire",
+      "url": "https://politaire.com/help/crisscross"
+    },
+    {
+      "name": "Cromwell Solitaire",
+      "url": "https://politaire.com/help/cromwell"
+    },
+    {
+      "name": "Czarina Solitaire",
+      "url": "https://politaire.com/help/czarina"
+    },
+    {
+      "name": "Darwin Solitaire",
+      "url": "https://politaire.com/help/darwin"
+    },
+    {
+      "name": "Demon Solitaire",
+      "url": "https://politaire.com/help/demon"
+    },
+    {
+      "name": "Demon Fan Solitaire",
+      "url": "https://politaire.com/help/demonfan"
+    },
+    {
+      "name": "Demons and Thieves Solitaire",
+      "url": "https://politaire.com/help/demonsandthieves"
+    },
+    {
+      "name": "Deuces and Queens Solitaire",
+      "url": "https://politaire.com/help/deucesandqueens"
+    },
+    {
+      "name": "Deuces Solitaire",
+      "url": "https://politaire.com/help/deuces"
+    },
+    {
+      "name": "Diavolo Solitaire",
+      "url": "https://politaire.com/help/diavolo"
+    },
+    {
+      "name": "Dieppe Solitaire",
+      "url": "https://politaire.com/help/dieppe"
+    },
+    {
+      "name": "Dimes Solitaire",
+      "url": "https://politaire.com/help/dimes"
+    },
+    {
+      "name": "Diplomat Solitaire",
+      "url": "https://politaire.com/help/diplomat"
+    },
+    {
+      "name": "Dnieper Solitaire",
+      "url": "https://politaire.com/help/dnieper"
+    },
+    {
+      "name": "Dorothy Solitaire",
+      "url": "https://politaire.com/help/dorothy"
+    },
+    {
+      "name": "Double Aces and Kings Solitaire",
+      "url": "https://politaire.com/help/doubleacesandkings"
+    },
+    {
+      "name": "Double Canfield Solitaire",
+      "url": "https://politaire.com/help/doublecanfield"
+    },
+    {
+      "name": "Double Dot Solitaire",
+      "url": "https://politaire.com/help/doubledot"
+    },
+    {
+      "name": "Double Easthaven Solitaire",
+      "url": "https://politaire.com/help/doubleeasthaven"
+    },
+    {
+      "name": "Double FreeCell Solitaire",
+      "url": "https://politaire.com/help/doublefreecell"
+    },
+    {
+      "name": "Double Fourteens Solitaire",
+      "url": "https://politaire.com/help/doublefourteens"
+    },
+    {
+      "name": "Double Gold Rush Solitaire",
+      "url": "https://politaire.com/help/doublegoldrush"
+    },
+    {
+      "name": "Double Jane Solitaire",
+      "url": "https://politaire.com/help/doublejane"
+    },
+    {
+      "name": "Double Klondike Solitaire",
+      "url": "https://politaire.com/help/doubleklondike"
+    },
+    {
+      "name": "Double Limited Solitaire",
+      "url": "https://politaire.com/help/doublelimited"
+    },
+    {
+      "name": "Double Minerva Solitaire",
+      "url": "https://politaire.com/help/doubleminerva"
+    },
+    {
+      "name": "Double Pyramid Solitaire",
+      "url": "https://politaire.com/help/doublepyramid"
+    },
+    {
+      "name": "Double Rail Solitaire",
+      "url": "https://politaire.com/help/doublerail"
+    },
+    {
+      "name": "Double Russian Solitaire",
+      "url": "https://politaire.com/help/doublerussian"
+    },
+    {
+      "name": "Double Scorpion Solitaire",
+      "url": "https://politaire.com/help/doublescorpion"
+    },
+    {
+      "name": "Double Sea Towers Solitaire",
+      "url": "https://politaire.com/help/doubleseatowers"
+    },
+    {
+      "name": "Double Signora Solitaire",
+      "url": "https://politaire.com/help/doublesignora"
+    },
+    {
+      "name": "Double Storehouse Solitaire",
+      "url": "https://politaire.com/help/doublestorehouse"
+    },
+    {
+      "name": "Doublet Cell Solitaire",
+      "url": "https://politaire.com/help/doubletcell"
+    },
+    {
+      "name": "Double Trigon Solitaire",
+      "url": "https://politaire.com/help/doubletrigon"
+    },
+    {
+      "name": "Double Yukon Solitaire",
+      "url": "https://politaire.com/help/doubleyukon"
+    },
+    {
+      "name": "Doublets Solitaire",
+      "url": "https://politaire.com/help/doublets"
+    },
+    {
+      "name": "Dover Solitaire",
+      "url": "https://politaire.com/help/dover"
+    },
+    {
+      "name": "Dragon Solitaire",
+      "url": "https://politaire.com/help/dragon"
+    },
+    {
+      "name": "Easthaven Solitaire",
+      "url": "https://politaire.com/help/easthaven"
+    },
+    {
+      "name": "Eclipse Solitaire",
+      "url": "https://politaire.com/help/eclipse"
+    },
+    {
+      "name": "Eight by Eight Solitaire",
+      "url": "https://politaire.com/help/eightbyeight"
+    },
+    {
+      "name": "Eighteens Solitaire",
+      "url": "https://politaire.com/help/eighteens"
+    },
+    {
+      "name": "Eight Off Solitaire",
+      "url": "https://politaire.com/help/eightoff"
+    },
+    {
+      "name": "Eight On Solitaire",
+      "url": "https://politaire.com/help/eighton"
+    },
+    {
+      "name": "Eights Down Solitaire",
+      "url": "https://politaire.com/help/eightsdown"
+    },
+    {
+      "name": "Eighty Thieves Solitaire",
+      "url": "https://politaire.com/help/eightythieves"
+    },
+    {
+      "name": "Elba Solitaire",
+      "url": "https://politaire.com/help/elba"
+    },
+    {
+      "name": "Eleven Triangle Solitaire",
+      "url": "https://politaire.com/help/eleventriangle"
+    },
+    {
+      "name": "Elevens Solitaire",
+      "url": "https://politaire.com/help/elevens"
+    },
+    {
+      "name": "Eliminator Solitaire",
+      "url": "https://politaire.com/help/eliminator"
+    },
+    {
+      "name": "Emperor Solitaire",
+      "url": "https://politaire.com/help/emperor"
+    },
+    {
+      "name": "Empress of Italy Solitaire",
+      "url": "https://politaire.com/help/empressofitaly"
+    },
+    {
+      "name": "Endless Harp Solitaire",
+      "url": "https://politaire.com/help/endlessharp"
+    },
+    {
+      "name": "Ephemeral FreeCell Solitaire",
+      "url": "https://politaire.com/help/ephemeralfreecell"
+    },
+    {
+      "name": "Escalator Solitaire",
+      "url": "https://politaire.com/help/escalator"
+    },
+    {
+      "name": "Eternal Triangle Solitaire",
+      "url": "https://politaire.com/help/eternaltriangle"
+    },
+    {
+      "name": "Even and Odd Solitaire",
+      "url": "https://politaire.com/help/evenandodd"
+    },
+    {
+      "name": "Exiled Kings Solitaire",
+      "url": "https://politaire.com/help/exiledkings"
+    },
+    {
+      "name": "Fair Maids Solitaire",
+      "url": "https://politaire.com/help/fairmaids"
+    },
+    {
+      "name": "Falling Star Solitaire",
+      "url": "https://politaire.com/help/fallingstar"
+    },
+    {
+      "name": "Fan Solitaire",
+      "url": "https://politaire.com/help/fan"
+    },
+    {
+      "name": "Farmer's Wife Solitaire",
+      "url": "https://politaire.com/help/farmerswife"
+    },
+    {
+      "name": "Father Solitaire",
+      "url": "https://politaire.com/help/father"
+    },
+    {
+      "name": "Fifteen Solitaire",
+      "url": "https://politaire.com/help/fifteen"
+    },
+    {
+      "name": "Fifteens Solitaire",
+      "url": "https://politaire.com/help/fifteens"
+    },
+    {
+      "name": "Fifteen Rush Solitaire",
+      "url": "https://politaire.com/help/fifteenrush"
+    },
+    {
+      "name": "Floradora Solitaire",
+      "url": "https://politaire.com/help/floradora"
+    },
+    {
+      "name": "Flow Solitaire",
+      "url": "https://politaire.com/help/flow"
+    },
+    {
+      "name": "Fly Solitaire",
+      "url": "https://politaire.com/help/fly"
+    },
+    {
+      "name": "Fortress Solitaire",
+      "url": "https://politaire.com/help/fortress"
+    },
+    {
+      "name": "Fortress of Mercy Solitaire",
+      "url": "https://politaire.com/help/fortressofmercy"
+    },
+    {
+      "name": "Fortune's Favor Solitaire",
+      "url": "https://politaire.com/help/fortunesfavor"
+    },
+    {
+      "name": "German Solitaire",
+      "url": "https://politaire.com/help/german"
+    },
+    {
+      "name": "Gilbert Solitaire",
+      "url": "https://politaire.com/help/gilbert"
+    },
+    {
+      "name": "Giza Solitaire",
+      "url": "https://politaire.com/help/giza"
+    },
+    {
+      "name": "Gloucestershire Solitaire",
+      "url": "https://politaire.com/help/gloucestershire"
+    },
+    {
+      "name": "Gotham Solitaire",
+      "url": "https://politaire.com/help/gotham"
+    },
+    {
+      "name": "Famous Fifty Solitaire",
+      "url": "https://politaire.com/help/famousfifty"
+    },
+    {
+      "name": "Forty Bandits Solitaire",
+      "url": "https://politaire.com/help/fortybandits"
+    },
+    {
+      "name": "Forty Devils Solitaire",
+      "url": "https://politaire.com/help/fortydevils"
+    },
+    {
+      "name": "Forty-Nine Solitaire",
+      "url": "https://politaire.com/help/fortynine"
+    },
+    {
+      "name": "Forty Thieves Solitaire",
+      "url": "https://politaire.com/help/fortythieves"
+    },
+    {
+      "name": "Forty Thieves (3 deck) Solitaire",
+      "url": "https://politaire.com/help/fortythieves3"
+    },
+    {
+      "name": "Forty Thieves (4 deck) Solitaire",
+      "url": "https://politaire.com/help/fortythieves4"
+    },
+    {
+      "name": "Four by Ten Solitaire",
+      "url": "https://politaire.com/help/fourbyten"
+    },
+    {
+      "name": "Four Leaf Clovers Solitaire",
+      "url": "https://politaire.com/help/fourleafclovers"
+    },
+    {
+      "name": "Four Seasons Solitaire",
+      "url": "https://politaire.com/help/fourseasons"
+    },
+    {
+      "name": "Fours Up Solitaire",
+      "url": "https://politaire.com/help/foursup"
+    },
+    {
+      "name": "Fred's Spider Solitaire",
+      "url": "https://politaire.com/help/fredsspider"
+    },
+    {
+      "name": "FreeCell Four Deck Solitaire",
+      "url": "https://politaire.com/help/freecellfourdeck"
+    },
+    {
+      "name": "FreeCell Three Deck Solitaire",
+      "url": "https://politaire.com/help/freecellthreedeck"
+    },
+    {
+      "name": "FreeFan Solitaire",
+      "url": "https://politaire.com/help/freefan"
+    },
+    {
+      "name": "Indefatigable Solitaire",
+      "url": "https://politaire.com/help/indefatigable"
+    },
+    {
+      "name": "Inquisitor Solitaire",
+      "url": "https://politaire.com/help/inquisitor"
+    },
+    {
+      "name": "Inverted FreeCell Solitaire",
+      "url": "https://politaire.com/help/invertedfreecell"
+    },
+    {
+      "name": "FreeCell Duplex Solitaire",
+      "url": "https://politaire.com/help/freecellduplex"
+    },
+    {
+      "name": "ForeCell Solitaire",
+      "url": "https://politaire.com/help/forecell"
+    },
+    {
+      "name": "Friday Solitaire",
+      "url": "https://politaire.com/help/friday"
+    },
+    {
+      "name": "Frog Solitaire",
+      "url": "https://politaire.com/help/frog"
+    },
+    {
+      "name": "Gargantua Solitaire",
+      "url": "https://politaire.com/help/gargantua"
+    },
+    {
+      "name": "Giant Solitaire",
+      "url": "https://politaire.com/help/giant"
+    },
+    {
+      "name": "Gold Mine Solitaire",
+      "url": "https://politaire.com/help/goldmine"
+    },
+    {
+      "name": "Gold Rush Solitaire",
+      "url": "https://politaire.com/help/goldrush"
+    },
+    {
+      "name": "Golf Solitaire",
+      "url": "https://politaire.com/help/golf"
+    },
+    {
+      "name": "Golf Rush Solitaire",
+      "url": "https://politaire.com/help/golfrush"
+    },
+    {
+      "name": "Good Measure Solitaire",
+      "url": "https://politaire.com/help/goodmeasure"
+    },
+    {
+      "name": "Grandfather Solitaire",
+      "url": "https://politaire.com/help/grandfather"
+    },
+    {
+      "name": "Great Triangle Solitaire",
+      "url": "https://politaire.com/help/greattriangle"
+    },
+    {
+      "name": "Grounds for Divorce Solitaire",
+      "url": "https://politaire.com/help/groundsfordivorce"
+    },
+    {
+      "name": "Gypsy Solitaire",
+      "url": "https://politaire.com/help/gypsy"
+    },
+    {
+      "name": "Incompatibility Solitaire",
+      "url": "https://politaire.com/help/incompatibility"
+    },
+    {
+      "name": "Interchange Solitaire",
+      "url": "https://politaire.com/help/interchange"
+    },
+    {
+      "name": "Irmgard Solitaire",
+      "url": "https://politaire.com/help/irmgard"
+    },
+    {
+      "name": "Harp Solitaire",
+      "url": "https://politaire.com/help/harp"
+    },
+    {
+      "name": "HalfCell Solitaire",
+      "url": "https://politaire.com/help/halfcell"
+    },
+    {
+      "name": "Haystack Solitaire",
+      "url": "https://politaire.com/help/haystack"
+    },
+    {
+      "name": "How They Run Solitaire",
+      "url": "https://politaire.com/help/howtheyrun"
+    },
+    {
+      "name": "Huge Spider Solitaire",
+      "url": "https://politaire.com/help/hugespider"
+    },
+    {
+      "name": "Hypotenuse Solitaire",
+      "url": "https://politaire.com/help/hypotenuse"
+    },
+    {
+      "name": "Imperial Guards Solitaire",
+      "url": "https://politaire.com/help/imperialguards"
+    },
+    {
+      "name": "Indian Solitaire",
+      "url": "https://politaire.com/help/indian"
+    },
+    {
+      "name": "Intelligence Solitaire",
+      "url": "https://politaire.com/help/intelligence"
+    },
+    {
+      "name": "Isabel Solitaire",
+      "url": "https://politaire.com/help/isabel"
+    },
+    {
+      "name": "Jacks in the Box Solitaire",
+      "url": "https://politaire.com/help/jacksinthebox"
+    },
+    {
+      "name": "Josephine Solitaire",
+      "url": "https://politaire.com/help/josephine"
+    },
+    {
+      "name": "Junction Solitaire",
+      "url": "https://politaire.com/help/junction"
+    },
+    {
+      "name": "Juvenile Solitaire",
+      "url": "https://politaire.com/help/juvenile"
+    },
+    {
+      "name": "Kansas Solitaire",
+      "url": "https://politaire.com/help/kansas"
+    },
+    {
+      "name": "Kiev Solitaire",
+      "url": "https://politaire.com/help/kiev"
+    },
+    {
+      "name": "King Albert Solitaire",
+      "url": "https://politaire.com/help/kingalbert"
+    },
+    {
+      "name": "KingCell Solitaire",
+      "url": "https://politaire.com/help/kingcell"
+    },
+    {
+      "name": "Kingdom Solitaire",
+      "url": "https://politaire.com/help/kingdom"
+    },
+    {
+      "name": "Kingsdown Eights Solitaire",
+      "url": "https://politaire.com/help/kingsdowneights"
+    },
+    {
+      "name": "Kingsley Solitaire",
+      "url": "https://politaire.com/help/kingsley"
+    },
+    {
+      "name": "King Tut Solitaire",
+      "url": "https://politaire.com/help/kingtut"
+    },
+    {
+      "name": "Klondike (Gallery Mode) Solitaire",
+      "url": "https://politaire.com/help/klondikegallery"
+    },
+    {
+      "name": "Klondike Territory Solitaire",
+      "url": "https://politaire.com/help/klondiketerritory"
+    },
+    {
+      "name": "Knotty Nines Solitaire",
+      "url": "https://politaire.com/help/knottynines"
+    },
+    {
+      "name": "La Belle Lucie Solitaire",
+      "url": "https://politaire.com/help/labellelucie"
+    },
+    {
+      "name": "Lady Betty Solitaire",
+      "url": "https://politaire.com/help/ladybetty"
+    },
+    {
+      "name": "Lady Cadogan Solitaire",
+      "url": "https://politaire.com/help/ladycadogan"
+    },
+    {
+      "name": "Lady Jane Solitaire",
+      "url": "https://politaire.com/help/ladyjane"
+    },
+    {
+      "name": "Lady Palk Solitaire",
+      "url": "https://politaire.com/help/ladypalk"
+    },
+    {
+      "name": "Lafayette Solitaire",
+      "url": "https://politaire.com/help/lafayette"
+    },
+    {
+      "name": "Lanes Solitaire",
+      "url": "https://politaire.com/help/lanes"
+    },
+    {
+      "name": "Lasker Solitaire",
+      "url": "https://politaire.com/help/lasker"
+    },
+    {
+      "name": "Leap Year Solitaire",
+      "url": "https://politaire.com/help/leapyear"
+    },
+    {
+      "name": "Lily Solitaire",
+      "url": "https://politaire.com/help/lily"
+    },
+    {
+      "name": "Limited Solitaire",
+      "url": "https://politaire.com/help/limited"
+    },
+    {
+      "name": "Lincoln Greens Solitaire",
+      "url": "https://politaire.com/help/lincolngreens"
+    },
+    {
+      "name": "Links Solitaire",
+      "url": "https://politaire.com/help/links"
+    },
+    {
+      "name": "Linus Solitaire",
+      "url": "https://politaire.com/help/linus"
+    },
+    {
+      "name": "Little Billie Solitaire",
+      "url": "https://politaire.com/help/littlebillie"
+    },
+    {
+      "name": "Little Forty Solitaire",
+      "url": "https://politaire.com/help/littleforty"
+    },
+    {
+      "name": "Little Giant Solitaire",
+      "url": "https://politaire.com/help/littlegiant"
+    },
+    {
+      "name": "Little Milligan Solitaire",
+      "url": "https://politaire.com/help/littlemilligan"
+    },
+    {
+      "name": "Little Napolean Solitaire",
+      "url": "https://politaire.com/help/littlenapoleon"
+    },
+    {
+      "name": "Lucas Solitaire",
+      "url": "https://politaire.com/help/lucas"
+    },
+    {
+      "name": "Lucas Leaps Solitaire",
+      "url": "https://politaire.com/help/lucasleaps"
+    },
+    {
+      "name": "Lucky Fan Solitaire",
+      "url": "https://politaire.com/help/luckyfan"
+    },
+    {
+      "name": "Lucky Piles Solitaire",
+      "url": "https://politaire.com/help/luckypiles"
+    },
+    {
+      "name": "Luckier Thirteen Solitaire",
+      "url": "https://politaire.com/help/luckierthirteen"
+    },
+    {
+      "name": "Lucky Thirteen Solitaire",
+      "url": "https://politaire.com/help/luckythirteen"
+    },
+    {
+      "name": "Lower 48 Solitaire",
+      "url": "https://politaire.com/help/lower48"
+    },
+    {
+      "name": "Malmaison Solitaire",
+      "url": "https://politaire.com/help/malmaison"
+    },
+    {
+      "name": "Mamy Susan Solitaire",
+      "url": "https://politaire.com/help/mamysusan"
+    },
+    {
+      "name": "Manx Solitaire",
+      "url": "https://politaire.com/help/manx"
+    },
+    {
+      "name": "Maria Solitaire",
+      "url": "https://politaire.com/help/maria"
+    },
+    {
+      "name": "Midnight Clover Solitaire",
+      "url": "https://politaire.com/help/midnightclover"
+    },
+    {
+      "name": "Midshipman Solitaire",
+      "url": "https://politaire.com/help/midshipman"
+    },
+    {
+      "name": "Marie Rose Solitaire",
+      "url": "https://politaire.com/help/marierose"
+    },
+    {
+      "name": "Martha Solitaire",
+      "url": "https://politaire.com/help/martha"
+    },
+    {
+      "name": "McClellan Solitaire",
+      "url": "https://politaire.com/help/mcclellan"
+    },
+    {
+      "name": "Millie Solitaire",
+      "url": "https://politaire.com/help/millie"
+    },
+    {
+      "name": "Milligan Cell Solitaire",
+      "url": "https://politaire.com/help/milligancell"
+    },
+    {
+      "name": "Milligan Harp Solitaire",
+      "url": "https://politaire.com/help/milliganharp"
+    },
+    {
+      "name": "Milligan Yukon Solitaire",
+      "url": "https://politaire.com/help/milliganyukon"
+    },
+    {
+      "name": "Minerva Solitaire",
+      "url": "https://politaire.com/help/minerva"
+    },
+    {
+      "name": "Moosehide Solitaire",
+      "url": "https://politaire.com/help/moosehide"
+    },
+    {
+      "name": "Morehead Solitaire",
+      "url": "https://politaire.com/help/morehead"
+    },
+    {
+      "name": "Mount Olympus Solitaire",
+      "url": "https://politaire.com/help/mountolympus"
+    },
+    {
+      "name": "Moving Left Solitaire",
+      "url": "https://politaire.com/help/movingleft"
+    },
+    {
+      "name": "Munger Solitaire",
+      "url": "https://politaire.com/help/munger"
+    },
+    {
+      "name": "Muse Solitaire",
+      "url": "https://politaire.com/help/muse"
+    },
+    {
+      "name": "Mystique Solitaire",
+      "url": "https://politaire.com/help/mystique"
+    },
+    {
+      "name": "Napoleon's Quadrilateral Solitaire",
+      "url": "https://politaire.com/help/napoleonsquadrilateral"
+    },
+    {
+      "name": "Napoleon's Shoulder Solitaire",
+      "url": "https://politaire.com/help/napoleonsshoulder"
+    },
+    {
+      "name": "Napoleon's Square Solitaire",
+      "url": "https://politaire.com/help/napoleonssquare"
+    },
+    {
+      "name": "Nationale Solitaire",
+      "url": "https://politaire.com/help/nationale"
+    },
+    {
+      "name": "Needle Solitaire",
+      "url": "https://politaire.com/help/needle"
+    },
+    {
+      "name": "Neptune Solitaire",
+      "url": "https://politaire.com/help/neptune"
+    },
+    {
+      "name": "New York Solitaire",
+      "url": "https://politaire.com/help/newyork"
+    },
+    {
+      "name": "Nines Solitaire",
+      "url": "https://politaire.com/help/nines"
+    },
+    {
+      "name": "Northwest Territory Solitaire",
+      "url": "https://politaire.com/help/northwestterritory"
+    },
+    {
+      "name": "Number Ten Solitaire",
+      "url": "https://politaire.com/help/numberten"
+    },
+    {
+      "name": "Odd and Even Solitaire",
+      "url": "https://politaire.com/help/oddandeven"
+    },
+    {
+      "name": "Odessa Solitaire",
+      "url": "https://politaire.com/help/odessa"
+    },
+    {
+      "name": "Old Carlton Solitaire",
+      "url": "https://politaire.com/help/oldcarlton"
+    },
+    {
+      "name": "Opus Solitaire",
+      "url": "https://politaire.com/help/opus"
+    },
+    {
+      "name": "Outback Solitaire",
+      "url": "https://politaire.com/help/outback"
+    },
+    {
+      "name": "Pantagruel Solitaire",
+      "url": "https://politaire.com/help/pantagruel"
+    },
+    {
+      "name": "Panther Creek Solitaire",
+      "url": "https://politaire.com/help/panthercreek"
+    },
+    {
+      "name": "Patient Pairs Solitaire",
+      "url": "https://politaire.com/help/patientpairs"
+    },
+    {
+      "name": "Parliament Solitaire",
+      "url": "https://politaire.com/help/parliament"
+    },
+    {
+      "name": "Pas Seul Solitaire",
+      "url": "https://politaire.com/help/passeul"
+    },
+    {
+      "name": "Penelope's Web Solitaire",
+      "url": "https://politaire.com/help/penelopesweb"
+    },
+    {
+      "name": "Penta Solitaire",
+      "url": "https://politaire.com/help/penta"
+    },
+    {
+      "name": "Perseverance A Solitaire",
+      "url": "https://politaire.com/help/perseverancea"
+    },
+    {
+      "name": "Perseverance B Solitaire",
+      "url": "https://politaire.com/help/perseveranceb"
+    },
+    {
+      "name": "Pharaohs Solitaire",
+      "url": "https://politaire.com/help/pharaohs"
+    },
+    {
+      "name": "Phoenix Solitaire",
+      "url": "https://politaire.com/help/phoenix"
+    },
+    {
+      "name": "Pile Up Solitaire",
+      "url": "https://politaire.com/help/pileup"
+    },
+    {
+      "name": "Pitchfork Solitaire",
+      "url": "https://politaire.com/help/pitchfork"
+    },
+    {
+      "name": "Portuguese Solitaire",
+      "url": "https://politaire.com/help/portuguese"
+    },
+    {
+      "name": "Preference Solitaire",
+      "url": "https://politaire.com/help/preference"
+    },
+    {
+      "name": "Private Lane Solitaire",
+      "url": "https://politaire.com/help/privatelane"
+    },
+    {
+      "name": "Putt Putt Solitaire",
+      "url": "https://politaire.com/help/puttputt"
+    },
+    {
+      "name": "Dark Pyramid Solitaire",
+      "url": "https://politaire.com/help/darkpyramid"
+    },
+    {
+      "name": "Pyramid Dozen Solitaire",
+      "url": "https://politaire.com/help/pyramiddozen"
+    },
+    {
+      "name": "Quadrangle Solitaire",
+      "url": "https://politaire.com/help/quadrangle"
+    },
+    {
+      "name": "Quadrennial Solitaire",
+      "url": "https://politaire.com/help/quadrennial"
+    },
+    {
+      "name": "Quadruple Canfield Solitaire",
+      "url": "https://politaire.com/help/quadruplecanfield"
+    },
+    {
+      "name": "Quadruple Interchange Solitaire",
+      "url": "https://politaire.com/help/quadrupleinterchange"
+    },
+    {
+      "name": "Quadruple Klondike Solitaire",
+      "url": "https://politaire.com/help/quadrupleklondike"
+    },
+    {
+      "name": "Quadruple Trigon Solitaire",
+      "url": "https://politaire.com/help/quadrupletrigon"
+    },
+    {
+      "name": "Quadruple Yukon Solitaire",
+      "url": "https://politaire.com/help/quadrupleyukon"
+    },
+    {
+      "name": "Queenie Solitaire",
+      "url": "https://politaire.com/help/queenie"
+    },
+    {
+      "name": "Queen Victoria Solitaire",
+      "url": "https://politaire.com/help/queenvictoria"
+    },
+    {
+      "name": "Quizzie Solitaire",
+      "url": "https://politaire.com/help/quizzie"
+    },
+    {
+      "name": "Racing Aces Solitaire",
+      "url": "https://politaire.com/help/racingaces"
+    },
+    {
+      "name": "Raglan Solitaire",
+      "url": "https://politaire.com/help/raglan"
+    },
+    {
+      "name": "Rainbow Solitaire",
+      "url": "https://politaire.com/help/rainbow"
+    },
+    {
+      "name": "Rainbow Fan Solitaire",
+      "url": "https://politaire.com/help/rainbowfan"
+    },
+    {
+      "name": "Rank and File Solitaire",
+      "url": "https://politaire.com/help/rankandfile"
+    },
+    {
+      "name": "Red and Black Solitaire",
+      "url": "https://politaire.com/help/redandblack"
+    },
+    {
+      "name": "Repair Solitaire",
+      "url": "https://politaire.com/help/repair"
+    },
+    {
+      "name": "Robert Solitaire",
+      "url": "https://politaire.com/help/robert"
+    },
+    {
+      "name": "Robie Solitaire",
+      "url": "https://politaire.com/help/robie"
+    },
+    {
+      "name": "Roman Solitaire",
+      "url": "https://politaire.com/help/roman"
+    },
+    {
+      "name": "Roosevelt Solitaire",
+      "url": "https://politaire.com/help/roosevelt"
+    },
+    {
+      "name": "Rouge et Noir Solitaire",
+      "url": "https://politaire.com/help/rougeetnoir"
+    },
+    {
+      "name": "Rouge Forty Solitaire",
+      "url": "https://politaire.com/help/rougeforty"
+    },
+    {
+      "name": "Rows of Four Solitaire",
+      "url": "https://politaire.com/help/rowsoffour"
+    },
+    {
+      "name": "Royal Cotillion Solitaire",
+      "url": "https://politaire.com/help/royalcotillion"
+    },
+    {
+      "name": "Royal Family Solitaire",
+      "url": "https://politaire.com/help/royalfamily"
+    },
+    {
+      "name": "Royal Rendezvous Solitaire",
+      "url": "https://politaire.com/help/royalrendezvous"
+    },
+    {
+      "name": "Rueil Solitaire",
+      "url": "https://politaire.com/help/rueil"
+    },
+    {
+      "name": "Russian Solitaire",
+      "url": "https://politaire.com/help/russian"
+    },
+    {
+      "name": "Russian Cell Solitaire",
+      "url": "https://politaire.com/help/russiancell"
+    },
+    {
+      "name": "Sally Solitaire",
+      "url": "https://politaire.com/help/sally"
+    },
+    {
+      "name": "San Juan Hill Solitaire",
+      "url": "https://politaire.com/help/sanjuanhill"
+    },
+    {
+      "name": "Saratoga Solitaire",
+      "url": "https://politaire.com/help/saratoga"
+    },
+    {
+      "name": "Saxony Solitaire",
+      "url": "https://politaire.com/help/saxony"
+    },
+    {
+      "name": "Scorpion Solitaire",
+      "url": "https://politaire.com/help/scorpion"
+    },
+    {
+      "name": "Scorpion Head Solitaire",
+      "url": "https://politaire.com/help/scorpionhead"
+    },
+    {
+      "name": "Scorpion Tail Solitaire",
+      "url": "https://politaire.com/help/scorpiontail"
+    },
+    {
+      "name": "Scotch Solitaire",
+      "url": "https://politaire.com/help/scotch"
+    },
+    {
+      "name": "Sea Towers Solitaire",
+      "url": "https://politaire.com/help/seatowers"
+    },
+    {
+      "name": "Selective Castle Solitaire",
+      "url": "https://politaire.com/help/selectivecastle"
+    },
+    {
+      "name": "Selective FreeCell Solitaire",
+      "url": "https://politaire.com/help/selectivefreecell"
+    },
+    {
+      "name": "Seven by Five Solitaire",
+      "url": "https://politaire.com/help/sevenbyfive"
+    },
+    {
+      "name": "Seven by Four Solitaire",
+      "url": "https://politaire.com/help/sevenbyfour"
+    },
+    {
+      "name": "Seven by Seven Solitaire",
+      "url": "https://politaire.com/help/sevenbyseven"
+    },
+    {
+      "name": "Gay Gordons Solitaire",
+      "url": "https://politaire.com/help/gaygordons"
+    },
+    {
+      "name": "Shamrocks Solitaire",
+      "url": "https://politaire.com/help/shamrocks"
+    },
+    {
+      "name": "Shuffle Solitaire",
+      "url": "https://politaire.com/help/shuffle"
+    },
+    {
+      "name": "Signora Solitaire",
+      "url": "https://politaire.com/help/signora"
+    },
+    {
+      "name": "Simon Jester Solitaire",
+      "url": "https://politaire.com/help/simonjester"
+    },
+    {
+      "name": "Simon Says Solitaire",
+      "url": "https://politaire.com/help/simonsays"
+    },
+    {
+      "name": "Simple Pairs Solitaire",
+      "url": "https://politaire.com/help/simplepairs"
+    },
+    {
+      "name": "Simple Simon Solitaire",
+      "url": "https://politaire.com/help/simplesimon"
+    },
+    {
+      "name": "Single Interchange Solitaire",
+      "url": "https://politaire.com/help/singleinterchange"
+    },
+    {
+      "name": "Single Left Solitaire",
+      "url": "https://politaire.com/help/singleleft"
+    },
+    {
+      "name": "Single Rail Solitaire",
+      "url": "https://politaire.com/help/singlerail"
+    },
+    {
+      "name": "Shady Lanes Solitaire",
+      "url": "https://politaire.com/help/shadylanes"
+    },
+    {
+      "name": "Sir Tommy Solitaire",
+      "url": "https://politaire.com/help/sirtommy"
+    },
+    {
+      "name": "Six by Four Solitaire",
+      "url": "https://politaire.com/help/sixbyfour"
+    },
+    {
+      "name": "Sixes and Sevens Solitaire",
+      "url": "https://politaire.com/help/sixesandsevens"
+    },
+    {
+      "name": "Sixteen Piles Solitaire",
+      "url": "https://politaire.com/help/sixteenpiles"
+    },
+    {
+      "name": "Sixty Thieves Solitaire",
+      "url": "https://politaire.com/help/sixtythieves"
+    },
+    {
+      "name": "Skippy Solitaire",
+      "url": "https://politaire.com/help/skippy"
+    },
+    {
+      "name": "Smokey Solitaire",
+      "url": "https://politaire.com/help/smokey"
+    },
+    {
+      "name": "Somerset Solitaire",
+      "url": "https://politaire.com/help/somerset"
+    },
+    {
+      "name": "Spanish Solitaire",
+      "url": "https://politaire.com/help/spanish"
+    },
+    {
+      "name": "SpiderCells Solitaire",
+      "url": "https://politaire.com/help/spidercells"
+    },
+    {
+      "name": "Spider One Suit Solitaire",
+      "url": "https://politaire.com/help/spideronesuit"
+    },
+    {
+      "name": "Spider Three Deck Solitaire",
+      "url": "https://politaire.com/help/spiderthreedeck"
+    },
+    {
+      "name": "Spider Two Suits Solitaire",
+      "url": "https://politaire.com/help/spidertwosuits"
+    },
+    {
+      "name": "Spiderette Solitaire",
+      "url": "https://politaire.com/help/spiderette"
+    },
+    {
+      "name": "Spidike Solitaire",
+      "url": "https://politaire.com/help/spidike"
+    },
+    {
+      "name": "Spike Solitaire",
+      "url": "https://politaire.com/help/spike"
+    },
+    {
+      "name": "Squadron Solitaire",
+      "url": "https://politaire.com/help/squadron"
+    },
+    {
+      "name": "Stages Solitaire",
+      "url": "https://politaire.com/help/stages"
+    },
+    {
+      "name": "Stalactites Solitaire",
+      "url": "https://politaire.com/help/stalactites"
+    },
+    {
+      "name": "Steve Solitaire",
+      "url": "https://politaire.com/help/steve"
+    },
+    {
+      "name": "Stewart Solitaire",
+      "url": "https://politaire.com/help/stewart"
+    },
+    {
+      "name": "Stonewall Solitaire",
+      "url": "https://politaire.com/help/stonewall"
+    },
+    {
+      "name": "Steps Solitaire",
+      "url": "https://politaire.com/help/steps"
+    },
+    {
+      "name": "Straight Fifteens Solitaire",
+      "url": "https://politaire.com/help/storehouse"
+    },
+    {
+      "name": "Strata Solitaire",
+      "url": "https://politaire.com/help/strata"
+    },
+    {
+      "name": "Streets Solitaire",
+      "url": "https://politaire.com/help/streets"
+    },
+    {
+      "name": "Street and Alleys Solitaire",
+      "url": "https://politaire.com/help/streetsandalleys"
+    },
+    {
+      "name": "Stronghold Solitaire",
+      "url": "https://politaire.com/help/stronghold"
+    },
+    {
+      "name": "Suit Elevens Solitaire",
+      "url": "https://politaire.com/help/suitelevens"
+    },
+    {
+      "name": "Suits Up Solitaire",
+      "url": "https://politaire.com/help/suitsup"
+    },
+    {
+      "name": "Suit Triangle Solitaire",
+      "url": "https://politaire.com/help/suittriangle"
+    },
+    {
+      "name": "Super Challenge FreeCell Solitaire",
+      "url": "https://politaire.com/help/superchallengefreecell"
+    },
+    {
+      "name": "Superior Canfield Solitaire",
+      "url": "https://politaire.com/help/superiorcanfield"
+    },
+    {
+      "name": "Super Flower Garden Solitaire",
+      "url": "https://politaire.com/help/superflowergarden"
+    },
+    {
+      "name": "Swiss Solitaire",
+      "url": "https://politaire.com/help/swiss"
+    },
+    {
+      "name": "Sweet Sixteen Solitaire",
+      "url": "https://politaire.com/help/sweetsixteen"
+    },
+    {
+      "name": "Tabbycat Solitaire",
+      "url": "https://politaire.com/help/tabbycat"
+    },
+    {
+      "name": "Tarantula Solitaire",
+      "url": "https://politaire.com/help/tarantula"
+    },
+    {
+      "name": "Taking Silk Solitaire",
+      "url": "https://politaire.com/help/takingsilk"
+    },
+    {
+      "name": "Ten Across Solitaire",
+      "url": "https://politaire.com/help/tenacross"
+    },
+    {
+      "name": "Ten By One Solitaire",
+      "url": "https://politaire.com/help/tenbyone"
+    },
+    {
+      "name": "Tens Solitaire",
+      "url": "https://politaire.com/help/tens"
+    },
+    {
+      "name": "Titan Solitaire",
+      "url": "https://politaire.com/help/titan"
+    },
+    {
+      "name": "Trefoil Solitaire",
+      "url": "https://politaire.com/help/trefoil"
+    },
+    {
+      "name": "Trevi Garden Solitaire",
+      "url": "https://politaire.com/help/trevigarden"
+    },
+    {
+      "name": "Triangle Solitaire",
+      "url": "https://politaire.com/help/triangle"
+    },
+    {
+      "name": "Trusty Twelve Solitaire",
+      "url": "https://politaire.com/help/trustytwelve"
+    },
+    {
+      "name": "Tens Out Solitaire",
+      "url": "https://politaire.com/help/tensout"
+    },
+    {
+      "name": "The Wish Solitaire",
+      "url": "https://politaire.com/help/thewish"
+    },
+    {
+      "name": "Thieves of Egypt Solitaire",
+      "url": "https://politaire.com/help/thievesofegypt"
+    },
+    {
+      "name": "Thieves Rush Solitaire",
+      "url": "https://politaire.com/help/thievesrush"
+    },
+    {
+      "name": "Thirteens Solitaire",
+      "url": "https://politaire.com/help/thirteens"
+    },
+    {
+      "name": "Thirty Nine Steps Solitaire",
+      "url": "https://politaire.com/help/thirtyninesteps"
+    },
+    {
+      "name": "Thirty Six Solitaire",
+      "url": "https://politaire.com/help/thirtysix"
+    },
+    {
+      "name": "Thoughtful Solitaire",
+      "url": "https://politaire.com/help/thoughtful"
+    },
+    {
+      "name": "ThreeCell Solitaire",
+      "url": "https://politaire.com/help/threecell"
+    },
+    {
+      "name": "Three Bears Solitaire",
+      "url": "https://politaire.com/help/threebears"
+    },
+    {
+      "name": "Three Blind Mice Solitaire",
+      "url": "https://politaire.com/help/threeblindmice"
+    },
+    {
+      "name": "Three Pirates Solitaire",
+      "url": "https://politaire.com/help/threepirates"
+    },
+    {
+      "name": "Three's Company Solitaire",
+      "url": "https://politaire.com/help/threescompany"
+    },
+    {
+      "name": "Three Demons Solitaire",
+      "url": "https://politaire.com/help/threedemons"
+    },
+    {
+      "name": "Three Shuffles and a Draw Solitaire",
+      "url": "https://politaire.com/help/threeshufflesandadraw"
+    },
+    {
+      "name": "Thumb and Pouch Solitaire",
+      "url": "https://politaire.com/help/thumbandpouch"
+    },
+    {
+      "name": "Trigon Solitaire",
+      "url": "https://politaire.com/help/trigon"
+    },
+    {
+      "name": "Trigon Left Solitaire",
+      "url": "https://politaire.com/help/trigonleft"
+    },
+    {
+      "name": "Trillium Solitaire",
+      "url": "https://politaire.com/help/trillium"
+    },
+    {
+      "name": "Triple Canfield Solitaire",
+      "url": "https://politaire.com/help/triplecanfield"
+    },
+    {
+      "name": "Triple Easthaven Solitaire",
+      "url": "https://politaire.com/help/tripleeasthaven"
+    },
+    {
+      "name": "Triple Fourteens Solitaire",
+      "url": "https://politaire.com/help/triplefourteens"
+    },
+    {
+      "name": "Triple FreeCell Solitaire",
+      "url": "https://politaire.com/help/triplefreecell"
+    },
+    {
+      "name": "Tripleharp Solitaire",
+      "url": "https://politaire.com/help/tripleharp"
+    },
+    {
+      "name": "Triple Interchange Solitaire",
+      "url": "https://politaire.com/help/tripleinterchange"
+    },
+    {
+      "name": "Triple Klondike Solitaire",
+      "url": "https://politaire.com/help/tripleklondike"
+    },
+    {
+      "name": "Triple Left Solitaire",
+      "url": "https://politaire.com/help/tripleleft"
+    },
+    {
+      "name": "Triple Minerva Solitaire",
+      "url": "https://politaire.com/help/tripleminerva"
+    },
+    {
+      "name": "Triple Russian Solitaire",
+      "url": "https://politaire.com/help/triplerussian"
+    },
+    {
+      "name": "Triple Scorpion Solitaire",
+      "url": "https://politaire.com/help/triplescorpion"
+    },
+    {
+      "name": "Triple Triangle Solitaire",
+      "url": "https://politaire.com/help/tripletriangle"
+    },
+    {
+      "name": "Triple Yukon Solitaire",
+      "url": "https://politaire.com/help/tripleyukon"
+    },
+    {
+      "name": "Tuxedo Solitaire",
+      "url": "https://politaire.com/help/tuxedo"
+    },
+    {
+      "name": "Tvete's Grandfather Solitaire",
+      "url": "https://politaire.com/help/tvetesgrandfather"
+    },
+    {
+      "name": "Twenty Solitaire",
+      "url": "https://politaire.com/help/twenty"
+    },
+    {
+      "name": "Two Cell Solitaire",
+      "url": "https://politaire.com/help/twocell"
+    },
+    {
+      "name": "Ukrainian Solitaire",
+      "url": "https://politaire.com/help/ukrainian"
+    },
+    {
+      "name": "Unlimited Solitaire",
+      "url": "https://politaire.com/help/unlimited"
+    },
+    {
+      "name": "Unusual Solitaire",
+      "url": "https://politaire.com/help/unusual"
+    },
+    {
+      "name": "Usk Solitaire",
+      "url": "https://politaire.com/help/usk"
+    },
+    {
+      "name": "Ripple Fan Solitaire",
+      "url": "https://politaire.com/help/ripplefan"
+    },
+    {
+      "name": "Up and Up Solitaire",
+      "url": "https://politaire.com/help/upandup"
+    },
+    {
+      "name": "Variegated Canfield Solitaire",
+      "url": "https://politaire.com/help/variegatedcanfield"
+    },
+    {
+      "name": "Vineyard Solitaire",
+      "url": "https://politaire.com/help/vineyard"
+    },
+    {
+      "name": "Wading Pool Solitaire",
+      "url": "https://politaire.com/help/wadingpool"
+    },
+    {
+      "name": "Waning Moon Solitaire",
+      "url": "https://politaire.com/help/waningmoon"
+    },
+    {
+      "name": "Waterloo Solitaire",
+      "url": "https://politaire.com/help/waterloo"
+    },
+    {
+      "name": "Waxing Moon Solitaire",
+      "url": "https://politaire.com/help/waxingmoon"
+    },
+    {
+      "name": "Wave Motion Solitaire",
+      "url": "https://politaire.com/help/wavemotion"
+    },
+    {
+      "name": "Westcliff Solitaire",
+      "url": "https://politaire.com/help/westcliff"
+    },
+    {
+      "name": "Wildflower Solitaire",
+      "url": "https://politaire.com/help/wildflower"
+    },
+    {
+      "name": "Winery Solitaire",
+      "url": "https://politaire.com/help/winery"
+    },
+    {
+      "name": "Whitehead Solitaire",
+      "url": "https://politaire.com/help/whitehead"
+    },
+    {
+      "name": "Whitehorse Solitaire",
+      "url": "https://politaire.com/help/whitehorse"
+    },
+    {
+      "name": "Will o the Wisp Solitaire",
+      "url": "https://politaire.com/help/willothewisp"
+    },
+    {
+      "name": "Willow Solitaire",
+      "url": "https://politaire.com/help/willow"
+    },
+    {
+      "name": "Wood Solitaire",
+      "url": "https://politaire.com/help/wood"
+    },
+    {
+      "name": "Yukon Cells Solitaire",
+      "url": "https://politaire.com/help/yukoncells"
+    },
+    {
+      "name": "Yukonic Plague Solitaire",
+      "url": "https://politaire.com/help/yukonicplague"
+    },
+    {
+      "name": "Yukon Kings Solitaire",
+      "url": "https://politaire.com/help/yukonkings"
+    },
+    {
+      "name": "Yukon One Suit Solitaire",
+      "url": "https://politaire.com/help/yukononesuit"
+    },
+    {
+      "name": "Zerline Solitaire",
+      "url": "https://politaire.com/help/zerline"
+    }
+  ]
+}

@@ -1,0 +1,402 @@
+{
+  "spec": "card-layout/1",
+  "name": "Eclipse",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -6.84,
+      "y": -0.83,
+      "z": 10
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.14,
+      "y": -0.83,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.83,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 1.14,
+      "y": -0.83,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -0.83,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.83,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 4.56,
+      "y": -0.83,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 5.7,
+      "y": -0.83,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 6.84,
+      "y": -0.83,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 0.83,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.83,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.83,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.83,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.83,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.83,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -0.0,
+      "y": 0.83,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.83,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.83,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.83,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.83,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 0.83,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 0.83,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "eclipse",
+      "family": "Klondike",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJFY2xpcHNlIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJzdG9jayIsIngiOi02Ljg0LCJ5IjotMC44MywieiI6MTB9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuMTQsInkiOi0wLjgzLCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOi0wLjgzLCJ6IjoyMX0seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjE0LCJ5IjotMC44MywieiI6MjJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi4yOCwieSI6LTAuODMsInoiOjIzfSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuNDIsInkiOi0wLjgzLCJ6IjoyNH0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo0LjU2LCJ5IjotMC44MywieiI6MjV9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NS43LCJ5IjotMC44MywieiI6MjZ9LHsiaWQiOiJ6OSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ni44NCwieSI6LTAuODMsInoiOjI3fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi44NCwieSI6MC44MywieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuNywieSI6MC44MywieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTYsInkiOjAuODMsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjowLjgzLCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6MC44MywieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuODMsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjAsInkiOjAuODMsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuODMsInoiOjM3LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjAuODMsInoiOjM4LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNDIsInkiOjAuODMsInoiOjM5LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjQuNTYsInkiOjAuODMsInoiOjQwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuNywieSI6MC44MywieiI6NDEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni44NCwieSI6MC44MywieiI6NDIsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "52 cards; click to deal 1 face-up card onto each of the 13 Tableau columns (4 deals)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau (13x4 Open)",
+          "desc": "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces."
+        }
+      ]
+    }
+  }
+}

@@ -1,4 +1,5 @@
 #include "solengine/settings_manager.hpp"
+#include "solengine/victory_anim_registry.hpp"
 #include "solengine/setting_registry.hpp"
 #include "solengine/eats_asset_hooks.hpp"
 #include "solengine/eats_package_loader.hpp"
@@ -83,7 +84,7 @@ bool GameSceneProfile::empty() const noexcept {
            !tableOverlayOffsetX && !tableOverlayOffsetY && !tableOverlayScale && !tableOverlayRotation && !tableOverlaySurfaceBlend && !tableOverlayBlur &&
            !cloudOpacity && !dustMotesIntensity && !rainIntensity && !snowIntensity &&
            !sceneDarkness && !lightStrength && !soundPackId && !foleyVolume && !ambienceId &&
-           !ambienceVolume && !musicId && !musicVolume && !stockPosition && !autoFinish && !victoryAnimOverride;
+           !ambienceVolume && !musicId && !musicVolume && !stockPosition && !autoFinish && !victoryAnimId;
 }
 
 SettingsManager& SettingsManager::instance() {
@@ -320,6 +321,12 @@ bool SettingsManager::load() {
             }
         }
 
+        if (root.contains("victoryAnimId") && root["victoryAnimId"].isString()) {
+            settings_.victoryAnimId = VictoryAnimRegistry::instance().canonicalId(root["victoryAnimId"].asString());
+        } else if (root.contains("victoryAnimOverride") && root["victoryAnimOverride"].isNumber()) {
+            settings_.victoryAnimId = legacyVictoryAnimIdFromInt(root["victoryAnimOverride"].asInt(0));
+        }
+
         if (root.contains("gameProfiles") && root["gameProfiles"].isObject()) {
             settings_.gameProfiles.clear();
             for (const auto& [gameId, pVal] : root["gameProfiles"].asObject()) {
@@ -436,8 +443,10 @@ bool SettingsManager::load() {
                 if (pVal.contains("musicVolume") && pVal["musicVolume"].isNumber()) prof.musicVolume = std::clamp(pVal["musicVolume"].asFloat(0.45f), 0.0f, 1.0f);
                 if (pVal.contains("stockPosition") && pVal["stockPosition"].isNumber()) prof.stockPosition = static_cast<StockPosition>(std::clamp(pVal["stockPosition"].asInt(0), 0, 3));
                 if (pVal.contains("autoFinish") && pVal["autoFinish"].isBool()) prof.autoFinish = pVal["autoFinish"].asBool(true);
-                if (pVal.contains("victoryAnimOverride") && pVal["victoryAnimOverride"].isNumber()) {
-                    prof.victoryAnimOverride = static_cast<VictoryAnimOverride>(std::clamp(pVal["victoryAnimOverride"].asInt(0), 0, static_cast<int>(VictoryAnimOverride::DeckDrop)));
+                if (pVal.contains("victoryAnimId") && pVal["victoryAnimId"].isString()) {
+                    prof.victoryAnimId = VictoryAnimRegistry::instance().canonicalId(pVal["victoryAnimId"].asString());
+                } else if (pVal.contains("victoryAnimOverride") && pVal["victoryAnimOverride"].isNumber()) {
+                    prof.victoryAnimId = legacyVictoryAnimIdFromInt(pVal["victoryAnimOverride"].asInt(0));
                 }
                 if (!prof.empty()) {
                     settings_.gameProfiles[gameId] = std::move(prof);
@@ -620,6 +629,8 @@ bool SettingsManager::save() {
         }
     }
 
+    root["victoryAnimId"] = settings_.victoryAnimId;
+
     if (!settings_.gameProfiles.empty()) {
         json::Object gpObj;
         for (const auto& [gameId, prof] : settings_.gameProfiles) {
@@ -691,7 +702,7 @@ bool SettingsManager::save() {
             if (prof.musicVolume) p["musicVolume"] = *prof.musicVolume;
             if (prof.stockPosition) p["stockPosition"] = static_cast<int>(*prof.stockPosition);
             if (prof.autoFinish) p["autoFinish"] = *prof.autoFinish;
-            if (prof.victoryAnimOverride) p["victoryAnimOverride"] = static_cast<int>(*prof.victoryAnimOverride);
+            if (prof.victoryAnimId) p["victoryAnimId"] = *prof.victoryAnimId;
             gpObj[gameId] = p;
         }
         if (!gpObj.empty()) {
@@ -974,7 +985,7 @@ void SettingsManager::applyProfileToSettings(const GameSceneProfile& p, AppSetti
     if (p.musicVolume) resolved.musicVolume = *p.musicVolume;
     if (p.stockPosition) resolved.stockPosition = *p.stockPosition;
     if (p.autoFinish) resolved.autoFinish = *p.autoFinish;
-    if (p.victoryAnimOverride) resolved.victoryAnimOverride = *p.victoryAnimOverride;
+    if (p.victoryAnimId) resolved.victoryAnimId = VictoryAnimRegistry::instance().canonicalId(*p.victoryAnimId);
 }
 
 GameSceneProfile SettingsManager::extractSceneProfile(const AppSettings& s) {
@@ -1151,7 +1162,7 @@ GameSceneProfile SettingsManager::diffFromGlobal(const AppSettings& global, cons
     if (diffF(effective.musicVolume, global.musicVolume)) p.musicVolume = effective.musicVolume;
     if (effective.stockPosition != global.stockPosition) p.stockPosition = effective.stockPosition;
     if (effective.autoFinish != global.autoFinish) p.autoFinish = effective.autoFinish;
-    if (effective.victoryAnimOverride != global.victoryAnimOverride) p.victoryAnimOverride = effective.victoryAnimOverride;
+    if (effective.victoryAnimId != global.victoryAnimId) p.victoryAnimId = effective.victoryAnimId;
 
     return p;
 }
@@ -1476,7 +1487,7 @@ void writePresetEatsFile(const std::filesystem::path& fp, const ScenePreset& sp)
     if (profile.musicVolume) ofs << ",\n    music_volume: " << *profile.musicVolume;
     if (profile.stockPosition) ofs << ",\n    stock_position: " << static_cast<int>(*profile.stockPosition);
     if (profile.autoFinish) ofs << ",\n    auto_finish: " << (*profile.autoFinish ? "true" : "false");
-    if (profile.victoryAnimOverride) ofs << ",\n    victory_anim: " << static_cast<int>(*profile.victoryAnimOverride);
+    if (profile.victoryAnimId) ofs << ",\n    victory_anim: \"" << escapeEatsString(*profile.victoryAnimId) << "\"";
     ofs << ",\n    lighting: {\n";
     ofs << "        preset: " << (profile.lightingPreset ? static_cast<int>(*profile.lightingPreset) : 6);
     if (profile.lightAngle) ofs << ",\n        angle: " << static_cast<int>(*profile.lightAngle);

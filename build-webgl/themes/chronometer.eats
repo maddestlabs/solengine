@@ -9,8 +9,8 @@ sol.define_theme({
     description: "Victorian horological tabletop with distressed slate-leather grain and subtle etched brass chronology schematics",
     version: 1,
     procedural: true,
-    lacquer: 0.35,
-    relief_bump: 2.0,
+    roughness: 0.42,
+    relief: 2.0,
     option_label: "Finish",
     options: [
         { id: "obsidian_slate",            name: "Obsidian Slate",              u: [0.11, 0.14, 0.17, 0.0] },
@@ -261,18 +261,18 @@ def chronometer_living_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
 
 def on_draw_background(ctx, w, h):
     if (option_id == "atelier_vellum_living"):
-        ctx.set_lacquer(0.10, 1.4)
+        ctx.set_material(0.88, 1.4)
         ctx.fill_rect(0, 0, w, h, "#c2b08f")
         ctx.apply_shader("chronometer_living_shader", intensity=1.0)
     elif (option_id == "living_orrery" or option_id == "oxblood_folio_living" or option_id == "verdigris_plate_living" or option_id == "prussian_blueprint_living"):
-        ctx.set_lacquer(0.42, 2.2)
+        ctx.set_material(0.38, 2.2)
         ctx.fill_rect(0, 0, w, h, "#1c242b")
         ctx.apply_shader("chronometer_living_shader", intensity=1.0)
     elif (option_id == "atelier_vellum"):
-        ctx.set_lacquer(0.10, 1.4)
+        ctx.set_material(0.88, 1.4)
         ctx.fill_rect(0, 0, w, h, "#c2b08f")
         ctx.apply_shader("chronometer_static_shader", intensity=1.0)
     else:
-        ctx.set_lacquer(0.35, 2.0)
+        ctx.set_material(0.42, 2.0)
         ctx.fill_rect(0, 0, w, h, "#1c242b")
         ctx.apply_shader("chronometer_static_shader", intensity=1.0)

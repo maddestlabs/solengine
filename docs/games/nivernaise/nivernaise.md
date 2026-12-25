@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/nivernaise.eats](../../../games/nivernaise.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Also *Napoleon's Flank*: 6 four-card tableau piles (auto-refill 4 when empty) flanked by 8 single-card reserve cells (2 redeals). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

@@ -39,6 +39,7 @@ eatscript: "../../../games/klondike.eats"
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Tableau (7 columns):** 3 cards dealt to each of the 7 columns (`[3, 3, 3, 3, 3, 3, 3]` = 21 cards total). In each column, the bottom 2 cards are face-down and the top card is face-up (14 hidden tableau cards).

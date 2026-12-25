@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** 17 face-up fans of 3 cards + 1 single-card fan (52 cards total).
 - **Foundations:** Build **up in suit** from Ace to King.
 - **Tableau:** Build **down in the same suit** (single top card only). **Only Kings** may move into an empty fan.

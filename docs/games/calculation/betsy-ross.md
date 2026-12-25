@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/calculation.eats](../../../games/calculation.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Also known as *Musical Patience* or *Quadruple Alliance* `[MoreheadMottSmith1949]`, `[Parlett1979]`. Pre-seed foundations `2..5` with `A-2`, `2-4`, `3-6`, `4-8` (8 cards); build up regardless of suit by `+1`, `+2`, `+3`, and `+4` mod 13 until each reaches King. Draw 1 to a single Waste pile (`1`), **2 redeals**.
 
 ## Solver Considerations

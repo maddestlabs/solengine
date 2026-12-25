@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/carpet.eats](../../../games/carpet.eats) |
 | **Play Online** | [Play Crazy Quilt](https://solitaireengine.org/?game=crazy_quilt) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `5` verified via `solcli`).
 

@@ -1,4 +1,5 @@
 #include "solengine/setting_registry.hpp"
+#include "solengine/victory_anim_registry.hpp"
 
 #include "solengine/audio_foley.hpp"
 #include "solengine/card_back.hpp"
@@ -102,20 +103,14 @@ enum SId : uint16_t {
     S_MenuDisplayMode,
     S_ToolbarScale,
     S_HelpFontScale,
+    S_HelpDrawerPortraitEdge,
+    S_HelpDrawerLandscapeEdge,
+    S_HelpDrawerSameOrientation,
+    S_HelpDrawerAutoHide,
     S_StatCardMode,
 
     // Per-context Auto-Play profiles (4 contexts x 4 settings = 16)
     S_AutoPlayBase = 200
-};
-
-constexpr StaticSettingOption kOptVictoryAnim[] = {
-    {"game_default",   "Game Default",   static_cast<int>(VictoryAnimOverride::GameDefault)},
-    {"cascade_bounce", "Cascade Bounce", static_cast<int>(VictoryAnimOverride::CascadeBounce)},
-    {"figure_eight",   "Figure Eight",   static_cast<int>(VictoryAnimOverride::FigureEight)},
-    {"spiral_vortex",  "Spiral Vortex",  static_cast<int>(VictoryAnimOverride::SpiralVortex)},
-    {"orbit_ring",     "Orbit Ring",     static_cast<int>(VictoryAnimOverride::OrbitRing)},
-    {"fireworks",      "Fireworks",      static_cast<int>(VictoryAnimOverride::Fireworks)},
-    {"deck_drop",      "Deck Drop",      static_cast<int>(VictoryAnimOverride::DeckDrop)}
 };
 
 constexpr StaticSettingOption kOptLibrarySort[] = {
@@ -281,6 +276,13 @@ constexpr StaticSettingOption kOptMenuAnchor[] = {
     {"top_right",    "Top-Right",    static_cast<int>(MenuAnchor::TopRight)}
 };
 
+constexpr StaticSettingOption kOptHelpDrawerEdge[] = {
+    {"left",   "Left",   static_cast<int>(HelpDrawerEdge::Left)},
+    {"right",  "Right",  static_cast<int>(HelpDrawerEdge::Right)},
+    {"top",    "Top",    static_cast<int>(HelpDrawerEdge::Top)},
+    {"bottom", "Bottom", static_cast<int>(HelpDrawerEdge::Bottom)}
+};
+
 constexpr StaticSettingOption kOptMenuDisplay[] = {
     {"auto",          "Auto",        static_cast<int>(MenuDisplayMode::Auto)},
     {"icon_and_text", "Icon + Text", static_cast<int>(MenuDisplayMode::IconAndText)},
@@ -312,7 +314,7 @@ constexpr StaticSettingOption kOptAutoPlaySpeed[] = {
 constexpr SettingDescriptor kDescriptors[] = {
     // --- GAME / GAMEPLAY ---
     {S_AutoFinish, "game.auto_finish", "auto_finish autofinish",
-     "Toggle Auto-Finish", "Automatically cascade solved cards to foundations", "autocomplete cascade finish game",
+     "Toggle Auto-Finish", "Automatically move safe cards to foundations and finish won hands", "autocomplete automove cascade finish game",
      SettingCategory::Game, CommandCategory::Settings, SettingType::Bool, SettingSideEffect::ApplyRuntime, SettingDynamicCatalog::None,
      0, 1, 1, false, "", NO_OPTS},
     {S_GuaranteeSolvable, "game.guarantee_solvable", "guarantee_solvable solvable",
@@ -325,8 +327,8 @@ constexpr SettingDescriptor kDescriptors[] = {
      0, 1, 1, false, "", NO_OPTS},
     {S_VictoryAnim, "game.victory_anim", "victory_anim victory_animation victory",
      "Victory Animation", "Card celebration animation when winning a hand", "win celebration fireworks bounce vortex orbit motion",
-     SettingCategory::Game, CommandCategory::Settings, SettingType::Enum, SettingSideEffect::ApplyRuntime, SettingDynamicCatalog::None,
-     0, 5, 1, false, "", OPT_ARR(kOptVictoryAnim)},
+     SettingCategory::Game, CommandCategory::Settings, SettingType::String, SettingSideEffect::ApplyRuntime, SettingDynamicCatalog::VictoryAnims,
+     0, 0, 1, false, "", NO_OPTS},
     {S_LibraryClassicView, "game.library_classic_view", "library_classic_view classic_library",
      "Toggle Library Classic Showcase View", "Switch Game Library between Classic showcase and Full list", "library browser classic view",
      SettingCategory::Game, CommandCategory::Settings, SettingType::Bool, SettingSideEffect::None, SettingDynamicCatalog::None,
@@ -631,6 +633,22 @@ constexpr SettingDescriptor kDescriptors[] = {
      "Help Sidebar Font Scale", "Scale Help & Rules sidebar text (85% to 135%)", "font text size scale larger help sidebar readability accessibility",
      SettingCategory::Accessibility, CommandCategory::Settings, SettingType::Float, SettingSideEffect::ApplyRuntime, SettingDynamicCatalog::None,
      0.85, 1.35, 0.10, true, "%", NO_OPTS},
+    {S_HelpDrawerPortraitEdge, "display.help_drawer_portrait_edge", "help_drawer_portrait help_portrait_edge",
+     "Help Drawer Alignment (Portrait)", "Dock the Help drawer to Left, Right, Top, or Bottom in portrait orientation", "help drawer sidebar alignment edge dock portrait",
+     SettingCategory::Display, CommandCategory::Settings, SettingType::Enum, SettingSideEffect::ApplyRuntime, SettingDynamicCatalog::None,
+     0, 3, 1, false, "", OPT_ARR(kOptHelpDrawerEdge)},
+    {S_HelpDrawerLandscapeEdge, "display.help_drawer_landscape_edge", "help_drawer_landscape help_landscape_edge",
+     "Help Drawer Alignment (Landscape)", "Dock the Help drawer to Left, Right, Top, or Bottom in landscape orientation", "help drawer sidebar alignment edge dock landscape",
+     SettingCategory::Display, CommandCategory::Settings, SettingType::Enum, SettingSideEffect::ApplyRuntime, SettingDynamicCatalog::None,
+     0, 3, 1, false, "", OPT_ARR(kOptHelpDrawerEdge)},
+    {S_HelpDrawerSameOrientation, "display.help_drawer_same_orientation", "help_drawer_same_orientation",
+     "Same Help Drawer Edge for Both Orientations", "Use the same Help drawer edge alignment in both portrait and landscape", "help drawer sidebar orientation same sync",
+     SettingCategory::Display, CommandCategory::Settings, SettingType::Bool, SettingSideEffect::ApplyRuntime, SettingDynamicCatalog::None,
+     0, 1, 1, false, "", NO_OPTS},
+    {S_HelpDrawerAutoHide, "display.help_drawer_auto_hide", "help_drawer_auto_hide help_auto_hide",
+     "Auto-Hide Help Drawer", "Automatically close the Help drawer when clicking or tapping away from it", "help drawer sidebar auto hide dismiss click away",
+     SettingCategory::Display, CommandCategory::Settings, SettingType::Bool, SettingSideEffect::ApplyRuntime, SettingDynamicCatalog::None,
+     0, 1, 1, false, "", NO_OPTS},
     {S_StatCardMode, "display.stat_card_mode", "stat_card_mode stat_cards",
      "Stat Cards Display Mode", "Switch in-game stat cards between Expanded, Compact Pill, and Hidden", "stats hud info card collapse hide show",
      SettingCategory::Display, CommandCategory::Settings, SettingType::Enum, SettingSideEffect::ApplyRuntime, SettingDynamicCatalog::None,
@@ -684,7 +702,7 @@ SettingValue readField(uint16_t id, const AppSettings& s) {
         case S_AutoFinish:          return SettingValue(s.autoFinish);
         case S_GuaranteeSolvable:   return SettingValue(s.guaranteeSolvable);
         case S_RandomizeDeal:       return SettingValue(s.randomizeOnNewDeal);
-        case S_VictoryAnim:         return SettingValue(static_cast<int>(s.victoryAnimOverride));
+        case S_VictoryAnim:         return SettingValue(s.victoryAnimId);
         case S_LibraryClassicView:  return SettingValue(s.libraryClassicView);
         case S_LibrarySortMode:     return SettingValue(s.librarySortMode);
         case S_DefaultPreset:       return SettingValue(s.defaultPresetId);
@@ -758,7 +776,11 @@ SettingValue readField(uint16_t id, const AppSettings& s) {
         case S_MenuFlowVertical:    return SettingValue(s.menuFlowVertical);
         case S_MenuDisplayMode:     return SettingValue(static_cast<int>(s.menuDisplayMode));
         case S_ToolbarScale:        return SettingValue(static_cast<int>(s.toolbarScale));
-        case S_HelpFontScale:       return SettingValue(s.helpFontScale);
+        case S_HelpFontScale:             return SettingValue(s.helpFontScale);
+        case S_HelpDrawerPortraitEdge:    return SettingValue(static_cast<int>(s.helpDrawerPortraitEdge));
+        case S_HelpDrawerLandscapeEdge:   return SettingValue(static_cast<int>(s.helpDrawerLandscapeEdge));
+        case S_HelpDrawerSameOrientation: return SettingValue(s.helpDrawerSameOrientation);
+        case S_HelpDrawerAutoHide:        return SettingValue(s.helpDrawerAutoHide);
         case S_StatCardMode:        return SettingValue(s.statCardMode);
         default:                    return SettingValue(false);
     }
@@ -781,7 +803,14 @@ bool writeField(uint16_t id, AppSettings& s, const SettingValue& v) {
         case S_AutoFinish:          s.autoFinish = v.asBool(); return true;
         case S_GuaranteeSolvable:   s.guaranteeSolvable = v.asBool(); return true;
         case S_RandomizeDeal:       s.randomizeOnNewDeal = v.asBool(); return true;
-        case S_VictoryAnim:         s.victoryAnimOverride = static_cast<VictoryAnimOverride>(std::clamp<int>(static_cast<int>(v.asInt()), 0, static_cast<int>(VictoryAnimOverride::DeckDrop))); return true;
+        case S_VictoryAnim: {
+            if (v.isInt()) {
+                s.victoryAnimId = legacyVictoryAnimIdFromInt(static_cast<int>(v.asInt()));
+            } else {
+                s.victoryAnimId = VictoryAnimRegistry::instance().canonicalId(v.asString());
+            }
+            return true;
+        }
         case S_LibraryClassicView:  s.libraryClassicView = v.asBool(); return true;
         case S_LibrarySortMode:     if (v.asString().empty()) return false; s.librarySortMode = v.asString(); return true;
         case S_DefaultPreset:       s.defaultPresetId = v.asString(); return true;
@@ -886,7 +915,11 @@ bool writeField(uint16_t id, AppSettings& s, const SettingValue& v) {
         case S_MenuFlowVertical:    s.menuFlowVertical = v.asBool(); return true;
         case S_MenuDisplayMode:     s.menuDisplayMode = static_cast<MenuDisplayMode>(std::clamp<int>(static_cast<int>(v.asInt()), 0, 2)); return true;
         case S_ToolbarScale:        s.toolbarScale = static_cast<ToolbarScale>(std::clamp<int>(static_cast<int>(v.asInt()), 0, 2)); return true;
-        case S_HelpFontScale:       s.helpFontScale = std::clamp(v.asFloat(), 0.85f, 1.35f); return true;
+        case S_HelpFontScale:             s.helpFontScale = std::clamp(v.asFloat(), 0.85f, 1.35f); return true;
+        case S_HelpDrawerPortraitEdge:    s.helpDrawerPortraitEdge = static_cast<HelpDrawerEdge>(std::clamp<int>(static_cast<int>(v.asInt()), 0, 3)); return true;
+        case S_HelpDrawerLandscapeEdge:   s.helpDrawerLandscapeEdge = static_cast<HelpDrawerEdge>(std::clamp<int>(static_cast<int>(v.asInt()), 0, 3)); return true;
+        case S_HelpDrawerSameOrientation: s.helpDrawerSameOrientation = v.asBool(); return true;
+        case S_HelpDrawerAutoHide:        s.helpDrawerAutoHide = v.asBool(); return true;
         case S_StatCardMode:        s.statCardMode = std::clamp<int>(static_cast<int>(v.asInt()), 0, 2); return true;
         default:                    return false;
     }
@@ -1178,6 +1211,14 @@ std::vector<SettingOption> SettingRegistry::resolveOptions(
                 for (const auto& o : fx->options) {
                     opts.push_back({o.id, o.name.empty() ? o.id : o.name, idx++});
                 }
+            }
+            return opts;
+        }
+        case SettingDynamicCatalog::VictoryAnims: {
+            int idx = 0;
+            opts.push_back({"game_default", "Game Default", idx++});
+            for (const auto& va : VictoryAnimRegistry::instance().availableAnims()) {
+                opts.push_back({va.id, va.name.empty() ? va.id : va.name, idx++});
             }
             return opts;
         }

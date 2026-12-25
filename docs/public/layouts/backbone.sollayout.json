@@ -1,0 +1,386 @@
+{
+  "spec": "card-layout/1",
+  "name": "Backbone",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -2.65,
+      "y": -2.61,
+      "rot": 90.0,
+      "z": 10,
+      "fan": [
+        -0.34,
+        0.0
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -2.65,
+      "y": -1.47,
+      "rot": 90.0,
+      "z": 11,
+      "fan": [
+        -0.34,
+        0.0
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.65,
+      "y": -0.33,
+      "rot": 90.0,
+      "z": 12,
+      "fan": [
+        -0.34,
+        0.0
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -2.65,
+      "y": 0.81,
+      "rot": 90.0,
+      "z": 13,
+      "fan": [
+        -0.34,
+        0.0
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 2.65,
+      "y": -2.61,
+      "rot": 90.0,
+      "z": 14,
+      "fan": [
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 2.65,
+      "y": -1.47,
+      "rot": 90.0,
+      "z": 15,
+      "fan": [
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 2.65,
+      "y": -0.33,
+      "rot": 90.0,
+      "z": 16,
+      "fan": [
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 2.65,
+      "y": 0.81,
+      "rot": 90.0,
+      "z": 17,
+      "fan": [
+        0.34,
+        0.0
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "reserve",
+      "x": -0.9,
+      "y": -2.36,
+      "rot": -45.0,
+      "z": 20,
+      "fan": [
+        0.0,
+        0.29
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "reserve",
+      "x": 0.9,
+      "y": -2.36,
+      "rot": 45.0,
+      "z": 21,
+      "fan": [
+        0.0,
+        0.29
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "stock",
+      "x": -0.56,
+      "y": 2.61,
+      "z": 30
+    },
+    {
+      "id": "z19",
+      "role": "waste",
+      "x": 0.56,
+      "y": 2.61,
+      "z": 31
+    },
+    {
+      "id": "z10",
+      "role": "reserve",
+      "x": 0.0,
+      "y": 1.13,
+      "rot": 90.0,
+      "z": 35
+    },
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -5.14,
+      "y": 2.61,
+      "z": 40
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -4.04,
+      "y": 2.61,
+      "z": 41
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -2.94,
+      "y": 2.61,
+      "z": 42
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -1.84,
+      "y": 2.61,
+      "z": 43
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 1.84,
+      "y": 2.61,
+      "z": 44
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 2.94,
+      "y": 2.61,
+      "z": 45
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 4.04,
+      "y": 2.61,
+      "z": 46
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 5.14,
+      "y": 2.61,
+      "z": 47
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "backbone",
+      "family": "Backbone",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCYWNrYm9uZSIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi42NSwieSI6LTIuNjEsInJvdCI6OTAuMCwieiI6MTAsImZhbiI6Wy0wLjM0LDAuMF19LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjY1LCJ5IjotMS40Nywicm90Ijo5MC4wLCJ6IjoxMSwiZmFuIjpbLTAuMzQsMC4wXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuNjUsInkiOi0wLjMzLCJyb3QiOjkwLjAsInoiOjEyLCJmYW4iOlstMC4zNCwwLjBdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi42NSwieSI6MC44MSwicm90Ijo5MC4wLCJ6IjoxMywiZmFuIjpbLTAuMzQsMC4wXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi42NSwieSI6LTIuNjEsInJvdCI6OTAuMCwieiI6MTQsImZhbiI6WzAuMzQsMC4wXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi42NSwieSI6LTEuNDcsInJvdCI6OTAuMCwieiI6MTUsImZhbiI6WzAuMzQsMC4wXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi42NSwieSI6LTAuMzMsInJvdCI6OTAuMCwieiI6MTYsImZhbiI6WzAuMzQsMC4wXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi42NSwieSI6MC44MSwicm90Ijo5MC4wLCJ6IjoxNywiZmFuIjpbMC4zNCwwLjBdfSx7ImlkIjoiejgiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0wLjksInkiOi0yLjM2LCJyb3QiOi00NS4wLCJ6IjoyMCwiZmFuIjpbMC4wLDAuMjldfSx7ImlkIjoiejkiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjAuOSwieSI6LTIuMzYsInJvdCI6NDUuMCwieiI6MjEsImZhbiI6WzAuMCwwLjI5XX0seyJpZCI6InoyMCIsInJvbGUiOiJzdG9jayIsIngiOi0wLjU2LCJ5IjoyLjYxLCJ6IjozMH0seyJpZCI6InoxOSIsInJvbGUiOiJ3YXN0ZSIsIngiOjAuNTYsInkiOjIuNjEsInoiOjMxfSx7ImlkIjoiejEwIiwicm9sZSI6InJlc2VydmUiLCJ4IjowLjAsInkiOjEuMTMsInJvdCI6OTAuMCwieiI6MzV9LHsiaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTUuMTQsInkiOjIuNjEsInoiOjQwfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi00LjA0LCJ5IjoyLjYxLCJ6Ijo0MX0seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMi45NCwieSI6Mi42MSwieiI6NDJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuODQsInkiOjIuNjEsInoiOjQzfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuODQsInkiOjIuNjEsInoiOjQ0fSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuOTQsInkiOjIuNjEsInoiOjQ1fSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjQuMDQsInkiOjIuNjEsInoiOjQ2fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjUuMTQsInkiOjIuNjEsInoiOjQ3fV19",
+      "zones": [
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T4",
+          "role": "tableau",
+          "name": "8 Rib Piles",
+          "desc": "4 left and 4 right horizontal tableau piles fanning outward; build down in suit (single cards), any card fills empty."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T5",
+          "role": "tableau",
+          "name": "8 Rib Piles",
+          "desc": "4 left and 4 right horizontal tableau piles fanning outward; build down in suit (single cards), any card fills empty."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T6",
+          "role": "tableau",
+          "name": "8 Rib Piles",
+          "desc": "4 left and 4 right horizontal tableau piles fanning outward; build down in suit (single cards), any card fills empty."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T7",
+          "role": "tableau",
+          "name": "8 Rib Piles",
+          "desc": "4 left and 4 right horizontal tableau piles fanning outward; build down in suit (single cards), any card fills empty."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T8",
+          "role": "tableau",
+          "name": "8 Rib Piles",
+          "desc": "4 left and 4 right horizontal tableau piles fanning outward; build down in suit (single cards), any card fills empty."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T9",
+          "role": "tableau",
+          "name": "8 Rib Piles",
+          "desc": "4 left and 4 right horizontal tableau piles fanning outward; build down in suit (single cards), any card fills empty."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T10",
+          "role": "tableau",
+          "name": "8 Rib Piles",
+          "desc": "4 left and 4 right horizontal tableau piles fanning outward; build down in suit (single cards), any card fills empty."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T11",
+          "role": "tableau",
+          "name": "8 Rib Piles",
+          "desc": "4 left and 4 right horizontal tableau piles fanning outward; build down in suit (single cards), any card fills empty."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "R1",
+          "role": "reserve",
+          "name": "Backbone Reserve (2 Columns)",
+          "desc": "Two slanted 11-card spine columns; unlocked once the horizontal Cap card is played."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "R2",
+          "role": "reserve",
+          "name": "Backbone Reserve (2 Columns)",
+          "desc": "Two slanted 11-card spine columns; unlocked once the horizontal Cap card is played."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Draw 1 card at a time to Waste (1 redeal)."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": "Top card is playable to any Foundation or Rib pile."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Cap / Coccyx Reserve",
+          "desc": "Horizontal card locking the bottom of both Backbone columns; play it first to unlock the Backbone."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up in suit from Ace to King (4 bottom-left, 4 bottom-right)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up in suit from Ace to King (4 bottom-left, 4 bottom-right)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up in suit from Ace to King (4 bottom-left, 4 bottom-right)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up in suit from Ace to King (4 bottom-left, 4 bottom-right)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up in suit from Ace to King (4 bottom-left, 4 bottom-right)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up in suit from Ace to King (4 bottom-left, 4 bottom-right)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up in suit from Ace to King (4 bottom-left, 4 bottom-right)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (8)",
+          "desc": "Build up in suit from Ace to King (4 bottom-left, 4 bottom-right)."
+        }
+      ]
+    }
+  }
+}

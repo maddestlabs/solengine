@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 (52 cards) |
 | **Eatscript Source** | [games/four_seasons.eats](../../../games/four_seasons.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Draw cards one by one into the active slot (`17`) and place them onto empty slots in the 4×4 grid (`1..16`): Kings only in corners, Queens only in top/bottom middles, Jacks only in left/right middles, and `A–10` anywhere `[GoodsolPGS]`. Whenever the grid is full (or Stock is empty), clear solo `10`s and `A–9` pairs summing to `10` into Discard (`0`).
 
 ## Solver Considerations

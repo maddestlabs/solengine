@@ -36,6 +36,7 @@ Closely related to [Gargantua](./gargantua.md) in the two-deck Klondike family `
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Stock (`0`):** 59 cards face-down.
 - **Waste (`1`):** Empty.

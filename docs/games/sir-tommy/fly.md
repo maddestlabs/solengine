@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 | **Play Online** | [Play Fly](https://solitaireengine.org/?game=fly) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Frog variant starting with all 8 Aces already placed on the Foundations `[Parlett1979]`, `[WolterSolitaire]`.
 
 ## 2. Solver Considerations

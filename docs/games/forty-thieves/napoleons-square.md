@@ -36,6 +36,7 @@ Traditional Napoleonic patience dealing 48 cards across 12 columns of 4 `[Dick18
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 56 cards face-down.

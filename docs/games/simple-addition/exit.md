@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/simple_addition.eats](../../../games/simple_addition.eats) |
 | **Play Online** | [Play Exit](https://solitaireengine.org/?game=exit) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Also known as *Gay Gordons*; open 52-card pair-clearing puzzle `[BVSSolitaire]`, `[Parlett1979]`.
 
 ## 2. References

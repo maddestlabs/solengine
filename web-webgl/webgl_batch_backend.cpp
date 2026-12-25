@@ -2263,9 +2263,9 @@ public:
         uniformsDirty_ = true;
     }
 
-    void setTableSurfaceLighting(float lacquerStrength, float bumpStrength) override {
-        tableLacquer_ = lacquerStrength;
-        tableBump_ = bumpStrength;
+    void setTableSurfaceMaterial(float roughness, float reliefStrength = 1.6f) override {
+        tableLacquer_ = std::clamp(1.0f - roughness, 0.0f, 1.0f);
+        tableBump_ = std::max(0.0f, reliefStrength);
     }
 
     void invalidateBgTexture() override {

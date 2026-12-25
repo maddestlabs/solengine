@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { withBase } from 'vitepress'
 import catalog from '../../../games/catalog.json'
 import inventorsData from '../../../games/inventors.json'
+import GameLayoutSprite from './GameLayoutSprite.vue'
+import GameLayoutIcon from './GameLayoutIcon.vue'
 
 const props = defineProps<{ slug: string }>()
 
@@ -78,13 +80,19 @@ function docUrl(docPath: string | null): string | null {
 
     <h2>Games in SolEngine ({{ games.length }})</h2>
 
+    <GameLayoutSprite />
     <div class="inv-games-grid">
       <article v-for="g in games" :key="g.id" class="inv-game-card">
-        <div class="inv-game-family">{{ g.family }}</div>
-        <h3 class="inv-game-title">
-          <a v-if="g.solengine?.doc" :href="docUrl(g.solengine.doc)!">{{ g.name }}</a>
-          <span v-else>{{ g.name }}</span>
-        </h3>
+        <div class="inv-game-top">
+          <GameLayoutIcon :game-id="g.id" size="sm" />
+          <div class="inv-game-heading">
+            <div class="inv-game-family">{{ g.family }}</div>
+            <h3 class="inv-game-title">
+              <a v-if="g.solengine?.doc" :href="docUrl(g.solengine.doc)!">{{ g.name }}</a>
+              <span v-else>{{ g.name }}</span>
+            </h3>
+          </div>
+        </div>
         <div class="inv-game-tags">
           <span class="inv-tag">{{ skillLabels[g.skill_level ?? 3] }}</span>
           <span class="inv-tag">{{ g.decks }} {{ g.decks === 1 ? 'Deck' : 'Decks' }}</span>
@@ -156,6 +164,17 @@ function docUrl(docPath: string | null): string | null {
   border-radius: 10px;
   border: 1px solid var(--vp-c-divider);
   background: var(--vp-c-bg-soft);
+}
+
+.inv-game-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.inv-game-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .inv-game-family {

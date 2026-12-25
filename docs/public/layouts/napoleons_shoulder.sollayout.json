@@ -1,0 +1,398 @@
+{
+  "spec": "card-layout/1",
+  "name": "Napoleon's Shoulder",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -6.27,
+      "y": -0.82,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -5.13,
+      "y": -0.82,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.82,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.82,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.82,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.82,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.82,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.82,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.82,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.82,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -6.27,
+      "y": 0.82,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.82,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.82,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.82,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.82,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.82,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.82,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.82,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.82,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.82,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.82,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 6.27,
+      "y": 0.82,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "napoleons_shoulder",
+      "family": "Forty Thieves",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJOYXBvbGVvbidzIFNob3VsZGVyIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJzdG9jayIsIngiOi02LjI3LCJ5IjotMC44MiwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ3YXN0ZSIsIngiOi01LjEzLCJ5IjotMC44MiwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuNzEsInkiOi0wLjgyLCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41NywieSI6LTAuODIsInoiOjIxfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0wLjgyLCJ6IjoyMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjcxLCJ5IjotMC44MiwieiI6MjN9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi44NSwieSI6LTAuODIsInoiOjI0fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuOTksInkiOi0wLjgyLCJ6IjoyNX0seyJpZCI6Ino4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo1LjEzLCJ5IjotMC44MiwieiI6MjZ9LHsiaWQiOiJ6OSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ni4yNywieSI6LTAuODIsInoiOjI3fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi4yNywieSI6MC44MiwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuMTMsInkiOjAuODIsInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjowLjgyLCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC44MiwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuODIsInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjgyLCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjgyLCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjgyLCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjgyLCJ6IjozOCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjowLjgyLCJ6IjozOSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjEzLCJ5IjowLjgyLCJ6Ijo0MCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo2LjI3LCJ5IjowLjgyLCJ6Ijo0MSwiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "56 cards in Stock; Draw 1 to Waste (no redeals); empty columns fill from Waste only."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau (12x4 Open)",
+          "desc": "48 open cards; build down regardless of suit (single cards); empty columns fill from Waste only."
+        }
+      ]
+    }
+  }
+}

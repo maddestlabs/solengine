@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/alhambra.eats](../../../games/alhambra.eats) |
 | **Play Online** | [Play Alhambra](https://solitaireengine.org/?game=alhambra) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `127` verified via `solcli`).
 

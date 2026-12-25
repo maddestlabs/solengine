@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/simple_pairs.eats](../../../games/simple_pairs.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 1885 French pairing patience: clear equal-rank pairs from an auto-refilling 13-card cross layout. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

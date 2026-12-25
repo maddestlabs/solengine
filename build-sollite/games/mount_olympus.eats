@@ -1212,3 +1212,100 @@ sol.define_game({
         ]
     }
 })
+
+
+# =============================================================================
+# Zeus (Mount Olympus with 4 cards dealt to each of the 9 tableau columns,
+#       and ONLY Kings or Queens allowed on empty tableau columns, no auto-refill)
+# =============================================================================
+
+def zeus_deal():
+    # Pre-place 8 Aces (0..7) and 8 Twos (8..15)
+    f = 0
+    i = zone_size(25) - 1
+    while i >= 0 and f <= 7:
+        if card_rank(25, i) == 1:
+            extract_card(25, i, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        i = i - 1
+    f = 8
+    i = zone_size(25) - 1
+    while i >= 0 and f <= 15:
+        if card_rank(25, i) == 2:
+            extract_card(25, i, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        i = i - 1
+    z = 16
+    while z <= 24:
+        k = 0
+        while k < 4 and zone_size(25) > 0:
+            move_cards(25, zone_size(25) - 1, z)
+            flip_card(z, k, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def zeus_drop(fz, i, tz):
+    if fz == tz or not mo_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 15:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        return fsz > 0 and card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 2
+    if tz >= 16 and tz <= 24:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13 or r == 12
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 2
+    return False
+
+sol.define_game({
+    id: "zeus",
+    name: "Zeus",
+    family: "Mount Olympus",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "row_deal", "double_deck", "math"],
+    layout: "grid",
+    tableau_build: "custom",
+    empty_tableau: "custom",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Regal variant of Mount Olympus: 4 cards dealt to each of 9 tableau columns (down -2 in suit), and ONLY Kings or Queens (or runs headed by them) may fill empty tableau columns.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 16,
+    freecells: 0,
+    grid_cols: 9,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 9,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 2, 37],
+    eval_heuristic: mo_eval,
+    on_deal: zeus_deal,
+    can_pick: mo_pick,
+    can_drop: zeus_drop,
+    on_stock_click: mo_stock,
+    get_status: mo_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Aces up by +2 to K and all 8 Twos up by +2 to Q.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (16)", desc: "8 Aces (A-3-5-7-9-J-K) and 8 Twos (2-4-6-8-10-Q) in suit." },
+            { index: 16, name: "9 Tableau Columns (4 Each)", desc: "Build down by -2 in suit (ordered runs move); ONLY Kings or Queens fill empty columns." },
+            { index: 25, name: "Stock", desc: "52 cards; deals 1 card onto each of the 9 columns (0 redeals)." }
+        ]
+    }
+})

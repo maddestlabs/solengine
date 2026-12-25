@@ -338,3 +338,1110 @@ sol.define_game({
     }
 })
 
+# =============================================================================
+# Tier 1C Scorpion Family Variants:
+#   - Scorpion Head
+#   - Scorpion Tail
+#   - Chelicera
+# =============================================================================
+
+# --- Scorpion Head (0..3 FC (4), 4..7 Fnd (4), 8..14 Tab (7 cols [8,8,8,7,7,7,7], first 4 cols 3 face-down)) ---
+def sch_deal():
+    z = 8
+    while z <= 14:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if z <= 11 and i < 3:
+                flip_card(z, i, False)
+            else:
+                flip_card(z, i, True)
+            i = i + 1
+        z = z + 1
+    return True
+
+def sch_eval():
+    score = 0
+    z = 4
+    while z <= 7:
+        if zone_size(z) >= 13:
+            score = score + 1200
+        z = z + 1
+    z = 0
+    while z <= 3:
+        if zone_size(z) == 0:
+            score = score + 40
+        z = z + 1
+    z = 8
+    while z <= 14:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 60
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 50
+            elif i + 1 < sz and card_face_up(z, i + 1) and card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 35
+            i = i + 1
+        z = z + 1
+    return score
+
+def sch_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 3:
+        return i == sz - 1
+    if z >= 8 and z <= 14:
+        return card_face_up(z, i)
+    return False
+
+def sch_drop(fz, i, tz):
+    if fz == tz or not sch_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    if tz >= 0 and tz <= 3:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 8 and tz <= 14:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return card_rank(fz, i) == 13
+        return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+    return False
+
+def sch_te():
+    z = 8
+    while z <= 14:
+        sz = zone_size(z)
+        if sz >= 13:
+            start = sz - 13
+            ok = True
+            s0 = card_suit(z, start)
+            k = 0
+            while k < 13:
+                idx = start + k
+                if not card_face_up(z, idx) or card_suit(z, idx) != s0 or card_rank(z, idx) != 13 - k:
+                    ok = False
+                k = k + 1
+            if ok:
+                f = 4
+                while f <= 7:
+                    if zone_size(f) == 0:
+                        move_cards(z, start, f)
+                        add_score(100)
+                        f = 99
+                    f = f + 1
+        z = z + 1
+    z = 8
+    while z <= 14:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def sch_status():
+    done = 0
+    f = 4
+    while f <= 7:
+        if zone_size(f) >= 13:
+            done = done + 1
+        f = f + 1
+    if done == 4:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "scorpion_head",
+    name: "Scorpion Head",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "cells", "completed_runs", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Scorpion with 4 single-card Free Cells and all 52 cards dealt to 7 columns ([8,8,8,7,7,7,7]). Build down in suit moving any face-up stack; Kings only to empty columns.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 4,
+    tableau_deal_counts: [8, 8, 8, 7, 7, 7, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: sch_eval,
+    on_deal: sch_deal,
+    can_pick: sch_pick,
+    can_drop: sch_drop,
+    on_turn_end: sch_te,
+    get_status: sch_status,
+    doc: {
+        meta: [2, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-4)", desc: "4 empty single-card temporary holding cells." },
+            { index: 4, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs sweep here." },
+            { index: 8, name: "Tableau (7 Columns)", desc: "All 52 cards dealt ([8,8,8,7,7,7,7], first 4 cols 3 face-down); build down in suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Scorpion Tail (Scorpion building down ALTERNATING COLORS, completing alt-color K->A runs) ---
+def sct_eval():
+    score = 0
+    z = 2
+    while z <= 5:
+        if zone_size(z) >= 13:
+            score = score + 1200
+        z = z + 1
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 50
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 40
+            elif i + 1 < sz and card_face_up(z, i + 1) and card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 30
+            i = i + 1
+        z = z + 1
+    return score
+
+def sct_drop(fz, i, tz):
+    if fz == tz or fz < 6 or fz > 12 or tz < 6 or tz > 12 or zone_size(fz) == 0:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return card_rank(fz, i) == 13
+    return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+
+def sct_te():
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz >= 13:
+            start = sz - 13
+            ok = True
+            k = 0
+            while k < 13:
+                idx = start + k
+                if not card_face_up(z, idx) or card_rank(z, idx) != 13 - k:
+                    ok = False
+                if k > 0 and card_is_red(z, idx - 1) == card_is_red(z, idx):
+                    ok = False
+                k = k + 1
+            if ok:
+                f = 2
+                while f <= 5:
+                    if zone_size(f) == 0:
+                        move_cards(z, start, f)
+                        add_score(100)
+                        f = 99
+                    f = f + 1
+        z = z + 1
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "scorpion_tail",
+    name: "Scorpion Tail",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "alt_color", "completed_runs", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "custom",
+    description: "Scorpion variant building down in alternating colors instead of same suit. Move any face-up stack freely; Kings only to empty; complete 4 alternating-color K-to-A runs.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [7, 7, 7, 7, 7, 7, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 3,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5],
+    eval_heuristic: sct_eval,
+    on_deal: scorp_on_deal,
+    can_pick: scorp_can_pick,
+    can_drop: sct_drop,
+    on_stock_click: scorp_on_stock,
+    on_turn_end: sct_te,
+    get_status: scorp_status,
+    doc: {
+        meta: [2, "Medium", 2, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace alternating-color runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock (3 Reserve Cards)", desc: "Click to deal the 3 remaining cards onto the first 3 Tableau columns." },
+            { index: 2, name: "Foundations (1-4)", desc: "Completed K-to-A alternating-color runs sweep here." },
+            { index: 6, name: "Tableau (7 Columns)", desc: "Standard Scorpion deal; build down alternating colors; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Chelicera (Open Scorpion where the first empty space auto-fills with all 3 Stock cards!) ---
+def chel_te():
+    scorp_collect_runs()
+    if zone_size(0) > 0:
+        z = 6
+        while z <= 12 and zone_size(0) > 0:
+            if zone_size(z) == 0:
+                while zone_size(0) > 0:
+                    move_cards(0, zone_size(0) - 1, z)
+                    flip_card(z, zone_size(z) - 1, True)
+            z = z + 1
+    return True
+
+sol.define_game({
+    id: "chelicera",
+    name: "Chelicera",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "free_stack", "same_suit", "completed_runs", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Erik den Hollander's open Scorpion variant: all 49 tableau cards are face-up, and the first empty column automatically receives all 3 Stock cards (Kings only to empty thereafter).",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [7, 7, 7, 7, 7, 7, 7],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 3,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: scorp_eval,
+    can_pick: scorp_can_pick,
+    can_drop: scorpion_drop,
+    on_turn_end: chel_te,
+    get_status: scorp_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock (3 Auto-Fill Cards)", desc: "Automatically dealt face-up into the first empty Tableau column." },
+            { index: 2, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs sweep here." },
+            { index: 6, name: "Tableau (7 Open Columns)", desc: "49 face-up cards; build down in suit; any face-up stack moves; Kings only to empty once Stock is dealt." }
+        ]
+    }
+})
+
+# --- Scorpion II (1d: 0 Stock 3, 2..5 Fnd, 6..12 7x7 Tab with only first 3 cols having 3 face-down) ---
+def scorp2_on_deal():
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if z >= 9 or i >= 3:
+                if not card_face_up(z, i):
+                    flip_card(z, i, True)
+            i = i + 1
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "scorpion_ii",
+    name: "Scorpion II",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "completed_runs", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "More forgiving Scorpion: only the first 3 columns (instead of 4) begin with 3 face-down cards (9 hidden total), while the remaining 4 columns are completely open.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [7, 7, 7, 7, 7, 7, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 3,
+    max_redeals: 0,
+    demo_seed: 2,
+    demo_seeds: [2, 13, 37],
+    eval_heuristic: scorp_eval,
+    on_deal: scorp2_on_deal,
+    can_pick: scorp_can_pick,
+    can_drop: scorpion_drop,
+    on_stock_click: scorp_on_stock,
+    on_turn_end: scorp_on_turn_end,
+    get_status: scorp_status,
+    doc: {
+        meta: [2, "Medium", 2, "Moderate", 4, "Strategic"],
+        aliases: ["Scorpion 2"],
+        goal: ["Assemble all 4 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock (3 Reserve Cards)", desc: "Click to deal the 3 remaining cards onto the first 3 Tableau columns." },
+            { index: 2, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs sweep here." },
+            { index: 6, name: "Tableau (7 Columns)", desc: "7x7 deal (first 3 cols have 3 face-down); build down in suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Scorpion Towers (1d open: 0..3 4 Free Cells (2 filled), 4..7 Fnd, 8..17 10x5 Tab) ---
+def sctw_eval():
+    score = 0
+    f = 4
+    while f <= 7:
+        if zone_size(f) >= 13:
+            score = score + 1200
+        f = f + 1
+    c = 0
+    while c <= 3:
+        if zone_size(c) == 0:
+            score = score + 40
+        c = c + 1
+    z = 8
+    while z <= 17:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 50
+        elif card_rank(z, 0) == 13:
+            score = score + 35
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 30
+            i = i + 1
+        z = z + 1
+    return score
+
+def sctw_all_kings_seated():
+    seated = 0
+    f = 4
+    while f <= 7:
+        if zone_size(f) >= 13:
+            seated = seated + 1
+        f = f + 1
+    z = 8
+    while z <= 17:
+        if zone_size(z) > 0 and card_rank(z, 0) == 13:
+            seated = seated + 1
+        z = z + 1
+    return seated >= 4
+
+def sctw_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 3:
+        return i == sz - 1
+    if z >= 8 and z <= 17:
+        return card_face_up(z, i)
+    return False
+
+def sctw_drop(fz, i, tz):
+    if fz == tz or not sctw_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    if tz >= 0 and tz <= 3:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 8 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            if card_rank(fz, i) == 13:
+                return True
+            return sctw_all_kings_seated()
+        return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+    return False
+
+def sctw_te():
+    z = 8
+    while z <= 17:
+        sz = zone_size(z)
+        if sz >= 13:
+            start = sz - 13
+            ok = True
+            s0 = card_suit(z, start)
+            k = 0
+            while k < 13:
+                idx = start + k
+                if not card_face_up(z, idx) or card_suit(z, idx) != s0 or card_rank(z, idx) != 13 - k:
+                    ok = False
+                k = k + 1
+            if ok:
+                f = 4
+                while f <= 7:
+                    if zone_size(f) == 0:
+                        move_cards(z, start, f)
+                        add_score(100)
+                        f = 99
+                    f = f + 1
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "scorpion_towers",
+    name: "Scorpion Towers",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "free_stack", "same_suit", "cells", "completed_runs", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Thomas Warfield's Seahaven Towers + Scorpion hybrid: 10 open columns of 5 cards plus 4 Free Cells (2 pre-filled). Build down in suit moving any face-up stack; Kings only to empty until all 4 Kings are seated.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 4,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 13,
+    demo_seeds: [13, 29, 2026],
+    eval_heuristic: sctw_eval,
+    can_pick: sctw_pick,
+    can_drop: sctw_drop,
+    on_turn_end: sctw_te,
+    get_status: sch_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-4)", desc: "4 single-card temporary cells (2 start filled with the remaining 2 cards)." },
+            { index: 4, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs sweep here." },
+            { index: 8, name: "Tableau (10 Open Columns)", desc: "10x5 open deal; build down in suit; any face-up stack moves; Kings to empty (any card once all 4 Kings are seated)." }
+        ]
+    }
+})
+
+# --- Shared Multi-Deck Scorpion Helpers ---
+def mscorp_eval(f_start, f_end, t_start, t_end):
+    score = 0
+    f = f_start
+    while f <= f_end:
+        if zone_size(f) >= 13:
+            score = score + 1400
+        f = f + 1
+    z = t_start
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 60
+        elif card_face_up(z, 0) and card_rank(z, 0) == 13:
+            score = score + 40
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 25
+            elif i < sz - 1 and card_face_up(z, i + 1) and card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 35
+            i = i + 1
+        z = z + 1
+    return score
+
+def mscorp_pick(t_start, t_end, z, i):
+    sz = zone_size(z)
+    if z < t_start or z > t_end or sz == 0 or i < 0 or i >= sz:
+        return False
+    return card_face_up(z, i)
+
+def mscorp_drop(t_start, t_end, fz, i, tz):
+    if fz == tz or fz < t_start or fz > t_end or tz < t_start or tz > t_end or zone_size(fz) == 0:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return card_rank(fz, i) == 13
+    return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+
+def mscorp_te(f_start, f_end, t_start, t_end):
+    z = t_start
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz >= 13:
+            start = sz - 13
+            ok = True
+            s0 = card_suit(z, start)
+            k = 0
+            while k < 13:
+                idx = start + k
+                if not card_face_up(z, idx) or card_suit(z, idx) != s0 or card_rank(z, idx) != 13 - k:
+                    ok = False
+                k = k + 1
+            if ok:
+                f = f_start
+                while f <= f_end:
+                    if zone_size(f) == 0:
+                        move_cards(z, start, f)
+                        add_score(100)
+                        f = 99
+                    f = f + 1
+        z = z + 1
+    z = t_start
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def mscorp_status(f_start, f_end):
+    done = 0
+    f = f_start
+    while f <= f_end:
+        if zone_size(f) >= 13:
+            done = done + 1
+        f = f + 1
+    if done == (f_end - f_start + 1):
+        return "victory"
+    return "playing"
+
+# --- Double Scorpion (2d: 0 Stock 4, 2..9 Fnd, 10..19 10x10 Tab, first 5 cols 4 face-down) ---
+def dscorp_deal():
+    z = 10
+    while z <= 19:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if z >= 15 or i >= 4:
+                if not card_face_up(z, i):
+                    flip_card(z, i, True)
+            i = i + 1
+        z = z + 1
+    return True
+
+def dscorp_eval():
+    return mscorp_eval(2, 9, 10, 19)
+
+def dscorp_pick(z, i):
+    return mscorp_pick(10, 19, z, i)
+
+def dscorp_drop(fz, i, tz):
+    return mscorp_drop(10, 19, fz, i, tz)
+
+def dscorp_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 13 and zone_size(0) > 0:
+        top = zone_size(0) - 1
+        move_cards(0, top, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def dscorp_te():
+    return mscorp_te(2, 9, 10, 19)
+
+def dscorp_status():
+    return mscorp_status(2, 9)
+
+sol.define_game({
+    id: "double_scorpion",
+    name: "Double Scorpion",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "completed_runs", "two_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Two-deck Scorpion across 10 columns of 10 cards (first 5 columns have 4 face-down cards) plus a 4-card Stock. Build 8 complete K-to-A same-suit runs.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 4,
+    max_redeals: 0,
+    demo_seed: 17,
+    demo_seeds: [17],
+    eval_heuristic: dscorp_eval,
+    on_deal: dscorp_deal,
+    can_pick: dscorp_pick,
+    can_drop: dscorp_drop,
+    on_stock_click: dscorp_stock,
+    on_turn_end: dscorp_te,
+    get_status: dscorp_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 5, "Master"],
+        aliases: [],
+        goal: ["Assemble all 8 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock (4 Reserve Cards)", desc: "Click to deal the 4 remaining cards onto the first 4 Tableau columns." },
+            { index: 2, name: "Foundations (1-8)", desc: "Completed K-to-A same-suit runs sweep here." },
+            { index: 10, name: "Tableau (10 Columns)", desc: "10x10 deal (first 5 cols have 4 face-down); build down in suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Triple Scorpion (3d: 0 Stock, 2..13 Fnd, 14..26 13x12 Tab, first 5 cols 5 face-down) ---
+def tscorp_deal():
+    z = 14
+    while z <= 26:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if z >= 19 or i >= 5:
+                if not card_face_up(z, i):
+                    flip_card(z, i, True)
+            i = i + 1
+        z = z + 1
+    return True
+
+def tscorp_eval():
+    return mscorp_eval(2, 13, 14, 26)
+
+def tscorp_pick(z, i):
+    return mscorp_pick(14, 26, z, i)
+
+def tscorp_drop(fz, i, tz):
+    return mscorp_drop(14, 26, fz, i, tz)
+
+def tscorp_te():
+    return mscorp_te(2, 13, 14, 26)
+
+def tscorp_status():
+    return mscorp_status(2, 13)
+
+sol.define_game({
+    id: "triple_scorpion",
+    name: "Triple Scorpion",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "completed_runs", "three_deck", "master"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Grand three-deck Scorpion (156 cards): 13 columns of 12 cards (first 5 columns have 5 face-down cards) with no Stock. Build 12 complete K-to-A same-suit runs.",
+    decks: 3,
+    tableaus: 13,
+    foundations: 12,
+    freecells: 0,
+    tableau_deal_counts: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 45,
+    demo_seeds: [45],
+    eval_heuristic: tscorp_eval,
+    on_deal: tscorp_deal,
+    can_pick: tscorp_pick,
+    can_drop: tscorp_drop,
+    on_turn_end: tscorp_te,
+    get_status: tscorp_status,
+    doc: {
+        meta: [5, "Marathon", 3, "Moderate", 5, "Master"],
+        aliases: [],
+        goal: ["Assemble all 12 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-12)", desc: "Completed K-to-A same-suit runs sweep here." },
+            { index: 14, name: "Tableau (13 Columns)", desc: "13x12 deal (first 5 cols have 5 face-down, no Stock); build down in suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- How They Run (Three Blind Mice with 2 usable Free Cells: 0..1 FC [pre-filled], 2..5 Fnd, 6..15 10x5 Tab) ---
+def htr_deal():
+    z = 13
+    while z <= 15:
+        flip_card(z, 0, False)
+        flip_card(z, 1, False)
+        flip_card(z, 2, False)
+        flip_card(z, 3, True)
+        flip_card(z, 4, True)
+        z = z + 1
+    return True
+
+def htr_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 120
+    if zone_size(0) == 0:
+        score = score + 50
+    if zone_size(1) == 0:
+        score = score + 50
+    z = 6
+    while z <= 15:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 60
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 25
+            elif i < sz - 1 and card_face_up(z, i + 1) and card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 30
+            i = i + 1
+        z = z + 1
+    return score
+
+def htr_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 1:
+        return i == sz - 1
+    if z >= 6 and z <= 15:
+        return card_face_up(z, i)
+    return False
+
+def htr_drop(fz, i, tz):
+    if fz == tz or not htr_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    if tz >= 0 and tz <= 1:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 6 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return card_rank(fz, i) == 13
+        return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+    return False
+
+def htr_te():
+    return mscorp_te(2, 5, 6, 15)
+
+def htr_status():
+    return mscorp_status(2, 5)
+
+sol.define_game({
+    id: "how_they_run",
+    name: "How They Run",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "cells", "completed_runs", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Three Blind Mice with 2 reusable Free Cells: 10 columns of 5 (first 7 open, last 3 have 3 face-down) plus 2 initially filled Free Cells. Build 4 K-to-A same-suit runs.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 2,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5, 33, 2026],
+    eval_heuristic: htr_eval,
+    on_deal: htr_deal,
+    can_pick: htr_pick,
+    can_drop: htr_drop,
+    on_turn_end: htr_te,
+    get_status: htr_status,
+    doc: {
+        meta: [2, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-2)", desc: "2 initially filled single-card cells; reusable as Free Cells once emptied." },
+            { index: 2, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs sweep here." },
+            { index: 6, name: "Tableau (10x5 Columns)", desc: "First 7 columns face-up, last 3 have 3 face-down; build down in suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Applegate (1d Scorpion: 0..2 3 open Reserve no-drop, 3..6 Fnd, 7..13 7x7 Tab [col 7 open, cols 8..13 bottom 2 face-down]) ---
+def app_deal():
+    z = 8
+    while z <= 13:
+        flip_card(z, 0, False)
+        flip_card(z, 1, False)
+        z = z + 1
+    return True
+
+def app_eval():
+    score = (zone_size(3) + zone_size(4) + zone_size(5) + zone_size(6)) * 120
+    z = 7
+    while z <= 13:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 60
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 25
+            elif i < sz - 1 and card_face_up(z, i + 1) and card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 30
+            i = i + 1
+        z = z + 1
+    return score
+
+def app_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 2:
+        return i == sz - 1
+    if z >= 7 and z <= 13:
+        return card_face_up(z, i)
+    return False
+
+def app_drop(fz, i, tz):
+    if fz == tz or not app_pick(fz, i) or tz < 7 or tz > 13:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return card_rank(fz, i) == 13
+    return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+
+def app_te():
+    return mscorp_te(3, 6, 7, 13)
+
+def app_status():
+    return mscorp_status(3, 6)
+
+sol.define_game({
+    id: "applegate",
+    name: "Applegate",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "reserve", "completed_runs", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Scorpion variant with 3 open Reserve cards: col 1 is all face-up, cols 2-7 each have 2 face-down cards; build down in suit moving any face-up stack; Kings only to empty.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 3,
+    tableau_deal_counts: [7, 7, 7, 7, 7, 7, 7],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 33,
+    demo_seeds: [33, 45, 2026],
+    eval_heuristic: app_eval,
+    on_deal: app_deal,
+    can_pick: app_pick,
+    can_drop: app_drop,
+    on_turn_end: app_te,
+    get_status: app_status,
+    doc: {
+        meta: [2, "Medium", 2, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Open Reserve (1-3)", desc: "3 face-up reserve cards playable to Tableau at any time (cannot be refilled)." },
+            { index: 3, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs sweep here." },
+            { index: 7, name: "Tableau (7x7 Columns)", desc: "Col 1 open, cols 2-7 have bottom 2 cards face-down; build down in suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Farmer's Wife (Three Blind Mice building down in ALTERNATING COLORS, completing 4 alt-color K->A runs) ---
+def fw_drop(fz, i, tz):
+    if fz == tz or fz < 6 or fz > 15 or tz < 6 or tz > 15 or zone_size(fz) == 0:
+        return False
+    if not card_face_up(fz, i):
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return card_rank(fz, i) == 13
+    return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+
+def fw_te():
+    z = 6
+    while z <= 15:
+        sz = zone_size(z)
+        if sz >= 13:
+            start = sz - 13
+            ok = True
+            k = 0
+            while k < 13:
+                idx = start + k
+                if not card_face_up(z, idx) or card_rank(z, idx) != 13 - k:
+                    ok = False
+                if k > 0 and card_is_red(z, idx - 1) == card_is_red(z, idx):
+                    ok = False
+                k = k + 1
+            if ok:
+                f = 2
+                while f <= 5:
+                    if zone_size(f) == 0:
+                        move_cards(z, start, f)
+                        add_score(100)
+                        f = 99
+                    f = f + 1
+        z = z + 1
+    z = 6
+    while z <= 15:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "farmers_wife",
+    name: "Farmer's Wife",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "alt_color", "completed_runs", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Alternating-color Three Blind Mice: 10 columns of 5 (last 3 have 3 face-down), 2-card Stock, free-stack alternating-color building, Kings to empty, completing 4 alternating-color K-to-A runs.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 2,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 33, 2026],
+    eval_heuristic: tbm_eval,
+    on_deal: tbm_deal,
+    can_pick: tbm_pick,
+    can_drop: fw_drop,
+    on_stock_click: tbm_stock,
+    on_turn_end: fw_te,
+    get_status: scorp_status,
+    doc: {
+        meta: [2, "Quick", 2, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace alternating-color runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock (2 Reserve Cards)", desc: "Click to deal the 2 remaining cards onto the first 2 Tableau columns." },
+            { index: 2, name: "Foundations (1-4)", desc: "Completed K-to-A alternating-color runs sweep here." },
+            { index: 6, name: "Tableau (10x5 Columns)", desc: "First 7 open, last 3 have 3 face-down; build down alternating colors; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Ten Across (1d Scorpion: 0..1 2 pre-filled Free Cells, 2..5 Fnd, 6..15 10x5 Tab with V-pattern face-down [0,1,2,3,4,4,3,2,1,0]) ---
+def ta_deal():
+    z = 6
+    while z <= 15:
+        col = z - 6
+        hd = col
+        if col >= 5:
+            hd = 9 - col
+        i = 0
+        while i < hd:
+            flip_card(z, i, False)
+            i = i + 1
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "ten_across",
+    name: "Ten Across",
+    family: "Scorpion",
+    category: "SPIDER",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "cells", "completed_runs", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Symmetric 10x5 Scorpion with 2 pre-filled Free Cells: face-down cards form a deep V across the 10 columns (0,1,2,3,4,4,3,2,1,0); free-stack same-suit building, Kings to empty.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 2,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 29,
+    demo_seeds: [29, 41, 45],
+    eval_heuristic: htr_eval,
+    on_deal: ta_deal,
+    can_pick: htr_pick,
+    can_drop: htr_drop,
+    on_turn_end: htr_te,
+    get_status: htr_status,
+    doc: {
+        meta: [2, "Medium", 2, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-2)", desc: "2 pre-filled single-card cells; reusable as Free Cells once emptied." },
+            { index: 2, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs sweep here." },
+            { index: 6, name: "Tableau (10x5 V-Deal)", desc: "Symmetric hidden counts [0,1,2,3,4,4,3,2,1,0]; build down in suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+
+
+
+
+
+

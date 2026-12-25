@@ -37,6 +37,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Tableau (28 cards in 3 peaks):** 18 face-down cards in the top 3 rows of three joined pyramids, covered by a base row of 10 face-up cards.

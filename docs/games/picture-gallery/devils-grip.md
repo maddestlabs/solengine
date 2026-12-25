@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/picture_gallery.eats](../../../games/picture_gallery.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck interval-3 grid patience (Aces removed): build 2-5-8-J, 3-6-9-Q, and 4-7-10-K in suit across a 3×8 grid (draw 3, unlimited redeals). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

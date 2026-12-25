@@ -26,12 +26,14 @@ struct EatsLoadResult {
     std::vector<std::string> presetIds;
     std::vector<std::string> musicTrackIds;
     std::vector<std::string> musicPlaylistIds;
+    std::vector<std::string> victoryAnimIds;
 
     [[nodiscard]] bool hasAnyAsset() const noexcept {
         return !gameIds.empty() || !seriesIds.empty() || !themeIds.empty() ||
                !deckIds.empty() || !ambienceIds.empty() || !soundPackIds.empty() ||
                !postFxIds.empty() || !presetIds.empty() ||
-               !musicTrackIds.empty() || !musicPlaylistIds.empty();
+               !musicTrackIds.empty() || !musicPlaylistIds.empty() ||
+               !victoryAnimIds.empty();
     }
 };
 

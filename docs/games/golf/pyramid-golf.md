@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 (52 cards) |
 | **Eatscript Source** | [games/golf.eats](../../../games/golf.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Also known as *Escalator*, deal 28 face-up cards into a 7-row overlapping pyramid (`1..28`), turn 1 starter card to Foundation (`0`), and leave 23 cards in Stock (`29`) `[WolterSolitaire]`. Play uncovered pyramid cards `±1` in rank (wrapping `K ↔ A`, regardless of suit) onto the Foundation.
 
 ## Solver Considerations

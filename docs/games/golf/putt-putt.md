@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 (52 cards) |
 | **Eatscript Source** | [games/golf.eats](../../../games/golf.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Plays identically to [Golf](./golf.md) (7 columns of 5 face-up cards, 1 starter Foundation card, 16-card Stock), except **wrapping is allowed** (`A` plays on `K` and `K` plays on `A`) `[WolterSolitaire]`.
 
 ## Solver Considerations

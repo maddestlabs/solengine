@@ -1,0 +1,155 @@
+{
+  "spec": "card-layout/1",
+  "name": "Eight Cards",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -1.57,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.03,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.03,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.03,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.03,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 1.57,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 1.57,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 1.57,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 1.57,
+      "z": 27
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "eight_cards",
+      "family": "Simple Addition",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJFaWdodCBDYXJkcyIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuMCwieSI6LTEuNTcsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjAzLCJ6IjoyMH0seyJpZCI6InoyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC4wMywieiI6MjF9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC4wMywieiI6MjJ9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC4wMywieiI6MjN9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjEuNTcsInoiOjI0fSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjoxLjU3LCJ6IjoyNX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjoxLjU3LCJ6IjoyNn0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjoxLjU3LCJ6IjoyN31dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard Pile",
+          "desc": "Cleared pairs summing to 11 and matching J/Q/K pairs."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (8 Cards)",
+          "desc": "4x2 open layout; empty slots auto-refill from Stock."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (8 Cards)",
+          "desc": "4x2 open layout; empty slots auto-refill from Stock."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (8 Cards)",
+          "desc": "4x2 open layout; empty slots auto-refill from Stock."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (8 Cards)",
+          "desc": "4x2 open layout; empty slots auto-refill from Stock."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (8 Cards)",
+          "desc": "4x2 open layout; empty slots auto-refill from Stock."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (8 Cards)",
+          "desc": "4x2 open layout; empty slots auto-refill from Stock."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (8 Cards)",
+          "desc": "4x2 open layout; empty slots auto-refill from Stock."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (8 Cards)",
+          "desc": "4x2 open layout; empty slots auto-refill from Stock."
+        }
+      ]
+    }
+  }
+}

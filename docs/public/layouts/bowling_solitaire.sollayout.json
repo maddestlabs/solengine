@@ -1,0 +1,244 @@
+{
+  "spec": "card-layout/1",
+  "name": "Bowling Solitaire",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -3.02,
+      "y": -2.14
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -0.64,
+      "y": -2.14,
+      "z": 1
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.58,
+      "y": -2.14,
+      "z": 1
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 1.8,
+      "y": -2.14,
+      "z": 1
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 3.02,
+      "y": -2.14,
+      "z": 1
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -0.03,
+      "y": -1.27,
+      "z": 2
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 1.19,
+      "y": -1.27,
+      "z": 2
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 2.41,
+      "y": -1.27,
+      "z": 2
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": 0.58,
+      "y": -0.4,
+      "z": 3
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 1.8,
+      "y": -0.4,
+      "z": 3
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": 1.19,
+      "y": 0.46,
+      "z": 4
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.64,
+      "y": 2.14,
+      "z": 5
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.58,
+      "y": 2.14,
+      "z": 5
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.8,
+      "y": 2.14,
+      "z": 5
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 3.02,
+      "y": 2.14,
+      "z": 5
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "bowling_solitaire",
+      "family": "Bowling",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCb3dsaW5nIFNvbGl0YWlyZSIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0zLjAyLCJ5IjotMi4xNH0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC42NCwieSI6LTIuMTQsInoiOjF9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41OCwieSI6LTIuMTQsInoiOjF9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS44LCJ5IjotMi4xNCwieiI6MX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My4wMiwieSI6LTIuMTQsInoiOjF9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuMDMsInkiOi0xLjI3LCJ6IjoyfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTksInkiOi0xLjI3LCJ6IjoyfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuNDEsInkiOi0xLjI3LCJ6IjoyfSx7ImlkIjoiejIiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTgsInkiOi0wLjQsInoiOjN9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS44LCJ5IjotMC40LCJ6IjozfSx7ImlkIjoiejEiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTksInkiOjAuNDYsInoiOjR9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjY0LCJ5IjoyLjE0LCJ6Ijo1fSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU4LCJ5IjoyLjE0LCJ6Ijo1fSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjgsInkiOjIuMTQsInoiOjV9LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuMDIsInkiOjIuMTQsInoiOjV9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Gutter / Knocked Pins",
+          "desc": "Collects knocked-down pins and spent Ball cards during the current frame."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "Z14",
+          "role": "tableau",
+          "name": "Next Ball / Next Frame",
+          "desc": "Click when no more knockdowns are possible to advance from Ball 1 to Ball 2, or to reshuffle for the next frame."
+        }
+      ]
+    }
+  }
+}

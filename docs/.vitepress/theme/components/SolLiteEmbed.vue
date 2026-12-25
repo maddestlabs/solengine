@@ -5,10 +5,12 @@ import { useData, useRoute, withBase } from 'vitepress'
 const { frontmatter } = useData()
 const route = useRoute()
 
+const embedRef = ref<HTMLElement | null>(null)
 const iframeRef = ref<HTMLIFrameElement | null>(null)
 const activeIdx = ref(0)
 const mobileMode = ref<'play' | 'video'>('play')
 const liveSeed = ref<number | null>(null)
+let visObserver: IntersectionObserver | null = null
 
 const gameIds = computed<string[]>(() => {
   const raw = frontmatter.value?.id
@@ -114,12 +116,31 @@ function onMessage(ev: MessageEvent) {
   }
 }
 
-onMounted(() => window.addEventListener('message', onMessage))
-onBeforeUnmount(() => window.removeEventListener('message', onMessage))
+onMounted(() => {
+  window.addEventListener('message', onMessage)
+  if (typeof IntersectionObserver !== 'undefined' && embedRef.value) {
+    visObserver = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((e) => e.isIntersecting)
+        iframeRef.value?.contentWindow?.postMessage(
+          { type: 'sollite:visibility', visible },
+          '*'
+        )
+      },
+      { threshold: 0.05 }
+    )
+    visObserver.observe(embedRef.value)
+  }
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('message', onMessage)
+  visObserver?.disconnect()
+  visObserver = null
+})
 </script>
 
 <template>
-  <section v-if="hasGame" class="sollite-embed" :aria-label="`Play ${gameName}`">
+  <section v-if="hasGame" ref="embedRef" class="sollite-embed" :aria-label="`Play ${gameName}`">
     <div class="sollite-bar">
       <div class="sollite-bar-left">
         <div v-if="gameIds.length > 1" class="sollite-tabs" role="tablist">

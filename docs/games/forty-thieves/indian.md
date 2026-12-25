@@ -36,6 +36,7 @@ Two-deck Forty Thieves variant pairing 3-card hidden packets with `diff_suit` bu
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 74 cards face-down.

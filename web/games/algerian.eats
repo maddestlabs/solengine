@@ -264,6 +264,54 @@ def bsq_status():
         return "victory"
     return "playing"
 
+def bsq_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # British Square: Central 4x4 square grid (4..19), Stock (21) & Waste (20) on left rail,
+    # 4 Switchback Foundations (0..3) stacked vertically on right rail
+    cw = clamp(min(avail_w / 7.8, avail_h / 6.4), 26.0, 102.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.14
+    gy = ch * 0.12
+    cx = bw * 0.5
+    grid_w = 4.0 * cw + 3.0 * gx
+    grid_h = 4.0 * ch + 3.0 * gy
+    gx0 = cx - grid_w * 0.5
+    top_y = pad_top + max(0.0, (avail_h - grid_h) * 0.5)
+
+    # Left rail: Stock (21) & Waste (20)
+    lx = gx0 - cw - gx * 2.6
+    set_zone_pose(21, lx, top_y,           0.0, 30)
+    set_zone_fan(21, 0.0, 0.0)
+    set_zone_pose(20, lx, top_y + ch + gy, 0.0, 31)
+    set_zone_fan(20, 0.0, 0.0)
+
+    # Central 4x4 Grid (4..19)
+    r = 0
+    while r < 4:
+        c = 0
+        while c < 4:
+            z = 4 + r * 4 + c
+            set_zone_pose(z, gx0 + c * (cw + gx), top_y + r * (ch + gy), 0.0, 20 + r * 4 + c)
+            set_zone_fan(z, 0.0, 0.0)
+            c = c + 1
+        r = r + 1
+
+    # Right rail: 4 Switchback Foundations (0..3)
+    rx = gx0 + grid_w + gx * 2.6
+    r = 0
+    while r < 4:
+        set_zone_pose(r, rx, top_y + r * (ch + gy), 0.0, 10 + r)
+        set_zone_fan(r, 0.0, 0.0)
+        r = r + 1
+    return True
+
 sol.define_game({
     id: "algerian",
     name: "Algerian",
@@ -385,6 +433,7 @@ sol.define_game({
     demo_seeds: [21],
     eval_heuristic: bsq_eval,
     on_deal: bsq_deal,
+    on_layout: bsq_layout,
     can_pick: bsq_pick,
     can_drop: bsq_drop,
     on_stock_click: bsq_stock,

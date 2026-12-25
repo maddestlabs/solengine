@@ -37,6 +37,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Decks:** 2 standard 52-card decks (104 cards).
 - **Foundations (8):** One Ace and one King of each suit are removed at the start and placed in two 2×2 blocks flanking the bottom-left and bottom-right of the central columns, with each King directly above the Ace of the same suit.

@@ -36,6 +36,7 @@ Two-deck builder also known as *Parliament* `[GoodsolPGS]`, `[BVSSolitaire]`, `[
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 96 cards face-down.

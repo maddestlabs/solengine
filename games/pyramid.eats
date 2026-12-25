@@ -1225,6 +1225,7 @@ sol.define_game({
     family: "Pyramid",
     category: "ADDING",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "pyramid", "freecell", "double_deck", "redeal"],
     layout: "grid",
@@ -1260,3 +1261,469 @@ sol.define_game({
         ]
     }
 })
+
+# =============================================================================
+# Tier 1C Pyramid / Triangle Family Variants:
+#   - Cheops
+#   - Eleven Triangle
+#   - Double Pyramid
+# =============================================================================
+
+# --- Cheops (28-card Pyramid; pair EQUAL or CONSECUTIVE ranks, no A-K wrap; 2 redeals) ---
+def cheops_can_target(fz, fi, tz, ti):
+    if fz == tz:
+        return False
+    if not pyr_can_pick(False, fz, fi) or not pyr_can_pick(False, tz, ti):
+        return False
+    r1 = card_rank(fz, fi)
+    r2 = card_rank(tz, ti)
+    d = r1 - r2
+    return d == 0 or d == 1 or d == -1
+
+def cheops_on_target(fz, fi, tz, ti):
+    if not cheops_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 2)
+    move_cards(tz, ti, 2)
+    add_score(20)
+    return True
+
+def cheops_no_drop(fz, i, tz):
+    return False
+
+sol.define_game({
+    id: "cheops",
+    name: "Cheops",
+    family: "Pyramid",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "half_open",
+    tags: ["classic", "pyramid", "triangle", "pairing", "single_deck"],
+    layout: "pyramid",
+    foundation_mode: "custom",
+    description: "Pyramid variant where exposed cards are removed in pairs of EQUAL or CONSECUTIVE rank (e.g., 5+5 or 9+10, no Ace-King wrap). Draw 1 from Stock with 2 redeals.",
+    decks: 1,
+    tableaus: 28,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: pyramid_eval,
+    on_deal: pyramid_deal,
+    can_pick: pyramid_pick,
+    can_drop: cheops_no_drop,
+    can_target: cheops_can_target,
+    on_target: cheops_on_target,
+    on_stock_click: pyramid_stock,
+    get_status: pyr_status,
+    doc: {
+        meta: [1, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Clear all 28 cards from the Pyramid.", "All 3 passes through the Stock are exhausted with no valid pairs."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "24 cards in Stock; Draw 1 to Waste with 2 redeals; top cards pair with exposed pyramid cards." },
+            { index: 2, name: "Discard Pile", desc: "Cleared equal or consecutive-rank pairs." },
+            { index: 3, name: "28-Card Pyramid", desc: "7 overlapping rows; pair exposed cards of equal rank or +-1 rank (no A-K wrap)." }
+        ]
+    }
+})
+
+# --- Eleven Triangle (28-card Pyramid; pair sum-to-11 OR equal court pairs J+J/Q+Q/K+K; 2 redeals) ---
+def eltr_can_target(fz, fi, tz, ti):
+    if fz == tz:
+        return False
+    if not pyr_can_pick(False, fz, fi) or not pyr_can_pick(False, tz, ti):
+        return False
+    r1 = card_rank(fz, fi)
+    r2 = card_rank(tz, ti)
+    if r1 <= 10 and r2 <= 10:
+        return r1 + r2 == 11
+    if r1 >= 11 and r2 >= 11:
+        return r1 == r2
+    return False
+
+def eltr_on_target(fz, fi, tz, ti):
+    if not eltr_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 2)
+    move_cards(tz, ti, 2)
+    add_score(20)
+    return True
+
+sol.define_game({
+    id: "eleven_triangle",
+    name: "Eleven Triangle",
+    family: "Pyramid",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "half_open",
+    tags: ["classic", "pyramid", "triangle", "adding", "single_deck"],
+    layout: "pyramid",
+    foundation_mode: "custom",
+    description: "Sum-to-11 Pyramid variant: remove exposed pairs adding up to 11 (A+10 through 5+6) or matching face-card pairs (J+J, Q+Q, K+K). Draw 1 from Stock with 2 redeals.",
+    decks: 1,
+    tableaus: 28,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 9,
+    demo_seeds: [9],
+    eval_heuristic: pyramid_eval,
+    on_deal: pyramid_deal,
+    can_pick: pyramid_pick,
+    can_drop: cheops_no_drop,
+    can_target: eltr_can_target,
+    on_target: eltr_on_target,
+    on_stock_click: pyramid_stock,
+    get_status: pyr_status,
+    doc: {
+        meta: [1, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Clear all 28 cards from the Pyramid.", "All 3 passes through the Stock are exhausted with no valid pairs."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "24 cards in Stock; Draw 1 to Waste with 2 redeals." },
+            { index: 2, name: "Discard Pile", desc: "Cleared sum-to-11 and court pairs." },
+            { index: 3, name: "28-Card Pyramid", desc: "7 overlapping rows; pair exposed cards summing to 11 or matching J-J / Q-Q / K-K." }
+        ]
+    }
+})
+
+# --- Double Pyramid (2d: 45-card 9-row overlapping triangle 3..47, 0 Stock, 1 Waste, 2 Discard; sum-to-13 & solo Kings) ---
+def dpyr_is_uncovered(z):
+    if zone_size(z) == 0:
+        return False
+    if z == 0 or z == 1:
+        return True
+    if z < 3 or z > 47:
+        return False
+    idx = z - 3
+    row = 0
+    start = 0
+    while start + row + 1 <= idx:
+        start = start + row + 1
+        row = row + 1
+    if row == 8:
+        return True
+    col = idx - start
+    lc = 3 + start + row + 1 + col
+    return zone_size(lc) == 0 and zone_size(lc + 1) == 0
+
+def dpyr_remaining():
+    rem = 0
+    z = 3
+    while z <= 47:
+        if zone_size(z) > 0:
+            rem = rem + 1
+        z = z + 1
+    return rem
+
+def dpyr_layout(bw, bh):
+    pad_top = max(14.0, get_safe_top() + 10.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(240.0, bw - pad_x * 2.0)
+    avail_h = max(220.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 10.6, avail_h / 6.6), 28.0, 96.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+    gap_x = cw * 0.14
+    step_x = cw + gap_x
+    step_y = ch * 0.44
+    cx = bw * 0.5
+    # 9-row triangle (zones 3..47)
+    idx = 0
+    row = 0
+    while row < 9:
+        row_w = (row + 1) * cw + row * gap_x
+        rx0 = cx - row_w * 0.5
+        ry = pad_top + row * step_y
+        col = 0
+        while col <= row:
+            z = 3 + idx
+            set_zone_pose(z, rx0 + col * step_x, ry, 0.0, 2 + row * 10 + col)
+            set_zone_show_slot(z, False)
+            set_zone_fan(z, 0.0, 0.0)
+            idx = idx + 1
+            col = col + 1
+        row = row + 1
+    # Bottom dock: Stock 0, Waste 1, Discard 2
+    dock_y = pad_top + 8.0 * step_y + ch + max(12.0, ch * 0.14)
+    if dock_y + ch > bh - pad_bot:
+        dock_y = bh - pad_bot - ch
+    set_zone_pose(0, cx - cw * 1.8, dock_y, 0.0, 100)
+    set_zone_pose(1, cx - cw * 0.5, dock_y, 0.0, 100)
+    set_zone_pose(2, cx + cw * 0.8, dock_y, 0.0, 100)
+    return True
+
+def dpyr_eval():
+    return (45 - dpyr_remaining()) * 140 - get_stat("REDEALS", 0) * 20
+
+def dpyr_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return dpyr_is_uncovered(z)
+
+def dpyr_drop(fz, i, tz):
+    if tz != 2 or not dpyr_pick(fz, i):
+        return False
+    return card_rank(fz, i) == 13
+
+def dpyr_can_target(fz, fi, tz, ti):
+    if fz == tz or not dpyr_pick(fz, fi) or not dpyr_pick(tz, ti):
+        return False
+    return card_rank(fz, fi) + card_rank(tz, ti) == 13
+
+def dpyr_on_target(fz, fi, tz, ti):
+    if not dpyr_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 2)
+    move_cards(tz, ti, 2)
+    add_score(20)
+    return True
+
+def dpyr_click(z, i):
+    if dpyr_pick(z, i) and card_rank(z, i) == 13:
+        move_cards(z, i, 2)
+        add_score(10)
+        return True
+    return False
+
+def dpyr_status():
+    if dpyr_remaining() == 0:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "double_pyramid",
+    name: "Double Pyramid",
+    family: "Pyramid",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "pyramid", "triangle", "adding"],
+    layout: "columns",
+    description: "Thomas Warfield's two-deck Pyramid: a grand 9-row, 45-card overlapping triangle. Clear exposed pairs summing to 13 or solo Kings; Draw 1 from Stock with 2 redeals.",
+    decks: 2,
+    tableaus: 45,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: dpyr_eval,
+    on_deal: pyramid_deal,
+    on_layout: dpyr_layout,
+    can_pick: dpyr_pick,
+    can_drop: dpyr_drop,
+    can_target: dpyr_can_target,
+    on_target: dpyr_on_target,
+    on_card_click: dpyr_click,
+    on_stock_click: pyramid_stock,
+    get_status: dpyr_status,
+    doc: {
+        meta: [2, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Clear all 45 cards from the 9-row Double Pyramid.", "All 3 passes through the Stock are exhausted with no sum-to-13 pairs or Kings."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "59 cards in Stock; Draw 1 to Waste with 2 redeals." },
+            { index: 2, name: "Discard Pile", desc: "Cleared sum-to-13 pairs and solo Kings." },
+            { index: 3, name: "45-Card Double Pyramid", desc: "9 overlapping rows; remove exposed pairs summing to 13 or click solo Kings." }
+        ]
+    }
+})
+
+# --- Pyramid Dozen (1d open Giza cousin: Sum-to-12 pairs + Q+K pairs, clear all 28 pyramid cards) ---
+def p12_pair(r1, r2):
+    if r1 + r2 == 12:
+        return True
+    return (r1 == 12 and r2 == 13) or (r1 == 13 and r2 == 12)
+
+def p12_can_target(fz, fi, tz, ti):
+    if fz == tz:
+        return False
+    if not pyr_can_pick(True, fz, fi) or not pyr_can_pick(True, tz, ti):
+        return False
+    return p12_pair(card_rank(fz, fi), card_rank(tz, ti))
+
+def p12_on_target(fz, fi, tz, ti):
+    if not p12_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 2)
+    move_cards(tz, ti, 2)
+    add_score(20)
+    return True
+
+def p12_drop(fz, i, tz):
+    return False
+
+sol.define_game({
+    id: "pyramid_dozen",
+    name: "Pyramid Dozen",
+    family: "Pyramid",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "open",
+    tags: ["classic", "open", "adding", "pairing", "pyramid", "no_stock", "single_deck"],
+    layout: "pyramid",
+    description: "Open Giza cousin pairing uncovered cards totaling 12 (A+J, 2+10, 3+9, 4+8, 5+7, 6+6) plus Queen+King pairs; clear all 28 pyramid cards with no Stock.",
+    decks: 1,
+    tableaus: 28,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: giza_eval,
+    can_pick: giza_pick,
+    can_drop: p12_drop,
+    can_target: p12_can_target,
+    on_target: p12_on_target,
+    get_status: pyr_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Clear all 28 cards from the Pyramid using sum-to-12 pairs and Q+K pairs.", "No legal pairs remain."],
+        zones: [
+            { index: 2, name: "Discard Pile", desc: "Cleared sum-to-12 and Q+K pairs." },
+            { index: 3, name: "Pyramid (28 Cards)", desc: "7-row open pyramid; pair uncovered cards totaling 12 or Q+K." },
+            { index: 31, name: "Open Reserve (24 Cards)", desc: "8 open columns of 3; top cards pair with Pyramid or each other." }
+        ]
+    }
+})
+
+# --- Pharaohs (1d: Three 4-row 10-card Pyramids = 30 cards [3..32], 22 Stock Draw 1 [2 redeals], Sum-to-13 + solo Kings) ---
+def phr_uncovered(z):
+    if zone_size(z) == 0:
+        return False
+    if z == 0 or z == 1:
+        return True
+    if z < 3 or z > 32:
+        return False
+    rel = (z - 3) % 10
+    base = z - rel
+    if rel >= 6:
+        return True
+    row = 0
+    start = 0
+    while start + row + 1 <= rel:
+        start = start + row + 1
+        row = row + 1
+    col = rel - start
+    lc = base + start + row + 1 + col
+    return zone_size(lc) == 0 and zone_size(lc + 1) == 0
+
+def phr_remaining():
+    rem = 0
+    z = 3
+    while z <= 32:
+        if zone_size(z) > 0:
+            rem = rem + 1
+        z = z + 1
+    return rem
+
+def phr_eval():
+    return (30 - phr_remaining()) * 140 - get_stat("REDEALS", 0) * 40
+
+def phr_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return phr_uncovered(z)
+
+def phr_drop(fz, i, tz):
+    if tz != 2 or not phr_pick(fz, i):
+        return False
+    return card_rank(fz, i) == 13
+
+def phr_can_target(fz, fi, tz, ti):
+    if fz == tz:
+        return False
+    if not phr_pick(fz, fi) or not phr_pick(tz, ti):
+        return False
+    return card_rank(fz, fi) + card_rank(tz, ti) == 13
+
+def phr_on_target(fz, fi, tz, ti):
+    if not phr_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 2)
+    move_cards(tz, ti, 2)
+    add_score(20)
+    return True
+
+def phr_click(z, i):
+    if phr_pick(z, i) and card_rank(z, i) == 13:
+        move_cards(z, i, 2)
+        add_score(10)
+        return True
+    return False
+
+def phr_status():
+    if phr_remaining() == 0:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "pharaohs",
+    name: "Pharaohs",
+    family: "Pyramid",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "pairing", "pyramid", "single_deck"],
+    layout: "columns",
+    description: "Three-pyramid Sum-to-13 classic: clear three 4-row (10-card) pyramids by pairing uncovered cards totaling 13 or clicking solo Kings; 22-card Stock with 2 redeals.",
+    decks: 1,
+    tableaus: 30,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 25,
+    demo_seeds: [25, 29, 37],
+    eval_heuristic: phr_eval,
+    on_deal: pyramid_deal,
+    can_pick: phr_pick,
+    can_drop: phr_drop,
+    can_target: phr_can_target,
+    on_target: phr_on_target,
+    on_card_click: phr_click,
+    on_stock_click: pyramid_stock,
+    get_status: phr_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Clear all 30 cards across the three 4-row Pyramids by pairing ranks summing to 13 or solo Kings.", "All 3 Stock passes exhausted with no legal pairs."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "22 cards in Stock; Draw 1 to Waste (2 redeals, 3 passes total)." },
+            { index: 2, name: "Discard Pile", desc: "Cleared sum-to-13 pairs and solo Kings." },
+            { index: 3, name: "Three Pyramids (3 x 10)", desc: "Three 4-row overlapping pyramids; pair uncovered cards totaling 13 or click Kings." }
+        ]
+    }
+})
+

@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/canfield.eats](../../../games/canfield.eats) |
 | **Play Online** | [Play Storehouse](https://solitaireengine.org/?game=storehouse) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Also known as *The Reserve* (or *Thirteen Up*); pre-places all 4 Twos on Foundations (wrapping K→A, ending on Aces), Draw 1, 2 redeals `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## 2. Solver Considerations

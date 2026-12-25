@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/salic_law.eats](../../../games/salic_law.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck classic: 8 Queens set aside, 8 Kings head the tableau columns, and 8 foundations build up A→J regardless of suit. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

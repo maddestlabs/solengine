@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/leonis_own.eats](../../../games/leonis_own.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Also *Weavers*: 2-deck 13-pile exile weaving patience around 4 A-up and 4 K-down suit foundations. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

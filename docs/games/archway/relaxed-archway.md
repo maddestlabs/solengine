@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - Identical to [Archway](./archway.md): 2 decks (104 cards), 4 Ace-up + 4 King-down foundations in two flanking 2×2 blocks, 4 fanned face-up tableau columns of 12, and 13 rank-sorted Arch reserve packets overhead.
 

@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/labyrinth.eats](../../../games/labyrinth.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Tarbart's 1905 blockade patience: 4 pre-placed Aces, 8 columns where both top and bottom cards are playable, empty columns auto-refill. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

@@ -40,6 +40,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Decks:** 2 standard 52-card decks shuffled together (104 cards).
 - **Tableau (10 columns):** 4 face-up cards dealt to each column (40 cards total).

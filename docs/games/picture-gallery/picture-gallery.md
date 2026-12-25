@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/picture_gallery.eats](../../../games/picture_gallery.eats) |
 | **Play Online** | [Play Picture Gallery](https://solitaireengine.org/?game=picture_gallery) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `2026` verified via `solcli`).
 

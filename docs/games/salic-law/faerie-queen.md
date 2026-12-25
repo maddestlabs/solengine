@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/salic_law.eats](../../../games/salic_law.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 *Salic Law* cousin where Queens stay in play, 8 foundations build A→Q regardless of suit, and columns build down regardless of suit. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

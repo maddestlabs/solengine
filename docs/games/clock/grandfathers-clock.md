@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/clock.eats](../../../games/clock.eats) |
 | **Play Online** | [Play Grandfather's Clock](https://solitaireengine.org/?game=grandfathers_clock) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Twelve specific starter cards are pulled from a 52-card deck to form the clock face (1 o'clock clockwise to 12 o'clock: `10♥, J♠, Q♦, K♣, 2♥, 3♠, 4♦, 5♣, 6♥, 7♠, 8♦, 9♣`), and the remaining 40 cards are dealt face-up into 8 tableau columns of 5 `[Parlett1979]`, `[BVSSolitaire]`.
 
 - **Foundations (`0..11`):** Build **up by suit**, wrapping King to Ace, stopping once each pile reaches its matching hour (`A=1..10=10, J=11, Q=12`).

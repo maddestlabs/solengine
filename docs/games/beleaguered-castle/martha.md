@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/beleaguered_castle.eats](../../../games/beleaguered_castle.eats) |
 | **Play Online** | [Play Martha](https://solitaireengine.org/?game=martha) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 12 columns of 4 alternating face-down/face-up with 4 Aces pre-placed; empty columns accept only a **single card** `[Parlett1979]`, `[MoreheadMottSmith1949]`.
 
 ## 2. Solver Considerations

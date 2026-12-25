@@ -4,6 +4,7 @@
 #include "solengine/command_registry.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
 #include "solengine/ui/onscreen_keypad.hpp"
+#include "solengine/ui/text_edit_state.hpp"
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include <functional>
 #include <string>
@@ -104,6 +105,7 @@ private:
     KineticScroller scroller_{};
 
     std::string searchQuery_;
+    TextEditState textEdit_{};
     std::string savedRootQuery_;
     int savedRootHighlight_{0};
     CommandCategory selectedCategory_{CommandCategory::All};

@@ -5,7 +5,9 @@
 #include "solengine/ui/live_demo_stage.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
 #include "solengine/ui/onscreen_keypad.hpp"
+#include "solengine/ui/text_edit_state.hpp"
 #include "solengine/ui/option_list_dialog.hpp"
+#include "solengine/ui/vector_icon_renderer.hpp"
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include <string>
 #include <vector>
@@ -141,7 +143,8 @@ private:
     KineticScroller classicScroller_{};
     std::string activeGameId_{""};
     std::string searchQuery_{""};
-    std::string selectedCategory_{"POPULAR"};
+    TextEditState textEdit_{};
+    std::string selectedCategory_{"ALL"};
     std::string selectedFamily_{"ALL"};
     std::string selectedInventor_{"ALL"};
     std::string selectedInventorLabel_{"Inventor"};
@@ -211,6 +214,11 @@ private:
     RectF keypadToggleRect_{};
     RectF clearBtnRect_{};
     RectF keypadRect_{};
+    RectF docsBtnRect_{};
+    std::vector<vector_icon::RuleBadgeHit> ruleBadgeHits_;
+    std::string pinnedRuleTooltipText_{};
+    float pinnedRuleTooltipX_{0.0f};
+    float pinnedRuleTooltipY_{0.0f};
 };
 
 } // namespace solengine

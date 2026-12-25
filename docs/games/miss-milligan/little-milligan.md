@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 (52 cards) |
 | **Eatscript Source** | [games/miss_milligan.eats](../../../games/miss_milligan.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Single-deck version of [Miss Milligan](./miss-milligan.md): 7 columns start with 1 face-up card each, build down in alternating colors, move ordered runs, Kings only to empty spaces `[WolterSolitaire]`. Once Stock (`0`) is empty, the Weaving pocket (`13`) unlocks.
 
 ## Solver Considerations

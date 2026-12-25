@@ -10,8 +10,8 @@ sol.define_theme({
     description: "Full-grain tumbled pebbled cowhide leather with organic cellular grain, burnished crests, and shadowed crevices",
     version: 3,
     procedural: true,
-    lacquer: 0.82,
-    relief_bump: 2.2,
+    roughness: 0.50,
+    relief: 2.2,
     option_label: "Hide",
     options: [
         { id: "cognac",        name: "Burnished Cognac",     u: [0.38, 0.21, 0.11, 0.38] },
@@ -296,5 +296,5 @@ def pebbled_leather_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     ]
 
 def on_draw_background(ctx, w, h):
-    ctx.set_lacquer(0.42, 2.2)
+    ctx.set_material(0.50, 2.2)
     ctx.apply_shader("pebbled_leather_shader", intensity=1.0)

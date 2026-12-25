@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/beleaguered_castle.eats](../../../games/beleaguered_castle.eats) |
 | **Play Online** | [Play Beleaguered Castle](https://solitaireengine.org/?game=beleaguered_castle) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 The iconic Victorian open patience: 4 Aces pre-placed, 8 open rows of 6, build down regardless of suit, single card at a time `[Cadogan1870]`, `[Dick1883]`, `[Parlett1979]`.
 
 ## 2. Solver Considerations

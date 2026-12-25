@@ -11,7 +11,10 @@
       "nationality": "American",
       "bio": "Medical student at the University of Illinois who invented FreeCell in 1978 on the PLATO networked computer system by adapting C. L. Baker's same-suit patience to alternating-color building.",
       "links": [
-        { "label": "Wikipedia — FreeCell", "url": "https://en.wikipedia.org/wiki/FreeCell" }
+        {
+          "label": "Wikipedia — FreeCell",
+          "url": "https://en.wikipedia.org/wiki/FreeCell"
+        }
       ]
     },
     {
@@ -23,7 +26,10 @@
       "nationality": "American",
       "bio": "Creator of Baker's Game, popularized by Martin Gardner in his June 1968 Scientific American Mathematical Games column and directly inspiring Paul Alfille's FreeCell.",
       "links": [
-        { "label": "Wikipedia — Baker's Game", "url": "https://en.wikipedia.org/wiki/Baker%27s_Game" }
+        {
+          "label": "Wikipedia — Baker's Game",
+          "url": "https://en.wikipedia.org/wiki/Baker%27s_Game"
+        }
       ]
     },
     {
@@ -55,7 +61,10 @@
       "nationality": "American",
       "bio": "Software engineer who designed Seahaven Towers in 1988 for Silicon Graphics workstations, pairing FreeCell's four reserve cells with strict same-suit building and King-only empty columns.",
       "links": [
-        { "label": "Wikipedia — Seahaven Towers", "url": "https://en.wikipedia.org/wiki/Seahaven_Towers" }
+        {
+          "label": "Wikipedia — Seahaven Towers",
+          "url": "https://en.wikipedia.org/wiki/Seahaven_Towers"
+        }
       ]
     },
     {
@@ -67,7 +76,10 @@
       "nationality": "American",
       "bio": "Proprietor of the famous Saratoga Club casino in Saratoga Springs, New York, who popularized the bankroll solitaire bearing his name in the 1890s (buying the deck for $52 and paying $5 per foundation card).",
       "links": [
-        { "label": "Wikipedia — Richard Canfield", "url": "https://en.wikipedia.org/wiki/Richard_Canfield" }
+        {
+          "label": "Wikipedia — Richard Canfield",
+          "url": "https://en.wikipedia.org/wiki/Richard_Canfield"
+        }
       ]
     },
     {
@@ -79,7 +91,10 @@
       "nationality": "American",
       "bio": "Independent game designer, artist, and co-creator (with Kurt Bieg) of Scoundrel (2011), as well as acclaimed digital card and word games.",
       "links": [
-        { "label": "Wikipedia — Zach Gage", "url": "https://en.wikipedia.org/wiki/Zach_Gage" }
+        {
+          "label": "Wikipedia — Zach Gage",
+          "url": "https://en.wikipedia.org/wiki/Zach_Gage"
+        }
       ]
     },
     {
@@ -91,7 +106,10 @@
       "nationality": "American",
       "bio": "Creator of TriPeaks (1989), which became a worldwide phenomenon after its inclusion in Microsoft Entertainment Pack 3 (1991) and Microsoft Solitaire Collection.",
       "links": [
-        { "label": "Wikipedia — Tri Peaks", "url": "https://en.wikipedia.org/wiki/Tri_Peaks_(game)" }
+        {
+          "label": "Wikipedia — Tri Peaks",
+          "url": "https://en.wikipedia.org/wiki/Tri_Peaks_(game)"
+        }
       ]
     },
     {
@@ -113,7 +131,10 @@
       "nationality": "American",
       "bio": "Solitaire researcher, historian, and founder of Solitaire Laboratory. Designer of Giza (the open-information Pyramid puzzle) and author of the definitive FreeCell FAQ.",
       "links": [
-        { "label": "Solitaire Laboratory", "url": "https://www.solitairelaboratory.com/" }
+        {
+          "label": "Solitaire Laboratory",
+          "url": "https://www.solitairelaboratory.com/"
+        }
       ]
     },
     {
@@ -123,9 +144,12 @@
       "era": "golden_age",
       "years": "1909–1966",
       "nationality": "American",
-      "bio": "Bridge editor for The New York Times and co-author (with Geoffrey Mott-Smith) of The Complete Book of Solitaire and Patience Games (1949), introducing or codifying classics including Will o' the Wisp and Easthaven.",
+      "bio": "Bridge editor for The New York Times and co-author (with Geoffrey Mott-Smith) of The Complete Book of Solitaire and Patience Games (1949), introducing or codifying classics including Bristol, Will o' the Wisp, and Easthaven.",
       "links": [
-        { "label": "Wikipedia — Albert H. Morehead", "url": "https://en.wikipedia.org/wiki/Albert_H._Morehead" }
+        {
+          "label": "Wikipedia — Albert H. Morehead",
+          "url": "https://en.wikipedia.org/wiki/Albert_H._Morehead"
+        }
       ]
     },
     {
@@ -137,7 +161,10 @@
       "nationality": "American",
       "bio": "Games writer, cryptographer, and co-author (with Albert H. Morehead) of The Complete Book of Solitaire and Patience Games (1949), a foundational mid-century solitaire reference.",
       "links": [
-        { "label": "Wikipedia — Geoffrey Mott-Smith", "url": "https://en.wikipedia.org/wiki/Geoffrey_Mott-Smith" }
+        {
+          "label": "Wikipedia — Geoffrey Mott-Smith",
+          "url": "https://en.wikipedia.org/wiki/Geoffrey_Mott-Smith"
+        }
       ]
     },
     {
@@ -149,8 +176,14 @@
       "nationality": "British",
       "bio": "Renowned British card-game historian, board-game designer (Hare and Tortoise), and author of The Penguin Book of Patience (1979). Inventor of Black Hole, Penguin, Curds and Whey, Archway, and many other modern classics.",
       "links": [
-        { "label": "Parlett Games", "url": "https://www.parlettgames.uk/" },
-        { "label": "Wikipedia — David Parlett", "url": "https://en.wikipedia.org/wiki/David_Parlett" }
+        {
+          "label": "Parlett Games",
+          "url": "https://www.parlettgames.uk/"
+        },
+        {
+          "label": "Wikipedia — David Parlett",
+          "url": "https://en.wikipedia.org/wiki/David_Parlett"
+        }
       ]
     },
     {
@@ -162,7 +195,10 @@
       "nationality": "American",
       "bio": "Legendary American board and card game designer (Acquire, Can't Stop) and author of A Gamut of Games (1969), where he introduced Bowling Solitaire.",
       "links": [
-        { "label": "Wikipedia — Sid Sackson", "url": "https://en.wikipedia.org/wiki/Sid_Sackson" }
+        {
+          "label": "Wikipedia — Sid Sackson",
+          "url": "https://en.wikipedia.org/wiki/Sid_Sackson"
+        }
       ]
     },
     {
@@ -184,7 +220,10 @@
       "nationality": "American",
       "bio": "Founder of Goodsol Development and creator of Pretty Good Solitaire (1995–present), as well as the inventor of Aces and Kings and dozens of popular modern solitaire variants.",
       "links": [
-        { "label": "Goodsol / Pretty Good Solitaire", "url": "https://www.goodsol.com/" }
+        {
+          "label": "Goodsol / Pretty Good Solitaire",
+          "url": "https://www.goodsol.com/"
+        }
       ]
     },
     {
@@ -196,7 +235,10 @@
       "nationality": "British",
       "bio": "Pioneering Victorian author of the five-volume Games of Patience for One or More Players (1888–1900), who documented and originated numerous classic British patiences including Tam O'Shanter and Westcliff.",
       "links": [
-        { "label": "Wikipedia — Mary Whitmore Jones", "url": "https://en.wikipedia.org/wiki/Mary_Whitmore_Jones" }
+        {
+          "label": "Wikipedia — Mary Whitmore Jones",
+          "url": "https://en.wikipedia.org/wiki/Mary_Whitmore_Jones"
+        }
       ]
     },
     {
@@ -209,7 +251,10 @@
       "is_special": true,
       "bio": "Original solitaire modes, procedural/infinite adaptations, and tabletop sandboxes designed specifically for SolEngine.",
       "links": [
-        { "label": "SolEngine", "url": "https://solitaireengine.org/" }
+        {
+          "label": "SolEngine",
+          "url": "https://solitaireengine.org/"
+        }
       ]
     },
     {
@@ -221,6 +266,56 @@
       "nationality": "International",
       "is_special": true,
       "bio": "Classic patience and solitaire games of traditional, anonymous, or folk origin passed down through 18th–20th century compendiums.",
+      "links": []
+    },
+    {
+      "id": "fred_lunde",
+      "name": "Fred Lunde",
+      "sort_name": "Lunde, Fred",
+      "era": "modern",
+      "years": "Contemporary",
+      "nationality": "American",
+      "bio": "Solitaire designer credited with Fred's Spider, a high-skill two-deck Spider hybrid with direct Ace-to-King suit foundations.",
+      "links": []
+    },
+    {
+      "id": "adam_selene",
+      "name": "Adam Selene",
+      "sort_name": "Selene, Adam",
+      "era": "modern",
+      "years": "Contemporary",
+      "nationality": "Unknown",
+      "bio": "Solitaire designer credited with Simon Jester, a two-deck open triangular expansion of Simple Simon.",
+      "links": []
+    },
+    {
+      "id": "ann_edwards",
+      "name": "Ann Edwards",
+      "sort_name": "Edwards, Ann",
+      "era": "modern",
+      "years": "Contemporary",
+      "nationality": "Unknown",
+      "bio": "Solitaire designer credited with Smokey, a same-color Klondike variant with same-suit sequence movement.",
+      "links": []
+    },
+    {
+      "id": "peter_voke",
+      "name": "Peter Voke",
+      "sort_name": "Voke, Peter",
+      "era": "modern",
+      "years": "Contemporary",
+      "nationality": "Unknown",
+      "bio": "Solitaire designer credited with Vineyard and related 10-column Baker's Dozen variants created in Pretty Good Solitaire's Solitaire Wizard.",
+      "links": []
+    },
+    {
+      "id": "jan_wolter",
+      "name": "Jan Wolter",
+      "sort_name": "Wolter, Jan",
+      "era": "modern",
+      "years": "1957–2015",
+      "nationality": "American",
+      "bio": "Computer scientist, solitaire researcher, creator of Politaire (Polymorphic Solitaire), and author of empirical solitaire solver analyses.",
       "links": []
     }
   ]

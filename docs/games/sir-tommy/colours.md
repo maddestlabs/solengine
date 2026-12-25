@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Related to *Lady Betty* `[BVSSolitaire]`. Four foundations start with Red 2, Black 3, Red 4, and Black 5 and build up **by color** (wrapping `K → A`) to 13 cards each. Draw 1 card at a time and park on any of 6 waste piles (`6..11`). No redeals.
 
 ## Solver Considerations

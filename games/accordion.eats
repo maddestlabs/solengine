@@ -478,3 +478,118 @@ sol.define_game({
         ]
     }
 })
+
+# =============================================================================
+# 4. Push Pin (1-Deck Sandwich Ribbon without Royal anchors)
+# =============================================================================
+
+def pp_deal():
+    if zone_size(53) > 0:
+        move_cards(53, zone_size(53) - 1, 1)
+        flip_card(1, 0, True)
+    return True
+
+def pp_can_drop(from_z, i, to_z):
+    if from_z < 3 or from_z > 52 or to_z < 1 or to_z >= from_z:
+        return False
+    if zone_size(from_z) == 0 or zone_size(to_z) == 0:
+        return False
+    if i != zone_size(from_z) - 1:
+        return False
+    diff = from_z - to_z
+    if diff != 2 and diff != 3:
+        return False
+    if not rib_match(from_z, to_z):
+        return False
+    if diff == 2:
+        return zone_size(to_z + 1) > 0
+    return zone_size(to_z + 1) > 0 and zone_size(to_z + 2) > 0
+
+def pp_on_drop(from_z, i, to_z):
+    if not pp_can_drop(from_z, i, to_z):
+        return False
+    diff = from_z - to_z
+    if diff == 2:
+        move_cards(to_z + 1, 0, 0)
+        rib_collapse(1, 52)
+        add_score(10)
+        return True
+    move_cards(to_z + 1, 0, 0)
+    move_cards(to_z + 2, 0, 0)
+    rib_collapse(1, 52)
+    add_score(20)
+    return True
+
+def pp_click(z, i):
+    if z < 2 or z > 51 or zone_size(z) == 0:
+        return False
+    if z + 2 <= 52 and zone_size(z - 1) > 0 and zone_size(z + 1) > 0 and zone_size(z + 2) > 0:
+        if rib_match(z - 1, z + 2):
+            move_cards(z, 0, 0)
+            move_cards(z + 1, 0, 0)
+            rib_collapse(1, 52)
+            add_score(20)
+            return True
+    if z - 2 >= 1 and zone_size(z - 2) > 0 and zone_size(z - 1) > 0 and zone_size(z + 1) > 0:
+        if rib_match(z - 2, z + 1):
+            move_cards(z - 1, 0, 0)
+            move_cards(z, 0, 0)
+            rib_collapse(1, 52)
+            add_score(20)
+            return True
+    if zone_size(z - 1) > 0 and zone_size(z + 1) > 0 and rib_match(z - 1, z + 1):
+        move_cards(z, 0, 0)
+        rib_collapse(1, 52)
+        add_score(10)
+        return True
+    return False
+
+def pp_status():
+    if zone_size(53) == 0 and zone_size(3) == 0:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "push_pin",
+    name: "Push Pin",
+    family: "Accordion",
+    category: "POPULAR",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["ribbon", "minimal", "relaxed", "single_deck"],
+    layout: "grid",
+    ribbon_rule: "sandwich_1_2",
+    dynamic_layout: True,
+    description: "Unanchored sibling of Betrothal (Royal Marriage). Deal cards into a collapsing ribbon and discard any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards until only 2 cards remain.",
+    decks: 1,
+    tableaus: 52,
+    foundations: 1,
+    freecells: 0,
+    grid_cols: 13,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: bet_eval,
+    on_deal: pp_deal,
+    on_layout: bet_layout,
+    can_pick: bet_pick,
+    can_drop: pp_can_drop,
+    on_drop: pp_on_drop,
+    on_card_click: pp_click,
+    on_stock_click: bet_stock,
+    get_status: pp_status,
+    doc: {
+        meta: [2, "Quick", 2, "Relaxed", 2, "Casual"],
+        aliases: [],
+        goal: ["Discard 50 cards so at most 2 cards remain in the ribbon after Stock is empty.", "Stock is empty and no more sandwiched cards can be discarded."],
+        zones: [
+            { index: 53, name: "Stock", desc: "Click to deal the next card onto the right end of the ribbon (0 redeals)." },
+            { index: 0, name: "Discarded", desc: "Removed cards that were sandwiched between two matching-suit or matching-rank cards." },
+            { index: 1, name: "Card Ribbon", desc: "Click any 1 or 2 cards sandwiched between two matching-suit or matching-rank cards to discard them (or drag the right match onto the left match)." }
+        ]
+    }
+})

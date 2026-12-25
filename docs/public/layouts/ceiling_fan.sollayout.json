@@ -1,0 +1,452 @@
+{
+  "spec": "card-layout/1",
+  "name": "Ceiling Fan",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -9.69,
+      "y": -0.89,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -8.55,
+      "y": -0.89,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.89,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.89,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 8.55,
+      "y": -0.89,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 9.69,
+      "y": -0.89,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -9.69,
+      "y": 0.89,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -8.55,
+      "y": 0.89,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -7.41,
+      "y": 0.89,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -6.27,
+      "y": 0.89,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.89,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.89,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.89,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.89,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.89,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.89,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.89,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.89,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.89,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.89,
+      "z": 43,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 6.27,
+      "y": 0.89,
+      "z": 44,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 7.41,
+      "y": 0.89,
+      "z": 45,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 8.55,
+      "y": 0.89,
+      "z": 46,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 9.69,
+      "y": 0.89,
+      "z": 47,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "ceiling_fan",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJDZWlsaW5nIEZhbiIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotOS42OSwieSI6LTAuODksInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoid2FzdGUiLCJ4IjotOC41NSwieSI6LTAuODksInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjYuMjcsInkiOi0wLjg5LCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo3LjQxLCJ5IjotMC44OSwieiI6MjF9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6OC41NSwieSI6LTAuODksInoiOjIyfSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjkuNjksInkiOi0wLjg5LCJ6IjoyM30seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotOS42OSwieSI6MC44OSwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotOC41NSwieSI6MC44OSwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNy40MSwieSI6MC44OSwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi4yNywieSI6MC44OSwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuMTMsInkiOjAuODksInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjowLjg5LCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6MC44OSwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuODksInoiOjM3LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjg5LCJ6IjozOCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjg5LCJ6IjozOSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjg5LCJ6Ijo0MCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjg5LCJ6Ijo0MSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjowLjg5LCJ6Ijo0MiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjEzLCJ5IjowLjg5LCJ6Ijo0MywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo2LjI3LCJ5IjowLjg5LCJ6Ijo0NCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo3LjQxLCJ5IjowLjg5LCJ6Ijo0NSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo4LjU1LCJ5IjowLjg5LCJ6Ijo0NiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo5LjY5LCJ5IjowLjg5LCJ6Ijo0NywiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Redeal (2)",
+          "desc": "Click to gather remaining fan cards and redeal into open piles of 3 (up to 2 redeals)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Redeal (2)",
+          "desc": "Click to gather remaining fan cards and redeal into open piles of 3 (up to 2 redeals)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty."
+        }
+      ]
+    }
+  }
+}

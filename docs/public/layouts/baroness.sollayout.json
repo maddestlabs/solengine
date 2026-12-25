@@ -1,0 +1,110 @@
+{
+  "spec": "card-layout/1",
+  "name": "Baroness",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.8,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.8,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.8,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.8,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.8,
+      "z": 24
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "baroness",
+      "family": "Simple Addition",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCYXJvbmVzcyIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuMCwieSI6LTAuOCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjAuOCwieiI6MjB9LHsiaWQiOiJ6MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuOCwieiI6MjF9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjgsInoiOjIyfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuOCwieiI6MjN9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC44LCJ6IjoyNH1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard",
+          "desc": "Cleared pairs and Kings."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Piles (1-5)",
+          "desc": "Pair top cards summing to 13; click Kings alone."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Piles (1-5)",
+          "desc": "Pair top cards summing to 13; click Kings alone."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Piles (1-5)",
+          "desc": "Pair top cards summing to 13; click Kings alone."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Piles (1-5)",
+          "desc": "Pair top cards summing to 13; click Kings alone."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Piles (1-5)",
+          "desc": "Pair top cards summing to 13; click Kings alone."
+        }
+      ]
+    }
+  }
+}

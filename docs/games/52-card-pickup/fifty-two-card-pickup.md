@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck (4 suits), all cards dealt face-up across 52 individual scattered positions on the table (`layout: "scatter"`).
 - **Stock:** None (`stock_deal_mode: "none"`).

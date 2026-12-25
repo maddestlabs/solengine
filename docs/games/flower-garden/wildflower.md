@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/flower_garden.eats](../../../games/flower_garden.eats) |
 | **Play Online** | [Play Wildflower](https://solitaireengine.org/?game=wildflower) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Flower Garden allowing same-suit descending sequences to move together as a unit `[Parlett1979]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

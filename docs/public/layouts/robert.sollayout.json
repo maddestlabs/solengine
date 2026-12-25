@@ -1,0 +1,50 @@
+{
+  "spec": "card-layout/1",
+  "name": "Robert",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 20
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "robert",
+      "family": "Golf",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJSb2JlcnQiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU3LCJ5IjotMC44LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6Indhc3RlIiwieCI6LTAuNTcsInkiOjAuOCwieiI6MjB9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundation",
+          "desc": "Starts with 1 random card; build +-1 rank regardless of suit, wrapping K <-> A."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": "Top card plays to Foundation when adjacent in rank."
+        }
+      ]
+    }
+  }
+}

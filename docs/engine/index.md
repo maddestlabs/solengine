@@ -12,11 +12,12 @@ SolEngine is a **C++20 / WebGPU / WebGL2** procedural solitaire sandbox driven b
 
 | Guide | Covers |
 | :--- | :--- |
-| **[Packages, Presets & Gists](/engine/packages)** | All 11 `sol.define_*` constructors, `sol.define_preset`, and `?gist=` sharing |
+| **[Packages, Presets & Gists](/engine/packages)** | All 12 `sol.define_*` constructors, `sol.define_preset`, and `?gist=` sharing |
 | **[Games, Rules & Layouts](/engine/games)** | `sol.define_game`, `sol.define_series`, board queries/mutations, procedural layouts, HUD widgets & Help docs |
 | **[Decks & Card Backs](/engine/decks)** | `sol.define_deck`, `sol.define_card_back`, `CardCanvas` (`ctx.*`), Baroque relief & metallic finishes |
 | **[Themes, ProcTex & PostFX](/engine/themes)** | `sol.define_theme`, 34 `tex.*` procedural texture nodes, and `sol.define_postfx` WGSL/GLSL passes |
 | **[Audio, Ambience & Music](/engine/audio)** | `sol.define_sound_pack` (`audio.*`), `sol.define_ambience`, `sol.define_music`, and `sol.define_playlist` |
+| **[Victory Animations](/engine/victory)** | `sol.define_victory_anim`, multi-stage choreography, classic trails, and scripted `vic.*` 3D celebrations |
 | **[Eatscript Language & Stdlib](/engine/eatscript)** | Syntax, `math.*`, `string.*`, `eat.param`, determinism & solver safety |
 
 👉 Also see the **[Eatscript v2 Unified Format Specification](../eats-v2-revamp.md)**.

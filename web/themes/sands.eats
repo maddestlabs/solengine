@@ -8,8 +8,8 @@ sol.define_theme({
     description: "Pure procedural sand tabletops: wind-rippled dunes, wet tidal sand with water-film sheen, and fine beach sand",
     version: 1,
     procedural: true,
-    lacquer: 0.2,
-    relief_bump: 2.6,
+    roughness: 0.92,
+    relief: 2.6,
     option_label: "Surface",
     options: [
         { id: "fine",    name: "Fine Beach",    u: [0.92, 0.79, 0.58, 0.2] },
@@ -130,14 +130,14 @@ def fine_sand_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
 
 def on_draw_background(ctx, w, h):
     if (option_id == "wet"):
-        ctx.set_lacquer(0.75, 0.45)
+        ctx.set_material(0.26, 0.45)
         ctx.fill_rect(0, 0, w, h, "#b6966e")
         ctx.apply_shader("wet_sand_shader", intensity=1.0)
     elif (option_id == "fine"):
-        ctx.set_lacquer(0.0, 1.8)
+        ctx.set_material(0.94, 1.8)
         ctx.fill_rect(0, 0, w, h, "#e4c89c")
         ctx.apply_shader("fine_sand_shader", intensity=1.0)
     else:
-        ctx.set_lacquer(0.02, 2.6)
+        ctx.set_material(0.92, 2.6)
         ctx.fill_rect(0, 0, w, h, "#dfc092")
         ctx.apply_shader("rippled_sand_shader", intensity=1.0)

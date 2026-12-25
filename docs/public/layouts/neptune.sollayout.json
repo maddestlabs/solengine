@@ -1,0 +1,155 @@
+{
+  "spec": "card-layout/1",
+  "name": "Neptune",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -1.57,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.03,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.03,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.03,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.03,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.03,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 1.57,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 1.57,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 1.57,
+      "z": 27
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "neptune",
+      "family": "Simple Pairs",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJOZXB0dW5lIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotMS41NywieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjAuMDMsInoiOjIwfSx7ImlkIjoiejIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjowLjAzLCJ6IjoyMX0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuMDMsInoiOjIyfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuMDMsInoiOjIzfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjAuMDMsInoiOjI0fSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjoxLjU3LCJ6IjoyNX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MS41NywieiI6MjZ9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjoxLjU3LCJ6IjoyN31dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard",
+          "desc": "Cleared consecutive-rank pairs (A-2 through Q-K, no K-A wrap)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (8 Slots)",
+          "desc": "8 single-card slots; emptied slots auto-refill from Stock."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (8 Slots)",
+          "desc": "8 single-card slots; emptied slots auto-refill from Stock."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (8 Slots)",
+          "desc": "8 single-card slots; emptied slots auto-refill from Stock."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (8 Slots)",
+          "desc": "8 single-card slots; emptied slots auto-refill from Stock."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (8 Slots)",
+          "desc": "8 single-card slots; emptied slots auto-refill from Stock."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (8 Slots)",
+          "desc": "8 single-card slots; emptied slots auto-refill from Stock."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (8 Slots)",
+          "desc": "8 single-card slots; emptied slots auto-refill from Stock."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (8 Slots)",
+          "desc": "8 single-card slots; emptied slots auto-refill from Stock."
+        }
+      ]
+    }
+  }
+}

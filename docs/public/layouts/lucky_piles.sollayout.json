@@ -1,0 +1,327 @@
+{
+  "spec": "card-layout/1",
+  "name": "Lucky Piles",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.48,
+      "y": -2.53,
+      "z": 15
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.33,
+      "y": -2.53,
+      "z": 16
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.82,
+      "y": -2.53,
+      "z": 17
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.97,
+      "y": -2.53,
+      "z": 18
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -3.84,
+      "y": -0.78,
+      "z": 20,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.92,
+      "y": -0.78,
+      "z": 21,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -0.78,
+      "z": 22,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 1.92,
+      "y": -0.78,
+      "z": 23,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 3.84,
+      "y": -0.78,
+      "z": 24,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -3.84,
+      "y": 0.88,
+      "z": 25,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -1.92,
+      "y": 0.88,
+      "z": 26,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.88,
+      "z": 27,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 1.92,
+      "y": 0.88,
+      "z": 28,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.84,
+      "y": 0.88,
+      "z": 29,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -1.92,
+      "y": 2.53,
+      "z": 30,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 2.53,
+      "z": 31,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 1.92,
+      "y": 2.53,
+      "z": 32,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "lucky_piles",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJMdWNreSBQaWxlcyIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjQ4LCJ5IjotMi41MywieiI6MTV9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuMzMsInkiOi0yLjUzLCJ6IjoxNn0seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjgyLCJ5IjotMi41MywieiI6MTd9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS45NywieSI6LTIuNTMsInoiOjE4fSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjg0LCJ5IjotMC43OCwieiI6MjAsImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS45MiwieSI6LTAuNzgsInoiOjIxLCJmYW4iOlswLjI0LDAuMF19LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjotMC43OCwieiI6MjIsImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjkyLCJ5IjotMC43OCwieiI6MjMsImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My44NCwieSI6LTAuNzgsInoiOjI0LCJmYW4iOlswLjI0LDAuMF19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjg0LCJ5IjowLjg4LCJ6IjoyNSwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS45MiwieSI6MC44OCwieiI6MjYsImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjg4LCJ6IjoyNywiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjkyLCJ5IjowLjg4LCJ6IjoyOCwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjg0LCJ5IjowLjg4LCJ6IjoyOSwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS45MiwieSI6Mi41MywieiI6MzAsImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjoyLjUzLCJ6IjozMSwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjkyLCJ5IjoyLjUzLCJ6IjozMiwiZmFuIjpbMC4yNCwwLjBdfV19",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau Fans (1-13)",
+          "desc": "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces."
+        }
+      ]
+    }
+  }
+}

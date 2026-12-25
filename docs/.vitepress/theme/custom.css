@@ -38,6 +38,18 @@
   --sol-card-bg: #faf6ec;
   --sol-card-border: rgba(117, 87, 31, 0.34);
 
+  /* Procedural Game Layout Icons (Light Mode) */
+  --sol-lay-felt: #143020;
+  --sol-lay-border: rgba(154, 111, 30, 0.6);
+  --sol-lay-accent: #e5b94c;
+  --sol-lay-up: #f7f1e3;
+  --sol-lay-up-stroke: rgba(32, 24, 16, 0.65);
+  --sol-lay-down: #9c7d4b;
+  --sol-lay-fnd-fill: #373220;
+  --sol-lay-fc: rgba(229, 185, 76, 0.78);
+  --sol-lay-badge-green: #73eb8c;
+  --sol-lay-badge-red: #f07a6b;
+
   --vp-home-hero-name-color: transparent;
   --vp-home-hero-name-background: linear-gradient(135deg, #75571f 0%, #b88428 50%, #9a6f1e 100%);
   --vp-home-hero-image-background-image: radial-gradient(circle, rgba(199, 158, 56, 0.28) 0%, rgba(199, 158, 56, 0) 68%);
@@ -79,6 +91,18 @@
   --sol-felt: #152b1c;
   --sol-card-bg: #1b1713;
   --sol-card-border: rgba(199, 158, 56, 0.28);
+
+  /* Procedural Game Layout Icons (Dark Mode) */
+  --sol-lay-felt: #0d2117;
+  --sol-lay-border: rgba(199, 158, 56, 0.48);
+  --sol-lay-accent: #f0cc5c;
+  --sol-lay-up: #f0e8d9;
+  --sol-lay-up-stroke: rgba(34, 26, 18, 0.65);
+  --sol-lay-down: #8f7752;
+  --sol-lay-fnd-fill: #3c3422;
+  --sol-lay-fc: rgba(199, 158, 56, 0.74);
+  --sol-lay-badge-green: #73eb8c;
+  --sol-lay-badge-red: #f07a6b;
 
   --vp-home-hero-name-color: transparent;
   --vp-home-hero-name-background: linear-gradient(135deg, #ffeba3 0%, #f0cc5c 45%, #c79e38 100%);

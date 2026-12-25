@@ -5,6 +5,7 @@
 #include "solengine/replay_track.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
 #include "solengine/ui/onscreen_keypad.hpp"
+#include "solengine/ui/text_edit_state.hpp"
 #include <functional>
 #include <string>
 #include <vector>
@@ -101,6 +102,7 @@ private:
     uint32_t layoutSeed_{0u};
     bool supportsLayoutLock_{false};
     std::string seedText_{"2026"};
+    TextEditState textEdit_{};
     std::string variantName_{"Klondike"};
     std::string targetGameId_;
     uint32_t activeBoardSeed_{2026u};

@@ -36,6 +36,7 @@ Three-deck (156-card) expansion of Forty Thieves dealing 60 cards across 12 colu
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 3 standard 52-card decks (156 cards).
 - **Stock (`0`):** 96 cards face-down.

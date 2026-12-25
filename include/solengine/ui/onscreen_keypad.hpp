@@ -88,7 +88,7 @@ public:
         const Config& cfg
     );
 
-    /// Handle primary mouse/touch press. Returns an Event if a key was activated.
+    /// Handle primary mouse/touch press or release. Returns an Event if a key was activated.
     Event handleMouseButton(
         int button,
         int action,
@@ -97,8 +97,17 @@ public:
         AudioFoleyEngine& foley
     );
 
+    /// Cancel hold-to-repeat if pointer drags off the held key.
+    void handleMouseMove(float mouseX, float mouseY) noexcept;
+
+    /// Advance hold-to-repeat timer while a repeatable key (Backspace or Char) is held.
+    [[nodiscard]] Event updateRepeat(float dt) noexcept;
+
+    /// Cancel any active key-repeat hold.
+    void cancelRepeat() noexcept;
+
     /// Clear cached hitboxes (e.g. when keypad is hidden).
-    void clearHitRects() noexcept { keys_.clear(); }
+    void clearHitRects() noexcept { keys_.clear(); cancelRepeat(); }
 
     /// Draw a consistent vector keyboard/numpad toggle button inside a search or input bar.
     static void drawToggleButton(
@@ -137,6 +146,14 @@ private:
     bool shiftActive_{true};
     bool capsLock_{false};
     std::vector<KeyRect> keys_;
+
+    // Hold-to-repeat state for held Backspace / Char keys
+    bool repeatHeld_{false};
+    bool repeatStarted_{false};
+    KeyAction repeatAction_{KeyAction::Char};
+    char repeatChar_{'\0'};
+    float repeatTimer_{0.0f};
+    float repeatRectX_{0.0f}, repeatRectY_{0.0f}, repeatRectW_{0.0f}, repeatRectH_{0.0f};
 };
 
 } // namespace solengine

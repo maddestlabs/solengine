@@ -9,8 +9,8 @@ sol.define_theme({
     version: 3,
     procedural: true,
     option_label: "Leather",
-    lacquer: 1.5,
-    relief_bump: 4.0,
+    roughness: 0.52,
+    relief: 3.2,
     options: [
         { id: "cognac",  name: "Cognac",  u: [0.36, 0.18, 0.08, 1.0] },
         { id: "camel",   name: "Camel",   u: [0.48, 0.33, 0.16, 1.0] },

@@ -1,0 +1,382 @@
+{
+  "spec": "card-layout/1",
+  "name": "Triple Canfield",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 3,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -7.41,
+      "y": -0.84,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -6.27,
+      "y": -0.84,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -5.13,
+      "y": -0.84,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -0.84,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -0.84,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.84,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.84,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.84,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.84,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.84,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.84,
+      "z": 28
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.84,
+      "z": 29
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.84,
+      "z": 30
+    },
+    {
+      "id": "z14",
+      "role": "reserve",
+      "x": -3.99,
+      "y": 0.84,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.84,
+      "z": 31
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.84,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.84,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.84,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.84,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.84,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.84,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.84,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "triple_canfield",
+      "family": "Canfield",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJUcmlwbGUgQ2FuZmllbGQiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjMsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InN0b2NrIiwieCI6LTcuNDEsInkiOi0wLjg0LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6Indhc3RlIiwieCI6LTYuMjcsInkiOi0wLjg0LCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNS4xMywieSI6LTAuODQsInoiOjIwfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0zLjk5LCJ5IjotMC44NCwieiI6MjF9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTIuODUsInkiOi0wLjg0LCJ6IjoyMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTAuODQsInoiOjIzfSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjU3LCJ5IjotMC44NCwieiI6MjR9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC41NywieSI6LTAuODQsInoiOjI1fSx7ImlkIjoiejgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0wLjg0LCJ6IjoyNn0seyJpZCI6Ino5Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjg1LCJ5IjotMC44NCwieiI6Mjd9LHsiaWQiOiJ6MTAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuOTksInkiOi0wLjg0LCJ6IjoyOH0seyJpZCI6InoxMSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NS4xMywieSI6LTAuODQsInoiOjI5fSx7ImlkIjoiejEyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo2LjI3LCJ5IjotMC44NCwieiI6MzB9LHsiaWQiOiJ6MTQiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0zLjk5LCJ5IjowLjg0LCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEzIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo3LjQxLCJ5IjotMC44NCwieiI6MzF9LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjowLjg0LCJ6IjozMSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44NCwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuODQsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuODQsInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuODQsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuODQsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTksInkiOjAuODQsInoiOjM3LCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "122 cards in Stock; Draw 3 to Waste with unlimited redeals."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F10",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F11",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Reserve (26 Cards)",
+          "desc": "Top card playable; auto-refills empty tableau columns."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "F12",
+          "role": "foundation",
+          "name": "Foundations (1-12)",
+          "desc": "Build up in suit wrapping K->A from BASE_RANK."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "Build down alternating colors (wrapping A->K); ordered runs move."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "Build down alternating colors (wrapping A->K); ordered runs move."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "Build down alternating colors (wrapping A->K); ordered runs move."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "Build down alternating colors (wrapping A->K); ordered runs move."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "Build down alternating colors (wrapping A->K); ordered runs move."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "Build down alternating colors (wrapping A->K); ordered runs move."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (7 Columns)",
+          "desc": "Build down alternating colors (wrapping A->K); ordered runs move."
+        }
+      ]
+    }
+  }
+}

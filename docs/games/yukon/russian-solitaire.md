@@ -37,6 +37,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck, all 52 cards dealt directly to the tableau (no Stock, no Waste).
 - **Tableau (7 columns):** `[1, 6, 7, 8, 9, 10, 11]` cards (21 face-down, 31 face-up), identical to [Yukon](yukon.md).

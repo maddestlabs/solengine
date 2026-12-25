@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - Identical to [Accordion](accordion.md) with 32 cards (`7, 8, 9, 10, J, Q, K, A` in all 4 suits): fold any pile **1 or 3 spaces left** onto a pile sharing its **suit or rank**.
 - **Victory:** Compress all 32 cards into **1 single pile**.
 

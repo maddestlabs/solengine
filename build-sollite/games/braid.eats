@@ -217,3 +217,101 @@ sol.define_game({
         ]
     }
 })
+
+
+# =============================================================================
+# Fort (2 Decks Braid Variant: 0..3 4 Aces Suit-Up, 4..7 4 Kings Suit-Down,
+#       8 21-card Central Braid, 9..12 4 Left Auto-Refill Cells, 13..16 4 Right Waste Cells,
+#       17 Waste, 18 Stock, 2 Redeals)
+# =============================================================================
+
+def fort_deal():
+    set_stat("REDEALS", 0)
+    s = 0
+    while s < 4:
+        i = zone_size(18) - 1
+        while i >= 0:
+            if card_rank(18, i) == 1 and card_suit(18, i) == s:
+                extract_card(18, i, s)
+                flip_card(s, 0, True)
+                i = -1
+            i = i - 1
+        i = zone_size(18) - 1
+        while i >= 0:
+            if card_rank(18, i) == 13 and card_suit(18, i) == s:
+                extract_card(18, i, 4 + s)
+                flip_card(4 + s, 0, True)
+                i = -1
+            i = i - 1
+        s = s + 1
+    k = 0
+    while k < 21 and zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, 8)
+        flip_card(8, zone_size(8) - 1, True)
+        k = k + 1
+    z = 9
+    while z <= 16 and zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def fort_drop(fz, fi, tz):
+    if fz == tz or not brd_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 13 and tz <= 16 and zone_size(tz) == 0:
+        return fz == 17
+    return False
+
+sol.define_game({
+    id: "fort",
+    name: "Fort",
+    family: "Braid",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "reserve", "double_deck", "dual_foundation", "redeal"],
+    layout: "grid",
+    foundation_mode: "dual_updown",
+    description: "Dual-foundation Braid variant: 4 pre-placed Aces build UP and 4 pre-placed Kings build DOWN in suit, fed by a 21-card Central Braid, 4 auto-refill left cells, and 4 Waste-only right cells (2 redeals).",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 5,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 19,
+    demo_seeds: [19, 21, 31],
+    eval_heuristic: brd_eval,
+    on_deal: fort_deal,
+    can_pick: brd_pick,
+    can_drop: fort_drop,
+    on_stock_click: brd_stock,
+    on_turn_end: brd_te,
+    get_status: brd_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Strategic"],
+        aliases: [],
+        goal: ["Build Foundations 1-4 up (A->K) and 5-8 down (K->A) in suit.", "No legal moves remain after 2 redeals."],
+        zones: [
+            { index: 0, name: "Foundations Up (4 Aces)", desc: "4 pre-placed Aces; build up in suit to King." },
+            { index: 4, name: "Foundations Down (4 Kings)", desc: "4 pre-placed Kings; build down in suit to Ace." },
+            { index: 8, name: "Central Braid (21 Cards)", desc: "Top card plays to Foundations and auto-refills Left Cells." },
+            { index: 9, name: "8 Side Reserve Cells", desc: "4 Left cells auto-refill from Braid/Waste; 4 Right cells accept cards from Waste." },
+            { index: 17, name: "Waste & Stock", desc: "67 cards in Stock; draw 1 to Waste (2 redeals)." }
+        ]
+    }
+})

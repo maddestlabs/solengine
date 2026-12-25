@@ -1,0 +1,292 @@
+{
+  "spec": "card-layout/1",
+  "name": "Antares",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -3.99,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.8,
+      "z": 22
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.8,
+      "z": 23
+    },
+    {
+      "id": "z8",
+      "role": "reserve",
+      "x": -3.99,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.8,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "antares",
+      "family": "FreeCell",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJBbnRhcmVzIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTMuOTksInkiOi0wLjgsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0yLjg1LCJ5IjotMC44LCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMS43MSwieSI6LTAuOCwieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTAuNTcsInkiOi0wLjgsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0wLjgsInoiOjIwfSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0wLjgsInoiOjIxfSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuODUsInkiOi0wLjgsInoiOjIyfSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuOTksInkiOi0wLjgsInoiOjIzfSx7ImlkIjoiejgiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0zLjk5LCJ5IjowLjgsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuOCwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuOCwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuOCwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44LCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjgsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuOCwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC44LCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "FreeCells (1-4)",
+          "desc": "4 temporary single-card holding cells, starting empty."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "FreeCells (1-4)",
+          "desc": "4 temporary single-card holding cells, starting empty."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "FreeCells (1-4)",
+          "desc": "4 temporary single-card holding cells, starting empty."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "FreeCells (1-4)",
+          "desc": "4 temporary single-card holding cells, starting empty."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "RES",
+          "role": "reserve",
+          "name": "FreeCell Half (Cols 1-4)",
+          "desc": "4 piles of 7; build down alternating colors; supermove runs; any card fills empty spaces."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T2",
+          "role": "tableau",
+          "name": "FreeCell Half (Cols 1-4)",
+          "desc": "4 piles of 7; build down alternating colors; supermove runs; any card fills empty spaces."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T3",
+          "role": "tableau",
+          "name": "FreeCell Half (Cols 1-4)",
+          "desc": "4 piles of 7; build down alternating colors; supermove runs; any card fills empty spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T4",
+          "role": "tableau",
+          "name": "FreeCell Half (Cols 1-4)",
+          "desc": "4 piles of 7; build down alternating colors; supermove runs; any card fills empty spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Scorpion Half (Cols 5-8)",
+          "desc": "4 piles of 6; build down in suit; move any face-up group regardless of sequence; Kings only to empty."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Scorpion Half (Cols 5-8)",
+          "desc": "4 piles of 6; build down in suit; move any face-up group regardless of sequence; Kings only to empty."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Scorpion Half (Cols 5-8)",
+          "desc": "4 piles of 6; build down in suit; move any face-up group regardless of sequence; Kings only to empty."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Scorpion Half (Cols 5-8)",
+          "desc": "4 piles of 6; build down in suit; move any face-up group regardless of sequence; Kings only to empty."
+        }
+      ]
+    }
+  }
+}

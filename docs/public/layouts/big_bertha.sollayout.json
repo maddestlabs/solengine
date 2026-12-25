@@ -1,0 +1,650 @@
+{
+  "spec": "card-layout/1",
+  "name": "Big Bertha",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -12.54,
+      "y": -0.94,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -11.4,
+      "y": -0.94,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -10.26,
+      "y": -0.94,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -9.12,
+      "y": -0.94,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": -7.98,
+      "y": -0.94,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "reserve",
+      "x": -6.84,
+      "y": -0.94,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "reserve",
+      "x": -5.7,
+      "y": -0.94,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "reserve",
+      "x": -4.56,
+      "y": -0.94,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "reserve",
+      "x": -3.42,
+      "y": -0.94,
+      "z": 18
+    },
+    {
+      "id": "z9",
+      "role": "reserve",
+      "x": -2.28,
+      "y": -0.94,
+      "z": 19
+    },
+    {
+      "id": "z10",
+      "role": "reserve",
+      "x": -1.14,
+      "y": -0.94,
+      "z": 20
+    },
+    {
+      "id": "z14",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.94,
+      "z": 20
+    },
+    {
+      "id": "z11",
+      "role": "reserve",
+      "x": 0.0,
+      "y": -0.94,
+      "z": 21
+    },
+    {
+      "id": "z15",
+      "role": "foundation",
+      "x": 4.56,
+      "y": -0.94,
+      "z": 21
+    },
+    {
+      "id": "z12",
+      "role": "reserve",
+      "x": 1.14,
+      "y": -0.94,
+      "z": 22
+    },
+    {
+      "id": "z16",
+      "role": "foundation",
+      "x": 5.7,
+      "y": -0.94,
+      "z": 22
+    },
+    {
+      "id": "z13",
+      "role": "reserve",
+      "x": 2.28,
+      "y": -0.94,
+      "z": 23
+    },
+    {
+      "id": "z17",
+      "role": "foundation",
+      "x": 6.84,
+      "y": -0.94,
+      "z": 23
+    },
+    {
+      "id": "z18",
+      "role": "foundation",
+      "x": 7.98,
+      "y": -0.94,
+      "z": 24
+    },
+    {
+      "id": "z19",
+      "role": "foundation",
+      "x": 9.12,
+      "y": -0.94,
+      "z": 25
+    },
+    {
+      "id": "z20",
+      "role": "foundation",
+      "x": 10.26,
+      "y": -0.94,
+      "z": 26
+    },
+    {
+      "id": "z21",
+      "role": "foundation",
+      "x": 11.4,
+      "y": -0.94,
+      "z": 27
+    },
+    {
+      "id": "z22",
+      "role": "foundation",
+      "x": 12.54,
+      "y": -0.94,
+      "z": 28
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": -7.98,
+      "y": 0.94,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 0.94,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.94,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.94,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.94,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.94,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.94,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z30",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.94,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z31",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.94,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z32",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.94,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z33",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.94,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z34",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.94,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z35",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 0.94,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z36",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 0.94,
+      "z": 43,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z37",
+      "role": "tableau",
+      "x": 7.98,
+      "y": 0.94,
+      "z": 44,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "big_bertha",
+      "family": "Klondike",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCaWcgQmVydGhhIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTEyLjU0LCJ5IjotMC45NCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTExLjQsInkiOi0wLjk0LCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMTAuMjYsInkiOi0wLjk0LCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6InJlc2VydmUiLCJ4IjotOS4xMiwieSI6LTAuOTQsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi03Ljk4LCJ5IjotMC45NCwieiI6MTR9LHsiaWQiOiJ6NSIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTYuODQsInkiOi0wLjk0LCJ6IjoxNX0seyJpZCI6Ino2Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotNS43LCJ5IjotMC45NCwieiI6MTZ9LHsiaWQiOiJ6NyIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTQuNTYsInkiOi0wLjk0LCJ6IjoxN30seyJpZCI6Ino4Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotMy40MiwieSI6LTAuOTQsInoiOjE4fSx7ImlkIjoiejkiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0yLjI4LCJ5IjotMC45NCwieiI6MTl9LHsiaWQiOiJ6MTAiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0xLjE0LCJ5IjotMC45NCwieiI6MjB9LHsiaWQiOiJ6MTQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuNDIsInkiOi0wLjk0LCJ6IjoyMH0seyJpZCI6InoxMSIsInJvbGUiOiJyZXNlcnZlIiwieCI6MC4wLCJ5IjotMC45NCwieiI6MjF9LHsiaWQiOiJ6MTUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjQuNTYsInkiOi0wLjk0LCJ6IjoyMX0seyJpZCI6InoxMiIsInJvbGUiOiJyZXNlcnZlIiwieCI6MS4xNCwieSI6LTAuOTQsInoiOjIyfSx7ImlkIjoiejE2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo1LjcsInkiOi0wLjk0LCJ6IjoyMn0seyJpZCI6InoxMyIsInJvbGUiOiJyZXNlcnZlIiwieCI6Mi4yOCwieSI6LTAuOTQsInoiOjIzfSx7ImlkIjoiejE3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo2Ljg0LCJ5IjotMC45NCwieiI6MjN9LHsiaWQiOiJ6MTgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjcuOTgsInkiOi0wLjk0LCJ6IjoyNH0seyJpZCI6InoxOSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6OS4xMiwieSI6LTAuOTQsInoiOjI1fSx7ImlkIjoiejIwIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxMC4yNiwieSI6LTAuOTQsInoiOjI2fSx7ImlkIjoiejIxIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxMS40LCJ5IjotMC45NCwieiI6Mjd9LHsiaWQiOiJ6MjIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEyLjU0LCJ5IjotMC45NCwieiI6Mjh9LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOi03Ljk4LCJ5IjowLjk0LCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi44NCwieSI6MC45NCwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuNywieSI6MC45NCwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTYsInkiOjAuOTQsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjciLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjowLjk0LCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6MC45NCwieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuOTQsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzAiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6MC45NCwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InozMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6MC45NCwieiI6MzgsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InozMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC45NCwieiI6MzksImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InozMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My40MiwieSI6MC45NCwieiI6NDAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InozNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NC41NiwieSI6MC45NCwieiI6NDEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InozNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NS43LCJ5IjowLjk0LCJ6Ijo0MiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejM2Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo2Ljg0LCJ5IjowLjk0LCJ6Ijo0MywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejM3Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo3Ljk4LCJ5IjowLjk0LCJ6Ijo0NCwiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "C5",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "C6",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "C7",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "C8",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "C9",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "C10",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "C11",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Main Foundations (1-8)",
+          "desc": "Build up in suit from Ace to Queen (12 cards each)."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "C12",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Main Foundations (1-8)",
+          "desc": "Build up in suit from Ace to Queen (12 cards each)."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "C13",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Main Foundations (1-8)",
+          "desc": "Build up in suit from Ace to Queen (12 cards each)."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "C14",
+          "role": "reserve",
+          "name": "Open Reserve (14 Cards)",
+          "desc": "All 14 cards are individually playable to Foundations or Tableau (no refilling)."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Main Foundations (1-8)",
+          "desc": "Build up in suit from Ace to Queen (12 cards each)."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Main Foundations (1-8)",
+          "desc": "Build up in suit from Ace to Queen (12 cards each)."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Main Foundations (1-8)",
+          "desc": "Build up in suit from Ace to Queen (12 cards each)."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Main Foundations (1-8)",
+          "desc": "Build up in suit from Ace to Queen (12 cards each)."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Main Foundations (1-8)",
+          "desc": "Build up in suit from Ace to Queen (12 cards each)."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "F9",
+          "role": "foundation",
+          "name": "King Foundation (9)",
+          "desc": "Dedicated pile holding all 8 Kings."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z31",
+          "index": 31,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z32",
+          "index": 32,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z33",
+          "index": 33,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z34",
+          "index": 34,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z35",
+          "index": 35,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z36",
+          "index": 36,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        },
+        {
+          "id": "z37",
+          "index": 37,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Tableau (15x6 Open)",
+          "desc": "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces."
+        }
+      ]
+    }
+  }
+}

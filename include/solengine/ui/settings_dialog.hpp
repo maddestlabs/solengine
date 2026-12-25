@@ -81,6 +81,7 @@ public:
     std::function<void()> onOpenGameBrowser;
     std::function<void()> onOpenGistImport;
     std::function<void(const std::string& gameId)> onSelectFavoriteGame;
+    std::function<void(const std::string& victoryAnimId)> onPreviewVictory;
 
 private:
     void randomizeSeed();

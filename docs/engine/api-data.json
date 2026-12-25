@@ -55,6 +55,10 @@
             {
               "sig": "sol.define_playlist(config)",
               "desc": "Register a named tracker music playlist"
+            },
+            {
+              "sig": "sol.define_victory_anim(config)",
+              "desc": "Register a custom multi-stage or scripted 3D victory celebration animation"
             }
           ]
         },
@@ -86,8 +90,8 @@
               "desc": "Alias for sol.define_postfx"
             },
             {
-              "sig": "sol.set_lacquer(amount)",
-              "desc": "Set tabletop specular clearcoat intensity (alias for sol.set_surface_lacquer)"
+              "sig": "sol.set_material(roughness, relief)",
+              "desc": "Set tabletop PBR surface roughness (0..1) and baked normal-map relief depth"
             }
           ]
         },
@@ -963,18 +967,18 @@
       "badge": "theme · fx",
       "accent": "#f27514",
       "guide": "/engine/themes",
-      "summary": "GPU fragment shaders, lacquer/relief controls, theme variant options, and screen-space PostFX passes.",
+      "summary": "GPU fragment shaders, PBR roughness/relief controls, theme variant options, and screen-space PostFX passes.",
       "groups": [
         {
           "name": "Tabletop Theme Helpers",
           "items": [
             {
-              "sig": "sol.define_theme({ id, name, shader, options, lacquer, relief_bump, ... })",
+              "sig": "sol.define_theme({ id, name, shader, options, roughness, relief, ... })",
               "desc": "Register a tabletop theme with Eatscript, WGSL/GLSL, or ProcTex shader"
             },
             {
-              "sig": "sol.set_surface_lacquer(amount) / ctx.set_surface_lacquer(amount) / ctx.set_lacquer(amount)",
-              "desc": "Set glossy specular clearcoat intensity on the tabletop (0..1)"
+              "sig": "sol.set_material(roughness, relief) / ctx.set_material(roughness, relief)",
+              "desc": "Set tabletop PBR roughness (0=mirror polish, 1=matte) and baked normal-map relief depth"
             },
             {
               "sig": "ctx.apply_shader(fn_or_source) / ctx.draw_shader(fn_or_source)",
@@ -1161,6 +1165,95 @@
             {
               "sig": "host.invoke(fn, ...) / host.functions() / host.structs() / host.log(msg)",
               "desc": "Dynamic host ABI introspection and invocation"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "victory",
+      "title": "Victory Animations & Choreography",
+      "badge": "vic.*",
+      "accent": "#f59e0b",
+      "guide": "/engine/victory",
+      "summary": "Custom multi-stage 3D card celebrations, classic fading trails, and scripted per-frame victory choreography.",
+      "groups": [
+        {
+          "name": "Registration & Choreography",
+          "items": [
+            {
+              "sig": "sol.define_victory_anim({ id, name, stages: [...] })",
+              "desc": "Register a standalone multi-stage victory pack (supports anim:/preset: composition and trails)"
+            },
+            {
+              "sig": "sol.define_victory_anim({ id, name, source, on_init, on_frame })",
+              "desc": "Register a scripted 3D victory animation evaluated once per frame in an isolated runtime"
+            },
+            {
+              "sig": "doc_victory(title, subtitle) / doc_victory_anim(id_or_stage, ...)",
+              "desc": "Set a game's victory banner text and default victory animation (built-in, custom ID, or stage params)"
+            },
+            {
+              "sig": "victory_clear_stages() / victory_add_stage(dict_or_args)",
+              "desc": "Build inline multi-stage victory sequences with optional trail, trail_length, trail_spacing, trail_alpha"
+            }
+          ]
+        },
+        {
+          "name": "Scripted Runtime Queries (vic.*)",
+          "items": [
+            {
+              "sig": "vic.width() / vic.height() / vic.card_w() / vic.card_h()",
+              "desc": "Read tabletop viewport and card dimensions in pixels"
+            },
+            {
+              "sig": "vic.time() / vic.dt() / vic.mouse_x() / vic.mouse_y() / vic.mouse_down()",
+              "desc": "Read elapsed victory time, frame delta, and live pointer state"
+            },
+            {
+              "sig": "vic.card_count() / vic.card_rank(i) / vic.card_suit(i) / vic.card_pile(i) / vic.card_index_in_pile(i)",
+              "desc": "Query active victory card count, rank (1..13), suit (0..3), and source pile metadata"
+            },
+            {
+              "sig": "vic.start_x(i) / vic.start_y(i) / vic.get_x(i) / vic.get_y(i) / vic.get_z(i)",
+              "desc": "Read initial board coordinates and current 3D card position"
+            },
+            {
+              "sig": "vic.get_yaw(i) / vic.get_pitch(i) / vic.get_roll(i) / vic.get_alpha(i)",
+              "desc": "Read current 3D Euler orientation (radians) and opacity (0..1)"
+            }
+          ]
+        },
+        {
+          "name": "Scripted Card Control, Trails & Audio (vic.*)",
+          "items": [
+            {
+              "sig": "vic.set_card(i, x, y, z, yaw, pitch, roll, scale=1, alpha=1, visible=True)",
+              "desc": "Set full 3D card transform, scale, opacity, and visibility in one call"
+            },
+            {
+              "sig": "vic.set_pos(i, x, y, z) / vic.set_rot(i, yaw, pitch, roll)",
+              "desc": "Set 3D position or Euler rotations independently"
+            },
+            {
+              "sig": "vic.set_scale(i, s) / vic.set_alpha(i, a) / vic.set_visible(i, b) / vic.set_face_up(i, b)",
+              "desc": "Adjust per-card scale (0.05..4), opacity (0..1), visibility, or face orientation"
+            },
+            {
+              "sig": "vic.spawn_card(suit, rank, x, y, z) / vic.clear_cards()",
+              "desc": "Spawn synthetic cards (up to 256) or clear the card list for generative bursts"
+            },
+            {
+              "sig": "vic.set_trail(enabled, length=6, spacing=0.045, alpha=0.42)",
+              "desc": "Enable and tune fading ghost card trails behind scripted cards"
+            },
+            {
+              "sig": "vic.play_sfx(sound=\"snap\", intensity=0.55, pan=0.0, pitch=1.0)",
+              "desc": "Trigger a rate-limited foley cue (snap, flip, deal, place, slide, shuffle, magic, chime)"
+            },
+            {
+              "sig": "vic.hash(seed) / vic.clamp(v, lo, hi) / vic.lerp(a, b, t) / vic.smoothstep(e0, e1, x)",
+              "desc": "Deterministic hash [0, 1) and interpolation helpers"
             }
           ]
         }

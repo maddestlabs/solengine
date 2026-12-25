@@ -36,6 +36,7 @@ Named after Rabelais's literary giant; a staple two-deck Klondike variant docume
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Stock (`0`):** 59 cards face-down.
 - **Waste (`1`):** Empty.

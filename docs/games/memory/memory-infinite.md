@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** Exact equal-rank pairs drawn from 2 suits (`suit_count: 2`, default `tableaus: 24`), dealt face-down with no occlusion.
 - **Layout Families (7):** `CLOCKWORK`, `FIGURE-8`, `ARCHWAY`, `TWIN WAVE`, `DIAMOND PALACE`, `SYMMETRY`, and `GRID`.

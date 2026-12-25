@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/bakers_dozen.eats](../../../games/bakers_dozen.eats) |
 | **Play Online** | [Play Castles in Spain](https://solitaireengine.org/?game=castles_in_spain) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Baker's Dozen built down in alternating colors with any card filling empty spaces `[BVSSolitaire]`, `[SolitaireForever2]`.
 
 ## 2. Solver Considerations

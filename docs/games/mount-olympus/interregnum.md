@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/mount_olympus.eats](../../../games/mount_olympus.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Also *Constitution*: 8 indicator cards seed 8 suitless foundations built up wrapping K→A to 13 cards each (2 redeals). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

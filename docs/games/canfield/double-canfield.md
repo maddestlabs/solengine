@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/canfield.eats](../../../games/canfield.eats) |
 | **Play Online** | [Play Double Canfield](https://solitaireengine.org/?game=double_canfield) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Two-deck (104-card) Canfield with 8 wrapping Foundations, 5 tableau columns, 13-card reserve, Draw 3, unlimited redeals `[SolitaireForever2]`, `[WolterSolitaire]`.
 
 ## 2. Solver Considerations

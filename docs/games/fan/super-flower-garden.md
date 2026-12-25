@@ -28,8 +28,9 @@ video: null
 | **Eatscript Source** | [games/fan.eats](../../../games/fan.eats) |
 | **Play Online** | [Play Super Flower Garden](https://solitaireengine.org/?game=super_flower_garden) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Forgiving La Belle Lucie building down regardless of suit `[SolitaireForever2]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

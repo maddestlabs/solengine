@@ -23,8 +23,16 @@ video: null
 | **Decks** | 2 (104 cards) |
 | **Eatscript Source** | [games/braid.eats](../../../games/braid.eats) |
 
-## Overview & Rules
-Also called *Plait*, the first dealt card sets the base rank for all 8 wrapping foundations (`0..7`). Twenty cards form the central Braid (`8`), 4 left cells (`9..12`) auto-refill from Braid/Waste, and 4 right cells (`13..16`) accept Waste cards manually when empty. Draw 1 from Stock (`18`) to Waste (`17`), 2 redeals `[Parlett1979]`, `[BVSSolitaire]`.
+## Formal Rules
+
+<GameLayoutDiagram />
+### Setup & Deal
+- **Decks:** 2 standard 52-card decks (104 cards). Also known as *Plait*, *Herring-Bone*, or *Pigtail* `[Parlett1979]`, `[BVSSolitaire]`.
+- <ZoneRef zones="0-7">Foundations (Z0–Z7)</ZoneRef>: 8 flanking piles (4 left, 4 right); the first dealt card sets the base rank, and all 8 build **up in suit** (wrapping `K → A`).
+- <ZoneRef z="8">Central Braid (Z8)</ZoneRef>: 20 overlapping face-up cards forming the central column; only the top card is playable.
+- <ZoneRef zones="9-12">Left Reserve Cells (Z9–Z12)</ZoneRef>: 4 cells flanking the left of the Braid; automatically refill from the Braid (or Waste once empty).
+- <ZoneRef zones="13-16">Right Reserve Cells (Z13–Z16)</ZoneRef>: 4 cells flanking the right of the Braid; accept Waste cards manually when empty.
+- <ZoneRef zones="17,18">Stock & Waste (Z18, Z17)</ZoneRef>: Draw 1 card at a time from Stock to Waste with **2 redeals**.
 
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `28` verified via `solcli`).

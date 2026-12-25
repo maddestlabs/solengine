@@ -36,6 +36,7 @@ Also called *Dress Parade* sibling; like Emperor, except alternating-color seque
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 64 cards face-down.

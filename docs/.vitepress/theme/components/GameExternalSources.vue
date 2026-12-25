@@ -25,13 +25,14 @@ interface CatalogGameRecord {
 
 const ENGINE_LABELS: Record<string, string> = {
   pretty_good_solitaire: 'Pretty Good Solitaire',
-  solsuite: 'SolSuite',
   solitaire_forever_2: 'Solitaire Forever II',
   bvs_solitaire: 'BVS Solitaire',
   pysolfc: 'PySolFC',
   parlett: 'Parlett Games',
   politaire: 'Politaire',
 }
+
+const EXCLUDED_ENGINES = new Set(['solsuite'])
 
 const REFERENCE_LINKS: Record<string, { label: string; url: string; external: boolean }> = {
   Cadogan1870: {
@@ -41,12 +42,17 @@ const REFERENCE_LINKS: Record<string, { label: string; url: string; external: bo
   },
   Dick1883: {
     label: "Dick's Games of Patience (1883) · Archive",
-    url: 'https://archive.org/details/dicksgamesofpati00dick',
+    url: 'https://archive.org/search?query=%22Dick%27s+Games+of+Patience%22',
     external: true,
   },
   Jones1888: {
     label: 'Whitmore Jones (1888) · Archive',
     url: 'https://archive.org/details/gamesofpatiencef00joneiala',
+    external: true,
+  },
+  MoreheadMottSmith1949: {
+    label: 'Morehead & Mott-Smith (1949) · Archive',
+    url: 'https://archive.org/details/completebookofso0000na',
     external: true,
   },
   ParlettSite: {
@@ -122,6 +128,7 @@ const links = computed<ResolvedLink[]>(() => {
 
     if (rec.other_engines) {
       for (const [key, entry] of Object.entries(rec.other_engines)) {
+        if (EXCLUDED_ENGINES.has(key)) continue
         if (entry?.url) {
           const base = ENGINE_LABELS[key] || key
           const label = entry.name && entry.name.toLowerCase() !== rec.name.toLowerCase()

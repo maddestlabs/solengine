@@ -1,0 +1,410 @@
+{
+  "spec": "card-layout/1",
+  "name": "Picture Gallery",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -9.69,
+      "y": -0.8,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": -8.55,
+      "y": -0.8,
+      "z": 18
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": -7.41,
+      "y": -0.8,
+      "z": 19
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": -6.27,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": -7.98,
+      "y": 0.8,
+      "z": 20
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": -5.13,
+      "y": -0.8,
+      "z": 21
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 0.8,
+      "z": 21
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -0.8,
+      "z": 22
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.8,
+      "z": 22
+    },
+    {
+      "id": "z13",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 23
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.8,
+      "z": 23
+    },
+    {
+      "id": "z14",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 24
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.8,
+      "z": 24
+    },
+    {
+      "id": "z15",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 25
+    },
+    {
+      "id": "z30",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.8,
+      "z": 25
+    },
+    {
+      "id": "z16",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 26
+    },
+    {
+      "id": "z31",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.8,
+      "z": 26
+    },
+    {
+      "id": "z17",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 27
+    },
+    {
+      "id": "z32",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.8,
+      "z": 27
+    },
+    {
+      "id": "z18",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.8,
+      "z": 28
+    },
+    {
+      "id": "z19",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.8,
+      "z": 29
+    },
+    {
+      "id": "z20",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.8,
+      "z": 30
+    },
+    {
+      "id": "z21",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.8,
+      "z": 31
+    },
+    {
+      "id": "z22",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.8,
+      "z": 32
+    },
+    {
+      "id": "z23",
+      "role": "foundation",
+      "x": 8.55,
+      "y": -0.8,
+      "z": 33
+    },
+    {
+      "id": "z24",
+      "role": "foundation",
+      "x": 9.69,
+      "y": -0.8,
+      "z": 34
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "picture_gallery",
+      "family": "Picture Gallery",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJQaWN0dXJlIEdhbGxlcnkiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjIsInBpbGVzIjpbeyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotOS42OSwieSI6LTAuOCwieiI6MTd9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTguNTUsInkiOi0wLjgsInoiOjE4fSx7ImlkIjoiejkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi03LjQxLCJ5IjotMC44LCJ6IjoxOX0seyJpZCI6InoxMCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTYuMjcsInkiOi0wLjgsInoiOjIwfSx7ImlkIjoiejI1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNy45OCwieSI6MC44LCJ6IjoyMH0seyJpZCI6InoxMSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTUuMTMsInkiOi0wLjgsInoiOjIxfSx7ImlkIjoiejI2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNi44NCwieSI6MC44LCJ6IjoyMX0seyJpZCI6InoxMiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuOTksInkiOi0wLjgsInoiOjIyfSx7ImlkIjoiejI3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS43LCJ5IjowLjgsInoiOjIyfSx7ImlkIjoiejEzIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMi44NSwieSI6LTAuOCwieiI6MjN9LHsiaWQiOiJ6MjgiLCJyb2xlIjoidGFibGVhdSIsIngiOi00LjU2LCJ5IjowLjgsInoiOjIzfSx7ImlkIjoiejE0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTAuOCwieiI6MjR9LHsiaWQiOiJ6MjkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjowLjgsInoiOjI0fSx7ImlkIjoiejE1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41NywieSI6LTAuOCwieiI6MjV9LHsiaWQiOiJ6MzAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjowLjgsInoiOjI1fSx7ImlkIjoiejE2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU3LCJ5IjotMC44LCJ6IjoyNn0seyJpZCI6InozMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuOCwieiI6MjZ9LHsiaWQiOiJ6MTciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0wLjgsInoiOjI3fSx7ImlkIjoiejMyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuOCwieiI6Mjd9LHsiaWQiOiJ6MTgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuODUsInkiOi0wLjgsInoiOjI4fSx7ImlkIjoiejE5Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjk5LCJ5IjotMC44LCJ6IjoyOX0seyJpZCI6InoyMCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NS4xMywieSI6LTAuOCwieiI6MzB9LHsiaWQiOiJ6MjEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjYuMjcsInkiOi0wLjgsInoiOjMxfSx7ImlkIjoiejIyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo3LjQxLCJ5IjotMC44LCJ6IjozMn0seyJpZCI6InoyMyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6OC41NSwieSI6LTAuOCwieiI6MzN9LHsiaWQiOiJ6MjQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjkuNjksInkiOi0wLjgsInoiOjM0fV19",
+      "zones": [
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F10",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F11",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T1",
+          "role": "tableau",
+          "name": "8 Tableau Piles",
+          "desc": "Top cards play to foundations only; click Stock to deal 1 card onto each pile."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F12",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T2",
+          "role": "tableau",
+          "name": "8 Tableau Piles",
+          "desc": "Top cards play to foundations only; click Stock to deal 1 card onto each pile."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F13",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T3",
+          "role": "tableau",
+          "name": "8 Tableau Piles",
+          "desc": "Top cards play to foundations only; click Stock to deal 1 card onto each pile."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "F14",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T4",
+          "role": "tableau",
+          "name": "8 Tableau Piles",
+          "desc": "Top cards play to foundations only; click Stock to deal 1 card onto each pile."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "F15",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T5",
+          "role": "tableau",
+          "name": "8 Tableau Piles",
+          "desc": "Top cards play to foundations only; click Stock to deal 1 card onto each pile."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "F16",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "T6",
+          "role": "tableau",
+          "name": "8 Tableau Piles",
+          "desc": "Top cards play to foundations only; click Stock to deal 1 card onto each pile."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "F17",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z31",
+          "index": 31,
+          "label": "T7",
+          "role": "tableau",
+          "name": "8 Tableau Piles",
+          "desc": "Top cards play to foundations only; click Stock to deal 1 card onto each pile."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "F18",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z32",
+          "index": 32,
+          "label": "T8",
+          "role": "tableau",
+          "name": "8 Tableau Piles",
+          "desc": "Top cards play to foundations only; click Stock to deal 1 card onto each pile."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "F19",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "F20",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "F21",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "F22",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "F23",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "F24",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "F25",
+          "role": "foundation",
+          "name": "Gallery Foundations (3x8)",
+          "desc": "Build up by +3 in suit: row 1 (4-7-10-K), row 2 (3-6-9-Q), row 3 (2-5-8-J)."
+        }
+      ]
+    }
+  }
+}

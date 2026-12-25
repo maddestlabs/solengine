@@ -1,0 +1,365 @@
+{
+  "spec": "card-layout/1",
+  "name": "Casket",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -1.57,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -1.57,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -1.57,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -1.57,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -1.57,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -1.57,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -1.57,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -1.57,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.03,
+      "z": 20
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.03,
+      "z": 21
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.03,
+      "z": 22
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.03,
+      "z": 23
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.03,
+      "z": 24
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.03,
+      "z": 25
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.03,
+      "z": 26
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.03,
+      "z": 27
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 1.57,
+      "z": 28
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 1.57,
+      "z": 29
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 1.57,
+      "z": 30
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 1.57,
+      "z": 31
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 1.57,
+      "z": 32
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 1.57,
+      "z": 33
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 1.57,
+      "z": 34
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "casket",
+      "family": "Carpet",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJDYXNrZXQiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjIsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMy45OSwieSI6LTEuNTcsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0yLjg1LCJ5IjotMS41NywieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuNzEsInkiOi0xLjU3LCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41NywieSI6LTEuNTcsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0xLjU3LCJ6IjoxNH0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjcxLCJ5IjotMS41NywieiI6MTV9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi44NSwieSI6LTEuNTcsInoiOjE2fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuOTksInkiOi0xLjU3LCJ6IjoxN30seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6MC4wMywieiI6MjB9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuMDMsInoiOjIxfSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC4wMywieiI6MjJ9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjAzLCJ6IjoyM30seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC4wMywieiI6MjR9LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuMDMsInoiOjI1fSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjAzLCJ6IjoyNn0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC4wMywieiI6Mjd9LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjoxLjU3LCJ6IjoyOH0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjEuNTcsInoiOjI5fSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MS41NywieiI6MzB9LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjoxLjU3LCJ6IjozMX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MS41NywieiI6MzJ9LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjEuNTcsInoiOjMzfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjoxLjU3LCJ6IjozNH1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-8)",
+          "desc": "Build up in suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Casket (8 Columns)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Casket (8 Columns)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Casket (8 Columns)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Casket (8 Columns)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Casket (8 Columns)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Casket (8 Columns)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Casket (8 Columns)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Casket (8 Columns)",
+          "desc": "Build down by suit (single cards); any card fills empty spaces."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Lid (5) & Jewels (13)",
+          "desc": "Empty Lid slots refill from Jewels; once Jewels empty, Lid slots become free cells."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Lid (5) & Jewels (13)",
+          "desc": "Empty Lid slots refill from Jewels; once Jewels empty, Lid slots become free cells."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Lid (5) & Jewels (13)",
+          "desc": "Empty Lid slots refill from Jewels; once Jewels empty, Lid slots become free cells."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Lid (5) & Jewels (13)",
+          "desc": "Empty Lid slots refill from Jewels; once Jewels empty, Lid slots become free cells."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Lid (5) & Jewels (13)",
+          "desc": "Empty Lid slots refill from Jewels; once Jewels empty, Lid slots become free cells."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Lid (5) & Jewels (13)",
+          "desc": "Empty Lid slots refill from Jewels; once Jewels empty, Lid slots become free cells."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Lid (5) & Jewels (13)",
+          "desc": "Empty Lid slots refill from Jewels; once Jewels empty, Lid slots become free cells."
+        }
+      ]
+    }
+  }
+}

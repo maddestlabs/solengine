@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck (4 suits), all dealt **face-up** from a mid-air `DeckDrop` scatter across the felt (`layout: "scatter"`).
 - **Top Bar:** 6 empty **Staging Columns** (`zones 4..9`, top-left) and 4 empty **Foundations** (`zones 0..3`, top-right).

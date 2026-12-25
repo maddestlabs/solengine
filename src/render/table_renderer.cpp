@@ -10,6 +10,8 @@
 #include "solengine/postfx_system.hpp"
 #include "solengine/settings_manager.hpp"
 #include "solengine/setting_registry.hpp"
+#include "solengine/victory_anim_registry.hpp"
+#include "solengine/victory_script_runtime.hpp"
 #include "solengine/session_manager.hpp"
 #include "solengine/card_layout_codec.hpp"
 #include "solengine/campaign_store.hpp"
@@ -27,6 +29,7 @@
 #include "solengine/ui/clockwork_theme.hpp"
 #include "solengine/ui/app_icon_data.hpp"
 #include "solengine/game_definition.hpp"
+#include "solengine/platform_url.hpp"
 #include "solengine/command_registry.hpp"
 #include "solengine/eats_package_loader.hpp"
 #include "solengine/gist_loader.hpp"
@@ -88,25 +91,7 @@ namespace solengine {
 
 namespace {
 
-void openExternalUrl(const char* url) {
-    if (!url || !*url) return;
-#if defined(__EMSCRIPTEN__)
-    EM_ASM({
-        const u = UTF8ToString($0);
-        if (u) window.open(u, '_blank', 'noopener,noreferrer');
-    }, url);
-#elif defined(_WIN32)
-    ShellExecuteA(nullptr, "open", url, nullptr, nullptr, SW_SHOWNORMAL);
-#elif defined(__APPLE__)
-    std::string cmd = std::string("open \"") + url + "\"";
-    (void)std::system(cmd.c_str());
-#else
-    std::string cmd = std::string("xdg-open \"") + url + "\" >/dev/null 2>&1 &";
-    (void)std::system(cmd.c_str());
-#endif
-}
-
-constexpr float kPi = 3.14159265358979323846f;
+constexpr float kPi = 3.14159265359f;
 constexpr float kHalfPi = 1.5707963267948966f;
 using eatsbits::ui::Point2D;
 
@@ -267,7 +252,7 @@ ClockworkBarLayout computeClockworkBarLayout(
     }
     // Always place Statistics (%) and Help (?) last before Scale/Configure
     sDefs.push_back({ BtnStatsDialog,      "[F2] Statistics & Graphs", "%" });
-    sDefs.push_back({ BtnHelp,             "[F1] Help & Rules",       "?" });
+    sDefs.push_back({ BtnHelp,             "[?] Help & Rules",        "?" });
     if (flags & ToolbarItem_Resize) {
         sDefs.push_back({ BtnToolbarResize,"[Scale] Tap: Size / Hold: Config", "⤢" });
     }
@@ -922,8 +907,11 @@ void render3DCard(
     const Card3DTransform& xf,
     const ThemePalette& pal,
     const eatsbits::ui::LightSource2D& light,
-    CardRenderPass pass = CardRenderPass::ShadowAndBody
+    CardRenderPass pass = CardRenderPass::ShadowAndBody,
+    float alpha = 1.0f
 ) {
+    alpha = std::clamp(alpha, 0.0f, 1.0f);
+    if (alpha <= 0.002f) return;
     // 16-point perimeter polygons with deck or user-configured corner radius
     const float effRu = CardTextureCache::instance().effectiveRu();
     const float effRv = CardTextureCache::instance().effectiveRv();
@@ -967,7 +955,7 @@ void render3DCard(
         const float stretchAtten = std::max(0.45f, 1.0f / (1.0f + shadowLen * 0.016f));
         const float heightFade = std::clamp(1.0f - xf.cz * 0.0042f, 0.42f, 1.0f);
         const float baseShadowOpacity = 0.32f;
-        const float sAlpha = std::clamp(baseShadowOpacity * light.intensity * stretchAtten * heightFade * 0.62f, 0.05f, 0.34f);
+        const float sAlpha = std::clamp(baseShadowOpacity * light.intensity * stretchAtten * heightFade * 0.62f, 0.05f, 0.34f) * alpha;
 
         // Subtle zero-offset contact AO when a 3D card rests nearly flat on the table
         // (e.g. DeckDrop scattered cards at rest or start/end of 3D flips)
@@ -975,7 +963,7 @@ void render3DCard(
                                  std::clamp(1.0f - std::abs(std::sin(xf.pitch)) * 4.0f, 0.0f, 1.0f);
         const float groundedFactor = std::clamp(1.0f - xf.cz * 0.25f, 0.0f, 1.0f) * flatFactor;
         if (groundedFactor > 0.01f) {
-            const float aoOpacity = std::clamp(baseShadowOpacity * 0.56f * std::clamp(light.intensity, 0.45f, 1.15f), 0.0f, 0.24f) * groundedFactor;
+            const float aoOpacity = std::clamp(baseShadowOpacity * 0.56f * std::clamp(light.intensity, 0.45f, 1.15f), 0.0f, 0.24f) * groundedFactor * alpha;
             const bool hasRoll = std::abs(xf.roll) > 0.0001f;
             if (hasRoll) {
                 r.setRotation(xf.roll * (180.0f / 3.14159265358979323846f), xf.cx, xf.cy);
@@ -1028,8 +1016,8 @@ void render3DCard(
                 float rimR = 0.91f * lightShade;
                 float rimG = 0.88f * lightShade;
                 float rimB = 0.82f * lightShade;
-                r.drawTriangle(f0.x, f0.y, f1.x, f1.y, b1.x, b1.y, rimR, rimG, rimB, 1.0f);
-                r.drawTriangle(f0.x, f0.y, b1.x, b1.y, b0.x, b0.y, rimR, rimG, rimB, 1.0f);
+                r.drawTriangle(f0.x, f0.y, f1.x, f1.y, b1.x, b1.y, rimR, rimG, rimB, alpha);
+                r.drawTriangle(f0.x, f0.y, b1.x, b1.y, b0.x, b0.y, rimR, rimG, rimB, alpha);
             }
         }
     }
@@ -1104,7 +1092,7 @@ void render3DCard(
         const float cardRainExposure = (c.flipAngle > 0.05f || (c.rainFaceInitialized && c.faceUp != c.rainLastFaceUp))
             ? 0.0f
             : c.rainExposureSec;
-        r.drawTexturedPolygon(pts.data(), atlasUVs.data(), 16, cardLight, cardLight, cardLight, 1.0f, scratchDistort, condParam, outerUV.data(), cardRainExposure);
+        r.drawTexturedPolygon(pts.data(), atlasUVs.data(), 16, cardLight, cardLight, cardLight, alpha, scratchDistort, condParam, outerUV.data(), cardRainExposure);
     } else if (tex && (!tex->argb32.empty() || !tex->rgba.empty())) {
         int mipW = tex->width;
         int mipH = tex->height;
@@ -1120,13 +1108,13 @@ void render3DCard(
         // Fallback to solid surface
         draw3DRoundedSurface(r, xf, outerUV, zSign,
                              0.98f * cardLight, 0.96f * cardLight, 0.90f * cardLight,
-                             0.92f * cardLight, 0.88f * cardLight, 0.79f * cardLight, 1.0f);
+                             0.92f * cardLight, 0.88f * cardLight, 0.79f * cardLight, alpha);
     }
 
     if (c.enshadedGlow || c.hasTag("selected")) {
-        draw3DRoundedOutline(r, xf, outerUV, zSign, pal.accentR, pal.accentG, pal.accentB, 0.98f, 2.6f);
+        draw3DRoundedOutline(r, xf, outerUV, zSign, pal.accentR, pal.accentG, pal.accentB, 0.98f * alpha, 2.6f);
     } else if (wearLvl == CardWearLevel::Pristine) {
-        draw3DRoundedOutline(r, xf, outerUV, zSign, 0.22f, 0.18f, 0.14f, 0.85f, 1.2f);
+        draw3DRoundedOutline(r, xf, outerUV, zSign, 0.22f, 0.18f, 0.14f, 0.85f * alpha, 1.2f);
     }
 }
 
@@ -2304,28 +2292,77 @@ void drawReplayCommentaryCaption(
     const float minBoxW = std::min(220.0f * s, maxBoxW);
     const float maxTextW = std::max(80.0f * s, maxBoxW - padX * 2.0f);
 
-    // Simple word-wrap into lines using vector text metrics
-    std::vector<std::string> lines;
-    std::string curLine;
-    size_t pos = 0;
-    while (pos < captionText.size()) {
-        while (pos < captionText.size() && captionText[pos] == ' ') ++pos;
-        if (pos >= captionText.size()) break;
-        size_t end = captionText.find(' ', pos);
-        if (end == std::string::npos) end = captionText.size();
-        std::string word = captionText.substr(pos, end - pos);
-        pos = end;
-
-        std::string cand = curLine.empty() ? word : (curLine + " " + word);
-        if (!curLine.empty() && eatsbits::ui::glyph::getVectorTextWidth(fontSize, cand.c_str()) > maxTextW) {
-            lines.push_back(std::move(curLine));
-            curLine = std::move(word);
-        } else {
-            curLine = std::move(cand);
+    // Ensure "Stock:" always begins on a new line when combined with other text (e.g. "Goal: ... Stock: ...")
+    std::string formattedCaption = captionText;
+    {
+        size_t stockPos = formattedCaption.find("Stock:");
+        while (stockPos != std::string::npos) {
+            if (stockPos > 0 && formattedCaption[stockPos - 1] != '\n') {
+                size_t trimStart = stockPos;
+                while (trimStart > 0 && formattedCaption[trimStart - 1] == ' ') --trimStart;
+                // Also strip legacy separator dashes right before "Stock:"
+                if (trimStart >= 3 &&
+                    static_cast<unsigned char>(formattedCaption[trimStart - 3]) == 0xE2 &&
+                    static_cast<unsigned char>(formattedCaption[trimStart - 2]) == 0x80 &&
+                    static_cast<unsigned char>(formattedCaption[trimStart - 1]) == 0x94) {
+                    trimStart -= 3;
+                    while (trimStart > 0 && formattedCaption[trimStart - 1] == ' ') --trimStart;
+                } else if (trimStart > 0 && formattedCaption[trimStart - 1] == '-') {
+                    --trimStart;
+                    while (trimStart > 0 && formattedCaption[trimStart - 1] == ' ') --trimStart;
+                }
+                if (trimStart > 0 && formattedCaption[trimStart - 1] != '\n') {
+                    formattedCaption.replace(trimStart, stockPos - trimStart, "\n");
+                    stockPos = trimStart + 1;
+                }
+            }
+            stockPos = formattedCaption.find("Stock:", stockPos + 6);
         }
     }
-    if (!curLine.empty()) lines.push_back(std::move(curLine));
+
+    // Word-wrap into lines respecting explicit '\n' line breaks
+    std::vector<std::string> lines;
+    size_t segStart = 0;
+    while (segStart <= formattedCaption.size()) {
+        size_t nl = formattedCaption.find('\n', segStart);
+        const bool hasNl = (nl != std::string::npos);
+        std::string_view seg = hasNl
+            ? std::string_view(formattedCaption).substr(segStart, nl - segStart)
+            : std::string_view(formattedCaption).substr(segStart);
+        std::string curLine;
+        size_t pos = 0;
+        while (pos < seg.size()) {
+            while (pos < seg.size() && seg[pos] == ' ') ++pos;
+            if (pos >= seg.size()) break;
+            size_t end = seg.find(' ', pos);
+            if (end == std::string_view::npos) end = seg.size();
+            std::string word(seg.substr(pos, end - pos));
+            pos = end;
+
+            std::string cand = curLine.empty() ? word : (curLine + " " + word);
+            if (!curLine.empty() && eatsbits::ui::glyph::getVectorTextWidth(fontSize, cand.c_str()) > maxTextW) {
+                lines.push_back(std::move(curLine));
+                curLine = std::move(word);
+            } else {
+                curLine = std::move(cand);
+            }
+        }
+        if (!curLine.empty()) lines.push_back(std::move(curLine));
+        if (!hasNl) break;
+        segStart = nl + 1;
+    }
     if (lines.empty()) return;
+
+    // Detect if this caption explains a rule that benefits from a Help-Sidebar-style visual cue
+    const auto& captionDef = board.activeGameDef();
+    const bool showRuleCue = !hasNudge && (
+        formattedCaption.find("Tableau:") != std::string::npos ||
+        formattedCaption.find("Empty tableau:") != std::string::npos ||
+        formattedCaption.find("Foundation:") != std::string::npos ||
+        formattedCaption.find("Stock:") != std::string::npos ||
+        formattedCaption.find("Goal:") != std::string::npos
+    );
+    const float cueStripH = showRuleCue ? 26.0f : 0.0f;
 
     float widestLine = 0.0f;
     for (const auto& l : lines) {
@@ -2334,7 +2371,7 @@ void drawReplayCommentaryCaption(
     const float boxW = std::clamp(widestLine + padX * 2.0f, minBoxW, maxBoxW);
     const float extraBarH = showReadBar ? (8.0f * s) : 0.0f;
     const float contentH = static_cast<float>(lines.size()) * lineH - (lineH - fontSize) * 0.45f;
-    const float boxH = std::max(108.0f * s, stripH + padTop + contentH + padBot + extraBarH);
+    const float boxH = std::max(108.0f * s, stripH + padTop + cueStripH + contentH + padBot + extraBarH);
 
     // Default anchor: centered above the transport banner
     float boxX = (width - boxW) * 0.5f;
@@ -2497,10 +2534,23 @@ void drawReplayCommentaryCaption(
                    0.92f * animAlpha);
     r.drawLine(fx0, fy1, fx1, fy0, borderR, borderG, borderB, 0.42f * animAlpha, std::max(1.0f, 1.0f * s));
 
-    // Vertically centered espresso-ink text inside the note body
+    // Optional Help-Sidebar-style visual rule cues tucked neatly above the caption text
     const float bodyTop = boxY + stripH + padTop;
-    const float bodyAvailH = std::max(contentH, boxH - stripH - padTop - padBot - extraBarH);
-    float ty = bodyTop + (bodyAvailH - contentH) * 0.5f;
+    if (showRuleCue) {
+        vector_icon::drawGameRuleStrip(
+            r, captionDef, boxX + padX, bodyTop, std::max(80.0f, boxW - padX * 2.0f),
+            pal.accentR, pal.accentG, pal.accentB,
+            pal.trimR, pal.trimG, pal.trimB,
+            0.92f * animAlpha,
+            nullptr,
+            false
+        );
+    }
+
+    // Vertically centered espresso-ink text inside the note body
+    const float textTop = bodyTop + cueStripH;
+    const float bodyAvailH = std::max(contentH, boxH - stripH - padTop - cueStripH - padBot - extraBarH);
+    float ty = textTop + (bodyAvailH - contentH) * 0.5f;
     for (const auto& line : lines) {
         eatsbits::ui::glyph::drawVectorText(
             r, line.c_str(), boxX + padX, ty, fontSize,
@@ -2531,24 +2581,73 @@ struct HelpSidebarRect {
     float showMeX{0.0f}, showMeY{0.0f}, showMeW{78.0f}, showMeH{22.0f};
     float fontIncX{0.0f}, fontIncY{0.0f}, fontIncW{24.0f}, fontIncH{22.0f};
     float fontDecX{0.0f}, fontDecY{0.0f}, fontDecW{24.0f}, fontDecH{22.0f};
+    float tabX{0.0f}, tabY{0.0f}, tabW{0.0f}, tabH{0.0f};
+    float openTabX{0.0f}, openTabY{0.0f}, openTabW{0.0f}, openTabH{0.0f};
+    HelpDrawerEdge edge{HelpDrawerEdge::Right};
     bool isBottomSheet{false};
 };
 
-HelpSidebarRect computeHelpSidebarRect(float width, float height) noexcept {
-    HelpSidebarRect r{};
-    // Desktop: right-hand sidebar. Mobile (both portrait & landscape) / narrow web: bottom sheet.
-    r.isBottomSheet = (width < 780.0f || height < 500.0f);
-    if (r.isBottomSheet) {
-        r.h = std::clamp(height * 0.44f, 160.0f, 260.0f);
-        r.w = std::max(220.0f, width - 24.0f);
-        r.x = 12.0f;
-        r.y = height - r.h - 12.0f;
-    } else {
-        r.w = std::min(350.0f, width * 0.34f);
-        r.h = std::max(220.0f, height - 96.0f);
-        r.x = width - r.w - 12.0f;
-        r.y = 48.0f;
+HelpDrawerEdge resolveHelpDrawerEdge(float width, float height) noexcept {
+    const auto& s = SettingsManager::instance().settings();
+    if (s.helpDrawerSameOrientation) {
+        return s.helpDrawerLandscapeEdge;
     }
+    const bool isPortrait = (height > width);
+    return isPortrait ? s.helpDrawerPortraitEdge : s.helpDrawerLandscapeEdge;
+}
+
+HelpDrawerEdge nearestHelpDrawerEdge(float width, float height, float mx, float my) noexcept {
+    const float w = std::max(1.0f, width);
+    const float h = std::max(1.0f, height);
+    const float dLeft = std::clamp(mx / w, 0.0f, 1.0f);
+    const float dRight = std::clamp((w - mx) / w, 0.0f, 1.0f);
+    const float dTop = std::clamp(my / h, 0.0f, 1.0f);
+    const float dBottom = std::clamp((h - my) / h, 0.0f, 1.0f);
+    float best = dLeft;
+    HelpDrawerEdge edge = HelpDrawerEdge::Left;
+    if (dRight < best) { best = dRight; edge = HelpDrawerEdge::Right; }
+    if (dTop < best) { best = dTop; edge = HelpDrawerEdge::Top; }
+    if (dBottom < best) { edge = HelpDrawerEdge::Bottom; }
+    return edge;
+}
+
+HelpSidebarRect computeHelpSidebarRectForEdge(float width, float height, HelpDrawerEdge edge) noexcept {
+    HelpSidebarRect r{};
+    r.edge = edge;
+    r.isBottomSheet = (edge == HelpDrawerEdge::Top || edge == HelpDrawerEdge::Bottom);
+
+    if (edge == HelpDrawerEdge::Left || edge == HelpDrawerEdge::Right) {
+        r.w = std::clamp(width * 0.34f, 240.0f, std::min(350.0f, std::max(240.0f, width - 36.0f)));
+        r.h = std::max(220.0f, height - 96.0f);
+        r.y = 48.0f;
+        r.x = (edge == HelpDrawerEdge::Right) ? (width - r.w) : 0.0f;
+
+        r.tabW = 28.0f;
+        r.tabH = 64.0f;
+        r.tabY = std::clamp((height - r.tabH) * 0.5f, 48.0f, std::max(48.0f, height - r.tabH - 48.0f));
+        r.tabX = (edge == HelpDrawerEdge::Right) ? (width - r.tabW) : 0.0f;
+
+        r.openTabW = 28.0f;
+        r.openTabH = 64.0f;
+        r.openTabY = r.y + (r.h - r.openTabH) * 0.5f;
+        r.openTabX = (edge == HelpDrawerEdge::Right) ? (r.x - r.openTabW + 1.5f) : (r.x + r.w - 1.5f);
+    } else {
+        r.h = std::clamp(height * 0.44f, 180.0f, std::min(300.0f, std::max(180.0f, height - 48.0f)));
+        r.w = std::min(std::max(260.0f, width - 24.0f), std::max(380.0f, width * 0.72f));
+        r.x = (width - r.w) * 0.5f;
+        r.y = (edge == HelpDrawerEdge::Bottom) ? (height - r.h) : 0.0f;
+
+        r.tabW = 64.0f;
+        r.tabH = 28.0f;
+        r.tabX = (width - r.tabW) * 0.5f;
+        r.tabY = (edge == HelpDrawerEdge::Bottom) ? (height - r.tabH) : 0.0f;
+
+        r.openTabW = 64.0f;
+        r.openTabH = 28.0f;
+        r.openTabX = r.x + (r.w - r.openTabW) * 0.5f;
+        r.openTabY = (edge == HelpDrawerEdge::Bottom) ? (r.y - r.openTabH + 1.5f) : (r.y + r.h - 1.5f);
+    }
+
     r.closeX = r.x + r.w - 30.0f;
     r.closeY = r.y + 8.0f;
     r.showMeX = r.closeX - 84.0f;
@@ -2558,6 +2657,332 @@ HelpSidebarRect computeHelpSidebarRect(float width, float height) noexcept {
     r.fontDecX = r.fontIncX - 26.0f;
     r.fontDecY = r.y + 9.0f;
     return r;
+}
+
+HelpSidebarRect computeHelpSidebarRect(float width, float height) noexcept {
+    return computeHelpSidebarRectForEdge(width, height, resolveHelpDrawerEdge(width, height));
+}
+
+namespace {
+
+void appendCornerArc(
+    std::vector<eatsbits::ui::Point2D>& pts,
+    float cx, float cy, float radius,
+    float startAngle, float endAngle, int segments
+) {
+    if (radius <= 0.01f) {
+        pts.push_back({cx, cy});
+        return;
+    }
+    const int segs = std::max(2, segments);
+    for (int i = 0; i <= segs; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(segs);
+        const float a = startAngle + (endAngle - startAngle) * t;
+        pts.push_back({cx + std::cos(a) * radius, cy + std::sin(a) * radius});
+    }
+}
+
+std::vector<eatsbits::ui::Point2D> buildAsymmetricRoundedRect(
+    float x, float y, float w, float h,
+    float rTL, float rTR, float rBR, float rBL,
+    int cornerSegments = 6
+) {
+    const float maxR = std::min(w, h) * 0.5f;
+    rTL = std::clamp(rTL, 0.0f, maxR);
+    rTR = std::clamp(rTR, 0.0f, maxR);
+    rBR = std::clamp(rBR, 0.0f, maxR);
+    rBL = std::clamp(rBL, 0.0f, maxR);
+
+    std::vector<eatsbits::ui::Point2D> pts;
+    pts.reserve(static_cast<size_t>((cornerSegments + 1) * 4));
+
+    // Top-left -> Top-right -> Bottom-right -> Bottom-left (clockwise in screen Y-down)
+    appendCornerArc(pts, x + rTL, y + rTL, rTL, kPi, kPi + kHalfPi, cornerSegments);
+    appendCornerArc(pts, x + w - rTR, y + rTR, rTR, -kHalfPi, 0.0f, cornerSegments);
+    appendCornerArc(pts, x + w - rBR, y + h - rBR, rBR, 0.0f, kHalfPi, cornerSegments);
+    appendCornerArc(pts, x + rBL, y + h - rBL, rBL, kHalfPi, kPi, cornerSegments);
+    return pts;
+}
+
+std::vector<eatsbits::ui::Point2D> buildTabExposedBezelPath(
+    float x, float y, float w, float h,
+    float r, HelpDrawerEdge edge, bool detached,
+    int cornerSegments = 6
+) {
+    if (detached) {
+        return buildAsymmetricRoundedRect(x, y, w, h, r, r, r, r, cornerSegments);
+    }
+    const float maxR = std::min(w, h) * 0.5f;
+    r = std::clamp(r, 0.0f, maxR);
+
+    std::vector<eatsbits::ui::Point2D> pts;
+    pts.reserve(static_cast<size_t>((cornerSegments + 1) * 2 + 2));
+
+    if (edge == HelpDrawerEdge::Right) {
+        // Anchored on right: top-right -> TL arc -> left edge -> BL arc -> bottom-right
+        pts.push_back({x + w, y});
+        appendCornerArc(pts, x + r, y + r, r, -kHalfPi, -kPi, cornerSegments);
+        appendCornerArc(pts, x + r, y + h - r, r, kPi, kHalfPi, cornerSegments);
+        pts.push_back({x + w, y + h});
+    } else if (edge == HelpDrawerEdge::Left) {
+        // Anchored on left: top-left -> TR arc -> right edge -> BR arc -> bottom-left
+        pts.push_back({x, y});
+        appendCornerArc(pts, x + w - r, y + r, r, -kHalfPi, 0.0f, cornerSegments);
+        appendCornerArc(pts, x + w - r, y + h - r, r, 0.0f, kHalfPi, cornerSegments);
+        pts.push_back({x, y + h});
+    } else if (edge == HelpDrawerEdge::Bottom) {
+        // Anchored on bottom: bottom-left -> TL arc -> top edge -> TR arc -> bottom-right
+        pts.push_back({x, y + h});
+        appendCornerArc(pts, x + r, y + r, r, kPi, kPi + kHalfPi, cornerSegments);
+        appendCornerArc(pts, x + w - r, y + r, r, -kHalfPi, 0.0f, cornerSegments);
+        pts.push_back({x + w, y + h});
+    } else {
+        // Anchored on top: top-left -> BL arc -> bottom edge -> BR arc -> top-right
+        pts.push_back({x, y});
+        appendCornerArc(pts, x + r, y + h - r, r, kPi, kHalfPi, cornerSegments);
+        appendCornerArc(pts, x + w - r, y + h - r, r, kHalfPi, 0.0f, cornerSegments);
+        pts.push_back({x + w, y});
+    }
+    return pts;
+}
+
+void resolveTabCornerRadii(
+    HelpDrawerEdge edge, float radius, bool detached,
+    float& rTL, float& rTR, float& rBR, float& rBL
+) noexcept {
+    if (detached) {
+        rTL = rTR = rBR = rBL = radius;
+        return;
+    }
+    rTL = rTR = rBR = rBL = 0.0f;
+    if (edge == HelpDrawerEdge::Right) {
+        rTL = rBL = radius;
+    } else if (edge == HelpDrawerEdge::Left) {
+        rTR = rBR = radius;
+    } else if (edge == HelpDrawerEdge::Bottom) {
+        rTL = rTR = radius;
+    } else {
+        rBL = rBR = radius;
+    }
+}
+
+} // namespace
+
+void drawHelpDrawerTab(
+    eatsbits::ui::BatchRenderer2D& r,
+    float tx, float ty, float tw, float th,
+    HelpDrawerEdge edge,
+    const ThemePalette& /*pal*/,
+    bool hovered,
+    bool dragging,
+    float openProgress = 0.0f
+) {
+    const auto& cpal = clockwork_ui::palette();
+    const bool lit = hovered || dragging;
+    const bool isSide = (edge == HelpDrawerEdge::Left || edge == HelpDrawerEdge::Right);
+    const float alpha = lit ? 1.0f : (0.86f + 0.08f * std::clamp(openProgress, 0.0f, 1.0f));
+    const float cornerR = 8.5f;
+    const float cx = tx + tw * 0.5f;
+    const float cy = ty + th * 0.5f;
+
+    // 1. Tight grounded drop shadow
+    r.drawRectDropShadow(
+        tx, ty, tw, th, cornerR, 4.0f,
+        eatsbits::ui::LightSource2D{cx - 120.0f, cy - 240.0f, 400.0f, 0.85f},
+        alpha * 0.42f
+    );
+
+    // 2. Hover / drag furnace amber under-glow
+    if (lit) {
+        const float glowR = std::max(tw, th) * 0.68f;
+        r.drawCircleRadialGradient(
+            cx, cy, glowR,
+            cpal.furnaceCoreR, cpal.furnaceCoreG, cpal.furnaceCoreB, 0.55f,
+            0.08f, 0.06f, 0.04f, 0.0f,
+            0.0f, 0.0f, 24
+        );
+    }
+
+    // 3. Edge-anchored brass body (only 2 inward-facing corners rounded; all 4 when dragging)
+    float rTL = 0.0f, rTR = 0.0f, rBR = 0.0f, rBL = 0.0f;
+    resolveTabCornerRadii(edge, cornerR, dragging, rTL, rTR, rBR, rBL);
+    const auto outerPoly = buildAsymmetricRoundedRect(tx, ty, tw, th, rTL, rTR, rBR, rBL, 6);
+    r.drawConvexPolygon(
+        outerPoly.data(), outerPoly.size(),
+        cpal.brassDarkR * 0.72f, cpal.brassDarkG * 0.72f, cpal.brassDarkB * 0.72f,
+        alpha * 0.96f
+    );
+
+    // Helper to inset only the exposed sides (or all 4 sides when dragging)
+    auto insetForEdge = [&](float inset, float& ox, float& oy, float& ow, float& oh) {
+        const float anchorInset = dragging ? inset : 0.0f;
+        const float inL = (edge == HelpDrawerEdge::Left)   ? anchorInset : inset;
+        const float inR = (edge == HelpDrawerEdge::Right)  ? anchorInset : inset;
+        const float inT = (edge == HelpDrawerEdge::Top)    ? anchorInset : inset;
+        const float inB = (edge == HelpDrawerEdge::Bottom) ? anchorInset : inset;
+        ox = tx + inL;
+        oy = ty + inT;
+        ow = std::max(6.0f, tw - inL - inR);
+        oh = std::max(6.0f, th - inT - inB);
+    };
+
+    // 3-sided C-bracket brass bezel rims (closed 4-sided loop when dragging)
+    const auto bezelOuter = buildTabExposedBezelPath(tx, ty, tw, th, cornerR, edge, dragging, 6);
+    r.drawPath(bezelOuter.data(), bezelOuter.size(), 1.2f,
+               cpal.brassDarkR, cpal.brassDarkG, cpal.brassDarkB, alpha * 0.85f, dragging);
+
+    float m1x, m1y, m1w, m1h;
+    insetForEdge(1.4f, m1x, m1y, m1w, m1h);
+    const auto bezelMid = buildTabExposedBezelPath(m1x, m1y, m1w, m1h, std::max(2.0f, cornerR - 1.4f), edge, dragging, 6);
+    r.drawPath(bezelMid.data(), bezelMid.size(), 1.5f,
+               lit ? cpal.brassBrightR : cpal.brassMidR,
+               lit ? cpal.brassBrightG : cpal.brassMidG,
+               lit ? cpal.brassBrightB : cpal.brassMidB,
+               alpha, dragging);
+
+    float m2x, m2y, m2w, m2h;
+    insetForEdge(3.0f, m2x, m2y, m2w, m2h);
+    const auto bezelInner = buildTabExposedBezelPath(m2x, m2y, m2w, m2h, std::max(1.5f, cornerR - 3.0f), edge, dragging, 6);
+    r.drawPath(bezelInner.data(), bezelInner.size(), 1.0f,
+               cpal.brassDarkR, cpal.brassDarkG, cpal.brassDarkB, alpha * 0.65f, dragging);
+
+    // 4. Recessed copper/bronze inner face with fine etched rim
+    float fx, fy, fw, fh;
+    insetForEdge(4.0f, fx, fy, fw, fh);
+    const float faceR = std::max(2.0f, cornerR - 3.5f);
+    float frTL = 0.0f, frTR = 0.0f, frBR = 0.0f, frBL = 0.0f;
+    resolveTabCornerRadii(edge, faceR, dragging, frTL, frTR, frBR, frBL);
+    const auto facePoly = buildAsymmetricRoundedRect(fx, fy, fw, fh, frTL, frTR, frBR, frBL, 6);
+    r.drawConvexPolygonGradient(
+        facePoly.data(), facePoly.size(),
+        cpal.copperBrightR * 0.92f, cpal.copperBrightG * 0.92f, cpal.copperBrightB * 0.92f,
+        cpal.copperDarkR, cpal.copperDarkG, cpal.copperDarkB,
+        eatsbits::ui::Point2D{fx, fy},
+        eatsbits::ui::Point2D{fx, fy + fh},
+        alpha
+    );
+
+    float ex, ey, ew, eh;
+    insetForEdge(5.0f, ex, ey, ew, eh);
+    const auto faceEtch = buildTabExposedBezelPath(ex, ey, ew, eh, std::max(1.5f, faceR - 1.0f), edge, dragging, 6);
+    r.drawPath(faceEtch.data(), faceEtch.size(), 0.7f,
+               cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB, alpha * 0.25f, dragging);
+
+    // 5. Two subtle brass rivets tucked into the 2 inward-facing corners of the bezel
+    const float rivInset = 4.6f;
+    const float rivR = lit ? cpal.brassHighlightR : cpal.brassMidR;
+    const float rivG = lit ? cpal.brassHighlightG : cpal.brassMidG;
+    const float rivB = lit ? cpal.brassHighlightB : cpal.brassMidB;
+    if (edge == HelpDrawerEdge::Right) {
+        clockwork_ui::drawRivet(r, tx + rivInset, ty + rivInset, 1.15f, false, rivR, rivG, rivB, alpha * 0.90f);
+        clockwork_ui::drawRivet(r, tx + rivInset, ty + th - rivInset, 1.15f, false, rivR, rivG, rivB, alpha * 0.90f);
+    } else if (edge == HelpDrawerEdge::Left) {
+        clockwork_ui::drawRivet(r, tx + tw - rivInset, ty + rivInset, 1.15f, false, rivR, rivG, rivB, alpha * 0.90f);
+        clockwork_ui::drawRivet(r, tx + tw - rivInset, ty + th - rivInset, 1.15f, false, rivR, rivG, rivB, alpha * 0.90f);
+    } else if (edge == HelpDrawerEdge::Bottom) {
+        clockwork_ui::drawRivet(r, tx + rivInset, ty + rivInset, 1.15f, false, rivR, rivG, rivB, alpha * 0.90f);
+        clockwork_ui::drawRivet(r, tx + tw - rivInset, ty + rivInset, 1.15f, false, rivR, rivG, rivB, alpha * 0.90f);
+    } else {
+        clockwork_ui::drawRivet(r, tx + rivInset, ty + th - rivInset, 1.15f, false, rivR, rivG, rivB, alpha * 0.90f);
+        clockwork_ui::drawRivet(r, tx + tw - rivInset, ty + th - rivInset, 1.15f, false, rivR, rivG, rivB, alpha * 0.90f);
+    }
+
+    // Center of the recessed copper face (shifts slightly with peek so icons ride naturally)
+    const float fcx = fx + fw * 0.5f;
+    const float fcy = fy + fh * 0.5f;
+    const float brR = lit ? cpal.brassHighlightR : cpal.brassBrightR;
+    const float brG = lit ? cpal.brassHighlightG : cpal.brassBrightG;
+    const float brB = lit ? cpal.brassHighlightB : cpal.brassBrightB;
+
+    // 6. Embossed "?" vector icon matching the Clockwork toolbar medallion
+    const float iconRadius = 8.2f;
+    vector_icon::drawHelpIcon(
+        r,
+        fcx,
+        fcy,
+        iconRadius,
+        brR, brG, brB,
+        cpal.brassHighlightR, cpal.brassHighlightG, cpal.brassHighlightB,
+        alpha,
+        lit
+    );
+
+    // 7. Directional brass chevron (points inward when closed, smoothly flips outward when open)
+    const float dirSign = 1.0f - 2.0f * std::clamp(openProgress, 0.0f, 1.0f);
+    const float chevA = alpha * (lit ? 0.96f : 0.78f);
+    if (isSide) {
+        // Sits above "?" icon; points left (Right edge closed) or right (Left edge closed)
+        const float chx = fcx;
+        const float chy = fcy - 18.0f;
+        const float inwardX = (edge == HelpDrawerEdge::Right) ? -1.0f : 1.0f;
+        const float tipOffX = inwardX * dirSign * 2.6f;
+        const float armH = 3.2f;
+        const eatsbits::ui::Point2D shadowPts[3] = {
+            {chx - tipOffX * 0.5f, chy - armH + 0.9f},
+            {chx + tipOffX * 0.8f, chy + 0.9f},
+            {chx - tipOffX * 0.5f, chy + armH + 0.9f}
+        };
+        const eatsbits::ui::Point2D chevPts[3] = {
+            {chx - tipOffX * 0.5f, chy - armH},
+            {chx + tipOffX * 0.8f, chy},
+            {chx - tipOffX * 0.5f, chy + armH}
+        };
+        r.drawPath(shadowPts, 3, 1.7f, 0.06f, 0.04f, 0.03f, chevA * 0.65f, false);
+        r.drawPath(chevPts, 3, 1.45f, brR, brG, brB, chevA, false);
+    } else {
+        // Sits to the right of "?" icon; points up (Bottom edge closed) or down (Top edge closed)
+        const float chx = fcx + 18.0f;
+        const float chy = fcy;
+        const float inwardY = (edge == HelpDrawerEdge::Bottom) ? -1.0f : 1.0f;
+        const float tipOffY = inwardY * dirSign * 2.6f;
+        const float armW = 3.2f;
+        const eatsbits::ui::Point2D shadowPts[3] = {
+            {chx - armW, chy - tipOffY * 0.5f + 0.9f},
+            {chx,        chy + tipOffY * 0.8f + 0.9f},
+            {chx + armW, chy - tipOffY * 0.5f + 0.9f}
+        };
+        const eatsbits::ui::Point2D chevPts[3] = {
+            {chx - armW, chy - tipOffY * 0.5f},
+            {chx,        chy + tipOffY * 0.8f},
+            {chx + armW, chy - tipOffY * 0.5f}
+        };
+        r.drawPath(shadowPts, 3, 1.7f, 0.06f, 0.04f, 0.03f, chevA * 0.65f, false);
+        r.drawPath(chevPts, 3, 1.45f, brR, brG, brB, chevA, false);
+    }
+
+    // 8. Tactile 3-dot knurled brass grip (subtly signals drag-to-dock affordance)
+    const float gripA = alpha * (lit ? 0.88f : 0.64f);
+    for (int i = -1; i <= 1; ++i) {
+        const float gx = isSide ? (fcx + static_cast<float>(i) * 3.8f) : (fcx - 18.0f);
+        const float gy = isSide ? (fcy + 18.5f) : (fcy + static_cast<float>(i) * 3.8f);
+        r.drawCircle(gx, gy + 0.7f, 1.15f, 0.05f, 0.03f, 0.02f, gripA * 0.70f, 8);
+        r.drawCircle(gx, gy, 1.05f, brR, brG, brB, gripA, 8);
+    }
+}
+
+void drawHelpDrawerGhostPreview(
+    eatsbits::ui::BatchRenderer2D& r,
+    float width, float height,
+    HelpDrawerEdge previewEdge,
+    const ThemePalette& pal
+) {
+    const HelpSidebarRect ghost = computeHelpSidebarRectForEdge(width, height, previewEdge);
+    r.drawRoundedRect(ghost.x, ghost.y, ghost.w, ghost.h, 8.0f,
+                      pal.accentR, pal.accentG, pal.accentB, 0.14f, 4);
+    r.drawRoundedRectOutline(ghost.x, ghost.y, ghost.w, ghost.h, 8.0f,
+                             pal.accentR, pal.accentG, pal.accentB, 0.88f, 2.2f, 4);
+    float gTL = 0.0f, gTR = 0.0f, gBR = 0.0f, gBL = 0.0f;
+    resolveTabCornerRadii(previewEdge, 8.0f, false, gTL, gTR, gBR, gBL);
+    const auto ghostTabPoly = buildAsymmetricRoundedRect(
+        ghost.tabX, ghost.tabY, ghost.tabW, ghost.tabH, gTL, gTR, gBR, gBL, 6
+    );
+    r.drawConvexPolygon(ghostTabPoly.data(), ghostTabPoly.size(),
+                        pal.accentR, pal.accentG, pal.accentB, 0.34f);
+    const auto ghostTabRim = buildTabExposedBezelPath(
+        ghost.tabX, ghost.tabY, ghost.tabW, ghost.tabH, 8.0f, previewEdge, false, 6
+    );
+    r.drawPath(ghostTabRim.data(), ghostTabRim.size(), 2.0f,
+               pal.accentR, pal.accentG, pal.accentB, 0.96f, false);
 }
 
 std::string toLowerAscii(std::string s) {
@@ -2748,6 +3173,7 @@ struct HelpSidebarLayout {
     float gamesX{0.0f}, gamesY{0.0f}, gamesW{0.0f}, gamesH{26.0f};
     float docsX{0.0f}, docsY{0.0f}, docsW{0.0f}, docsH{26.0f};
     std::vector<HelpZoneHit> zoneHits;
+    std::vector<vector_icon::RuleBadgeHit> ruleBadgeHits;
 };
 
 HelpSidebarLayout buildHelpSidebarLayout(
@@ -2799,7 +3225,8 @@ HelpSidebarLayout buildHelpSidebarLayout(
     cy += 30.0f;
 
     // 2. Decks & Wrapped Object / Defeat
-    cy += 28.0f; // Visual Rule Strip (Decks, Build, Empty, Redeals, Foundation)
+    const float stripH = vector_icon::computeGameRuleStripHits(def, lx, cy, maxTextW, out.ruleBadgeHits);
+    cy += std::max(28.0f, stripH + 6.0f); // Visual Rule Strip (Decks, Build, Empty, Redeals, Foundation)
     const std::string& goalText = !manifest.winGoal.empty() ? manifest.winGoal : def.description;
     if (!goalText.empty()) {
         auto objLines = wrapHelpText("OBJECT: " + goalText, maxTextW, bodySize);
@@ -2918,7 +3345,8 @@ void drawHelpSidebar(
     float mouseX,
     float mouseY,
     const HelpOddsInfo* odds,
-    const LiveDemoStage* helpLiveDemo
+    const LiveDemoStage* helpLiveDemo,
+    const HelpDrawerRenderState* drawerState = nullptr
 ) {
     const HelpSidebarLayout rawHl = buildHelpSidebarLayout(board, width, height, 0.0f, odds);
     const float maxScrollY = std::max(0.0f, rawHl.contentH - rawHl.viewH);
@@ -2969,6 +3397,9 @@ void drawHelpSidebar(
     r.drawLine(sb.x + 8.0f, sb.y + 36.0f, sb.x + sb.w - 8.0f, sb.y + 36.0f, pal.trimR, pal.trimG, pal.trimB, 0.35f, 1.0f);
 
     std::string hoveredGlossaryTerm;
+    std::string hoveredRuleTooltip;
+    float hoveredRuleTipX = mouseX;
+    float hoveredRuleTipY = mouseY;
 
     {
         auto scissor = r.makeScissorScope(sb.x + 2.0f, hl.viewY, sb.w - 4.0f, hl.viewH);
@@ -3029,12 +3460,31 @@ void drawHelpSidebar(
         cy += 30.0f;
 
         // 2. Language-Free Visual Rule Strip (Decks, Tableau Build, Empty Rule, Stock/Redeals, Foundation)
+        std::vector<vector_icon::RuleBadgeHit> ruleHits;
         const float stripH = vector_icon::drawGameRuleStrip(
             r, def, lx, cy, maxTextW,
             pal.accentR, pal.accentG, pal.accentB,
             pal.trimR, pal.trimG, pal.trimB,
-            0.96f
+            0.96f,
+            &ruleHits
         );
+        const bool inSidebarView = (mouseY >= hl.viewY && mouseY <= hl.viewY + hl.viewH);
+        for (const auto& rh : ruleHits) {
+            const bool pillHov = inSidebarView &&
+                mouseX >= rh.x && mouseX <= rh.x + rh.w &&
+                mouseY >= rh.y && mouseY <= rh.y + rh.h;
+            const bool pillPinned = (drawerState && !drawerState->pinnedTooltipText.empty() &&
+                                     drawerState->pinnedTooltipText == rh.tooltip);
+            if (pillHov || pillPinned) {
+                r.drawRoundedRectOutline(rh.x, rh.y, rh.w, rh.h, 4.0f,
+                                         pal.accentR, pal.accentG, pal.accentB, 0.95f, 1.4f, 3);
+            }
+            if (pillHov) {
+                hoveredRuleTooltip = rh.tooltip;
+                hoveredRuleTipX = rh.x + rh.w * 0.5f;
+                hoveredRuleTipY = rh.y;
+            }
+        }
         cy += std::max(28.0f, stripH + 6.0f);
 
         const std::string& goalText = !manifest.winGoal.empty() ? manifest.winGoal : def.description;
@@ -3176,27 +3626,46 @@ void drawHelpSidebar(
                                   int iconKind) {
             bool hov = (mouseX >= bx && mouseX <= bx + bw && mouseY >= by && mouseY <= by + bh &&
                         mouseY >= hl.viewY && mouseY <= hl.viewY + hl.viewH);
-            r.drawRoundedRect(bx, by, bw, bh, 4.0f, bgR + (hov ? 0.06f : 0.0f), bgG + (hov ? 0.05f : 0.0f), bgB + (hov ? 0.04f : 0.0f), 0.95f, 2);
-            r.drawRoundedRectOutline(bx, by, bw, bh, 4.0f, hov ? pal.accentR : pal.trimR, hov ? pal.accentG : pal.trimG, hov ? pal.accentB : pal.trimB, 0.80f, 1.1f, 2);
+            const bool isExtLink = (iconKind == 4);
+            const float fillR = isExtLink ? (hov ? vector_icon::kExternalLinkHoverBgR : vector_icon::kExternalLinkBgR) : (bgR + (hov ? 0.06f : 0.0f));
+            const float fillG = isExtLink ? (hov ? vector_icon::kExternalLinkHoverBgG : vector_icon::kExternalLinkBgG) : (bgG + (hov ? 0.05f : 0.0f));
+            const float fillB = isExtLink ? (hov ? vector_icon::kExternalLinkHoverBgB : vector_icon::kExternalLinkBgB) : (bgB + (hov ? 0.04f : 0.0f));
+            const float outR  = isExtLink ? (hov ? vector_icon::kExternalLinkHoverFgR : vector_icon::kExternalLinkBorderR) : (hov ? pal.accentR : pal.trimR);
+            const float outG  = isExtLink ? (hov ? vector_icon::kExternalLinkHoverFgG : vector_icon::kExternalLinkBorderG) : (hov ? pal.accentG : pal.trimG);
+            const float outB  = isExtLink ? (hov ? vector_icon::kExternalLinkHoverFgB : vector_icon::kExternalLinkBorderB) : (hov ? pal.accentB : pal.trimB);
+            const float fgR   = (isExtLink && hov) ? vector_icon::kExternalLinkHoverFgR : txtR;
+            const float fgG   = (isExtLink && hov) ? vector_icon::kExternalLinkHoverFgG : txtG;
+            const float fgB   = (isExtLink && hov) ? vector_icon::kExternalLinkHoverFgB : txtB;
+            r.drawRoundedRect(bx, by, bw, bh, 4.0f, fillR, fillG, fillB, 0.95f, 2);
+            r.drawRoundedRectOutline(bx, by, bw, bh, 4.0f, outR, outG, outB, isExtLink ? 0.88f : 0.80f, 1.1f, 2);
             const float tw = eatsbits::ui::glyph::getVectorTextWidth(10.5f, label);
             const float iconRad = 6.2f;
             const float iconGap = (iconKind > 0) ? (iconRad * 2.0f + 5.0f) : 0.0f;
             const float contentX = bx + (bw - (tw + iconGap)) * 0.5f;
-            if (iconKind > 0) {
-                const float icx = contentX + iconRad;
-                const float icy = by + bh * 0.5f;
-                const float hiR = std::min(1.0f, txtR * 1.25f + 0.15f);
-                const float hiG = std::min(1.0f, txtG * 1.25f + 0.15f);
-                const float hiB = std::min(1.0f, txtB * 1.25f + 0.15f);
-                if (iconKind == 1) {
-                    vector_icon::drawSolvableDealIcon(r, icx, icy, iconRad, txtR, txtG, txtB, hiR, hiG, hiB, 1.0f, false);
-                } else if (iconKind == 2) {
-                    vector_icon::drawGameLibraryIcon(r, icx, icy, iconRad, txtR, txtG, txtB, hiR, hiG, hiB, 1.0f, false);
-                } else if (iconKind == 3) {
-                    vector_icon::drawHintIcon(r, icx, icy, iconRad, txtR, txtG, txtB, hiR, hiG, hiB, 1.0f, false);
+            if (isExtLink) {
+                eatsbits::ui::glyph::drawVectorText(r, label, contentX, by + (bh - 10.5f) * 0.5f, 10.5f, fgR, fgG, fgB, 1.0f);
+                const float exSz = 11.5f;
+                VectorIconRenderer::instance().renderIcon(
+                    r, VectorIconId::ExternalLink,
+                    contentX + tw + 5.0f, by + (bh - exSz) * 0.5f, exSz, exSz,
+                    fgR, fgG, fgB, 0.98f);
+            } else {
+                if (iconKind > 0) {
+                    const float icx = contentX + iconRad;
+                    const float icy = by + bh * 0.5f;
+                    const float hiR = std::min(1.0f, fgR * 1.25f + 0.15f);
+                    const float hiG = std::min(1.0f, fgG * 1.25f + 0.15f);
+                    const float hiB = std::min(1.0f, fgB * 1.25f + 0.15f);
+                    if (iconKind == 1) {
+                        vector_icon::drawSolvableDealIcon(r, icx, icy, iconRad, fgR, fgG, fgB, hiR, hiG, hiB, 1.0f, false);
+                    } else if (iconKind == 2) {
+                        vector_icon::drawGameLibraryIcon(r, icx, icy, iconRad, fgR, fgG, fgB, hiR, hiG, hiB, 1.0f, false);
+                    } else if (iconKind == 3) {
+                        vector_icon::drawHintIcon(r, icx, icy, iconRad, fgR, fgG, fgB, hiR, hiG, hiB, 1.0f, false);
+                    }
                 }
+                eatsbits::ui::glyph::drawVectorText(r, label, contentX + iconGap, by + (bh - 10.5f) * 0.5f, 10.5f, fgR, fgG, fgB, 1.0f);
             }
-            eatsbits::ui::glyph::drawVectorText(r, label, contentX + iconGap, by + (bh - 10.5f) * 0.5f, 10.5f, txtR, txtG, txtB, 1.0f);
         };
 
         drawSidebarBtn(hl.hintX, cy, hl.hintW, hl.hintH, "HINT [H]",
@@ -3207,8 +3676,10 @@ void drawHelpSidebar(
         drawSidebarBtn(hl.gamesX, cy, hl.gamesW, hl.gamesH, "GAMES LIBRARY",
                        0.20f, 0.22f, 0.28f, pal.accentR, pal.accentG, pal.accentB, 2);
         cy += 32.0f;
-        drawSidebarBtn(hl.docsX, cy, hl.docsW, hl.docsH, "ONLINE DOCS",
-                       0.22f, 0.18f, 0.12f, pal.accentR, pal.accentG, pal.accentB, 0);
+        const char* docsLabel = board.activeGameDef().docSlug.empty() ? "ONLINE DOCS" : "GAME DOCS";
+        drawSidebarBtn(hl.docsX, cy, hl.docsW, hl.docsH, docsLabel,
+                       vector_icon::kExternalLinkBgR, vector_icon::kExternalLinkBgG, vector_icon::kExternalLinkBgB,
+                       vector_icon::kExternalLinkFgR, vector_icon::kExternalLinkFgG, vector_icon::kExternalLinkFgB, 4);
     }
 
     // Subtle vertical scrollbar indicator when content overflows (compresses on iOS overscroll)
@@ -3233,18 +3704,36 @@ void drawHelpSidebar(
         r.drawRoundedRect(trackX, thumbY, trackW, thumbH, 2.0f, pal.accentR, pal.accentG, pal.accentB, 0.85f, 2);
     }
 
-    // Floating Glossary Tooltip (outside scissor!)
+    // Floating Tooltip (Glossary hover, Rule-Strip icon hover, or Mobile click/tap pinned tooltip — outside scissor!)
+    std::string activeTipText;
+    float activeTipAnchorX = mouseX;
+    float activeTipAnchorY = mouseY;
     if (!hoveredGlossaryTerm.empty()) {
-        const std::string tip = lookupGlossaryTerm(hoveredGlossaryTerm, board);
-        const auto tipLines = wrapHelpText(tip, 260.0f, 9.5f);
+        activeTipText = lookupGlossaryTerm(hoveredGlossaryTerm, board);
+    } else if (!hoveredRuleTooltip.empty()) {
+        activeTipText = hoveredRuleTooltip;
+        activeTipAnchorX = hoveredRuleTipX;
+        activeTipAnchorY = hoveredRuleTipY;
+    } else if (drawerState && !drawerState->pinnedTooltipText.empty()) {
+        activeTipText = drawerState->pinnedTooltipText;
+        activeTipAnchorX = drawerState->pinnedTooltipX;
+        activeTipAnchorY = drawerState->pinnedTooltipY;
+    }
+
+    if (!activeTipText.empty()) {
+        const auto tipLines = wrapHelpText(activeTipText, 260.0f, 9.5f);
         float maxLineW = 0.0f;
         for (const auto& tl : tipLines) {
             maxLineW = std::max(maxLineW, eatsbits::ui::glyph::getVectorTextWidth(9.5f, tl.c_str()));
         }
         const float tw = std::min(280.0f, maxLineW + 18.0f);
         const float th = 16.0f + static_cast<float>(std::max<size_t>(1, tipLines.size())) * 13.5f;
-        const float tx = std::clamp(mouseX - tw * 0.5f, 8.0f, width - tw - 8.0f);
-        const float ty = std::max(8.0f, mouseY - th - 10.0f);
+        const float tx = std::clamp(activeTipAnchorX - tw * 0.5f, 8.0f, std::max(8.0f, width - tw - 8.0f));
+        float ty = activeTipAnchorY - th - 10.0f;
+        if (ty < 8.0f) {
+            ty = std::min(height - th - 8.0f, activeTipAnchorY + 28.0f);
+        }
+        ty = std::max(8.0f, ty);
         r.drawRoundedRectGradient(tx, ty, tw, th, 5.0f, 0.16f, 0.12f, 0.08f, 0.10f, 0.08f, 0.05f, 0.98f, 3);
         r.drawRoundedRectOutline(tx, ty, tw, th, 5.0f, pal.accentR, pal.accentG, pal.accentB, 0.95f, 1.5f, 3);
         float lineY = ty + 8.0f;
@@ -3808,6 +4297,7 @@ namespace {
 struct VictoryAirborneCard {
     Card card;
     Card3DTransform xf;
+    float alpha{1.0f};
 };
 
 struct VictorySourceCard {
@@ -3836,38 +4326,12 @@ inline float victoryHashFloat(uint32_t x) noexcept {
     return static_cast<float>(victoryHash(x) & 0x00FFFFFFu) / static_cast<float>(0x01000000u);
 }
 
-bool buildVictoryOverrideStage(VictoryAnimOverride mode, VictoryStageSpec& outSpec) noexcept {
-    if (mode == VictoryAnimOverride::GameDefault) return false;
-    outSpec = VictoryStageSpec{};
-    switch (mode) {
-        case VictoryAnimOverride::CascadeBounce:
-            outSpec.type = VictoryAnimType::CascadeBounce;
-            outSpec.source = VictoryCardSource::Foundation;
-            break;
-        case VictoryAnimOverride::FigureEight:
-            outSpec.type = VictoryAnimType::FigureEight;
-            outSpec.source = VictoryCardSource::AllPiles;
-            break;
-        case VictoryAnimOverride::SpiralVortex:
-            outSpec.type = VictoryAnimType::SpiralVortex;
-            outSpec.source = VictoryCardSource::AllPiles;
-            break;
-        case VictoryAnimOverride::OrbitRing:
-            outSpec.type = VictoryAnimType::OrbitRing;
-            outSpec.source = VictoryCardSource::AllPiles;
-            break;
-        case VictoryAnimOverride::Fireworks:
-            outSpec.type = VictoryAnimType::Fireworks;
-            outSpec.source = VictoryCardSource::SyntheticDeck;
-            break;
-        case VictoryAnimOverride::DeckDrop:
-            outSpec.type = VictoryAnimType::DeckDrop;
-            outSpec.source = VictoryCardSource::Foundation;
-            break;
-        default:
-            return false;
+const std::string& activeVictoryAnimOverrideId(const SolitaireBoard& board) noexcept {
+    const auto* profVic = SettingsManager::instance().getGameProfile(board.activeGameDef().id);
+    if (profVic && profVic->victoryAnimId) {
+        return *profVic->victoryAnimId;
     }
-    return true;
+    return SettingsManager::instance().settings().victoryAnimId;
 }
 
 bool boardHasFoundationCards(const SolitaireBoard& board) noexcept {
@@ -3877,32 +4341,25 @@ bool boardHasFoundationCards(const SolitaireBoard& board) noexcept {
     return false;
 }
 
-bool shouldHideVictoryPileCard(const SolitaireBoard& board, const Pile& p, size_t cIdx) noexcept {
-    const float vTime = board.victorySeconds();
-    VictoryStageSpec overrideSpec{};
-    const auto* profVic = SettingsManager::instance().getGameProfile(board.activeGameDef().id);
-    const VictoryAnimOverride vicOverride = (profVic && profVic->victoryAnimOverride)
-        ? *profVic->victoryAnimOverride
-        : SettingsManager::instance().settings().victoryAnimOverride;
-    if (buildVictoryOverrideStage(vicOverride, overrideSpec)) {
-        if (overrideSpec.source == VictoryCardSource::SyntheticDeck) return false;
-        if (overrideSpec.type == VictoryAnimType::DeckDrop) {
-            if (vTime < overrideSpec.delay) return false;
-            if (overrideSpec.source == VictoryCardSource::AllPiles) return true;
-            return boardHasFoundationCards(board) ? (p.type == PileType::Foundation) : true;
-        }
-        if (overrideSpec.source == VictoryCardSource::AllPiles) return vTime >= overrideSpec.delay;
-        if (p.type != PileType::Foundation) return false;
-        const float tLaunch = (12.0f - static_cast<float>(cIdx)) * 0.16f + static_cast<float>(p.index) * 0.06f;
-        return vTime >= tLaunch;
+bool shouldHideVictoryPileCard(
+    const SolitaireBoard& board,
+    const Pile& p,
+    size_t cIdx,
+    const VictoryScriptRuntime* scriptedVictory = nullptr,
+    const std::string* previewAnimId = nullptr,
+    float previewTime = -1.0f
+) noexcept {
+    if (scriptedVictory && scriptedVictory->isActive()) {
+        const auto src = scriptedVictory->activeSourceMode();
+        if (src == VictoryCardSource::SyntheticDeck) return false;
+        if (src == VictoryCardSource::AllPiles) return true;
+        return boardHasFoundationCards(board) ? (p.type == PileType::Foundation) : true;
     }
 
-    const auto& stages = board.victoryChoreography().stages;
-    if (stages.empty()) {
-        if (p.type != PileType::Foundation) return false;
-        const float tLaunch = (12.0f - static_cast<float>(cIdx)) * 0.16f + static_cast<float>(p.index) * 0.06f;
-        return vTime >= tLaunch;
-    }
+    const float vTime = (previewTime >= 0.0f) ? previewTime : board.victorySeconds();
+    const std::string& animId = previewAnimId ? *previewAnimId : activeVictoryAnimOverrideId(board);
+    std::vector<VictoryStageSpec> stages;
+    VictoryAnimRegistry::instance().resolveStages(animId, board.victoryChoreography(), stages);
 
     for (const auto& s : stages) {
         if (vTime < s.delay) continue;
@@ -4673,31 +5130,80 @@ void evaluateActiveVictoryAirborne(
     const SolitaireBoard& board,
     float width,
     float height,
-    std::vector<VictoryAirborneCard>& outAirborne) {
+    std::vector<VictoryAirborneCard>& outAirborne,
+    const VictoryScriptRuntime* scriptedVictory = nullptr,
+    const std::string* previewAnimId = nullptr,
+    float previewTime = -1.0f) {
     const float cw = board.cardWidth();
     const float ch = board.cardHeight();
-    const float vTime = board.victorySeconds();
-    VictoryStageSpec overrideSpec{};
-    const auto* profVic = SettingsManager::instance().getGameProfile(board.activeGameDef().id);
-    const VictoryAnimOverride vicOverride = (profVic && profVic->victoryAnimOverride)
-        ? *profVic->victoryAnimOverride
-        : SettingsManager::instance().settings().victoryAnimOverride;
-    if (buildVictoryOverrideStage(vicOverride, overrideSpec)) {
-        evaluateVictoryStage(overrideSpec, board, vTime, width, height, cw, ch, outAirborne);
-    } else {
-        const auto& stages = board.victoryChoreography().stages;
-        if (stages.empty()) {
-            VictoryStageSpec defaultStage{};
-            evaluateVictoryStage(defaultStage, board, vTime, width, height, cw, ch, outAirborne);
-        } else {
-            for (const auto& stage : stages) {
-                evaluateVictoryStage(stage, board, vTime, width, height, cw, ch, outAirborne);
+    auto sortAirborne = [](std::vector<VictoryAirborneCard>& list) {
+        std::stable_sort(list.begin(), list.end(), [](const VictoryAirborneCard& a, const VictoryAirborneCard& b) noexcept {
+            if (std::abs(a.xf.cz - b.xf.cz) > 0.01f) return a.xf.cz < b.xf.cz;
+            return a.alpha < b.alpha - 0.01f;
+        });
+    };
+
+    if (scriptedVictory && scriptedVictory->isActive()) {
+        auto pushScriptCard = [&](const ScriptedVictoryCard& sc, float alphaMul) {
+            if (!sc.visible) return;
+            const float a = sc.alpha * alphaMul;
+            if (a <= 0.004f) return;
+            VictoryAirborneCard vac{};
+            vac.card = sc.card;
+            vac.xf.cx = sc.x;
+            vac.xf.cy = sc.y;
+            vac.xf.cz = sc.z;
+            vac.xf.baseW = cw * sc.scale;
+            vac.xf.baseH = ch * sc.scale;
+            vac.xf.yaw = sc.yaw;
+            vac.xf.pitch = sc.pitch;
+            vac.xf.roll = sc.roll;
+            vac.alpha = a;
+            outAirborne.push_back(vac);
+        };
+        if (scriptedVictory->trailEnabled()) {
+            const auto& snaps = scriptedVictory->trailSnapshots();
+            const size_t nSnaps = snaps.size();
+            const float tAlpha = scriptedVictory->trailAlpha();
+            for (size_t sIdx = 0; sIdx < nSnaps; ++sIdx) {
+                const float ageFrac = static_cast<float>(sIdx + 1u) / static_cast<float>(nSnaps + 1u);
+                const float mul = tAlpha * ageFrac;
+                for (const auto& sc : snaps[sIdx]) {
+                    pushScriptCard(sc, mul);
+                }
             }
         }
+        for (const auto& sc : scriptedVictory->cards()) {
+            pushScriptCard(sc, 1.0f);
+        }
+        sortAirborne(outAirborne);
+        return;
     }
-    std::stable_sort(outAirborne.begin(), outAirborne.end(), [](const VictoryAirborneCard& a, const VictoryAirborneCard& b) noexcept {
-        return a.xf.cz < b.xf.cz - 0.01f;
-    });
+
+    const float vTime = (previewTime >= 0.0f) ? previewTime : board.victorySeconds();
+    const std::string& animId = previewAnimId ? *previewAnimId : activeVictoryAnimOverrideId(board);
+    std::vector<VictoryStageSpec> stages;
+    VictoryAnimRegistry::instance().resolveStages(animId, board.victoryChoreography(), stages);
+    for (const auto& stage : stages) {
+        if (stage.trail && stage.trailLength > 0) {
+            const int32_t steps = std::clamp(stage.trailLength, 1, 16);
+            const float spacing = std::max(0.015f, stage.trailSpacing);
+            for (int32_t k = steps; k >= 1; --k) {
+                const float sampleT = vTime - static_cast<float>(k) * spacing;
+                if (sampleT < stage.delay) continue;
+                const size_t beforeCount = outAirborne.size();
+                evaluateVictoryStage(stage, board, sampleT, width, height, cw, ch, outAirborne);
+                const float ageFrac = 1.0f - (static_cast<float>(k - 1) / static_cast<float>(steps));
+                const float gAlpha = std::clamp(stage.trailAlpha * ageFrac, 0.02f, 1.0f);
+                for (size_t j = beforeCount; j < outAirborne.size(); ++j) {
+                    outAirborne[j].alpha = gAlpha;
+                    outAirborne[j].xf.cz = std::max(0.0f, outAirborne[j].xf.cz - 0.02f * static_cast<float>(k));
+                }
+            }
+        }
+        evaluateVictoryStage(stage, board, vTime, width, height, cw, ch, outAirborne);
+    }
+    sortAirborne(outAirborne);
 }
 
 class VictoryAudioDriver {
@@ -4709,7 +5215,7 @@ public:
         tokens_ = kMaxTokens;
         scheduledCount_ = 0;
         prevGameId_.clear();
-        prevOverride_ = VictoryAnimOverride::GameDefault;
+        prevOverrideId_.clear();
     }
 
     void update(
@@ -4718,8 +5224,12 @@ public:
         float width,
         float height,
         float dt,
-        bool gatherActive) {
-        if (!board.isVictory() || gatherActive || width <= 1.0f || height <= 1.0f) {
+        bool gatherActive,
+        VictoryScriptRuntime* scriptedVictory = nullptr,
+        const std::string* previewAnimId = nullptr,
+        float previewTime = -1.0f) {
+        const bool isPreview = (previewTime >= 0.0f);
+        if ((!board.isVictory() && !isPreview) || gatherActive || width <= 1.0f || height <= 1.0f) {
             if (wasVictory_) {
                 reset();
             }
@@ -4730,14 +5240,11 @@ public:
         tokens_ = std::min(kMaxTokens, tokens_ + clampedDt * kTokenRefillPerSec);
         flushScheduled(foley, clampedDt);
 
-        const float vTime = board.victorySeconds();
-        const auto* profVic = SettingsManager::instance().getGameProfile(board.activeGameDef().id);
-        const VictoryAnimOverride vicOverride = (profVic && profVic->victoryAnimOverride)
-            ? *profVic->victoryAnimOverride
-            : SettingsManager::instance().settings().victoryAnimOverride;
+        const float vTime = isPreview ? previewTime : board.victorySeconds();
+        const std::string vicOverrideId = previewAnimId ? *previewAnimId : activeVictoryAnimOverrideId(board);
 
         const bool gameChanged = (prevGameId_ != board.activeGameDef().id);
-        const bool overrideChanged = wasVictory_ && (vicOverride != prevOverride_);
+        const bool overrideChanged = wasVictory_ && (vicOverrideId != prevOverrideId_);
         if (!wasVictory_ || gameChanged || vTime < prevVTime_) {
             wasVictory_ = true;
             prevVTime_ = -0.001f;
@@ -4745,9 +5252,9 @@ public:
             tokens_ = kMaxTokens;
             scheduledCount_ = 0;
             prevGameId_ = board.activeGameDef().id;
-            prevOverride_ = vicOverride;
+            prevOverrideId_ = vicOverrideId;
         } else if (overrideChanged) {
-            prevOverride_ = vicOverride;
+            prevOverrideId_ = vicOverrideId;
             envelopeStartVTime_ = vTime;
             scheduledCount_ = 0;
             tokens_ = kMaxTokens;
@@ -4761,19 +5268,28 @@ public:
         const float cw = board.cardWidth();
         const float ch = board.cardHeight();
 
-        VictoryStageSpec overrideSpec{};
-        if (buildVictoryOverrideStage(vicOverride, overrideSpec)) {
-            processStage(overrideSpec, board, foley, prevVTime_, vTime, width, height, cw, ch, env);
-        } else {
-            const auto& stages = board.victoryChoreography().stages;
-            if (stages.empty()) {
-                VictoryStageSpec defaultStage{};
-                processStage(defaultStage, board, foley, prevVTime_, vTime, width, height, cw, ch, env);
-            } else {
-                for (const auto& stage : stages) {
-                    processStage(stage, board, foley, prevVTime_, vTime, width, height, cw, ch, env);
-                }
+        if (scriptedVictory && scriptedVictory->isActive()) {
+            std::vector<ScriptedVictoryAudioCue> cues;
+            scriptedVictory->consumeAudioCues(cues);
+            for (const auto& cue : cues) {
+                uint16_t sid = FoleySound::Snap;
+                if (cue.soundName == "flip") sid = FoleySound::Flip;
+                else if (cue.soundName == "deal") sid = FoleySound::Deal;
+                else if (cue.soundName == "place") sid = FoleySound::Place;
+                else if (cue.soundName == "slide") sid = FoleySound::Slide;
+                else if (cue.soundName == "shuffle") sid = FoleySound::Shuffle;
+                else if (cue.soundName == "magic" || cue.soundName == "chime") sid = FoleySound::MagicTine;
+                fireNow(foley, sid, cue.intensity * env, cue.pan, cue.pitchScale, 1.0f);
             }
+            prevVTime_ = vTime;
+            return;
+        }
+
+        std::vector<VictoryStageSpec> stages;
+        VictoryAnimRegistry::instance().resolveStages(
+            vicOverrideId, board.victoryChoreography(), stages);
+        for (const auto& stage : stages) {
+            processStage(stage, board, foley, prevVTime_, vTime, width, height, cw, ch, env);
         }
 
         prevVTime_ = vTime;
@@ -5115,7 +5631,7 @@ private:
     std::array<ScheduledHit, kMaxScheduled> scheduled_{};
     size_t scheduledCount_{0};
     std::string prevGameId_;
-    VictoryAnimOverride prevOverride_{VictoryAnimOverride::GameDefault};
+    std::string prevOverrideId_;
 };
 
 } // namespace
@@ -5165,7 +5681,10 @@ void TableRenderer::renderBoard(
     bool flushPostFxBeforeHud,
     const float* dragChainPosX,
     const float* dragChainPosY,
-    float helpAnim
+    float helpAnim,
+    const VictoryScriptRuntime* scriptedVictory,
+    const VictoryPreviewState* victoryPreview,
+    const HelpDrawerRenderState* helpDrawerState
 ) {
     const ThemePalette pal = getPalette(board.tableTheme());
     // Overhead table illumination: dynamic swaying light or centered static default
@@ -5957,7 +6476,12 @@ void TableRenderer::renderBoard(
             if (victoryGather && victoryGather->active) {
                 continue; // All cards are gathering back to deal origin
             }
-            if (board.isVictory() && shouldHideVictoryPileCard(board, p, cIdx)) {
+            const bool previewVictoryOn = (victoryPreview && victoryPreview->active);
+            if ((board.isVictory() || previewVictoryOn) &&
+                shouldHideVictoryPileCard(
+                    board, p, cIdx, scriptedVictory,
+                    previewVictoryOn ? &victoryPreview->animId : nullptr,
+                    previewVictoryOn ? victoryPreview->elapsedSec : -1.0f)) {
                 continue; // Card launched into 3D victory animation
             }
             const Card& c = p.cards[cIdx];
@@ -6377,23 +6901,40 @@ void TableRenderer::renderBoard(
         for (const auto& vac : gathering) {
             render3DCard(r, vac.card, vac.xf, pal, light, CardRenderPass::BodyOnly);
         }
-    } else if (board.isVictory()) {
+    } else if (board.isVictory() || (victoryPreview && victoryPreview->active)) {
+        const bool previewVictoryOn = (victoryPreview && victoryPreview->active);
         std::vector<VictoryAirborneCard> airborne;
         airborne.reserve(64);
-        evaluateActiveVictoryAirborne(board, width, height, airborne);
+        evaluateActiveVictoryAirborne(
+            board, width, height, airborne, scriptedVictory,
+            previewVictoryOn ? &victoryPreview->animId : nullptr,
+            previewVictoryOn ? victoryPreview->elapsedSec : -1.0f);
 
         const bool useAirborneShadowLayer = (airborne.size() > 1);
         if (useAirborneShadowLayer) {
             r.beginShadowLayer();
         }
         for (const auto& vac : airborne) {
-            render3DCard(r, vac.card, vac.xf, pal, light, CardRenderPass::ShadowOnly);
+            render3DCard(r, vac.card, vac.xf, pal, light, CardRenderPass::ShadowOnly, vac.alpha);
         }
         if (useAirborneShadowLayer) {
             r.endShadowLayer();
         }
         for (const auto& vac : airborne) {
-            render3DCard(r, vac.card, vac.xf, pal, light, CardRenderPass::BodyOnly);
+            render3DCard(r, vac.card, vac.xf, pal, light, CardRenderPass::BodyOnly, vac.alpha);
+        }
+
+        if (previewVictoryOn) {
+            const char* hintLabel = "VICTORY PREVIEW  -  CLICK OR PRESS ESC TO RETURN";
+            const float fs = 12.0f;
+            const float tw = eatsbits::ui::glyph::getVectorTextWidth(fs, hintLabel);
+            const float pw = tw + 36.0f;
+            const float ph = 32.0f;
+            const float px = (width - pw) * 0.5f;
+            const float py = height - ph - 26.0f;
+            r.drawRoundedRect(px, py, pw, ph, 16.0f, pal.woodR0, pal.woodG0, pal.woodB0, 0.90f, 8);
+            r.drawRoundedRectOutline(px, py, pw, ph, 16.0f, pal.accentR, pal.accentG, pal.accentB, 0.85f, 1.4f, 8);
+            eatsbits::ui::glyph::drawVectorText(r, hintLabel, px + 18.0f, py + 10.0f, fs, pal.accentR, pal.accentG, pal.accentB, 1.0f);
         }
     } else if (board.gameStatus() == GameStatus::Defeat) {
         // Subtle crimson dim over the locked board (crisp Defeat banner renders in the HUD pass below)
@@ -6967,19 +7508,77 @@ void TableRenderer::renderBoard(
         drawReplayCommentaryCaption(r, board, *autoPlay, width, height, pal, light);
     }
 
-    // 10. Responsive Help Sidebar (fast slide + fade ease-in/out from right edge)
-    const float effHelpAnim = (helpAnim >= 0.0f) ? std::clamp(helpAnim, 0.0f, 1.0f) : (helpOpen ? 1.0f : 0.0f);
-    if (effHelpAnim > 0.001f) {
+    // 10. Responsive Help Pullout Drawer (4-edge dockable, draggable, with "? HELP" tab)
+    if (!screensaverMode && !hideHud) {
+        const float effHelpAnim = (helpAnim >= 0.0f) ? std::clamp(helpAnim, 0.0f, 1.0f) : (helpOpen ? 1.0f : 0.0f);
         const float inv = 1.0f - effHelpAnim;
         const float ease = 1.0f - inv * inv * inv;
         const HelpSidebarRect sb = computeHelpSidebarRect(width, height);
-        const float slideX = (1.0f - ease) * (sb.w + 24.0f);
-        eatsbits::ui::BatchRenderer2D::UiAnimScope helpAnimScope(
-            r, slideX, 0.0f, 1.0f, width, height * 0.5f, ease
-        );
-        drawHelpSidebar(r, board, width, height, pal, highlightedHelpZone, helpScrollY,
-                        helpOpen ? helpMouseX : -1000.0f, helpOpen ? helpMouseY : -1000.0f,
-                        helpOdds, helpLiveDemo);
+
+        if (effHelpAnim > 0.001f) {
+            float slideX = 0.0f;
+            float slideY = 0.0f;
+            if (sb.edge == HelpDrawerEdge::Right) {
+                slideX = (1.0f - ease) * (sb.w + 8.0f);
+            } else if (sb.edge == HelpDrawerEdge::Left) {
+                slideX = -(1.0f - ease) * (sb.w + 8.0f);
+            } else if (sb.edge == HelpDrawerEdge::Bottom) {
+                slideY = (1.0f - ease) * (sb.h + 8.0f);
+            } else {
+                slideY = -(1.0f - ease) * (sb.h + 8.0f);
+            }
+            eatsbits::ui::BatchRenderer2D::UiAnimScope helpAnimScope(
+                r, slideX, slideY, 1.0f, sb.x + sb.w * 0.5f, sb.y + sb.h * 0.5f, ease
+            );
+            drawHelpSidebar(r, board, width, height, pal, highlightedHelpZone, helpScrollY,
+                            helpOpen ? helpMouseX : -1000.0f, helpOpen ? helpMouseY : -1000.0f,
+                            helpOdds, helpLiveDemo, helpDrawerState);
+        }
+
+        // Pullout Help tab smoothly rides from screen edge (closed) to inner drawer edge (open)
+        const float curTabX = sb.tabX + (sb.openTabX - sb.tabX) * ease;
+        const float curTabY = sb.tabY + (sb.openTabY - sb.tabY) * ease;
+        const float curTabW = sb.tabW + (sb.openTabW - sb.tabW) * ease;
+        const float curTabH = sb.tabH + (sb.openTabH - sb.tabH) * ease;
+        const bool drawerDragging = (helpDrawerState && helpDrawerState->dragging);
+
+        // Springy hover peek: extends outward 4.5px toward the board while keeping outer edge flush
+        static float sHelpTabPeek = 0.0f;
+        const float prevPeekPx = 4.5f * sHelpTabPeek;
+        auto applyPeek = [&](float px, float& ox, float& oy, float& ow, float& oh) {
+            ox = curTabX;
+            oy = curTabY;
+            ow = curTabW;
+            oh = curTabH;
+            if (sb.edge == HelpDrawerEdge::Right) {
+                ox -= px;
+                ow += px;
+            } else if (sb.edge == HelpDrawerEdge::Left) {
+                ow += px;
+            } else if (sb.edge == HelpDrawerEdge::Bottom) {
+                oy -= px;
+                oh += px;
+            } else {
+                oh += px;
+            }
+        };
+
+        float hitTabX, hitTabY, hitTabW, hitTabH;
+        applyPeek(prevPeekPx, hitTabX, hitTabY, hitTabW, hitTabH);
+        const bool tabHovered = (helpMouseX >= hitTabX && helpMouseX <= hitTabX + hitTabW &&
+                                 helpMouseY >= hitTabY && helpMouseY <= hitTabY + hitTabH);
+
+        const float peekTarget = (tabHovered && !drawerDragging) ? 1.0f : 0.0f;
+        sHelpTabPeek += (peekTarget - sHelpTabPeek) * 0.22f;
+        if (std::abs(peekTarget - sHelpTabPeek) < 0.005f) sHelpTabPeek = peekTarget;
+
+        float drawTabX, drawTabY, drawTabW, drawTabH;
+        applyPeek(4.5f * sHelpTabPeek, drawTabX, drawTabY, drawTabW, drawTabH);
+        drawHelpDrawerTab(r, drawTabX, drawTabY, drawTabW, drawTabH, sb.edge, pal, tabHovered, drawerDragging, ease);
+
+        if (drawerDragging) {
+            drawHelpDrawerGhostPreview(r, width, height, helpDrawerState->dragPreviewEdge, pal);
+        }
     }
 }
 
@@ -8269,6 +8868,24 @@ struct InteractiveContext {
     float autoDragEndAngle = 0.0f;
     float autoDragAngleDelta = 0.0f;
     float autoDragAngleOffset = 0.0f;
+    // Virtual hand drag state for player click-to-move (single cards & full runs/fans)
+    bool clickDragActive = false;
+    uint32_t clickDragSeed = 0u;
+    int clickDragFromPile = -1;
+    int clickDragCardIdx = -1;
+    int clickDragToPile = -1;
+    float clickDragElapsed = 0.0f;
+    float clickDragDuration = 0.17f;
+    float clickDragStartX = 0.0f;
+    float clickDragStartY = 0.0f;
+    float clickDragEndX = 0.0f;
+    float clickDragEndY = 0.0f;
+    float clickDragOffsetX = 0.0f;
+    float clickDragOffsetY = 0.0f;
+    float clickDragStartAngle = 0.0f;
+    float clickDragEndAngle = 0.0f;
+    float clickDragAngleDelta = 0.0f;
+    float clickDragAngleOffset = 0.0f;
     float dragSoundAccumulator = 0.0f;
     double lastDragMouseX = 0.0;
     double lastDragMouseY = 0.0;
@@ -8327,6 +8944,12 @@ struct InteractiveContext {
     bool pendingLeftPress = false;
     bool pendingRightPress = false;
     bool pendingMiddlePress = false;
+    struct PendingKeyEvent {
+        int key{0};
+        int action{0};
+        int mods{0};
+    };
+    std::vector<PendingKeyEvent> pendingKeyEvents;
     float midPanLastX = 0.0f;
     float midPanLastY = 0.0f;
     double lastMiddleClickTime = -10.0;
@@ -8419,6 +9042,15 @@ struct InteractiveContext {
     bool prevKeyF2 = false;
     bool helpOpen = false;
     float helpAnim = 0.0f;
+    bool helpTabPressed = false;
+    bool helpTabPressedWasHeader = false;
+    bool helpDrawerDragging = false;
+    float helpDragStartX = 0.0f;
+    float helpDragStartY = 0.0f;
+    HelpDrawerEdge helpDragPreviewEdge = HelpDrawerEdge::Right;
+    std::string helpPinnedTooltipText;
+    float helpPinnedTooltipX = 0.0f;
+    float helpPinnedTooltipY = 0.0f;
     int highlightedHelpZone = -1;
     KineticScroller helpScroller{};
     bool helpDraggingScrollbar = false;
@@ -8807,6 +9439,8 @@ struct InteractiveContext {
         autoPlayController.applyProfile(prof);
     }
     VictoryGatherState victoryGather;
+    VictoryPreviewState victoryPreview;
+    VictoryScriptRuntime victoryScript;
     VictoryAudioDriver victoryAudio;
     bool pendingGatherDeal = false;
     uint32_t pendingGatherSeed = 0;
@@ -11033,7 +11667,7 @@ struct InteractiveContext {
         victoryGather.cards.clear();
         std::vector<VictoryAirborneCard> airborne;
         airborne.reserve(64);
-        evaluateActiveVictoryAirborne(board, static_cast<float>(width), static_cast<float>(height), airborne);
+        evaluateActiveVictoryAirborne(board, static_cast<float>(width), static_cast<float>(height), airborne, &victoryScript);
 
         for (const auto& vac : airborne) {
             VictoryGatherCard gc{};
@@ -11051,7 +11685,7 @@ struct InteractiveContext {
 
         for (const auto& p : board.piles()) {
             for (size_t cIdx = 0; cIdx < p.cards.size(); ++cIdx) {
-                if (shouldHideVictoryPileCard(board, p, cIdx)) continue;
+                if (shouldHideVictoryPileCard(board, p, cIdx, &victoryScript)) continue;
                 const Card& c = p.cards[cIdx];
                 VictoryGatherCard gc{};
                 gc.card = c;
@@ -11329,6 +11963,16 @@ struct InteractiveContext {
 
         settingsDialog.onApplyPreset = [this](const std::string& presetId, bool perGameScope, const std::string& gameId) {
             startAsyncPreset(presetId, perGameScope, gameId);
+        };
+
+        settingsDialog.onPreviewVictory = [this](const std::string& victoryAnimId) {
+            settingsDialog.close();
+            victoryPreview.active = true;
+            victoryPreview.elapsedSec = 0.0f;
+            victoryPreview.animId = VictoryAnimRegistry::instance().canonicalId(victoryAnimId);
+            victoryPreview.reopenSettingsOnExit = true;
+            victoryScript.reset();
+            victoryAudio.reset();
         };
 
         SettingRegistry::instance().setApplyCallback([this](SettingSideEffect effect, const std::string&) {
@@ -11824,6 +12468,163 @@ struct InteractiveContext {
             }
         }
         autoPlayController.onPlayerMove(actual, board, &foley);
+    }
+
+    void cancelClickDrag() noexcept {
+        clickDragActive = false;
+        clickDragFromPile = -1;
+        clickDragCardIdx = -1;
+        clickDragToPile = -1;
+        clickDragElapsed = 0.0f;
+        clickDragOffsetX = 0.0f;
+        clickDragOffsetY = 0.0f;
+        clickDragAngleDelta = 0.0f;
+        clickDragAngleOffset = 0.0f;
+    }
+
+    void commitClickDrag() {
+        if (!clickDragActive) return;
+        const int fromP = clickDragFromPile;
+        const int cardI = clickDragCardIdx;
+        const int toP = clickDragToPile;
+        const uint32_t expectedSeed = clickDragSeed;
+        const float endAng = clickDragEndAngle;
+        const float offX = clickDragOffsetX;
+        const float offY = clickDragOffsetY;
+        const float angOff = clickDragAngleOffset;
+        cancelClickDrag();
+
+        if (board.seed() != expectedSeed) {
+            dragChainInitialized = false;
+            dragChainCount = 0;
+            return;
+        }
+        if (fromP < 0 || toP < 0 || cardI < 0 ||
+            fromP >= static_cast<int>(board.piles().size()) ||
+            toP >= static_cast<int>(board.piles().size())) {
+            dragChainInitialized = false;
+            dragChainCount = 0;
+            return;
+        }
+        auto& srcPile = board.piles()[static_cast<size_t>(fromP)];
+        if (static_cast<size_t>(cardI) >= srcPile.cards.size()) {
+            dragChainInitialized = false;
+            dragChainCount = 0;
+            return;
+        }
+
+        auto normalizeNear = [](float ang, float ref) noexcept -> float {
+            constexpr float kPiLocal = 3.14159265358979323846f;
+            constexpr float kTwoPiLocal = 6.28318530717958647692f;
+            float d = ang - ref;
+            while (d > kPiLocal) d -= kTwoPiLocal;
+            while (d < -kPiLocal) d += kTwoPiLocal;
+            return ref + d;
+        };
+        for (size_t cIdx = static_cast<size_t>(cardI); cIdx < srcPile.cards.size(); ++cIdx) {
+            const size_t k = cIdx - static_cast<size_t>(cardI);
+            if (dragChainInitialized && k < dragChainCount) {
+                srcPile.cards[cIdx].x = dragChainPosX[k];
+                srcPile.cards[cIdx].y = dragChainPosY[k];
+                srcPile.cards[cIdx].angle = normalizeNear(
+                    srcPile.cards[cIdx].angle + dragChainAngles[k] + angOff, endAng);
+            } else {
+                srcPile.cards[cIdx].x += offX;
+                srcPile.cards[cIdx].y += offY;
+                srcPile.cards[cIdx].angle = normalizeNear(
+                    srcPile.cards[cIdx].angle + angOff, endAng);
+            }
+            srcPile.cards[cIdx].elevation = std::max(10.0f, 16.0f - static_cast<float>(k) * 0.55f);
+        }
+        dragChainInitialized = false;
+        dragChainCount = 0;
+
+        if (board.executeMove(static_cast<uint8_t>(fromP), static_cast<size_t>(cardI), static_cast<uint8_t>(toP), true)) {
+            notifyGuidedPlayerMove(SolverMove{SolverMove::Action::MoveCards,
+                                              static_cast<uint8_t>(fromP),
+                                              static_cast<uint8_t>(toP),
+                                              static_cast<uint8_t>(std::min<int>(cardI, 255))});
+            const auto& dstP = board.piles()[static_cast<size_t>(toP)];
+            const float lx = dstP.cards.empty() ? dstP.x : dstP.cards.back().x;
+            const float ly = dstP.cards.empty() ? dstP.y : dstP.cards.back().y;
+            const float vpW = std::max(1.0f, board.viewportWidth());
+            const float vpH = std::max(1.0f, board.viewportHeight());
+            const float pan = std::clamp((((lx + board.cardWidth() * 0.5f) / vpW) * 2.0f - 1.0f) * 0.68f, -0.68f, 0.68f);
+            const float yNorm = std::clamp((ly + board.cardHeight() * 0.5f) / vpH, 0.0f, 1.0f);
+            foley.triggerSound(FoleySound::Place, 0.85f, pan, 1.0f, yNorm, 0.0f);
+        }
+    }
+
+    void startClickDrag(uint8_t fromPile, size_t cardIdx, uint8_t toPile) {
+        if (clickDragActive) {
+            commitClickDrag();
+        }
+        const auto& piles = board.piles();
+        if (fromPile >= piles.size() || toPile >= piles.size() || fromPile == toPile) return;
+        const auto& sp = piles[fromPile];
+        const auto& dp = piles[toPile];
+        if (cardIdx >= sp.cards.size()) return;
+
+        clickDragActive = true;
+        clickDragSeed = board.seed();
+        clickDragFromPile = static_cast<int>(fromPile);
+        clickDragCardIdx = static_cast<int>(cardIdx);
+        clickDragToPile = static_cast<int>(toPile);
+        clickDragElapsed = 0.0f;
+        clickDragStartX = sp.cards[cardIdx].x;
+        clickDragStartY = sp.cards[cardIdx].y;
+        clickDragStartAngle = sp.cards[cardIdx].angle;
+        clickDragEndAngle = dp.angle;
+        {
+            constexpr float kPiLocal = 3.14159265358979323846f;
+            constexpr float kTwoPiLocal = 6.28318530717958647692f;
+            float dAng = clickDragEndAngle - clickDragStartAngle;
+            while (dAng > kPiLocal) dAng -= kTwoPiLocal;
+            while (dAng < -kPiLocal) dAng += kTwoPiLocal;
+            clickDragAngleDelta = dAng;
+        }
+        clickDragAngleOffset = 0.0f;
+        if (dp.cards.empty()) {
+            clickDragEndX = dp.x;
+            clickDragEndY = dp.y;
+        } else if (dp.type == PileType::Tableau) {
+            const Card& back = dp.cards.back();
+            if (dp.cards.size() >= 2 && back.faceUp && dp.cards[dp.cards.size() - 2].faceUp) {
+                const Card& prev = dp.cards[dp.cards.size() - 2];
+                clickDragEndX = back.x + (back.x - prev.x);
+                clickDragEndY = back.y + (back.y - prev.y);
+            } else {
+                clickDragEndX = back.x;
+                clickDragEndY = back.y + board.cardHeight() * 0.22f;
+            }
+        } else {
+            clickDragEndX = dp.cards.back().x;
+            clickDragEndY = dp.cards.back().y;
+        }
+        const float dist = std::hypot(clickDragEndX - clickDragStartX, clickDragEndY - clickDragStartY);
+        clickDragDuration = std::clamp(0.13f + dist / 4200.0f, 0.14f, 0.24f);
+        clickDragOffsetX = 0.0f;
+        clickDragOffsetY = 0.0f;
+        prevDragOffsetX = 0.0f;
+        prevDragOffsetY = 0.0f;
+        dragPivotAngle = 0.0f;
+        dragPivotVel = 0.0f;
+        dragChainAngles.fill(0.0f);
+        dragChainVels.fill(0.0f);
+        dragChainVelX.fill(0.0f);
+        dragChainVelY.fill(0.0f);
+        const size_t initCount = std::min<size_t>(sp.cards.size() - cardIdx, dragChainPosX.size());
+        for (size_t k = 0; k < initCount; ++k) {
+            dragChainPosX[k] = sp.cards[cardIdx + k].x;
+            dragChainPosY[k] = sp.cards[cardIdx + k].y;
+        }
+        dragChainCount = initCount;
+        dragChainInitialized = (initCount > 0);
+        const float vpW = std::max(1.0f, board.viewportWidth());
+        const float vpH = std::max(1.0f, board.viewportHeight());
+        const float pan = std::clamp((((clickDragStartX + board.cardWidth() * 0.5f) / vpW) * 2.0f - 1.0f) * 0.68f, -0.68f, 0.68f);
+        const float yNorm = std::clamp((clickDragStartY + board.cardHeight() * 0.5f) / vpH, 0.0f, 1.0f);
+        foley.triggerSound(FoleySound::Snap, 0.55f, pan, 1.0f, yNorm, 0.06f);
     }
 
     AppSettings effectiveSettings_{};
@@ -13086,16 +13887,24 @@ struct InteractiveContext {
                 break;
             }
             case BtnUndo:
+                commitClickDrag();
                 autoCascadeActive = false;
+                if (autoPlayController.isAutoFinishMode() && autoPlayController.isActive()) {
+                    autoPlayController.stop();
+                }
                 if (autoPlayController.isHistoryMode()) {
                     autoPlayController.stepBackward(board, &foley);
                 } else if (board.undo()) {
                     ++dealStats.undos;
                     dealStats.flags |= StatsFlag_UsedUndo;
+                    autoFinishSuppressedSeed = board.seed();
+                    autoFinishSuppressedMoveCount = board.moveCount();
+                    autoFinishDelayTimer = 0.0f;
                     foley.triggerSound(FoleySound::Deal, 0.75f);
                 }
                 break;
             case BtnRedo:
+                commitClickDrag();
                 autoCascadeActive = false;
                 if (autoPlayController.isHistoryMode()) {
                     autoPlayController.stepForward(board, &foley);
@@ -13883,6 +14692,10 @@ struct InteractiveContext {
         } else if (gistImportDialog.isOpen()) {
             if (leftDown && !prevLeftDown) {
                 gistImportDialog.handleMouseButton(0, 1, uiFmx, uiFmy, window, foley);
+            } else if (leftDown) {
+                gistImportDialog.handleMouseMove(uiFmx, uiFmy);
+            } else if (!leftDown && prevLeftDown) {
+                gistImportDialog.handleMouseButton(0, 0, uiFmx, uiFmy, window, foley);
             }
         } else if (statsDialog.isOpen()) {
             if (leftDown && !prevLeftDown) {
@@ -13907,6 +14720,18 @@ struct InteractiveContext {
                 gameBrowserDialog.handleMouseMove(uiFmx, uiFmy);
             } else if (!leftDown && prevLeftDown) {
                 gameBrowserDialog.handleMouseButton(0, 0, uiFmx, uiFmy, board, foley);
+            }
+        } else if (victoryPreview.active) {
+            if (leftDown && !prevLeftDown) {
+                const bool reopen = victoryPreview.reopenSettingsOnExit;
+                victoryPreview.active = false;
+                victoryPreview.elapsedSec = 0.0f;
+                victoryScript.reset();
+                victoryAudio.reset();
+                foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                if (reopen) {
+                    settingsDialog.open(activeGameId(), board.activeGameDef().name);
+                }
             }
         } else if (settingsDialog.isOpen()) {
             if (leftDown && !prevLeftDown) {
@@ -14218,15 +15043,45 @@ struct InteractiveContext {
             }
             if (hitStatToggle) {
                 // Click handled by Stat Card collapse/expand toggle
+            } else if (!screensaverActive && !directorHideHud && [&]() {
+                const float invH = 1.0f - std::clamp(helpAnim, 0.0f, 1.0f);
+                const float easeH = 1.0f - invH * invH * invH;
+                const HelpSidebarRect sb = computeHelpSidebarRect(static_cast<float>(width), static_cast<float>(height));
+                const float curTabX = sb.tabX + (sb.openTabX - sb.tabX) * easeH - (sb.edge == HelpDrawerEdge::Right ? 5.0f : 0.0f);
+                const float curTabY = sb.tabY + (sb.openTabY - sb.tabY) * easeH - (sb.edge == HelpDrawerEdge::Bottom ? 5.0f : 0.0f);
+                const float curTabW = sb.tabW + (sb.openTabW - sb.tabW) * easeH + ((sb.edge == HelpDrawerEdge::Left || sb.edge == HelpDrawerEdge::Right) ? 5.0f : 0.0f);
+                const float curTabH = sb.tabH + (sb.openTabH - sb.tabH) * easeH + ((sb.edge == HelpDrawerEdge::Top || sb.edge == HelpDrawerEdge::Bottom) ? 5.0f : 0.0f);
+                if (uiFmx >= curTabX && uiFmx <= curTabX + curTabW &&
+                    uiFmy >= curTabY && uiFmy <= curTabY + curTabH) {
+                    helpTabPressed = true;
+                    helpTabPressedWasHeader = false;
+                    helpDrawerDragging = false;
+                    helpDragStartX = uiFmx;
+                    helpDragStartY = uiFmy;
+                    helpDragPreviewEdge = sb.edge;
+                    return true;
+                }
+                return false;
+            }()) {
+                // Click/drag started on Help Pullout Drawer tab
             } else if (helpOpen && [&]() {
                 HelpOddsInfo oddsSnap;
                 { std::lock_guard<std::mutex> lk(oddsMutex); oddsSnap = helpOdds; }
                 const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), helpScroller.offset(), &oddsSnap);
                 const HelpSidebarRect& sb = hl.sb;
-                if (uiFmx < sb.x || uiFmx > sb.x + sb.w || uiFmy < sb.y || uiFmy > sb.y + sb.h) return false;
+                if (uiFmx < sb.x || uiFmx > sb.x + sb.w || uiFmy < sb.y || uiFmy > sb.y + sb.h) {
+                    helpPinnedTooltipText.clear();
+                    if (SettingsManager::instance().settings().helpDrawerAutoHide && hoveredBtn != BtnHelp) {
+                        helpOpen = false;
+                        highlightedHelpZone = -1;
+                        helpDraggingScrollbar = false;
+                    }
+                    return false;
+                }
                 if (uiFmx >= sb.closeX && uiFmx <= sb.closeX + sb.closeW && uiFmy >= sb.closeY && uiFmy <= sb.closeY + sb.closeH) {
                     helpOpen = false;
                     highlightedHelpZone = -1;
+                    helpPinnedTooltipText.clear();
                     helpScroller.reset(0.0f);
                     helpDraggingScrollbar = false;
                     foley.triggerSound(FoleySound::WoodClick, 0.75f);
@@ -14251,10 +15106,20 @@ struct InteractiveContext {
                     foley.triggerSound(FoleySound::WoodClick, 0.75f);
                     return true;
                 }
+                if (uiFmy < hl.viewY) {
+                    helpTabPressed = true;
+                    helpTabPressedWasHeader = true;
+                    helpDrawerDragging = false;
+                    helpDragStartX = uiFmx;
+                    helpDragStartY = uiFmy;
+                    helpDragPreviewEdge = sb.edge;
+                    return true;
+                }
                 if (uiFmy >= hl.viewY && uiFmy <= hl.viewY + hl.viewH) {
                     helpScroller.setBounds(hl.contentH, hl.viewH);
                     if (helpScroller.maxOffset() > 1.0f && uiFmx >= sb.x + sb.w - 22.0f) {
                         helpDraggingScrollbar = true;
+                        helpPinnedTooltipText.clear();
                         const float trackY = hl.viewY + 4.0f;
                         const float trackH = std::max(24.0f, hl.viewH - 8.0f);
                         float thumbY = trackY;
@@ -14389,11 +15254,13 @@ struct InteractiveContext {
                             foley.triggerSound(FoleySound::Snap, 0.75f, screenPan(fmx), 1.0f, screenYNorm(fmy), 0.06f);
                         }
                     } else if (board.piles()[static_cast<size_t>(hitPile)].type == PileType::Stock) {
+                        commitClickDrag();
                         if (board.drawFromStock()) {
                             notifyGuidedPlayerMove(SolverMove{SolverMove::Action::DrawStock, 0, 1, 0});
                             foley.triggerSound(FoleySound::Deal, 0.85f, screenPan(fmx));
                         }
                     } else if (hitCard >= 0) {
+                        commitClickDrag();
                         if (board.hasScriptCardClick() && board.hasScriptCanPick() &&
                             !board.canPickScriptCard(static_cast<uint8_t>(hitPile), static_cast<size_t>(hitCard))) {
                             if (board.smartMove(static_cast<uint8_t>(hitPile), static_cast<size_t>(hitCard))) {
@@ -14477,6 +15344,14 @@ struct InteractiveContext {
         } else if (!leftDown && draggingTransportScrubber) {
             draggingTransportScrubber = false;
             foley.triggerSound(FoleySound::Flip, 0.65f);
+        } else if (leftDown && helpTabPressed) {
+            const float dragDist = std::hypot(uiFmx - helpDragStartX, uiFmy - helpDragStartY);
+            if (dragDist >= 8.0f) {
+                helpDrawerDragging = true;
+            }
+            if (helpDrawerDragging) {
+                helpDragPreviewEdge = nearestHelpDrawerEdge(static_cast<float>(width), static_cast<float>(height), uiFmx, uiFmy);
+            }
         } else if (leftDown && isClickingSolEngineOrb) {
             const float dragDist = std::hypot(uiFmx - menuDragStartMouseX, uiFmy - menuDragStartMouseY);
             if (dragDist >= 6.0f) {
@@ -14717,6 +15592,9 @@ struct InteractiveContext {
                 helpScroller.setOffsetImmediate(frac * helpScroller.maxOffset());
             } else if (helpScroller.isPointerDown()) {
                 helpScroller.moveDrag(uiFmx, uiFmy);
+                if (helpScroller.isDragging()) {
+                    helpPinnedTooltipText.clear();
+                }
             }
         } else if (leftDown && (isGesturing || feltPanning)) {
             gestureCurX = fmx;
@@ -14728,7 +15606,31 @@ struct InteractiveContext {
                 showcaseCam.userPanActive = true;
             }
         } else if (!modalOpen && !leftDown && prevLeftDown) {
-            if (helpScroller.isPointerDown() || helpDraggingScrollbar) {
+            if (helpTabPressed) {
+                if (helpDrawerDragging) {
+                    auto& s = SettingsManager::instance().settings();
+                    if (s.helpDrawerSameOrientation) {
+                        s.helpDrawerPortraitEdge = helpDragPreviewEdge;
+                        s.helpDrawerLandscapeEdge = helpDragPreviewEdge;
+                    } else if (height > width) {
+                        s.helpDrawerPortraitEdge = helpDragPreviewEdge;
+                    } else {
+                        s.helpDrawerLandscapeEdge = helpDragPreviewEdge;
+                    }
+                    SettingsManager::instance().save();
+                    foley.triggerSound(FoleySound::WoodClick, 0.85f);
+                } else if (!helpTabPressedWasHeader) {
+                    helpOpen = !helpOpen;
+                    if (!helpOpen) {
+                        highlightedHelpZone = -1;
+                        helpPinnedTooltipText.clear();
+                    }
+                    foley.triggerSound(FoleySound::WoodClick, 0.78f);
+                }
+                helpTabPressed = false;
+                helpTabPressedWasHeader = false;
+                helpDrawerDragging = false;
+            } else if (helpScroller.isPointerDown() || helpDraggingScrollbar) {
                 const bool wasScrollbar = helpDraggingScrollbar;
                 const bool suppressClick = helpScroller.endDrag();
                 helpDraggingScrollbar = false;
@@ -14737,34 +15639,54 @@ struct InteractiveContext {
                     { std::lock_guard<std::mutex> lk(oddsMutex); oddsSnap = helpOdds; }
                     const HelpSidebarLayout hl = buildHelpSidebarLayout(board, static_cast<float>(width), static_cast<float>(height), helpScroller.offset(), &oddsSnap);
                     if (uiFmy >= hl.viewY && uiFmy <= hl.viewY + hl.viewH) {
-                        if (helpLiveDemo.handleClick(uiFmx, uiFmy, foley)) {
-                            // Handled by Live Demo transport controls
-                        } else if (uiFmx >= hl.analyzeX && uiFmx <= hl.analyzeX + hl.analyzeW && uiFmy >= hl.analyzeY && uiFmy <= hl.analyzeY + hl.analyzeH) {
-                            if (oddsSnap.running) cancelOddsAnalysis();
-                            else startOddsAnalysis();
-                            foley.triggerSound(FoleySound::WoodClick, 0.85f);
-                        } else if (uiFmx >= hl.hintX && uiFmx <= hl.hintX + hl.hintW && uiFmy >= hl.hintY && uiFmy <= hl.hintY + hl.hintH) {
-                            triggerAction(BtnHint);
-                        } else if (uiFmx >= hl.solvableX && uiFmx <= hl.solvableX + hl.solvableW && uiFmy >= hl.solvableY && uiFmy <= hl.solvableY + hl.solvableH) {
-                            triggerAction(BtnSolvableDeal);
-                        } else if (uiFmx >= hl.gamesX && uiFmx <= hl.gamesX + hl.gamesW && uiFmy >= hl.gamesY && uiFmy <= hl.gamesY + hl.gamesH) {
-                            triggerAction(BtnVariant);
-                        } else if (uiFmx >= hl.docsX && uiFmx <= hl.docsX + hl.docsW && uiFmy >= hl.docsY && uiFmy <= hl.docsY + hl.docsH) {
-                            openExternalUrl("https://solitaireengine.org/docs/");
-                            foley.triggerSound(FoleySound::WoodClick, 0.85f);
+                        bool hitRuleBadge = false;
+                        for (const auto& rh : hl.ruleBadgeHits) {
+                            if (uiFmx >= rh.x && uiFmx <= rh.x + rh.w && uiFmy >= rh.y && uiFmy <= rh.y + rh.h) {
+                                if (helpPinnedTooltipText == rh.tooltip) {
+                                    helpPinnedTooltipText.clear();
+                                } else {
+                                    helpPinnedTooltipText = rh.tooltip;
+                                    helpPinnedTooltipX = rh.x + rh.w * 0.5f;
+                                    helpPinnedTooltipY = rh.y;
+                                }
+                                foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                                hitRuleBadge = true;
+                                break;
+                            }
+                        }
+                        if (hitRuleBadge) {
+                            // Handled by rule-strip icon tap tooltip
                         } else {
-                            for (const auto& zh : hl.zoneHits) {
-                                if (uiFmx >= zh.x && uiFmx <= zh.x + zh.w && uiFmy >= zh.y && uiFmy <= zh.y + zh.h) {
-                                    int zIdx = static_cast<int>(zh.zoneIndex);
-                                    highlightedHelpZone = zIdx;
-                                    if (zIdx >= 0 && static_cast<size_t>(zIdx) < board.piles().size()) {
-                                        float zx = 0.0f, zy = 0.0f, zw = 0.0f, zb = 0.0f;
-                                        computeZoneHighlightBounds(board, zIdx, zx, zy, zw, zb);
-                                        ThemePalette hpal = getPalette(board.tableTheme());
-                                        magicParticles.spawnZoneBurst(zx, zy, zw, zb, hpal.accentR, hpal.accentG, hpal.accentB);
+                            helpPinnedTooltipText.clear();
+                            if (helpLiveDemo.handleClick(uiFmx, uiFmy, foley)) {
+                                // Handled by Live Demo transport controls
+                            } else if (uiFmx >= hl.analyzeX && uiFmx <= hl.analyzeX + hl.analyzeW && uiFmy >= hl.analyzeY && uiFmy <= hl.analyzeY + hl.analyzeH) {
+                                if (oddsSnap.running) cancelOddsAnalysis();
+                                else startOddsAnalysis();
+                                foley.triggerSound(FoleySound::WoodClick, 0.85f);
+                            } else if (uiFmx >= hl.hintX && uiFmx <= hl.hintX + hl.hintW && uiFmy >= hl.hintY && uiFmy <= hl.hintY + hl.hintH) {
+                                triggerAction(BtnHint);
+                            } else if (uiFmx >= hl.solvableX && uiFmx <= hl.solvableX + hl.solvableW && uiFmy >= hl.solvableY && uiFmy <= hl.solvableY + hl.solvableH) {
+                                triggerAction(BtnSolvableDeal);
+                            } else if (uiFmx >= hl.gamesX && uiFmx <= hl.gamesX + hl.gamesW && uiFmy >= hl.gamesY && uiFmy <= hl.gamesY + hl.gamesH) {
+                                triggerAction(BtnVariant);
+                            } else if (uiFmx >= hl.docsX && uiFmx <= hl.docsX + hl.docsW && uiFmy >= hl.docsY && uiFmy <= hl.docsY + hl.docsH) {
+                                openExternalUrl(gameDocsUrl(board.activeGameDef()));
+                                foley.triggerSound(FoleySound::WoodClick, 0.85f);
+                            } else {
+                                for (const auto& zh : hl.zoneHits) {
+                                    if (uiFmx >= zh.x && uiFmx <= zh.x + zh.w && uiFmy >= zh.y && uiFmy <= zh.y + zh.h) {
+                                        int zIdx = static_cast<int>(zh.zoneIndex);
+                                        highlightedHelpZone = zIdx;
+                                        if (zIdx >= 0 && static_cast<size_t>(zIdx) < board.piles().size()) {
+                                            float zx = 0.0f, zy = 0.0f, zw = 0.0f, zb = 0.0f;
+                                            computeZoneHighlightBounds(board, zIdx, zx, zy, zw, zb);
+                                            ThemePalette hpal = getPalette(board.tableTheme());
+                                            magicParticles.spawnZoneBurst(zx, zy, zw, zb, hpal.accentR, hpal.accentG, hpal.accentB);
+                                        }
+                                        foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                                        break;
                                     }
-                                    foley.triggerSound(FoleySound::WoodClick, 0.75f);
-                                    break;
                                 }
                             }
                         }
@@ -14935,17 +15857,33 @@ struct InteractiveContext {
                     dragChainCount = 0;
                     sandboxHoldPromoted = false;
                 } else {
+                bool startedClickDrag = false;
                 if (draggedPile < static_cast<int>(board.piles().size()) &&
                     draggedCardIdx >= 0 &&
                     static_cast<size_t>(draggedCardIdx) < board.piles()[static_cast<size_t>(draggedPile)].cards.size()) {
 
                     if (dragDist <= 6.0f) {
-                        moved = board.smartMove(static_cast<uint8_t>(draggedPile), static_cast<size_t>(draggedCardIdx));
-                        if (moved) {
-                            notifyGuidedPlayerMove(SolverMove{SolverMove::Action::ClickCard,
-                                                              static_cast<uint8_t>(draggedPile),
-                                                              static_cast<uint8_t>(draggedPile),
-                                                              static_cast<uint8_t>(draggedCardIdx)});
+                        uint8_t smartDst = 0;
+                        if (board.findSmartMoveDest(static_cast<uint8_t>(draggedPile),
+                                                    static_cast<size_t>(draggedCardIdx),
+                                                    smartDst)) {
+                            const uint8_t srcP = static_cast<uint8_t>(draggedPile);
+                            const size_t srcC = static_cast<size_t>(draggedCardIdx);
+                            draggedPile = -1;
+                            draggedCardIdx = -1;
+                            dragOffsetX = 0.0f;
+                            dragOffsetY = 0.0f;
+                            startClickDrag(srcP, srcC, smartDst);
+                            startedClickDrag = true;
+                            moved = true;
+                        } else {
+                            moved = board.smartMove(static_cast<uint8_t>(draggedPile), static_cast<size_t>(draggedCardIdx));
+                            if (moved) {
+                                notifyGuidedPlayerMove(SolverMove{SolverMove::Action::ClickCard,
+                                                                  static_cast<uint8_t>(draggedPile),
+                                                                  static_cast<uint8_t>(draggedPile),
+                                                                  static_cast<uint8_t>(draggedCardIdx)});
+                            }
                         }
                     } else {
                         auto& srcPile = board.piles()[static_cast<size_t>(draggedPile)];
@@ -14983,19 +15921,21 @@ struct InteractiveContext {
                     }
                 }
 
-                float dropPan = screenPan(static_cast<float>(fmx));
-                float dropY = screenYNorm(static_cast<float>(fmy));
-                if (moved) {
-                    foley.triggerSound(FoleySound::Place, 0.85f, dropPan, 1.0f, dropY, 0.0f);
-                } else if (dragDist > 6.0f) {
-                    foley.triggerSound(FoleySound::Place, 0.65f, dropPan, 1.0f, dropY, 0.0f);
+                if (!startedClickDrag) {
+                    float dropPan = screenPan(static_cast<float>(fmx));
+                    float dropY = screenYNorm(static_cast<float>(fmy));
+                    if (moved) {
+                        foley.triggerSound(FoleySound::Place, 0.85f, dropPan, 1.0f, dropY, 0.0f);
+                    } else if (dragDist > 6.0f) {
+                        foley.triggerSound(FoleySound::Place, 0.65f, dropPan, 1.0f, dropY, 0.0f);
+                    }
+                    draggedPile = -1;
+                    draggedCardIdx = -1;
+                    dragOffsetX = 0.0f;
+                    dragOffsetY = 0.0f;
+                    dragChainInitialized = false;
+                    dragChainCount = 0;
                 }
-                draggedPile = -1;
-                draggedCardIdx = -1;
-                dragOffsetX = 0.0f;
-                dragOffsetY = 0.0f;
-                dragChainInitialized = false;
-                dragChainCount = 0;
                 }
             } else if (isGesturing || feltPanning) {
                 const bool wasGesturing = isGesturing;
@@ -15125,7 +16065,11 @@ struct InteractiveContext {
                     foley.triggerSound(FoleySound::Snap, 0.72f, screenPan(fmx), 1.0f, screenYNorm(fmy), 0.06f);
                 } else if (board.gameStatus() != GameStatus::Defeat &&
                     board.hitTestCard(boardFmx, boardFmy, hitPile, hitCard) && hitPile >= 0 && hitCard >= 0) {
-                    if (board.smartMove(static_cast<uint8_t>(hitPile), static_cast<size_t>(hitCard))) {
+                    commitClickDrag();
+                    uint8_t smartDst = 0;
+                    if (board.findSmartMoveDest(static_cast<uint8_t>(hitPile), static_cast<size_t>(hitCard), smartDst)) {
+                        startClickDrag(static_cast<uint8_t>(hitPile), static_cast<size_t>(hitCard), smartDst);
+                    } else if (board.smartMove(static_cast<uint8_t>(hitPile), static_cast<size_t>(hitCard))) {
                         notifyGuidedPlayerMove(SolverMove{SolverMove::Action::ClickCard,
                                                           static_cast<uint8_t>(hitPile),
                                                           static_cast<uint8_t>(hitPile),
@@ -15258,65 +16202,76 @@ struct InteractiveContext {
 
         if (loadingDialog.isOpen() || asyncManager.isBusy.load()) {
             if (loadingDialog.isOpen()) {
-                if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) loadingDialog.handleKey(GLFW_KEY_ESCAPE, 1, 0);
+                for (const auto& ev : pendingKeyEvents) {
+                    if (ev.action == GLFW_PRESS && ev.key == GLFW_KEY_ESCAPE) {
+                        loadingDialog.handleKey(ev.key, ev.action, ev.mods);
+                    }
+                }
             }
+            prevKeyEsc = (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS);
+            pendingKeyEvents.clear();
         } else if (commandPaletteDialog.isOpen()) {
-            int mods = 0;
-            if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS) mods |= 1;
-            if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS) mods |= 2;
-            if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) commandPaletteDialog.handleKey(GLFW_KEY_ESCAPE, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_ENTER, prevKeyEnter)) commandPaletteDialog.handleKey(GLFW_KEY_ENTER, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_KP_ENTER, prevKeyKpEnter)) commandPaletteDialog.handleKey(GLFW_KEY_KP_ENTER, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_BACKSPACE, prevKeyBack)) commandPaletteDialog.handleKey(GLFW_KEY_BACKSPACE, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_TAB, prevKeyTab)) commandPaletteDialog.handleKey(GLFW_KEY_TAB, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_UP, prevKeyUp)) commandPaletteDialog.handleKey(GLFW_KEY_UP, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_DOWN, prevKeyDown)) commandPaletteDialog.handleKey(GLFW_KEY_DOWN, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_LEFT, prevKeyLeft)) commandPaletteDialog.handleKey(GLFW_KEY_LEFT, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_RIGHT, prevKeyRight)) commandPaletteDialog.handleKey(GLFW_KEY_RIGHT, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_MINUS, prevKeyMinus)) commandPaletteDialog.handleKey(GLFW_KEY_MINUS, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_EQUAL, prevKeyEqual)) commandPaletteDialog.handleKey(GLFW_KEY_EQUAL, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_KP_ADD, prevKeyKpAdd)) commandPaletteDialog.handleKey(GLFW_KEY_KP_ADD, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_KP_SUBTRACT, prevKeyKpSub)) commandPaletteDialog.handleKey(GLFW_KEY_KP_SUBTRACT, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_PAGE_UP, prevKeyPageUp)) commandPaletteDialog.handleKey(GLFW_KEY_PAGE_UP, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_PAGE_DOWN, prevKeyPageDown)) commandPaletteDialog.handleKey(GLFW_KEY_PAGE_DOWN, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_K, prevKeyK)) commandPaletteDialog.handleKey(GLFW_KEY_K, 1, mods, foley);
-            if (edgeKey(GLFW_KEY_P, prevKeyP)) commandPaletteDialog.handleKey(GLFW_KEY_P, 1, mods, foley);
+            for (const auto& ev : pendingKeyEvents) {
+                if (!commandPaletteDialog.isOpen()) break;
+                commandPaletteDialog.handleKey(ev.key, ev.action, ev.mods, foley);
+            }
+            prevKeyEsc = (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS);
+            prevKeyEnter = (glfwGetKey(window, GLFW_KEY_ENTER) == GLFW_PRESS);
+            pendingKeyEvents.clear();
         } else if (gistImportDialog.isOpen()) {
-            int mods = 0;
-            if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS) mods |= GLFW_MOD_CONTROL;
-            if (glfwGetKey(window, GLFW_KEY_LEFT_SUPER) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT_SUPER) == GLFW_PRESS) mods |= GLFW_MOD_SUPER;
-            if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) gistImportDialog.handleKey(GLFW_KEY_ESCAPE, 1, mods, window, foley);
-            if (edgeKey(GLFW_KEY_ENTER, prevKeyEnter)) gistImportDialog.handleKey(GLFW_KEY_ENTER, 1, mods, window, foley);
-            if (edgeKey(GLFW_KEY_BACKSPACE, prevKeyBack)) gistImportDialog.handleKey(GLFW_KEY_BACKSPACE, 1, mods, window, foley);
-            if (edgeKey(GLFW_KEY_V, prevKeyV)) gistImportDialog.handleKey(GLFW_KEY_V, 1, mods, window, foley);
+            for (const auto& ev : pendingKeyEvents) {
+                if (!gistImportDialog.isOpen()) break;
+                gistImportDialog.handleKey(ev.key, ev.action, ev.mods, window, foley);
+            }
+            prevKeyEsc = (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS);
+            prevKeyEnter = (glfwGetKey(window, GLFW_KEY_ENTER) == GLFW_PRESS);
+            pendingKeyEvents.clear();
         } else if (statsDialog.isOpen()) {
-            if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) statsDialog.handleKey(GLFW_KEY_ESCAPE, 1, 0, foley);
-            if (edgeKey(GLFW_KEY_1, prevKey1)) statsDialog.handleKey(GLFW_KEY_1, 1, 0, foley);
-            if (edgeKey(GLFW_KEY_2, prevKey2)) statsDialog.handleKey(GLFW_KEY_2, 1, 0, foley);
-            if (edgeKey(GLFW_KEY_3, prevKey3)) statsDialog.handleKey(GLFW_KEY_3, 1, 0, foley);
-            if (edgeKey(GLFW_KEY_4, prevKey4)) statsDialog.handleKey(GLFW_KEY_4, 1, 0, foley);
-            if (edgeKey(GLFW_KEY_LEFT, prevKeyLeft)) statsDialog.handleKey(GLFW_KEY_LEFT, 1, 0, foley);
-            if (edgeKey(GLFW_KEY_RIGHT, prevKeyRight)) statsDialog.handleKey(GLFW_KEY_RIGHT, 1, 0, foley);
+            for (const auto& ev : pendingKeyEvents) {
+                if (!statsDialog.isOpen()) break;
+                statsDialog.handleKey(ev.key, ev.action, ev.mods, foley);
+            }
+            prevKeyEsc = (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS);
+            pendingKeyEvents.clear();
         } else if (seedDialog.isOpen()) {
-            int mods = 0;
-            if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS) mods |= 2;
-            if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) seedDialog.handleKey(GLFW_KEY_ESCAPE, 1, mods, board, foley, window);
-            if (edgeKey(GLFW_KEY_ENTER, prevKeyEnter)) seedDialog.handleKey(GLFW_KEY_ENTER, 1, mods, board, foley, window);
-            if (edgeKey(GLFW_KEY_BACKSPACE, prevKeyBack)) seedDialog.handleKey(GLFW_KEY_BACKSPACE, 1, mods, board, foley, window);
-            if (edgeKey(GLFW_KEY_C, prevKeyC)) seedDialog.handleKey(GLFW_KEY_C, 1, mods, board, foley, window);
-            if (edgeKey(GLFW_KEY_V, prevKeyV)) seedDialog.handleKey(GLFW_KEY_V, 1, mods, board, foley, window);
+            for (const auto& ev : pendingKeyEvents) {
+                if (!seedDialog.isOpen()) break;
+                seedDialog.handleKey(ev.key, ev.action, ev.mods, board, foley, window);
+            }
+            prevKeyEsc = (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS);
+            prevKeyEnter = (glfwGetKey(window, GLFW_KEY_ENTER) == GLFW_PRESS);
+            pendingKeyEvents.clear();
         } else if (gameBrowserDialog.isOpen()) {
-            if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) gameBrowserDialog.handleKey(GLFW_KEY_ESCAPE, 1, 0, board, foley);
-            if (edgeKey(GLFW_KEY_ENTER, prevKeyEnter)) gameBrowserDialog.handleKey(GLFW_KEY_ENTER, 1, 0, board, foley);
-            if (edgeKey(GLFW_KEY_BACKSPACE, prevKeyBack)) gameBrowserDialog.handleKey(GLFW_KEY_BACKSPACE, 1, 0, board, foley);
-            if (edgeKey(GLFW_KEY_UP, prevKeyUp)) gameBrowserDialog.handleKey(GLFW_KEY_UP, 1, 0, board, foley);
-            if (edgeKey(GLFW_KEY_DOWN, prevKeyDown)) gameBrowserDialog.handleKey(GLFW_KEY_DOWN, 1, 0, board, foley);
+            for (const auto& ev : pendingKeyEvents) {
+                if (!gameBrowserDialog.isOpen()) break;
+                gameBrowserDialog.handleKey(ev.key, ev.action, ev.mods, board, foley);
+            }
+            prevKeyEsc = (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS);
+            prevKeyEnter = (glfwGetKey(window, GLFW_KEY_ENTER) == GLFW_PRESS);
+            pendingKeyEvents.clear();
+        } else if (victoryPreview.active) {
+            pendingKeyEvents.clear();
+            if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) {
+                const bool reopen = victoryPreview.reopenSettingsOnExit;
+                victoryPreview.active = false;
+                victoryPreview.elapsedSec = 0.0f;
+                victoryScript.reset();
+                victoryAudio.reset();
+                foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                if (reopen) {
+                    settingsDialog.open(activeGameId(), board.activeGameDef().name);
+                }
+            }
         } else if (settingsDialog.isOpen()) {
-            if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) settingsDialog.handleKey(GLFW_KEY_ESCAPE, 1, 0, board, foley);
-            if (edgeKey(GLFW_KEY_ENTER, prevKeyEnter)) settingsDialog.handleKey(GLFW_KEY_ENTER, 1, 0, board, foley);
-            if (edgeKey(GLFW_KEY_BACKSPACE, prevKeyBack)) settingsDialog.handleKey(GLFW_KEY_BACKSPACE, 1, 0, board, foley);
-            if (edgeKey(GLFW_KEY_TAB, prevKeyTab)) settingsDialog.handleKey(GLFW_KEY_TAB, 1, 0, board, foley);
+            for (const auto& ev : pendingKeyEvents) {
+                if (!settingsDialog.isOpen()) break;
+                settingsDialog.handleKey(ev.key, ev.action, ev.mods, board, foley);
+            }
+            prevKeyEsc = (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS);
+            prevKeyEnter = (glfwGetKey(window, GLFW_KEY_ENTER) == GLFW_PRESS);
+            pendingKeyEvents.clear();
         } else if (screensaverActive) {
+            pendingKeyEvents.clear();
             if (edgeKey(GLFW_KEY_ESCAPE, prevKeyEsc)) {
                 exitScreensaverMode(true);
             }
@@ -15337,6 +16292,7 @@ struct InteractiveContext {
                 toggleFullscreen();
             }
         } else {
+            pendingKeyEvents.clear();
             if (edgeKey(GLFW_KEY_N, prevKeyN)) {
                 if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS) {
                     triggerAction(BtnSolvableDeal);
@@ -15379,6 +16335,7 @@ struct InteractiveContext {
                 helpOpen = !helpOpen;
                 if (!helpOpen) {
                     highlightedHelpZone = -1;
+                    helpPinnedTooltipText.clear();
                     helpScroller.cancelDrag();
                     helpDraggingScrollbar = false;
                 }
@@ -15551,6 +16508,34 @@ struct InteractiveContext {
             }
         }
 
+        // Advance player click-to-move virtual hand drag (HW3-style drag arc + snake chain for runs)
+        if (clickDragActive) {
+            if (board.seed() != clickDragSeed ||
+                clickDragFromPile < 0 || clickDragFromPile >= static_cast<int>(board.piles().size()) ||
+                clickDragCardIdx < 0 ||
+                static_cast<size_t>(clickDragCardIdx) >= board.piles()[static_cast<size_t>(clickDragFromPile)].cards.size()) {
+                cancelClickDrag();
+            } else {
+                clickDragElapsed += dt;
+                const float u = std::clamp(clickDragElapsed / std::max(0.01f, clickDragDuration), 0.0f, 1.0f);
+                const float t = u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f);
+                const float dist = std::hypot(clickDragEndX - clickDragStartX, clickDragEndY - clickDragStartY);
+                const float arcLift = std::clamp(dist * 0.22f, 22.0f, 110.0f);
+                const float ctrlX = (clickDragStartX + clickDragEndX) * 0.5f;
+                const float ctrlY = std::min(clickDragStartY, clickDragEndY) - arcLift;
+                const float omt = 1.0f - t;
+                const float curX = omt * omt * clickDragStartX + 2.0f * omt * t * ctrlX + t * t * clickDragEndX;
+                const float curY = omt * omt * clickDragStartY + 2.0f * omt * t * ctrlY + t * t * clickDragEndY;
+                const auto& sp = board.piles()[static_cast<size_t>(clickDragFromPile)];
+                clickDragOffsetX = curX - sp.cards[static_cast<size_t>(clickDragCardIdx)].x;
+                clickDragOffsetY = curY - sp.cards[static_cast<size_t>(clickDragCardIdx)].y;
+                clickDragAngleOffset = clickDragAngleDelta * t;
+                if (clickDragElapsed >= clickDragDuration) {
+                    commitClickDrag();
+                }
+            }
+        }
+
         // If Auto-Play virtual drag is active and this tick will commit the move,
         // hand off live linked-snake card poses to the board right before executeMove().
         if (autoDragActive && draggedPile < 0 && autoPlayController.isPlaying() &&
@@ -15612,7 +16597,7 @@ struct InteractiveContext {
             autoPlayController.stop();
             prevAutoPlayActive = false;
         }
-        // Automatic Hardwood-style Auto-Finish trigger when board is trivially winnable
+        // Continuous Hardwood-style Auto-Finish (safe auto-foundation + context-aware auto-move)
         {
             const bool autoFinishEnabled = SettingsManager::instance().settings().autoFinish;
             const bool suppressed = (board.seed() == autoFinishSuppressedSeed &&
@@ -15621,13 +16606,13 @@ struct InteractiveContext {
                 autoFinishEnabled && !suppressed &&
                 !screensaverActive && !autoPlayController.isActive() &&
                 !directorState.active && !modalOpen &&
-                draggedPile < 0 && !autoDragActive &&
+                draggedPile < 0 && !autoDragActive && !clickDragActive &&
                 !board.isVictory() && board.gameStatus() == GameStatus::Playing &&
                 !board.isInputLocked() && !board.hasPendingFoundationSweep() &&
                 board.canAutoFinish();
             if (eligible) {
                 autoFinishDelayTimer += dt;
-                if (autoFinishDelayTimer >= 0.28f) {
+                if (autoFinishDelayTimer >= 0.18f) {
                     autoFinishDelayTimer = 0.0f;
                     if (autoPlayController.startAutoFinish(board)) {
                         syncAutoPlayProfile();
@@ -15748,7 +16733,17 @@ struct InteractiveContext {
                 }
             }
         }
-        victoryAudio.update(board, foley, static_cast<float>(width), static_cast<float>(height), dt, victoryGather.active);
+        if (victoryPreview.active) {
+            victoryPreview.elapsedSec += dt;
+        }
+        const bool vicMouseDown = (window && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+        const std::string& effVicAnimId = victoryPreview.active ? victoryPreview.animId : activeVictoryAnimOverrideId(board);
+        const float previewTime = victoryPreview.active ? victoryPreview.elapsedSec : -1.0f;
+        victoryScript.update(board, effVicAnimId,
+                             static_cast<float>(width), static_cast<float>(height),
+                             dt, lastWarpedFmx, lastWarpedFmy, vicMouseDown, victoryGather.active, previewTime);
+        victoryAudio.update(board, foley, static_cast<float>(width), static_cast<float>(height), dt, victoryGather.active,
+                            &victoryScript, victoryPreview.active ? &victoryPreview.animId : nullptr, previewTime);
         {
             std::array<float, 32> dealPans{};
             const uint8_t dealSoundCount = board.consumePendingDealPans(dealPans.data(), static_cast<uint8_t>(dealPans.size()));
@@ -16060,6 +17055,7 @@ struct InteractiveContext {
                 cancelOddsAnalysis();
                 { std::lock_guard<std::mutex> lk(oddsMutex); helpOdds = {}; }
                 highlightedHelpZone = -1;
+                helpPinnedTooltipText.clear();
                 helpScroller.reset(0.0f);
                 lastOddsGameId = board.activeGameDef().id;
             }
@@ -16131,8 +17127,8 @@ struct InteractiveContext {
                 }
             }
 
-            // Virtual hand drag driver for Auto-Play / Replay / Show Me playback
-            if (draggedPile >= 0) {
+            // Virtual hand drag driver for Auto-Play / Auto-Finish / Replay / Show Me playback
+            if (draggedPile >= 0 || clickDragActive) {
                 autoDragActive = false;
                 autoDragAngleOffset = 0.0f;
                 autoDragAngleDelta = 0.0f;
@@ -16140,7 +17136,7 @@ struct InteractiveContext {
                        !autoPlayController.isHistoryMode()) {
                 const SolverMove* nextMv = autoPlayController.peekNextMove();
                 const auto& piles = board.piles();
-                constexpr float kAutoDragStart = 0.45f;
+                const float kAutoDragStart = autoPlayController.isAutoFinishMode() ? 0.05f : 0.45f;
                 constexpr float kAutoDragEnd = 0.96f;
                 const float prog = autoPlayController.moveProgress();
                 if (nextMv && nextMv->action == SolverMove::Action::MoveCards &&
@@ -16230,11 +17226,13 @@ struct InteractiveContext {
                 autoDragAngleDelta = 0.0f;
             }
 
-            const int effectiveDragPile = (draggedPile >= 0) ? draggedPile : (autoDragActive ? autoDragPile : -1);
-            const int effectiveDragCardIdx = (draggedPile >= 0) ? draggedCardIdx : (autoDragActive ? autoDragCardIdx : -1);
-            const float effectiveDragOffsetX = (draggedPile >= 0) ? dragOffsetX : (autoDragActive ? autoDragOffsetX : 0.0f);
-            const float effectiveDragOffsetY = (draggedPile >= 0) ? dragOffsetY : (autoDragActive ? autoDragOffsetY : 0.0f);
-            const float effectiveDragBaseAngle = (draggedPile < 0 && autoDragActive) ? autoDragAngleOffset : 0.0f;
+            const bool useClickDrag = (draggedPile < 0 && clickDragActive);
+            const bool useAutoDrag = (draggedPile < 0 && !clickDragActive && autoDragActive);
+            const int effectiveDragPile = (draggedPile >= 0) ? draggedPile : (useClickDrag ? clickDragFromPile : (useAutoDrag ? autoDragPile : -1));
+            const int effectiveDragCardIdx = (draggedPile >= 0) ? draggedCardIdx : (useClickDrag ? clickDragCardIdx : (useAutoDrag ? autoDragCardIdx : -1));
+            const float effectiveDragOffsetX = (draggedPile >= 0) ? dragOffsetX : (useClickDrag ? clickDragOffsetX : (useAutoDrag ? autoDragOffsetX : 0.0f));
+            const float effectiveDragOffsetY = (draggedPile >= 0) ? dragOffsetY : (useClickDrag ? clickDragOffsetY : (useAutoDrag ? autoDragOffsetY : 0.0f));
+            const float effectiveDragBaseAngle = (draggedPile < 0) ? (useClickDrag ? clickDragAngleOffset : (useAutoDrag ? autoDragAngleOffset : 0.0f)) : 0.0f;
             const float effectiveDragGrabX = (draggedPile >= 0) ? dragGrabLocalX : (board.cardWidth() * 0.5f);
             const float effectiveDragGrabY = (draggedPile >= 0) ? dragGrabLocalY : (board.cardHeight() * 0.22f);
 
@@ -16776,6 +17774,12 @@ struct InteractiveContext {
             for (size_t k = 0; k < dragChainCount; ++k) {
                 renderDragChainAngles[k] = dragChainAngles[k] + effectiveDragBaseAngle;
             }
+            HelpDrawerRenderState helpDrawerRenderState{};
+            helpDrawerRenderState.dragging = helpDrawerDragging;
+            helpDrawerRenderState.dragPreviewEdge = helpDragPreviewEdge;
+            helpDrawerRenderState.pinnedTooltipText = helpPinnedTooltipText;
+            helpDrawerRenderState.pinnedTooltipX = helpPinnedTooltipX;
+            helpDrawerRenderState.pinnedTooltipY = helpPinnedTooltipY;
             TableRenderer::renderBoard(renderer, board, static_cast<float>(width), static_cast<float>(height),
                                        effectiveDragPile, effectiveDragCardIdx, effectiveDragOffsetX, effectiveDragOffsetY, hoveredBtn,
                                        menuOpen, menuAnchor, menuFlowVertical, isDraggingMenu, dragPreviewAnchor, dragPreviewFlowVertical,
@@ -16791,7 +17795,10 @@ struct InteractiveContext {
                                        (!activeCfg.postFxAffectUi || pixelArtMode),
                                        (dragChainInitialized && dragChainCount > 0) ? dragChainPosX.data() : nullptr,
                                        (dragChainInitialized && dragChainCount > 0) ? dragChainPosY.data() : nullptr,
-                                       helpAnim);
+                                       helpAnim,
+                                       victoryScript.isActive() ? &victoryScript : nullptr,
+                                       victoryPreview.active ? &victoryPreview : nullptr,
+                                       &helpDrawerRenderState);
             if (!activeCfg.postFxAffectUi || pixelArtMode) {
                 renderer.applyPostFxPass();
             }
@@ -17473,17 +18480,41 @@ int TableRenderer::runInteractiveWindow(
         }
     });
 
+    glfwSetKeyCallback(window, [](GLFWwindow* /*win*/, int key, int /*scancode*/, int action, int mods) {
+        if (!s_activeContext) return;
+        if (action == GLFW_PRESS || action == GLFW_REPEAT) {
+            if (s_activeContext->pendingKeyEvents.size() < 64) {
+                s_activeContext->pendingKeyEvents.push_back({key, action, mods});
+            }
+        }
+    });
+
     glfwSetCharCallback(window, [](GLFWwindow* /*win*/, unsigned int codepoint) {
-        if (s_activeContext && s_activeContext->gistImportDialog.isOpen()) {
+        if (!s_activeContext) return;
+        if (s_activeContext->gistImportDialog.isOpen()) {
             s_activeContext->gistImportDialog.handleChar(codepoint);
-        } else if (s_activeContext && s_activeContext->commandPaletteDialog.isOpen()) {
+        } else if (s_activeContext->commandPaletteDialog.isOpen()) {
             s_activeContext->commandPaletteDialog.handleChar(codepoint);
-        } else if (s_activeContext && s_activeContext->gameBrowserDialog.isOpen()) {
+        } else if (s_activeContext->gameBrowserDialog.isOpen()) {
             s_activeContext->gameBrowserDialog.handleChar(codepoint);
-        } else if (s_activeContext && s_activeContext->settingsDialog.isOpen()) {
+        } else if (s_activeContext->settingsDialog.isOpen()) {
             s_activeContext->settingsDialog.handleChar(codepoint);
-        } else if (s_activeContext && s_activeContext->seedDialog.isOpen()) {
+        } else if (s_activeContext->seedDialog.isOpen()) {
             s_activeContext->seedDialog.handleChar(codepoint);
+        } else if (codepoint == '?' &&
+                   !s_activeContext->statsDialog.isOpen() &&
+                   !s_activeContext->loadingDialog.isOpen() &&
+                   !s_activeContext->asyncManager.isBusy.load() &&
+                   !s_activeContext->screensaverActive &&
+                   !s_activeContext->victoryPreview.active) {
+            s_activeContext->helpOpen = !s_activeContext->helpOpen;
+            if (!s_activeContext->helpOpen) {
+                s_activeContext->highlightedHelpZone = -1;
+                s_activeContext->helpPinnedTooltipText.clear();
+                s_activeContext->helpScroller.cancelDrag();
+                s_activeContext->helpDraggingScrollbar = false;
+            }
+            s_activeContext->foley.triggerSound(FoleySound::Flip, 0.75f);
         }
     });
 
@@ -17511,6 +18542,7 @@ int TableRenderer::runInteractiveWindow(
                 0.0f,
                 &oddsSnap
             );
+            s_activeContext->helpPinnedTooltipText.clear();
             s_activeContext->helpScroller.setBounds(hl.contentH, hl.viewH);
             s_activeContext->helpScroller.handleWheel(static_cast<float>(yoffset), 42.0f);
         } else if (!s_activeContext->screensaverActive &&

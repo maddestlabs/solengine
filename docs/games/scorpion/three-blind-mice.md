@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/scorpion.eats](../../../games/scorpion.eats) |
 | **Play Online** | [Play Three Blind Mice](https://solitaireengine.org/?game=three_blind_mice) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 10-column Scorpion variant: first 7 columns are 5 face-up, last 3 have 3 face-down cards under 2 face-up; 2 leftover reserve cards in Stock `[BVSSolitaire]`, `[SolitaireForever2]`.
 
 ## 2. Solver Considerations

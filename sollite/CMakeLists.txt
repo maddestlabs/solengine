@@ -28,6 +28,9 @@ set(SOLLITE_EATS_SCRIPT_SOURCES
 set(SOLLITE_GAME_SOURCES
     ${SOLENGINE_SRC_ROOT}/src/game/solitaire_board.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/solitaire_solver.cpp
+    ${SOLENGINE_SRC_ROOT}/src/game/solver/solver_scripted.cpp
+    ${SOLENGINE_SRC_ROOT}/src/game/solver/solver_archetypes.cpp
+    ${SOLENGINE_SRC_ROOT}/src/game/solver/solver_specialized.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/script_rule_engine.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/game_definition.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/eats_package_loader.cpp
@@ -40,6 +43,7 @@ set(SOLLITE_GAME_SOURCES
     ${SOLENGINE_SRC_ROOT}/src/game/auto_play_controller.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/command_registry.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/move_command_parser.cpp
+    ${SOLENGINE_SRC_ROOT}/src/game/victory_anim_registry.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/base64.cpp
 )
 

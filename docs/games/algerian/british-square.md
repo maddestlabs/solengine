@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/algerian.eats](../../../games/algerian.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck switchback patience: 4 foundations build A→K→K→A in suit (26 cards each); 4×4 grid builds up or down in suit (direction locked). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

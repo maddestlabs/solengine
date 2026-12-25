@@ -37,6 +37,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Setup:** All cards are dealt **face-down** in the variant's layout, guaranteed to contain exact equal-rank pairs.
 - **Turn Loop:** Click any two face-down cards to flip them face-up:
   - **Match (same rank):** Both cards clear to the Discard pile (`+score`).

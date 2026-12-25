@@ -9,8 +9,8 @@ sol.define_theme({
     description: "Native WGSL geological marble slabs with Voronoi breccia clasts, branching calcite veins, mineral inclusions, and polished stone lighting",
     version: 4,
     procedural: true,
-    lacquer: 0.92,
-    relief_bump: 0.02,
+    roughness: 0.10,
+    relief: 0.14,
     option_label: "Stone",
     options: [
         { id: "carrara",         name: "Bianco Carrara",  u: [0.89, 0.89, 0.88, -0.5] },
@@ -111,5 +111,5 @@ def marble_slab_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     return [r, g, b]
 
 def on_draw_background(ctx, w, h):
-    ctx.set_lacquer(0.92, 0.02)
+    ctx.set_material(0.10, 0.14)
     ctx.apply_shader("marble_slab_shader", intensity=1.0)

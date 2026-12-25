@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/carpet.eats](../../../games/carpet.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 *Grand Duchess* (*Duchess of Luynes*) variant with the 4 Aces and 4 Kings pre-placed on the foundations (3 redeals). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

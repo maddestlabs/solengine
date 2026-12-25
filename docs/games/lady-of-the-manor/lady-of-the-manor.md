@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/archway.eats](../../../games/archway.eats) |
 | **Play Online** | [Play Lady of the Manor](https://solitaireengine.org/?game=lady_of_the_manor) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `105` verified via `solcli`).
 

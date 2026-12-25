@@ -12,8 +12,8 @@ sol.define_theme({
     description: "Winter ice and snow tabletops: cracked frozen lake black ice, sculpted glacier ice, crystalline hoarfrost, and packed sparkling snow",
     version: 1,
     procedural: true,
-    lacquer: 0.90,
-    relief_bump: 0.45,
+    roughness: 0.12,
+    relief: 0.45,
     option_label: "Surface",
     options: [
         { id: "frozen_lake",       name: "Cracked Frozen Lake",   u: [0.16, 0.27, 0.30, 0.0] },
@@ -675,14 +675,14 @@ def packed_snow_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
 
 def on_draw_background(ctx, w, h):
     if (option_id == "glacier_ice"):
-        ctx.set_lacquer(0.78, 1.4)
+        ctx.set_material(0.22, 1.4)
         ctx.apply_shader("glacier_ice_shader", intensity=1.0)
     elif (option_id == "crystalline_frost"):
-        ctx.set_lacquer(0.55, 1.8)
+        ctx.set_material(0.38, 1.8)
         ctx.apply_shader("crystalline_frost_shader", intensity=1.0)
     elif (option_id == "packed_snow"):
-        ctx.set_lacquer(0.12, 1.6)
+        ctx.set_material(0.84, 1.6)
         ctx.apply_shader("packed_snow_shader", intensity=1.0)
     else:
-        ctx.set_lacquer(0.90, 0.45)
+        ctx.set_material(0.12, 0.45)
         ctx.apply_shader("frozen_lake_shader", intensity=1.0)

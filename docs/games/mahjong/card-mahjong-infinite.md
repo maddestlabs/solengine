@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 44 cards drawn from 4 suits (11 ranks / 22 pairs), all dealt face-up into a 3–4 story stacked pagoda (`tableaus: 44`, `foundations: 1`, `stock_deal_mode: "none"`).
 - **Layout Families:** `QUAD PAGODA`, `WING PAGODA`, `RADIAL PAGODA`, and `TURTLE PAGODA`.

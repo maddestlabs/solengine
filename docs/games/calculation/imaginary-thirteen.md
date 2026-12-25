@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/calculation.eats](../../../games/calculation.eats) |
 | **Play Online** | [Play Imaginary Thirteen](https://solitaireengine.org/?game=imaginary_thirteen) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `21` verified via `solcli`).
 

@@ -37,6 +37,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck, dealt completely face-up.
 - **Center Foundation ("Black Hole"):** Starts with the **Ace of Spades (`A♠`)**.

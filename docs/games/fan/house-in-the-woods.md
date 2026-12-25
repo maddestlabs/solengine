@@ -28,8 +28,9 @@ video: null
 | **Eatscript Source** | [games/fan.eats](../../../games/fan.eats) |
 | **Play Online** | [Play House in the Woods](https://solitaireengine.org/?game=house_in_the_woods) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Two-deck (104-card) open fan patience with 35 fans built up or down in suit `[BVSSolitaire]`, `[Parlett1979]`.
 
 ## 2. Solver Considerations

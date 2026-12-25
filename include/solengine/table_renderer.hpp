@@ -19,6 +19,24 @@ enum class MenuAnchor : uint8_t {
     TopRight = 3
 };
 
+/**
+ * Screen edge where the pullout Help Drawer is docked.
+ */
+enum class HelpDrawerEdge : uint8_t {
+    Left = 0,
+    Right = 1,
+    Top = 2,
+    Bottom = 3
+};
+
+struct HelpDrawerRenderState {
+    bool dragging{false};
+    HelpDrawerEdge dragPreviewEdge{HelpDrawerEdge::Right};
+    std::string pinnedTooltipText;
+    float pinnedTooltipX{0.0f};
+    float pinnedTooltipY{0.0f};
+};
+
 struct ThemePalette {
     // 1. Cast Iron / Boilerplate Chassis & Panel Bed
     float woodR0{0.20f}, woodG0{0.18f}, woodB0{0.16f};
@@ -245,6 +263,13 @@ struct VictoryGatherState {
     std::vector<VictoryGatherCard> cards;
 };
 
+struct VictoryPreviewState {
+    bool active{false};
+    float elapsedSec{0.0f};
+    std::string animId;
+    bool reopenSettingsOnExit{false};
+};
+
 class TableRenderer {
 public:
     TableRenderer() = default;
@@ -295,7 +320,10 @@ public:
         bool flushPostFxBeforeHud = false,
         const float* dragChainPosX = nullptr,
         const float* dragChainPosY = nullptr,
-        float helpAnim = -1.0f
+        float helpAnim = -1.0f,
+        const class VictoryScriptRuntime* scriptedVictory = nullptr,
+        const VictoryPreviewState* victoryPreview = nullptr,
+        const HelpDrawerRenderState* helpDrawerState = nullptr
     );
 
     static void renderMiniBoard(

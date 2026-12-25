@@ -36,6 +36,7 @@ Two-deck Forty Thieves variant removing all eight 2s to start the foundations `[
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 86 cards face-down.

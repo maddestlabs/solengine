@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/canfield.eats](../../../games/canfield.eats) |
 | **Play Online** | [Play Gate](https://solitaireengine.org/?game=gate) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Two 5-card open Gate Posts flanking 8 tableau Rails built down in alternating colors; empty rails auto-fill from the posts; Draw 1, 0 redeals `[Parlett1979]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

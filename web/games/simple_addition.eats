@@ -134,6 +134,79 @@ def el_click(z, i):
 def el_turn_end():
     return sa_refill(9, 10)
 
+# --- Nines (3x3 Grid: 0 Discard, 1..9 Grid, 10 Stock; sum-to-9, solo 9s, 10-J-Q-K quartet) ---
+def n9_has_tjqk():
+    return sa_find_rank(9, 10) > 0 and sa_find_rank(9, 11) > 0 and sa_find_rank(9, 12) > 0 and sa_find_rank(9, 13) > 0
+def n9_clear_tjqk():
+    tz = sa_find_rank(9, 10)
+    jz = sa_find_rank(9, 11)
+    qz = sa_find_rank(9, 12)
+    kz = sa_find_rank(9, 13)
+    if tz == 0 or jz == 0 or qz == 0 or kz == 0:
+        return False
+    move_cards(tz, 0, 0)
+    move_cards(jz, 0, 0)
+    move_cards(qz, 0, 0)
+    move_cards(kz, 0, 0)
+    sa_refill(9, 10)
+    add_score(40)
+    return True
+def n9_can_drop(fz, i, tz):
+    if tz != 0 or not el_pick(fz, i):
+        return False
+    return card_rank(fz, i) == 9
+def n9_on_drop(fz, i, tz):
+    if not n9_can_drop(fz, i, tz):
+        return False
+    move_cards(fz, i, 0)
+    sa_refill(9, 10)
+    add_score(10)
+    return True
+def n9_can_target(fz, fi, tz, ti):
+    if fz == tz or not el_pick(fz, fi) or not el_pick(tz, ti):
+        return False
+    r1 = card_rank(fz, fi)
+    r2 = card_rank(tz, ti)
+    if r1 <= 8 and r2 <= 8:
+        return r1 + r2 == 9
+    if r1 >= 10 and r2 >= 10 and r1 != r2:
+        return n9_has_tjqk()
+    return False
+def n9_on_target(fz, fi, tz, ti):
+    if not n9_can_target(fz, fi, tz, ti):
+        return False
+    if card_rank(fz, fi) >= 10:
+        return n9_clear_tjqk()
+    return sa_clear_pair(fz, fi, tz, ti, 9, 10)
+def n9_click(z, i):
+    if not el_pick(z, i):
+        return False
+    r = card_rank(z, i)
+    if r == 9:
+        move_cards(z, i, 0)
+        sa_refill(9, 10)
+        add_score(10)
+        return True
+    if r >= 10 and n9_has_tjqk():
+        return n9_clear_tjqk()
+    return False
+
+# --- Juvenile (2d Grid: 0 Discard, 1..16 16x6 open, 17 8-card Reserve; sum-to-14 pairs) ---
+def juv_pick(z, i):
+    return sa_can_pick(17, z, i)
+def juv_can_target(fz, fi, tz, ti):
+    if fz == tz or not juv_pick(fz, fi) or not juv_pick(tz, ti):
+        return False
+    return card_rank(fz, fi) + card_rank(tz, ti) == 14
+def juv_on_target(fz, fi, tz, ti):
+    if not juv_can_target(fz, fi, tz, ti):
+        return False
+    return sa_clear_pair(fz, fi, tz, ti, 17, 0)
+def juv_status():
+    if zone_size(0) >= 104:
+        return "victory"
+    return "playing"
+
 # =============================================================================
 # 3. Thirteens / Simple Addition (5x2 Grid: Zones 1..10, Stock 11)
 # =============================================================================
@@ -897,3 +970,191 @@ sol.define_game({
         ]
     }
 })
+
+sol.define_game({
+    id: "nines",
+    name: "Nines",
+    family: "Simple Addition",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "half_open",
+    tags: ["classic", "quick", "adding", "grid", "single_deck"],
+    layout: "grid",
+    grid_cols: 3,
+    description: "Classic 3x3 sum-to-9 addition solitaire. Clear pairs adding to 9 (A+8 through 4+5), solo 9s on click, and 10-J-Q-K quartets together; empty spaces auto-refill from Stock.",
+    decks: 1,
+    tableaus: 9,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 34,
+    demo_seeds: [34],
+    eval_heuristic: sa_eval,
+    can_pick: el_pick,
+    can_drop: n9_can_drop,
+    on_drop: n9_on_drop,
+    can_target: n9_can_target,
+    on_target: n9_on_target,
+    on_card_click: n9_click,
+    on_turn_end: el_turn_end,
+    get_status: sa_status_52,
+    doc: {
+        meta: [1, "Very Quick", 4, "High Luck", 2, "Casual"],
+        aliases: [],
+        goal: ["Clear all 52 cards into the Discard pile.", "No sum-to-9 pair, solo 9, or 10-J-Q-K quartet remains."],
+        zones: [
+            { index: 0, name: "Discard Pile", desc: "Cleared cards." },
+            { index: 1, name: "3x3 Grid (1-9)", desc: "Pair cards summing to 9, click solo 9s, or clear a 10-J-Q-K quartet." },
+            { index: 10, name: "Stock", desc: "Automatically refills empty grid spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "juvenile",
+    name: "Juvenile",
+    family: "Simple Addition",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "open",
+    tags: ["classic", "open", "adding", "two_deck", "grid"],
+    layout: "grid",
+    grid_cols: 8,
+    description: "Two-deck open variation of Fourteen Out. All 104 cards are dealt face-up into 16 columns of 6 plus an 8-card Reserve. Clear pairs of exposed top cards summing to 14 (A+K through 7+7).",
+    decks: 2,
+    tableaus: 17,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 8],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 41,
+    demo_seeds: [41],
+    eval_heuristic: sa_eval,
+    can_pick: juv_pick,
+    can_drop: sa_no_drop,
+    can_target: juv_can_target,
+    on_target: juv_on_target,
+    get_status: juv_status,
+    doc: {
+        meta: [3, "Medium", 2, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Clear all 104 cards by removing pairs summing to 14.", "No exposed pair sums to 14."],
+        zones: [
+            { index: 0, name: "Discard Pile", desc: "Cleared sum-to-14 pairs." },
+            { index: 1, name: "16 Columns (6 each)", desc: "All face-up; pair any two exposed top cards summing to 14." },
+            { index: 17, name: "Reserve (8)", desc: "8 face-up cards; top card may pair with any column top." }
+        ]
+    }
+})
+
+# --- Suit Elevens (3x5 Grid: 0 Discard, 1..15 Grid, 16 Stock; SAME-SUIT sum-to-11 pairs & SAME-SUIT J-Q-K) ---
+def sel_find_sr(s, r):
+    z = 1
+    while z <= 15:
+        if zone_size(z) > 0 and card_suit(z, 0) == s and card_rank(z, 0) == r:
+            return z
+        z = z + 1
+    return 0
+
+def sel_has_jqk(s):
+    return sel_find_sr(s, 11) > 0 and sel_find_sr(s, 12) > 0 and sel_find_sr(s, 13) > 0
+
+def sel_clear_jqk(s):
+    jz = sel_find_sr(s, 11)
+    qz = sel_find_sr(s, 12)
+    kz = sel_find_sr(s, 13)
+    if jz == 0 or qz == 0 or kz == 0:
+        return False
+    move_cards(jz, 0, 0)
+    move_cards(qz, 0, 0)
+    move_cards(kz, 0, 0)
+    sa_refill(15, 16)
+    add_score(30)
+    return True
+
+def sel_pick(z, i):
+    return sa_can_pick(15, z, i)
+
+def sel_can_target(fz, fi, tz, ti):
+    if fz == tz or not sel_pick(fz, fi) or not sel_pick(tz, ti):
+        return False
+    s1 = card_suit(fz, fi)
+    if s1 != card_suit(tz, ti):
+        return False
+    r1 = card_rank(fz, fi)
+    r2 = card_rank(tz, ti)
+    if r1 <= 10 and r2 <= 10:
+        return r1 + r2 == 11
+    if r1 >= 11 and r2 >= 11 and r1 != r2:
+        return sel_has_jqk(s1)
+    return False
+
+def sel_on_target(fz, fi, tz, ti):
+    if not sel_can_target(fz, fi, tz, ti):
+        return False
+    if card_rank(fz, fi) >= 11:
+        return sel_clear_jqk(card_suit(fz, fi))
+    return sa_clear_pair(fz, fi, tz, ti, 15, 16)
+
+def sel_click(z, i):
+    if sel_pick(z, i) and card_rank(z, i) >= 11:
+        s = card_suit(z, i)
+        if sel_has_jqk(s):
+            return sel_clear_jqk(s)
+    return False
+
+def sel_te():
+    return sa_refill(15, 16)
+
+sol.define_game({
+    id: "suit_elevens",
+    name: "Suit Elevens",
+    family: "Simple Addition",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "grid", "same_suit", "single_deck"],
+    layout: "grid",
+    grid_cols: 5,
+    description: "Same-suit Elevens on a 3x5 grid: remove same-suit pairs summing to 11 (A+10 through 5+6) or same-suit J-Q-K triples; empty grid slots auto-refill from Stock.",
+    decks: 1,
+    tableaus: 15,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 26,
+    demo_seeds: [26],
+    eval_heuristic: sa_eval,
+    can_pick: sel_pick,
+    can_drop: sa_no_drop,
+    can_target: sel_can_target,
+    on_target: sel_on_target,
+    on_card_click: sel_click,
+    on_turn_end: sel_te,
+    get_status: sa_status_52,
+    doc: {
+        meta: [1, "Quick", 4, "High Luck", 2, "Casual"],
+        aliases: [],
+        goal: ["Clear all 52 cards by matching same-suit sum-to-11 pairs and same-suit J-Q-K triples.", "No legal same-suit pair or J-Q-K triple remains on the 3x5 grid."],
+        zones: [
+            { index: 0, name: "Discard Pile", desc: "Cleared cards." },
+            { index: 1, name: "3x5 Grid (1-15)", desc: "Match same-suit pairs summing to 11 or click any court card in a same-suit J-Q-K triple." },
+            { index: 16, name: "Stock", desc: "37 cards; automatically refills empty grid slots." }
+        ]
+    }
+})
+

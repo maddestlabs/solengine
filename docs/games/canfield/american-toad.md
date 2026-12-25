@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/canfield.eats](../../../games/canfield.eats) |
 | **Play Online** | [Play American Toad](https://solitaireengine.org/?game=american_toad) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Two-deck Canfield cousin with a 20-card reserve and 8 tableau columns built down in suit (wrapping), Draw 1, 1 redeal `[BVSSolitaire]`, `[SolitaireForever2]`.
 
 ## 2. Solver Considerations

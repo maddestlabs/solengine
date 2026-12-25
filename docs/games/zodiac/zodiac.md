@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/zodiac.eats](../../../games/zodiac.eats) |
 | **Play Online** | [Play Zodiac](https://solitaireengine.org/?game=zodiac) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `481` verified via `solcli`).
 

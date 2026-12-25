@@ -1,0 +1,3677 @@
+{
+  "index_fetched_at": "2026-12-23T01:25:28Z",
+  "source": "https://goodsol.com/pgs/games.html (v22.2, 1080 games) + https://goodsol.com/games/ + 8 type-*.html family guides",
+  "count": 1079,
+  "games": [
+    {
+      "name": "Accordion",
+      "url": "https://goodsol.com/games/accordion.html"
+    },
+    {
+      "name": "Ace of Hearts"
+    },
+    {
+      "name": "Aces and Kings",
+      "url": "https://goodsol.com/games/acesandkings.html"
+    },
+    {
+      "name": "Aces and Kings Easy"
+    },
+    {
+      "name": "Aces Up",
+      "url": "https://goodsol.com/games/acesup.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Aces Up Pairs"
+    },
+    {
+      "name": "Aces Wild"
+    },
+    {
+      "name": "Acey and Kingsley"
+    },
+    {
+      "name": "Acme",
+      "url": "https://goodsol.com/games/acme.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Acquaintance",
+      "url": "https://goodsol.com/games/acquaintance.html"
+    },
+    {
+      "name": "Acquaintance One"
+    },
+    {
+      "name": "Acquaintance Three"
+    },
+    {
+      "name": "Acute Triangle"
+    },
+    {
+      "name": "Adela"
+    },
+    {
+      "name": "Adelaide"
+    },
+    {
+      "name": "Admiral's Patience"
+    },
+    {
+      "name": "Agnes Bernauer",
+      "url": "https://goodsol.com/games/agnesbernauer.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Agnes Four"
+    },
+    {
+      "name": "Agnes Sorel"
+    },
+    {
+      "name": "Agnes Spider"
+    },
+    {
+      "name": "Agnes Three",
+      "url": "https://goodsol.com/games/agnesthree.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Agnes Two"
+    },
+    {
+      "name": "Alaska",
+      "url": "https://goodsol.com/games/alaska.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "Alcides"
+    },
+    {
+      "name": "Alexander the Great"
+    },
+    {
+      "name": "Alexandria"
+    },
+    {
+      "name": "Algerian Patience",
+      "url": "https://goodsol.com/games/algerianpatience.html"
+    },
+    {
+      "name": "Algiers"
+    },
+    {
+      "name": "Alhambra",
+      "url": "https://goodsol.com/games/alhambra.html"
+    },
+    {
+      "name": "Ali Baba"
+    },
+    {
+      "name": "All in a Row"
+    },
+    {
+      "name": "Alleys"
+    },
+    {
+      "name": "Alliance",
+      "url": "https://goodsol.com/games/alliance.html"
+    },
+    {
+      "name": "Alloway Kirk"
+    },
+    {
+      "name": "Alternating FreeCell"
+    },
+    {
+      "name": "Alternation"
+    },
+    {
+      "name": "Alternations"
+    },
+    {
+      "name": "Amazons"
+    },
+    {
+      "name": "American Canister",
+      "url": "https://goodsol.com/games/americancanister.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "American Toad"
+    },
+    {
+      "name": "Anno Domini",
+      "url": "https://goodsol.com/games/annodomini.html"
+    },
+    {
+      "name": "Antares",
+      "url": "https://goodsol.com/games/antares.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Antique"
+    },
+    {
+      "name": "Anubis"
+    },
+    {
+      "name": "Aphrodite"
+    },
+    {
+      "name": "Apophis",
+      "url": "https://goodsol.com/games/apophis.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Applegate"
+    },
+    {
+      "name": "Appreciate",
+      "url": "https://goodsol.com/games/appreciate.html"
+    },
+    {
+      "name": "Arabella"
+    },
+    {
+      "name": "Aracnida"
+    },
+    {
+      "name": "Aragonese Patience"
+    },
+    {
+      "name": "Archway"
+    },
+    {
+      "name": "Arizona"
+    },
+    {
+      "name": "Arsenal"
+    },
+    {
+      "name": "Assembly"
+    },
+    {
+      "name": "Assembly Rush"
+    },
+    {
+      "name": "Athena",
+      "url": "https://goodsol.com/games/athena.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Attraction"
+    },
+    {
+      "name": "Auld Lang Syne",
+      "url": "https://goodsol.com/games/auldlangsyne.html"
+    },
+    {
+      "name": "Aunt Mary"
+    },
+    {
+      "name": "Australian Patience",
+      "url": "https://goodsol.com/games/australianpatience.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "Australian Rush"
+    },
+    {
+      "name": "Australian Spider"
+    },
+    {
+      "name": "Backbone"
+    },
+    {
+      "name": "Baker's Dozen",
+      "url": "https://goodsol.com/games/bakersdozen.html"
+    },
+    {
+      "name": "Baker's Game",
+      "url": "https://goodsol.com/games/bakersgame.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Baker's Score"
+    },
+    {
+      "name": "BakerCell"
+    },
+    {
+      "name": "Balcony"
+    },
+    {
+      "name": "Bald Eagle"
+    },
+    {
+      "name": "Bandit"
+    },
+    {
+      "name": "Barcelona"
+    },
+    {
+      "name": "Barney's Spider",
+      "url": "https://goodsol.com/games/barneysspider.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Barricade",
+      "url": "https://goodsol.com/games/barricade.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Bastille Day"
+    },
+    {
+      "name": "Bastion"
+    },
+    {
+      "name": "Bataillion Carre"
+    },
+    {
+      "name": "Bath"
+    },
+    {
+      "name": "Batsford",
+      "url": "https://goodsol.com/games/batsford.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Batsford Again"
+    },
+    {
+      "name": "Batsford Rush"
+    },
+    {
+      "name": "Bavarian Patience"
+    },
+    {
+      "name": "Bedeviled"
+    },
+    {
+      "name": "Beetle"
+    },
+    {
+      "name": "Beleaguered Castle",
+      "url": "https://goodsol.com/games/beleagueredcastle.html"
+    },
+    {
+      "name": "Bell Towers",
+      "url": "https://goodsol.com/games/belltowers.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Betsy Ross"
+    },
+    {
+      "name": "Big Apple"
+    },
+    {
+      "name": "Big Bertha"
+    },
+    {
+      "name": "Big Dozen"
+    },
+    {
+      "name": "Big Forty"
+    },
+    {
+      "name": "Big Harp"
+    },
+    {
+      "name": "Big Spider"
+    },
+    {
+      "name": "Big Spider One Suit",
+      "url": "https://goodsol.com/games/bigspideronesuit.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Big Spider Two Suits"
+    },
+    {
+      "name": "Binary Star"
+    },
+    {
+      "name": "Bisley"
+    },
+    {
+      "name": "Bitter Fan"
+    },
+    {
+      "name": "Black Hole",
+      "url": "https://goodsol.com/games/blackhole.html",
+      "family": "Fan"
+    },
+    {
+      "name": "Black Widow"
+    },
+    {
+      "name": "Blind Alleys",
+      "url": "https://goodsol.com/games/blindalleys.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Blind FreeCell",
+      "url": "https://goodsol.com/games/blindfreecell.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Blind Patience"
+    },
+    {
+      "name": "Block",
+      "url": "https://goodsol.com/games/block.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Block Eleven"
+    },
+    {
+      "name": "Block Ten"
+    },
+    {
+      "name": "Blockade"
+    },
+    {
+      "name": "Blondes and Brunettes"
+    },
+    {
+      "name": "Bloody Mary"
+    },
+    {
+      "name": "Blue Jacket"
+    },
+    {
+      "name": "Bobby"
+    },
+    {
+      "name": "Bonanza Creek"
+    },
+    {
+      "name": "Bonmaison"
+    },
+    {
+      "name": "Book Scorpion"
+    },
+    {
+      "name": "Boots"
+    },
+    {
+      "name": "Boudoir"
+    },
+    {
+      "name": "Bouquet"
+    },
+    {
+      "name": "Box Fan"
+    },
+    {
+      "name": "Box Kite"
+    },
+    {
+      "name": "Boxing the Compass"
+    },
+    {
+      "name": "Brazilian Patience"
+    },
+    {
+      "name": "Breakwater"
+    },
+    {
+      "name": "Bridesmaids"
+    },
+    {
+      "name": "Brigade"
+    },
+    {
+      "name": "Brisbane",
+      "url": "https://goodsol.com/games/brisbane.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "Bristol",
+      "url": "https://goodsol.com/games/bristol.html"
+    },
+    {
+      "name": "British Canister"
+    },
+    {
+      "name": "British Constitution"
+    },
+    {
+      "name": "British Square"
+    },
+    {
+      "name": "Brown Recluse"
+    },
+    {
+      "name": "Bucket"
+    },
+    {
+      "name": "Buffalo Bill"
+    },
+    {
+      "name": "Buffett"
+    },
+    {
+      "name": "Bunker"
+    },
+    {
+      "name": "Busy Aces",
+      "url": "https://goodsol.com/games/busyaces.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Cadran"
+    },
+    {
+      "name": "Calculation",
+      "url": "https://goodsol.com/games/calculation.html"
+    },
+    {
+      "name": "Calculation FreeCell",
+      "url": "https://goodsol.com/games/calculationfreecell.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Calculation Klondike"
+    },
+    {
+      "name": "Calico Bandits of Cairo"
+    },
+    {
+      "name": "Camaraderie"
+    },
+    {
+      "name": "Camel Spider"
+    },
+    {
+      "name": "Canberra"
+    },
+    {
+      "name": "Candike"
+    },
+    {
+      "name": "Canfield",
+      "url": "https://goodsol.com/games/canfield.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Canfield Rush"
+    },
+    {
+      "name": "Canister",
+      "url": "https://goodsol.com/games/canister.html"
+    },
+    {
+      "name": "Capricieuse"
+    },
+    {
+      "name": "Captain's Patience"
+    },
+    {
+      "name": "Captive Queens"
+    },
+    {
+      "name": "Caramel",
+      "url": "https://goodsol.com/games/caramel.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "Cardiff"
+    },
+    {
+      "name": "Carlton",
+      "url": "https://goodsol.com/games/carlton.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Carlton Cell"
+    },
+    {
+      "name": "Carol"
+    },
+    {
+      "name": "Carousel"
+    },
+    {
+      "name": "Carpet"
+    },
+    {
+      "name": "Carre Napoleon"
+    },
+    {
+      "name": "Carthage"
+    },
+    {
+      "name": "Cassim"
+    },
+    {
+      "name": "Cast Out Nines"
+    },
+    {
+      "name": "Castile"
+    },
+    {
+      "name": "Castle Mount"
+    },
+    {
+      "name": "Castle of Indolence"
+    },
+    {
+      "name": "Castles End",
+      "url": "https://goodsol.com/games/castlesend.html"
+    },
+    {
+      "name": "Castles in Spain"
+    },
+    {
+      "name": "Catalan",
+      "url": "https://goodsol.com/games/catalan.html"
+    },
+    {
+      "name": "Cathetus"
+    },
+    {
+      "name": "Ceiling Fan"
+    },
+    {
+      "name": "Cell 11"
+    },
+    {
+      "name": "Cerulean"
+    },
+    {
+      "name": "Challenge FreeCell"
+    },
+    {
+      "name": "Challenge Klondike"
+    },
+    {
+      "name": "Chameleon"
+    },
+    {
+      "name": "Charlie"
+    },
+    {
+      "name": "Charlotte"
+    },
+    {
+      "name": "Chateau"
+    },
+    {
+      "name": "Chatham"
+    },
+    {
+      "name": "Chelicera"
+    },
+    {
+      "name": "Cheops"
+    },
+    {
+      "name": "Chequers"
+    },
+    {
+      "name": "Chessboard"
+    },
+    {
+      "name": "Chinaman"
+    },
+    {
+      "name": "Chinese FreeCell"
+    },
+    {
+      "name": "Chinese Klondike"
+    },
+    {
+      "name": "Chinese Spider",
+      "url": "https://goodsol.com/games/chinesespider.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Chinese Trigon"
+    },
+    {
+      "name": "Cicely"
+    },
+    {
+      "name": "Circle Eight"
+    },
+    {
+      "name": "Circle Nine"
+    },
+    {
+      "name": "Citadel",
+      "url": "https://goodsol.com/games/citadel.html"
+    },
+    {
+      "name": "Cleopatra"
+    },
+    {
+      "name": "Clock"
+    },
+    {
+      "name": "Closed FreeCell"
+    },
+    {
+      "name": "Cloud Cell"
+    },
+    {
+      "name": "Cloud Nine"
+    },
+    {
+      "name": "Clover Leaf",
+      "url": "https://goodsol.com/games/cloverleaf.html",
+      "family": "Fan"
+    },
+    {
+      "name": "Club"
+    },
+    {
+      "name": "Colonel"
+    },
+    {
+      "name": "Colorado"
+    },
+    {
+      "name": "Colours"
+    },
+    {
+      "name": "Compass"
+    },
+    {
+      "name": "Cone",
+      "url": "https://goodsol.com/games/cone.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Congress",
+      "url": "https://goodsol.com/games/congress.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Constellation"
+    },
+    {
+      "name": "Contradance"
+    },
+    {
+      "name": "Cornelius",
+      "url": "https://goodsol.com/games/cornelius.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "Corner Suite"
+    },
+    {
+      "name": "Corners"
+    },
+    {
+      "name": "Corona"
+    },
+    {
+      "name": "Corona Rush"
+    },
+    {
+      "name": "Cotswold"
+    },
+    {
+      "name": "Countess"
+    },
+    {
+      "name": "Courtyard"
+    },
+    {
+      "name": "Cousin Fred"
+    },
+    {
+      "name": "Coyote"
+    },
+    {
+      "name": "Crazy Quilt"
+    },
+    {
+      "name": "Crescent",
+      "url": "https://goodsol.com/games/crescent.html",
+      "family": "Fan"
+    },
+    {
+      "name": "Crescent Fan"
+    },
+    {
+      "name": "Crescent Four"
+    },
+    {
+      "name": "Crimean Solitaire"
+    },
+    {
+      "name": "Criss Cross"
+    },
+    {
+      "name": "Cromwell"
+    },
+    {
+      "name": "Crossroads"
+    },
+    {
+      "name": "Crown"
+    },
+    {
+      "name": "Cruel",
+      "url": "https://goodsol.com/games/cruel.html"
+    },
+    {
+      "name": "Cup of Kindness"
+    },
+    {
+      "name": "Curds and Whey"
+    },
+    {
+      "name": "Czarina"
+    },
+    {
+      "name": "Darwin"
+    },
+    {
+      "name": "Demon",
+      "url": "https://goodsol.com/games/demon.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Demon Fan"
+    },
+    {
+      "name": "Demonic Fan"
+    },
+    {
+      "name": "Demons and Thieves",
+      "url": "https://goodsol.com/games/demonsandthieves.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Demons Rush"
+    },
+    {
+      "name": "Demonthief"
+    },
+    {
+      "name": "Deuces",
+      "url": "https://goodsol.com/games/deuces.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Deuces and Queens"
+    },
+    {
+      "name": "Devil's Yukon"
+    },
+    {
+      "name": "Dial"
+    },
+    {
+      "name": "Dial Harder"
+    },
+    {
+      "name": "Diavolo",
+      "url": "https://goodsol.com/games/diavolo.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Dieppe"
+    },
+    {
+      "name": "Different Left"
+    },
+    {
+      "name": "Diffusion"
+    },
+    {
+      "name": "Dimes"
+    },
+    {
+      "name": "Diminishing Reserves"
+    },
+    {
+      "name": "Diplomat"
+    },
+    {
+      "name": "Dnieper"
+    },
+    {
+      "name": "Dominion"
+    },
+    {
+      "name": "Dominion Cell"
+    },
+    {
+      "name": "Doorways"
+    },
+    {
+      "name": "Dorothy"
+    },
+    {
+      "name": "Dorset"
+    },
+    {
+      "name": "Double Aces and Kings"
+    },
+    {
+      "name": "Double Acme"
+    },
+    {
+      "name": "Double Acquaintance",
+      "url": "https://goodsol.com/games/doubleacquaintance.html"
+    },
+    {
+      "name": "Double Alaska"
+    },
+    {
+      "name": "Double Athena"
+    },
+    {
+      "name": "Double Australian"
+    },
+    {
+      "name": "Double Bisley"
+    },
+    {
+      "name": "Double Canfield",
+      "url": "https://goodsol.com/games/doublecanfield.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Double Dot"
+    },
+    {
+      "name": "Double Duke"
+    },
+    {
+      "name": "Double Easthaven",
+      "url": "https://goodsol.com/games/doubleeasthaven.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Double Eight Off"
+    },
+    {
+      "name": "Double Fives"
+    },
+    {
+      "name": "Double Fourteens"
+    },
+    {
+      "name": "Double FreeCell",
+      "url": "https://goodsol.com/games/doublefreecell.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Double Gold Rush"
+    },
+    {
+      "name": "Double Golf",
+      "url": "https://goodsol.com/games/doublegolf.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Double Jane"
+    },
+    {
+      "name": "Double Kingsley"
+    },
+    {
+      "name": "Double Klondike",
+      "url": "https://goodsol.com/games/doubleklondike.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Double Limited"
+    },
+    {
+      "name": "Double Minerva"
+    },
+    {
+      "name": "Double Moosehide",
+      "url": "https://goodsol.com/games/doublemoosehide.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "Double Nestor",
+      "url": "https://goodsol.com/games/doublenestor.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Double Nickels"
+    },
+    {
+      "name": "Double or Quits"
+    },
+    {
+      "name": "Double Putt"
+    },
+    {
+      "name": "Double Pyramid",
+      "url": "https://goodsol.com/games/doublepyramid.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Double Queenie"
+    },
+    {
+      "name": "Double Rail"
+    },
+    {
+      "name": "Double Russian"
+    },
+    {
+      "name": "Double Scorpion",
+      "url": "https://goodsol.com/games/doublescorpion.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Double SeaTowers"
+    },
+    {
+      "name": "Double Signora"
+    },
+    {
+      "name": "Double Spidike"
+    },
+    {
+      "name": "Double Stonewall"
+    },
+    {
+      "name": "Double Storehouse"
+    },
+    {
+      "name": "Double Trigon"
+    },
+    {
+      "name": "Double Vertical"
+    },
+    {
+      "name": "Double Yukon",
+      "url": "https://goodsol.com/games/doubleyukon.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "Doublet Cell"
+    },
+    {
+      "name": "Doublets"
+    },
+    {
+      "name": "Doubtful Pairs"
+    },
+    {
+      "name": "Dover"
+    },
+    {
+      "name": "Downing Street",
+      "url": "https://goodsol.com/games/downingstreet.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Dreamer"
+    },
+    {
+      "name": "Duke",
+      "url": "https://goodsol.com/games/duke.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Dumfries"
+    },
+    {
+      "name": "Dutch Solitaire"
+    },
+    {
+      "name": "Dutchess",
+      "url": "https://goodsol.com/games/dutchess.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Eagle Wing",
+      "url": "https://goodsol.com/games/eaglewing.html"
+    },
+    {
+      "name": "EastCliff"
+    },
+    {
+      "name": "EastHaven",
+      "url": "https://goodsol.com/games/easthaven.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Easy Diavolo"
+    },
+    {
+      "name": "Easy Eighteens"
+    },
+    {
+      "name": "Easy Street"
+    },
+    {
+      "name": "Echo"
+    },
+    {
+      "name": "Eclipse"
+    },
+    {
+      "name": "Eight by Eight",
+      "url": "https://goodsol.com/games/eightbyeight.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Eight by Five"
+    },
+    {
+      "name": "Eight Off",
+      "url": "https://goodsol.com/games/eightoff.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Eight On",
+      "url": "https://goodsol.com/games/eighton.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Eighteens"
+    },
+    {
+      "name": "Eights Down"
+    },
+    {
+      "name": "Eighty Thieves",
+      "url": "https://goodsol.com/games/eightythieves.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Eighty-Six"
+    },
+    {
+      "name": "Elba"
+    },
+    {
+      "name": "Eleven Triangle"
+    },
+    {
+      "name": "Eleven Up"
+    },
+    {
+      "name": "Elevens"
+    },
+    {
+      "name": "Eleventh Heaven"
+    },
+    {
+      "name": "Emperor"
+    },
+    {
+      "name": "Emperor Penguin",
+      "url": "https://goodsol.com/games/emperorpenguin.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Empire Spider"
+    },
+    {
+      "name": "Empress of Italy",
+      "url": "https://goodsol.com/games/empressofitaly.html"
+    },
+    {
+      "name": "Endless Harp"
+    },
+    {
+      "name": "Eternal Triangle",
+      "url": "https://goodsol.com/games/eternaltriangle.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Exiled Kings"
+    },
+    {
+      "name": "Exit"
+    },
+    {
+      "name": "Fair Lucy"
+    },
+    {
+      "name": "Fair Maids"
+    },
+    {
+      "name": "Fairbanks"
+    },
+    {
+      "name": "Falling Star",
+      "url": "https://goodsol.com/games/fallingstar.html"
+    },
+    {
+      "name": "Family Plot",
+      "url": "https://goodsol.com/games/familyplot.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Famous Fifty"
+    },
+    {
+      "name": "Fan"
+    },
+    {
+      "name": "Fan Albert"
+    },
+    {
+      "name": "Fan Nine"
+    },
+    {
+      "name": "Farmer's Wife"
+    },
+    {
+      "name": "Fascination",
+      "url": "https://goodsol.com/games/fascination.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Fascination Garden"
+    },
+    {
+      "name": "Father"
+    },
+    {
+      "name": "Feisty Fifteens"
+    },
+    {
+      "name": "Fhantom"
+    },
+    {
+      "name": "Fifteen"
+    },
+    {
+      "name": "Fifteen Peaks"
+    },
+    {
+      "name": "Fifteen Puzzle",
+      "url": "https://goodsol.com/games/fifteenpuzzle.html",
+      "family": "Fan"
+    },
+    {
+      "name": "Fifteen Puzzle Cell"
+    },
+    {
+      "name": "Fifteen Rush",
+      "url": "https://goodsol.com/games/fifteenrush.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Fifteens"
+    },
+    {
+      "name": "Fifteens Suit"
+    },
+    {
+      "name": "Fifty Bandits"
+    },
+    {
+      "name": "Firing Squad"
+    },
+    {
+      "name": "Five and Diamond"
+    },
+    {
+      "name": "Five Little Guys"
+    },
+    {
+      "name": "Five Piles",
+      "url": "https://goodsol.com/games/fivepiles.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Five Pirates"
+    },
+    {
+      "name": "Five Stacks"
+    },
+    {
+      "name": "Floradora"
+    },
+    {
+      "name": "Flow"
+    },
+    {
+      "name": "Flower Garden",
+      "url": "https://goodsol.com/games/flowergarden.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Fly"
+    },
+    {
+      "name": "ForeCell",
+      "url": "https://goodsol.com/games/forecell.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Forsythia"
+    },
+    {
+      "name": "Fort"
+    },
+    {
+      "name": "Fortress"
+    },
+    {
+      "name": "Fortress Moat"
+    },
+    {
+      "name": "Fortress of Mercy"
+    },
+    {
+      "name": "Fortune's Favor",
+      "url": "https://goodsol.com/games/fortunesfavor.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Forty and Eight"
+    },
+    {
+      "name": "Forty Bandits",
+      "url": "https://goodsol.com/games/fortybandits.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Forty Buccaneers"
+    },
+    {
+      "name": "Forty Devils"
+    },
+    {
+      "name": "Forty Eight and Cells"
+    },
+    {
+      "name": "Forty Eight Thieves"
+    },
+    {
+      "name": "Forty Four Thieves",
+      "url": "https://goodsol.com/games/fortyfourthieves.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Forty Pirates"
+    },
+    {
+      "name": "Forty Thieves",
+      "url": "https://goodsol.com/games/fortythieves.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Forty Winks"
+    },
+    {
+      "name": "Forty-Nine"
+    },
+    {
+      "name": "Forwards"
+    },
+    {
+      "name": "Forwards and Backwards"
+    },
+    {
+      "name": "Four by Five"
+    },
+    {
+      "name": "Four by Ten"
+    },
+    {
+      "name": "Four Colours",
+      "url": "https://goodsol.com/games/fourcolours.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Four Colours Plus"
+    },
+    {
+      "name": "Four Leaf Clovers"
+    },
+    {
+      "name": "Four Seasons"
+    },
+    {
+      "name": "Four Stacks"
+    },
+    {
+      "name": "Four Winds"
+    },
+    {
+      "name": "Fours Up",
+      "url": "https://goodsol.com/games/foursup.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Foursome"
+    },
+    {
+      "name": "Fourteen Demons"
+    },
+    {
+      "name": "Fourteen Out",
+      "url": "https://goodsol.com/games/fourteenout.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Fourteen Peaks"
+    },
+    {
+      "name": "Fourteen Up"
+    },
+    {
+      "name": "Fourteens"
+    },
+    {
+      "name": "Fourteens Again"
+    },
+    {
+      "name": "Fred's Four"
+    },
+    {
+      "name": "Fred's Spider",
+      "url": "https://goodsol.com/games/fredsspider.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Fred's Three",
+      "url": "https://goodsol.com/games/fredsthree.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Free Fan",
+      "url": "https://goodsol.com/games/freefan.html",
+      "family": "Fan"
+    },
+    {
+      "name": "Free Fan Hard"
+    },
+    {
+      "name": "Free Parking"
+    },
+    {
+      "name": "FreeCell",
+      "url": "https://goodsol.com/games/freecell.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "FreeCell Duplex",
+      "url": "https://goodsol.com/games/freecellduplex.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "FreeCell Twice",
+      "url": "https://goodsol.com/games/freecelltwice.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Friday",
+      "url": "https://goodsol.com/games/friday.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Frog"
+    },
+    {
+      "name": "Frustrating Pairs"
+    },
+    {
+      "name": "Galloway"
+    },
+    {
+      "name": "Gaps",
+      "url": "https://goodsol.com/games/gaps.html"
+    },
+    {
+      "name": "Garden Gate"
+    },
+    {
+      "name": "Gargantua",
+      "url": "https://goodsol.com/games/gargantua.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Gargantua Rush"
+    },
+    {
+      "name": "Gate",
+      "url": "https://goodsol.com/games/gate.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "General's Patience"
+    },
+    {
+      "name": "Genie"
+    },
+    {
+      "name": "Geoffrey",
+      "url": "https://goodsol.com/games/geoffrey.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "German Cross"
+    },
+    {
+      "name": "German Patience",
+      "url": "https://goodsol.com/games/germanpatience.html"
+    },
+    {
+      "name": "Giant",
+      "url": "https://goodsol.com/games/giant.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Gilbert"
+    },
+    {
+      "name": "Give and Take",
+      "url": "https://goodsol.com/games/giveandtake.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Giza"
+    },
+    {
+      "name": "Gloucestershire"
+    },
+    {
+      "name": "Gnat"
+    },
+    {
+      "name": "Gold Mine",
+      "url": "https://goodsol.com/games/goldmine.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Gold Rush",
+      "url": "https://goodsol.com/games/goldrush.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Golf",
+      "url": "https://goodsol.com/games/golf.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Golf Rush"
+    },
+    {
+      "name": "Good Measure",
+      "url": "https://goodsol.com/games/goodmeasure.html"
+    },
+    {
+      "name": "Gotham"
+    },
+    {
+      "name": "Gradations"
+    },
+    {
+      "name": "Granada",
+      "url": "https://goodsol.com/games/granada.html"
+    },
+    {
+      "name": "Grand Duchess"
+    },
+    {
+      "name": "Grandfather"
+    },
+    {
+      "name": "Grandmother's"
+    },
+    {
+      "name": "Gray Tabby"
+    },
+    {
+      "name": "Great River"
+    },
+    {
+      "name": "Great Triangle",
+      "url": "https://goodsol.com/games/greattriangle.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Great Wheel",
+      "url": "https://goodsol.com/games/greatwheel.html"
+    },
+    {
+      "name": "Greater Wheel"
+    },
+    {
+      "name": "Grigory"
+    },
+    {
+      "name": "Ground Spider"
+    },
+    {
+      "name": "Grounds for Divorce",
+      "url": "https://goodsol.com/games/groundsfordivorce.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Guildford"
+    },
+    {
+      "name": "HalfCell"
+    },
+    {
+      "name": "Harmony"
+    },
+    {
+      "name": "Harp",
+      "url": "https://goodsol.com/games/harp.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Harp Rush"
+    },
+    {
+      "name": "Hastings"
+    },
+    {
+      "name": "Hawaiian Solitaire"
+    },
+    {
+      "name": "Haystack"
+    },
+    {
+      "name": "Heads and Tails",
+      "url": "https://goodsol.com/games/wings.html"
+    },
+    {
+      "name": "Hera"
+    },
+    {
+      "name": "Heracles"
+    },
+    {
+      "name": "Hercules"
+    },
+    {
+      "name": "Hidden Treasures"
+    },
+    {
+      "name": "House in the Wood"
+    },
+    {
+      "name": "House on the Hill"
+    },
+    {
+      "name": "Housefly"
+    },
+    {
+      "name": "How They Run"
+    },
+    {
+      "name": "Huge Spider",
+      "url": "https://goodsol.com/games/hugespider.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Huge Spider One Suit"
+    },
+    {
+      "name": "Huge Spider Two Suits"
+    },
+    {
+      "name": "Hypotenuse",
+      "url": "https://goodsol.com/games/hypotenuse.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Idle Aces"
+    },
+    {
+      "name": "Imperial Guards"
+    },
+    {
+      "name": "Incompatibility"
+    },
+    {
+      "name": "Indefatigable"
+    },
+    {
+      "name": "Indian",
+      "url": "https://goodsol.com/games/indian.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Indian Carpet"
+    },
+    {
+      "name": "Indian Patience",
+      "url": "https://goodsol.com/games/indianpatience.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Indian Thirteen"
+    },
+    {
+      "name": "Inquisitor",
+      "url": "https://goodsol.com/games/inquisitor.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Intelligence",
+      "url": "https://goodsol.com/games/intelligence.html",
+      "family": "Fan"
+    },
+    {
+      "name": "Interchange",
+      "url": "https://goodsol.com/games/interchange.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Interchange Puzzle"
+    },
+    {
+      "name": "Interment"
+    },
+    {
+      "name": "Interregnum",
+      "url": "https://goodsol.com/games/interregnum.html"
+    },
+    {
+      "name": "Inverted Canfield"
+    },
+    {
+      "name": "Inverted FreeCell"
+    },
+    {
+      "name": "Jacks in the Box"
+    },
+    {
+      "name": "Janet's Bisley"
+    },
+    {
+      "name": "Japanese Rug"
+    },
+    {
+      "name": "Josephine",
+      "url": "https://goodsol.com/games/josephine.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Jumbo FreeCell"
+    },
+    {
+      "name": "Jumping Spider"
+    },
+    {
+      "name": "Junction"
+    },
+    {
+      "name": "Kettle Hill"
+    },
+    {
+      "name": "Kiev",
+      "url": "https://goodsol.com/games/kiev.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "King Albert",
+      "url": "https://goodsol.com/games/kingalbert.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "King of Egypt",
+      "url": "https://goodsol.com/games/kingofegypt.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "King Tut",
+      "url": "https://goodsol.com/games/kingtut.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "King's Way"
+    },
+    {
+      "name": "KingCell"
+    },
+    {
+      "name": "Kingdom"
+    },
+    {
+      "name": "Kings",
+      "url": "https://goodsol.com/games/kings.html"
+    },
+    {
+      "name": "Kings and Aces"
+    },
+    {
+      "name": "Kings and Queens"
+    },
+    {
+      "name": "Kings in the Corners",
+      "url": "https://goodsol.com/games/kingsinthecorners.html"
+    },
+    {
+      "name": "Kingsdown Eights"
+    },
+    {
+      "name": "Kingsley"
+    },
+    {
+      "name": "Kleine Napoleon",
+      "url": "https://goodsol.com/games/kleinenapoleon.html"
+    },
+    {
+      "name": "Klondike",
+      "url": "https://goodsol.com/games/klondike.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Klondike 13"
+    },
+    {
+      "name": "Klondike Deal 2"
+    },
+    {
+      "name": "Klondike Mini"
+    },
+    {
+      "name": "Klondike Puzzle"
+    },
+    {
+      "name": "Klondike Territory"
+    },
+    {
+      "name": "Klondike Twice"
+    },
+    {
+      "name": "Klonfield"
+    },
+    {
+      "name": "Knitting Pairs",
+      "url": "https://goodsol.com/games/knittingpairs.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Knotty Nines"
+    },
+    {
+      "name": "La Belle Lucie",
+      "url": "https://goodsol.com/games/labellelucie.html",
+      "family": "Fan"
+    },
+    {
+      "name": "La Nivernaise",
+      "url": "https://goodsol.com/games/lanivernaise.html"
+    },
+    {
+      "name": "Ladies' Battle"
+    },
+    {
+      "name": "Lady Betty"
+    },
+    {
+      "name": "Lady Cadogan"
+    },
+    {
+      "name": "Lady Jane",
+      "url": "https://goodsol.com/games/ladyjane.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Lady of the Manor"
+    },
+    {
+      "name": "Lady Palk"
+    },
+    {
+      "name": "Lafayette"
+    },
+    {
+      "name": "Lake Towers"
+    },
+    {
+      "name": "Lake Victoria"
+    },
+    {
+      "name": "Lancaster"
+    },
+    {
+      "name": "Lanes"
+    },
+    {
+      "name": "Lasker"
+    },
+    {
+      "name": "Last Chance"
+    },
+    {
+      "name": "Layers"
+    },
+    {
+      "name": "Lazy Susan"
+    },
+    {
+      "name": "Leap Year"
+    },
+    {
+      "name": "Left Side Story"
+    },
+    {
+      "name": "Leicaster"
+    },
+    {
+      "name": "Leprechaun"
+    },
+    {
+      "name": "Letter H"
+    },
+    {
+      "name": "Light and Shade"
+    },
+    {
+      "name": "Lily"
+    },
+    {
+      "name": "Limestone"
+    },
+    {
+      "name": "Limited",
+      "url": "https://goodsol.com/games/limited.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Lincoln Greens"
+    },
+    {
+      "name": "Links"
+    },
+    {
+      "name": "Linus"
+    },
+    {
+      "name": "Little Billie"
+    },
+    {
+      "name": "Little Forty"
+    },
+    {
+      "name": "Little Gate"
+    },
+    {
+      "name": "Little Giant"
+    },
+    {
+      "name": "Little Milligan"
+    },
+    {
+      "name": "Little Napoleon"
+    },
+    {
+      "name": "Little Picture Gallery"
+    },
+    {
+      "name": "Little Spider"
+    },
+    {
+      "name": "Little Thieves"
+    },
+    {
+      "name": "Long Tail",
+      "url": "https://goodsol.com/games/longtail.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Loopy"
+    },
+    {
+      "name": "Lower 48",
+      "url": "https://goodsol.com/games/lower48.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Lucas",
+      "url": "https://goodsol.com/games/lucas.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Luckier Thirteen"
+    },
+    {
+      "name": "Lucky Eight"
+    },
+    {
+      "name": "Lucky Fan"
+    },
+    {
+      "name": "Lucky Piles"
+    },
+    {
+      "name": "Lucky Thirteen"
+    },
+    {
+      "name": "Lyre"
+    },
+    {
+      "name": "Madame"
+    },
+    {
+      "name": "Magnum"
+    },
+    {
+      "name": "Magnus"
+    },
+    {
+      "name": "Malmaison",
+      "url": "https://goodsol.com/games/malmaison.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Mamy Susan",
+      "url": "https://goodsol.com/games/mamysusan.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Maria"
+    },
+    {
+      "name": "Marie Rose"
+    },
+    {
+      "name": "Martha",
+      "url": "https://goodsol.com/games/martha.html"
+    },
+    {
+      "name": "Matrimony"
+    },
+    {
+      "name": "Maui Solitaire"
+    },
+    {
+      "name": "Maze"
+    },
+    {
+      "name": "McCarver"
+    },
+    {
+      "name": "McClellan"
+    },
+    {
+      "name": "Microbe"
+    },
+    {
+      "name": "Middle Gate"
+    },
+    {
+      "name": "Midnight Clover"
+    },
+    {
+      "name": "Midnight Sun"
+    },
+    {
+      "name": "Midshipman",
+      "url": "https://goodsol.com/games/midshipman.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Millennium"
+    },
+    {
+      "name": "Millie"
+    },
+    {
+      "name": "Milligan Cell"
+    },
+    {
+      "name": "Milligan Harp"
+    },
+    {
+      "name": "Milligan Yukon"
+    },
+    {
+      "name": "Minerva"
+    },
+    {
+      "name": "Miss Milligan",
+      "url": "https://goodsol.com/games/missmilligan.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Miss Muffet"
+    },
+    {
+      "name": "Monaco"
+    },
+    {
+      "name": "Monarch"
+    },
+    {
+      "name": "Montana"
+    },
+    {
+      "name": "Monte Carlo",
+      "url": "https://goodsol.com/games/montecarlo.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Moosehide"
+    },
+    {
+      "name": "Morehead"
+    },
+    {
+      "name": "Morphy"
+    },
+    {
+      "name": "Mount Logan"
+    },
+    {
+      "name": "Mount Olympus",
+      "url": "https://goodsol.com/games/mountolympus.html"
+    },
+    {
+      "name": "Moving Left",
+      "url": "https://goodsol.com/games/movingleft.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Mrs Mop",
+      "url": "https://goodsol.com/games/mrsmop.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Mrs. Finn"
+    },
+    {
+      "name": "Mrs. Four"
+    },
+    {
+      "name": "Mrs. Milligan"
+    },
+    {
+      "name": "Mumbai",
+      "url": "https://goodsol.com/games/mumbai.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Munger"
+    },
+    {
+      "name": "Muse"
+    },
+    {
+      "name": "Mutual Acquaintance",
+      "url": "https://goodsol.com/games/mutualacquaintance.html"
+    },
+    {
+      "name": "Mystique"
+    },
+    {
+      "name": "Napoleon"
+    },
+    {
+      "name": "Napoleon's Folly"
+    },
+    {
+      "name": "Napoleon's Square"
+    },
+    {
+      "name": "Nationale"
+    },
+    {
+      "name": "Needle",
+      "url": "https://goodsol.com/games/needle.html"
+    },
+    {
+      "name": "Neptune"
+    },
+    {
+      "name": "Nestor"
+    },
+    {
+      "name": "New York",
+      "url": "https://goodsol.com/games/newyork.html"
+    },
+    {
+      "name": "Night Golf"
+    },
+    {
+      "name": "Nile"
+    },
+    {
+      "name": "Nine by Five"
+    },
+    {
+      "name": "Nine by Four"
+    },
+    {
+      "name": "Nine by Three"
+    },
+    {
+      "name": "Nine by Two"
+    },
+    {
+      "name": "Nine to Five"
+    },
+    {
+      "name": "Nines"
+    },
+    {
+      "name": "Ninety-Nine"
+    },
+    {
+      "name": "Normandy"
+    },
+    {
+      "name": "Northwest Territory",
+      "url": "https://goodsol.com/games/northwestterritory.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Number Eleven"
+    },
+    {
+      "name": "Number Ten",
+      "url": "https://goodsol.com/games/numberten.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Numeration"
+    },
+    {
+      "name": "Nunavut"
+    },
+    {
+      "name": "Octagon"
+    },
+    {
+      "name": "Octave"
+    },
+    {
+      "name": "Odd and Even"
+    },
+    {
+      "name": "Old Arch"
+    },
+    {
+      "name": "Old Calculation"
+    },
+    {
+      "name": "Old Carlton"
+    },
+    {
+      "name": "Old Fashioned"
+    },
+    {
+      "name": "Old Moon"
+    },
+    {
+      "name": "One Cell"
+    },
+    {
+      "name": "One234"
+    },
+    {
+      "name": "Open Doublets"
+    },
+    {
+      "name": "Open Peek",
+      "url": "https://goodsol.com/games/openpeek.html"
+    },
+    {
+      "name": "Open Peek Cell"
+    },
+    {
+      "name": "Opus"
+    },
+    {
+      "name": "Order Time"
+    },
+    {
+      "name": "Orwell"
+    },
+    {
+      "name": "Osmosis",
+      "url": "https://goodsol.com/games/osmosis.html"
+    },
+    {
+      "name": "Osmosis Deal 3"
+    },
+    {
+      "name": "Osmotic Cell"
+    },
+    {
+      "name": "Osmotic Klondike"
+    },
+    {
+      "name": "Outback"
+    },
+    {
+      "name": "Ozymandias"
+    },
+    {
+      "name": "Palace"
+    },
+    {
+      "name": "Pantagruel"
+    },
+    {
+      "name": "Panther Creek"
+    },
+    {
+      "name": "Par 3"
+    },
+    {
+      "name": "Parallels"
+    },
+    {
+      "name": "Park and Ride"
+    },
+    {
+      "name": "Parliament"
+    },
+    {
+      "name": "Pas Seul"
+    },
+    {
+      "name": "Patience's Reward",
+      "url": "https://goodsol.com/games/patiencesrewared.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Patience's Royal"
+    },
+    {
+      "name": "Patient Pairs",
+      "url": "https://goodsol.com/games/patientpairs.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Patriarchs"
+    },
+    {
+      "name": "Payday"
+    },
+    {
+      "name": "Peek"
+    },
+    {
+      "name": "Peekaboo"
+    },
+    {
+      "name": "Pelmanism"
+    },
+    {
+      "name": "Penelope's Web"
+    },
+    {
+      "name": "Penguin",
+      "url": "https://goodsol.com/games/penguin.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Penta",
+      "url": "https://goodsol.com/games/penta.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Penumbra"
+    },
+    {
+      "name": "Perpetual Motion"
+    },
+    {
+      "name": "Perseverance",
+      "url": "https://goodsol.com/games/perseverance.html"
+    },
+    {
+      "name": "Persian Rug",
+      "url": "https://goodsol.com/games/persianrug.html"
+    },
+    {
+      "name": "Persimmon"
+    },
+    {
+      "name": "Phantom Blockade"
+    },
+    {
+      "name": "Pharaohs"
+    },
+    {
+      "name": "Phoenix"
+    },
+    {
+      "name": "Picture Patience"
+    },
+    {
+      "name": "Pigtail"
+    },
+    {
+      "name": "Pitchfork"
+    },
+    {
+      "name": "Pitt the Younger"
+    },
+    {
+      "name": "Pizzica"
+    },
+    {
+      "name": "Point Sable"
+    },
+    {
+      "name": "Polytope"
+    },
+    {
+      "name": "Portuguese Solitaire"
+    },
+    {
+      "name": "Precedence",
+      "url": "https://goodsol.com/games/precedence.html"
+    },
+    {
+      "name": "Preference"
+    },
+    {
+      "name": "Prime Minister",
+      "url": "https://goodsol.com/games/primeminister.html"
+    },
+    {
+      "name": "Primrose",
+      "url": "https://goodsol.com/games/primrose.html"
+    },
+    {
+      "name": "Prince Albert"
+    },
+    {
+      "name": "Prince Serg"
+    },
+    {
+      "name": "Princess Patience"
+    },
+    {
+      "name": "Private Lane"
+    },
+    {
+      "name": "Pumpkin"
+    },
+    {
+      "name": "Pumpkin Spice"
+    },
+    {
+      "name": "Push-Pin"
+    },
+    {
+      "name": "Puss in the Corner"
+    },
+    {
+      "name": "Putt Putt"
+    },
+    {
+      "name": "Pyramid",
+      "url": "https://goodsol.com/games/pyramid.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Pyramid Clear",
+      "url": "https://goodsol.com/games/pyramidclear.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Pyramid Dozen"
+    },
+    {
+      "name": "Pyramid Golf",
+      "url": "https://goodsol.com/games/pyramidgolf.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Pyramid Rank"
+    },
+    {
+      "name": "Pyramid Seven",
+      "url": "https://goodsol.com/games/pyramidseven.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Q.C."
+    },
+    {
+      "name": "Quadrangle"
+    },
+    {
+      "name": "Quadrennial"
+    },
+    {
+      "name": "Quadruple Canfield"
+    },
+    {
+      "name": "Quadruple Demons"
+    },
+    {
+      "name": "Quadruple FreeCell"
+    },
+    {
+      "name": "Quadruple Harp"
+    },
+    {
+      "name": "Quadruple Interchange"
+    },
+    {
+      "name": "Quadruple Klondike",
+      "url": "https://goodsol.com/games/quadrupleklondike.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Quadruple Klondike Strict"
+    },
+    {
+      "name": "Quadruple Left"
+    },
+    {
+      "name": "Quadruple Russian"
+    },
+    {
+      "name": "Quadruple Scorpion"
+    },
+    {
+      "name": "Quadruple Trigon"
+    },
+    {
+      "name": "Quadruple Yukon",
+      "url": "https://goodsol.com/games/quadrupleyukon.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "QuarterCell"
+    },
+    {
+      "name": "Quartermaster"
+    },
+    {
+      "name": "Quartermaster Open"
+    },
+    {
+      "name": "Quartet"
+    },
+    {
+      "name": "Queen of Italy"
+    },
+    {
+      "name": "Queen Victoria"
+    },
+    {
+      "name": "Queenie"
+    },
+    {
+      "name": "Queens and Jacks"
+    },
+    {
+      "name": "Quizzie"
+    },
+    {
+      "name": "Racing Aces"
+    },
+    {
+      "name": "Raglan",
+      "url": "https://goodsol.com/games/raglan.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Rail Fence"
+    },
+    {
+      "name": "Rainbow",
+      "url": "https://goodsol.com/games/rainbow.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Rainbow Fan"
+    },
+    {
+      "name": "Random"
+    },
+    {
+      "name": "Rank and File",
+      "url": "https://goodsol.com/games/rankandfile.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Rank FreeCell"
+    },
+    {
+      "name": "Rank Spider"
+    },
+    {
+      "name": "Raw Prawn"
+    },
+    {
+      "name": "Rectangular",
+      "url": "https://goodsol.com/games/rectangular.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Red and Black"
+    },
+    {
+      "name": "Red Hand"
+    },
+    {
+      "name": "Redheads"
+    },
+    {
+      "name": "Regimental"
+    },
+    {
+      "name": "Repair"
+    },
+    {
+      "name": "Replace"
+    },
+    {
+      "name": "Republic"
+    },
+    {
+      "name": "Rerun"
+    },
+    {
+      "name": "Reserved Pyramid"
+    },
+    {
+      "name": "Reserves"
+    },
+    {
+      "name": "Reveillion"
+    },
+    {
+      "name": "Richard's Patience"
+    },
+    {
+      "name": "Right and Left"
+    },
+    {
+      "name": "Right Triangle",
+      "url": "https://goodsol.com/games/righttriangle.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Ripple Fan"
+    },
+    {
+      "name": "Rittenhouse"
+    },
+    {
+      "name": "River Doon",
+      "url": "https://goodsol.com/games/riverdoon.html"
+    },
+    {
+      "name": "Robert"
+    },
+    {
+      "name": "Robespierre"
+    },
+    {
+      "name": "Robie"
+    },
+    {
+      "name": "Rochester"
+    },
+    {
+      "name": "Roman Patience"
+    },
+    {
+      "name": "Romanian Solitaire"
+    },
+    {
+      "name": "Roosevelt"
+    },
+    {
+      "name": "Roslyn"
+    },
+    {
+      "name": "Rouen"
+    },
+    {
+      "name": "Rouge et Noir",
+      "url": "https://goodsol.com/games/rougeetnoir.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Rouge Forty"
+    },
+    {
+      "name": "Rough Rider"
+    },
+    {
+      "name": "Rows of Four"
+    },
+    {
+      "name": "Royal Cotillion"
+    },
+    {
+      "name": "Royal Family"
+    },
+    {
+      "name": "Royal Marriage",
+      "url": "https://goodsol.com/games/royalmarriage.html"
+    },
+    {
+      "name": "Royal Noir",
+      "url": "https://goodsol.com/games/royalnoir.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Royal Parade"
+    },
+    {
+      "name": "Royal Rendezvous"
+    },
+    {
+      "name": "Rueil"
+    },
+    {
+      "name": "Runner"
+    },
+    {
+      "name": "Rush Left"
+    },
+    {
+      "name": "Russian Cell"
+    },
+    {
+      "name": "Russian Solitaire",
+      "url": "https://goodsol.com/games/russiansolitaire.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "Russian Twist"
+    },
+    {
+      "name": "Salic Law"
+    },
+    {
+      "name": "Sally"
+    },
+    {
+      "name": "Samara"
+    },
+    {
+      "name": "San Juan Hill"
+    },
+    {
+      "name": "Saratoga",
+      "url": "https://goodsol.com/games/saratoga.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Saxony"
+    },
+    {
+      "name": "Scorpion",
+      "url": "https://goodsol.com/games/scorpion.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Scorpion Cells"
+    },
+    {
+      "name": "Scorpion Head"
+    },
+    {
+      "name": "Scorpion II"
+    },
+    {
+      "name": "Scorpion Row"
+    },
+    {
+      "name": "Scorpion Tail"
+    },
+    {
+      "name": "Scorpion Towers",
+      "url": "https://goodsol.com/games/scorpiontowers.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Scotch Patience",
+      "url": "https://goodsol.com/games/scotchpatience.html"
+    },
+    {
+      "name": "Scottish Canister"
+    },
+    {
+      "name": "Sea Scorpion",
+      "url": "https://goodsol.com/games/seascorpion.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Sea Towers",
+      "url": "https://goodsol.com/games/seatowers.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Selective Canfield"
+    },
+    {
+      "name": "Selective Castle"
+    },
+    {
+      "name": "Selective FreeCell",
+      "url": "https://goodsol.com/games/selectivefreecell.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Senate"
+    },
+    {
+      "name": "Senior Wrangler"
+    },
+    {
+      "name": "Serket"
+    },
+    {
+      "name": "Seven and Ten"
+    },
+    {
+      "name": "Seven by Five"
+    },
+    {
+      "name": "Seven by Four"
+    },
+    {
+      "name": "Seven by Seven"
+    },
+    {
+      "name": "Seven by Seven Alt",
+      "url": "https://goodsol.com/games/sevenbysevenalt.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Seven by Three"
+    },
+    {
+      "name": "Seven by Two"
+    },
+    {
+      "name": "Seven Devils",
+      "url": "https://goodsol.com/games/sevendevils.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Seven Piles"
+    },
+    {
+      "name": "Seven Saints"
+    },
+    {
+      "name": "Seven Steps",
+      "url": "https://goodsol.com/games/sevensteps.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Seventeens"
+    },
+    {
+      "name": "Seymour"
+    },
+    {
+      "name": "Shady Lanes"
+    },
+    {
+      "name": "Shamrocks"
+    },
+    {
+      "name": "Shaula"
+    },
+    {
+      "name": "Shifting"
+    },
+    {
+      "name": "Shining Star"
+    },
+    {
+      "name": "Shuffle"
+    },
+    {
+      "name": "Siberia"
+    },
+    {
+      "name": "Signora",
+      "url": "https://goodsol.com/games/signora.html"
+    },
+    {
+      "name": "Silver Mine"
+    },
+    {
+      "name": "Simon Jester"
+    },
+    {
+      "name": "Simon Says"
+    },
+    {
+      "name": "Simple Pairs"
+    },
+    {
+      "name": "Simple Simon",
+      "url": "https://goodsol.com/games/simplesimon.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Simplex"
+    },
+    {
+      "name": "Simplicity"
+    },
+    {
+      "name": "Single Interchange"
+    },
+    {
+      "name": "Single Left"
+    },
+    {
+      "name": "Single Plot"
+    },
+    {
+      "name": "Single Rail"
+    },
+    {
+      "name": "Single Spark",
+      "url": "https://goodsol.com/games/singlespark.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Sir Tommy",
+      "url": "https://goodsol.com/games/sirtommy.html"
+    },
+    {
+      "name": "Six by Four"
+    },
+    {
+      "name": "Six by Three"
+    },
+    {
+      "name": "Sixes and Sevens",
+      "url": "https://goodsol.com/games/sixesandsevens.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Sixteen"
+    },
+    {
+      "name": "Sixteen Piles",
+      "url": "https://goodsol.com/games/sixteenpiles.html"
+    },
+    {
+      "name": "Sixteen Puzzle"
+    },
+    {
+      "name": "Sixteens"
+    },
+    {
+      "name": "Sixty Bandits"
+    },
+    {
+      "name": "Sixty Knights"
+    },
+    {
+      "name": "Sixty Thieves"
+    },
+    {
+      "name": "Skippy"
+    },
+    {
+      "name": "Sleepers"
+    },
+    {
+      "name": "Small Triangle"
+    },
+    {
+      "name": "Smokey"
+    },
+    {
+      "name": "Snake"
+    },
+    {
+      "name": "Solid Square"
+    },
+    {
+      "name": "Solstice"
+    },
+    {
+      "name": "Somerset",
+      "url": "https://goodsol.com/games/somerset.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Souter"
+    },
+    {
+      "name": "Spaces and Aces"
+    },
+    {
+      "name": "Spanish Patience",
+      "url": "https://goodsol.com/games/spanishpatience.html"
+    },
+    {
+      "name": "Spaulding"
+    },
+    {
+      "name": "Speculation"
+    },
+    {
+      "name": "Spider",
+      "url": "https://goodsol.com/games/spider.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Spider Motion"
+    },
+    {
+      "name": "Spider One Suit",
+      "url": "https://goodsol.com/games/spideronesuit.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Spider Two Suits",
+      "url": "https://goodsol.com/games/spidertwosuits.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Spider Web"
+    },
+    {
+      "name": "Spidercells",
+      "url": "https://goodsol.com/games/spidercells.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Spiderette",
+      "url": "https://goodsol.com/games/spiderette.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Spiderette One Suit"
+    },
+    {
+      "name": "Spiderette Two Suits"
+    },
+    {
+      "name": "Spidike",
+      "url": "https://goodsol.com/games/spidike.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Spidike Light"
+    },
+    {
+      "name": "Spike"
+    },
+    {
+      "name": "Springfield"
+    },
+    {
+      "name": "Squadron"
+    },
+    {
+      "name": "Square"
+    },
+    {
+      "name": "Squares and Pairs"
+    },
+    {
+      "name": "St. Helena"
+    },
+    {
+      "name": "Stages"
+    },
+    {
+      "name": "Stalactites",
+      "url": "https://goodsol.com/games/stalactites.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Stalagmites"
+    },
+    {
+      "name": "Stalemate"
+    },
+    {
+      "name": "Stepping Stone"
+    },
+    {
+      "name": "Steps"
+    },
+    {
+      "name": "Steve"
+    },
+    {
+      "name": "Stewart"
+    },
+    {
+      "name": "Sticko"
+    },
+    {
+      "name": "Stonewall",
+      "url": "https://goodsol.com/games/stonwall.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Stonewall Gate"
+    },
+    {
+      "name": "Stop"
+    },
+    {
+      "name": "Storehouse",
+      "url": "https://goodsol.com/games/storehouse.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Straights and Pairs",
+      "url": "https://goodsol.com/games/straightsandpairs.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Strata"
+    },
+    {
+      "name": "Strategerie"
+    },
+    {
+      "name": "Strategy",
+      "url": "https://goodsol.com/games/strategy.html"
+    },
+    {
+      "name": "Streets"
+    },
+    {
+      "name": "Streets and Alleys"
+    },
+    {
+      "name": "Striptease"
+    },
+    {
+      "name": "Stronghold"
+    },
+    {
+      "name": "Succession"
+    },
+    {
+      "name": "Suit Elevens"
+    },
+    {
+      "name": "Suit Triangle"
+    },
+    {
+      "name": "Suit Yourself",
+      "url": "https://goodsol.com/games/suityourself.html"
+    },
+    {
+      "name": "SuitCell"
+    },
+    {
+      "name": "Suits in Line"
+    },
+    {
+      "name": "Suits Up"
+    },
+    {
+      "name": "Sultan of Turkey"
+    },
+    {
+      "name": "Super Challenge FreeCell"
+    },
+    {
+      "name": "Super Flower Garden"
+    },
+    {
+      "name": "Superior Canfield",
+      "url": "https://goodsol.com/games/superioranfield.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Surprise"
+    },
+    {
+      "name": "Suspenseful"
+    },
+    {
+      "name": "Sweet Sixteen",
+      "url": "https://goodsol.com/games/sweetsixteen.html"
+    },
+    {
+      "name": "Swiss Patience"
+    },
+    {
+      "name": "Taj Mahal",
+      "url": "https://goodsol.com/games/tajmahal.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Take Away"
+    },
+    {
+      "name": "Taking Silk"
+    },
+    {
+      "name": "Tam O'Shanter"
+    },
+    {
+      "name": "Tarantella",
+      "url": "https://goodsol.com/games/tarantella.html"
+    },
+    {
+      "name": "Tarantula"
+    },
+    {
+      "name": "Tasmanian Patience"
+    },
+    {
+      "name": "Ten by Four"
+    },
+    {
+      "name": "Ten by One"
+    },
+    {
+      "name": "Ten by Six"
+    },
+    {
+      "name": "Ten by Three"
+    },
+    {
+      "name": "Tens"
+    },
+    {
+      "name": "Tens Out"
+    },
+    {
+      "name": "Terrace",
+      "url": "https://goodsol.com/games/terrace.html"
+    },
+    {
+      "name": "TetSol"
+    },
+    {
+      "name": "Thatcher"
+    },
+    {
+      "name": "The Bold"
+    },
+    {
+      "name": "The Ides of March"
+    },
+    {
+      "name": "The Plot"
+    },
+    {
+      "name": "The Spark"
+    },
+    {
+      "name": "The Wish"
+    },
+    {
+      "name": "Thieves of Egypt",
+      "url": "https://goodsol.com/games/thievesofegypt.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Thieves Rush"
+    },
+    {
+      "name": "Thirteen Down"
+    },
+    {
+      "name": "Thirteen Out"
+    },
+    {
+      "name": "Thirteen Packs",
+      "url": "https://goodsol.com/games/thirteenpacks.html"
+    },
+    {
+      "name": "Thirteens",
+      "url": "https://goodsol.com/games/thirteens.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Thirty-Nine Steps"
+    },
+    {
+      "name": "Thirty-Six"
+    },
+    {
+      "name": "Three Bears"
+    },
+    {
+      "name": "Three Blind Mice",
+      "url": "https://goodsol.com/games/threeblindmice.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Three Cells"
+    },
+    {
+      "name": "Three Demons"
+    },
+    {
+      "name": "Three Pirates"
+    },
+    {
+      "name": "Three Shuffles and a Cell"
+    },
+    {
+      "name": "Three Shuffles and a Draw",
+      "url": "https://goodsol.com/games/threeshufflesandadraw.html",
+      "family": "Fan"
+    },
+    {
+      "name": "Three Strikes"
+    },
+    {
+      "name": "Three Up"
+    },
+    {
+      "name": "Three's a Crowd"
+    },
+    {
+      "name": "Three's Company",
+      "url": "https://goodsol.com/games/threescompany.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Threefold"
+    },
+    {
+      "name": "Thumb and Pouch"
+    },
+    {
+      "name": "Toni"
+    },
+    {
+      "name": "Tournament",
+      "url": "https://goodsol.com/games/tournament.html"
+    },
+    {
+      "name": "Tower of Hanoi"
+    },
+    {
+      "name": "Tower of London"
+    },
+    {
+      "name": "Towers"
+    },
+    {
+      "name": "Towers of Ilium"
+    },
+    {
+      "name": "Trapdoor Spider"
+    },
+    {
+      "name": "Travellers Clock"
+    },
+    {
+      "name": "Trefoil",
+      "url": "https://goodsol.com/games/trefoil.html",
+      "family": "Fan"
+    },
+    {
+      "name": "Trevi Garden"
+    },
+    {
+      "name": "Triangle",
+      "url": "https://goodsol.com/games/triangle.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Triangular"
+    },
+    {
+      "name": "Triangulum"
+    },
+    {
+      "name": "Trigon",
+      "url": "https://goodsol.com/games/trigon.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Trigon Left"
+    },
+    {
+      "name": "Trillium"
+    },
+    {
+      "name": "Triple Alaska"
+    },
+    {
+      "name": "Triple Australian"
+    },
+    {
+      "name": "Triple Canfield"
+    },
+    {
+      "name": "Triple Demons"
+    },
+    {
+      "name": "Triple Easthaven"
+    },
+    {
+      "name": "Triple Fourteens"
+    },
+    {
+      "name": "Triple FreeCell",
+      "url": "https://goodsol.com/games/triplefreecell.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Triple FreeCell Hard"
+    },
+    {
+      "name": "Triple Gold Rush"
+    },
+    {
+      "name": "Triple Golf"
+    },
+    {
+      "name": "Triple Harp"
+    },
+    {
+      "name": "Triple Interchange"
+    },
+    {
+      "name": "Triple Kingsley"
+    },
+    {
+      "name": "Triple Klondike",
+      "url": "https://goodsol.com/games/tripleklondike.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Triple Left"
+    },
+    {
+      "name": "Triple Line"
+    },
+    {
+      "name": "Triple Minerva"
+    },
+    {
+      "name": "Triple Peaks",
+      "url": "https://goodsol.com/games/tripeaks.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Triple Rail"
+    },
+    {
+      "name": "Triple Russian"
+    },
+    {
+      "name": "Triple Scorpion",
+      "url": "https://goodsol.com/games/triplescorpion.html",
+      "family": "Spider"
+    },
+    {
+      "name": "Triple Spidike"
+    },
+    {
+      "name": "Triple Storehouse"
+    },
+    {
+      "name": "Triple Triangle"
+    },
+    {
+      "name": "Triple Yukon"
+    },
+    {
+      "name": "Triskaide"
+    },
+    {
+      "name": "Triton"
+    },
+    {
+      "name": "Trusty Twelve",
+      "url": "https://goodsol.com/games/trustytwelve.html"
+    },
+    {
+      "name": "Turnover the Rainbow",
+      "url": "https://goodsol.com/games/turnovertherainbow.html",
+      "family": "Canfield"
+    },
+    {
+      "name": "Tuxedo"
+    },
+    {
+      "name": "Twelve Piles"
+    },
+    {
+      "name": "Twenty"
+    },
+    {
+      "name": "Twenty Piles"
+    },
+    {
+      "name": "Twin Queens"
+    },
+    {
+      "name": "Twister",
+      "url": "https://goodsol.com/games/twister.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Twisty Thirteens"
+    },
+    {
+      "name": "Two Castles",
+      "url": "https://goodsol.com/games/twocastles.html"
+    },
+    {
+      "name": "Two Cells",
+      "url": "https://goodsol.com/games/twocells.html",
+      "family": "FreeCell"
+    },
+    {
+      "name": "Ukrainian Solitaire",
+      "url": "https://goodsol.com/games/ukrainiansolitaire.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "Uncanny"
+    },
+    {
+      "name": "Undercover Aces",
+      "url": "https://goodsol.com/games/undercoveraces.html"
+    },
+    {
+      "name": "Undercover Aces Easy"
+    },
+    {
+      "name": "Union Square"
+    },
+    {
+      "name": "Unlimited"
+    },
+    {
+      "name": "Unlimted Alternative"
+    },
+    {
+      "name": "Unusual"
+    },
+    {
+      "name": "Up and Up"
+    },
+    {
+      "name": "Up or Down",
+      "url": "https://goodsol.com/games/upordown.html",
+      "family": "Klondike"
+    },
+    {
+      "name": "Upside Down",
+      "url": "https://goodsol.com/games/upsidedown.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "User Game 2"
+    },
+    {
+      "name": "Usk"
+    },
+    {
+      "name": "Variegated Canfield"
+    },
+    {
+      "name": "Venice"
+    },
+    {
+      "name": "Verge"
+    },
+    {
+      "name": "Vertical",
+      "url": "https://goodsol.com/games/vertical.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Vincent"
+    },
+    {
+      "name": "Vineyard"
+    },
+    {
+      "name": "Viper"
+    },
+    {
+      "name": "Virginia Reel",
+      "url": "https://goodsol.com/games/virginiareel.html"
+    },
+    {
+      "name": "Volga"
+    },
+    {
+      "name": "Wading Pool"
+    },
+    {
+      "name": "Waning Moon"
+    },
+    {
+      "name": "Waterloo"
+    },
+    {
+      "name": "Wave Motion"
+    },
+    {
+      "name": "Waxing Moon"
+    },
+    {
+      "name": "Weddings"
+    },
+    {
+      "name": "Weeping Willow"
+    },
+    {
+      "name": "Westcliff"
+    },
+    {
+      "name": "Westcliff Rush"
+    },
+    {
+      "name": "Wheatsheaf",
+      "url": "https://goodsol.com/games/wheatsheaf.html",
+      "family": "Forty Thieves"
+    },
+    {
+      "name": "Whistler"
+    },
+    {
+      "name": "Whitehead"
+    },
+    {
+      "name": "Whitehorse"
+    },
+    {
+      "name": "Wildflower"
+    },
+    {
+      "name": "Will o the Wisp"
+    },
+    {
+      "name": "Willow"
+    },
+    {
+      "name": "Windmill"
+    },
+    {
+      "name": "Windsor Castle"
+    },
+    {
+      "name": "Winery"
+    },
+    {
+      "name": "Wings",
+      "url": "https://goodsol.com/games/wings.html"
+    },
+    {
+      "name": "Winter Squash"
+    },
+    {
+      "name": "Wood"
+    },
+    {
+      "name": "Wood Scorpion"
+    },
+    {
+      "name": "Worldly"
+    },
+    {
+      "name": "XV",
+      "url": "https://goodsol.com/games/xv.html",
+      "family": "Adding / Pairing / Mathematical"
+    },
+    {
+      "name": "Yorktown"
+    },
+    {
+      "name": "Yucone"
+    },
+    {
+      "name": "Yukon",
+      "url": "https://goodsol.com/games/yukon.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "Yukon Cells"
+    },
+    {
+      "name": "Yukon Kings"
+    },
+    {
+      "name": "Yukon One Suit"
+    },
+    {
+      "name": "Yukon Puzzle"
+    },
+    {
+      "name": "Yukon Spider"
+    },
+    {
+      "name": "Yukon Twice"
+    },
+    {
+      "name": "Yukon Twist"
+    },
+    {
+      "name": "Yukon Two Suits"
+    },
+    {
+      "name": "Yukonic Plague",
+      "url": "https://goodsol.com/games/yukonicplague.html",
+      "family": "Yukon"
+    },
+    {
+      "name": "Zerline",
+      "url": "https://goodsol.com/games/zerline.html"
+    },
+    {
+      "name": "Zeus"
+    },
+    {
+      "name": "Zodiac"
+    }
+  ]
+}

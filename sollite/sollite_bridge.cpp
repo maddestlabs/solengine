@@ -1,4 +1,5 @@
 #include "solengine/solitaire_board.hpp"
+#include "solengine/solitaire_solver.hpp"
 #include "solengine/eats_package_loader.hpp"
 #include "solengine/game_definition.hpp"
 
@@ -26,6 +27,36 @@ bool g_initialized = false;
 std::string g_lastError;
 std::string g_hudJson;
 std::string g_docJson;
+
+// Cached SolitaireSolver plan for SolLite's attract/demo auto-play
+std::vector<SolverMove> g_demoPlan;
+size_t g_demoPlanIdx = 0;
+bool g_demoPlanSolved = false;
+int g_demoSolveAttempts = 0;
+
+void clearDemoPlan() {
+    g_demoPlan.clear();
+    g_demoPlanIdx = 0;
+    g_demoPlanSolved = false;
+    g_demoSolveAttempts = 0;
+}
+
+bool executeDemoSolverMove(const SolverMove& m) {
+    g_board.clearHint();
+    if (m.action == SolverMove::Action::DrawStock) {
+        return g_board.drawFromStock();
+    }
+    if (m.action == SolverMove::Action::PairPyramid) {
+        return g_board.executePyramidPair(m.fromPile, m.secondFromPile, m.toPile);
+    }
+    if (m.action == SolverMove::Action::ClickCard) {
+        return g_board.smartMove(m.fromPile, m.cardIndex);
+    }
+    if (m.action == SolverMove::Action::CardAction) {
+        return g_board.invokeCardAction(m.actionId);
+    }
+    return g_board.executeMove(m.fromPile, m.cardIndex, m.toPile, true);
+}
 
 // Flat zero-copy frame buffer read directly via Module.HEAPF32 in JS.
 // Header (16 floats):
@@ -183,25 +214,41 @@ SOLLITE_API int sollite_demo_step() {
     if (g_board.hasScriptDemoStep()) {
         return g_board.executeDemoStep() ? 1 : 0;
     }
-    // 2. Auto-finish cascade when all cards are exposed
+    // 2. Continue replaying an active SolitaireSolver plan before auto-finish can hijack it
+    if (g_demoPlanIdx < g_demoPlan.size()) {
+        const SolverMove mv = g_demoPlan[g_demoPlanIdx++];
+        if (executeDemoSolverMove(mv)) {
+            return 1;
+        }
+        // Plan diverged — reset and allow a fresh solve
+        g_demoPlan.clear();
+        g_demoPlanIdx = 0;
+        g_demoPlanSolved = false;
+    }
+    // 3. Auto-finish cascade when all remaining cards are genuinely unblocked and monotonic
     if (g_board.canAutoFinish()) {
         return g_board.stepAutoFoundation() ? 1 : 0;
     }
-    // 3. Best legal move via built-in hint heuristic
-    const HintMove h = g_board.findBestHint();
-    g_board.clearHint();
-    if (h.valid) {
-        const auto& piles = g_board.piles();
-        if (h.fromPile < piles.size() && piles[h.fromPile].type == PileType::Stock) {
-            return g_board.drawFromStock() ? 1 : 0;
+    // 4. Core SolEngine SolitaireSolver (bounded synchronous WASM budget, cached per deal)
+    if (g_board.activeGameDef().supportsSolver) {
+        constexpr int kMaxSolveAttempts = 6;
+        if (!g_demoPlanSolved && g_demoSolveAttempts < kMaxSolveAttempts) {
+            ++g_demoSolveAttempts;
+            SolitaireBoard boardCopy = g_board;
+            const uint32_t maxStates = (boardCopy.activeGameDef().decks >= 2) ? 35000u : 15000u;
+            const float timeoutMs = 600.0f;
+            SolitaireSolver solver;
+            SolveResult res = solver.solve(boardCopy, maxStates, timeoutMs, nullptr);
+            if (!res.moves.empty()) {
+                g_demoPlan = std::move(res.moves);
+                g_demoPlanIdx = 0;
+                g_demoPlanSolved = res.solved;
+                const SolverMove mv = g_demoPlan[g_demoPlanIdx++];
+                if (executeDemoSolverMove(mv)) {
+                    return 1;
+                }
+            }
         }
-        if (g_board.executeMove(h.fromPile, h.cardIndex, h.toPile, true)) {
-            return 1;
-        }
-    }
-    // 4. Fallback: draw from stock if available
-    if (g_board.drawFromStock()) {
-        return 1;
     }
     return 0;
 }
@@ -209,6 +256,7 @@ SOLLITE_API int sollite_demo_step() {
 SOLLITE_API int sollite_new_deal(const char* gameId, uint32_t seed, int instant) {
     sollite_init();
     g_lastError.clear();
+    clearDemoPlan();
     std::string id = gameId ? std::string(gameId) : std::string("klondike_draw_1");
     const SolitaireGameDef* def = GameRegistry::instance().findById(id);
     if (!def) {
@@ -226,6 +274,7 @@ SOLLITE_API int sollite_new_deal(const char* gameId, uint32_t seed, int instant)
 }
 
 SOLLITE_API void sollite_restart_deal() {
+    clearDemoPlan();
     g_board.restartDeal();
     g_board.computeLayout(g_board.viewportWidth(), g_board.viewportHeight(), true);
     g_board.triggerDealAnimation();

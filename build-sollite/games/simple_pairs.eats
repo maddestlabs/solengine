@@ -999,3 +999,979 @@ sol.define_game({
         ]
     }
 })
+
+# =============================================================================
+# 10. Seven Up (1-Deck Line-Clearing Cousin of Decade: 1..4 cards summing to multiple of 7)
+# =============================================================================
+
+def s7u_span_ok(a, b):
+    lo = a
+    hi = b
+    if lo > hi:
+        lo = b
+        hi = a
+    cnt = hi - lo + 1
+    if cnt < 1 or cnt > 4 or lo < 1 or hi > 52:
+        return False
+    total = 0
+    z = lo
+    while z <= hi:
+        if zone_size(z) == 0:
+            return False
+        total = total + card_rank(z, 0)
+        z = z + 1
+    return (total % 7) == 0
+
+def s7u_clear_span(a, b):
+    if not s7u_span_ok(a, b):
+        return False
+    lo = a
+    hi = b
+    if lo > hi:
+        lo = b
+        hi = a
+    dec_clear_sel()
+    z = lo
+    while z <= hi:
+        move_cards(z, 0, 0)
+        z = z + 1
+    dec_compact()
+    add_score((hi - lo + 1) * 10)
+    return True
+
+def s7u_can_target(fz, fi, tz, ti):
+    if fz == tz or not dec_pick(fz, fi) or not dec_pick(tz, ti):
+        return False
+    return s7u_span_ok(fz, tz)
+
+def s7u_on_target(fz, fi, tz, ti):
+    return s7u_clear_span(fz, tz)
+
+def s7u_on_click(z, i):
+    if not dec_pick(z, i):
+        return False
+    sel = get_stat("SEL_Z", -1)
+    if sel < 1 and card_rank(z, 0) == 7:
+        return s7u_clear_span(z, z)
+    if sel == z:
+        if card_rank(z, 0) == 7:
+            return s7u_clear_span(z, z)
+        dec_clear_sel()
+        return True
+    if sel >= 1 and s7u_span_ok(sel, z):
+        return s7u_clear_span(sel, z)
+    dec_clear_sel()
+    set_stat("SEL_Z", z)
+    set_zone_badge(z, "top", "START", True)
+    return True
+
+sol.define_game({
+    id: "seven_up",
+    name: "Seven Up",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "adding", "grid", "compact", "single_deck"],
+    layout: "grid",
+    description: "Cousin of Decade. Deal cards one by one into a line; click any single 7, or select/drag across any 2 to 4 adjacent cards whose ranks sum to a multiple of 7 (J=11, Q=12, K=13) to discard them and compact the row.",
+    decks: 1,
+    tableaus: 52,
+    foundations: 1,
+    freecells: 0,
+    grid_cols: 13,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    supports_solver: False,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: dec_eval,
+    on_deal: dec_on_deal,
+    can_pick: dec_pick,
+    can_drop: pair_no_drop,
+    can_target: s7u_can_target,
+    on_target: s7u_on_target,
+    on_card_click: s7u_on_click,
+    on_stock_click: dec_on_stock,
+    get_status: pair_status_0,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Discard all 52 cards by removing 7s and 2-to-4-card adjacent spans summing to a multiple of 7.", "No valid span remains and Stock is empty."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared 7s and adjacent 2-to-4-card spans totaling a multiple of 7 (A=1..10=10, J=11, Q=12, K=13)." },
+            { index: 1, name: "Card Line (1-52)", desc: "Click any 7 to clear it, or click/drag the endpoints of a 2-to-4-card span totaling a multiple of 7." },
+            { index: 53, name: "Stock", desc: "Click to deal 1 face-up card to the end of the line (0 redeals)." }
+        ]
+    }
+})
+
+# =============================================================================
+# 11. Simplex (1d columns: 0 Stock, 1 Waste, 2 Discard/Fnd, 3..11 9x1 Tab built by same rank; 4-of-a-kind auto-clears)
+# =============================================================================
+
+def smx_eval():
+    sc = zone_size(2) * 300 - zone_size(1) * 5
+    z = 3
+    while z <= 11:
+        sz = zone_size(z)
+        if sz == 0:
+            sc = sc + 80
+        else:
+            sc = sc + sz * sz * 25
+        z = z + 1
+    return sc
+
+def smx_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 3 and z <= 11:
+        return i == 0
+    return False
+
+def smx_drop(fz, i, tz):
+    if fz == tz or not smx_pick(fz, i):
+        return False
+    if tz < 3 or tz > 11:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return fz == 1
+    return card_rank(tz, tsz - 1) == card_rank(fz, i)
+
+def smx_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    return False
+
+def smx_te():
+    z = 3
+    while z <= 11:
+        if zone_size(z) == 4:
+            move_cards(z, 0, 2)
+        z = z + 1
+    return True
+
+def smx_status():
+    if zone_size(2) == 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "simplex",
+    name: "Simplex",
+    family: "Simple Pairs",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "same_rank"],
+    layout: "columns",
+    tableau_build: "custom",
+    empty_tableau: "any",
+    move_group: "whole_column",
+    foundation_mode: "custom",
+    description: "Clean single-deck rank-grouping patience. Deal 9 open tableau cards and stack matching ranks together; any complete 4-of-a-kind automatically clears to the Foundation. Any card or group fills empty columns. Draw 1, 0 redeals.",
+    decks: 1,
+    tableaus: 9,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: smx_eval,
+    can_pick: smx_pick,
+    can_drop: smx_drop,
+    on_stock_click: smx_stock,
+    on_turn_end: smx_te,
+    get_status: smx_status,
+    doc: {
+        meta: [1, "Very Quick", 2, "Accessible", 2, "Casual"],
+        aliases: [],
+        goal: ["Assemble all 13 four-of-a-kind sets to clear all 52 cards to the Foundation.", "Stock is exhausted and no matching-rank merges remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "43 cards in Stock; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundation", desc: "Completed 4-of-a-kind sets automatically clear here." },
+            { index: 3, name: "Tableau (9 Piles)", desc: "Stack equal ranks together (whole matching pile moves); any card or group fills empty columns." }
+        ]
+    }
+})
+
+# =============================================================================
+# 12. Triple Alliance (1d open grid: 0 Discard, 1..3 3 Staging Cells, 4..21 18 fans [3x16, 2x2]; clear 3 consecutive wrapping ranks)
+# =============================================================================
+
+def ta_circ_dist(a, b):
+    d = a - b
+    if d < 0:
+        d = -d
+    if 13 - d < d:
+        return 13 - d
+    return d
+
+def ta_triple_ok(r1, r2, r3):
+    if r1 == r2 or r2 == r3 or r1 == r3:
+        return False
+    a = r1
+    b = r2
+    c = r3
+    if a > b:
+        t = a
+        a = b
+        b = t
+    if b > c:
+        t = b
+        b = c
+        c = t
+    if a > b:
+        t = a
+        a = b
+        b = t
+    if b == a + 1 and c == b + 1:
+        return True
+    if a == 1 and b == 2 and c == 13:
+        return True
+    if a == 1 and b == 12 and c == 13:
+        return True
+    return False
+
+def ta_eval():
+    staged = zone_size(1) + zone_size(2) + zone_size(3)
+    return zone_size(0) * 300 + staged * 40
+
+def ta_pick(z, i):
+    if z < 4 or z > 21:
+        return False
+    sz = zone_size(z)
+    return sz > 0 and i == sz - 1
+
+def ta_drop(fz, i, tz):
+    if not ta_pick(fz, i) or tz < 1 or tz > 3 or zone_size(tz) > 0:
+        return False
+    r = card_rank(fz, i)
+    c1 = 0
+    c2 = 0
+    cnt = 0
+    z = 1
+    while z <= 3:
+        if zone_size(z) > 0:
+            if cnt == 0:
+                c1 = card_rank(z, 0)
+            else:
+                c2 = card_rank(z, 0)
+            cnt = cnt + 1
+        z = z + 1
+    if cnt == 0:
+        return True
+    if cnt == 1:
+        d = ta_circ_dist(c1, r)
+        return d == 1 or d == 2
+    return ta_triple_ok(c1, c2, r)
+
+def ta_te():
+    if zone_size(1) == 1 and zone_size(2) == 1 and zone_size(3) == 1:
+        move_cards(1, 0, 0)
+        move_cards(2, 0, 0)
+        move_cards(3, 0, 0)
+    return True
+
+def ta_status():
+    if zone_size(0) >= 51:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "triple_alliance",
+    name: "Triple Alliance",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "open",
+    tags: ["classic", "open", "fans", "wrapping", "single_deck"],
+    layout: "grid",
+    grid_cols: 6,
+    foundation_mode: "custom",
+    description: "Open 1-deck fan-clearing puzzle. All 52 cards deal face-up into 18 fans (sixteen of 3, two of 2). Move exposed cards into the 3 staging cells in consecutive wrapping rank triples (e.g., 5-6-7 or Q-K-A) until only 1 card remains.",
+    decks: 1,
+    tableaus: 21,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: ta_eval,
+    can_pick: ta_pick,
+    can_drop: ta_drop,
+    on_turn_end: ta_te,
+    get_status: ta_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Discard 51 cards in 17 consecutive wrapping rank triples so only 1 card remains.", "No consecutive triple can be formed from exposed fan tops."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Completed 3-card consecutive wrapping sequences clear here." },
+            { index: 1, name: "3 Staging Cells", desc: "Assemble any 3 consecutive ranks (wrapping A-K); auto-clears when full." },
+            { index: 4, name: "Fans (18 Piles)", desc: "Sixteen fans of 3 + two fans of 2, all face-up; top card of each is playable." }
+        ]
+    }
+})
+
+# =============================================================================
+# 13. The Lucky Number (2d grid: 0 Discard, 1..12 12x4 Tab, 13..15 J/Q/K Staging, 16 Waste, 17 Stock)
+# =============================================================================
+
+def lkn_staged_count():
+    return zone_size(13) + zone_size(14) + zone_size(15)
+
+def lkn_eval():
+    return zone_size(0) * 300 + lkn_staged_count() * 60 - zone_size(16) * 5
+
+def lkn_pick(z, i):
+    if z < 1 or z > 16 or (z >= 13 and z <= 15):
+        return False
+    sz = zone_size(z)
+    return sz > 0 and i == sz - 1
+
+def lkn_can_target(fz, fi, tz, ti):
+    if fz == tz or not lkn_pick(fz, fi) or not lkn_pick(tz, ti):
+        return False
+    if lkn_staged_count() > 0:
+        return False
+    return card_rank(fz, fi) + card_rank(tz, ti) == 11
+
+def lkn_on_target(fz, fi, tz, ti):
+    if not lkn_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 0)
+    move_cards(tz, ti, 0)
+    lkn_te()
+    return True
+
+def lkn_drop(fz, i, tz):
+    if fz == tz or not lkn_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz == 13:
+        return r == 11 and zone_size(13) == 0
+    if tz == 14:
+        return r == 12 and zone_size(14) == 0
+    if tz == 15:
+        return r == 13 and zone_size(15) == 0
+    return False
+
+def lkn_stock():
+    if lkn_staged_count() > 0 or zone_size(17) == 0:
+        return False
+    move_cards(17, zone_size(17) - 1, 16)
+    flip_card(16, zone_size(16) - 1, True)
+    return True
+
+def lkn_te():
+    if zone_size(13) == 1 and zone_size(14) == 1 and zone_size(15) == 1:
+        move_cards(13, 0, 0)
+        move_cards(14, 0, 0)
+        move_cards(15, 0, 0)
+    if lkn_staged_count() == 0:
+        z = 1
+        while z <= 12:
+            if zone_size(z) == 0:
+                if zone_size(16) > 0:
+                    move_cards(16, zone_size(16) - 1, z)
+                    flip_card(z, 0, True)
+                elif zone_size(17) > 0:
+                    move_cards(17, zone_size(17) - 1, z)
+                    flip_card(z, 0, True)
+            z = z + 1
+    return True
+
+def lkn_status():
+    if zone_size(0) == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "the_lucky_number",
+    name: "The Lucky Number",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "adding", "pairing", "grid"],
+    layout: "grid",
+    grid_cols: 6,
+    foundation_mode: "custom",
+    description: "Two-deck Elevens pairing patience with 12 piles of 4 open cards. Pair exposed cards summing to 11, or stage a Jack, Queen, and King into the 3 Royal cells to discard all three together. Emptied piles auto-refill from Waste/Stock (0 redeals).",
+    decks: 2,
+    tableaus: 16,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: lkn_eval,
+    can_pick: lkn_pick,
+    can_drop: lkn_drop,
+    can_target: lkn_can_target,
+    on_target: lkn_on_target,
+    on_stock_click: lkn_stock,
+    on_turn_end: lkn_te,
+    get_status: lkn_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Discard all 104 cards in pairs totaling 11 and J-Q-K royal triples.", "Stock is exhausted and no valid pairs or J-Q-K triples remain."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared pairs totaling 11 and completed J-Q-K sets." },
+            { index: 1, name: "Tableau (12 x 4)", desc: "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock." },
+            { index: 13, name: "J / Q / K Cells", desc: "Stage 1 Jack, 1 Queen, and 1 King to discard all three together (pauses Stock/refill until complete)." },
+            { index: 16, name: "Waste & Stock", desc: "56 cards in Stock; draw 1 to Waste (0 redeals)." }
+        ]
+    }
+})
+
+# --- Neptune (1d consecutive-rank pairing: 0 Discard, 1..8 8 single-card slots auto-refill from 9 Stock [44]; win at 48 discarded) ---
+def nep_eval():
+    return zone_size(0) * 180 - zone_size(9) * 10
+
+def nep_pick(z, i):
+    return z >= 1 and z <= 8 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def nep_can_target(fz, fi, tz, ti):
+    if fz == tz or not nep_pick(fz, fi) or not nep_pick(tz, ti):
+        return False
+    d = card_rank(fz, fi) - card_rank(tz, ti)
+    return d == 1 or d == -1
+
+def nep_on_target(fz, fi, tz, ti):
+    if not nep_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 0)
+    move_cards(tz, ti, 0)
+    add_score(20)
+    return True
+
+def nep_te():
+    z = 1
+    while z <= 8 and zone_size(9) > 0:
+        if zone_size(z) == 0:
+            move_cards(9, zone_size(9) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def nep_stock():
+    return nep_te()
+
+def nep_status():
+    if zone_size(0) >= 48:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "neptune",
+    name: "Neptune",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "half_open",
+    tags: ["classic", "quick", "pairing", "grid", "single_deck"],
+    layout: "grid",
+    grid_cols: 5,
+    foundation_mode: "custom",
+    description: "Consecutive-rank pair removal: pair any two adjacent-rank cards (A-2 through Q-K, no K-A wrap, any suit) across 8 auto-refilling tableau slots. Remove 24 pairs (48 cards, leaving the irreducible 4) to win.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 21, 25],
+    eval_heuristic: nep_eval,
+    can_pick: nep_pick,
+    can_target: nep_can_target,
+    on_target: nep_on_target,
+    on_stock_click: nep_stock,
+    on_turn_end: nep_te,
+    get_status: nep_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Remove 24 consecutive-rank pairs (48 cards), reducing the board to the mathematically irreducible 4 cards.", "No consecutive pairs remain across the 8 slots."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared consecutive-rank pairs (A-2 through Q-K, no K-A wrap)." },
+            { index: 1, name: "Tableau (8 Slots)", desc: "8 single-card slots; emptied slots auto-refill from Stock." },
+            { index: 9, name: "Stock (44)", desc: "Automatically refills emptied tableau slots." }
+        ]
+    }
+})
+
+# --- The Wish (1 Piquet pack = 32 cards [A,7..K]: 0 Discard, 1..8 8 piles of 4 open cards; pair equal ranks) ---
+def wish_eval():
+    return zone_size(0) * 200
+
+def wish_pick(z, i):
+    return z >= 1 and z <= 8 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def wish_can_target(fz, fi, tz, ti):
+    if fz == tz or not wish_pick(fz, fi) or not wish_pick(tz, ti):
+        return False
+    return card_rank(fz, fi) == card_rank(tz, ti)
+
+def wish_on_target(fz, fi, tz, ti):
+    if not wish_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 0)
+    move_cards(tz, ti, 0)
+    add_score(20)
+    return True
+
+def wish_status():
+    if zone_size(0) >= 32:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "the_wish",
+    name: "The Wish",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "open",
+    tags: ["classic", "quick", "piquet", "pairing", "grid", "single_deck"],
+    layout: "grid",
+    grid_cols: 4,
+    foundation_mode: "custom",
+    description: "Classic 32-card Piquet-deck pairing patience (ranks A and 7-K): 8 piles of 4 open cards; discard exposed top pairs of equal rank to clear all 32 cards and make a wish.",
+    decks: 1,
+    exclude_ranks: [2, 3, 4, 5, 6],
+    tableaus: 8,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5, 21, 37],
+    eval_heuristic: wish_eval,
+    can_pick: wish_pick,
+    can_target: wish_can_target,
+    on_target: wish_on_target,
+    get_status: wish_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: ["Wish Solitaire"],
+        goal: ["Discard all 32 cards in equal-rank pairs.", "No matching exposed top pairs remain."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared equal-rank pairs." },
+            { index: 1, name: "Tableau (8 x 4)", desc: "32 Piquet cards (A, 7-K); pair exposed top cards of equal rank." }
+        ]
+    }
+})
+
+# --- Isabel / Patient Pairs (1d open 13x4 grid: 0 Discard, 1..13 13 piles of 4 open cards; pair equal ranks) ---
+def isb_pick(z, i):
+    return z >= 1 and z <= 13 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def isb_can_target(fz, fi, tz, ti):
+    if fz == tz or not isb_pick(fz, fi) or not isb_pick(tz, ti):
+        return False
+    return card_rank(fz, fi) == card_rank(tz, ti)
+
+def isb_on_target(fz, fi, tz, ti):
+    if not isb_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 0)
+    move_cards(tz, ti, 0)
+    add_score(20)
+    return True
+
+def isb_status():
+    if zone_size(0) >= 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "isabel",
+    name: "Isabel",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "pairing",
+    visibility: "open",
+    tags: ["classic", "quick", "open", "pairing", "grid", "single_deck"],
+    layout: "grid",
+    grid_cols: 7,
+    foundation_mode: "custom",
+    description: "Open-information equal-rank pairing puzzle (also known as Patient Pairs): all 52 cards dealt face-up into 13 piles of 4; clear exposed equal-rank top pairs to remove the entire deck.",
+    decks: 1,
+    tableaus: 13,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 9,
+    demo_seeds: [9, 10, 21],
+    eval_heuristic: wish_eval,
+    can_pick: isb_pick,
+    can_target: isb_can_target,
+    on_target: isb_on_target,
+    get_status: isb_status,
+    doc: {
+        meta: [1, "Very Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: ["Patient Pairs"],
+        goal: ["Discard all 52 cards in 26 equal-rank pairs.", "No matching exposed top pairs remain."],
+        zones: [
+            { index: 0, name: "Discard", desc: "Cleared equal-rank pairs." },
+            { index: 1, name: "Tableau (13 x 4 Open)", desc: "All 52 cards face-up; pair exposed top cards of equal rank." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Double Nestor (2 Decks, 10x10 Open Tableau + 4 Reserve Cards)
+# Zone Map: 0..3 Reserve (4 cards), 4 Cleared Pairs, 5..14 Tableau Columns (10x10)
+# =============================================================================
+
+def dnestor_on_deal():
+    passes = 0
+    while passes < 6:
+        c = 5
+        while c <= 14:
+            sz = zone_size(c)
+            i = 0
+            while i < sz:
+                r = card_rank(c, i)
+                if nestor_col_has_rank(c, r, i):
+                    other = 5
+                    swapped = False
+                    while other <= 14 and not swapped:
+                        if other != c and zone_size(other) > 0:
+                            osz = zone_size(other)
+                            orank = card_rank(other, osz - 1)
+                            if not nestor_col_has_rank(other, r, -1) and not nestor_col_has_rank(c, orank, i):
+                                move_cards(other, osz - 1, 4)
+                                if i < sz - 1:
+                                    move_cards(c, i + 1, 4)
+                                move_cards(c, i, other)
+                                move_cards(4, 0, c)
+                                swapped = True
+                        other = other + 1
+                i = i + 1
+            c = c + 1
+        passes = passes + 1
+    return True
+
+def dnestor_eval():
+    res = 0
+    z = 0
+    while z <= 3:
+        if zone_size(z) > 0:
+            res = res + 1
+        z = z + 1
+    max_h = 0
+    z = 5
+    while z <= 14:
+        sz = zone_size(z)
+        if sz > max_h:
+            max_h = sz
+        z = z + 1
+    return zone_size(4) * 140 + res * 25 - max_h * 20
+
+def dnestor_pick(z, i):
+    if z == 4 or z < 0 or z > 14 or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1
+
+def dnestor_can_target(fz, fi, tz, ti):
+    if fz == tz or not dnestor_pick(fz, fi) or not dnestor_pick(tz, ti):
+        return False
+    return card_rank(fz, fi) == card_rank(tz, ti)
+
+def dnestor_on_target(fz, fi, tz, ti):
+    if not dnestor_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 4)
+    move_cards(tz, ti, 4)
+    add_score(20)
+    return True
+
+def dnestor_status():
+    if zone_size(4) >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "double_nestor",
+    name: "Double Nestor",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "open",
+    tags: ["classic", "open", "pairing", "reserve", "pure_skill", "two_deck"],
+    layout: "columns",
+    description: "Two-deck Nestor. 10 open columns of 10 cards plus 4 Reserve cards; clear pairs of matching rank.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 1,
+    freecells: 4,
+    tableau_deal_counts: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2,
+    demo_seeds: [2, 23, 42],
+    eval_heuristic: dnestor_eval,
+    on_deal: dnestor_on_deal,
+    can_pick: dnestor_pick,
+    can_target: dnestor_can_target,
+    on_target: dnestor_on_target,
+    get_status: dnestor_status,
+    doc: {
+        meta: [3, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Clear all 104 cards by pairing exposed cards of matching rank.", "No matching pairs remain among the column tops and Reserve."],
+        zones: [
+            { index: 0, name: "Reserve (4 Cards)", desc: "4 open reserve cards available to pair at any time; save them to unblock trapped columns." },
+            { index: 4, name: "Cleared Pairs", desc: "Discarded pairs of matching rank.", examples: ["JS", "JH"] },
+            { index: 5, name: "Tableau Columns (1-10)", desc: "10 open columns of 10 cards; only the top card of each column is playable, and empty columns remain empty." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Foursome (1 Deck Quartets Variant: 0 Stock, 1 Unused Waste, 2 Cleared Quartets,
+#           3..8 6 Tableau cols (1 each, build +-1 alt color), 9..12 4 Single-Card Reserves (1 each);
+#           when all 4 Reserves hold same rank, auto-clear to 2; Stock deals 1 to each of 3..8)
+# =============================================================================
+
+def fsum_eval():
+    return zone_size(2) * 300 - zone_size(0) * 5
+
+def fsum_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z >= 3 and z <= 12
+
+def fsum_drop(fz, i, tz):
+    if fz == tz or not fsum_pick(fz, i):
+        return False
+    if tz >= 9 and tz <= 12:
+        return zone_size(tz) == 0
+    if tz >= 3 and tz <= 8:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        r = card_rank(fz, i)
+        tr = card_rank(tz, tsz - 1)
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and (r == tr + 1 or r == tr - 1)
+    return False
+
+def fsum_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 3
+    while z <= 8 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def fsum_te():
+    if zone_size(9) == 1 and zone_size(10) == 1 and zone_size(11) == 1 and zone_size(12) == 1:
+        r0 = card_rank(9, 0)
+        if card_rank(10, 0) == r0 and card_rank(11, 0) == r0 and card_rank(12, 0) == r0:
+            z = 9
+            while z <= 12:
+                move_cards(z, 0, 2)
+                flip_card(2, zone_size(2) - 1, True)
+                z = z + 1
+            add_score(40)
+    return True
+
+def fsum_status():
+    if zone_size(2) >= 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "foursome",
+    name: "Foursome",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "clearing", "reserve", "row_deal", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Quartets-family clearing game: 6 columns build UP or DOWN in alternating colors while 4 single-card Reserves collect four-of-a-kind sets (automatically cleared when all 4 match). Stock deals rows of 6.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 6,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: fsum_eval,
+    can_pick: fsum_pick,
+    can_drop: fsum_drop,
+    on_stock_click: fsum_stock,
+    on_turn_end: fsum_te,
+    get_status: fsum_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Clear all 13 four-of-a-kind sets (52 cards) via the 4 Reserve cells.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "42 cards; deals 1 face-up card onto each of the 6 Tableau columns (0 redeals)." },
+            { index: 2, name: "Cleared Quartets", desc: "Whenever all 4 Reserves hold the same rank, all 4 automatically clear here." },
+            { index: 3, name: "Tableau (6 Columns)", desc: "Build UP or DOWN +-1 rank in alternating colors (single cards); any card fills empty." },
+            { index: 9, name: "4 Reserve Cells", desc: "Each starts with 1 card and holds 1 card; assemble four of a kind here to clear them." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Right and Left (2 Decks Pairing: 0 Stock, 1 Left Waste, 2 Cleared Pairs, 3 Right Waste;
+#                 deal 2 at a time (1 Left, 1 Right), pair matching ranks, unlimited redeals)
+# =============================================================================
+
+def ral_deal():
+    if zone_size(0) >= 2:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, 0, True)
+        move_cards(0, zone_size(0) - 1, 3)
+        flip_card(3, 0, True)
+    return True
+
+def ral_eval():
+    return zone_size(2) * 200 - zone_size(0)
+
+def ral_pick(z, i):
+    if (z == 1 or z == 3) and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def ral_can_target(fz, fi, tz, ti):
+    if fz == tz or not ral_pick(fz, fi) or not ral_pick(tz, ti):
+        return False
+    return card_rank(fz, fi) == card_rank(tz, ti)
+
+def ral_on_target(fz, fi, tz, ti):
+    if not ral_can_target(fz, fi, tz, ti):
+        return False
+    move_cards(fz, fi, 2)
+    move_cards(tz, ti, 2)
+    add_score(20)
+    return True
+
+def ral_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        if zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, 3)
+            flip_card(3, zone_size(3) - 1, True)
+        return True
+    if zone_size(1) > 0 or zone_size(3) > 0:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        while zone_size(3) > 0:
+            move_cards(3, zone_size(3) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        return True
+    return False
+
+def ral_status():
+    if zone_size(2) >= 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "right_and_left",
+    name: "Right and Left",
+    family: "Simple Pairs",
+    category: "ADDING",
+    mechanic: "clearing",
+    visibility: "half_open",
+    tags: ["classic", "pairing", "two_deck", "redeal"],
+    layout: "columns",
+    description: "Relaxed two-deck pairing game: deal 2 cards at a time onto Left and Right Waste piles and clear matching-rank pairs. Unlimited redeals.",
+    decks: 2,
+    tableaus: 1,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 2,
+    max_redeals: -1,
+    demo_seed: 5,
+    demo_seeds: [5, 10, 41],
+    eval_heuristic: ral_eval,
+    on_deal: ral_deal,
+    can_pick: ral_pick,
+    can_target: ral_can_target,
+    on_target: ral_on_target,
+    on_stock_click: ral_stock,
+    get_status: ral_status,
+    doc: {
+        meta: [2, "Quick", 4, "Casual", 1, "Casual"],
+        aliases: [],
+        goal: ["Clear all 104 cards in matching-rank pairs from the Left and Right Waste piles.", "No further pairs can be formed."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Deals 1 card to Left Waste and 1 card to Right Waste; unlimited redeals." },
+            { index: 1, name: "Left Waste", desc: "Pair top card with Right Waste when ranks match." },
+            { index: 2, name: "Cleared Pairs", desc: "Discarded matching-rank pairs." },
+            { index: 3, name: "Right Waste", desc: "Pair top card with Left Waste when ranks match." }
+        ]
+    }
+})

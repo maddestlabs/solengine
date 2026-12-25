@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/carpet.eats](../../../games/carpet.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck *Duchess of Luynes*: 4 tableau piles + a face-down Reserve that flips open when Stock empties, feeding 4 A-up and 4 K-down foundations (3 redeals). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

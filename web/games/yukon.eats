@@ -478,3 +478,2163 @@ sol.define_game({
         ]
     }
 })
+
+# =============================================================================
+# Tier 1C Yukon Family Variants:
+#   - Yukon Cells
+#   - Russian Cell
+#   - Moosehide
+#   - Brisbane
+#   - Odessa
+#   - Yukon Kings
+# =============================================================================
+
+# --- Yukon Cells & Russian Cell (0..1 FC (2), 2..5 Fnd (4), 6..12 Tab (7 Yukon cols)) ---
+def ykcell_deal():
+    z = 6
+    while z <= 12:
+        col = z - 6
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            flip_card(z, i, i >= col)
+            i = i + 1
+        z = z + 1
+    return True
+
+def ykcell_eval():
+    s = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 500
+    if zone_size(0) == 0:
+        s = s + 40
+    if zone_size(1) == 0:
+        s = s + 40
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz == 0:
+            s = s + 150
+        else:
+            fd = 0
+            i = 0
+            while i < sz:
+                if not card_face_up(z, i):
+                    fd = fd + 1
+                i = i + 1
+            s = s - fd * 200
+            if fd > 0:
+                s = s - (sz - fd) * 15
+        z = z + 1
+    return s
+
+def ykcell_alt_eval():
+    s = ykcell_eval()
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        i = 0
+        while i < sz - 1:
+            if card_face_up(z, i) and card_face_up(z, i + 1):
+                if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    s = s + 28
+            i = i + 1
+        z = z + 1
+    return s
+
+def ykcell_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 0 or z == 1:
+        return i == sz - 1
+    if z >= 6 and z <= 12:
+        return card_face_up(z, i)
+    return False
+
+def ykcell_drop_base(same_suit, fz, i, tz):
+    if fz == tz or not ykcell_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    red = card_is_red(fz, i)
+    if tz == 0 or tz == 1:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        if not card_face_up(tz, tsz - 1):
+            return False
+        if same_suit:
+            return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+        return card_is_red(tz, tsz - 1) != red and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def ykcell_drop_alt(fz, i, tz):
+    return ykcell_drop_base(False, fz, i, tz)
+
+def ykcell_drop_suit(fz, i, tz):
+    return ykcell_drop_base(True, fz, i, tz)
+
+sol.define_game({
+    id: "yukon_cells",
+    name: "Yukon Cells",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "no_stock", "free_stack", "cells", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Yukon Solitaire with 2 single-card Free Cells. Move any face-up stack onto alternating-color +1 cards; only Kings fill empty columns.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 2,
+    tableau_deal_counts: [1, 6, 7, 8, 9, 10, 11],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: ykcell_alt_eval,
+    on_deal: ykcell_deal,
+    can_pick: ykcell_pick,
+    can_drop: ykcell_drop_alt,
+    on_turn_end: yk_col_te,
+    get_status: yk_col_status,
+    doc: {
+        meta: [2, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-2)", desc: "2 empty single-card temporary holding cells." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7 Columns)", desc: "Standard Yukon deal; build down alternating colors; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "russian_cell",
+    name: "Russian Cell",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "no_stock", "free_stack", "same_suit", "cells", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Russian Solitaire with 2 single-card Free Cells. Move any face-up stack onto same-suit +1 cards; only Kings fill empty columns.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 2,
+    tableau_deal_counts: [1, 6, 7, 8, 9, 10, 11],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: ykcell_eval,
+    on_deal: ykcell_deal,
+    can_pick: ykcell_pick,
+    can_drop: ykcell_drop_suit,
+    on_turn_end: yk_col_te,
+    get_status: yk_col_status,
+    doc: {
+        meta: [3, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-2)", desc: "2 empty single-card temporary holding cells." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7 Columns)", desc: "Standard Yukon deal; build down in same suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Moosehide (Yukon layout 0..3 Fnd, 4..10 Tab; build down NON-MATCHING suit) ---
+def moose_drop(fz, i, tz):
+    if fz == tz or fz < 4 or fz > 10 or zone_size(fz) == 0:
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 3:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 4 and tz <= 10:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) != s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "moosehide",
+    name: "Moosehide",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "no_stock", "free_stack", "single_deck"],
+    layout: "columns",
+    tableau_build: "other_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Yukon variant where tableau cards build down onto any suit EXCEPT the same suit (3 valid suits per rank). Any face-up stack moves; Kings only to empty columns.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 6, 7, 8, 9, 10, 11],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: yukon_eval,
+    can_pick: yukon_can_pick,
+    can_drop: moose_drop,
+    on_turn_end: yukon_on_turn_end,
+    get_status: yukon_status,
+    doc: {
+        meta: [2, "Medium", 2, "Low Luck", 3, "Balanced"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 4, name: "Tableau (7 Columns)", desc: "Standard Yukon deal; build down on any different suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Brisbane (Yukon layout 0..3 Fnd, 4..10 Tab: [4,5,6,7,9,10,11] with [0,1,2,3,4,5,6] face-down; build down ANY suit) ---
+def bris_deal():
+    # Move 1 card each from cols 5, 6, 7 to col 4 so counts become [4,5,6,7,9,10,11]
+    move_cards(5, zone_size(5) - 1, 4)
+    move_cards(6, zone_size(6) - 1, 4)
+    move_cards(7, zone_size(7) - 1, 4)
+    z = 4
+    while z <= 10:
+        col = z - 4
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            flip_card(z, i, i >= col)
+            i = i + 1
+        z = z + 1
+    return True
+
+def bris_drop(fz, i, tz):
+    if fz == tz or fz < 4 or fz > 10 or zone_size(fz) == 0:
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 3:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 4 and tz <= 10:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "brisbane",
+    name: "Brisbane",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "no_stock", "free_stack", "single_deck"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Yukon variant with a shifted [4,5,6,7,9,10,11] deal where tableau columns build down regardless of suit. Any face-up stack moves; Kings only to empty columns.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 5, 6, 7, 9, 10, 11],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: yukon_eval,
+    on_deal: bris_deal,
+    can_pick: yukon_can_pick,
+    can_drop: bris_drop,
+    on_turn_end: yukon_on_turn_end,
+    get_status: yukon_status,
+    doc: {
+        meta: [2, "Medium", 2, "Low Luck", 3, "Balanced"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 4, name: "Tableau (7 Columns)", desc: "Dealt [4,5,6,7,9,10,11] with 0..6 face-down; build down regardless of suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Odessa (Yukon layout 0..3 Fnd, 4..10 Tab: [6,8,8,8,8,8,6] with 3 face-down in every col; same suit) ---
+def odessa_deal():
+    # Redistribute [1,6,7,8,9,10,11] -> [6,8,8,8,8,8,6] using temp zone 0
+    targets = [6, 8, 8, 8, 8, 8, 6]
+    z = 4
+    while z <= 10:
+        tgt = targets[z - 4]
+        while zone_size(z) > tgt:
+            move_cards(z, zone_size(z) - 1, 0)
+        z = z + 1
+    z = 4
+    while z <= 10:
+        tgt = targets[z - 4]
+        while zone_size(z) < tgt and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+        z = z + 1
+    z = 4
+    while z <= 10:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            flip_card(z, i, i >= 3)
+            i = i + 1
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "odessa",
+    name: "Odessa",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "no_stock", "free_stack", "same_suit", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Russian Solitaire variant with 3 face-down cards at the top of every column ([6,8,8,8,8,8,6] deal). Move any face-up stack onto same-suit +1 cards; Kings only to empty.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [6, 8, 8, 8, 8, 8, 6],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 17,
+    demo_seeds: [17],
+    eval_heuristic: yukon_eval,
+    on_deal: odessa_deal,
+    can_pick: yukon_can_pick,
+    can_drop: yukon_drop_suit,
+    on_turn_end: yukon_on_turn_end,
+    get_status: yukon_status,
+    doc: {
+        meta: [3, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 4, name: "Tableau (7 Columns)", desc: "3 face-down cards in every column ([6,8,8,8,8,8,6]); build down in same suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Yukon Kings (No Foundations; sort all 52 cards on Tableau 4..10 down alt-color with K-on-A wrap) ---
+def ykk_eval():
+    score = 0
+    z = 4
+    while z <= 10:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 120
+        else:
+            if card_face_up(z, 0) and card_rank(z, 0) == 13:
+                score = score + 140
+            i = 0
+            while i < sz:
+                if not card_face_up(z, i):
+                    score = score - 220
+                else:
+                    if i + 1 < sz and card_face_up(z, i + 1):
+                        r1 = card_rank(z, i)
+                        r2 = card_rank(z, i + 1)
+                        if card_is_red(z, i) != card_is_red(z, i + 1) and (r1 == r2 + 1 or (r1 == 1 and r2 == 13)):
+                            score = score + 85
+                i = i + 1
+        z = z + 1
+    return score
+
+def ykk_drop(fz, i, tz):
+    if fz == tz or fz < 4 or fz > 10 or tz < 4 or tz > 10 or zone_size(fz) == 0:
+        return False
+    r = card_rank(fz, i)
+    red = card_is_red(fz, i)
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return r == 13
+    if not card_face_up(tz, tsz - 1):
+        return False
+    tr = card_rank(tz, tsz - 1)
+    if card_is_red(tz, tsz - 1) == red:
+        return False
+    return tr == r + 1 or (tr == 1 and r == 13)
+
+def ykk_status():
+    z = 4
+    while z <= 10:
+        sz = zone_size(z)
+        if sz > 0:
+            if not card_face_up(z, 0) or card_rank(z, 0) != 13:
+                return "playing"
+            i = 0
+            while i < sz - 1:
+                if not card_face_up(z, i + 1):
+                    return "playing"
+                r1 = card_rank(z, i)
+                r2 = card_rank(z, i + 1)
+                if card_is_red(z, i) == card_is_red(z, i + 1):
+                    return "playing"
+                if r1 != r2 + 1 and not (r1 == 1 and r2 == 13):
+                    return "playing"
+                i = i + 1
+        z = z + 1
+    return "victory"
+
+sol.define_game({
+    id: "yukon_kings",
+    name: "Yukon Kings",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "no_stock", "free_stack", "wrap_ranks", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color_wrap",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "none",
+    wrap_ranks: True,
+    description: "Foundationless Yukon variant: sort all 52 cards directly on the 7 tableau columns into descending alternating-color sequences anchored by Kings, with Kings permitted on Aces.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 6, 7, 8, 9, 10, 11],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 30,
+    demo_seeds: [30],
+    eval_heuristic: ykk_eval,
+    can_pick: yukon_can_pick,
+    can_drop: ykk_drop,
+    on_turn_end: yukon_on_turn_end,
+    get_status: ykk_status,
+    doc: {
+        meta: [3, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Sort all 52 cards face-up on the Tableau into descending alternating-color sequences anchored by Kings (Kings may wrap onto Aces).", "No legal moves remain."],
+        zones: [
+            { index: 4, name: "Tableau (7 Columns)", desc: "Standard Yukon deal; build down alternating colors (K wraps onto A); any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# =============================================================================
+# Tier 1C 3-Source Yukon Classics: Ukrainian Solitaire, Kiev, Yukonic Plague,
+#   Double Yukon, Double Russian
+# =============================================================================
+
+# --- Shared Completed-Run Helpers ---
+# Ukrainian Solitaire (no-stock Yukon layout: 4F 0..3, 7T 4..10)
+def ukr_eval():
+    score = (zone_size(0) + zone_size(1) + zone_size(2) + zone_size(3)) * 120
+    z = 4
+    while z <= 10:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 80
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 40
+            elif i < sz - 1 and card_face_up(z, i + 1) and card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 35
+            i = i + 1
+        z = z + 1
+    return score
+
+def ukr_deal():
+    col = 0
+    while col < 7:
+        z = 4 + col
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            flip_card(z, i, i >= col)
+            i = i + 1
+        col = col + 1
+    return True
+
+def ukr_pick(z, i):
+    sz = zone_size(z)
+    if z < 4 or z > 10 or sz == 0 or i < 0 or i >= sz:
+        return False
+    return card_face_up(z, i)
+
+def ukr_drop(fz, i, tz):
+    if fz == tz or fz < 4 or fz > 10 or tz < 4 or tz > 10 or zone_size(fz) == 0:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return card_rank(fz, i) == 13
+    return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+
+def ukr_collect():
+    z = 4
+    while z <= 10:
+        sz = zone_size(z)
+        if sz >= 13:
+            start = sz - 13
+            ok = True
+            s0 = card_suit(z, start)
+            k = 0
+            while k < 13:
+                idx = start + k
+                if not card_face_up(z, idx) or card_suit(z, idx) != s0 or card_rank(z, idx) != 13 - k:
+                    ok = False
+                k = k + 1
+            if ok:
+                f = 0
+                while f <= 3:
+                    if zone_size(f) == 0:
+                        move_cards(z, start, f)
+                        f = 4
+                    f = f + 1
+        z = z + 1
+    return True
+
+def ukr_te():
+    z = 4
+    while z <= 10:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    ukr_collect()
+    z = 4
+    while z <= 10:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+# Kiev (has Stock: 0 Stock, 2..5 4F, 6..12 7T)
+def kiev_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 120
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 80
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 40
+            elif i < sz - 1 and card_face_up(z, i + 1) and card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 35
+            i = i + 1
+        z = z + 1
+    return score
+
+def kiev_pick(z, i):
+    sz = zone_size(z)
+    if z < 6 or z > 12 or sz == 0 or i < 0 or i >= sz:
+        return False
+    return card_face_up(z, i)
+
+def kiev_drop(fz, i, tz):
+    if fz == tz or fz < 6 or fz > 12 or tz < 6 or tz > 12 or zone_size(fz) == 0:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return card_rank(fz, i) == 13
+    return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+
+def kiev_collect():
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz >= 13:
+            start = sz - 13
+            ok = True
+            s0 = card_suit(z, start)
+            k = 0
+            while k < 13:
+                idx = start + k
+                if not card_face_up(z, idx) or card_suit(z, idx) != s0 or card_rank(z, idx) != 13 - k:
+                    ok = False
+                k = k + 1
+            if ok:
+                f = 2
+                while f <= 5:
+                    if zone_size(f) == 0:
+                        move_cards(z, start, f)
+                        f = 6
+                    f = f + 1
+        z = z + 1
+    return True
+
+def kiev_te():
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    kiev_collect()
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def kiev_status():
+    total = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    if total == 52:
+        return "victory"
+    return "playing"
+
+def kiev_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 6
+    while z <= 12 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    kiev_collect()
+    return True
+
+sol.define_game({
+    id: "ukrainian_solitaire",
+    name: "Ukrainian Solitaire",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "no_stock", "free_stack", "same_suit", "completed_run", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Also known as Russian Spider. Standard Yukon deal ([1,6,7,8,9,10,11]) building down in the same suit with free-stack moves and Kings-only spaces; completed K-to-A same-suit runs auto-collect to Foundations.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 6, 7, 8, 9, 10, 11],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 7,
+    demo_seeds: [7],
+    eval_heuristic: ukr_eval,
+    on_deal: ukr_deal,
+    can_pick: ukr_pick,
+    can_drop: ukr_drop,
+    on_turn_end: ukr_te,
+    get_status: yukon_status,
+    doc: {
+        meta: [3, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: ["Russian Spider"],
+        goal: ["Assemble all 4 suits in descending K-to-A same-suit runs on the Tableau to auto-collect them to Foundations.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs automatically move here." },
+            { index: 4, name: "Tableau (7 Columns)", desc: "Standard Yukon deal ([1,6,7,8,9,10,11]); build down in suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "kiev",
+    name: "Kiev",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "row_deal", "free_stack", "same_suit", "completed_run", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Spider-dealt sibling of Ukrainian Solitaire. 7 columns of 4 (3 face-down, 1 face-up) plus a 24-card row-deal Stock. Build down in suit with free-stack moves and Kings-only spaces; completed K-to-A runs auto-collect.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 7,
+    max_redeals: 0,
+    demo_seed: 41,
+    demo_seeds: [41],
+    eval_heuristic: kiev_eval,
+    can_pick: kiev_pick,
+    can_drop: kiev_drop,
+    on_stock_click: kiev_stock,
+    on_turn_end: kiev_te,
+    get_status: kiev_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 suits in descending K-to-A same-suit runs to auto-collect them to Foundations.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "24 cards; click to deal 1 face-up card onto each of the 7 Tableau columns (0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs automatically move here." },
+            { index: 6, name: "Tableau (7 x 4)", desc: "3 face-down, 1 face-up; build down in suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Yukonic Plague (no-stock Yukon layout: 4F 0..3, 7T 4..10 [1,4,5,6,7,8,8], 13-card Reserve 11, alt-color, free-stack, Kings-only) ---
+def ypl_refresh():
+    if not is_solver_sim():
+        set_zone_badge(11, "top", "RES: " + str(zone_size(11)), zone_size(11) == 0)
+    return True
+
+def ypl_deal():
+    col = 0
+    while col < 7:
+        z = 4 + col
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            flip_card(z, i, i >= col)
+            i = i + 1
+        col = col + 1
+    rsz = zone_size(11)
+    i = 0
+    while i < rsz:
+        flip_card(11, i, True)
+        i = i + 1
+    return ypl_refresh()
+
+def ypl_eval():
+    return yukon_eval() - zone_size(11) * 40
+
+def ypl_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 11:
+        return i == sz - 1
+    if z >= 4 and z <= 10:
+        return card_face_up(z, i)
+    return False
+
+def ypl_drop(fz, i, tz):
+    if fz == tz or zone_size(fz) == 0 or tz == 11:
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    red = card_is_red(fz, i)
+    if tz >= 0 and tz <= 3:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 4 and tz <= 10:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and (card_is_red(tz, tsz - 1) != red) and (card_rank(tz, tsz - 1) == r + 1)
+    return False
+
+def ypl_te():
+    z = 4
+    while z <= 10:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return ypl_refresh()
+
+sol.define_game({
+    id: "yukonic_plague",
+    name: "Yukonic Plague",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "no_stock", "free_stack", "reserve", "alt_color", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Tight Yukon variant with a 13-card Reserve pile. 39 cards dealt across 7 columns ([1,4,5,6,7,8,8]) plus a 13-card open Reserve whose top card plays to Tableau or Foundations; alt-color free-stack moves; Kings only to empty.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 4, 5, 6, 7, 8, 8, 13],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: ypl_eval,
+    on_deal: ypl_deal,
+    can_pick: ypl_pick,
+    can_drop: ypl_drop,
+    on_turn_end: ypl_te,
+    get_status: yukon_status,
+    doc: {
+        meta: [3, "Medium", 3, "Hard", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 4, name: "Tableau (7 Columns)", desc: "39 cards ([1,4,5,6,7,8,8]); build down alternating colors; any face-up stack moves; Kings only to empty." },
+            { index: 11, name: "Reserve (13 Cards)", desc: "13 face-up cards; top card plays to Tableau or Foundations; cannot be refilled." }
+        ]
+    }
+})
+
+# --- Double Yukon & Double Russian (no-stock Yukon layout: 8F 0..7, 10T 8..17 [5,7,8,9,10,11,12,13,14,15], free-stack, Kings-only) ---
+def dyk_deal():
+    col = 0
+    while col < 10:
+        z = 8 + col
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            flip_card(z, i, i >= col)
+            i = i + 1
+        col = col + 1
+    return True
+
+def dyk_eval():
+    score = 0
+    z = 0
+    while z <= 7:
+        score = score + zone_size(z) * 400
+        z = z + 1
+    z = 8
+    while z <= 17:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 120
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 150
+            i = i + 1
+        z = z + 1
+    return score
+
+def dyk_pick(z, i):
+    sz = zone_size(z)
+    if z < 8 or z > 17 or sz == 0 or i < 0 or i >= sz:
+        return False
+    return card_face_up(z, i)
+
+def dyk_drop(same_suit, fz, i, tz):
+    if fz == tz or fz < 8 or fz > 17 or zone_size(fz) == 0:
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    red = card_is_red(fz, i)
+    if tz >= 0 and tz <= 7:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 8 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        if not card_face_up(tz, tsz - 1):
+            return False
+        if same_suit:
+            return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+        return (card_is_red(tz, tsz - 1) != red) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def dyk_drop_alt(fz, i, tz):
+    return dyk_drop(False, fz, i, tz)
+
+def dyk_drop_suit(fz, i, tz):
+    return dyk_drop(True, fz, i, tz)
+
+def dyk_te():
+    z = 8
+    while z <= 17:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def dyk_status():
+    total = 0
+    z = 0
+    while z <= 7:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "double_yukon",
+    name: "Double Yukon",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "no_stock", "free_stack", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Two-deck Yukon across 10 tableau columns ([5,7,8,9,10,11,12,13,14,15] = 104 cards, 0 to 9 face-down). Build down alternating colors with free-stack moves; Kings only to empty spaces.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [5, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: dyk_eval,
+    on_deal: dyk_deal,
+    can_pick: dyk_pick,
+    can_drop: dyk_drop_alt,
+    on_turn_end: dyk_te,
+    get_status: dyk_status,
+    doc: {
+        meta: [4, "Long", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "Tableau (10 Columns)", desc: "All 104 cards dealt ([5,7,8,9,10,11,12,13,14,15]); build down alternating colors; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "double_russian",
+    name: "Double Russian",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "no_stock", "free_stack", "same_suit"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Two-deck Russian Solitaire across 10 tableau columns ([5,7,8,9,10,11,12,13,14,15] = 104 cards, 0 to 9 face-down). Build down in the SAME SUIT with free-stack moves; Kings only to empty spaces.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [5, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: dyk_eval,
+    on_deal: dyk_deal,
+    can_pick: dyk_pick,
+    can_drop: dyk_drop_suit,
+    on_turn_end: dyk_te,
+    get_status: dyk_status,
+    doc: {
+        meta: [4, "Long", 3, "Hard", 5, "Master"],
+        aliases: ["Double Russian Solitaire"],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "Tableau (10 Columns)", desc: "All 104 cards dealt ([5,7,8,9,10,11,12,13,14,15]); build down in the SAME SUIT; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Sevastopol (Jan Wolter's Kiev variant: [4,4,4,3,3,3,3] = 24 dealt, 28 Stock = 4 full row-deals of 7) ---
+sol.define_game({
+    id: "sevastopol",
+    name: "Sevastopol",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "row_deal", "free_stack", "same_suit", "completed_run", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    description: "Jan Wolter's Kiev variant: 7 columns ([4,4,4,3,3,3,3], top face-up) plus a 28-card Stock (4 exact row-deals of 7). Build down in suit with free-stack moves and Kings-only spaces.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 3, 3, 3, 3],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 7,
+    max_redeals: 0,
+    demo_seed: 9,
+    demo_seeds: [9, 10, 11],
+    eval_heuristic: kiev_eval,
+    can_pick: kiev_pick,
+    can_drop: kiev_drop,
+    on_stock_click: kiev_stock,
+    on_turn_end: kiev_te,
+    get_status: kiev_status,
+    doc: {
+        meta: [2, "Quick", 2, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "28 cards; click to deal 1 face-up card onto each of the 7 Tableau columns (4 full deals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs sweep here." },
+            { index: 6, name: "Tableau (7 Columns)", desc: "Three 4s and four 3s (top face-up); build down in suit; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Dnieper (1d Kiev variant: K wraps onto A on Tableau, any card/stack fills empty columns) ---
+def dnpr_drop(fz, i, tz):
+    if fz == tz or not kiev_pick(fz, i):
+        return False
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if not card_face_up(tz, tsz - 1):
+            return False
+        if card_suit(tz, tsz - 1) != card_suit(fz, i):
+            return False
+        tr = card_rank(tz, tsz - 1)
+        lr = card_rank(fz, i)
+        return tr == lr + 1 or (tr == 1 and lr == 13)
+    return False
+
+sol.define_game({
+    id: "dnieper",
+    name: "Dnieper",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "row_deal", "free_stack", "same_suit", "completed_run", "wrapping", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "any_face_up",
+    foundation_mode: "completed_run",
+    wrap_ranks: True,
+    description: "Forgiving Kiev cousin: 7 columns of 4 (3 face-down, 1 face-up) plus a 24-card row-deal Stock. Build down in suit wrapping Kings onto Aces, move any face-up stack, and fill empty spaces with any card or stack.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 7,
+    max_redeals: 0,
+    demo_seed: 29,
+    demo_seeds: [29, 41, 45],
+    eval_heuristic: kiev_eval,
+    can_pick: kiev_pick,
+    can_drop: dnpr_drop,
+    on_stock_click: kiev_stock,
+    on_turn_end: kiev_te,
+    get_status: kiev_status,
+    doc: {
+        meta: [2, "Quick", 2, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Assemble all 4 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "24 cards; click to deal 1 face-up card onto each of the 7 Tableau columns." },
+            { index: 2, name: "Foundations (1-4)", desc: "Completed K-to-A same-suit runs auto-collect here." },
+            { index: 6, name: "Tableau (7x4 Columns)", desc: "Build down in suit (wrapping K onto A); any face-up stack moves; any card or stack fills spaces." }
+        ]
+    }
+})
+
+# --- Outback (2d Australian Patience by Thomas Warfield: 8x7 open Tab [56], 48 Stock Draw 1 0 redeals, down same-suit, Yukon moves, Kings empty) ---
+def outb_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 320 - zone_size(1) * 5 - zone_size(0) * 2
+    z = 10
+    while z <= 17:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 70
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 28
+            i = i + 1
+        z = z + 1
+    return score
+
+def outb_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 10 and z <= 17:
+        return card_face_up(z, i)
+    return False
+
+def outb_drop(fz, i, tz):
+    if fz == tz or not outb_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def outb_stock():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    return True
+
+def outb_status():
+    total = 0
+    f = 2
+    while f <= 9:
+        total = total + zone_size(f)
+        f = f + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "outback",
+    name: "Outback",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "same_suit", "free_stack", "draw_1"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Two-deck Australian Patience by Thomas Warfield: 8 open columns of 7 cards building down in suit with Yukon free-stack moves (Kings to empty), 8 suit Foundations, and a 48-card single-pass Stock.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [7, 7, 7, 7, 7, 7, 7, 7],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: outb_eval,
+    can_pick: outb_pick,
+    can_drop: outb_drop,
+    on_stock_click: outb_stock,
+    get_status: outb_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: ["Outback Patience"],
+        goal: ["Build all 8 Foundations up in suit from Ace to King (104 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "48 cards in Stock; Draw 1 to Waste (no redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (8x7 Open)", desc: "56 open cards; build down in suit; move any face-up card and all cards atop it; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Chinese Solitaire (1d Yukon+Scorpion: 0 Stock [3->cols 1-3], 2..5 Fnd, 6..12 7x7 Tab) ---
+# Wait: columns layout with stock_deal_mode="deal_first_n_columns" has 0=Stock, 1=Waste(unused), 2..5=Fnd, 6..12=Tab?
+# Check: solver tried from=1 idx=2 -> that means 0=Stock, 1..4=Fnd, 5..11=Tab? No, why would idx=2 be in zone 1? Because 1..4 are NOT Fnd — 0=Stock, 1..7=Tab? Wait: let's check via chs_deal!
+def chs_deal():
+    fd = [0, 0, 0, 3, 4, 5, 6]
+    c = 0
+    while c < 7:
+        z = 6 + c
+        k = 0
+        while k < 7 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, k >= fd[c])
+            k = k + 1
+        c = c + 1
+    return True
+
+def chs_eval():
+    f_cnt = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    score = f_cnt * 320 - zone_size(0) * 15
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 70
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 140
+            elif i + 1 < sz and card_face_up(z, i + 1):
+                if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    score = score + 28
+            i = i + 1
+        z = z + 1
+    return score
+
+def chs_pick(z, i):
+    if z < 6 or z > 12:
+        return False
+    sz = zone_size(z)
+    return sz > 0 and i >= 0 and i < sz and card_face_up(z, i)
+
+def chs_drop(fz, i, tz):
+    if fz == tz or not chs_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def chs_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 6
+    while z <= 8 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def chs_te():
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def chs_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "chinese_solitaire",
+    name: "Chinese",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "alt_color", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Yukon meets Scorpion: 49 cards dealt into 7 columns of 7 (cols 1-3 all face-up, cols 4-7 with 3/4/5/6 face-down), plus a 3-card Stock dealing onto columns 1-3. Build down alternating colors with Yukon free-stack moves; Kings only to empty.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_first_n_columns",
+    stock_deal_count: 3,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 2, 21],
+    eval_heuristic: chs_eval,
+    on_deal: chs_deal,
+    can_pick: chs_pick,
+    can_drop: chs_drop,
+    on_stock_click: chs_stock,
+    on_turn_end: chs_te,
+    get_status: chs_status,
+    doc: {
+        meta: [2, "Quick", 2, "Moderate", 4, "Strategic"],
+        aliases: ["Chinese Solitaire", "Chinese Discipline"],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock (3 Cards)", desc: "Deals 1 face-up card onto each of columns 1-3." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7x7 Columns)", desc: "Cols 1-3 all face-up; cols 4-7 have 3-6 face-down; build down alt-color with Yukon free-stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Tvete's Grandfather (1d KPatience Yukon classic: 7 cols same-suit free-stack, Kings empty, 2 unshuffled redeals) ---
+def tgf_redeal_pattern():
+    fd = [0, 2, 4, 6, 3, 5, 1]
+    tot = [1, 3, 5, 7, 4, 6, 2]
+    c = 0
+    while c < 7:
+        z = 6 + c
+        k = 0
+        while k < tot[c] and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, k >= fd[c])
+            k = k + 1
+        c = c + 1
+    c = 0
+    while zone_size(0) > 0:
+        z = 6 + (c % 7)
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        c = c + 1
+    return True
+
+def tgf_deal():
+    set_stat("REDEALS", 0)
+    return tgf_redeal_pattern()
+
+def tgf_drop(fz, i, tz):
+    if fz == tz or not chs_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def tgf_stock():
+    rd = get_stat("REDEALS", 0)
+    if rd >= 2:
+        return False
+    z = 6
+    while z <= 12:
+        while zone_size(z) > 0:
+            move_cards(z, 0, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        z = z + 1
+    if zone_size(0) == 0:
+        return False
+    set_stat("REDEALS", rd + 1)
+    return tgf_redeal_pattern()
+
+sol.define_game({
+    id: "tvetes_grandfather",
+    name: "Tvete's Grandfather",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "ordered_redeal", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Paul Olav Tvete's classic KPatience Yukon variant: 7 columns with uneven face-down counts building down in suit with Yukon free-stack moves (Kings to empty) and 2 unshuffled gather-and-redeals.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 2,
+    demo_seed: 25,
+    demo_seeds: [25, 33, 34],
+    eval_heuristic: chs_eval,
+    on_deal: tgf_deal,
+    can_pick: chs_pick,
+    can_drop: tgf_drop,
+    on_stock_click: tgf_stock,
+    on_turn_end: chs_te,
+    get_status: chs_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 4, "Strategic"],
+        aliases: ["Grandfather (Tvete)"],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Both redeals are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Ordered Redeal (2)", desc: "Click to gather all remaining tableau cards in order and redeal (up to 2 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7 Columns)", desc: "Build down in same suit with Yukon free-stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Love a Duck (1d open Yukon by Jan Wolter: 2..5 4 Fnd, 6..16 11 open cols [5x8, 4x3]=52, alt-color down, free-stack, Kings to empty) ---
+def lad_eval():
+    f_cnt = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    score = f_cnt * 320
+    z = 6
+    while z <= 16:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 65
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 26
+            i = i + 1
+        z = z + 1
+    return score
+
+def lad_pick(z, i):
+    if z < 6 or z > 16:
+        return False
+    sz = zone_size(z)
+    return sz > 0 and i >= 0 and i < sz and card_face_up(z, i)
+
+def lad_drop(fz, i, tz):
+    if fz == tz or not lad_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 16:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def lad_stock():
+    return False
+
+sol.define_game({
+    id: "love_a_duck",
+    name: "Love a Duck",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "free_stack", "alt_color", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Jan Wolter's open-information Yukon variant: all 52 cards dealt face-up across 11 columns building down alternating colors with Yukon free-stack moves and Kings-only spaces.",
+    decks: 1,
+    tableaus: 11,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 8, 38],
+    eval_heuristic: lad_eval,
+    can_pick: lad_pick,
+    can_drop: lad_drop,
+    on_stock_click: lad_stock,
+    get_status: chs_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (11 Open Cols)", desc: "All 52 cards face-up; build down alternating colors with Yukon free-stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Shared 3-Deck / 4-Deck Yukon & Russian Helpers ---
+def myk_deal(t_start, t_end):
+    c = 0
+    z = t_start
+    while z <= t_end:
+        sz = zone_size(z)
+        fd = c
+        if fd >= sz:
+            fd = sz - 1
+        i = 0
+        while i < sz:
+            flip_card(z, i, i >= fd)
+            i = i + 1
+        c = c + 1
+        z = z + 1
+    return True
+
+def myk_eval(f_end, t_start, t_end):
+    f_cnt = 0
+    f = 0
+    while f <= f_end:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 320
+    z = t_start
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 70
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 120
+            i = i + 1
+        z = z + 1
+    return score
+
+def myk_pick(t_start, t_end, z, i):
+    if z < t_start or z > t_end:
+        return False
+    sz = zone_size(z)
+    return sz > 0 and i >= 0 and i < sz and card_face_up(z, i)
+
+def myk_drop(f_end, t_start, t_end, same_suit, fz, i, tz):
+    if fz == tz or not myk_pick(t_start, t_end, fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= f_end:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= t_start and tz <= t_end:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        if not card_face_up(tz, tsz - 1):
+            return False
+        if same_suit:
+            return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def myk_te(t_start, t_end):
+    z = t_start
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def myk_status(f_end, target):
+    total = 0
+    f = 0
+    while f <= f_end:
+        total = total + zone_size(f)
+        f = f + 1
+    if total == target:
+        return "victory"
+    return "playing"
+
+# --- Triple Yukon (3d: 0..11 12 Fnd, 12..24 13 Tab [6..18]=156, alt-color free-stack, Kings empty) ---
+def tyk_deal():
+    return myk_deal(12, 24)
+def tyk_eval():
+    return myk_eval(11, 12, 24)
+def tyk_pick(z, i):
+    return myk_pick(12, 24, z, i)
+def tyk_drop_alt(fz, i, tz):
+    return myk_drop(11, 12, 24, False, fz, i, tz)
+def tyk_drop_suit(fz, i, tz):
+    return myk_drop(11, 12, 24, True, fz, i, tz)
+def tyk_te():
+    return myk_te(12, 24)
+def tyk_status():
+    return myk_status(11, 156)
+
+sol.define_game({
+    id: "triple_yukon",
+    name: "Triple Yukon",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "three_deck", "free_stack", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Three-deck Yukon: all 156 cards dealt across 13 columns ([6..18]) with Yukon free-stack alternating-color building, Kings on empty spaces, and 12 suit Foundations.",
+    decks: 3,
+    tableaus: 13,
+    foundations: 12,
+    freecells: 0,
+    tableau_deal_counts: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: tyk_eval,
+    on_deal: tyk_deal,
+    can_pick: tyk_pick,
+    can_drop: tyk_drop_alt,
+    on_turn_end: tyk_te,
+    get_status: tyk_status,
+    doc: {
+        meta: [5, "Marathon", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 12 Foundations up in suit from Ace to King (156 cards).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-12)", desc: "Build up in suit from Ace to King." },
+            { index: 12, name: "Tableau (13 Columns)", desc: "All 156 cards dealt ([6..18]); build down alternating colors; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Triple Russian (3d Russian Solitaire: same-suit free-stack, 13 columns [6..18]=156) ---
+sol.define_game({
+    id: "triple_russian",
+    name: "Triple Russian",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "three_deck", "free_stack", "same_suit"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Three-deck Russian Solitaire: all 156 cards dealt across 13 columns ([6..18]) with Yukon free-stack SAME-SUIT building, Kings on empty spaces, and 12 suit Foundations.",
+    decks: 3,
+    tableaus: 13,
+    foundations: 12,
+    freecells: 0,
+    tableau_deal_counts: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: tyk_eval,
+    on_deal: tyk_deal,
+    can_pick: tyk_pick,
+    can_drop: tyk_drop_suit,
+    on_turn_end: tyk_te,
+    get_status: tyk_status,
+    doc: {
+        meta: [5, "Marathon", 4, "Very Hard", 5, "Master"],
+        aliases: ["Triple Russian Solitaire"],
+        goal: ["Build all 12 Foundations up in suit from Ace to King (156 cards).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-12)", desc: "Build up in suit from Ace to King." },
+            { index: 12, name: "Tableau (13 Columns)", desc: "All 156 cards dealt ([6..18]); build down in the SAME SUIT; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Quadruple Yukon (4d: 0..15 16 Fnd, 16..31 16 Tab [6..13,13..20]=208, alt-color free-stack, Kings empty) ---
+def qyk_deal():
+    return myk_deal(16, 31)
+def qyk_eval():
+    return myk_eval(15, 16, 31)
+def qyk_pick(z, i):
+    return myk_pick(16, 31, z, i)
+def qyk_drop(fz, i, tz):
+    return myk_drop(15, 16, 31, False, fz, i, tz)
+def qyk_te():
+    return myk_te(16, 31)
+def qyk_status():
+    return myk_status(15, 208)
+
+sol.define_game({
+    id: "quadruple_yukon",
+    name: "Quadruple Yukon",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "four_deck", "free_stack", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Four-deck Yukon: all 208 cards dealt across 16 columns ([6..13,13..20]) with Yukon free-stack alternating-color building, Kings on empty spaces, and 16 suit Foundations.",
+    decks: 4,
+    tableaus: 16,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [6, 7, 8, 9, 10, 11, 12, 13, 13, 14, 15, 16, 17, 18, 19, 20],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: qyk_eval,
+    on_deal: qyk_deal,
+    can_pick: qyk_pick,
+    can_drop: qyk_drop,
+    on_turn_end: qyk_te,
+    get_status: qyk_status,
+    doc: {
+        meta: [5, "Epic", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 16 Foundations up in suit from Ace to King (208 cards).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-16)", desc: "Build up in suit from Ace to King." },
+            { index: 16, name: "Tableau (16 Columns)", desc: "All 208 cards dealt ([6..13,13..20]); build down alternating colors; any face-up stack moves; Kings only to empty." }
+        ]
+    }
+})
+
+
+
+
+
+# =============================================================================
+# Geoffrey (1 Deck, Same-Suit Yukon on 8 cols: 4x7 all face-up, 4x6 with 4 down + 2 up)
+# Zone Map (stock_deal_mode="custom"): 0 Stock (empty), 1 Waste (empty),
+#           2..5 Foundations, 6..13 Tableau Columns (8 cols)
+# =============================================================================
+
+def geof_deal():
+    c = 0
+    while c < 8:
+        cnt = 7
+        down = 0
+        if c >= 4:
+            cnt = 6
+            down = 4
+        k = 0
+        while k < cnt and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, 6 + c)
+            flip_card(6 + c, k, k >= down)
+            k = k + 1
+        c = c + 1
+    return True
+
+def geof_eval():
+    f = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    hidden = 0
+    z = 6
+    while z <= 13:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                hidden = hidden + 1
+            i = i + 1
+        z = z + 1
+    return f * 300 - hidden * 35
+
+def geof_pick(z, i):
+    if z < 6 or z > 13 or zone_size(z) == 0:
+        return False
+    return card_face_up(z, i)
+
+def geof_drop(fz, i, tz):
+    if fz == tz or not geof_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 13:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def geof_te():
+    z = 6
+    while z <= 13:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def geof_stock():
+    return False
+
+def geof_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "geoffrey",
+    name: "Geoffrey",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Same-suit Yukon on 8 columns: 4 open columns of 7 cards and 4 columns of 6 cards (4 face-down, 2 face-up). Move any face-up stack freely; Kings only on empty columns.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 21, 41],
+    eval_heuristic: geof_eval,
+    on_deal: geof_deal,
+    can_pick: geof_pick,
+    can_drop: geof_drop,
+    on_stock_click: geof_stock,
+    on_turn_end: geof_te,
+    get_status: geof_status,
+    doc: {
+        meta: [3, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau Columns (1-8)", desc: "Cols 1-4 start with 7 face-up cards; cols 5-8 start with 4 down + 2 up. Move any face-up card plus all cards above it; build down in suit; Kings only on empty." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Canberra (Australian Patience with 1 Redeal)
+# =============================================================================
+
+def canb_deal():
+    set_stat("REDEALS", 0)
+    return True
+
+def canb_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if zone_size(1) > 0 and red < 1:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+sol.define_game({
+    id: "canberra",
+    name: "Canberra",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "single_deck", "redeal"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Australian Patience with 1 redeal! 7 open columns of 4 plus a 24-card Stock (Draw 1, 1 redeal); build down in suit; move any face-up stack freely; Kings only on empty.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 1,
+    demo_seeds: [1, 5, 17],
+    eval_heuristic: yk_col_eval,
+    on_deal: canb_deal,
+    can_pick: ap_pick,
+    can_drop: ap_drop,
+    on_stock_click: canb_stock,
+    get_status: yk_col_status,
+    doc: {
+        meta: [3, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 1 to Waste (24 cards); 1 redeal allowed." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (1-7)", desc: "7 open columns of 4; build down in suit; move any face-up stack freely; Kings only to empty." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Raw Prawn (Australian Patience where ANY card or face-up stack fills empty columns)
+# =============================================================================
+
+def rpwn_drop(fz, i, tz):
+    if fz == tz or not ap_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "raw_prawn",
+    name: "Raw Prawn",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Relaxed Australian Patience: 7 open columns of 4 plus a 24-card single-pass Stock; build down in suit with free-stack Yukon moves, and ANY card or stack may fill empty columns.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 2, 13],
+    eval_heuristic: yk_col_eval,
+    can_pick: ap_pick,
+    can_drop: rpwn_drop,
+    on_stock_click: ap_stock,
+    get_status: yk_col_status,
+    doc: {
+        meta: [2, "Quick", 2, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "24 cards in Stock; Draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7 x 4 Open)", desc: "Build down in suit; move any face-up stack freely; any card or stack fills empty columns." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Tasmanian Patience (Australian Patience with Draw 3 and Unlimited Redeals)
+# =============================================================================
+
+def tasm_stock():
+    if zone_size(0) > 0:
+        k = 0
+        while k < 3 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, 1)
+            flip_card(1, zone_size(1) - 1, True)
+            k = k + 1
+        return True
+    if zone_size(1) > 0:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        return True
+    return False
+
+sol.define_game({
+    id: "tasmanian_patience",
+    name: "Tasmanian Patience",
+    family: "Yukon",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "free_stack", "same_suit", "single_deck", "draw_3", "redeal"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Australian Patience with Draw-3 unlimited Stock! 7 open columns of 4; build down in suit with free-stack Yukon moves; Kings only on empty.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: -1,
+    demo_seed: 1,
+    demo_seeds: [1, 5, 41],
+    eval_heuristic: yk_col_eval,
+    can_pick: ap_pick,
+    can_drop: ap_drop,
+    on_stock_click: tasm_stock,
+    get_status: yk_col_status,
+    doc: {
+        meta: [3, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "24 cards in Stock; Draw 3 to Waste with unlimited redeals." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7 x 4 Open)", desc: "Build down in suit; move any face-up stack freely; Kings only on empty." }
+        ]
+    }
+})

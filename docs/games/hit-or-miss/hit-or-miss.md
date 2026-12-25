@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 (52 cards) |
 | **Eatscript Source** | [games/hit_or_miss.eats](../../../games/hit_or_miss.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 First published by Professor Hoffmann in 1892 as *The Talkative* and popularized by Harris B. Dick in 1898 `[Dick1898]`, `[Parlett1979]`. Click Stock (`2`) to turn 1 card while reciting `A, 2, 3, ..., K` repeatedly. Any card matching the spoken rank is discarded (`0`); misses go to Waste (`1`). When Stock is exhausted, recycle Waste face-down without shuffling as long as at least one hit occurred during that pass. Win by discarding all 52 cards; lose on a zero-hit pass.
 
 ## Solver Considerations

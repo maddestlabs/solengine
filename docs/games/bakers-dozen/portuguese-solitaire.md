@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/bakers_dozen.eats](../../../games/bakers_dozen.eats) |
 | **Play Online** | [Play Portuguese Solitaire](https://solitaireengine.org/?game=portuguese_solitaire) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Baker's Dozen where Kings remain where dealt (not sunk) and only Kings fill empty spaces `[WolterSolitaire]`, `[Parlett1979]`.
 
 ## 2. Solver Considerations

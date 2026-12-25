@@ -36,6 +36,7 @@ A classic Klondike cousin cataloged in 20th-century patience references `[Morehe
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Stock (`0`):** 24 cards face-down.
 - **Waste (`1`):** Empty.

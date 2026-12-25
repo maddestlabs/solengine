@@ -1,0 +1,422 @@
+{
+  "spec": "card-layout/1",
+  "name": "Scotch Patience",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.89,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.89,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 8.55,
+      "y": -0.89,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 9.69,
+      "y": -0.89,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -9.69,
+      "y": 0.89,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -8.55,
+      "y": 0.89,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -7.41,
+      "y": 0.89,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -6.27,
+      "y": 0.89,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.89,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.89,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.89,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.89,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.89,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.89,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.89,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.89,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.89,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.89,
+      "z": 43,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 6.27,
+      "y": 0.89,
+      "z": 44,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 7.41,
+      "y": 0.89,
+      "z": 45,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 8.55,
+      "y": 0.89,
+      "z": 46,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 9.69,
+      "y": 0.89,
+      "z": 47,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "scotch_patience",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJTY290Y2ggUGF0aWVuY2UiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo2LjI3LCJ5IjotMC44OSwieiI6MjB9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ny40MSwieSI6LTAuODksInoiOjIxfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjguNTUsInkiOi0wLjg5LCJ6IjoyMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo5LjY5LCJ5IjotMC44OSwieiI6MjN9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTkuNjksInkiOjAuODksInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTguNTUsInkiOjAuODksInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTcuNDEsInkiOjAuODksInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTYuMjcsInkiOjAuODksInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjEzLCJ5IjowLjg5LCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6MC44OSwieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuODksInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjg5LCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC44OSwieiI6MzgsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44OSwieiI6MzksImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC44OSwieiI6NDAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC44OSwieiI6NDEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC44OSwieiI6NDIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NS4xMywieSI6MC44OSwieiI6NDMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni4yNywieSI6MC44OSwieiI6NDQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ny40MSwieSI6MC44OSwieiI6NDUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6OC41NSwieSI6MC44OSwieiI6NDYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6OS42OSwieSI6MC44OSwieiI6NDcsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in alternating colors from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in alternating colors from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in alternating colors from Ace to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in alternating colors from Ace to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Fans (1-18)",
+          "desc": "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled."
+        }
+      ]
+    }
+  }
+}

@@ -36,6 +36,7 @@ Also called *Round Dozen*; 12 columns of 3 open cards with automatic refill `[BV
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 68 cards face-down.

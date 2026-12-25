@@ -350,8 +350,14 @@ OnscreenKeypad::Event OnscreenKeypad::handleMouseButton(
     float mouseY,
     AudioFoleyEngine& foley
 ) {
-    if (button != 0 || action != 1) return {};
+    if (button != 0) return {};
+    if (action == 0) {
+        cancelRepeat();
+        return {};
+    }
+    if (action != 1) return {};
 
+    cancelRepeat();
     for (const auto& k : keys_) {
         if (mouseX >= k.x && mouseX <= k.x + k.w && mouseY >= k.y && mouseY <= k.y + k.h) {
             if (!k.enabled) {
@@ -360,6 +366,15 @@ OnscreenKeypad::Event OnscreenKeypad::handleMouseButton(
             switch (k.action) {
                 case KeyAction::Char:
                     foley.triggerSound(SoundHandles::UiKeypad, 0.55f);
+                    repeatHeld_ = true;
+                    repeatStarted_ = false;
+                    repeatAction_ = KeyAction::Char;
+                    repeatChar_ = k.ch;
+                    repeatTimer_ = 0.0f;
+                    repeatRectX_ = k.x;
+                    repeatRectY_ = k.y;
+                    repeatRectW_ = k.w;
+                    repeatRectH_ = k.h;
                     if (!capsLock_ && shiftActive_ && std::isalpha(static_cast<unsigned char>(k.ch))) {
                         shiftActive_ = false;
                     } else if (!capsLock_ && (k.ch == ' ' || k.ch == '-')) {
@@ -368,6 +383,15 @@ OnscreenKeypad::Event OnscreenKeypad::handleMouseButton(
                     return Event{EventType::Char, k.ch};
                 case KeyAction::Backspace:
                     foley.triggerSound(SoundHandles::UiKeypad, 0.60f);
+                    repeatHeld_ = true;
+                    repeatStarted_ = false;
+                    repeatAction_ = KeyAction::Backspace;
+                    repeatChar_ = '\0';
+                    repeatTimer_ = 0.0f;
+                    repeatRectX_ = k.x;
+                    repeatRectY_ = k.y;
+                    repeatRectW_ = k.w;
+                    repeatRectH_ = k.h;
                     return Event{EventType::Backspace, '\0'};
                 case KeyAction::Clear:
                     foley.triggerSound(SoundHandles::UiCancel, 0.65f);
@@ -392,6 +416,42 @@ OnscreenKeypad::Event OnscreenKeypad::handleMouseButton(
         }
     }
     return {};
+}
+
+void OnscreenKeypad::handleMouseMove(float mouseX, float mouseY) noexcept {
+    if (!repeatHeld_) return;
+    if (mouseX < repeatRectX_ || mouseX > repeatRectX_ + repeatRectW_ ||
+        mouseY < repeatRectY_ || mouseY > repeatRectY_ + repeatRectH_) {
+        cancelRepeat();
+    }
+}
+
+OnscreenKeypad::Event OnscreenKeypad::updateRepeat(float dt) noexcept {
+    if (!repeatHeld_) return {};
+    constexpr float kInitialDelay = 0.38f;
+    constexpr float kRepeatInterval = 0.055f;
+    repeatTimer_ += std::clamp(dt, 0.0f, 0.05f);
+    if (!repeatStarted_) {
+        if (repeatTimer_ < kInitialDelay) return {};
+        repeatStarted_ = true;
+        repeatTimer_ -= kInitialDelay;
+    } else {
+        if (repeatTimer_ < kRepeatInterval) return {};
+        repeatTimer_ -= kRepeatInterval;
+    }
+    if (repeatAction_ == KeyAction::Backspace) {
+        return Event{EventType::Backspace, '\0'};
+    }
+    if (repeatAction_ == KeyAction::Char) {
+        return Event{EventType::Char, repeatChar_};
+    }
+    return {};
+}
+
+void OnscreenKeypad::cancelRepeat() noexcept {
+    repeatHeld_ = false;
+    repeatStarted_ = false;
+    repeatTimer_ = 0.0f;
 }
 
 void OnscreenKeypad::drawToggleButton(

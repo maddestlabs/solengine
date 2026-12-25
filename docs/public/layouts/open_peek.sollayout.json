@@ -1,0 +1,665 @@
+{
+  "spec": "card-layout/1",
+  "name": "Open Peek",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -3.93,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -3.93,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -3.93,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -3.93,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": -3.99,
+      "y": -2.23,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -2.23,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -2.23,
+      "z": 22
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -2.23,
+      "z": 23
+    },
+    {
+      "id": "z8",
+      "role": "reserve",
+      "x": 0.57,
+      "y": -2.23,
+      "z": 24
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -2.23,
+      "z": 25
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -2.23,
+      "z": 26
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 3.99,
+      "y": -2.23,
+      "z": 27
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -3.99,
+      "y": -0.69,
+      "z": 28
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -0.69,
+      "z": 29
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.69,
+      "z": 30
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.69,
+      "z": 31
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.69,
+      "z": 32
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.69,
+      "z": 33
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -0.69,
+      "z": 34
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 3.99,
+      "y": -0.69,
+      "z": 35
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.85,
+      "z": 36
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.85,
+      "z": 37
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.85,
+      "z": 38
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.85,
+      "z": 39
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.85,
+      "z": 40
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.85,
+      "z": 41
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.85,
+      "z": 42
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.85,
+      "z": 43
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 2.39,
+      "z": 44
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 2.39,
+      "z": 45
+    },
+    {
+      "id": "z30",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 2.39,
+      "z": 46
+    },
+    {
+      "id": "z31",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 2.39,
+      "z": 47
+    },
+    {
+      "id": "z32",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 2.39,
+      "z": 48
+    },
+    {
+      "id": "z33",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 2.39,
+      "z": 49
+    },
+    {
+      "id": "z34",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 2.39,
+      "z": 50
+    },
+    {
+      "id": "z35",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 2.39,
+      "z": 51
+    },
+    {
+      "id": "z36",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 3.93,
+      "z": 52
+    },
+    {
+      "id": "z37",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 3.93,
+      "z": 53
+    },
+    {
+      "id": "z38",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 3.93,
+      "z": 54
+    },
+    {
+      "id": "z39",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 3.93,
+      "z": 55
+    },
+    {
+      "id": "z40",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 3.93,
+      "z": 56
+    },
+    {
+      "id": "z41",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 3.93,
+      "z": 57
+    },
+    {
+      "id": "z42",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 3.93,
+      "z": 58
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "open_peek",
+      "family": "Osmosis",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJPcGVuIFBlZWsiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTMuOTMsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjU3LCJ5IjotMy45MywieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC41NywieSI6LTMuOTMsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0zLjkzLCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotMy45OSwieSI6LTIuMjMsInoiOjIwfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjotMi4yMywieiI6MjF9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOi0yLjIzLCJ6IjoyMn0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTIuMjMsInoiOjIzfSx7ImlkIjoiejgiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjAuNTcsInkiOi0yLjIzLCJ6IjoyNH0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjotMi4yMywieiI6MjV9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOi0yLjIzLCJ6IjoyNn0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6LTIuMjMsInoiOjI3fSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6LTAuNjksInoiOjI4fSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6LTAuNjksInoiOjI5fSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6LTAuNjksInoiOjMwfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTAuNjksInoiOjMxfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjotMC42OSwieiI6MzJ9LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOi0wLjY5LCJ6IjozM30seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6LTAuNjksInoiOjM0fSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjotMC42OSwieiI6MzV9LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjowLjg1LCJ6IjozNn0seyJpZCI6InoyMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuODUsInoiOjM3fSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44NSwieiI6Mzh9LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjg1LCJ6IjozOX0seyJpZCI6InoyNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44NSwieiI6NDB9LHsiaWQiOiJ6MjUiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuODUsInoiOjQxfSx7ImlkIjoiejI2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjg1LCJ6Ijo0Mn0seyJpZCI6InoyNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC44NSwieiI6NDN9LHsiaWQiOiJ6MjgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjoyLjM5LCJ6Ijo0NH0seyJpZCI6InoyOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjIuMzksInoiOjQ1fSx7ImlkIjoiejMwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6Mi4zOSwieiI6NDZ9LHsiaWQiOiJ6MzEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjoyLjM5LCJ6Ijo0N30seyJpZCI6InozMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6Mi4zOSwieiI6NDh9LHsiaWQiOiJ6MzMiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjIuMzksInoiOjQ5fSx7ImlkIjoiejM0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjoyLjM5LCJ6Ijo1MH0seyJpZCI6InozNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6Mi4zOSwieiI6NTF9LHsiaWQiOiJ6MzYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjozLjkzLCJ6Ijo1Mn0seyJpZCI6InozNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjMuOTMsInoiOjUzfSx7ImlkIjoiejM4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6My45MywieiI6NTR9LHsiaWQiOiJ6MzkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjozLjkzLCJ6Ijo1NX0seyJpZCI6Ino0MCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6My45MywieiI6NTZ9LHsiaWQiOiJ6NDEiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjMuOTMsInoiOjU3fSx7ImlkIjoiejQyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjozLjkzLCJ6Ijo1OH1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Foundation 1 accepts any card of its suit; Foundations 2-4 require the same rank to already be in the row above."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Foundation 1 accepts any card of its suit; Foundations 2-4 require the same rank to already be in the row above."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Foundation 1 accepts any card of its suit; Foundations 2-4 require the same rank to already be in the row above."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Foundation 1 accepts any card of its suit; Foundations 2-4 require the same rank to already be in the row above."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "RES",
+          "role": "reserve",
+          "name": "4 Reserve Piles (4 Each)",
+          "desc": "All 16 cards start face-up; top card of each pile is playable."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "4 Reserve Piles (4 Each)",
+          "desc": "All 16 cards start face-up; top card of each pile is playable."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "4 Reserve Piles (4 Each)",
+          "desc": "All 16 cards start face-up; top card of each pile is playable."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "4 Reserve Piles (4 Each)",
+          "desc": "All 16 cards start face-up; top card of each pile is playable."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T19",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T20",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T21",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T22",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T23",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T24",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T25",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T26",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "T27",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z31",
+          "index": 31,
+          "label": "T28",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z32",
+          "index": 32,
+          "label": "T29",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z33",
+          "index": 33,
+          "label": "T30",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z34",
+          "index": 34,
+          "label": "T31",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z35",
+          "index": 35,
+          "label": "T32",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z36",
+          "index": 36,
+          "label": "T33",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z37",
+          "index": 37,
+          "label": "T34",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z38",
+          "index": 38,
+          "label": "T35",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z39",
+          "index": 39,
+          "label": "T36",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z40",
+          "index": 40,
+          "label": "T37",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z41",
+          "index": 41,
+          "label": "T38",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        },
+        {
+          "id": "z42",
+          "index": 42,
+          "label": "T39",
+          "role": "tableau",
+          "name": "Open Reserve (35 Cards)",
+          "desc": "All 35 remaining cards start face-up and may be played to Foundations at any time."
+        }
+      ]
+    }
+  }
+}

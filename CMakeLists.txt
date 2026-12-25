@@ -243,6 +243,9 @@ else()
             COMMAND ${CMAKE_COMMAND} -E copy_directory
                 "${CMAKE_CURRENT_SOURCE_DIR}/presets"
                 "$<TARGET_FILE_DIR:solengine>/presets"
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${CMAKE_CURRENT_SOURCE_DIR}/games"
+                "$<TARGET_FILE_DIR:solengine>/games"
         )
     endif()
 

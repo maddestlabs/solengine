@@ -49,6 +49,7 @@ void GistImportDialog::open() {
     isOpen_ = true;
     inputFocused_ = true;
     cursorBlink_ = 0.0f;
+    textEdit_.moveToEnd(inputText_);
     if (!busy_) {
         statusIsError_ = false;
         statusIsSuccess_ = false;
@@ -59,6 +60,7 @@ void GistImportDialog::open() {
 void GistImportDialog::close() noexcept {
     isOpen_ = false;
     inputFocused_ = false;
+    textEdit_.handleMouseUp();
 #if defined(__EMSCRIPTEN__)
     EM_ASM({
         if (typeof window.closeMobileKeyboard === 'function') {
@@ -89,6 +91,7 @@ void GistImportDialog::setInputText(const std::string& text) {
     }
     inputText_ = trimAscii(cleaned);
     if (inputText_.size() > 512) inputText_.resize(512);
+    textEdit_.moveToEnd(inputText_);
     statusIsError_ = false;
     statusIsSuccess_ = false;
     if (!busy_) statusText_.clear();
@@ -268,32 +271,68 @@ void GistImportDialog::render(
 
     const float textFontSize = 11.5f;
     const float maxTextW = inputW_ - 20.0f;
+    const float textOriginX = inputX_ + 10.0f;
+    textEdit_.clamp(inputText_);
     if (inputText_.empty()) {
+        visibleStartIdx_ = 0;
         eatsbits::ui::glyph::drawVectorText(
             r, "e.g. a1b2c3d4... or https://gist.github.com/user/id",
-            inputX_ + 10.0f, inputY_ + (inputH_ - textFontSize) * 0.5f, textFontSize,
+            textOriginX, inputY_ + (inputH_ - textFontSize) * 0.5f, textFontSize,
             0.55f, 0.52f, 0.46f, 0.85f
         );
     } else {
-        // Show trailing portion if text exceeds input width
-        std::string visible = inputText_;
-        while (visible.size() > 4 &&
-               eatsbits::ui::glyph::getVectorTextWidth(textFontSize, visible.c_str()) > maxTextW) {
-            visible.erase(visible.begin());
+        // Keep caret inside the visible horizontal window
+        if (textEdit_.caret < visibleStartIdx_) {
+            visibleStartIdx_ = textEdit_.caret;
         }
+        while (visibleStartIdx_ < textEdit_.caret) {
+            const std::string span = inputText_.substr(visibleStartIdx_, textEdit_.caret - visibleStartIdx_);
+            if (eatsbits::ui::glyph::getVectorTextWidth(textFontSize, span.c_str()) <= maxTextW) {
+                break;
+            }
+            ++visibleStartIdx_;
+        }
+        while (visibleStartIdx_ > 0) {
+            const std::string cand = inputText_.substr(visibleStartIdx_ - 1);
+            if (eatsbits::ui::glyph::getVectorTextWidth(textFontSize, cand.c_str()) <= maxTextW) {
+                --visibleStartIdx_;
+            } else {
+                break;
+            }
+        }
+
+        // Trim trailing chars that exceed maxTextW
+        std::string visible = inputText_.substr(visibleStartIdx_);
+        while (visible.size() > 1 &&
+               eatsbits::ui::glyph::getVectorTextWidth(textFontSize, visible.c_str()) > maxTextW) {
+            visible.pop_back();
+        }
+
+        // Render selection highlight & caret relative to visibleStartIdx_
+        TextEditState visEdit = textEdit_;
+        visEdit.caret = (textEdit_.caret > visibleStartIdx_) ? std::min(textEdit_.caret - visibleStartIdx_, visible.size()) : 0;
+        visEdit.selAnchor = (textEdit_.selAnchor > visibleStartIdx_) ? std::min(textEdit_.selAnchor - visibleStartIdx_, visible.size()) : 0;
+        textEdit_.textOriginX = textOriginX;
+        textEdit_.textFontSize = textFontSize;
+
+        visEdit.renderSelection(
+            r, visible, textOriginX, inputY_ + 7.0f, inputH_ - 14.0f, textFontSize,
+            cpal.furnaceCoreR, cpal.furnaceCoreG, cpal.furnaceCoreB, textOriginX + maxTextW
+        );
         eatsbits::ui::glyph::drawVectorText(
             r, visible.c_str(),
-            inputX_ + 10.0f, inputY_ + (inputH_ - textFontSize) * 0.5f, textFontSize,
+            textOriginX, inputY_ + (inputH_ - textFontSize) * 0.5f, textFontSize,
             0.96f, 0.93f, 0.86f, 1.0f
         );
         if (inputFocused_ && !busy_ && cursorBlink_ < 0.55f) {
-            float caretX = inputX_ + 11.0f + eatsbits::ui::glyph::getVectorTextWidth(textFontSize, visible.c_str());
-            r.drawRect(caretX, inputY_ + 7.0f, 1.8f, inputH_ - 14.0f,
-                       cpal.furnaceCoreR, cpal.furnaceCoreG, cpal.furnaceCoreB, 0.95f);
+            visEdit.renderCaret(
+                r, visible, textOriginX, inputY_ + 7.0f, inputH_ - 14.0f, textFontSize,
+                cpal.furnaceCoreR, cpal.furnaceCoreG, cpal.furnaceCoreB, textOriginX + maxTextW
+            );
         }
     }
     if (inputText_.empty() && inputFocused_ && !busy_ && cursorBlink_ < 0.55f) {
-        r.drawRect(inputX_ + 10.0f, inputY_ + 7.0f, 1.8f, inputH_ - 14.0f,
+        r.drawRect(textOriginX, inputY_ + 7.0f, 1.8f, inputH_ - 14.0f,
                    cpal.furnaceCoreR, cpal.furnaceCoreG, cpal.furnaceCoreB, 0.95f);
     }
 
@@ -386,7 +425,12 @@ bool GistImportDialog::handleMouseButton(
     AudioFoleyEngine& foley
 ) {
     if (!isOpen_) return false;
-    if (button != 0 || action != 1) return true;
+    if (button != 0) return true;
+    if (action == 0) {
+        textEdit_.handleMouseUp();
+        return true;
+    }
+    if (action != 1) return true;
 
     // Click outside modal closes it (unless busy)
     if (mouseX < dialogX_ || mouseX > dialogX_ + dialogW_ ||
@@ -403,18 +447,25 @@ bool GistImportDialog::handleMouseButton(
         return true;
     }
 
-    // Input box click -> focus (+ open mobile keyboard on web)
+    // Input box click -> focus + caret/selection (+ open mobile keyboard on web when empty)
     if (mouseX >= inputX_ && mouseX <= inputX_ + inputW_ &&
         mouseY >= inputY_ && mouseY <= inputY_ + inputH_) {
         inputFocused_ = true;
         cursorBlink_ = 0.0f;
+        if (!inputText_.empty()) {
+            const std::string visible = inputText_.substr(std::min(visibleStartIdx_, inputText_.size()));
+            textEdit_.handleMouseDown(visible, mouseX, false);
+            textEdit_.caret = std::min(visibleStartIdx_ + textEdit_.caret, inputText_.size());
+            textEdit_.selAnchor = std::min(visibleStartIdx_ + textEdit_.selAnchor, inputText_.size());
+        } else {
 #if defined(__EMSCRIPTEN__)
-        EM_ASM({
-            if (typeof window.openMobileKeyboard === 'function') {
-                window.openMobileKeyboard('gist');
-            }
-        });
+            EM_ASM({
+                if (typeof window.openMobileKeyboard === 'function') {
+                    window.openMobileKeyboard('gist');
+                }
+            });
 #endif
+        }
         return true;
     }
 
@@ -431,6 +482,8 @@ bool GistImportDialog::handleMouseButton(
         mouseY >= clearY_ && mouseY <= clearY_ + clearH_) {
         foley.triggerSound(FoleySound::Flip, 0.55f);
         inputText_.clear();
+        textEdit_.moveToEnd(inputText_);
+        visibleStartIdx_ = 0;
         statusText_.clear();
         statusIsError_ = false;
         statusIsSuccess_ = false;
@@ -463,6 +516,18 @@ bool GistImportDialog::handleMouseButton(
     return true;
 }
 
+void GistImportDialog::handleMouseMove(float mouseX, float mouseY) {
+    (void)mouseY;
+    if (!isOpen_ || !textEdit_.dragging) return;
+    const std::string visible = inputText_.substr(std::min(visibleStartIdx_, inputText_.size()));
+    const size_t localIdx = textEdit_.hitTestIndex(visible, textEdit_.textFontSize, textEdit_.textOriginX, mouseX);
+    const size_t globalIdx = std::min(visibleStartIdx_ + localIdx, inputText_.size());
+    if (globalIdx != textEdit_.caret) {
+        textEdit_.caret = globalIdx;
+        cursorBlink_ = 0.0f;
+    }
+}
+
 bool GistImportDialog::handleKey(
     int key,
     int action,
@@ -485,17 +550,17 @@ bool GistImportDialog::handleKey(
         return true;
     }
 
-    if (key == GLFW_KEY_BACKSPACE) {
-        if (!inputText_.empty()) {
-            inputText_.pop_back();
-            cursorBlink_ = 0.0f;
-        }
+    // Ctrl+V / Cmd+V paste (uses async web clipboard on Emscripten, GLFW clipboard on native)
+    if (key == GLFW_KEY_V && (mods & (GLFW_MOD_CONTROL | GLFW_MOD_SUPER))) {
+        triggerPaste(nativeWindow);
         return true;
     }
 
-    // Ctrl+V / Cmd+V paste
-    if (key == GLFW_KEY_V && (mods & (GLFW_MOD_CONTROL | GLFW_MOD_SUPER))) {
-        triggerPaste(nativeWindow);
+    const auto editRes = textEdit_.handleEditKey(inputText_, key, mods, 512, true, false);
+    if (editRes.handled) {
+        if (editRes.cursorMoved || editRes.textChanged) {
+            cursorBlink_ = 0.0f;
+        }
         return true;
     }
 
@@ -505,9 +570,10 @@ bool GistImportDialog::handleKey(
 bool GistImportDialog::handleChar(unsigned int codepoint) {
     if (!isOpen_) return false;
     if (busy_ || !inputFocused_) return true;
-    if (codepoint >= 32 && codepoint < 127 && inputText_.size() < 512) {
-        inputText_.push_back(static_cast<char>(codepoint));
-        cursorBlink_ = 0.0f;
+    if (codepoint >= 32 && codepoint < 127) {
+        if (textEdit_.insertChar(inputText_, static_cast<char>(codepoint), 512)) {
+            cursorBlink_ = 0.0f;
+        }
     }
     return true;
 }

@@ -275,6 +275,7 @@ sol.define_game({
     family: "Picture Gallery",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "custom",
     visibility: "half_open",
     tags: ["classic", "grid", "row_deal", "double_deck", "math"],
     layout: "grid",
@@ -322,6 +323,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "math", "redeal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -367,6 +369,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "math", "row_deal"],
     layout: "grid",
     tableau_build: "none",
+    empty_tableau: "custom",
     move_group: "single",
     grid_cols: 8,
     foundation_mode: "custom",
@@ -397,6 +400,203 @@ sol.define_game({
         zones: [
             { index: 0, name: "3x8 Grid (24 Stacks)", desc: "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)." },
             { index: 25, name: "Reserve Row (8 Piles)", desc: "Stock deals 1 card onto each of the 8 reserve piles." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Blue Jacket (Virginia Reel where any card can fill an empty space in the bottom reserve row 25..32)
+# =============================================================================
+
+def bj_drop(fz, i, tz):
+    if fz == tz or not vr_pick(fz, i):
+        return False
+    if tz >= 25 and tz <= 32:
+        return zone_size(tz) == 0
+    return vr_drop(fz, i, tz)
+
+sol.define_game({
+    id: "blue_jacket",
+    name: "Blue Jacket",
+    family: "Picture Gallery",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "math", "row_deal"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "custom",
+    move_group: "single",
+    grid_cols: 8,
+    foundation_mode: "custom",
+    description: "Relaxed Virginia Reel (Aces removed). Build 2-5-8-J, 3-6-9-Q, and 4-7-10-K in suit across a 3x8 grid; any playable card may also fill an empty space in the bottom 8-pile reserve row.",
+    decks: 2,
+    tableaus: 33,
+    foundations: 0,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 8,
+    max_redeals: 0,
+    demo_seed: 8,
+    demo_seeds: [8, 20],
+    eval_heuristic: dg_eval,
+    on_deal: vr_deal,
+    can_pick: vr_pick,
+    can_drop: bj_drop,
+    on_drop: dg_on_drop,
+    on_stock_click: vr_stock,
+    get_status: dg_status,
+    doc: {
+        meta: [3, "Medium", 2, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Complete all 24 four-card +3 suit sequences across the 3x8 grid (96 cards).", "Stock is exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "3x8 Grid (24 Stacks)", desc: "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)." },
+            { index: 25, name: "Reserve Row (8 Piles)", desc: "Stock deals 1 card onto each pile; any card may fill an empty slot in this row." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Three Up (3 Decks Virginia Reel: 0..35 3x12 +3 in suit, 36 Stripped Aces (12),
+#           37..48 12 Reserve Piles, 49 Stock deals 12 at a time)
+# =============================================================================
+
+def tup_deal():
+    i = zone_size(49) - 1
+    while i >= 0:
+        if card_rank(49, i) == 1:
+            extract_card(49, i, 36)
+            flip_card(36, zone_size(36) - 1, False)
+        i = i - 1
+    z = 0
+    while z <= 35 and zone_size(49) > 0:
+        move_cards(49, zone_size(49) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    z = 37
+    while z <= 48 and zone_size(49) > 0:
+        move_cards(49, zone_size(49) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def tup_eval():
+    ok = 0
+    z = 0
+    while z <= 35:
+        sz = zone_size(z)
+        row = math.floor(z / 12)
+        if sz > 0 and card_rank(z, 0) == row + 2:
+            ok = ok + sz
+        z = z + 1
+    return ok * 200 - zone_size(49) * 2
+
+def tup_pick(z, i):
+    if z >= 0 and z <= 35:
+        if zone_size(z) == 0 or i != zone_size(z) - 1:
+            return False
+        row = math.floor(z / 12)
+        if card_rank(z, 0) == row + 2:
+            return False
+        return True
+    if z >= 37 and z <= 48 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def tup_drop(fz, i, tz):
+    if fz == tz or not tup_pick(fz, i) or tz > 35:
+        return False
+    tsz = zone_size(tz)
+    row = math.floor(tz / 12)
+    base = row + 2
+    if tsz == 0:
+        return card_rank(fz, i) == base
+    if fz <= 35 and zone_size(fz) == 1 and tsz == 1 and card_rank(tz, 0) != base:
+        return card_rank(fz, 0) == base or card_rank(tz, 0) == math.floor(fz / 12) + 2
+    if card_rank(tz, 0) != base or tsz >= 4:
+        return False
+    return card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(fz, i) == card_rank(tz, tsz - 1) + 3
+
+def tup_on_drop(fz, i, tz):
+    if fz <= 35 and tz <= 35 and zone_size(fz) == 1 and zone_size(tz) == 1:
+        row = math.floor(tz / 12)
+        if card_rank(tz, 0) != row + 2:
+            move_cards(tz, 0, 36)
+            move_cards(fz, 0, tz)
+            move_cards(36, zone_size(36) - 1, fz)
+            return True
+    return False
+
+def tup_stock():
+    if zone_size(49) == 0:
+        return False
+    z = 37
+    while z <= 48 and zone_size(49) > 0:
+        move_cards(49, zone_size(49) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def tup_status():
+    ok = 0
+    z = 0
+    while z <= 35:
+        sz = zone_size(z)
+        row = math.floor(z / 12)
+        if sz == 4 and card_rank(z, 0) == row + 2:
+            ok = ok + 1
+        z = z + 1
+    if ok == 36:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "three_up",
+    name: "Three Up",
+    family: "Picture Gallery",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "three_deck", "grid", "math", "row_deal"],
+    layout: "grid",
+    tableau_build: "none",
+    empty_tableau: "custom",
+    move_group: "single",
+    grid_cols: 12,
+    foundation_mode: "custom",
+    description: "Three-deck Virginia Reel (12 Aces removed, 144 cards). Build 36 four-card +3 suit stacks (2-5-8-J, 3-6-9-Q, 4-7-10-K) across a 3x12 grid, fed by a 12-pile reserve row.",
+    decks: 3,
+    tableaus: 49,
+    foundations: 0,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 12,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: tup_eval,
+    on_deal: tup_deal,
+    can_pick: tup_pick,
+    can_drop: tup_drop,
+    on_drop: tup_on_drop,
+    on_stock_click: tup_stock,
+    get_status: tup_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Complete all 36 four-card +3 suit sequences across the 3x12 grid (144 cards).", "Stock is exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "3x12 Grid (36 Stacks)", desc: "Row 1: 2-5-8-J; Row 2: 3-6-9-Q; Row 3: 4-7-10-K (in suit)." },
+            { index: 37, name: "Reserve Row (12 Piles)", desc: "Stock deals 1 card onto each of the 12 reserve piles (0 redeals)." }
         ]
     }
 })

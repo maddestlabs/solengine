@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/osmosis.eats](../../../games/osmosis.eats) |
 | **Play Online** | [Play Osmosis](https://solitaireengine.org/?game=osmosis) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `48` verified via `solcli`).
 

@@ -164,6 +164,89 @@ def calc_status():
         return "victory"
     return "playing"
 
+# --- Double Dot (1d, 4F 2..5 +2 mod 13 in suit [2 Aces, 2 Twos], 8T 6..13 -2 mod 13 any suit, row deal) ---
+def dd_next_up2(r):
+    return ((r + 1) % 13) + 1
+def dd_next_dn2(r):
+    return ((r + 10) % 13) + 1
+def dd_deal():
+    # Pre-place 2 Aces (suits 0, 1) on Foundations 2..3 and 2 Twos (suits 2, 3) on Foundations 4..5
+    targets = [[0, 1, 2], [1, 1, 3], [2, 2, 4], [3, 2, 5]]
+    t = 0
+    while t < 4:
+        ts = targets[t][0]
+        tr = targets[t][1]
+        tz = targets[t][2]
+        i = zone_size(0) - 1
+        while i >= 0:
+            if card_suit(0, i) == ts and card_rank(0, i) == tr:
+                extract_card(0, i, tz)
+                flip_card(tz, 0, True)
+                i = -1
+            i = i - 1
+        t = t + 1
+    z = 6
+    while z <= 13 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+def dd_eval():
+    f = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    runs = 0
+    empty = 0
+    z = 6
+    while z <= 13:
+        sz = zone_size(z)
+        if sz == 0:
+            empty = empty + 1
+        else:
+            k = 0
+            while k < sz - 1:
+                if card_rank(z, k + 1) == dd_next_dn2(card_rank(z, k)):
+                    runs = runs + 1
+                k = k + 1
+        z = z + 1
+    return f * 400 + empty * 80 + runs * 35 - zone_size(0) * 5
+def dd_pick(z, i):
+    sz = zone_size(z)
+    if z < 6 or z > 13 or sz == 0 or i < 0 or i >= sz:
+        return False
+    k = i
+    while k < sz - 1:
+        if card_rank(z, k + 1) != dd_next_dn2(card_rank(z, k)):
+            return False
+        k = k + 1
+    return True
+def dd_drop(fz, i, tz):
+    if fz == tz or not dd_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0 or fsz >= 13:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == dd_next_up2(card_rank(tz, fsz - 1))
+    if tz >= 6 and tz <= 13:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return r == dd_next_dn2(card_rank(tz, tsz - 1))
+    return False
+def dd_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 6
+    while z <= 13 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
 # =============================================================================
 # Variant Definitions
 # =============================================================================
@@ -943,6 +1026,1040 @@ sol.define_game({
         zones: [
             { index: 0, name: "Foundations (8 Kings)", desc: "Zig-zag in suit: K, A, J, 2, 10, 3, 9, 4, 8, 5, 7, 6, Q." },
             { index: 8, name: "4 Waste Piles", desc: "Park drawn cards here; 2 non-shuffled redeals." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "double_dot",
+    name: "Double Dot",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "math", "row_deal"],
+    layout: "columns",
+    tableau_build: "custom",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Mathematical by-twos patience. Two foundations start on Aces and two on Twos, all building up in suit by +2 (wrapping K to 2 and Q to A). Eight tableau columns build down by -2 regardless of suit (ordered runs move together; any card fills spaces). Stock deals 1 card to each column (0 redeals).",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 8,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: dd_eval,
+    on_deal: dd_deal,
+    can_pick: dd_pick,
+    can_drop: dd_drop,
+    on_stock_click: dd_stock,
+    get_status: calc_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit by increments of 2 (13 cards each).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "40 cards; deals 1 face-up card onto each of the 8 Tableau columns (5 deals, 0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "2 Aces and 2 Twos pre-placed; build up in suit by +2 wrapping mod 13." },
+            { index: 6, name: "Tableau (8 Columns)", desc: "Build down by -2 regardless of suit (wrapping); ordered runs move together; any card fills spaces." }
+        ]
+    }
+})
+
+# --- Senior Wrangler (2d: 0 Redeal, 2..9 Fnd +1..+8 mod 13 suitless [1..8 pre-seeded], 10..17 8x12 Tab, 8 pile-redeals L->R) ---
+def swr_deal():
+    set_stat("REDEALS", 0)
+    r_need = 1
+    while r_need <= 8:
+        i = zone_size(0) - 1
+        while i >= 0:
+            if card_rank(0, i) == r_need:
+                extract_card(0, i, 1 + r_need)
+                flip_card(1 + r_need, 0, True)
+                i = -1
+            i = i - 1
+        r_need = r_need + 1
+    z = 10
+    while z <= 17:
+        k = 0
+        while k < 12 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def swr_eval():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 300 - get_stat("REDEALS", 0) * 10
+
+def swr_pick(z, i):
+    if z < 10 or z > 17:
+        return False
+    sz = zone_size(z)
+    return sz > 0 and i == sz - 1
+
+def swr_drop(fz, i, tz):
+    if not swr_pick(fz, i) or tz < 2 or tz > 9:
+        return False
+    fsz = zone_size(tz)
+    if fsz == 0 or fsz >= 13:
+        return False
+    step = tz - 1
+    top_r = card_rank(tz, fsz - 1)
+    exp = ((top_r + step - 1) % 13) + 1
+    return card_rank(fz, i) == exp
+
+def swr_stock():
+    red = get_stat("REDEALS", 0)
+    if red >= 8:
+        return False
+    src = 10 + red
+    set_stat("REDEALS", red + 1)
+    if zone_size(src) == 0:
+        return True
+    # Move all cards from src to scratch (0) reversing so original bottom->top is dealt out
+    while zone_size(src) > 0:
+        move_cards(src, zone_size(src) - 1, 0)
+    dst = red
+    while zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 10 + dst)
+        flip_card(10 + dst, zone_size(10 + dst) - 1, True)
+        dst = (dst + 1) % 8
+    return True
+
+def swr_status():
+    total = 0
+    z = 2
+    while z <= 9:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "senior_wrangler",
+    name: "Senior Wrangler",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "math", "open", "redeal"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Two-deck mathematical calculation classic. Eight foundations seeded A through 8 build up regardless of suit by +1 through +8 mod 13 (all finishing on Kings). Play exposed cards from 8 piles of 12, with 8 sequential pile-distribution redeals.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 8,
+    demo_seed: 544,
+    demo_seeds: [544],
+    eval_heuristic: swr_eval,
+    on_deal: swr_deal,
+    can_pick: swr_pick,
+    can_drop: swr_drop,
+    on_stock_click: swr_stock,
+    get_status: swr_status,
+    doc: {
+        meta: [3, "Medium", 2, "Accessible", 3, "Tactical"],
+        aliases: [],
+        goal: ["Complete all 8 modular-step foundations (+1..+8 mod 13) up to King (104 cards).", "All 8 pile-distribution redeals are used and no foundation plays remain."],
+        zones: [
+            { index: 0, name: "Pile Redeal (8)", desc: "Distributes the next tableau pile (left to right, 1..8) one card at a time across the 8 piles." },
+            { index: 2, name: "Foundations (+1..+8)", desc: "Seeded A..8; each builds up regardless of suit by its base rank (+1..+8 mod 13) to King." },
+            { index: 10, name: "Tableau (8 x 12)", desc: "96 open cards; top card of each pile plays to Foundations (no tableau building)." }
+        ]
+    }
+})
+
+# --- Primrose / Capuchin (2d: 2..9 8 suitless wrap Fnds, 10..17 8x12 Tab, 18..25 8 Cap Reserves; Fnd base = Res+1, Res finishes Fnd; 8 pile redeals) ---
+def prm_deal():
+    set_stat("REDEALS", 0)
+    z = 18
+    while z <= 25 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    z = 10
+    while z <= 17:
+        k = 0
+        while k < 12 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def prm_pick(z, i):
+    if z < 10 or z > 25:
+        return False
+    sz = zone_size(z)
+    return sz > 0 and i == sz - 1
+
+def prm_drop(fz, i, tz):
+    if not prm_pick(fz, i) or tz < 2 or tz > 9:
+        return False
+    f_idx = tz - 2
+    res_z = 18 + f_idx
+    fsz = zone_size(tz)
+    if fsz >= 13:
+        return False
+    if fsz == 12:
+        return fz == res_z
+    if fz >= 18:
+        return False
+    if zone_size(res_z) == 0:
+        return False
+    if fsz == 0:
+        want = (card_rank(res_z, 0) % 13) + 1
+        return card_rank(fz, i) == want
+    want = (card_rank(tz, fsz - 1) % 13) + 1
+    return card_rank(fz, i) == want
+
+sol.define_game({
+    id: "primrose",
+    name: "Primrose",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "open", "wrapping", "redeal"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Two-deck open patience (Capuchin) sharing Senior Wrangler's 8 pile-distribution redeals. Eight Reserves each cap one suitless wrapping Foundation (which starts 1 rank above its Reserve and finishes on the Reserve card).",
+    decks: 2,
+    tableaus: 16,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 8,
+    demo_seed: 25,
+    demo_seeds: [25],
+    eval_heuristic: swr_eval,
+    on_deal: prm_deal,
+    can_pick: prm_pick,
+    can_drop: prm_drop,
+    on_stock_click: swr_stock,
+    get_status: swr_status,
+    doc: {
+        meta: [3, "Medium", 2, "Accessible", 3, "Tactical"],
+        aliases: ["Capuchin"],
+        goal: ["Complete all 8 wrapping suitless Foundations (each capped by its matching Reserve card).", "All 8 pile-distribution redeals are used with no plays remaining."],
+        zones: [
+            { index: 0, name: "Pile Redeal (8)", desc: "Distributes the next tableau pile (left to right, 1..8) one card at a time across the 8 piles." },
+            { index: 2, name: "Foundations (1-8)", desc: "Start 1 rank above their paired Reserve (wrapping K-A) and build up by +1 regardless of suit; capped by the Reserve card." },
+            { index: 10, name: "Tableau (8 x 12)", desc: "96 open cards; top cards play to Foundations (no tableau building)." },
+            { index: 18, name: "8 Cap Reserves", desc: "Each Reserve card defines its Foundation's start (+1) and must be played as its 13th finishing card." }
+        ]
+    }
+})
+
+# --- Great Wheel (2d stripped 96-card [no Ks]: 2..9 Odd 3-5-7-9-J suit, 10..17 Even 2-4-6-8-10-Q suit, 18..25 8x4 Tab, 26 Ace Castoff) ---
+def gw_eval():
+    f = zone_size(26)
+    z = 2
+    while z <= 17:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 300 - zone_size(1) * 5 - zone_size(0) * 3
+
+def gw_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 18 and z <= 25)
+
+def gw_drop(fz, i, tz):
+    if fz == tz or not gw_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 3
+        if fsz >= 5:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 2
+    if tz >= 10 and tz <= 17:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 2
+        if fsz >= 6:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 2
+    if tz == 26:
+        return r == 1
+    if tz >= 18 and tz <= 25:
+        if zone_size(0) > 0:
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return zone_size(1) == 0
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def gw_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    return False
+
+def gw_te():
+    z = 18
+    while z <= 25:
+        if zone_size(z) == 0 and (zone_size(1) > 0 or zone_size(0) > 0):
+            k = 0
+            while k < 4 and (zone_size(1) > 0 or zone_size(0) > 0):
+                if zone_size(1) > 0:
+                    move_cards(1, zone_size(1) - 1, z)
+                    flip_card(z, zone_size(z) - 1, True)
+                elif zone_size(0) > 0:
+                    move_cards(0, zone_size(0) - 1, z)
+                    flip_card(z, zone_size(z) - 1, True)
+                k = k + 1
+        z = z + 1
+    return True
+
+def gw_status():
+    total = zone_size(26)
+    z = 2
+    while z <= 17:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 96:
+        return "victory"
+    return "playing"
+
+def gw_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Great Wheel: 16 Odd/Even Foundations (2..17) form an elliptical wheel around
+    # central Stock (0), Ace Castoff Hub (26), and Waste (1), with 8 Tableau stacks (18..25) below
+    cw = clamp(min(avail_w / 12.2, avail_h / 7.8), 24.0, 90.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    rx = cw * 5.25
+    ry = ch * 1.85
+    total_h = ry * 2.0 + ch * 2.45
+    cy = pad_top + max(0.0, (avail_h - total_h) * 0.5) + ry + ch * 0.5
+
+    # 16 Foundations around the wheel (2..9 Odd on upper/left half, 10..17 Even on lower/right half)
+    pi = 3.14159265
+    i = 0
+    while i < 16:
+        theta = -pi * 0.5 + (i / 16.0) * 2.0 * pi
+        px = cx + math.cos(theta) * rx - cw * 0.5
+        py = cy + math.sin(theta) * ry - ch * 0.5
+        set_zone_pose(2 + i, px, py, 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Central Hub: Stock (0) | Ace Castoff (26) | Waste (1)
+    set_zone_pose(0,  cx - cw * 1.75, cy - ch * 0.5, 0.0, 30)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(26, cx - cw * 0.50, cy - ch * 0.5, 0.0, 31)
+    set_zone_fan(26, 0.0, 0.0)
+    set_zone_pose(1,  cx + cw * 0.75, cy - ch * 0.5, 0.0, 32)
+    set_zone_fan(1, 0.0, 0.0)
+
+    # 8 Tableau stacks (18..25) along the bottom
+    t_step = cw * 1.15
+    t_x0 = cx - 3.5 * t_step - cw * 0.5
+    t_y = cy + ry + ch * 0.72
+    i = 0
+    while i < 8:
+        set_zone_pose(18 + i, t_x0 + i * t_step, t_y, 0.0, 40 + i)
+        set_zone_fan(18 + i, 0.0, 1.0)
+        set_zone_fan_step(18 + i, ch * 0.12)
+        i = i + 1
+    return True
+
+sol.define_game({
+    id: "great_wheel",
+    name: "Great Wheel",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "math", "same_suit"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "auto",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Two-deck odd/even by-twos patience (Kings excluded, 96 cards). Build 8 Odd foundations (3-5-7-9-J) and 8 Even foundations (2-4-6-8-10-Q) in suit while casting off Aces. Emptied tableau stacks refill with 4 cards from Waste/Stock; once Stock empties, build stacks down in suit.",
+    decks: 2,
+    exclude_ranks: [13],
+    tableaus: 9,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: gw_eval,
+    on_layout: gw_layout,
+    can_pick: gw_pick,
+    can_drop: gw_drop,
+    on_stock_click: gw_stock,
+    on_turn_end: gw_te,
+    get_status: gw_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Complete all 8 Odd (3-5-7-9-J) and 8 Even (2-4-6-8-10-Q) suit foundations plus the 8-Ace castoff pile.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "64 cards in Stock (Kings removed); draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Odd Foundations (1-8)", desc: "Build up by +2 in suit: 3-5-7-9-J." },
+            { index: 10, name: "Even Foundations (9-16)", desc: "Build up by +2 in suit: 2-4-6-8-10-Q." },
+            { index: 18, name: "Tableau (8 x 4)", desc: "Emptied stacks refill with 4 cards from Waste/Stock; once Stock empties, build down in suit." },
+            { index: 26, name: "Ace Castoff", desc: "Collects all 8 Aces." }
+        ]
+    }
+})
+
+# --- Double or Quits (1d: 2 Single Doubling Fnd [A,2,4,8,3,6,Q,J,9,5,10,7,A...], 3..9 7 auto-refill Reserves, Ks block, Draw 1, 2 redeals) ---
+def doq_deal():
+    set_stat("REDEALS", 0)
+    # Deal 1 non-King to Foundation (2) and 7 non-Kings to Reserves (3..9); sink any encountered Kings to bottom of Stock (0)
+    dealt = 0
+    guard = 0
+    while dealt < 8 and zone_size(0) > 0 and guard < 60:
+        top = zone_size(0) - 1
+        if card_rank(0, top) == 13:
+            move_cards_bottom(0, top, 0)
+        else:
+            dst = 2 + dealt
+            move_cards(0, top, dst)
+            flip_card(dst, 0, True)
+            dealt = dealt + 1
+        guard = guard + 1
+    return True
+
+def doq_eval():
+    return zone_size(2) * 400 - get_stat("REDEALS", 0) * 30 - zone_size(1) * 5
+
+def doq_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 3 and z <= 9)
+
+def doq_drop(fz, i, tz):
+    if tz != 2 or not doq_pick(fz, i):
+        return False
+    fsz = zone_size(2)
+    if fsz == 0:
+        return False
+    r = card_rank(fz, i)
+    if r == 13:
+        return False
+    top_r = card_rank(2, fsz - 1)
+    exp = (top_r * 2) % 13
+    return r == exp
+
+def doq_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if zone_size(1) > 0 and red < 2:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+def doq_te():
+    z = 3
+    while z <= 9:
+        if zone_size(z) == 0:
+            if zone_size(1) > 0:
+                move_cards(1, zone_size(1) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(0) > 0:
+                move_cards(0, zone_size(0) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def doq_status():
+    if zone_size(2) >= 48:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "double_or_quits",
+    name: "Double or Quits",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "math", "wrapping", "redeal"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "auto",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Classic doubling-rank calculation patience. Build all 48 non-King cards onto a single Foundation by doubling the rank mod 13 (A-2-4-8-3-6-Q-J-9-5-10-7-A...) from 7 auto-refilling Reserves and Waste. Kings are blockers. Draw 1, 2 redeals.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: doq_eval,
+    on_deal: doq_deal,
+    can_pick: doq_pick,
+    can_drop: doq_drop,
+    on_stock_click: doq_stock,
+    on_turn_end: doq_te,
+    get_status: doq_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Play all 48 non-King cards onto the single doubling Foundation (leaving only the 4 Kings).", "All 3 passes through the Stock are exhausted with no valid plays."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "44 cards in Stock; draw 1 to Waste (2 redeals, 3 passes total)." },
+            { index: 2, name: "Doubling Foundation", desc: "Builds by doubling rank mod 13 regardless of suit: A-2-4-8-3-6-Q-J-9-5-10-7-A..." },
+            { index: 3, name: "7 Auto-Refill Reserves", desc: "Refill immediately from Waste or Stock; Kings act as permanent blockers once dealt here." }
+        ]
+    }
+})
+
+# --- Regal Family (2d: 2..7 H/C/S down 10->A->K->J, 8 D up A->K, 9 D down J->Q wrap, 10..29 20x1 Tab [row deal 20, then up/down suit]) ---
+def rfm_eval():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 300 - zone_size(0) * 3
+
+def rfm_pick(z, i):
+    if z < 10 or z > 29:
+        return False
+    sz = zone_size(z)
+    return sz > 0 and i == sz - 1
+
+def rfm_drop(fz, i, tz):
+    if fz == tz or not rfm_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 7:
+        # 2..3 Hearts(1), 4..5 Clubs(3), 6..7 Spades(0): down 10->A->K->Q->J
+        want_s = 1
+        if tz >= 4 and tz <= 5:
+            want_s = 3
+        elif tz >= 6:
+            want_s = 0
+        if s != want_s:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 10
+        if fsz >= 13:
+            return False
+        top_r = card_rank(tz, fsz - 1)
+        exp = top_r - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    if tz == 8:
+        # Diamonds(2) up A->K
+        if s != 2:
+            return False
+        fsz = zone_size(8)
+        if fsz == 0:
+            return r == 1
+        return fsz < 13 and r == card_rank(8, fsz - 1) + 1
+    if tz == 9:
+        # Diamonds(2) down J->10..A->K->Q
+        if s != 2:
+            return False
+        fsz = zone_size(9)
+        if fsz == 0:
+            return r == 11
+        if fsz >= 13:
+            return False
+        top_r = card_rank(9, fsz - 1)
+        exp = top_r - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    if tz >= 10 and tz <= 29:
+        if zone_size(0) > 0:
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        tr = card_rank(tz, tsz - 1)
+        return r == (tr % 13) + 1 or tr == (r % 13) + 1
+    return False
+
+def rfm_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 29 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "regal_family",
+    name: "Regal Family",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "same_suit", "wrapping", "row_deal"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Asymmetric two-deck 20-pile patience. Hearts, Clubs, and Spades build DOWN from 10 wrapping to Jack; Diamonds build one UP (A to K) and one DOWN (J wrapping to Q). Deal 20 cards at a time from Stock; once Stock empties, build tableau up or down in suit.",
+    decks: 2,
+    tableaus: 20,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 20,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: rfm_eval,
+    can_pick: rfm_pick,
+    can_drop: rfm_drop,
+    on_stock_click: rfm_stock,
+    get_status: swr_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Complete all 8 asymmetric suit foundations (104 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "84 cards; deals 1 card onto each of the 20 Tableau piles (0 redeals)." },
+            { index: 2, name: "H / C / S Foundations (1-6)", desc: "Build DOWN in suit from 10 wrapping through Ace-King to Jack." },
+            { index: 8, name: "Diamond Foundations (7-8)", desc: "One builds UP (A-K) and one builds DOWN (J wrapping to Q)." },
+            { index: 10, name: "Tableau (20 Piles)", desc: "Play to Foundations during dealing; once Stock empties, build UP or DOWN in suit (wrapping A-K)." }
+        ]
+    }
+})
+
+# --- Carousel (2d no Kings = 96 cards; Radial: 2..9 Evens 2-Q by 2s, 10..17 Odds 3-J by 2s, 18 Center Aces alt-color, 19..26 8x4 Ring) ---
+def car_deal():
+    if not is_solver_sim():
+        set_zone_badge(18, "top", "ACES (8)", False)
+    return True
+
+def car_layout(bw, bh):
+    pad_top = max(14.0, get_safe_top() + 10.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(240.0, bw - pad_x * 2.0)
+    avail_h = max(220.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 14.5, avail_h / 8.5), 26.0, 92.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+    cx = bw * 0.5
+    # Top row: 8 Evens (2..9) + 8 Odds (10..17) in 2 compact arcs/rows
+    fgap = cw * 0.12
+    fw = 8.0 * cw + 7.0 * fgap
+    fx0 = (bw - fw) * 0.5
+    i = 0
+    while i < 8:
+        set_zone_pose(2 + i, fx0 + i * (cw + fgap), pad_top, 0.0, 4)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        set_zone_pose(10 + i, fx0 + i * (cw + fgap), pad_top + ch * 1.08, 0.0, 4)
+        set_zone_fan(10 + i, 0.0, 0.0)
+        i = i + 1
+    # Lower radial ring: Center Stock 0, Waste 1, Aces 18; 8 Ring Tableaus (19..26) orbiting
+    cy = pad_top + ch * 2.2 + (bh - pad_bot - (pad_top + ch * 2.2)) * 0.5
+    set_zone_pose(0, cx - cw * 1.7, cy - ch * 0.5, 0.0, 20)
+    set_zone_pose(1, cx - cw * 0.5, cy - ch * 0.5, 0.0, 20)
+    set_zone_pose(18, cx + cw * 0.7, cy - ch * 0.5, 0.0, 20)
+    set_zone_fan(18, 0.0, 0.0)
+    pi = 3.14159265
+    rx = min(avail_w * 0.41, cw * 5.2)
+    ry = min((bh - pad_bot - (pad_top + ch * 2.2)) * 0.38, ch * 1.85)
+    i = 0
+    while i < 8:
+        th = -pi * 0.5 + (i / 8.0) * 2.0 * pi
+        px = cx + math.cos(th) * rx - cw * 0.5
+        py = cy + math.sin(th) * ry - ch * 0.5
+        set_zone_pose(19 + i, px, py, 0.0, 8 + i)
+        set_zone_fan(19 + i, 0.0, 1.0)
+        set_zone_fan_step(19 + i, 0.0, ch * 0.14)
+        i = i + 1
+    return True
+
+def car_eval():
+    score = 0
+    z = 2
+    while z <= 18:
+        score = score + zone_size(z) * 280
+        z = z + 1
+    z = 19
+    while z <= 26:
+        sz = zone_size(z)
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 22
+            i = i + 1
+        z = z + 1
+    return score - zone_size(1) * 5
+
+def car_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 19 and z <= 26)
+
+def car_drop(fz, i, tz):
+    if fz == tz or not car_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz == 18:
+        if r != 1:
+            return False
+        fsz = zone_size(18)
+        if fsz == 0:
+            return True
+        return card_is_red(18, fsz - 1) != card_is_red(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 2
+        return fsz < 6 and card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 2
+    if tz >= 10 and tz <= 17:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 3
+        return fsz < 5 and card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 2
+    if tz >= 19 and tz <= 26:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return zone_size(0) == 0 and zone_size(1) == 0
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def car_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    return False
+
+def car_te():
+    z = 19
+    while z <= 26:
+        if zone_size(z) == 0 and (zone_size(1) > 0 or zone_size(0) > 0):
+            k = 0
+            while k < 4:
+                if zone_size(1) > 0:
+                    move_cards(1, zone_size(1) - 1, z)
+                    flip_card(z, zone_size(z) - 1, True)
+                elif zone_size(0) > 0:
+                    move_cards(0, zone_size(0) - 1, z)
+                    flip_card(z, zone_size(z) - 1, True)
+                k = k + 1
+        z = z + 1
+    return True
+
+def car_status():
+    tot = 0
+    z = 2
+    while z <= 18:
+        tot = tot + zone_size(z)
+        z = z + 1
+    if tot == 96:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "carousel",
+    name: "Carousel",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "radial", "same_suit"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "auto",
+    move_group: "single",
+    foundation_mode: "custom",
+    exclude_ranks: [13],
+    description: "Radial 96-card (no Kings) two-deck patience: 8 Even (2-Q by 2s) and 8 Odd (3-J by 2s) suit foundations plus a central alternating-color Ace pile, fed by 8 four-card ring columns that auto-refill 4 cards at a time.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [0, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 41,
+    demo_seeds: [41],
+    eval_heuristic: car_eval,
+    on_deal: car_deal,
+    on_layout: car_layout,
+    can_pick: car_pick,
+    can_drop: car_drop,
+    on_stock_click: car_stock,
+    on_turn_end: car_te,
+    get_status: car_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Complete all 8 Even, 8 Odd, and 1 Ace foundation (96 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "64 cards (no Kings); Draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "8 Even Foundations (2-Q)", desc: "Build up by 2s in suit: 2, 4, 6, 8, 10, Q." },
+            { index: 10, name: "8 Odd Foundations (3-J)", desc: "Build up by 2s in suit: 3, 5, 7, 9, J." },
+            { index: 18, name: "Central Ace Pile", desc: "Collects all 8 Aces in alternating colors." },
+            { index: 19, name: "8 Carousel Ring Columns", desc: "4 open cards each; build down by 1 in suit (single cards); empty columns auto-refill with 4 cards from Waste/Stock." }
+        ]
+    }
+})
+
+
+
+# =============================================================================
+# Greater Wheel (4 Decks Great Wheel, Kings excluded = 192 cards:
+#                2..17 16 Odd Suit Fnd (3-5-7-9-J), 18..33 16 Even Suit Fnd (2-4-6-8-10-Q),
+#                34..45 12 Tableau Stacks of 6, 46 Ace Castoff (16 Aces), 0 Stock, 1 Waste)
+# =============================================================================
+
+def grw_eval():
+    total = zone_size(46)
+    z = 2
+    while z <= 33:
+        total = total + zone_size(z)
+        z = z + 1
+    return total * 350 - zone_size(0) * 2
+
+def grw_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 34 and z <= 45)
+
+def grw_drop(fz, i, tz):
+    if fz == tz or not grw_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 17:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 3
+        if fsz >= 5:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 2
+    if tz >= 18 and tz <= 33:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 2
+        if fsz >= 6:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 2
+    if tz == 46:
+        return r == 1
+    if tz >= 34 and tz <= 45:
+        if zone_size(0) > 0:
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return zone_size(1) == 0
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def grw_te():
+    z = 34
+    while z <= 45:
+        if zone_size(z) == 0 and (zone_size(1) > 0 or zone_size(0) > 0):
+            k = 0
+            while k < 6 and (zone_size(1) > 0 or zone_size(0) > 0):
+                if zone_size(1) > 0:
+                    move_cards(1, zone_size(1) - 1, z)
+                    flip_card(z, zone_size(z) - 1, True)
+                elif zone_size(0) > 0:
+                    move_cards(0, zone_size(0) - 1, z)
+                    flip_card(z, zone_size(z) - 1, True)
+                k = k + 1
+        z = z + 1
+    return True
+
+def grw_status():
+    total = zone_size(46)
+    z = 2
+    while z <= 33:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 192:
+        return "victory"
+    return "playing"
+
+def grw_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Greater Wheel (4 decks, 47 zones): Two panoramic arched rows of 16 Foundations
+    # (Odd 2..17, Even 18..33), central Stock/Ace-Castoff/Waste hub, and 12 Tableau stacks (34..45)
+    cw = clamp(min(avail_w / 17.6, avail_h / 6.8), 22.0, 74.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    f_step = cw * 1.08
+    f_x0 = cx - 7.5 * f_step - cw * 0.5
+    total_h = ch * 4.55
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    i = 0
+    while i < 16:
+        # Gentle wheel-rim curve across the 16 foundation columns
+        u = (i - 7.5) / 7.5
+        arch = u * u * ch * 0.28
+        fx = f_x0 + i * f_step
+        set_zone_pose(2 + i,  fx, top_y + arch, 0.0, 10 + i)
+        set_zone_fan(2 + i, 0.0, 0.0)
+        set_zone_pose(18 + i, fx, top_y + ch * 1.08 + arch, 0.0, 26 + i)
+        set_zone_fan(18 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Central Hub Row: Stock (0) | Ace Castoff (46) | Waste (1)
+    hub_y = top_y + ch * 2.48
+    set_zone_pose(0,  cx - cw * 1.80, hub_y, 0.0, 45)
+    set_zone_fan(0, 0.0, 0.0)
+    set_zone_pose(46, cx - cw * 0.50, hub_y, 0.0, 46)
+    set_zone_fan(46, 0.0, 0.0)
+    set_zone_pose(1,  cx + cw * 0.80, hub_y, 0.0, 47)
+    set_zone_fan(1, 0.0, 0.0)
+
+    # 12 Tableau stacks (34..45) across the bottom
+    t_step = cw * 1.14
+    t_x0 = cx - 5.5 * t_step - cw * 0.5
+    t_y = hub_y + ch * 1.15
+    i = 0
+    while i < 12:
+        set_zone_pose(34 + i, t_x0 + i * t_step, t_y, 0.0, 50 + i)
+        set_zone_fan(34 + i, 0.0, 1.0)
+        set_zone_fan_step(34 + i, ch * 0.10)
+        i = i + 1
+    return True
+
+sol.define_game({
+    id: "greater_wheel",
+    name: "Greater Wheel",
+    family: "Calculation",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "four_deck", "math", "same_suit"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "auto",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Four-deck expansion of Great Wheel (Kings excluded, 192 cards): 16 Odd suit foundations (3-5-7-9-J), 16 Even suit foundations (2-4-6-8-10-Q), 16-Ace castoff, and 12 stacks of 6 cards.",
+    decks: 4,
+    exclude_ranks: [13],
+    tableaus: 13,
+    foundations: 32,
+    freecells: 0,
+    tableau_deal_counts: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: grw_eval,
+    on_layout: grw_layout,
+    can_pick: grw_pick,
+    can_drop: grw_drop,
+    on_stock_click: gw_stock,
+    on_turn_end: grw_te,
+    get_status: grw_status,
+    doc: {
+        meta: [5, "Epic", 4, "Hard", 4, "Strategic"],
+        aliases: [],
+        goal: ["Complete all 16 Odd (3-5-7-9-J) and 16 Even (2-4-6-8-10-Q) suit foundations plus the 16-Ace castoff pile (192 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "120 cards in Stock (Kings removed); draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Odd Foundations (1-16)", desc: "Build up by +2 in suit: 3-5-7-9-J." },
+            { index: 18, name: "Even Foundations (17-32)", desc: "Build up by +2 in suit: 2-4-6-8-10-Q." },
+            { index: 34, name: "Tableau (12 x 6)", desc: "Emptied stacks refill with 6 cards from Waste/Stock; once Stock empties, build down in suit." },
+            { index: 46, name: "Ace Castoff", desc: "Collects all 16 Aces." }
         ]
     }
 })

@@ -36,6 +36,7 @@ Expanded 10-column sibling of [Harp](./harp.md) `[GoodsolPGS]`, `[WolterSolitair
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Stock (`0`):** 49 cards face-down.
 - **Waste (`1`):** Empty.

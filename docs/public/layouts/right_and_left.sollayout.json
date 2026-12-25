@@ -1,0 +1,84 @@
+{
+  "spec": "card-layout/1",
+  "name": "Right and Left",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -1.14,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": 0.0,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 1.14,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "waste",
+      "x": 0.0,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "right_and_left",
+      "family": "Simple Pairs",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJSaWdodCBhbmQgTGVmdCIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotMS4xNCwieSI6LTAuOCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ3YXN0ZSIsIngiOjAuMCwieSI6LTAuOCwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS4xNCwieSI6LTAuOCwieiI6MjB9LHsiaWQiOiJ6MyIsInJvbGUiOiJ3YXN0ZSIsIngiOjAuMCwieSI6MC44LCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Deals 1 card to Left Waste and 1 card to Right Waste; unlimited redeals."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Left Waste",
+          "desc": "Pair top card with Right Waste when ranks match."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Cleared Pairs",
+          "desc": "Discarded matching-rank pairs."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "WST",
+          "role": "waste",
+          "name": "Right Waste",
+          "desc": "Pair top card with Left Waste when ranks match."
+        }
+      ]
+    }
+  }
+}

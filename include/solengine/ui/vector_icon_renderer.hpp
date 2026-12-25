@@ -223,7 +223,16 @@ void drawSettingsTabIcon(
     float alpha = 1.0f
 );
 
+struct RuleBadgeHit {
+    float x{0.0f};
+    float y{0.0f};
+    float w{0.0f};
+    float h{0.0f};
+    std::string tooltip;
+};
+
 // Compact visual pictogram strip summarizing a game's core rules across language bounds.
+// Optionally populates outHits with each badge's bounding box and tooltip text.
 // Returns the vertical height consumed (typically 22-24px).
 float drawGameRuleStrip(
     eatsbits::ui::BatchRenderer2D& r,
@@ -231,8 +240,36 @@ float drawGameRuleStrip(
     float x, float y, float maxW,
     float accentR, float accentG, float accentB,
     float trimR, float trimG, float trimB,
-    float alpha = 1.0f
+    float alpha = 1.0f,
+    std::vector<RuleBadgeHit>* outHits = nullptr,
+    bool includeDecks = true
 );
+
+// Computes bounding boxes and tooltip strings for drawGameRuleStrip without issuing draw calls.
+float computeGameRuleStripHits(
+    const SolitaireGameDef& def,
+    float x, float y, float maxW,
+    std::vector<RuleBadgeHit>& outHits,
+    bool includeDecks = true
+);
+
+// Semantic color palette for external links (links leaving the app to a web browser)
+// Distinct sky/cerulean blue that reads unmistakably across all table themes.
+constexpr float kExternalLinkFgR      = 0.44f;
+constexpr float kExternalLinkFgG      = 0.77f;
+constexpr float kExternalLinkFgB      = 0.99f;
+constexpr float kExternalLinkHoverFgR = 0.62f;
+constexpr float kExternalLinkHoverFgG = 0.87f;
+constexpr float kExternalLinkHoverFgB = 1.00f;
+constexpr float kExternalLinkBgR      = 0.08f;
+constexpr float kExternalLinkBgG      = 0.16f;
+constexpr float kExternalLinkBgB      = 0.26f;
+constexpr float kExternalLinkHoverBgR = 0.12f;
+constexpr float kExternalLinkHoverBgG = 0.24f;
+constexpr float kExternalLinkHoverBgB = 0.39f;
+constexpr float kExternalLinkBorderR  = 0.34f;
+constexpr float kExternalLinkBorderG  = 0.66f;
+constexpr float kExternalLinkBorderB  = 0.95f;
 
 } // namespace vector_icon
 
@@ -297,6 +334,7 @@ enum class VectorIconId : uint16_t {
     MechGrid,
     MechRpg,
     MechSandbox,
+    ExternalLink,
     Count
 };
 

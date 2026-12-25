@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/labyrinth.eats](../../../games/labyrinth.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck *Labyrinth* cousin: 8 columns dealt in rows of 8 feeding 4 A-up and 4 K-down suit foundations (1 redeal). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

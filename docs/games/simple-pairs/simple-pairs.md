@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** 9 face-up cards in a 3×3 grid; remaining 43 cards in Stock.
 - **Pairing:** Clear any two grid cards of **equal rank** (`7♠ + 7♥`). Empty spaces refill automatically from Stock.
 - **Victory:** Clear all 52 cards (by the pigeonhole principle, with 9 slots and 13 ranks, a deadlock only occurs when 9 distinct ranks appear simultaneously).

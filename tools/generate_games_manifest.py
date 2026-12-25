@@ -7,8 +7,13 @@ without eagerly parsing all .eats files at startup.
 import glob
 import json
 import os
+import pathlib
 import re
 import shutil
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from render_layout_svg import try_generate_cl1
 
 
 def parse_eats_value(raw: str):
@@ -70,10 +75,22 @@ def extract_games_from_file(path: str):
     entries = []
     for m in re.finditer(r'sol\.define_game\(\{([\s\S]*?)\n\}\)', txt):
         block = m.group(1)
+        # Extract doc.aliases before stripping nested doc: { ... } block
+        doc_aliases = []
+        m_doc = re.search(r'\bdoc\s*:\s*\{([\s\S]*)', block)
+        if m_doc:
+            m_al = re.search(r'\baliases\s*:\s*(\[[^\]]*\])', m_doc.group(1))
+            if m_al:
+                parsed = parse_eats_value(m_al.group(1))
+                if isinstance(parsed, list):
+                    doc_aliases = [str(a) for a in parsed if isinstance(a, str) and a.strip()]
+
         # Strip nested doc: { ... } block so key regexes only inspect top-level fields
         top = re.sub(r'\bdoc\s*:\s*\{[\s\S]*', '', block)
 
         item = {"file": filename}
+        if doc_aliases:
+            item["aliases"] = doc_aliases
 
         for k in STRING_KEYS:
             mm = re.search(rf'^\s*{k}\s*:\s*("(?:[^"\\]|\\.)*")', top, re.MULTILINE)
@@ -159,15 +176,55 @@ def enrich_manifest_entry(item: dict, catalog_by_id: dict, inventors_by_id: dict
         item["win_chance"] = int(cat["win_chance"])
     if "popularity" not in item and "popularity" in cat:
         item["popularity"] = int(cat["popularity"])
+    if "era" not in item and cat.get("era"):
+        item["era"] = cat["era"]
+    if "year" not in item and cat.get("year") is not None:
+        item["year"] = cat["year"]
+    if "layout_style" not in item and cat.get("layout_style"):
+        item["layout_style"] = cat["layout_style"]
+
+    # Merge aliases from .eats doc.aliases and catalog.json (preserving order, case-insensitive dedup)
+    merged_aliases = []
+    seen_low = set()
+    name_low = str(item.get("name", "")).strip().lower()
+    for src in (item.get("aliases") or [], cat.get("aliases") or []):
+        for a in src:
+            s = str(a).strip()
+            if not s:
+                continue
+            low = s.lower()
+            if low == name_low or low in seen_low:
+                continue
+            seen_low.add(low)
+            merged_aliases.append(s)
+    if merged_aliases:
+        item["aliases"] = merged_aliases
+    else:
+        item.pop("aliases", None)
+
+    # Game-specific VitePress docs slug (e.g. "sultan/sultan" -> https://solitaireengine.org/docs/games/sultan/sultan)
+    sol_meta = cat.get("solengine") or {}
+    doc_rel = sol_meta.get("doc")
+    if isinstance(doc_rel, str) and doc_rel.strip():
+        slug = doc_rel.strip().replace("\\", "/")
+        if slug.endswith(".md"):
+            slug = slug[:-3]
+        item["doc_slug"] = slug
 
 
 def main():
     catalog_by_id, inventors_by_id = load_catalog_enrichment()
 
     games = []
+    cl1_count = 0
     for path in sorted(glob.glob("games/*.eats")):
+        eats_path = pathlib.Path(path)
         for entry in extract_games_from_file(path):
             enrich_manifest_entry(entry, catalog_by_id, inventors_by_id)
+            cl1 = try_generate_cl1(eats_path, entry["id"])
+            if cl1:
+                entry["layout_cl1"] = cl1
+                cl1_count += 1
             games.append(entry)
 
     manifest = {
@@ -182,7 +239,7 @@ def main():
         f.write("\n")
 
     size_kb = os.path.getsize(out_path) / 1024.0
-    print(f"Generated {out_path}: {len(games)} games ({size_kb:.1f} KB)")
+    print(f"Generated {out_path}: {len(games)} games ({size_kb:.1f} KB, {cl1_count} with card-layout/1 CL1 blueprints)")
 
     web_games_dir = os.path.join("web", "games")
     if os.path.isdir(web_games_dir):

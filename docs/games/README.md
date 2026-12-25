@@ -67,22 +67,29 @@ flowchart LR
 - **52 Pickup** (2) — [games/fifty_two_pickup.eats](../../games/fifty_two_pickup.eats)
   - **[52 Pickup](52-card-pickup/fifty-two-card-pickup.md)** (`fifty_two_card_pickup`) — `documented` · `implemented`
   - **[52 Sort](52-card-pickup/fifty-two-sort.md)** (`fifty_two_sort`) — `documented` · `implemented`
-- **[Accordion](accordion/README.md)** (3) — [games/accordion.eats](../../games/accordion.eats)
+- **[Accordion](accordion/README.md)** (4) — [games/accordion.eats](../../games/accordion.eats)
   - **[Accordion](accordion/accordion.md)** (`accordion`) — `documented` · `implemented`
   - **[Accordion (32-Card)](accordion/accordion-32.md)** (`accordion_32`) — `documented` · `implemented`
   - **[Betrothal](accordion/betrothal.md)** (`betrothal`) — `documented` · `implemented`
-- **Aces and Kings** (1) — [games/aces_and_kings.eats](../../games/aces_and_kings.eats)
+  - **[Push Pin](accordion/push-pin.md)** (`push_pin`) — `documented` · `implemented`
+- **Aces and Kings** (4) — [games/aces_and_kings.eats](../../games/aces_and_kings.eats)
   - **[Aces and Kings](aces-and-kings/aces-and-kings.md)** (`aces_and_kings`) — `documented` · `implemented`
-- **Aces Up** (2) — [games/aces_up.eats](../../games/aces_up.eats)
+  - **[Acey and Kingsley](aces-and-kings/acey-and-kingsley.md)** (`acey_and_kingsley`) — `documented` · `implemented`
+  - **[Deuces and Queens](aces-and-kings/deuces-and-queens.md)** (`deuces_and_queens`) — `documented` · `implemented`
+  - **[Racing Aces](aces-and-kings/racing-aces.md)** (`racing_aces`) — `documented` · `implemented`
+- **Aces Up** (3) — [games/aces_up.eats](../../games/aces_up.eats)
   - **[Aces Up](aces-up/aces-up.md)** (`aces_up`) — `documented` · `implemented`
   - **[Perpetual Motion](aces-up/perpetual-motion.md)** (`perpetual_motion`) — `documented` · `implemented`
+  - **[Suits Up](aces-up/suits-up.md)** (`suits_up`) — `documented` · `implemented`
 - **Algerian** (3) — [games/algerian.eats](../../games/algerian.eats)
   - **[Algerian](algerian/algerian.md)** (`algerian`) — `documented` · `implemented`
   - **[British Square](algerian/british-square.md)** (`british_square`) — `documented` · `implemented`
   - **[Carthage](algerian/carthage.md)** (`carthage`) — `documented` · `implemented`
-- **Alhambra** (2) — [games/alhambra.eats](../../games/alhambra.eats)
+- **Alhambra** (4) — [games/alhambra.eats](../../games/alhambra.eats)
   - **[Alhambra](alhambra/alhambra.md)** (`alhambra`) — `documented` · `implemented`
   - **[Granada](alhambra/granada.md)** (`granada`) — `documented` · `implemented`
+  - **[Grant's Reinforcement](alhambra/grants-reinforcement.md)** (`grants_reinforcement`) — `documented` · `implemented`
+  - **[Reserves](alhambra/reserves.md)** (`reserves`) — `documented` · `implemented`
 - **Amazons** (2) — [games/amazons.eats](../../games/amazons.eats)
   - **[Amazons](amazons/amazons.md)** (`amazons`) — `documented` · `implemented`
   - **[Persian Patience](amazons/persian-patience.md)** (`persian_patience`) — `documented` · `implemented`
@@ -93,64 +100,107 @@ flowchart LR
   - **[Auld Lang Syne](auld-lang-syne/auld-lang-syne.md)** (`auld_lang_syne`) — `documented` · `implemented`
 - **Backbone** (1) — [games/backbone.eats](../../games/backbone.eats)
   - **[Backbone](backbone/backbone.md)** (`backbone`) — `documented` · `implemented`
-- **Baker's Dozen** (5) — [games/bakers_dozen.eats](../../games/bakers_dozen.eats)
+- **[Baker's Dozen](bakers-dozen/README.md)** (10) — [games/bakers_dozen.eats](../../games/bakers_dozen.eats)
   - **[Baker's Dozen](bakers-dozen/bakers-dozen.md)** (`bakers_dozen`) — `documented` · `implemented`
+  - **[Board Patience](bakers-dozen/board-patience.md)** (`board_patience`) — `documented` · `implemented`
   - **[Castles in Spain](bakers-dozen/castles-in-spain.md)** (`castles_in_spain`) — `documented` · `implemented`
+  - **[Cromwell](bakers-dozen/cromwell.md)** (`cromwell`) — `documented` · `implemented`
   - **[Good Measure](bakers-dozen/good-measure.md)** (`good_measure`) — `documented` · `implemented`
+  - **[Lucky Thirteen](bakers-dozen/lucky-thirteen.md)** (`lucky_thirteen`) — `documented` · `implemented`
   - **[Portuguese Solitaire](bakers-dozen/portuguese-solitaire.md)** (`portuguese_solitaire`) — `documented` · `implemented`
   - **[Spanish Patience](bakers-dozen/spanish-patience.md)** (`spanish_patience`) — `documented` · `implemented`
-- **[Beleaguered Castle](beleaguered-castle/README.md)** (10) — [games/beleaguered_castle.eats](../../games/beleaguered_castle.eats)
+  - **[Strata](bakers-dozen/strata.md)** (`strata`) — `documented` · `implemented`
+  - **[Vineyard](bakers-dozen/vineyard.md)** (`vineyard`) — `documented` · `implemented`
+- **[Beleaguered Castle](beleaguered-castle/README.md)** (24) — [games/beleaguered_castle.eats](../../games/beleaguered_castle.eats), [games/freecell.eats](../../games/freecell.eats)
+  - **[Arizona](beleaguered-castle/arizona.md)** (`arizona`) — `documented` · `implemented`
   - **[Beleaguered Castle](beleaguered-castle/beleaguered-castle.md)** (`beleaguered_castle`) — `documented` · `implemented`
   - **[British Constitution](beleaguered-castle/british-constitution.md)** (`british_constitution`) — `documented` · `implemented`
+  - **[Castle Mount](beleaguered-castle/castle-mount.md)** (`castle_mount`) — `documented` · `implemented`
+  - **[Castle's End](beleaguered-castle/castles-end.md)** (`castles_end`) — `documented` · `implemented`
   - **[Chessboard](beleaguered-castle/chessboard.md)** (`chessboard`) — `documented` · `implemented`
   - **[Citadel](beleaguered-castle/citadel.md)** (`citadel`) — `documented` · `implemented`
+  - **[Exiled Kings](beleaguered-castle/exiled-kings.md)** (`exiled_kings`) — `documented` · `implemented`
+  - **[Fifteen](beleaguered-castle/fifteen.md)** (`fifteen`) — `documented` · `implemented`
   - **[Fortress](beleaguered-castle/fortress.md)** (`fortress`) — `documented` · `implemented`
+  - **[Lasker](beleaguered-castle/lasker.md)** (`lasker`) — `documented` · `implemented`
   - **[Martha](beleaguered-castle/martha.md)** (`martha`) — `documented` · `implemented`
+  - **[Morehead](beleaguered-castle/morehead.md)** (`morehead`) — `documented` · `implemented`
+  - **[Morphy](beleaguered-castle/morphy.md)** (`morphy`) — `documented` · `implemented`
+  - **[Palace](beleaguered-castle/palace.md)** (`palace`) — `documented` · `implemented`
+  - **[Penelope's Web](beleaguered-castle/penelopes-web.md)** (`penelopes_web`) — `documented` · `implemented`
+  - **[Phoenix](beleaguered-castle/phoenix.md)** (`phoenix`) — `documented` · `implemented`
+  - **[Private Lane](beleaguered-castle/private-lane.md)** (`private_lane`) — `documented` · `implemented`
   - **[Raglan](beleaguered-castle/raglan.md)** (`raglan`) — `documented` · `implemented`
+  - **[Selective Castle](beleaguered-castle/selective-castle.md)** (`selective_castle`) — `documented` · `implemented`
+  - **[Stewart](beleaguered-castle/stewart.md)** (`stewart`) — `documented` · `implemented`
   - **[Stonewall](beleaguered-castle/stonewall.md)** (`stonewall`) — `documented` · `implemented`
   - **[Streets and Alleys](beleaguered-castle/streets-and-alleys.md)** (`streets_and_alleys`) — `documented` · `implemented`
   - **[Tableau](beleaguered-castle/tableau.md)** (`tableau`) — `documented` · `implemented`
-- **Bisley** (2) — [games/bisley.eats](../../games/bisley.eats)
+- **Bisley** (3) — [games/bisley.eats](../../games/bisley.eats)
   - **[Bisley](bisley/bisley.md)** (`bisley`) — `documented` · `implemented`
+  - **[Double Bisley](bisley/double-bisley.md)** (`double_bisley`) — `documented` · `implemented`
   - **[Sixes and Sevens](bisley/sixes-and-sevens.md)** (`sixes_and_sevens`) — `documented` · `implemented`
 - **Bowling** (1) — [games/bowling.eats](../../games/bowling.eats)
   - **[Bowling Solitaire](bowling/bowling-solitaire.md)** (`bowling_solitaire`) — `documented` · `implemented`
-- **[Braid](braid/README.md)** (2) — [games/braid.eats](../../games/braid.eats)
+- **[Braid](braid/README.md)** (3) — [games/braid.eats](../../games/braid.eats)
   - **[Braid](braid/braid.md)** (`braid`) — `documented` · `implemented`
+  - **[Fort](braid/fort.md)** (`fort`) — `documented` · `implemented`
   - **[Long Braid](braid/long-braid.md)** (`long_braid`) — `documented` · `implemented`
-- **Calculation** (7) — [games/calculation.eats](../../games/calculation.eats)
+- **Calculation** (15) — [games/calculation.eats](../../games/calculation.eats)
   - **[Appreciate](calculation/appreciate.md)** (`appreciate`) — `documented` · `implemented`
   - **[Betsy Ross](calculation/betsy-ross.md)** (`betsy_ross`) — `documented` · `implemented`
   - **[Birthday](calculation/birthday.md)** (`birthday`) — `documented` · `implemented`
   - **[Calculation](calculation/calculation.md)** (`calculation`) — `documented` · `implemented`
+  - **[Carousel](calculation/carousel.md)** (`carousel`) — `documented` · `implemented`
+  - **[Double Dot](calculation/double-dot.md)** (`double_dot`) — `documented` · `implemented`
+  - **[Double or Quits](calculation/double-or-quits.md)** (`double_or_quits`) — `documented` · `implemented`
+  - **[Great Wheel](calculation/great-wheel.md)** (`great_wheel`) — `documented` · `implemented`
+  - **[Greater Wheel](calculation/greater-wheel.md)** (`greater_wheel`) — `documented` · `implemented`
   - **[Imaginary Thirteen](calculation/imaginary-thirteen.md)** (`imaginary_thirteen`) — `documented` · `implemented`
   - **[Jubilee](calculation/jubilee.md)** (`jubilee`) — `documented` · `implemented`
   - **[One234](calculation/one234.md)** (`one234`) — `documented` · `implemented`
-- **[Canfield](canfield/README.md)** (13) — [games/canfield.eats](../../games/canfield.eats)
+  - **[Primrose](calculation/primrose.md)** (`primrose`) — `documented` · `implemented`
+  - **[Regal Family](calculation/regal-family.md)** (`regal_family`) — `documented` · `implemented`
+  - **[Senior Wrangler](calculation/senior-wrangler.md)** (`senior_wrangler`) — `documented` · `implemented`
+- **[Canfield](canfield/README.md)** (24) — [games/canfield.eats](../../games/canfield.eats)
   - **[Acme](canfield/acme.md)** (`acme`) — `documented` · `implemented`
   - **[American Toad](canfield/american-toad.md)** (`american_toad`) — `documented` · `implemented`
+  - **[Anno Domini](canfield/anno-domini.md)** (`anno_domini`) — `documented` · `implemented`
+  - **[Candike](canfield/candike.md)** (`candike`) — `documented` · `implemented`
   - **[Canfield](canfield/canfield.md)** (`canfield`) — `documented` · `implemented`
+  - **[Canfield Rush](canfield/canfield-rush.md)** (`canfield_rush`) — `documented` · `implemented`
   - **[Chameleon](canfield/chameleon.md)** (`chameleon`) — `documented` · `implemented`
+  - **[Demons and Thieves](canfield/demons-and-thieves.md)** (`demons_and_thieves`) — `documented` · `implemented`
   - **[Double Canfield](canfield/double-canfield.md)** (`double_canfield`) — `documented` · `implemented`
   - **[Duchess](canfield/duchess.md)** (`duchess`) — `documented` · `implemented`
+  - **[Duke](canfield/duke.md)** (`duke`) — `documented` · `implemented`
   - **[Eagle Wing](canfield/eagle-wing.md)** (`eagle_wing`) — `documented` · `implemented`
   - **[Gate](canfield/gate.md)** (`gate`) — `documented` · `implemented`
+  - **[Ladies Battle](canfield/ladies-battle.md)** (`ladies_battle`) — `documented` · `implemented`
+  - **[Lafayette](canfield/lafayette.md)** (`lafayette`) — `documented` · `implemented`
+  - **[Little Gate](canfield/little-gate.md)** (`little_gate`) — `documented` · `implemented`
+  - **[Quadruple Canfield](canfield/quadruple-canfield.md)** (`quadruple_canfield`) — `documented` · `implemented`
   - **[Rainbow](canfield/rainbow.md)** (`rainbow`) — `documented` · `implemented`
   - **[Saratoga Canfield](canfield/saratoga-canfield.md)** (`saratoga_canfield`) — `documented` · `implemented`
   - **[Seven Devils](canfield/seven-devils.md)** (`seven_devils`) — `documented` · `implemented`
   - **[Storehouse](canfield/storehouse.md)** (`storehouse`) — `documented` · `implemented`
   - **[Superior Canfield](canfield/superior-canfield.md)** (`superior_canfield`) — `documented` · `implemented`
-- **[Carpet](carpet/README.md)** (7) — [games/carpet.eats](../../games/carpet.eats)
+  - **[Triple Canfield](canfield/triple-canfield.md)** (`triple_canfield`) — `documented` · `implemented`
+  - **[Variegated Canfield](canfield/variegated-canfield.md)** (`variegated_canfield`) — `documented` · `implemented`
+- **[Carpet](carpet/README.md)** (9) — [games/carpet.eats](../../games/carpet.eats)
+  - **[Boxing the Compass](carpet/boxing-the-compass.md)** (`boxing_the_compass`) — `documented` · `implemented`
   - **[Carpet](carpet/carpet.md)** (`carpet`) — `documented` · `implemented`
   - **[Casket](carpet/casket.md)** (`casket`) — `documented` · `implemented`
+  - **[Dutch Solitaire](carpet/dutch-solitaire.md)** (`dutch_solitaire`) — `documented` · `implemented`
   - **[Four Winds](carpet/four-winds.md)** (`four_winds`) — `documented` · `implemented`
   - **[Grand Duchess](carpet/grand-duchess.md)** (`grand_duchess`) — `documented` · `implemented`
   - **[Indian Carpet](carpet/indian-carpet.md)** (`indian_carpet`) — `documented` · `implemented`
   - **[Parisienne](carpet/parisienne.md)** (`parisienne`) — `documented` · `implemented`
   - **[Persian Rug](carpet/persian-rug.md)** (`persian_rug`) — `documented` · `implemented`
-- **[Clock](clock/README.md)** (6) — [games/clock.eats](../../games/clock.eats)
+- **[Clock](clock/README.md)** (7) — [games/clock.eats](../../games/clock.eats)
   - **[Big Ben](clock/big-ben.md)** (`big_ben`) — `documented` · `implemented`
   - **[Clock Patience](clock/clock-patience.md)** (`clock_patience`) — `documented` · `implemented`
+  - **[Dial](clock/dial.md)** (`dial`) — `documented` · `implemented`
   - **[German Clock](clock/german-clock.md)** (`german_clock`) — `documented` · `implemented`
   - **[Grandfather's Clock](clock/grandfathers-clock.md)** (`grandfathers_clock`) — `documented` · `implemented`
   - **[Hide-and-Seek](clock/hide-and-seek.md)** (`hide_and_seek`) — `documented` · `implemented`
@@ -162,53 +212,147 @@ flowchart LR
 - **Cribbage Squares** (2) — [games/cribbage_squares.eats](../../games/cribbage_squares.eats)
   - **[Cribbage Solitaire](cribbage-squares/cribbage-solitaire.md)** (`cribbage_solitaire`) — `documented` · `implemented`
   - **[Cribbage Squares](cribbage-squares/cribbage-squares.md)** (`cribbage_squares`) — `documented` · `implemented`
-- **[Fan](fan/README.md)** (13) — [games/fan.eats](../../games/fan.eats)
+- **[Cruel](fan/README.md)** (3) — [games/fan.eats](../../games/fan.eats)
+  - **[Ripple Fan](fan/ripple-fan.md)** (`ripple_fan`) — `documented` · `implemented`
+  - **[Royal Family](fan/royal-family.md)** (`royal_family`) — `documented` · `implemented`
+  - **[Unusual](fan/unusual.md)** (`unusual`) — `documented` · `implemented`
+- **[Fan](fan/README.md)** (30) — [games/fan.eats](../../games/fan.eats)
+  - **[Alexander the Great](fan/alexander-the-great.md)** (`alexander_the_great`) — `documented` · `implemented`
+  - **[Bear River](fan/bear-river.md)** (`bear_river`) — `documented` · `implemented`
   - **[Belvedere](fan/belvedere.md)** (`belvedere`) — `documented` · `implemented`
+  - **[Box Fan](fan/box-fan.md)** (`box_fan`) — `documented` · `implemented`
   - **[Bristol](fan/bristol.md)** (`bristol`) — `documented` · `implemented`
+  - **[Buffalo Bill](fan/buffalo-bill.md)** (`buffalo_bill`) — `documented` · `implemented`
+  - **[Ceiling Fan](fan/ceiling-fan.md)** (`ceiling_fan`) — `documented` · `implemented`
+  - **[Club](fan/club.md)** (`club`) — `documented` · `implemented`
   - **[Cruel](fan/cruel.md)** (`cruel`) — `documented` · `implemented`
+  - **[Dover](fan/dover.md)** (`dover`) — `documented` · `implemented`
+  - **[Fascination Fan](fan/fascination-fan.md)** (`fascination_fan`) — `documented` · `implemented`
+  - **[Free Fan](fan/free-fan.md)** (`free_fan`) — `documented` · `implemented`
   - **[House in the Woods](fan/house-in-the-woods.md)** (`house_in_the_woods`) — `documented` · `implemented`
   - **[House on the Hill](fan/house-on-the-hill.md)** (`house_on_the_hill`) — `documented` · `implemented`
+  - **[Indefatigable](fan/indefatigable.md)** (`indefatigable`) — `documented` · `implemented`
+  - **[Intelligence](fan/intelligence.md)** (`intelligence`) — `documented` · `implemented`
   - **[La Belle Lucie](fan/la-belle-lucie.md)** (`la_belle_lucie`) — `documented` · `implemented`
+  - **[Little Billie](fan/little-billie.md)** (`little_billie`) — `documented` · `implemented`
+  - **[Lucky Piles](fan/lucky-piles.md)** (`lucky_piles`) — `documented` · `implemented`
+  - **[Nationale](fan/nationale.md)** (`nationale`) — `documented` · `implemented`
   - **[Perseverance](fan/perseverance.md)** (`perseverance`) — `documented` · `implemented`
   - **[Päckchen](fan/paeckchen.md)** (`paeckchen`) — `documented` · `implemented`
+  - **[Rainbow Fan](fan/rainbow-fan.md)** (`rainbow_fan`) — `documented` · `implemented`
+  - **[Scotch Patience](fan/scotch-patience.md)** (`scotch_patience`) — `documented` · `implemented`
   - **[Shamrocks](fan/shamrocks.md)** (`shamrocks`) — `documented` · `implemented`
   - **[Super Flower Garden](fan/super-flower-garden.md)** (`super_flower_garden`) — `documented` · `implemented`
   - **[The Fan](fan/the-fan.md)** (`the_fan`) — `documented` · `implemented`
   - **[Three Shuffles and a Draw](fan/three-shuffles-and-a-draw.md)** (`three_shuffles_and_a_draw`) — `documented` · `implemented`
   - **[Trefoil](fan/trefoil.md)** (`trefoil`) — `documented` · `implemented`
-- **Flower Garden** (3) — [games/flower_garden.eats](../../games/flower_garden.eats)
+  - **[Vincent](fan/vincent.md)** (`vincent`) — `documented` · `implemented`
+- **Flower Garden** (4) — [games/flower_garden.eats](../../games/flower_garden.eats)
   - **[Brigade](flower-garden/brigade.md)** (`brigade`) — `documented` · `implemented`
   - **[Flower Garden](flower-garden/flower-garden.md)** (`flower_garden`) — `documented` · `implemented`
+  - **[Gloucestershire](flower-garden/gloucestershire.md)** (`gloucestershire`) — `documented` · `implemented`
   - **[Wildflower](flower-garden/wildflower.md)** (`wildflower`) — `documented` · `implemented`
 - **Forge** (1) — [games/forge.eats](../../games/forge.eats)
   - **[Solitaire Forge](forge/solitaire-forge.md)** (`solitaire_forge`) — `documented` · `implemented`
-- **[Forty Thieves](forty-thieves/README.md)** (26) — [games/forty_thieves.eats](../../games/forty_thieves.eats)
+- **[Forty Thieves](forty-thieves/README.md)** (98) — [games/forty_thieves.eats](../../games/forty_thieves.eats)
+  - **[Adela](forty-thieves/adela.md)** (`adela`) — `documented` · `implemented`
+  - **[Ali Baba](forty-thieves/ali-baba.md)** (`ali_baba`) — `documented` · `implemented`
+  - **[Alternation](forty-thieves/alternation.md)** (`alternation`) — `documented` · `implemented`
   - **[Big Forty](forty-thieves/big-forty.md)** (`big_forty`) — `documented` · `implemented`
+  - **[Blind Patience](forty-thieves/blind-patience.md)** (`blind_patience`) — `documented` · `implemented`
   - **[Blockade](forty-thieves/blockade.md)** (`blockade`) — `documented` · `implemented`
+  - **[Breakwater](forty-thieves/breakwater.md)** (`breakwater`) — `documented` · `implemented`
   - **[Busy Aces](forty-thieves/busy-aces.md)** (`busy_aces`) — `documented` · `implemented`
+  - **[Carre Napoleon](forty-thieves/carre-napoleon.md)** (`carre_napoleon`) — `documented` · `implemented`
+  - **[Cassim](forty-thieves/cassim.md)** (`cassim`) — `documented` · `implemented`
+  - **[Castle of Indolence](forty-thieves/castle-of-indolence.md)** (`castle_of_indolence`) — `documented` · `implemented`
+  - **[Colonel](forty-thieves/colonel.md)** (`colonel`) — `documented` · `implemented`
   - **[Congress](forty-thieves/congress.md)** (`congress`) — `documented` · `implemented`
   - **[Corona](forty-thieves/corona.md)** (`corona`) — `documented` · `implemented`
+  - **[Crossroads](forty-thieves/crossroads.md)** (`crossroads`) — `documented` · `implemented`
   - **[Deuces](forty-thieves/deuces.md)** (`deuces`) — `documented` · `implemented`
+  - **[Dieppe](forty-thieves/dieppe.md)** (`dieppe`) — `documented` · `implemented`
   - **[Diplomat](forty-thieves/diplomat.md)** (`diplomat`) — `documented` · `implemented`
+  - **[Double Fives](forty-thieves/double-fives.md)** (`double_fives`) — `documented` · `implemented`
+  - **[Double Rail](forty-thieves/double-rail.md)** (`double_rail`) — `documented` · `implemented`
   - **[Downing Street](forty-thieves/downing-street.md)** (`downing_street`) — `documented` · `implemented`
   - **[Dress Parade](forty-thieves/dress-parade.md)** (`dress_parade`) — `documented` · `implemented`
+  - **[Eight by Eight](forty-thieves/eight-by-eight.md)** (`eight_by_eight`) — `documented` · `implemented`
+  - **[Eighty Thieves](forty-thieves/eighty-thieves.md)** (`eighty_thieves`) — `documented` · `implemented`
   - **[Emperor](forty-thieves/emperor.md)** (`emperor`) — `documented` · `implemented`
+  - **[Famous Fifty](forty-thieves/famous-fifty.md)** (`famous_fifty`) — `documented` · `implemented`
+  - **[Floradora](forty-thieves/floradora.md)** (`floradora`) — `documented` · `implemented`
   - **[Fortune's Favor](forty-thieves/fortunes-favor.md)** (`fortunes_favor`) — `documented` · `implemented`
+  - **[Forty and Eight](forty-thieves/forty-and-eight.md)** (`forty_and_eight`) — `documented` · `implemented`
   - **[Forty Thieves](forty-thieves/forty-thieves.md)** (`forty_thieves`) — `documented` · `implemented`
+  - **[Forty-Nine](forty-thieves/forty-nine.md)** (`forty_nine`) — `documented` · `implemented`
+  - **[Gotham](forty-thieves/gotham.md)** (`gotham`) — `documented` · `implemented`
+  - **[Hemispheres](forty-thieves/hemispheres.md)** (`hemispheres`) — `documented` · `implemented`
   - **[Indian](forty-thieves/indian.md)** (`indian`) — `documented` · `implemented`
+  - **[Interchange](forty-thieves/interchange.md)** (`interchange`) — `documented` · `implemented`
+  - **[Interment](forty-thieves/interment.md)** (`interment`) — `documented` · `implemented`
+  - **[Jacks in the Box](forty-thieves/jacks-in-the-box.md)** (`jacks_in_the_box`) — `documented` · `implemented`
   - **[Josephine](forty-thieves/josephine.md)** (`josephine`) — `documented` · `implemented`
+  - **[Junction](forty-thieves/junction.md)** (`junction`) — `documented` · `implemented`
+  - **[Lady Palk](forty-thieves/lady-palk.md)** (`lady_palk`) — `documented` · `implemented`
+  - **[Leprechaun](forty-thieves/leprechaun.md)** (`leprechaun`) — `documented` · `implemented`
   - **[Limited](forty-thieves/limited.md)** (`limited`) — `documented` · `implemented`
+  - **[Little Forty](forty-thieves/little-forty.md)** (`little_forty`) — `documented` · `implemented`
+  - **[Little Napoleon](forty-thieves/little-napoleon.md)** (`little_napoleon`) — `documented` · `implemented`
   - **[Lucas](forty-thieves/lucas.md)** (`lucas`) — `documented` · `implemented`
+  - **[Malmaison](forty-thieves/malmaison.md)** (`malmaison`) — `documented` · `implemented`
   - **[Maria](forty-thieves/maria.md)** (`maria`) — `documented` · `implemented`
+  - **[Marie Rose](forty-thieves/marie-rose.md)** (`marie_rose`) — `documented` · `implemented`
+  - **[McClellan](forty-thieves/mcclellan.md)** (`mcclellan`) — `documented` · `implemented`
+  - **[Midshipman](forty-thieves/midshipman.md)** (`midshipman`) — `documented` · `implemented`
+  - **[Mumbai](forty-thieves/mumbai.md)** (`mumbai`) — `documented` · `implemented`
+  - **[Napoleon's Folly](forty-thieves/napoleons-folly.md)** (`napoleons_folly`) — `documented` · `implemented`
+  - **[Napoleon's Shoulder](forty-thieves/napoleons-shoulder.md)** (`napoleons_shoulder`) — `documented` · `implemented`
   - **[Napoleon's Square](forty-thieves/napoleons-square.md)** (`napoleons_square`) — `documented` · `implemented`
+  - **[New York](forty-thieves/new-york.md)** (`new_york`) — `documented` · `implemented`
   - **[Number Ten](forty-thieves/number-ten.md)** (`number_ten`) — `documented` · `implemented`
+  - **[Octagon](forty-thieves/octagon.md)** (`octagon`) — `documented` · `implemented`
+  - **[Octave](forty-thieves/octave.md)** (`octave`) — `documented` · `implemented`
+  - **[Phantom Blockade](forty-thieves/phantom-blockade.md)** (`phantom_blockade`) — `documented` · `implemented`
+  - **[Pitt the Younger](forty-thieves/pitt-the-younger.md)** (`pitt_the_younger`) — `documented` · `implemented`
+  - **[Preference](forty-thieves/preference.md)** (`preference`) — `documented` · `implemented`
+  - **[Princess Patience](forty-thieves/princess-patience.md)** (`princess_patience`) — `documented` · `implemented`
+  - **[Q.C.](forty-thieves/qc.md)** (`qc`) — `documented` · `implemented`
+  - **[Quadrangle](forty-thieves/quadrangle.md)** (`quadrangle`) — `documented` · `implemented`
   - **[Rank and File](forty-thieves/rank-and-file.md)** (`rank_and_file`) — `documented` · `implemented`
   - **[Red and Black](forty-thieves/red-and-black.md)** (`red_and_black`) — `documented` · `implemented`
+  - **[Right Triangle](forty-thieves/right-triangle.md)** (`right_triangle`) — `documented` · `implemented`
+  - **[Roosevelt](forty-thieves/roosevelt.md)** (`roosevelt`) — `documented` · `implemented`
   - **[Roosevelt at San Juan](forty-thieves/roosevelt-at-san-juan.md)** (`roosevelt_at_san_juan`) — `documented` · `implemented`
   - **[Rouge et Noir](forty-thieves/rouge-et-noir.md)** (`rouge_et_noir`) — `documented` · `implemented`
+  - **[Rows of Four](forty-thieves/rows-of-four.md)** (`rows_of_four`) — `documented` · `implemented`
+  - **[Saxony](forty-thieves/saxony.md)** (`saxony`) — `documented` · `implemented`
+  - **[Senate](forty-thieves/senate.md)** (`senate`) — `documented` · `implemented`
+  - **[Senate +](forty-thieves/senate-plus.md)** (`senate_plus`) — `documented` · `implemented`
+  - **[Single Rail](forty-thieves/single-rail.md)** (`single_rail`) — `documented` · `implemented`
+  - **[Single Spark](forty-thieves/single-spark.md)** (`single_spark`) — `documented` · `implemented`
   - **[Six By Six](forty-thieves/six-by-six.md)** (`six_by_six`) — `documented` · `implemented`
   - **[Sixty Thieves](forty-thieves/sixty-thieves.md)** (`sixty_thieves`) — `documented` · `implemented`
+  - **[Small Triangle](forty-thieves/small-triangle.md)** (`small_triangle`) — `documented` · `implemented`
+  - **[Solid Square](forty-thieves/solid-square.md)** (`solid_square`) — `documented` · `implemented`
+  - **[Squadron](forty-thieves/squadron.md)** (`squadron`) — `documented` · `implemented`
   - **[Streets](forty-thieves/streets.md)** (`streets`) — `documented` · `implemented`
+  - **[Surprise](forty-thieves/surprise.md)** (`surprise`) — `documented` · `implemented`
+  - **[Taking Silk](forty-thieves/taking-silk.md)** (`taking_silk`) — `documented` · `implemented`
+  - **[The Spark](forty-thieves/the-spark.md)** (`the_spark`) — `documented` · `implemented`
+  - **[Thirty Nine Steps](forty-thieves/thirty-nine-steps.md)** (`thirty_nine_steps`) — `documented` · `implemented`
+  - **[Thirty-Six](forty-thieves/thirty-six.md)** (`thirty_six`) — `documented` · `implemented`
+  - **[Three Pirates](forty-thieves/three-pirates.md)** (`three_pirates`) — `documented` · `implemented`
+  - **[Triple Interchange](forty-thieves/triple-interchange.md)** (`triple_interchange`) — `documented` · `implemented`
+  - **[Triple Line](forty-thieves/triple-line.md)** (`triple_line`) — `documented` · `implemented`
+  - **[Triple Rail](forty-thieves/triple-rail.md)** (`triple_rail`) — `documented` · `implemented`
+  - **[Twin Queens](forty-thieves/twin-queens.md)** (`twin_queens`) — `documented` · `implemented`
+  - **[Union Square](forty-thieves/union-square.md)** (`union_square`) — `documented` · `implemented`
+  - **[Unlimited](forty-thieves/unlimited.md)** (`unlimited`) — `documented` · `implemented`
+  - **[Waning Moon](forty-thieves/waning-moon.md)** (`waning_moon`) — `documented` · `implemented`
+  - **[Waterloo](forty-thieves/waterloo.md)** (`waterloo`) — `documented` · `implemented`
+  - **[Wheatsheaf](forty-thieves/wheatsheaf.md)** (`wheatsheaf`) — `documented` · `implemented`
+  - **[Zerline](forty-thieves/zerline.md)** (`zerline`) — `documented` · `implemented`
 - **[Four Seasons](four-seasons/README.md)** (7) — [games/four_seasons.eats](../../games/four_seasons.eats)
   - **[Czarina](four-seasons/czarina.md)** (`czarina`) — `documented` · `implemented`
   - **[Florentine Patience](four-seasons/florentine-patience.md)** (`florentine_patience`) — `documented` · `implemented`
@@ -217,25 +361,71 @@ flowchart LR
   - **[Kings in the Corners](four-seasons/kings-in-the-corners.md)** (`kings_in_the_corners`) — `documented` · `implemented`
   - **[Simplicity](four-seasons/simplicity.md)** (`simplicity`) — `documented` · `implemented`
   - **[The Plot](four-seasons/the-plot.md)** (`the_plot`) — `documented` · `implemented`
-- **[FreeCell](freecell/README.md)** (7) — [games/freecell.eats](../../games/freecell.eats), [games/miss_milligan.eats](../../games/miss_milligan.eats)
+- **[FreeCell](freecell/README.md)** (38) — [games/freecell.eats](../../games/freecell.eats), [games/miss_milligan.eats](../../games/miss_milligan.eats)
+  - **[Antares](freecell/antares.md)** (`antares`) — `documented` · `implemented`
   - **[Baker's Game](freecell/bakers-game.md)** (`bakers_game`) — `documented` · `implemented`
+  - **[Bastion](freecell/bastion.md)** (`bastion`) — `documented` · `implemented`
+  - **[Bath](freecell/bath.md)** (`bath`) — `documented` · `implemented`
+  - **[Cell 11](freecell/cell-11.md)** (`cell_11`) — `documented` · `implemented`
+  - **[Challenge FreeCell](freecell/challenge-freecell.md)** (`challenge_freecell`) — `documented` · `implemented`
+  - **[Double Eight Off](freecell/double-eight-off.md)** (`double_eight_off`) — `documented` · `implemented`
+  - **[Double FreeCell](freecell/double-freecell.md)** (`double_freecell`) — `documented` · `implemented`
   - **[Eight Off](freecell/eight-off.md)** (`eight_off`) — `documented` · `implemented`
+  - **[Flow](freecell/flow.md)** (`flow`) — `documented` · `implemented`
+  - **[ForeCell](freecell/forecell.md)** (`forecell`) — `documented` · `implemented`
+  - **[Four Colours](freecell/four-colours.md)** (`four_colours`) — `documented` · `implemented`
+  - **[Four Stacks](freecell/four-stacks.md)** (`four_stacks`) — `documented` · `implemented`
   - **[FreeCell](freecell/freecell.md)** (`freecell`) — `documented` · `implemented`
+  - **[Haystack](freecell/haystack.md)** (`haystack`) — `documented` · `implemented`
+  - **[KingCell](freecell/kingcell.md)** (`kingcell`) — `documented` · `implemented`
+  - **[Kings](freecell/kings.md)** (`kings`) — `documented` · `implemented`
   - **[Milligan Cell](freecell/milligan-cell.md)** (`milligan_cell`) — `documented` · `implemented`
+  - **[Napoleon](freecell/napoleon.md)** (`napoleon`) — `documented` · `implemented`
+  - **[Needle](freecell/needle.md)** (`needle`) — `documented` · `implemented`
+  - **[Opus](freecell/opus.md)** (`opus`) — `documented` · `implemented`
   - **[Penguin](freecell/penguin.md)** (`penguin`) — `documented` · `implemented`
+  - **[Pitchfork](freecell/pitchfork.md)** (`pitchfork`) — `documented` · `implemented`
+  - **[Repair](freecell/repair.md)** (`repair`) — `documented` · `implemented`
+  - **[Sarlacc](freecell/sarlacc.md)** (`sarlacc`) — `documented` · `implemented`
   - **[Seahaven Towers](freecell/seahaven-towers.md)** (`seahaven_towers`) — `documented` · `implemented`
+  - **[Seven by Five](freecell/seven-by-five.md)** (`seven_by_five`) — `documented` · `implemented`
+  - **[Seven by Four](freecell/seven-by-four.md)** (`seven_by_four`) — `documented` · `implemented`
+  - **[Skippy](freecell/skippy.md)** (`skippy`) — `documented` · `implemented`
+  - **[Snake](freecell/snake.md)** (`snake`) — `documented` · `implemented`
   - **[Stalactites](freecell/stalactites.md)** (`stalactites`) — `documented` · `implemented`
-- **[Gaps](gaps/README.md)** (4) — [games/gaps.eats](../../games/gaps.eats)
+  - **[Super Challenge FreeCell](freecell/super-challenge-freecell.md)** (`super_challenge_freecell`) — `documented` · `implemented`
+  - **[Ten By One](freecell/ten-by-one.md)** (`ten_by_one`) — `documented` · `implemented`
+  - **[Thirty](freecell/thirty.md)** (`thirty`) — `documented` · `implemented`
+  - **[Triple FreeCell](freecell/triple-freecell.md)** (`triple_freecell`) — `documented` · `implemented`
+  - **[Tuxedo](freecell/tuxedo.md)** (`tuxedo`) — `documented` · `implemented`
+  - **[Wading Pool](freecell/wading-pool.md)** (`wading_pool`) — `documented` · `implemented`
+  - **[Wave Motion](freecell/wave-motion.md)** (`wave_motion`) — `documented` · `implemented`
+- **[Gaps](gaps/README.md)** (7) — [games/gaps.eats](../../games/gaps.eats)
   - **[Addiction](gaps/addiction.md)** (`addiction`) — `documented` · `implemented`
+  - **[Free Parking](gaps/free-parking.md)** (`free_parking`) — `documented` · `implemented`
   - **[Gaps](gaps/gaps.md)** (`gaps`) — `documented` · `implemented`
+  - **[House of Commons](gaps/house-of-commons.md)** (`house_of_commons`) — `documented` · `implemented`
   - **[Maze](gaps/maze.md)** (`maze`) — `documented` · `implemented`
   - **[Pas de Deux](gaps/pas-de-deux.md)** (`pas_de_deux`) — `documented` · `implemented`
-- **[Golf](golf/README.md)** (7) — [games/golf.eats](../../games/golf.eats)
+  - **[Spaces and Aces](gaps/spaces-and-aces.md)** (`spaces_and_aces`) — `documented` · `implemented`
+- **[Golf](golf/README.md)** (19) — [games/golf.eats](../../games/golf.eats)
+  - **[All in a Row](golf/all-in-a-row.md)** (`all_in_a_row`) — `documented` · `implemented`
+  - **[Ants](golf/ants.md)** (`ants`) — `documented` · `implemented`
+  - **[Binary Star](golf/binary-star.md)** (`binary_star`) — `documented` · `implemented`
   - **[Black Hole](golf/black-hole.md)** (`black_hole`) — `documented` · `implemented`
   - **[Black Hole Infinite](golf/black-hole-infinite.md)** (`black_hole_infinite`) — `documented` · `implemented`
+  - **[Bobby](golf/bobby.md)** (`bobby`) — `documented` · `implemented`
+  - **[Double Golf](golf/double-golf.md)** (`double_golf`) — `documented` · `implemented`
+  - **[Double Putt](golf/double-putt.md)** (`double_putt`) — `documented` · `implemented`
+  - **[Eliminator](golf/eliminator.md)** (`eliminator`) — `documented` · `implemented`
+  - **[Four Leaf Clovers](golf/four-leaf-clovers.md)** (`four_leaf_clovers`) — `documented` · `implemented`
   - **[Golf](golf/golf.md)** (`golf`) — `documented` · `implemented`
+  - **[King's Way](golf/kings-way.md)** (`kings_way`) — `documented` · `implemented`
   - **[Putt Putt](golf/putt-putt.md)** (`putt_putt`) — `documented` · `implemented`
   - **[Pyramid Golf](golf/pyramid-golf.md)** (`pyramid_golf`) — `documented` · `implemented`
+  - **[Robert](golf/robert.md)** (`robert`) — `documented` · `implemented`
+  - **[Sticko](golf/sticko.md)** (`sticko`) — `documented` · `implemented`
+  - **[Striptease](golf/striptease.md)** (`striptease`) — `documented` · `implemented`
   - **[TriPeaks](golf/tri-peaks.md)** (`tri_peaks`) — `documented` · `implemented`
   - **[TriPeaks Infinite](golf/tri-peaks-infinite.md)** (`tri_peaks_infinite`) — `documented` · `implemented`
 - **[Hit or Miss](hit-or-miss/README.md)** (6) — [games/hit_or_miss.eats](../../games/hit_or_miss.eats)
@@ -248,23 +438,83 @@ flowchart LR
 - **King's Audience** (2) — [games/kings_audience.eats](../../games/kings_audience.eats)
   - **[King's Audience](kings-audience/kings-audience.md)** (`kings_audience`) — `documented` · `implemented`
   - **[Rosamund's Bower](kings-audience/rosamunds-bower.md)** (`rosamunds_bower`) — `documented` · `implemented`
-- **[Klondike](klondike/README.md)** (16) — [games/klondike.eats](../../games/klondike.eats)
+- **[Klondike](klondike/README.md)** (76) — [games/klondike.eats](../../games/klondike.eats)
+  - **[Ace of Hearts](klondike/ace-of-hearts.md)** (`ace_of_hearts`) — `documented` · `implemented`
   - **[Agnes](klondike/agnes.md)** (`agnes`) — `documented` · `implemented`
+  - **[Agnes Sorel](klondike/agnes-sorel.md)** (`agnes_sorel`) — `documented` · `implemented`
+  - **[Agnes Two](klondike/agnes-two.md)** (`agnes_two`) — `documented` · `implemented`
+  - **[American Canister](klondike/american-canister.md)** (`american_canister`) — `documented` · `implemented`
+  - **[Arabella](klondike/arabella.md)** (`arabella`) — `documented` · `implemented`
+  - **[Athena](klondike/athena.md)** (`athena`) — `documented` · `implemented`
+  - **[Aunt Mary](klondike/aunt-mary.md)** (`aunt_mary`) — `documented` · `implemented`
   - **[Batsford](klondike/batsford.md)** (`batsford`) — `documented` · `implemented`
+  - **[Batsford Again](klondike/batsford-again.md)** (`batsford_again`) — `documented` · `implemented`
+  - **[Big Bertha](klondike/big-bertha.md)** (`big_bertha`) — `documented` · `implemented`
   - **[Big Harp](klondike/big-harp.md)** (`big_harp`) — `documented` · `implemented`
+  - **[Blind Alleys](klondike/blind-alleys.md)** (`blind_alleys`) — `documented` · `implemented`
+  - **[Brazilian](klondike/brazilian.md)** (`brazilian`) — `documented` · `implemented`
+  - **[British Canister](klondike/british-canister.md)** (`british_canister`) — `documented` · `implemented`
+  - **[Canister](klondike/canister.md)** (`canister`) — `documented` · `implemented`
+  - **[Carlton](klondike/carlton.md)** (`carlton`) — `documented` · `implemented`
+  - **[Chinaman](klondike/chinaman.md)** (`chinaman`) — `documented` · `implemented`
+  - **[Chinese Klondike](klondike/chinese-klondike.md)** (`chinese_klondike`) — `documented` · `implemented`
+  - **[Cone](klondike/cone.md)** (`cone`) — `documented` · `implemented`
+  - **[Double Easthaven](klondike/double-easthaven.md)** (`double_easthaven`) — `documented` · `implemented`
+  - **[Double Kingsley](klondike/double-kingsley.md)** (`double_kingsley`) — `documented` · `implemented`
+  - **[Double Klondike](klondike/double-klondike.md)** (`double_klondike`) — `documented` · `implemented`
+  - **[Double Trigon](klondike/double-trigon.md)** (`double_trigon`) — `documented` · `implemented`
+  - **[Dumfries](klondike/dumfries.md)** (`dumfries`) — `documented` · `implemented`
+  - **[Eastcliff](klondike/eastcliff.md)** (`eastcliff`) — `documented` · `implemented`
   - **[Easthaven](klondike/easthaven.md)** (`easthaven`) — `documented` · `implemented`
+  - **[Eclipse](klondike/eclipse.md)** (`eclipse`) — `documented` · `implemented`
+  - **[Elba](klondike/elba.md)** (`elba`) — `documented` · `implemented`
+  - **[Eternal Triangle](klondike/eternal-triangle.md)** (`eternal_triangle`) — `documented` · `implemented`
+  - **[Galloway](klondike/galloway.md)** (`galloway`) — `documented` · `implemented`
   - **[Gargantua](klondike/gargantua.md)** (`gargantua`) — `documented` · `implemented`
   - **[Giant](klondike/giant.md)** (`giant`) — `documented` · `implemented`
+  - **[Gold Mine](klondike/gold-mine.md)** (`gold_mine`) — `documented` · `implemented`
+  - **[Gold Rush](klondike/gold-rush.md)** (`gold_rush`) — `documented` · `implemented`
   - **[Harp](klondike/harp.md)** (`harp`) — `documented` · `implemented`
+  - **[Inquisitor](klondike/inquisitor.md)** (`inquisitor`) — `documented` · `implemented`
+  - **[Irmgard](klondike/irmgard.md)** (`irmgard`) — `documented` · `implemented`
   - **[King Albert](klondike/king-albert.md)** (`king_albert`) — `documented` · `implemented`
+  - **[Kingsley](klondike/kingsley.md)** (`kingsley`) — `documented` · `implemented`
   - **[Klondike (Draw 1)](klondike/klondike.md)** (`klondike_draw_1`) — `documented` · `implemented`
   - **[Klondike (Draw 3)](klondike/klondike.md)** (`klondike_draw_3`) — `documented` · `implemented`
   - **[Klondike (Vegas)](klondike/klondike-vegas.md)** (`klondike_vegas`) — `documented` · `implemented`
+  - **[Klondike Territory](klondike/klondike-territory.md)** (`klondike_territory`) — `documented` · `implemented`
+  - **[Lady Jane](klondike/lady-jane.md)** (`lady_jane`) — `documented` · `implemented`
+  - **[Lanes](klondike/lanes.md)** (`lanes`) — `documented` · `implemented`
+  - **[Legion](klondike/legion.md)** (`legion`) — `documented` · `implemented`
   - **[Millie](klondike/millie.md)** (`millie`) — `documented` · `implemented`
+  - **[Minerva](klondike/minerva.md)** (`minerva`) — `documented` · `implemented`
+  - **[Moving Left](klondike/moving-left.md)** (`moving_left`) — `documented` · `implemented`
+  - **[Munger](klondike/munger.md)** (`munger`) — `documented` · `implemented`
+  - **[Mystique](klondike/mystique.md)** (`mystique`) — `documented` · `implemented`
   - **[Nine Across](klondike/nine-across.md)** (`nine_across`) — `documented` · `implemented`
+  - **[Northwest Territory](klondike/northwest-territory.md)** (`northwest_territory`) — `documented` · `implemented`
+  - **[Pantagruel](klondike/pantagruel.md)** (`pantagruel`) — `documented` · `implemented`
+  - **[Pas Seul](klondike/pas-seul.md)** (`pas_seul`) — `documented` · `implemented`
+  - **[Quadruple Klondike](klondike/quadruple-klondike.md)** (`quadruple_klondike`) — `documented` · `implemented`
+  - **[Queen Victoria](klondike/queen-victoria.md)** (`queen_victoria`) — `documented` · `implemented`
+  - **[Queenie](klondike/queenie.md)** (`queenie`) — `documented` · `implemented`
+  - **[Saratoga](klondike/saratoga.md)** (`saratoga`) — `documented` · `implemented`
+  - **[Smokey](klondike/smokey.md)** (`smokey`) — `documented` · `implemented`
+  - **[Somerset](klondike/somerset.md)** (`somerset`) — `documented` · `implemented`
+  - **[Souter](klondike/souter.md)** (`souter`) — `documented` · `implemented`
+  - **[Spike](klondike/spike.md)** (`spike`) — `documented` · `implemented`
+  - **[Steps](klondike/steps.md)** (`steps`) — `documented` · `implemented`
+  - **[Steve](klondike/steve.md)** (`steve`) — `documented` · `implemented`
+  - **[Swiss](klondike/swiss.md)** (`swiss`) — `documented` · `implemented`
+  - **[Thieves of Egypt](klondike/thieves-of-egypt.md)** (`thieves_of_egypt`) — `documented` · `implemented`
   - **[Thumb and Pouch](klondike/thumb-and-pouch.md)** (`thumb_and_pouch`) — `documented` · `implemented`
+  - **[Trigon](klondike/trigon.md)** (`trigon`) — `documented` · `implemented`
+  - **[Triple Easthaven](klondike/triple-easthaven.md)** (`triple_easthaven`) — `documented` · `implemented`
+  - **[Triple Klondike](klondike/triple-klondike.md)** (`triple_klondike`) — `documented` · `implemented`
+  - **[Usk](klondike/usk.md)** (`usk`) — `documented` · `implemented`
   - **[Westcliff](klondike/westcliff.md)** (`westcliff`) — `documented` · `implemented`
   - **[Whitehead](klondike/whitehead.md)** (`whitehead`) — `documented` · `implemented`
+  - **[Whitehorse](klondike/whitehorse.md)** (`whitehorse`) — `documented` · `implemented`
 - **Labyrinth** (3) — [games/labyrinth.eats](../../games/labyrinth.eats)
   - **[Babette](labyrinth/babette.md)** (`babette`) — `documented` · `implemented`
   - **[Labyrinth](labyrinth/labyrinth.md)** (`labyrinth`) — `documented` · `implemented`
@@ -292,7 +542,7 @@ flowchart LR
   - **[Little Milligan](miss-milligan/little-milligan.md)** (`little_milligan`) — `documented` · `implemented`
   - **[Milligan Harp](miss-milligan/milligan-harp.md)** (`milligan_harp`) — `documented` · `implemented`
   - **[Miss Milligan](miss-milligan/miss-milligan.md)** (`miss_milligan`) — `documented` · `implemented`
-- **Mount Olympus** (10) — [games/mount_olympus.eats](../../games/mount_olympus.eats)
+- **Mount Olympus** (11) — [games/mount_olympus.eats](../../games/mount_olympus.eats)
   - **[Contradance](mount-olympus/contradance.md)** (`contradance`) — `documented` · `implemented`
   - **[Gavotte](mount-olympus/gavotte.md)** (`gavotte`) — `documented` · `implemented`
   - **[Interregnum](mount-olympus/interregnum.md)** (`interregnum`) — `documented` · `implemented`
@@ -303,6 +553,7 @@ flowchart LR
   - **[Precedence](mount-olympus/precedence.md)** (`precedence`) — `documented` · `implemented`
   - **[Quadrille](mount-olympus/quadrille.md)** (`quadrille`) — `documented` · `implemented`
   - **[Royal Rendezvous](mount-olympus/royal-rendezvous.md)** (`royal_rendezvous`) — `documented` · `implemented`
+  - **[Zeus](mount-olympus/zeus.md)** (`zeus`) — `documented` · `implemented`
 - **Ninety-One** (1) — [games/ninety_one.eats](../../games/ninety_one.eats)
   - **[Ninety-One](ninety-one/ninety-one.md)** (`ninety_one`) — `documented` · `implemented`
 - **Nivernaise** (4) — [games/nivernaise.eats](../../games/nivernaise.eats)
@@ -312,21 +563,31 @@ flowchart LR
   - **[Tournament](nivernaise/tournament.md)** (`tournament`) — `documented` · `implemented`
 - **Odd and Even** (1) — [games/mount_olympus.eats](../../games/mount_olympus.eats)
   - **[Odd and Even](odd-and-even/odd-and-even.md)** (`odd_and_even`) — `documented` · `implemented`
-- **Osmosis** (1) — [games/osmosis.eats](../../games/osmosis.eats)
+- **Osmosis** (4) — [games/osmosis.eats](../../games/osmosis.eats)
+  - **[Bridesmaids](osmosis/bridesmaids.md)** (`bridesmaids`) — `documented` · `implemented`
+  - **[Open Peek](osmosis/open-peek.md)** (`open_peek`) — `documented` · `implemented`
   - **[Osmosis](osmosis/osmosis.md)** (`osmosis`) — `documented` · `implemented`
+  - **[Peek](osmosis/peek.md)** (`peek`) — `documented` · `implemented`
 - **Peradventure** (1) — [games/peradventure.eats](../../games/peradventure.eats)
   - **[Peradventure](peradventure/peradventure.md)** (`peradventure`) — `documented` · `implemented`
-- **Picture Gallery** (3) — [games/picture_gallery.eats](../../games/picture_gallery.eats)
+- **Picture Gallery** (5) — [games/picture_gallery.eats](../../games/picture_gallery.eats)
+  - **[Blue Jacket](picture-gallery/blue-jacket.md)** (`blue_jacket`) — `documented` · `implemented`
   - **[Devil's Grip](picture-gallery/devils-grip.md)** (`devils_grip`) — `documented` · `implemented`
   - **[Picture Gallery](picture-gallery/picture-gallery.md)** (`picture_gallery`) — `documented` · `implemented`
+  - **[Three Up](picture-gallery/three-up.md)** (`three_up`) — `documented` · `implemented`
   - **[Virginia Reel](picture-gallery/virginia-reel.md)** (`virginia_reel`) — `documented` · `implemented`
 - **Poker Squares** (1) — [games/poker_squares.eats](../../games/poker_squares.eats)
   - **[Poker Squares](poker-squares/poker-squares.md)** (`poker_squares`) — `documented` · `implemented`
-- **[Pyramid](pyramid/README.md)** (8) — [games/pyramid.eats](../../games/pyramid.eats)
+- **[Pyramid](pyramid/README.md)** (13) — [games/pyramid.eats](../../games/pyramid.eats)
   - **[Apophis](pyramid/apophis.md)** (`apophis`) — `documented` · `implemented`
+  - **[Cheops](pyramid/cheops.md)** (`cheops`) — `documented` · `implemented`
+  - **[Double Pyramid](pyramid/double-pyramid.md)** (`double_pyramid`) — `documented` · `implemented`
+  - **[Eleven Triangle](pyramid/eleven-triangle.md)** (`eleven_triangle`) — `documented` · `implemented`
   - **[Giza](pyramid/giza.md)** (`giza`) — `documented` · `implemented`
+  - **[Pharaohs](pyramid/pharaohs.md)** (`pharaohs`) — `documented` · `implemented`
   - **[Pharaoh′s Grave](pyramid/pharaohs-grave.md)** (`pharaohs_grave`) — `documented` · `implemented`
   - **[Pyramid](pyramid/pyramid.md)** (`pyramid`) — `documented` · `implemented`
+  - **[Pyramid Dozen](pyramid/pyramid-dozen.md)** (`pyramid_dozen`) — `documented` · `implemented`
   - **[Relaxed Pyramid](pyramid/relaxed-pyramid.md)** (`relaxed_pyramid`) — `documented` · `implemented`
   - **[Thirteens Infinite](pyramid/thirteens-infinite.md)** (`thirteens_infinite`) — `documented` · `implemented`
   - **[Triangle](pyramid/triangle.md)** (`triangle`) — `documented` · `implemented`
@@ -341,14 +602,25 @@ flowchart LR
   - **[Salic Law](salic-law/salic-law.md)** (`salic_law`) — `documented` · `implemented`
 - **Sandbox** (1) — [games/free_table.eats](../../games/free_table.eats)
   - **[Free Table](sandbox/free-table.md)** (`free_table`) — `documented` · `implemented`
-- **[Scorpion](scorpion/README.md)** (3) — [games/scorpion.eats](../../games/scorpion.eats)
+- **[Scorpion](scorpion/README.md)** (14) — [games/scorpion.eats](../../games/scorpion.eats)
+  - **[Applegate](scorpion/applegate.md)** (`applegate`) — `documented` · `implemented`
+  - **[Chelicera](scorpion/chelicera.md)** (`chelicera`) — `documented` · `implemented`
+  - **[Double Scorpion](scorpion/double-scorpion.md)** (`double_scorpion`) — `documented` · `implemented`
+  - **[Farmer's Wife](scorpion/farmers-wife.md)** (`farmers_wife`) — `documented` · `implemented`
+  - **[How They Run](scorpion/how-they-run.md)** (`how_they_run`) — `documented` · `implemented`
   - **[Scorpion](scorpion/scorpion.md)** (`scorpion`) — `documented` · `implemented`
+  - **[Scorpion Head](scorpion/scorpion-head.md)** (`scorpion_head`) — `documented` · `implemented`
+  - **[Scorpion II](scorpion/scorpion-ii.md)** (`scorpion_ii`) — `documented` · `implemented`
+  - **[Scorpion Tail](scorpion/scorpion-tail.md)** (`scorpion_tail`) — `documented` · `implemented`
+  - **[Scorpion Towers](scorpion/scorpion-towers.md)** (`scorpion_towers`) — `documented` · `implemented`
+  - **[Ten Across](scorpion/ten-across.md)** (`ten_across`) — `documented` · `implemented`
   - **[Three Blind Mice](scorpion/three-blind-mice.md)** (`three_blind_mice`) — `documented` · `implemented`
+  - **[Triple Scorpion](scorpion/triple-scorpion.md)** (`triple_scorpion`) — `documented` · `implemented`
   - **[Wasp](scorpion/wasp.md)** (`wasp`) — `documented` · `implemented`
 - **[Scoundrel](scoundrel/README.md)** (2) — [games/scoundrel.eats](../../games/scoundrel.eats)
   - **[Scoundrel](scoundrel/scoundrel.md)** (`scoundrel`) — `documented` · `implemented`
   - **[Scoundrel in Training](scoundrel/scoundrel-in-training.md)** (`scoundrel_in_training`) — `documented` · `implemented`
-- **[Simple Addition](simple-addition/README.md)** (10) — [games/simple_addition.eats](../../games/simple_addition.eats)
+- **[Simple Addition](simple-addition/README.md)** (13) — [games/simple_addition.eats](../../games/simple_addition.eats)
   - **[Baroness](simple-addition/baroness.md)** (`baroness`) — `documented` · `implemented`
   - **[Block Ten](simple-addition/block-ten.md)** (`block_ten`) — `documented` · `implemented`
   - **[Eight Cards](simple-addition/eight-cards.md)** (`eight_cards`) — `documented` · `implemented`
@@ -357,69 +629,170 @@ flowchart LR
   - **[Exit](simple-addition/exit.md)** (`exit`) — `documented` · `implemented`
   - **[Fifteens](simple-addition/fifteens.md)** (`fifteens`) — `documented` · `implemented`
   - **[Fourteens](simple-addition/fourteens.md)** (`fourteens`) — `documented` · `implemented`
+  - **[Juvenile](simple-addition/juvenile.md)** (`juvenile`) — `documented` · `implemented`
+  - **[Nines](simple-addition/nines.md)** (`nines`) — `documented` · `implemented`
+  - **[Suit Elevens](simple-addition/suit-elevens.md)** (`suit_elevens`) — `documented` · `implemented`
   - **[Tens](simple-addition/tens.md)** (`tens`) — `documented` · `implemented`
   - **[Thirteens](simple-addition/thirteens.md)** (`thirteens`) — `documented` · `implemented`
-- **[Simple Pairs](simple-pairs/README.md)** (9) — [games/simple_pairs.eats](../../games/simple_pairs.eats)
+- **[Simple Pairs](simple-pairs/README.md)** (19) — [games/simple_pairs.eats](../../games/simple_pairs.eats)
   - **[Aces Square](simple-pairs/aces-square.md)** (`aces_square`) — `documented` · `implemented`
   - **[Decade](simple-pairs/decade.md)** (`decade`) — `documented` · `implemented`
+  - **[Double Nestor](simple-pairs/double-nestor.md)** (`double_nestor`) — `documented` · `implemented`
   - **[Doublets](simple-pairs/doublets.md)** (`doublets`) — `documented` · `implemented`
+  - **[Foursome](simple-pairs/foursome.md)** (`foursome`) — `documented` · `implemented`
+  - **[Isabel](simple-pairs/isabel.md)** (`isabel`) — `documented` · `implemented`
   - **[La Croix d'Honneur](simple-pairs/la-croix-dhonneur.md)** (`la_croix_dhonneur`) — `documented` · `implemented`
   - **[Monte Carlo](simple-pairs/monte-carlo.md)** (`monte_carlo`) — `documented` · `implemented`
+  - **[Neptune](simple-pairs/neptune.md)** (`neptune`) — `documented` · `implemented`
   - **[Nestor](simple-pairs/nestor.md)** (`nestor`) — `documented` · `implemented`
+  - **[Right and Left](simple-pairs/right-and-left.md)** (`right_and_left`) — `documented` · `implemented`
+  - **[Seven Up](simple-pairs/seven-up.md)** (`seven_up`) — `documented` · `implemented`
   - **[Simple Pairs](simple-pairs/simple-pairs.md)** (`simple_pairs`) — `documented` · `implemented`
+  - **[Simplex](simple-pairs/simplex.md)** (`simplex`) — `documented` · `implemented`
+  - **[The Lucky Number](simple-pairs/the-lucky-number.md)** (`the_lucky_number`) — `documented` · `implemented`
+  - **[The Wish](simple-pairs/the-wish.md)** (`the_wish`) — `documented` · `implemented`
+  - **[Triple Alliance](simple-pairs/triple-alliance.md)** (`triple_alliance`) — `documented` · `implemented`
   - **[Twenty](simple-pairs/twenty.md)** (`twenty`) — `documented` · `implemented`
   - **[Vertical](simple-pairs/vertical.md)** (`vertical`) — `documented` · `implemented`
-- **Sir Tommy** (17) — [games/sir_tommy.eats](../../games/sir_tommy.eats)
+- **Sir Tommy** (44) — [games/sir_tommy.eats](../../games/sir_tommy.eats)
   - **[Acquaintance](sir-tommy/acquaintance.md)** (`acquaintance`) — `documented` · `implemented`
+  - **[Alternate Patience](sir-tommy/alternate-patience.md)** (`alternate_patience`) — `documented` · `implemented`
+  - **[Assembly](sir-tommy/assembly.md)** (`assembly`) — `documented` · `implemented`
+  - **[Beehive](sir-tommy/beehive.md)** (`beehive`) — `documented` · `implemented`
+  - **[Boudoir](sir-tommy/boudoir.md)** (`boudoir`) — `documented` · `implemented`
+  - **[Circle Eight](sir-tommy/circle-eight.md)** (`circle_eight`) — `documented` · `implemented`
+  - **[Circle Nine](sir-tommy/circle-nine.md)** (`circle_nine`) — `documented` · `implemented`
   - **[Colorado](sir-tommy/colorado.md)** (`colorado`) — `documented` · `implemented`
   - **[Colours](sir-tommy/colours.md)** (`colours`) — `documented` · `implemented`
+  - **[Corner Suite](sir-tommy/corner-suite.md)** (`corner_suite`) — `documented` · `implemented`
+  - **[Double Acquaintance](sir-tommy/double-acquaintance.md)** (`double_acquaintance`) — `documented` · `implemented`
+  - **[Double Line](sir-tommy/double-line.md)** (`double_line`) — `documented` · `implemented`
+  - **[Fanny](sir-tommy/fanny.md)** (`fanny`) — `documented` · `implemented`
   - **[Fly](sir-tommy/fly.md)** (`fly`) — `documented` · `implemented`
   - **[Following](sir-tommy/following.md)** (`following`) — `documented` · `implemented`
   - **[Frog](sir-tommy/frog.md)** (`frog`) — `documented` · `implemented`
+  - **[Gnat](sir-tommy/gnat.md)** (`gnat`) — `documented` · `implemented`
+  - **[Grandfather](sir-tommy/grandfather.md)** (`grandfather`) — `documented` · `implemented`
   - **[Grandfather's Patience](sir-tommy/grandfathers-patience.md)** (`grandfathers_patience`) — `documented` · `implemented`
   - **[Grandmother's Patience](sir-tommy/grandmothers-patience.md)** (`grandmothers_patience`) — `documented` · `implemented`
+  - **[Housefly](sir-tommy/housefly.md)** (`housefly`) — `documented` · `implemented`
+  - **[Idle Aces](sir-tommy/idle-aces.md)** (`idle_aces`) — `documented` · `implemented`
+  - **[Khedive](sir-tommy/khedive.md)** (`khedive`) — `documented` · `implemented`
+  - **[Kingdom](sir-tommy/kingdom.md)** (`kingdom`) — `documented` · `implemented`
+  - **[Knotty Nines](sir-tommy/knotty-nines.md)** (`knotty_nines`) — `documented` · `implemented`
   - **[Lady Betty](sir-tommy/lady-betty.md)** (`lady_betty`) — `documented` · `implemented`
   - **[Last Chance](sir-tommy/last-chance.md)** (`last_chance`) — `documented` · `implemented`
   - **[Moojub](sir-tommy/moojub.md)** (`moojub`) — `documented` · `implemented`
+  - **[Mutual Acquaintance](sir-tommy/mutual-acquaintance.md)** (`mutual_acquaintance`) — `documented` · `implemented`
   - **[Old Fashioned](sir-tommy/old-fashioned.md)** (`old_fashioned`) — `documented` · `implemented`
   - **[Puss in the Corner](sir-tommy/puss-in-the-corner.md)** (`puss_in_the_corner`) — `documented` · `implemented`
+  - **[Rittenhouse](sir-tommy/rittenhouse.md)** (`rittenhouse`) — `documented` · `implemented`
+  - **[S Patience](sir-tommy/s-patience.md)** (`s_patience`) — `documented` · `implemented`
+  - **[Shifting](sir-tommy/shifting.md)** (`shifting`) — `documented` · `implemented`
   - **[Sir Tommy](sir-tommy/sir-tommy.md)** (`sir_tommy`) — `documented` · `implemented`
   - **[Sly Fox](sir-tommy/sly-fox.md)** (`sly_fox`) — `documented` · `implemented`
+  - **[Strategerie](sir-tommy/strategerie.md)** (`strategerie`) — `documented` · `implemented`
   - **[Strategy](sir-tommy/strategy.md)** (`strategy`) — `documented` · `implemented`
+  - **[Sweet Sixteen](sir-tommy/sweet-sixteen.md)** (`sweet_sixteen`) — `documented` · `implemented`
   - **[Tam O'Shanter](sir-tommy/tam-o-shanter.md)** (`tam_o_shanter`) — `documented` · `implemented`
-- **[Spider](spider/README.md)** (10) — [games/spider.eats](../../games/spider.eats)
+  - **[Toni](sir-tommy/toni.md)** (`toni`) — `documented` · `implemented`
+  - **[Trusty Twelve](sir-tommy/trusty-twelve.md)** (`trusty_twelve`) — `documented` · `implemented`
+  - **[Two Rings](sir-tommy/two-rings.md)** (`two_rings`) — `documented` · `implemented`
+  - **[Up and Up](sir-tommy/up-and-up.md)** (`up_and_up`) — `documented` · `implemented`
+- **[Spider](spider/README.md)** (31) — [games/spider.eats](../../games/spider.eats)
+  - **[Astrocyte](spider/astrocyte.md)** (`astrocyte`) — `documented` · `implemented`
   - **[Beetle](spider/beetle.md)** (`beetle`) — `documented` · `implemented`
+  - **[Big Spider](spider/big-spider.md)** (`big_spider`) — `documented` · `implemented`
+  - **[Black Widow](spider/black-widow.md)** (`black_widow`) — `documented` · `implemented`
+  - **[Chinese Spider](spider/chinese-spider.md)** (`chinese_spider`) — `documented` · `implemented`
   - **[Curds and Whey](spider/curds-and-whey.md)** (`curds_and_whey`) — `documented` · `implemented`
+  - **[Fair Maids](spider/fair-maids.md)** (`fair_maids`) — `documented` · `implemented`
+  - **[Fred's Spider](spider/freds-spider.md)** (`freds_spider`) — `documented` · `implemented`
+  - **[Incompatibility](spider/incompatibility.md)** (`incompatibility`) — `documented` · `implemented`
+  - **[Lily](spider/lily.md)** (`lily`) — `documented` · `implemented`
+  - **[Long Tail](spider/long-tail.md)** (`long_tail`) — `documented` · `implemented`
+  - **[Manx](spider/manx.md)** (`manx`) — `documented` · `implemented`
+  - **[Microbe](spider/microbe.md)** (`microbe`) — `documented` · `implemented`
+  - **[Miss Muffet](spider/miss-muffet.md)** (`miss_muffet`) — `documented` · `implemented`
   - **[Mrs. Mop](spider/mrs-mop.md)** (`mrs_mop`) — `documented` · `implemented`
+  - **[Simon Jester](spider/simon-jester.md)** (`simon_jester`) — `documented` · `implemented`
   - **[Simple Simon](spider/simple-simon.md)** (`simple_simon`) — `documented` · `implemented`
   - **[Spider (1 Suit)](spider/spider.md)** (`spider_1_suit`) — `documented` · `implemented`
   - **[Spider (2 Suits)](spider/spider.md)** (`spider_2_suits`) — `documented` · `implemented`
   - **[Spider (4 Suits)](spider/spider.md)** (`spider_4_suits`) — `documented` · `implemented`
+  - **[Spider Web](spider/spider-web.md)** (`spider_web`) — `documented` · `implemented`
+  - **[SpiderCells](spider/spidercells.md)** (`spidercells`) — `documented` · `implemented`
   - **[Spiderette](spider/spiderette.md)** (`spiderette`) — `documented` · `implemented`
+  - **[Spiderette One Suit](spider/spiderette-one-suit.md)** (`spiderette_one_suit`) — `documented` · `implemented`
+  - **[Spiderette Two Suits](spider/spiderette-two-suits.md)** (`spiderette_two_suits`) — `documented` · `implemented`
   - **[Spiderwort](spider/spiderwort.md)** (`spiderwort`) — `documented` · `implemented`
+  - **[Spidike](spider/spidike.md)** (`spidike`) — `documented` · `implemented`
+  - **[Tarantula](spider/tarantula.md)** (`tarantula`) — `documented` · `implemented`
+  - **[Trapdoor Spider](spider/trapdoor-spider.md)** (`trapdoor_spider`) — `documented` · `implemented`
+  - **[Trillium](spider/trillium.md)** (`trillium`) — `documented` · `implemented`
   - **[Will o' the Wisp](spider/will-o-the-wisp.md)** (`will_o_the_wisp`) — `documented` · `implemented`
-- **St. Helena** (5) — [games/st_helena.eats](../../games/st_helena.eats)
+- **St. Helena** (7) — [games/st_helena.eats](../../games/st_helena.eats)
+  - **[Bavarian](st-helena/bavarian.md)** (`bavarian`) — `documented` · `implemented`
   - **[Box Kite](st-helena/box-kite.md)** (`box_kite`) — `documented` · `implemented`
   - **[Capricieuse](st-helena/capricieuse.md)** (`capricieuse`) — `documented` · `implemented`
+  - **[Chequers](st-helena/chequers.md)** (`chequers`) — `documented` · `implemented`
   - **[German Patience](st-helena/german-patience.md)** (`german_patience`) — `documented` · `implemented`
   - **[Louis](st-helena/louis.md)** (`louis`) — `documented` · `implemented`
   - **[St. Helena](st-helena/st-helena.md)** (`st_helena`) — `documented` · `implemented`
 - **Sultan** (1) — [games/sultan.eats](../../games/sultan.eats)
   - **[Sultan](sultan/sultan.md)** (`sultan`) — `documented` · `implemented`
-- **Terrace** (1) — [games/terrace.eats](../../games/terrace.eats)
+- **[Terrace](terrace/README.md)** (15) — [games/terrace.eats](../../games/terrace.eats)
+  - **[Admiral's Patience](terrace/admirals-patience.md)** (`admirals_patience`) — `documented` · `implemented`
+  - **[Bastille Day](terrace/bastille-day.md)** (`bastille_day`) — `documented` · `implemented`
+  - **[Blondes and Brunettes](terrace/blondes-and-brunettes.md)** (`blondes_and_brunettes`) — `documented` · `implemented`
+  - **[Empress of Italy](terrace/empress-of-italy.md)** (`empress_of_italy`) — `documented` · `implemented`
+  - **[Falling Star](terrace/falling-star.md)** (`falling_star`) — `documented` · `implemented`
+  - **[General's Patience](terrace/generals-patience.md)** (`generals_patience`) — `documented` · `implemented`
+  - **[Madame](terrace/madame.md)** (`madame`) — `documented` · `implemented`
+  - **[Mamy Susan](terrace/mamy-susan.md)** (`mamy_susan`) — `documented` · `implemented`
+  - **[Royal Aids](terrace/royal-aids.md)** (`royal_aids`) — `documented` · `implemented`
+  - **[Shady Lanes](terrace/shady-lanes.md)** (`shady_lanes`) — `documented` · `implemented`
+  - **[Signora](terrace/signora.md)** (`signora`) — `documented` · `implemented`
+  - **[Step-Up](terrace/step-up.md)** (`step_up`) — `documented` · `implemented`
   - **[Terrace](terrace/terrace.md)** (`terrace`) — `documented` · `implemented`
+  - **[The Red and the Black](terrace/the-red-and-the-black.md)** (`the_red_and_the_black`) — `documented` · `implemented`
+  - **[Wood](terrace/wood.md)** (`wood`) — `documented` · `implemented`
 - **Tower of Hanoy** (1) — [games/tower_of_hanoy.eats](../../games/tower_of_hanoy.eats)
   - **[Tower of Hanoy](tower-of-hanoy/tower-of-hanoy.md)** (`tower_of_hanoy`) — `documented` · `implemented`
 - **Windmill** (3) — [games/windmill.eats](../../games/windmill.eats)
   - **[Little Windmill](windmill/little-windmill.md)** (`little_windmill`) — `documented` · `implemented`
   - **[Napoleon's Tomb](windmill/napoleons-tomb.md)** (`napoleons_tomb`) — `documented` · `implemented`
   - **[Windmill](windmill/windmill.md)** (`windmill`) — `documented` · `implemented`
-- **[Yukon](yukon/README.md)** (5) — [games/yukon.eats](../../games/yukon.eats)
+- **[Yukon](yukon/README.md)** (29) — [games/yukon.eats](../../games/yukon.eats)
   - **[Alaska](yukon/alaska.md)** (`alaska`) — `documented` · `implemented`
   - **[Australian Patience](yukon/australian-patience.md)** (`australian_patience`) — `documented` · `implemented`
+  - **[Brisbane](yukon/brisbane.md)** (`brisbane`) — `documented` · `implemented`
+  - **[Canberra](yukon/canberra.md)** (`canberra`) — `documented` · `implemented`
+  - **[Chinese](yukon/chinese-solitaire.md)** (`chinese_solitaire`) — `documented` · `implemented`
+  - **[Dnieper](yukon/dnieper.md)** (`dnieper`) — `documented` · `implemented`
+  - **[Double Russian](yukon/double-russian.md)** (`double_russian`) — `documented` · `implemented`
+  - **[Double Yukon](yukon/double-yukon.md)** (`double_yukon`) — `documented` · `implemented`
+  - **[Geoffrey](yukon/geoffrey.md)** (`geoffrey`) — `documented` · `implemented`
+  - **[Kiev](yukon/kiev.md)** (`kiev`) — `documented` · `implemented`
+  - **[Love a Duck](yukon/love-a-duck.md)** (`love_a_duck`) — `documented` · `implemented`
   - **[Milligan Yukon](yukon/milligan-yukon.md)** (`milligan_yukon`) — `documented` · `implemented`
+  - **[Moosehide](yukon/moosehide.md)** (`moosehide`) — `documented` · `implemented`
+  - **[Odessa](yukon/odessa.md)** (`odessa`) — `documented` · `implemented`
+  - **[Outback](yukon/outback.md)** (`outback`) — `documented` · `implemented`
+  - **[Quadruple Yukon](yukon/quadruple-yukon.md)** (`quadruple_yukon`) — `documented` · `implemented`
+  - **[Raw Prawn](yukon/raw-prawn.md)** (`raw_prawn`) — `documented` · `implemented`
+  - **[Russian Cell](yukon/russian-cell.md)** (`russian_cell`) — `documented` · `implemented`
   - **[Russian Solitaire](yukon/russian-solitaire.md)** (`russian_solitaire`) — `documented` · `implemented`
+  - **[Sevastopol](yukon/sevastopol.md)** (`sevastopol`) — `documented` · `implemented`
+  - **[Tasmanian Patience](yukon/tasmanian-patience.md)** (`tasmanian_patience`) — `documented` · `implemented`
+  - **[Triple Russian](yukon/triple-russian.md)** (`triple_russian`) — `documented` · `implemented`
+  - **[Triple Yukon](yukon/triple-yukon.md)** (`triple_yukon`) — `documented` · `implemented`
+  - **[Tvete's Grandfather](yukon/tvetes-grandfather.md)** (`tvetes_grandfather`) — `documented` · `implemented`
+  - **[Ukrainian Solitaire](yukon/ukrainian-solitaire.md)** (`ukrainian_solitaire`) — `documented` · `implemented`
   - **[Yukon](yukon/yukon.md)** (`yukon`) — `documented` · `implemented`
+  - **[Yukon Cells](yukon/yukon-cells.md)** (`yukon_cells`) — `documented` · `implemented`
+  - **[Yukon Kings](yukon/yukon-kings.md)** (`yukon_kings`) — `documented` · `implemented`
+  - **[Yukonic Plague](yukon/yukonic-plague.md)** (`yukonic_plague`) — `documented` · `implemented`
 - **Zodiac** (1) — [games/zodiac.eats](../../games/zodiac.eats)
   - **[Zodiac](zodiac/zodiac.md)** (`zodiac`) — `documented` · `implemented`
 <!-- AUTO-GENERATED:GAME_TREE:END -->

@@ -1,0 +1,275 @@
+{
+  "spec": "card-layout/1",
+  "name": "S Patience",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 2.19,
+      "y": -2.62,
+      "z": 10
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.04,
+      "y": -3.08,
+      "z": 11
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -0.23,
+      "y": -3.08,
+      "z": 12
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -1.5,
+      "y": -2.62,
+      "z": 13
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": -2.19,
+      "y": -1.39,
+      "z": 14
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -1.38,
+      "y": -0.23,
+      "z": 15
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 16
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 1.38,
+      "y": 0.23,
+      "z": 17
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 2.19,
+      "y": 1.39,
+      "z": 18
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 1.5,
+      "y": 2.62,
+      "z": 19
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": 0.23,
+      "y": 3.08,
+      "z": 20
+    },
+    {
+      "id": "z13",
+      "role": "foundation",
+      "x": -1.04,
+      "y": 3.08,
+      "z": 21
+    },
+    {
+      "id": "z14",
+      "role": "foundation",
+      "x": -2.19,
+      "y": 2.62,
+      "z": 22
+    },
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -3.85,
+      "y": -1.23,
+      "z": 30
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -3.85,
+      "y": 0.62,
+      "z": 31
+    },
+    {
+      "id": "z15",
+      "role": "waste",
+      "x": 3.85,
+      "y": -1.23,
+      "z": 40
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 3.85,
+      "y": 0.62,
+      "z": 41
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "s_patience",
+      "family": "Sir Tommy",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJTIFBhdGllbmNlIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi4xOSwieSI6LTIuNjIsInoiOjEwfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuMDQsInkiOi0zLjA4LCJ6IjoxMX0seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC4yMywieSI6LTMuMDgsInoiOjEyfSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjUsInkiOi0yLjYyLCJ6IjoxM30seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMi4xOSwieSI6LTEuMzksInoiOjE0fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjM4LCJ5IjotMC4yMywieiI6MTV9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjowLjAsInoiOjE2fSx7ImlkIjoiejkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuMzgsInkiOjAuMjMsInoiOjE3fSx7ImlkIjoiejEwIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjE5LCJ5IjoxLjM5LCJ6IjoxOH0seyJpZCI6InoxMSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS41LCJ5IjoyLjYyLCJ6IjoxOX0seyJpZCI6InoxMiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4yMywieSI6My4wOCwieiI6MjB9LHsiaWQiOiJ6MTMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjA0LCJ5IjozLjA4LCJ6IjoyMX0seyJpZCI6InoxNCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTIuMTksInkiOjIuNjIsInoiOjIyfSx7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotMy44NSwieSI6LTEuMjMsInoiOjMwfSx7ImlkIjoiejEiLCJyb2xlIjoid2FzdGUiLCJ4IjotMy44NSwieSI6MC42MiwieiI6MzF9LHsiaWQiOiJ6MTUiLCJyb2xlIjoid2FzdGUiLCJ4IjozLjg1LCJ5IjotMS4yMywieiI6NDB9LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuODUsInkiOjAuNjIsInoiOjQxfV19",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F9",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F10",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F11",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "F12",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "F13",
+          "role": "foundation",
+          "name": "13 Foundations (A..K)",
+          "desc": "Seeded A through K; build UP regardless of suit wrapping K-A up to 8 cards each."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Draw",
+          "desc": "91 cards in Stock; turn 1 card to Draw and play or park before drawing again (0 redeals)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "WST",
+          "role": "waste",
+          "name": "2 Waste Piles",
+          "desc": "Park drawn cards here (no pile-to-pile moves); top cards play to Foundations."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T2",
+          "role": "tableau",
+          "name": "2 Waste Piles",
+          "desc": "Park drawn cards here (no pile-to-pile moves); top cards play to Foundations."
+        }
+      ]
+    }
+  }
+}

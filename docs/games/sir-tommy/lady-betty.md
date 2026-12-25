@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 (52 cards) |
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 **Lady Betty** tightens *Sir Tommy*'s foundation rule to **suit-matched** ascending sequences (`A → K` on `2..5`) while granting **6** empty reserve/waste piles (`6..11`) instead of 4 `[Parlett1979]`, `[MoreheadMottSmith1949]`. Draw 1 card from Stock (`0`) to the Draw Slot (`1`); play it directly to a foundation or park it on any of the 6 piles (no building or transferring between piles). Top cards of the 6 piles play only to foundations. No redeals.
 
 ## Solver Considerations

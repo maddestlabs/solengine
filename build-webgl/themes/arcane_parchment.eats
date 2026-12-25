@@ -10,8 +10,8 @@ sol.define_theme({
     description: "Authentic stretched vellum and antique manuscript parchment with organic mottling, rag fibers, moisture tide-lines, and foxing",
     version: 2,
     procedural: true,
-    lacquer: 0.06,
-    relief_bump: 1.4,
+    roughness: 0.90,
+    relief: 1.4,
     option_label: "Vellum",
     options: [
         { id: "aged_vellum",       name: "Aged Vellum",       u: [0.87, 0.78, 0.62, 0.55] },
@@ -115,5 +115,5 @@ def parchment_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     ]
 
 def on_draw_background(ctx, w, h):
-    ctx.set_lacquer(0.06, 1.4)
+    ctx.set_material(0.90, 1.4)
     ctx.apply_shader("parchment_shader", intensity=1.0)

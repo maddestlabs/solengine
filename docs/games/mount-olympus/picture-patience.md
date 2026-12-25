@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/mount_olympus.eats](../../../games/mount_olympus.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Tighter *Patriarchs* variant where the starting Aces and Kings stay shuffled in the deck instead of being pre-placed. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

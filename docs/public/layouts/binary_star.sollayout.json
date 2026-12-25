@@ -1,0 +1,373 @@
+{
+  "spec": "card-layout/1",
+  "name": "Binary Star",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 7.98,
+      "y": -0.88,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 9.12,
+      "y": -0.88,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -9.12,
+      "y": 0.88,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -7.98,
+      "y": 0.88,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 0.88,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.88,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.88,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.88,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.88,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.88,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.88,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.88,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.88,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.88,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.88,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 0.88,
+      "z": 43,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 0.88,
+      "z": 44,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 7.98,
+      "y": 0.88,
+      "z": 45,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 9.12,
+      "y": 0.88,
+      "z": 46,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "binary_star",
+      "family": "Golf",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCaW5hcnkgU3RhciIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjcuOTgsInkiOi0wLjg4LCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo5LjEyLCJ5IjotMC44OCwieiI6MjF9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTkuMTIsInkiOjAuODgsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTcuOTgsInkiOjAuODgsInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTYuODQsInkiOjAuODgsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuNywieSI6MC44OCwieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC41NiwieSI6MC44OCwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy40MiwieSI6MC44OCwieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjAuODgsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjowLjg4LCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuODgsInoiOjM4LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuODgsInoiOjM5LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjAuODgsInoiOjQwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNDIsInkiOjAuODgsInoiOjQxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOjQuNTYsInkiOjAuODgsInoiOjQyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOjUuNywieSI6MC44OCwieiI6NDMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni44NCwieSI6MC44OCwieiI6NDQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ny45OCwieSI6MC44OCwieiI6NDUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6OS4xMiwieSI6MC44OCwieiI6NDYsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Twin Stars (AS & KH)",
+          "desc": "Two central foundations starting with Ace of Spades and King of Hearts; build +-1 rank wrapping K<->A."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Twin Stars (AS & KH)",
+          "desc": "Two central foundations starting with Ace of Spades and King of Hearts; build +-1 rank wrapping K<->A."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T1",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T5",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T6",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T7",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T8",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T9",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T10",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T11",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T12",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T13",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T14",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T15",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T16",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T17",
+          "role": "tableau",
+          "name": "17 Orbiting Fans (6 each)",
+          "desc": "102 open cards in concentric orbits; only top cards are playable."
+        }
+      ]
+    }
+  }
+}

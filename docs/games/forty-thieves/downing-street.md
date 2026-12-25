@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/forty_thieves.eats](../../../games/forty_thieves.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck *Forty Thieves* variant: 10 columns of 4 dealt alternating down/up (D-U-D-U), same-suit single-card builds, draw 1. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

@@ -1,0 +1,335 @@
+{
+  "spec": "card-layout/1",
+  "name": "London Express",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -3.14,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -2.28,
+      "y": -1.48,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -1.14,
+      "y": -1.48,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -1.48,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.14,
+      "y": -1.48,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 2.28,
+      "y": -1.48,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.06,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.06,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.06,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.06,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.06,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 1.6,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 1.6,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 1.6,
+      "z": 32
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 1.6,
+      "z": 33
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 1.6,
+      "z": 34
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 3.14,
+      "z": 35
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 3.14,
+      "z": 36
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 3.14,
+      "z": 37
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 3.14,
+      "z": 38
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 3.14,
+      "z": 39
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "london_express",
+      "family": "London Express",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJMb25kb24gRXhwcmVzcyIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuMCwieSI6LTMuMTQsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjotMS40OCwieiI6MjB9LHsiaWQiOiJ6MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOi0xLjQ4LCJ6IjoyMX0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOi0xLjQ4LCJ6IjoyMn0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjotMS40OCwieiI6MjN9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6LTEuNDgsInoiOjI0fSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjowLjA2LCJ6IjoyNX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MC4wNiwieiI6MjZ9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjA2LCJ6IjoyN30seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjowLjA2LCJ6IjoyOH0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC4wNiwieiI6Mjl9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjoxLjYsInoiOjMwfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MS42LCJ6IjozMX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjoxLjYsInoiOjMyfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjoxLjYsInoiOjMzfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjoxLjYsInoiOjM0fSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6My4xNCwieiI6MzV9LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjozLjE0LCJ6IjozNn0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjozLjE0LCJ6IjozN30seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6My4xNCwieiI6Mzh9LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjMuMTQsInoiOjM5fV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Ticket Punch",
+          "desc": "Foundation pile: build +-1 in rank regardless of suit, wrapping King <-> Ace."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Carriage Tableau",
+          "desc": "Seeded layered cascade of cards representing the track ahead to the next London depot."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T19",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T20",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        }
+      ]
+    }
+  }
+}

@@ -38,6 +38,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck, dealt completely face-up.
 - **The Beak (`BEAK_RANK`):** The first card dealt into Column 1 sets the **Beak** rank. The other **3 cards** of that rank are immediately extracted onto the first 3 Foundations; the 4th Foundation starts empty (waiting for the original Beak card).

@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/miss_milligan.eats](../../../games/miss_milligan.eats) |
 | **Play Online** | [Play Miss Milligan](https://solitaireengine.org/?game=miss_milligan) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Classic 2-deck patience with 8 open columns dealt 8 at a time and a temporary **weaving pocket** unlocked once the Stock is empty `[Parlett1979]`, `[SolitaireForever2]`.
 
 ## 2. Solver Considerations

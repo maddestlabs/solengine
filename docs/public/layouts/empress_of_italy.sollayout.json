@@ -1,0 +1,518 @@
+{
+  "spec": "card-layout/1",
+  "name": "Empress of Italy",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 4,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -9.69,
+      "y": -0.89,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -8.55,
+      "y": -0.89,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -7.41,
+      "y": -0.89,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -6.27,
+      "y": -0.89,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -5.13,
+      "y": -0.89,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -0.89,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -0.89,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.89,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.89,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.89,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.89,
+      "z": 28
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.89,
+      "z": 29
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.89,
+      "z": 30
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -6.27,
+      "y": 0.89,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.89,
+      "z": 31
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.89,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.89,
+      "z": 32
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.89,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.89,
+      "z": 33
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.89,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "foundation",
+      "x": 8.55,
+      "y": -0.89,
+      "z": 34
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.89,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "foundation",
+      "x": 9.69,
+      "y": -0.89,
+      "z": 35
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.89,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.89,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.89,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.89,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.89,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.89,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z29",
+      "role": "reserve",
+      "x": 6.27,
+      "y": 0.89,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "empress_of_italy",
+      "family": "Terrace",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJFbXByZXNzIG9mIEl0YWx5IiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjo0LCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJzdG9jayIsIngiOi05LjY5LCJ5IjotMC44OSwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ3YXN0ZSIsIngiOi04LjU1LCJ5IjotMC44OSwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTcuNDEsInkiOi0wLjg5LCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNi4yNywieSI6LTAuODksInoiOjIxfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi01LjEzLCJ5IjotMC44OSwieiI6MjJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuOTksInkiOi0wLjg5LCJ6IjoyM30seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMi44NSwieSI6LTAuODksInoiOjI0fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjcxLCJ5IjotMC44OSwieiI6MjV9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0wLjg5LCJ6IjoyNn0seyJpZCI6Ino5Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU3LCJ5IjotMC44OSwieiI6Mjd9LHsiaWQiOiJ6MTAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0wLjg5LCJ6IjoyOH0seyJpZCI6InoxMSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi44NSwieSI6LTAuODksInoiOjI5fSx7ImlkIjoiejEyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjk5LCJ5IjotMC44OSwieiI6MzB9LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOi02LjI3LCJ5IjowLjg5LCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEzIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo1LjEzLCJ5IjotMC44OSwieiI6MzF9LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjEzLCJ5IjowLjg5LCJ6IjozMSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo2LjI3LCJ5IjotMC44OSwieiI6MzJ9LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjowLjg5LCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo3LjQxLCJ5IjotMC44OSwieiI6MzN9LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjowLjg5LCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo4LjU1LCJ5IjotMC44OSwieiI6MzR9LHsiaWQiOiJ6MjIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjg5LCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo5LjY5LCJ5IjotMC44OSwieiI6MzV9LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjg5LCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjg5LCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjg5LCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjg5LCJ6IjozOCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjk5LCJ5IjowLjg5LCJ6IjozOSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI4Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjEzLCJ5IjowLjg5LCJ6Ijo0MCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI5Iiwicm9sZSI6InJlc2VydmUiLCJ4Ijo2LjI3LCJ5IjowLjg5LCJ6Ijo0MSwiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "177 cards in Stock after setup; draw 1 to Waste (0 redeals)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F10",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F11",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Columns (1-11)",
+          "desc": "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "F12",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Columns (1-11)",
+          "desc": "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "F13",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Columns (1-11)",
+          "desc": "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "F14",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Columns (1-11)",
+          "desc": "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "F15",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau Columns (1-11)",
+          "desc": "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "F16",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau Columns (1-11)",
+          "desc": "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau Columns (1-11)",
+          "desc": "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau Columns (1-11)",
+          "desc": "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau Columns (1-11)",
+          "desc": "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau Columns (1-11)",
+          "desc": "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau Columns (1-11)",
+          "desc": "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Terrace Reserve (19 Cards)",
+          "desc": "19-card face-up reserve; top card plays directly to Foundations only."
+        }
+      ]
+    }
+  }
+}

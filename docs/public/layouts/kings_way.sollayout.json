@@ -1,0 +1,217 @@
+{
+  "spec": "card-layout/1",
+  "name": "King's Way",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -3.99,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": 3.99,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.8,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "kings_way",
+      "family": "Golf",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJLaW5nJ3MgV2F5IiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJzdG9jayIsIngiOi0zLjk5LCJ5IjotMC44LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6Indhc3RlIiwieCI6LTIuODUsInkiOi0wLjgsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjMuOTksInkiOi0wLjgsInoiOjIwfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjk5LCJ5IjowLjgsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuOCwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44LCJ6IjozMiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjgsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44LCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuOCwieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjgsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTksInkiOjAuOCwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "55 cards in Stock; Waste builds UP or DOWN in alternating colors (wrapping A-K)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Ace Reserve",
+          "desc": "Aces on top of the Waste may be banked here; each banked Ace pulls 1 bottom tableau card into Stock on the 1 redeal."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (8 x 6)",
+          "desc": "Each column starts with an immovable King, 1 face-down card, and 4 face-up cards."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (8 x 6)",
+          "desc": "Each column starts with an immovable King, 1 face-down card, and 4 face-up cards."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (8 x 6)",
+          "desc": "Each column starts with an immovable King, 1 face-down card, and 4 face-up cards."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (8 x 6)",
+          "desc": "Each column starts with an immovable King, 1 face-down card, and 4 face-up cards."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (8 x 6)",
+          "desc": "Each column starts with an immovable King, 1 face-down card, and 4 face-up cards."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (8 x 6)",
+          "desc": "Each column starts with an immovable King, 1 face-down card, and 4 face-up cards."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (8 x 6)",
+          "desc": "Each column starts with an immovable King, 1 face-down card, and 4 face-up cards."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (8 x 6)",
+          "desc": "Each column starts with an immovable King, 1 face-down card, and 4 face-up cards."
+        }
+      ]
+    }
+  }
+}

@@ -36,6 +36,7 @@ Streamlined relative of *Miss Milligan* that drops the reserve pocket ("weaving"
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Stock (`0`):** 96 cards face-down (12 deals of 8).
 - **Waste (`1`):** Unused *(allocated by generic `columns` layout)*.

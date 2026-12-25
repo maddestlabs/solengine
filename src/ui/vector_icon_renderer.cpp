@@ -1,4 +1,5 @@
 #include "solengine/ui/vector_icon_renderer.hpp"
+#include "solengine/card_layout_codec.hpp"
 #include "solengine/game_definition.hpp"
 #include "solengine/vector_binary.hpp"
 #include "eatsbits/ui/glyph/vector_font.hpp"
@@ -7,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 #include <iostream>
+#include <unordered_map>
 
 namespace solengine {
 
@@ -793,6 +795,135 @@ void drawGameLayoutIcon(
     const std::string& lay = def.layout;
     const bool hasStock = (def.stockDealMode != "none" && !def.stockDealMode.empty());
 
+    // Data-driven `card-layout/1` (CL1:) icon rendering — single source of truth from on_layout()
+    if (!def.layoutCl1.empty()) {
+        struct CachedIconLayout {
+            bool valid{false};
+            float minX{0.0f}, maxX{1.0f}, minY{0.0f}, maxY{1.4f};
+            float aspect{1.4f};
+            std::vector<CardLayoutPile> piles;
+        };
+        static std::unordered_map<std::string, CachedIconLayout> s_cl1Cache;
+        auto it = s_cl1Cache.find(def.id);
+        if (it == s_cl1Cache.end()) {
+            CachedIconLayout entry;
+            CardLayoutDoc doc;
+            if (parseCardLayoutJson(def.layoutCl1, doc) && !doc.piles.empty()) {
+                entry.valid = true;
+                entry.aspect = (doc.cardAspect > 0.4f && doc.cardAspect < 3.0f) ? doc.cardAspect : 1.4f;
+                entry.piles = std::move(doc.piles);
+                std::stable_sort(entry.piles.begin(), entry.piles.end(),
+                                 [](const CardLayoutPile& a, const CardLayoutPile& b) { return a.z < b.z; });
+                constexpr float kDegToRad = 3.14159265359f / 180.0f;
+                entry.minX = 1e9f; entry.maxX = -1e9f;
+                entry.minY = 1e9f; entry.maxY = -1e9f;
+                for (const auto& p : entry.piles) {
+                    const float rad = p.rot * kDegToRad;
+                    const float ca = std::abs(std::cos(rad));
+                    const float sa = std::abs(std::sin(rad));
+                    const float hw = 0.5f * ca + 0.5f * entry.aspect * sa;
+                    const float hh = 0.5f * sa + 0.5f * entry.aspect * ca;
+                    entry.minX = std::min(entry.minX, p.x - hw);
+                    entry.maxX = std::max(entry.maxX, p.x + hw);
+                    entry.minY = std::min(entry.minY, p.y - hh);
+                    entry.maxY = std::max(entry.maxY, p.y + hh);
+                }
+            }
+            it = s_cl1Cache.emplace(def.id, std::move(entry)).first;
+        }
+
+        const auto& cl = it->second;
+        if (cl.valid) {
+            const float spanW = std::max(1.0f, cl.maxX - cl.minX);
+            const float spanH = std::max(cl.aspect, cl.maxY - cl.minY);
+            const float cw = std::clamp(std::min(iw / spanW, ih / spanH), 2.0f, detailed ? 14.0f : 7.0f);
+            const float ch = cw * cl.aspect;
+            const float ox = ix + (iw - spanW * cw) * 0.5f - cl.minX * cw;
+            const float oy = iy + (ih - spanH * cw) * 0.5f - cl.minY * cw;
+            constexpr float kDegToRad = 3.14159265359f / 180.0f;
+
+            auto drawRotatedCard = [&](float cx, float cy, float rotDeg, bool faceUp, bool isFoundation, bool isReserve) {
+                const float rad = rotDeg * kDegToRad;
+                const float c = std::cos(rad);
+                const float s = std::sin(rad);
+                const float hw = cw * 0.5f;
+                const float hh = ch * 0.5f;
+                eatsbits::ui::Point2D pts[4] = {
+                    {cx + (-hw * c - -hh * s), cy + (-hw * s + -hh * c)},
+                    {cx + ( hw * c - -hh * s), cy + ( hw * s + -hh * c)},
+                    {cx + ( hw * c -  hh * s), cy + ( hw * s +  hh * c)},
+                    {cx + (-hw * c -  hh * s), cy + (-hw * s +  hh * c)},
+                };
+                float cr = backR, cg = backG, cb = backB, ca = alpha * 0.88f;
+                if (isFoundation) {
+                    cr = fndR * 0.35f + 0.08f; cg = fndG * 0.35f + 0.08f; cb = fndB * 0.35f + 0.06f; ca = alpha * 0.94f;
+                } else if (isReserve) {
+                    cr = backR * 1.12f; cg = backG * 0.95f; cb = backB * 0.85f; ca = alpha * 0.92f;
+                } else if (faceUp) {
+                    cr = cardR; cg = cardG; cb = cardB; ca = alpha * 0.95f;
+                }
+                // Use batched GPU triangles (drawConvexPolygon is software-backend only!)
+                r.drawTriangle(pts[0].x, pts[0].y, pts[1].x, pts[1].y, pts[2].x, pts[2].y, cr, cg, cb, ca);
+                r.drawTriangle(pts[0].x, pts[0].y, pts[2].x, pts[2].y, pts[3].x, pts[3].y, cr, cg, cb, ca);
+                if (isFoundation) {
+                    r.drawLine(pts[0].x, pts[0].y, pts[1].x, pts[1].y, fndR, fndG, fndB, alpha * 0.85f, 0.8f);
+                    r.drawLine(pts[1].x, pts[1].y, pts[2].x, pts[2].y, fndR, fndG, fndB, alpha * 0.85f, 0.8f);
+                    r.drawLine(pts[2].x, pts[2].y, pts[3].x, pts[3].y, fndR, fndG, fndB, alpha * 0.85f, 0.8f);
+                    r.drawLine(pts[3].x, pts[3].y, pts[0].x, pts[0].y, fndR, fndG, fndB, alpha * 0.85f, 0.8f);
+                }
+            };
+
+            for (const auto& p : cl.piles) {
+                const bool isFnd = (p.role == "foundation");
+                const bool isStk = (p.role == "stock");
+                const bool isRes = (p.role == "reserve" || p.role == "freecell");
+                const bool faceUp = !isStk;
+                const float cx = ox + p.x * cw;
+                const float cy = oy + p.y * cw;
+
+                if (std::abs(p.rot) > 0.5f) {
+                    if (isRes && std::abs(p.fanUpY) > 0.05f) {
+                        // Tall fanned reserve / spine (e.g. Backbone's 11-card slanted spine):
+                        // render a compact 5-step cascade so the full spine connects to the Cap.
+                        const int steps = detailed ? 6 : 5;
+                        const float stepMul = detailed ? 1.85f : 2.15f;
+                        for (int k = 0; k < steps; ++k) {
+                            const float offX = p.fanUpX * cw * (stepMul * static_cast<float>(k));
+                            const float offY = p.fanUpY * cw * (stepMul * static_cast<float>(k));
+                            drawRotatedCard(cx + offX, cy + offY, p.rot, faceUp, isFnd, isRes);
+                        }
+                    } else {
+                        drawRotatedCard(cx, cy, p.rot, faceUp, isFnd, isRes);
+                        if (detailed && (std::abs(p.fanUpX) > 0.05f || std::abs(p.fanUpY) > 0.05f)) {
+                            drawRotatedCard(cx + p.fanUpX * cw * 0.55f, cy + p.fanUpY * cw * 0.55f, p.rot, faceUp, isFnd, isRes);
+                        }
+                    }
+                } else {
+                    if (isRes) {
+                        const float rad = std::min(1.8f, std::min(cw, ch) * 0.22f);
+                        const int steps = (std::abs(p.fanUpY) > 0.05f) ? (detailed ? 5 : 4) : 1;
+                        const float stepMul = (steps > 1) ? 2.2f : 0.0f;
+                        for (int k = 0; k < steps; ++k) {
+                            const float offX = p.fanUpX * cw * (stepMul * static_cast<float>(k));
+                            const float offY = p.fanUpY * cw * (stepMul * static_cast<float>(k));
+                            r.drawRoundedRect(cx - cw * 0.5f + offX, cy - ch * 0.5f + offY, cw, ch, rad,
+                                              backR * 1.12f, backG * 0.95f, backB * 0.85f, alpha * 0.92f, 2);
+                        }
+                    } else {
+                        drawMiniCard(cx - cw * 0.5f, cy - ch * 0.5f, cw, ch, faceUp, isFnd);
+                    }
+                    if (detailed && !isRes && (std::abs(p.fanUpX) > 0.05f || std::abs(p.fanUpY) > 0.05f)) {
+                        drawMiniCard(cx - cw * 0.5f + p.fanUpX * cw * 0.55f,
+                                     cy - ch * 0.5f + p.fanUpY * cw * 0.55f, cw, ch, faceUp, isFnd);
+                    }
+                }
+            }
+
+            drawLayoutVariantMicroBadge(r, def, x, y, w, h, accentR, accentG, accentB, alpha);
+            return;
+        }
+    }
+
     if (lay == "pyramid") {
         // 5-row miniature card pyramid + bottom stock/waste
         const int rows = detailed ? 5 : 4;
@@ -1086,14 +1217,188 @@ void drawGameLayoutIcon(
     drawLayoutVariantMicroBadge(r, def, x, y, w, h, accentR, accentG, accentB, alpha);
 }
 
+namespace {
+
+std::string buildDecksTooltip(const SolitaireGameDef& def) {
+    if (def.deckCards > 0) {
+        return "Deck Size: " + std::to_string(def.deckCards) + " cards in play.";
+    }
+    const unsigned decks = std::max<unsigned>(1u, static_cast<unsigned>(def.decks));
+    if (decks == 1u) {
+        return "Decks: 1 standard deck (52 cards).";
+    }
+    return "Decks: " + std::to_string(decks) + " standard decks (" + std::to_string(decks * 52u) + " cards).";
+}
+
+std::string buildTableauTooltip(const SolitaireGameDef& def) {
+    if (def.tableauBuild == "alt_color") {
+        return "Tableau Build: Build down in descending rank with alternating colors (Red on Black).";
+    }
+    if (def.tableauBuild == "same_suit") {
+        return "Tableau Build: Build down in descending rank of the same suit.";
+    }
+    if (def.tableauBuild == "same_color") {
+        return "Tableau Build: Build down in descending rank of the same color.";
+    }
+    if (def.tableauBuild == "any_suit") {
+        return "Tableau Build: Build down in descending rank regardless of suit.";
+    }
+    if (def.tableauBuild == "up_or_down" || def.tableauBuild == "any_suit_up_or_down") {
+        return def.wrapRanks
+            ? "Tableau Build: Build up or down by 1 rank regardless of suit (K wraps to A)."
+            : "Tableau Build: Build up or down by 1 rank regardless of suit.";
+    }
+    if (def.tableauBuild == "same_suit_up_or_down") {
+        return def.wrapRanks
+            ? "Tableau Build: Build up or down by 1 rank in the same suit (K wraps to A)."
+            : "Tableau Build: Build up or down by 1 rank in the same suit.";
+    }
+    return "Tableau Build: Stack cards according to this game's tableau rules.";
+}
+
+std::string buildEmptyTableauTooltip(const SolitaireGameDef& def) {
+    if (def.emptyTableau == "king") {
+        return "Empty Column: Only Kings (or a run led by a King) may fill an empty column.";
+    }
+    if (def.emptyTableau == "any") {
+        return "Empty Column: Any playable card or sequence may fill an empty column.";
+    }
+    if (def.emptyTableau == "auto") {
+        return "Empty Column: Empty columns refill automatically from the reserve or waste.";
+    }
+    if (def.emptyTableau == "custom") {
+        return "Empty Column: Special empty-column fill rule (see game rules).";
+    }
+    return "Empty Column: Empty tableau columns cannot be refilled.";
+}
+
+std::string buildStockTooltip(const SolitaireGameDef& def) {
+    const bool hasStock = (!def.stockDealMode.empty() && def.stockDealMode != "none");
+    if (!hasStock) {
+        return "Stock: No stock pile (all cards are dealt to the table).";
+    }
+    std::string suffix;
+    if (def.stockDealMode == "waste_draw_3") suffix = " Draws 3 cards at a time.";
+    else if (def.stockDealMode == "deal_to_all_columns") suffix = " Deals 1 card to each column.";
+    else if (def.stockDealMode == "deal_to_foundation") suffix = " Flips a new base card.";
+
+    if (def.maxRedeals < 0) {
+        return "Redeals: Unlimited passes through the stock." + suffix;
+    }
+    if (def.maxRedeals == 0) {
+        return "Redeals: 1 pass through the stock (no redeals)." + suffix;
+    }
+    if (def.maxRedeals == 1) {
+        return "Redeals: 2 passes through the stock (1 redeal)." + suffix;
+    }
+    return "Redeals: " + std::to_string(def.maxRedeals + 1) + " passes through the stock (" +
+           std::to_string(def.maxRedeals) + " redeals)." + suffix;
+}
+
+std::string buildFoundationTooltip(const SolitaireGameDef& def) {
+    if (def.wrapRanks) {
+        return "Rank Wrapping (K<>A): Ranks wrap around between King and Ace.";
+    }
+    if (def.foundationMode == "completed_run") {
+        return "Foundations: Completed King-to-Ace same-suit runs clear automatically.";
+    }
+    if (def.foundationMode == "canfield_wrap") {
+        return "Foundations: Build up by suit from the base rank, wrapping King to Ace.";
+    }
+    if (def.foundationMode == "rank_up") {
+        return "Foundations (A>K): Build up from Ace to King regardless of suit.";
+    }
+    return "Foundations (A>K): Build up by suit from Ace to King.";
+}
+
+} // namespace
+
+float computeGameRuleStripHits(
+    const SolitaireGameDef& def,
+    float x, float y, float maxW,
+    std::vector<RuleBadgeHit>& outHits,
+    bool includeDecks
+) {
+    outHits.clear();
+    if (maxW < 80.0f) return 0.0f;
+
+    const float pillH = 22.0f;
+    const float gap = 5.0f;
+    const float fontSz = 9.0f;
+    float curX = x;
+    float curY = y;
+
+    auto addPill = [&](float pillW, std::string tip) {
+        if (curX + pillW > x + maxW && curX > x) {
+            curX = x;
+            curY += pillH + 4.0f;
+        }
+        outHits.push_back({curX, curY, pillW, pillH, std::move(tip)});
+        curX += pillW + gap;
+    };
+
+    // 1. Decks pill
+    if (includeDecks) {
+        char buf[16];
+        if (def.deckCards > 0) {
+            std::snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(def.deckCards));
+        } else {
+            std::snprintf(buf, sizeof(buf), "%ux", static_cast<unsigned>(std::max<uint8_t>(1, def.decks)));
+        }
+        const float tw = eatsbits::ui::glyph::getVectorTextWidth(fontSz, buf);
+        addPill(22.0f + tw + 6.0f, buildDecksTooltip(def));
+    }
+
+    // 2. Tableau build rule
+    if (!def.tableauBuild.empty() && def.tableauBuild != "none") {
+        addPill(36.0f, buildTableauTooltip(def));
+    }
+
+    // 3. Empty tableau column rule
+    if (!def.emptyTableau.empty()) {
+        addPill(24.0f, buildEmptyTableauTooltip(def));
+    }
+
+    // 4. Stock / Redeals pill
+    {
+        const bool hasStock = (!def.stockDealMode.empty() && def.stockDealMode != "none");
+        if (!hasStock) {
+            addPill(24.0f, buildStockTooltip(def));
+        } else {
+            char rbuf[16];
+            if (def.maxRedeals < 0) {
+                std::snprintf(rbuf, sizeof(rbuf), "INF");
+            } else if (def.maxRedeals == 0) {
+                std::snprintf(rbuf, sizeof(rbuf), "1");
+            } else {
+                std::snprintf(rbuf, sizeof(rbuf), "%d", def.maxRedeals + 1);
+            }
+            const float tw = eatsbits::ui::glyph::getVectorTextWidth(fontSz, rbuf);
+            addPill(21.0f + tw + 6.0f, buildStockTooltip(def));
+        }
+    }
+
+    // 5. Foundation / Wrap pill
+    if (def.foundations > 0 || def.wrapRanks) {
+        const char* fTxt = def.wrapRanks ? "K<>A" : "A>K";
+        const float tw = eatsbits::ui::glyph::getVectorTextWidth(fontSz, fTxt);
+        addPill(tw + 12.0f, buildFoundationTooltip(def));
+    }
+
+    return (curY - y) + pillH;
+}
+
 float drawGameRuleStrip(
     eatsbits::ui::BatchRenderer2D& r,
     const SolitaireGameDef& def,
     float x, float y, float maxW,
     float accentR, float accentG, float accentB,
     float trimR, float trimG, float trimB,
-    float alpha
+    float alpha,
+    std::vector<RuleBadgeHit>* outHits,
+    bool includeDecks
 ) {
+    if (outHits) outHits->clear();
     if (maxW < 80.0f || alpha <= 0.0f) return 0.0f;
 
     const float pillH = 22.0f;
@@ -1102,18 +1407,21 @@ float drawGameRuleStrip(
     float curX = x;
     float curY = y;
 
-    auto nextPill = [&](float pillW) -> bool {
+    auto nextPill = [&](float pillW, std::string tip) -> bool {
         if (curX + pillW > x + maxW && curX > x) {
             curX = x;
             curY += pillH + 4.0f;
         }
         r.drawRoundedRect(curX, curY, pillW, pillH, 4.0f, 0.09f, 0.085f, 0.075f, alpha * 0.92f, 3);
         r.drawRoundedRectOutline(curX, curY, pillW, pillH, 4.0f, trimR, trimG, trimB, alpha * 0.45f, 0.9f, 3);
+        if (outHits) {
+            outHits->push_back({curX, curY, pillW, pillH, std::move(tip)});
+        }
         return true;
     };
 
     // 1. Decks pill: [mini-deck-icon 1x / 2x]
-    {
+    if (includeDecks) {
         char buf[16];
         if (def.deckCards > 0) {
             std::snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(def.deckCards));
@@ -1122,7 +1430,7 @@ float drawGameRuleStrip(
         }
         const float tw = eatsbits::ui::glyph::getVectorTextWidth(fontSz, buf);
         const float pw = 22.0f + tw + 6.0f;
-        nextPill(pw);
+        nextPill(pw, buildDecksTooltip(def));
         drawHudMicroIcon(r, HudMicroIcon::Decks, curX + 11.0f, curY + pillH * 0.5f, 5.2f,
                          accentR, accentG, accentB, alpha);
         eatsbits::ui::glyph::drawVectorText(r, buf, curX + 20.0f, curY + (pillH - fontSz) * 0.5f, fontSz,
@@ -1133,7 +1441,7 @@ float drawGameRuleStrip(
     // 2. Tableau build rule pictogram: [↓ ♦♠] (alt_color), [↓ ♠♠] (same_suit), [↓ ★] (any_suit)
     if (!def.tableauBuild.empty() && def.tableauBuild != "none") {
         const float pw = 36.0f;
-        nextPill(pw);
+        nextPill(pw, buildTableauTooltip(def));
         // Downward build arrow on left
         const float ax = curX + 8.5f;
         const float ay = curY + pillH * 0.5f;
@@ -1164,7 +1472,7 @@ float drawGameRuleStrip(
     // 3. Empty tableau column rule: hollow card frame with K / ★ / ×
     if (!def.emptyTableau.empty()) {
         const float pw = 24.0f;
-        nextPill(pw);
+        nextPill(pw, buildEmptyTableauTooltip(def));
         const float cx = curX + pw * 0.5f;
         const float cy = curY + pillH * 0.5f;
         r.drawRoundedRectOutline(cx - 5.5f, cy - 7.0f, 11.0f, 14.0f, 1.8f, trimR, trimG, trimB, alpha * 0.75f, 1.0f, 2);
@@ -1173,6 +1481,12 @@ float drawGameRuleStrip(
             eatsbits::ui::glyph::drawVectorText(r, "K", cx - kw * 0.5f, cy - 4.2f, 8.5f, accentR, accentG, accentB, alpha);
         } else if (def.emptyTableau == "any") {
             drawStar(r, cx, cy, 3.6f, 0.55f, 0.90f, 0.62f, alpha, 0.9f, 1.0f, 0.9f, alpha * 0.4f, 0.6f);
+        } else if (def.emptyTableau == "auto") {
+            const float aw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, "A");
+            eatsbits::ui::glyph::drawVectorText(r, "A", cx - aw * 0.5f, cy - 4.2f, 8.5f, 0.55f, 0.90f, 0.62f, alpha);
+        } else if (def.emptyTableau == "custom") {
+            const float qw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, "?");
+            eatsbits::ui::glyph::drawVectorText(r, "?", cx - qw * 0.5f, cy - 4.2f, 8.5f, accentR, accentG, accentB, alpha);
         } else {
             drawHudMicroIcon(r, HudMicroIcon::Cross, cx, cy, 3.6f, 0.88f, 0.36f, 0.32f, alpha * 0.92f);
         }
@@ -1184,7 +1498,7 @@ float drawGameRuleStrip(
         const bool hasStock = (!def.stockDealMode.empty() && def.stockDealMode != "none");
         if (!hasStock) {
             const float pw = 24.0f;
-            nextPill(pw);
+            nextPill(pw, buildStockTooltip(def));
             const float cx = curX + pw * 0.5f;
             const float cy = curY + pillH * 0.5f;
             r.drawCircleOutline(cx, cy, 5.2f, 0.78f, 0.42f, 0.38f, alpha * 0.85f, 1.2f, 16);
@@ -1201,7 +1515,7 @@ float drawGameRuleStrip(
             }
             const float tw = eatsbits::ui::glyph::getVectorTextWidth(fontSz, rbuf);
             const float pw = 21.0f + tw + 6.0f;
-            nextPill(pw);
+            nextPill(pw, buildStockTooltip(def));
             const float rcx = curX + 10.5f;
             const float rcy = curY + pillH * 0.5f;
             r.drawArc(rcx, rcy, 4.5f, 0.4f, 5.4f, accentR, accentG, accentB, alpha, 1.3f, 16);
@@ -1217,7 +1531,7 @@ float drawGameRuleStrip(
         const char* fTxt = def.wrapRanks ? "K<>A" : "A>K";
         const float tw = eatsbits::ui::glyph::getVectorTextWidth(fontSz, fTxt);
         const float pw = tw + 12.0f;
-        nextPill(pw);
+        nextPill(pw, buildFoundationTooltip(def));
         eatsbits::ui::glyph::drawVectorText(r, fTxt, curX + 6.0f, curY + (pillH - fontSz) * 0.5f, fontSz,
                                             accentR, accentG, accentB, alpha);
         curX += pw + gap;
@@ -1919,6 +2233,24 @@ void VectorIconRenderer::renderIcon(
         r.drawTriangle(cx - hr * 0.85f, cy - hr * 0.25f, cx - 0.8f, cy + hr * 0.15f, cx - hr * 0.85f, cy + hr * 0.55f, red, green, blue, alpha * 0.78f);
         r.drawTriangle(cx + hr * 0.85f, cy - hr * 0.25f, cx + 0.8f, cy + hr * 0.15f, cx + hr * 0.85f, cy + hr * 0.55f, red, green, blue, alpha * 0.62f);
         r.drawTriangle(cx, cy + hr * 0.90f, cx - hr * 0.82f, cy + hr * 0.52f, cx + hr * 0.82f, cy + hr * 0.52f, red, green, blue, alpha * 0.70f);
+        return;
+    }
+    if (iconId == VectorIconId::ExternalLink) {
+        // Open square frame (bottom-left) + diagonal arrow pointing out top-right
+        const float l = cx - sz * 0.36f;
+        const float b = cy + sz * 0.36f;
+        const float t = cy - sz * 0.36f;
+        const float rt = cx + sz * 0.36f;
+        const float gap = sz * 0.08f;
+        // Left, bottom, partial top, partial right walls of the open box
+        r.drawLine(l, t + gap, l, b, red, green, blue, alpha, sw);
+        r.drawLine(l, b, rt - gap, b, red, green, blue, alpha, sw);
+        r.drawLine(l, t + gap, cx + sz * 0.02f, t + gap, red, green, blue, alpha, sw);
+        r.drawLine(rt - gap, b, rt - gap, cy - sz * 0.02f, red, green, blue, alpha, sw);
+        // Diagonal arrow shaft + top-right chevron
+        r.drawLine(cx - sz * 0.06f, cy + sz * 0.06f, rt, t, red, green, blue, alpha, sw);
+        r.drawLine(rt - sz * 0.28f, t, rt, t, red, green, blue, alpha, sw);
+        r.drawLine(rt, t, rt, t + sz * 0.28f, red, green, blue, alpha, sw);
         return;
     }
 

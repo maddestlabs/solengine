@@ -277,6 +277,8 @@ def kv_can_drop(f_start, f_end, t_start, t_end, build_mode, empty_mode, wrap, dy
                     return True
                 return r == br
             return r == 1
+        if fsz >= 13:
+            return False
         return card_suit(to_z, fsz - 1) == s and kv_rank_up_ok(card_rank(to_z, fsz - 1), r, wrap)
 
     if to_z >= t_start and to_z <= t_end:
@@ -500,6 +502,93 @@ def ag_stock():
     return kv_stock_row(13, 19)
 def ag_on_turn_end():
     return kv_on_turn_end(6, 19)
+
+# --- Shared Reset Redeals ---
+def kv_reset_redeals():
+    set_stat("REDEALS", 0)
+    return True
+
+# --- Agnes Sorel (1d, 4F 2..5 dynamic wrap, 7T 6..12 open, same-color, empty: none, row deal) ---
+def as_on_deal():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 2)
+        flip_card(2, 0, True)
+    return True
+def as_can_pick(z, i):
+    if z >= 2 and z <= 5:
+        total = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+        if total <= 1:
+            return False
+    return kv_can_pick(False, 6, 12, "same_color", True, z, i)
+def as_can_drop(fz, i, tz):
+    return kv_can_drop(2, 5, 6, 12, "same_color", "none", True, True, fz, i, tz)
+
+# --- Blind Alleys (1d, 4F 2..5, 6T 6..11, alt-color, any empty, D1/1R) ---
+def ba_eval():
+    return kv_eval(2, 5, 6, 11, 25)
+def ba_can_pick(z, i):
+    return kv_can_pick(True, 6, 11, "alt_color", False, z, i)
+def ba_can_drop(fz, i, tz):
+    return kv_can_drop(2, 5, 6, 11, "alt_color", "any", False, False, fz, i, tz)
+def ba_on_turn_end():
+    return kv_on_turn_end(6, 11)
+
+# --- Carlton / Double Easthaven (2d, 8F 2..9, 8T 10..17, hidden cards, row deal) ---
+def d8h_eval():
+    return kv_eval(2, 9, 10, 17, 25)
+
+# --- Somerset (1d, 4F 2..5, 10T 6..15 open, alt-color, single card, any empty, no stock) ---
+def som_eval():
+    return kv_eval(2, 5, 6, 15, 0)
+def som_can_pick(z, i):
+    return kv_can_pick(False, 6, 15, "single", False, z, i)
+def som_stock():
+    return False
+
+# --- Steps (2d, 8F 2..9, 7T 10..16, alt-color, any empty, D1/1R) ---
+def st2_eval():
+    return kv_eval(2, 9, 10, 16, 25)
+def st2_can_pick(z, i):
+    return kv_can_pick(True, 10, 16, "alt_color", False, z, i)
+def st2_can_drop(fz, i, tz):
+    return kv_can_drop(2, 9, 10, 16, "alt_color", "any", False, False, fz, i, tz)
+def st2_on_turn_end():
+    return kv_on_turn_end(10, 16)
+
+# --- Aunt Mary (1d, 4F 2..5, 6T 6..11 open [1..6], alt-color runs, Kings-only empty, D1/0R) ---
+def am_can_drop(fz, i, tz):
+    return kv_can_drop(2, 5, 6, 11, "alt_color", "king", False, False, fz, i, tz)
+
+# --- Lanes (1d, 4F 2..5 pre-placed Aces, 6T 6..11 open 6x3, alt-color single, any empty, D1/1R) ---
+def ln_deal():
+    set_stat("REDEALS", 0)
+    f = 2
+    i = zone_size(0) - 1
+    while i >= 0 and f <= 5:
+        if card_rank(0, i) == 1:
+            extract_card(0, i, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        i = i - 1
+    z = 6
+    while z <= 11:
+        k = 0
+        while k < 3 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+def ln_can_pick(z, i):
+    return kv_can_pick(True, 6, 11, "single", False, z, i)
+
+# --- Canister (1d, 4F 2..5, 8T 6..13 open [7,7,7,7,6,6,6,6], any-suit ordered runs, any empty, no stock) ---
+def can_eval():
+    return kv_eval(2, 5, 6, 13, 0)
+def can_pick(z, i):
+    return kv_can_pick(False, 6, 13, "any", False, z, i)
+def can_drop(fz, i, tz):
+    return kv_can_drop(2, 5, 6, 13, "any", "any", False, False, fz, i, tz)
 
 # --- Variant Definitions ---
 
@@ -1226,3 +1315,5029 @@ sol.define_game({
     }
 })
 
+sol.define_game({
+    id: "double_klondike",
+    name: "Double Klondike",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Classic two-deck Klondike with 9 stepped tableau columns (1 to 9 cards, top face-up) and 8 foundations. Build down in alternating colors; Kings only fill empty columns. Draw 3, unlimited redeals.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: d9_eval,
+    can_pick: d9_can_pick,
+    can_drop: d9_can_drop,
+    on_stock_click: k3_stock,
+    on_turn_end: d9_on_turn_end,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Klondike Two Decks"],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "59 cards in Stock; draw 3 to Waste (unlimited redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (9 Columns)", desc: "1 to 9 cards stepped (top face-up); build down alternating colors; Kings only fill spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "agnes_sorel",
+    name: "Agnes Sorel",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "same_color", "wrapping", "row_deal"],
+    layout: "columns",
+    tableau_build: "same_color",
+    empty_tableau: "none",
+    move_group: "ordered",
+    foundation_mode: "canfield_wrap",
+    wrap_ranks: True,
+    description: "Classic Agnes I (Agnes Sorel). 7-column open triangle (1 to 7) with a random starter card setting the wrapping foundation base rank. Build down in the same color (wrapping A to K); empty spaces cannot be filled; stock deals 1 card to each column (no redeals).",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 7,
+    max_redeals: 0,
+    demo_seed: 539,
+    demo_seeds: [539],
+    eval_heuristic: wh_eval,
+    on_deal: as_on_deal,
+    can_pick: as_can_pick,
+    can_drop: as_can_drop,
+    on_stock_click: easthaven_stock,
+    get_status: klondike_status,
+    doc: {
+        meta: [3, "Medium", 5, "Very Hard", 4, "Strategic"],
+        aliases: ["Agnes I"],
+        goal: ["Build all 4 Foundations up in suit (wrapping K to A) from the dealt starter rank.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "23 cards; deals 1 face-up card onto each of the 7 Tableau columns (7, 7, 7, then 2; 0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Starter card sets base rank; build up in suit wrapping K to A." },
+            { index: 6, name: "Tableau (7 Columns)", desc: "1 to 7 cards all face-up; build down in same color wrapping A to K; empty columns cannot be filled." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "blind_alleys",
+    name: "Blind Alleys",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "One-deck Klondike cousin with 6 tableau columns of 3 cards (2 face-down, 1 face-up). Build down in alternating colors; any card fills empty columns. Draw 1 to Waste with 1 redeal (2 passes).",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: ba_eval,
+    on_deal: kv_reset_redeals,
+    can_pick: ba_can_pick,
+    can_drop: ba_can_drop,
+    on_stock_click: garg_stock,
+    on_turn_end: ba_on_turn_end,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 4, "Hard", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Both passes through the Stock are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "34 cards in Stock; draw 1 to Waste (1 redeal, 2 passes total)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (6 x 3)", desc: "2 face-down, 1 face-up; build down alternating colors; any card fills spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "carlton",
+    name: "Carlton",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color", "row_deal"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck row-dealing Klondike variant with 8 stepped columns (1 to 8 cards, top face-up). Build down in alternating colors; any card fills empty columns; stock deals 1 face-up card onto every column (0 redeals).",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 8,
+    max_redeals: 0,
+    demo_seed: 17,
+    demo_seeds: [17],
+    eval_heuristic: d8h_eval,
+    can_pick: d8_can_pick,
+    can_drop: giant_can_drop,
+    on_stock_click: d8_stock,
+    on_turn_end: d8_on_turn_end,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "68 cards; deals 1 face-up card onto each of the 8 Tableau columns (last 4 to columns 1-4; 0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (8 Columns)", desc: "1 to 8 cards stepped (top face-up); build down alternating colors; any card fills spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "double_easthaven",
+    name: "Double Easthaven",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color", "row_deal"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck version of Easthaven (also known as Gypsy). 8 columns of 3 cards (2 face-down, 1 face-up); build down in alternating colors; any card fills empty columns; stock deals 1 card onto each column (0 redeals).",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3, 3, 3],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 8,
+    max_redeals: 0,
+    demo_seed: 25,
+    demo_seeds: [25],
+    eval_heuristic: d8h_eval,
+    can_pick: d8_can_pick,
+    can_drop: giant_can_drop,
+    on_stock_click: d8_stock,
+    on_turn_end: d8_on_turn_end,
+    get_status: d2_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: ["Gypsy"],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "80 cards; deals 1 face-up card onto each of the 8 Tableau columns (10 deals, 0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (8 x 3)", desc: "2 face-down, 1 face-up; build down alternating colors; any card fills spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "somerset",
+    name: "Somerset",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "single_deck", "no_stock", "pure_skill"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Open single-deck Klondike puzzle with all 52 cards dealt face-up across 10 columns (1 to 7, then three columns of 8). Build down in alternating colors moving single cards only; any card fills empty columns; no stock.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 8, 8],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 34,
+    demo_seeds: [34],
+    eval_heuristic: som_eval,
+    can_pick: som_can_pick,
+    can_drop: wc_can_drop,
+    on_stock_click: som_stock,
+    get_status: klondike_status,
+    doc: {
+        meta: [3, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (10 Columns)", desc: "All 52 cards face-up (1..7, 8, 8, 8); build down alternating colors (single cards); any card fills spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "steps",
+    name: "Steps",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck Klondike variant preserving the classic 7-column triangle (1 to 7 cards, top face-up) while allowing any card to fill empty columns. Draw 1 to Waste with 1 redeal (2 passes).",
+    decks: 2,
+    tableaus: 7,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: st2_eval,
+    on_deal: kv_reset_redeals,
+    can_pick: st2_can_pick,
+    can_drop: st2_can_drop,
+    on_stock_click: garg_stock,
+    on_turn_end: st2_on_turn_end,
+    get_status: d2_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Both passes through the Stock are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "76 cards in Stock; draw 1 to Waste (1 redeal, 2 passes total)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (7 Columns)", desc: "1 to 7 cards stepped (top face-up); build down alternating colors; any card fills spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "thieves_of_egypt",
+    name: "Thieves of Egypt",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck pyramid-tableau Klondike/Forty Thieves hybrid dealing 55 cards face-up across 10 columns (1, 3, 5, 7, 9, 10, 8, 6, 4, 2). Build down in alternating colors; Kings only fill empty columns. Draw 1 to Waste with 1 redeal (2 passes).",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 3, 5, 7, 9, 10, 8, 6, 4, 2],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: d10_eval,
+    on_deal: kv_reset_redeals,
+    can_pick: d10_can_pick,
+    can_drop: d10_can_drop,
+    on_stock_click: garg_stock,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Both passes through the Stock are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "49 cards in Stock; draw 1 to Waste (1 redeal, 2 passes total)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (10-Col Pyramid)", desc: "55 cards face-up (1,3,5,7,9,10,8,6,4,2); build down alternating colors; Kings only fill spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "aunt_mary",
+    name: "Aunt Mary",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Tight open-tableau Klondike variant with 6 face-up columns (1 to 6 cards). Build down in alternating colors moving ordered runs together; Kings only fill empty columns. Draw 1 to Waste, 0 redeals.",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 30,
+    demo_seeds: [30],
+    eval_heuristic: ba_eval,
+    can_pick: ba_can_pick,
+    can_drop: am_can_drop,
+    on_stock_click: wh_stock,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 4, "Hard", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "31 cards in Stock; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (6 Columns)", desc: "1 to 6 cards all face-up; build down alternating colors; Kings only fill spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "lanes",
+    name: "Lanes",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Classic one-deck Klondike cousin with all 4 Aces pre-placed on the foundations and 6 open columns of 3 cards. Build down in alternating colors moving single cards only; any card fills empty columns. Draw 1 to Waste, 1 redeal.",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 9,
+    demo_seeds: [9],
+    eval_heuristic: ba_eval,
+    on_deal: ln_deal,
+    can_pick: ln_can_pick,
+    can_drop: ba_can_drop,
+    on_stock_click: garg_stock,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 4, "Hard", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 pre-placed Aces up in suit to Kings.", "Both passes through the Stock are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "30 cards in Stock; draw 1 to Waste (1 redeal, 2 passes total)." },
+            { index: 2, name: "Foundations (1-4)", desc: "All 4 Aces pre-placed; build up in suit to King." },
+            { index: 6, name: "Tableau (6 x 3)", desc: "All face-up; build down alternating colors (single cards only); any card fills spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "canister",
+    name: "Canister",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "single_deck", "any_suit", "no_stock", "pure_skill"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Open single-deck patience dealing all 52 cards face-up across 8 columns (four 7s and four 6s). Build down regardless of suit moving ordered sequences together; any card fills empty columns; no stock.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: can_eval,
+    can_pick: can_pick,
+    can_drop: can_drop,
+    on_stock_click: som_stock,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (8 Columns)", desc: "All 52 cards face-up (7,7,7,7,6,6,6,6); build down any suit; ordered runs move together; any card fills spaces." }
+        ]
+    }
+})
+
+# --- Legion (1d Klondike: 8 cols [1,3,5,7,7,5,3,1] alternating up/down face, alt-color runs, K on empty, Draw 1, 0 redeals) ---
+def leg_deal():
+    z = 6
+    while z <= 13:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            flip_card(z, i, (i % 2) == 0)
+            i = i + 1
+        z = z + 1
+    return True
+
+def leg_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 200
+    z = 6
+    while z <= 13:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 40
+        else:
+            i = 0
+            while i < sz:
+                if not card_face_up(z, i):
+                    score = score - 25
+                elif i < sz - 1 and card_face_up(z, i + 1):
+                    if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                        score = score + 30
+                i = i + 1
+        z = z + 1
+    return score - zone_size(1) * 5
+
+def leg_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 6 and z <= 13:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1):
+                return False
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def leg_drop(fz, i, tz):
+    if fz == tz or not leg_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 13:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        if not card_face_up(tz, tsz - 1):
+            return False
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def leg_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    return False
+
+def leg_te():
+    z = 6
+    while z <= 13:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "legion",
+    name: "Legion",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color", "klondike"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Symmetric 8-column Klondike variant dealing [1, 3, 5, 7, 7, 5, 3, 1] cards with alternating face-up and face-down layers. Build down in alternating colors, Kings fill empty columns, Draw 1 to Waste with 0 redeals.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 3, 5, 7, 7, 5, 3, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: leg_eval,
+    on_deal: leg_deal,
+    can_pick: leg_pick,
+    can_drop: leg_drop,
+    on_stock_click: leg_stock,
+    on_turn_end: leg_te,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 4, "Hard", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "20 cards in Stock; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (8 Columns)", desc: "Symmetric 1-3-5-7-7-5-3-1 deal with alternating face-up/face-down cards; build down alternating colors; Kings fill spaces." }
+        ]
+    }
+})
+
+# --- Cone (2d Gypsy cousin: 8 Fnd 2..9 up suit, 7 Tab 10..16 [1,2,3,4,3,2,1] open alt-color runs, 4 Final-Deal Reserves 17..20) ---
+def cone_eval():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    sc = f * 250 - zone_size(0) * 3
+    z = 10
+    while z <= 16:
+        sz = zone_size(z)
+        if sz == 0:
+            sc = sc + 60
+        else:
+            i = 0
+            while i < sz - 1:
+                if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    sc = sc + 35
+                i = i + 1
+        z = z + 1
+    return sc
+
+def cone_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 17 and z <= 20:
+        return i == sz - 1
+    if z >= 10 and z <= 16:
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def cone_drop(fz, i, tz):
+    if fz == tz or not cone_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 16:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def cone_stock():
+    if zone_size(0) == 0:
+        return False
+    if zone_size(0) == 4:
+        z = 17
+        while z <= 20 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            z = z + 1
+        return True
+    z = 10
+    while z <= 16:
+        if zone_size(z) == 0:
+            return False
+        z = z + 1
+    z = 10
+    while z <= 16 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def cone_status():
+    total = 0
+    z = 2
+    while z <= 9:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "cone",
+    name: "Cone",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color", "row_deal", "reserve"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Two-deck Gypsy cousin dealing 16 open cards in a cone [1, 2, 3, 4, 3, 2, 1]. Build down in alternating colors moving ordered runs together; Stock deals 7 cards at a time (all columns must be filled) and places its final 4 cards into 4 Reserve slots.",
+    decks: 2,
+    tableaus: 11,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 3, 2, 1, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 7,
+    max_redeals: 0,
+    demo_seed: 15,
+    demo_seeds: [15],
+    eval_heuristic: cone_eval,
+    can_pick: cone_pick,
+    can_drop: cone_drop,
+    on_stock_click: cone_stock,
+    get_status: cone_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "88 cards; deals 1 card to each of 7 columns (none may be empty); final 4 cards deal to the 4 Reserve slots." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (Cone 1-2-3-4-3-2-1)", desc: "16 open cards; build down alternating colors; ordered runs move together; any card fills spaces." },
+            { index: 17, name: "4 Final-Deal Reserves", desc: "Receive the last 4 Stock cards face-up; freely playable to Tableau or Foundations." }
+        ]
+    }
+})
+
+# =============================================================================
+# Tier 1C Klondike Family Variants:
+#   - Gold Rush
+#   - Saratoga
+#   - Whitehorse
+#   - Athena
+#   - Minerva
+# =============================================================================
+
+# --- Gold Rush (Klondike with Shrinking Draw: 3 -> 2 -> 1 across 3 passes) ---
+def gr_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 400
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 70
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 140
+            elif i + 1 < sz and card_face_up(z, i + 1):
+                if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    score = score + 28
+            i = i + 1
+        z = z + 1
+    return score
+
+def gr_on_deal():
+    set_stat("PASS", 0)
+    return True
+
+def gr_stock():
+    ps = get_stat("PASS", 0)
+    draw_cnt = 3 - ps
+    if draw_cnt < 1:
+        draw_cnt = 1
+    if zone_size(0) > 0:
+        k = 0
+        while k < draw_cnt and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, 1)
+            flip_card(1, zone_size(1) - 1, True)
+            k = k + 1
+        return True
+    if ps < 2 and zone_size(1) > 0:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        set_stat("PASS", ps + 1)
+        return True
+    return False
+
+sol.define_game({
+    id: "gold_rush",
+    name: "Gold Rush",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "alt_color", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Klondike with shrinking Stock draw: 3 cards per click on pass 1, 2 on pass 2, and 1 on pass 3 (2 redeals total).",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 3,
+    max_redeals: 2,
+    demo_seed: 25,
+    demo_seeds: [25],
+    eval_heuristic: gr_eval,
+    on_deal: gr_on_deal,
+    can_pick: klondike_can_pick,
+    can_drop: klondike_can_drop,
+    on_stock_click: gr_stock,
+    on_turn_end: klondike_on_turn_end,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 3, "Moderate", 3, "Balanced"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "All 3 passes through the Stock are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Deals 3 cards on pass 1, 2 on pass 2, and 1 on pass 3 (2 redeals)." },
+            { index: 1, name: "Waste", desc: "Top card plays to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7 Columns)", desc: "Standard Klondike triangle; build down alternating colors; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Saratoga (Open-Tableau Klondike Draw 3, Unlimited Redeals) ---
+def srtg_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1 or (z >= 2 and z <= 5):
+        return i == sz - 1
+    if z >= 6 and z <= 12:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+sol.define_game({
+    id: "saratoga",
+    name: "Saratoga",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "alt_color", "open_tableau", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Open-tableau Klondike: all 28 tableau cards are dealt face-up; draw 3 from Stock with unlimited redeals; ordered alternating-color runs move together; Kings only to empty.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: -1,
+    demo_seed: 33,
+    demo_seeds: [33],
+    eval_heuristic: klondike_eval,
+    can_pick: srtg_pick,
+    can_drop: klondike_can_drop,
+    on_stock_click: k3_stock,
+    on_turn_end: klondike_on_turn_end,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 2, "Low Luck", 3, "Balanced"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "Draw 3 cards to Waste; unlimited redeals." },
+            { index: 1, name: "Waste", desc: "Top card plays to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7 Open Columns)", desc: "1-7 triangle dealt all face-up; build down alternating colors; ordered runs move; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Whitehorse (7x1 Open Klondike Draw 3, Auto-Refill Spaces from Waste/Stock, then Kings) ---
+def wh_te():
+    z = 6
+    while z <= 12:
+        if zone_size(z) == 0:
+            if zone_size(1) > 0:
+                move_cards(1, zone_size(1) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(0) > 0:
+                move_cards(0, zone_size(0) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "whitehorse",
+    name: "Whitehorse",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "alt_color", "auto_refill", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "auto",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Klondike variant dealing 7 single face-up cards to the tableau. Empty spaces automatically refill from Waste (or Stock); once both are empty, only Kings fill spaces. Draw 3, unlimited redeals.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: klondike_eval,
+    can_pick: srtg_pick,
+    can_drop: klondike_can_drop,
+    on_stock_click: k3_stock,
+    on_turn_end: wh_te,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 3, "Moderate", 3, "Balanced"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "45 cards; Draw 3 to Waste with unlimited redeals." },
+            { index: 1, name: "Waste", desc: "Top card plays to Foundations or Tableau and auto-fills empty spaces." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7 Columns)", desc: "7 single face-up cards; build down alternating colors; empty spaces auto-refill from Waste/Stock, then Kings only." }
+        ]
+    }
+})
+
+# --- Athena (7x4 Alternating Face-Down/Face-Up Klondike, Draw 1, Unlimited Redeals) ---
+def athena_deal():
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            flip_card(z, i, (i % 2) == 1)
+            i = i + 1
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "athena",
+    name: "Athena",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "alt_color", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Klondike variant with 7 four-card columns dealt in alternating face-down / face-up layers (D-U-D-U). Build down alternating colors, Kings only to empty; Draw 1 with unlimited redeals.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: klondike_eval,
+    on_deal: athena_deal,
+    can_pick: srtg_pick,
+    can_drop: klondike_can_drop,
+    on_stock_click: k1_stock,
+    on_turn_end: klondike_on_turn_end,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 3, "Moderate", 3, "Balanced"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "24 cards; Draw 1 to Waste with unlimited redeals." },
+            { index: 1, name: "Waste", desc: "Top card plays to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7x4 Alternating)", desc: "7 columns of 4 cards (D-U-D-U); build down alternating colors; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Minerva (Athena + 11-card Reserve at zone 13, Draw 1, 1 Redeal) ---
+def minv_deal():
+    athena_deal()
+    k = 0
+    while k < 11 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 13)
+        flip_card(13, zone_size(13) - 1, True)
+        k = k + 1
+    set_stat("REDEALS", 0)
+    if not is_solver_sim():
+        set_zone_badge(13, "top", "RESERVE (11)", False)
+    return True
+
+def minv_eval():
+    return gr_eval() - zone_size(13) * 90
+
+def minv_pick(z, i):
+    if z == 13:
+        return zone_size(13) > 0 and i == zone_size(13) - 1
+    return srtg_pick(z, i)
+
+def minv_drop(fz, i, tz):
+    if tz == 13:
+        return False
+    return klondike_can_drop(fz, i, tz)
+
+def minv_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    rd = get_stat("REDEALS", 0)
+    if rd < 1 and zone_size(1) > 0:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        set_stat("REDEALS", rd + 1)
+        return True
+    return False
+
+def minv_te():
+    klondike_on_turn_end()
+    if not is_solver_sim():
+        rsz = zone_size(13)
+        set_zone_badge(13, "top", "RESERVE (" + str(rsz) + ")", rsz == 0)
+    return True
+
+sol.define_game({
+    id: "minerva",
+    name: "Minerva",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "alt_color", "reserve", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Athena with an 11-card face-up Reserve pile. 7 four-card alternating (D-U-D-U) columns build down in alternating colors, Kings only to empty; Draw 1 with 1 redeal.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 38,
+    demo_seeds: [38],
+    eval_heuristic: minv_eval,
+    on_deal: minv_deal,
+    can_pick: minv_pick,
+    can_drop: minv_drop,
+    on_stock_click: minv_stock,
+    on_turn_end: minv_te,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Both passes through the Stock are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Stock", desc: "13 cards; Draw 1 to Waste with 1 redeal (2 passes total)." },
+            { index: 1, name: "Waste", desc: "Top card plays to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7x4 Alternating)", desc: "7 columns of 4 cards (D-U-D-U); build down alternating colors; Kings only to empty." },
+            { index: 13, name: "Reserve (11)", desc: "11 face-up cards; top card plays to Foundations or Tableau." }
+        ]
+    }
+})
+
+# --- American Canister & British Canister (1d open 8 cols [7,7,7,7,6,6,6,6], alt-color down) ---
+def can8_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 240
+    z = 6
+    while z <= 13:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 75
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 28
+            i = i + 1
+        z = z + 1
+    return score
+
+def amcan_pick(z, i):
+    if z < 6 or z > 13 or zone_size(z) == 0:
+        return False
+    sz = zone_size(z)
+    k = i
+    while k < sz - 1:
+        if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
+def brcan_pick(z, i):
+    if z < 6 or z > 13 or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1
+
+def can8_drop(king_only, fz, i, tz):
+    if fz == tz or fz < 6 or fz > 13 or zone_size(fz) == 0:
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 13:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            if king_only:
+                return r == 13
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def amcan_drop(fz, i, tz):
+    if not amcan_pick(fz, i):
+        return False
+    return can8_drop(False, fz, i, tz)
+
+def brcan_drop(fz, i, tz):
+    if not brcan_pick(fz, i):
+        return False
+    return can8_drop(True, fz, i, tz)
+
+sol.define_game({
+    id: "american_canister",
+    name: "American Canister",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "alt_color", "no_stock", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Open 8-column Canister variant building down in alternating colors: ordered alternating-color sequences move together, and any card or sequence fills empty columns.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2,
+    demo_seeds: [2],
+    eval_heuristic: can8_eval,
+    can_pick: amcan_pick,
+    can_drop: amcan_drop,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (8 Open Columns)", desc: "All 52 cards face-up ([7,7,7,7,6,6,6,6]); build down alternating colors; ordered runs move together; any card fills spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "british_canister",
+    name: "British Canister",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "alt_color", "no_stock", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Classic 1890s open 8-column Canister: build down in alternating colors strictly ONE card at a time, with only Kings permitted in empty columns.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: can8_eval,
+    can_pick: brcan_pick,
+    can_drop: brcan_drop,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 5, "Expert"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (8 Open Columns)", desc: "All 52 cards face-up ([7,7,7,7,6,6,6,6]); build down alternating colors (single cards only); Kings only to empty." }
+        ]
+    }
+})
+
+# --- Eternal Triangle / Lobachevsky (2d: 0 Stock 49 row-deal 10, 2..9 Fnd, 10..19 10 open cols [1..10], alt-color, Kings empty) ---
+def etr_eval():
+    score = 0
+    z = 2
+    while z <= 9:
+        score = score + zone_size(z) * 240
+        z = z + 1
+    z = 10
+    while z <= 19:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 75
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 28
+            i = i + 1
+        z = z + 1
+    return score
+
+def etr_pick(z, i):
+    if z < 10 or z > 19 or zone_size(z) == 0:
+        return False
+    sz = zone_size(z)
+    k = i
+    while k < sz - 1:
+        if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
+def etr_drop(fz, i, tz):
+    if fz == tz or not etr_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def etr_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 19 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def etr_status():
+    tot = 0
+    z = 2
+    while z <= 9:
+        tot = tot + zone_size(z)
+        z = z + 1
+    if tot == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "eternal_triangle",
+    name: "Eternal Triangle",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "triangle", "alt_color", "row_deal"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck open triangle patience (also known as Lobachevsky): 10 open columns dealt 1 to 10 (55 cards) building down in alternating colors, Kings only to empty; Stock deals 10 cards across the columns.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 10,
+    max_redeals: 0,
+    demo_seed: 29,
+    demo_seeds: [29],
+    eval_heuristic: etr_eval,
+    can_pick: etr_pick,
+    can_drop: etr_drop,
+    on_stock_click: etr_stock,
+    get_status: etr_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: ["Lobachevsky"],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "49 cards; click to deal 1 face-up card onto each of the 10 Tableau columns." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "10-Column Open Triangle", desc: "Dealt 1 to 10 face-up (55 cards); build down alternating colors; ordered runs move; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Trigon (1d Klondike building down SAME SUIT, Kings only to empty, Draw 1 unlimited redeals) ---
+def trig_pick(t_start, t_end, z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= t_start and z <= t_end:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def trig_drop(f_end, t_start, t_end, fz, i, tz):
+    if fz == tz or not trig_pick(t_start, t_end, fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= f_end:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= t_start and tz <= t_end:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def trig1_pick(z, i):
+    return trig_pick(6, 12, z, i)
+
+def trig1_drop(fz, i, tz):
+    return trig_drop(5, 6, 12, fz, i, tz)
+
+def trig2_pick(z, i):
+    return trig_pick(10, 18, z, i)
+
+def trig2_drop(fz, i, tz):
+    return trig_drop(9, 10, 18, fz, i, tz)
+
+def trig2_te():
+    z = 10
+    while z <= 18:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "trigon",
+    name: "Trigon",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "same_suit", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Same-suit Klondike: 1-7 triangle building down in the SAME SUIT (ordered same-suit runs move together), Kings only to empty spaces, Draw 1 with unlimited redeals.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 9,
+    demo_seeds: [9],
+    eval_heuristic: klondike_eval,
+    can_pick: trig1_pick,
+    can_drop: trig1_drop,
+    on_stock_click: k1_stock,
+    on_turn_end: klondike_on_turn_end,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "24 cards in Stock; Draw 1 to Waste with unlimited redeals." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (1-7 Triangle)", desc: "Build down in the SAME SUIT; same-suit runs move together; Kings only to empty." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "double_trigon",
+    name: "Double Trigon",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "same_suit"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck same-suit Klondike: 9-column triangle (1 to 9, 45 cards) building down in the SAME SUIT, Kings only to empty spaces, Draw 1 with unlimited redeals.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: etr_eval,
+    can_pick: trig2_pick,
+    can_drop: trig2_drop,
+    on_stock_click: k1_stock,
+    on_turn_end: trig2_te,
+    get_status: etr_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "59 cards in Stock; Draw 1 to Waste with unlimited redeals." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (1-9 Triangle)", desc: "Build down in the SAME SUIT; same-suit runs move together; Kings only to empty." }
+        ]
+    }
+})
+
+# =============================================================================
+# Tier 1C Klondike Classics: Queenie, Gold Mine, Moving Left, Pas Seul,
+#   Usk, Northwest Territory
+# =============================================================================
+
+# --- Queenie (1d, 4F 2..5, 7T 6..12, open 1..7 triangle, Yukon group pick, Kings-only empty, row deal) ---
+def qni_eval():
+    score = kv_eval(2, 5, 6, 12, 0)
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 15
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 12
+            i = i + 1
+        z = z + 1
+    return score
+
+def qni_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 6 and z <= 12:
+        return card_face_up(z, i)
+    return False
+
+def qni_can_drop(fz, i, tz):
+    return kv_can_drop(2, 5, 6, 12, "alt_color", "king", False, False, fz, i, tz)
+
+sol.define_game({
+    id: "queenie",
+    name: "Queenie",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color", "row_deal", "yukon_move"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "suit_up",
+    description: "Klondike meets Yukon and Spider. 7 open triangle columns (1 to 7) with Yukon-style arbitrary group movement, Kings only to empty spaces, and Spider-style row deals from a 24-card Stock (0 redeals).",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 7,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: qni_eval,
+    can_pick: qni_can_pick,
+    can_drop: qni_can_drop,
+    on_stock_click: easthaven_stock,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 2, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "24 cards; click to deal 1 face-up card onto each of the 7 Tableau columns (0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King. Cards on Foundations do not return to play." },
+            { index: 6, name: "Tableau (1-7 Triangle)", desc: "All 28 initial cards face-up; build down alternating colors; move any face-up group regardless of sequence; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Gold Mine (1d, 4F 2..5, 7T 6..12 starting empty, alt-color, any empty, Draw 3 / 0 redeals) ---
+def gmine_eval():
+    score = kv_eval(2, 5, 6, 12, 0) - zone_size(1) * 4
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 18
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 10
+            i = i + 1
+        z = z + 1
+    return score
+
+def gmine_can_pick(z, i):
+    return kv_can_pick(True, 6, 12, "alt_color", False, z, i)
+
+def gmine_can_drop(fz, i, tz):
+    return kv_can_drop(2, 5, 6, 12, "alt_color", "any", False, False, fz, i, tz)
+
+def gmine_stock():
+    return kv_stock_waste(3, 0)
+
+sol.define_game({
+    id: "gold_mine",
+    name: "Gold Mine",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color", "empty_start"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Empty-tableau Klondike builder. All 52 cards begin in the Stock; draw 3 at a time to Waste with no redeals, building 7 initially empty columns down in alternating colors (any card fills spaces).",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: 0,
+    demo_seed: 17,
+    demo_seeds: [17],
+    eval_heuristic: gmine_eval,
+    can_pick: gmine_can_pick,
+    can_drop: gmine_can_drop,
+    on_stock_click: gmine_stock,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Single pass through the Stock is exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "All 52 cards start in Stock; draw 3 at a time to Waste with 0 redeals." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7 Empty Columns)", desc: "Start empty; build down alternating colors; ordered runs move together; any card or run fills empty spaces." }
+        ]
+    }
+})
+
+# --- Moving Left (2d, 8F 2..9, 10T 10..19, 1..10 triangle, alt-color, auto-shift face-up left, K on rightmost/trailing empty, D1/0R) ---
+def mleft_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 10 and z <= 19:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def mleft_on_turn_end():
+    kv_on_turn_end(10, 19)
+    z = 10
+    while z <= 18:
+        if zone_size(z) == 0 and zone_size(z + 1) > 0:
+            rsz = zone_size(z + 1)
+            fu = rsz - 1
+            while fu > 0 and card_face_up(z + 1, fu - 1):
+                fu = fu - 1
+            move_cards(z + 1, fu, z)
+            nsz = zone_size(z + 1)
+            if nsz > 0 and not card_face_up(z + 1, nsz - 1):
+                flip_card(z + 1, nsz - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "moving_left",
+    name: "Moving Left",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color", "auto_shift"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck Klondike with auto-shifting columns. 10 triangle piles (1 to 10); whenever a pile empties, all face-up cards on the pile to its right automatically shift left. Trailing empty spaces take Kings only. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 10,
+    demo_seeds: [10],
+    eval_heuristic: d10_eval,
+    can_pick: mleft_can_pick,
+    can_drop: d10_can_drop,
+    on_stock_click: wh_stock,
+    on_turn_end: mleft_on_turn_end,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 3, "Hard", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "49 cards in Stock; draw 1 to Waste with 0 redeals." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (1-10 Triangle)", desc: "Build down alternating colors; emptied columns pull face-up cards from the right neighbor; trailing spaces take Kings only." }
+        ]
+    }
+})
+
+# --- Pas Seul (1d, 4F 2..5, 6T 6..11 [6x3], alt-color, any empty, Draw 1 / 0 redeals, worrying back allowed) ---
+sol.define_game({
+    id: "pas_seul",
+    name: "Pas Seul",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Stricter single-pass sibling of Blind Alleys. 6 tableau columns of 3 cards (2 face-down, 1 face-up); build down alternating colors; any card fills empty spaces; Draw 1 to Waste with 0 redeals.",
+    decks: 1,
+    tableaus: 6,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: ba_eval,
+    can_pick: ba_can_pick,
+    can_drop: ba_can_drop,
+    on_stock_click: wh_stock,
+    on_turn_end: ba_on_turn_end,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 4, "Hard", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Single pass through the Stock is exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "34 cards in Stock; draw 1 to Waste with 0 redeals (1 pass only)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King; top card may return to Tableau." },
+            { index: 6, name: "Tableau (6 x 3)", desc: "2 face-down, 1 face-up; build down alternating colors; any card or run fills empty spaces." }
+        ]
+    }
+})
+
+# --- Usk (1d, 4F 2..5, 10T 6..15 [8,8,8,7,6,5,4,3,2,1], open, alt-color, ordered runs, Kings-only empty, 1 gather redeal) ---
+def usk_refresh():
+    if not is_solver_sim():
+        rem = 1 - get_stat("REDEALS", 0)
+        if rem > 0:
+            set_zone_badge(0, "top", "REDEAL: 1", True)
+        else:
+            set_zone_badge(0, "top", "NO REDEAL", False)
+    return True
+
+def usk_on_deal():
+    set_stat("REDEALS", 0)
+    return usk_refresh()
+
+def usk_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 250
+    if get_stat("REDEALS", 0) == 0:
+        score = score + 25
+    z = 6
+    while z <= 15:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 40
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 16
+            i = i + 1
+        z = z + 1
+    return score
+
+def usk_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 6 and z <= 15:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def usk_can_drop(fz, i, tz):
+    return kv_can_drop(2, 5, 6, 15, "alt_color", "king", False, False, fz, i, tz)
+
+def usk_stock():
+    if get_stat("REDEALS", 0) >= 1:
+        return False
+    total = 0
+    z = 6
+    while z <= 15:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 0:
+        return False
+    # Gather remaining tableau cards right-to-left (bottom to top) into zone 0
+    z = 15
+    while z >= 6:
+        if zone_size(z) > 0:
+            move_cards(z, 0, 0)
+        z = z - 1
+    set_stat("REDEALS", 1)
+    # Redeal in Usk's 8,8,8,7,6,5,4,3,2,1 pattern from left to right
+    col = 0
+    while col < 10 and zone_size(0) > 0:
+        cap = 8
+        if col >= 3:
+            cap = 10 - col
+        k = 0
+        while k < cap and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, 6 + col)
+            flip_card(6 + col, zone_size(6 + col) - 1, True)
+            k = k + 1
+        col = col + 1
+    usk_refresh()
+    return True
+
+sol.define_game({
+    id: "usk",
+    name: "Usk",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "single_deck", "alt_color", "ordered_redeal", "pure_skill"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Somerset's tactical sibling. All 52 cards dealt face-up across 10 columns (8,8,8,7 down to 1); build down alternating colors moving ordered sequences; Kings only to empty spaces; 1 unshuffled gather-and-redeal.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [8, 8, 8, 7, 6, 5, 4, 3, 2, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 1,
+    demo_seed: 9,
+    demo_seeds: [9],
+    eval_heuristic: usk_eval,
+    on_deal: usk_on_deal,
+    can_pick: usk_can_pick,
+    can_drop: usk_can_drop,
+    on_stock_click: usk_stock,
+    get_status: klondike_status,
+    doc: {
+        meta: [3, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Redeal is spent and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Redeal", desc: "Click once to gather remaining Tableau cards right-to-left and redeal in Usk's 8-8-8-7..1 pattern (1 redeal)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (10 Columns)", desc: "All 52 cards face-up (8,8,8,7..1); build down alternating colors; ordered runs move together; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Northwest Territory (1d, FreeCell layout: 0..15 Open Reserve, 16..19 4F, 20..27 8T [1..8 half-open], alt-color, ordered runs, Kings-only empty) ---
+def nwt_on_deal():
+    z = 20
+    while z <= 27:
+        sz = zone_size(z)
+        i = 0
+        while i < sz - 1:
+            flip_card(z, i, False)
+            i = i + 1
+        if sz > 0:
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def nwt_eval():
+    score = kv_eval(16, 19, 20, 27, 25)
+    r = 0
+    while r <= 15:
+        if zone_size(r) == 0:
+            score = score + 18
+        r = r + 1
+    return score
+
+def nwt_can_pick(z, i):
+    if z >= 0 and z <= 15:
+        sz = zone_size(z)
+        return sz > 0 and i == sz - 1
+    return kv_can_pick(False, 20, 27, "alt_color", False, z, i)
+
+def nwt_can_drop(fz, i, tz):
+    if tz >= 0 and tz <= 15:
+        return False
+    return kv_can_drop(16, 19, 20, 27, "alt_color", "king", False, False, fz, i, tz)
+
+def nwt_on_turn_end():
+    return kv_on_turn_end(20, 27)
+
+def nwt_status():
+    return kv_status(16, 19, 52)
+
+sol.define_game({
+    id: "northwest_territory",
+    name: "Northwest Territory",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color", "reserve", "no_stock"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Klondike-meets-Raglan reserve patience. 8 triangle columns (1 to 8, top card face-up) paired with 16 open reserve cards. Build down alternating colors moving ordered sequences; Kings only to empty columns; reserves cannot be refilled.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 16,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: nwt_eval,
+    on_deal: nwt_on_deal,
+    can_pick: nwt_can_pick,
+    can_drop: nwt_can_drop,
+    on_turn_end: nwt_on_turn_end,
+    get_status: nwt_status,
+    doc: {
+        meta: [2, "Medium", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Open Reserve (1-16)", desc: "16 face-up reserve cards available to Tableau or Foundations. Empty slots cannot be refilled." },
+            { index: 16, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 20, name: "Tableau (1-8 Triangle)", desc: "36 cards (only top card face-up); build down alternating colors; ordered runs move together; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Queen Victoria (Open King Albert with ordered sequence movement: 0..6 7 Reserve, 7..10 Fnd, 11..19 9-col triangle) ---
+def qv_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 6:
+        return i == sz - 1
+    if z >= 11 and z <= 19:
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def qv_can_drop(fz, i, tz):
+    if fz == tz or not qv_can_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 7 and tz <= 10:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 11 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "queen_victoria",
+    name: "Queen Victoria",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "single_deck", "reserve", "no_stock", "pure_skill"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Accessible King Albert: 45 open cards across 9 triangular columns plus a 7-card open reserve, with ordered alternating-color sequences movable together.",
+    decks: 1,
+    tableaus: 9,
+    foundations: 4,
+    freecells: 7,
+    tableau_deal_counts: [9, 8, 7, 6, 5, 4, 3, 2, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 9,
+    demo_seeds: [9, 21, 2026],
+    eval_heuristic: ka_eval,
+    can_pick: qv_can_pick,
+    can_drop: qv_can_drop,
+    get_status: ka_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Open Reserve (1-7)", desc: "7 face-up reserve cards, all playable at any time. Empty reserve slots cannot be refilled." },
+            { index: 7, name: "Foundations (1-4)", desc: "Build up by same suit from Ace to King." },
+            { index: 11, name: "Tableau Columns (1-9)", desc: "All 45 cards face-up (9 down to 1); build down alternating colors; ordered runs move together; any card fills spaces." }
+        ]
+    }
+})
+
+# --- Inquisitor (2d open Big Harp: 0 Stock 49 Draw 3 [2 redeals], 1 Waste, 2..9 Fnd, 10..19 1-10 open Tab down SAME SUIT, Kings to empty) ---
+def inq_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 320 - zone_size(1) * 5
+    z = 10
+    while z <= 19:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 60
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 35
+            i = i + 1
+        z = z + 1
+    return score
+
+def inq_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 10 and z <= 19:
+        k = i
+        while k < sz - 1:
+            if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def inq_can_drop(fz, i, tz):
+    if fz == tz or not inq_can_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "inquisitor",
+    name: "Inquisitor",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "same_suit", "draw_3"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Open two-deck Big Harp (1-10 triangle, all 55 cards face-up) building down in same suit with Draw 3 and 2 redeals; Kings only fill empty columns.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: 2,
+    demo_seed: 114,
+    demo_seeds: [114],
+    eval_heuristic: inq_eval,
+    can_pick: inq_can_pick,
+    can_drop: inq_can_drop,
+    on_stock_click: bh_stock,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "49 cards; turn 3 to Waste with up to 2 redeals (3 passes)." },
+            { index: 1, name: "Waste", desc: "Top card is playable to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (1-10 Triangle)", desc: "All 55 dealt cards face-up; build down in SAME SUIT; same-suit runs move together; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Lady Jane (2d open Big Harp: Draw 3 [1 redeal], build down ANY SUIT, move SAME-SUIT runs, Kings to empty) ---
+def lj_can_drop(fz, i, tz):
+    if fz == tz or not inq_can_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def lj_stock():
+    if zone_size(0) > 0:
+        k = 0
+        while k < 3 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, 1)
+            flip_card(1, zone_size(1) - 1, True)
+            k = k + 1
+        return True
+    rd = get_stat("REDEALS", 0)
+    if rd < 1 and zone_size(1) > 0:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        set_stat("REDEALS", rd + 1)
+        return True
+    return False
+
+sol.define_game({
+    id: "lady_jane",
+    name: "Lady Jane",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "any_suit", "draw_3"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Open two-deck Big Harp with Spider tableau building: all 55 cards face-up, build down regardless of suit, move same-suit runs together, Kings to empty, Draw 3 with 1 redeal.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: 1,
+    demo_seed: 7,
+    demo_seeds: [7, 10, 84],
+    eval_heuristic: inq_eval,
+    can_pick: inq_can_pick,
+    can_drop: lj_can_drop,
+    on_stock_click: lj_stock,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 2, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "49 cards; turn 3 to Waste with 1 redeal (2 passes)." },
+            { index: 1, name: "Waste", desc: "Top card is playable to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (1-10 Triangle)", desc: "All 55 dealt cards face-up; build down regardless of suit; only same-suit runs move together; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Smokey (1d Klondike: build down SAME COLOR, move SAME-SUIT runs, Kings to empty, Draw 3 with 2 redeals) ---
+def smk_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 6 and z <= 12:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def smk_can_drop(fz, i, tz):
+    if fz == tz or not smk_can_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) == card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "smokey",
+    name: "Smokey",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "same_color", "draw_3"],
+    layout: "columns",
+    tableau_build: "same_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Ann Edwards's same-color Klondike: build down in same color, move only same-suit sequences together, Kings only to empty spaces; Draw 3 with 2 redeals.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: 2,
+    demo_seed: 5,
+    demo_seeds: [5, 46, 2026],
+    eval_heuristic: klondike_eval,
+    can_pick: smk_can_pick,
+    can_drop: smk_can_drop,
+    on_stock_click: bh_stock,
+    on_turn_end: klondike_on_turn_end,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "24 cards; turn 3 to Waste with up to 2 redeals (3 passes)." },
+            { index: 1, name: "Waste", desc: "Top card is playable to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (1-7 Triangle)", desc: "Build down in SAME COLOR; only SAME-SUIT runs move together; Kings only fill empty columns." }
+        ]
+    }
+})
+
+# --- Batsford Again (2d Batsford with 1 redeal allowed) ---
+def bata_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    rd = get_stat("REDEALS", 0)
+    if rd < 1 and zone_size(1) > 0:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        set_stat("REDEALS", rd + 1)
+        return True
+    return False
+
+sol.define_game({
+    id: "batsford_again",
+    name: "Batsford Again",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "draw_1"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Batsford with one redeal allowed: 10-column Klondike triangle, 3-card King Reserve, and Draw-1 Stock with 2 passes.",
+    decks: 2,
+    tableaus: 11,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 1,
+    demo_seeds: [1, 21, 29],
+    eval_heuristic: d10_eval,
+    on_deal: bat_on_deal,
+    can_pick: bat_can_pick,
+    can_drop: bat_can_drop,
+    on_stock_click: bata_stock,
+    on_turn_end: bat_on_turn_end,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "49 cards; turn 1 to Waste with 1 redeal (2 passes)." },
+            { index: 1, name: "Waste", desc: "Top card is playable to Foundations, Tableau, or King Reserve." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (1-10 Triangle)", desc: "Build down alternating colors; Kings only fill empty columns." },
+            { index: 20, name: "King Reserve", desc: "Holds up to 3 Kings temporarily; top King is playable." }
+        ]
+    }
+})
+
+# --- Chinese Klondike (3d 3-suit = 117 cards: 0 Stock 39 Draw 1 [unlimited], 1 Waste, 2..10 9 Fnd, 11..22 12-col triangle) ---
+def chk_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 10:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 280 - zone_size(1) * 5
+    z = 11
+    while z <= 22:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 50
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 25
+            i = i + 1
+        z = z + 1
+    return score
+
+def chk_can_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 11 and z <= 22:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def chk_can_drop(fz, i, tz):
+    if fz == tz or not chk_can_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 10:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 11 and tz <= 22:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def chk_te():
+    z = 11
+    while z <= 22:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def chk_status():
+    f_cnt = 0
+    f = 2
+    while f <= 10:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    if f_cnt == 117:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "chinese_klondike",
+    name: "Chinese Klondike",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "three_deck", "draw_1"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Three-deck, three-suit Klondike (117 cards — Clubs removed) across a 12-column triangle (78 dealt) and 9 Foundations. Draw 1 with unlimited redeals.",
+    decks: 3,
+    suit_count: 3,
+    tableaus: 12,
+    foundations: 9,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 14,
+    demo_seeds: [14, 21, 31],
+    eval_heuristic: chk_eval,
+    can_pick: chk_can_pick,
+    can_drop: chk_can_drop,
+    on_stock_click: k1_stock,
+    on_turn_end: chk_te,
+    get_status: chk_status,
+    doc: {
+        meta: [4, "Long", 2, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 9 Foundations (3 Spades, 3 Hearts, 3 Diamonds) up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "39 cards; turn 1 to Waste with unlimited redeals." },
+            { index: 1, name: "Waste", desc: "Top card is playable to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-9)", desc: "9 piles; build up in suit from Ace to King." },
+            { index: 11, name: "Tableau (1-12 Triangle)", desc: "78 cards (top face-up); build down alternating colors; Kings only fill empty columns." }
+        ]
+    }
+})
+
+# --- Elba (2d Gypsy: 0 Stock 54 row-deal 10, 2..9 Fnd, 10..19 10x5 Tab alt-color ordered, Kings to empty) ---
+def elba_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 19 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "elba",
+    name: "Elba",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "row_deal"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Expanded two-deck Gypsy: 10 columns of 5 cards (top face-up), Kings only to empty spaces, and 54-card Stock dealing 1 card to each column at a time.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 10,
+    max_redeals: 0,
+    demo_seed: 45,
+    demo_seeds: [45, 46, 2026],
+    eval_heuristic: d10_eval,
+    can_pick: d10_can_pick,
+    can_drop: d10_can_drop,
+    on_stock_click: elba_stock,
+    on_turn_end: d10_on_turn_end,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 2, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "54 cards; click to deal 1 face-up card onto each of the 10 Tableau columns (final deal places 4)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (10x5 Columns)", desc: "50 cards (top face-up); build down alternating colors; ordered runs move together; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Munger (Minerva with 7-card Reserve and 0 redeals) ---
+def mung_deal():
+    z = 6
+    while z <= 12:
+        flip_card(z, 0, False)
+        flip_card(z, 1, True)
+        flip_card(z, 2, False)
+        flip_card(z, 3, True)
+        z = z + 1
+    k = 0
+    while k < 7 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 13)
+        flip_card(13, zone_size(13) - 1, True)
+        k = k + 1
+    if not is_solver_sim():
+        set_zone_badge(13, "top", "RESERVE (7)", False)
+    return True
+
+sol.define_game({
+    id: "munger",
+    name: "Munger",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "alt_color", "reserve", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Tighter Minerva: 7 four-card alternating (D-U-D-U) columns, a 7-card face-up Reserve, Kings only to empty, and a single-pass Draw-1 Stock (no redeals).",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 9,
+    demo_seeds: [9, 10, 46],
+    eval_heuristic: minv_eval,
+    on_deal: mung_deal,
+    can_pick: minv_pick,
+    can_drop: minv_drop,
+    on_stock_click: wh_stock,
+    on_turn_end: minv_te,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "17 cards; Draw 1 to Waste with no redeals." },
+            { index: 1, name: "Waste", desc: "Top card plays to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7x4 Alternating)", desc: "7 columns of 4 cards (D-U-D-U); build down alternating colors; Kings only to empty." },
+            { index: 13, name: "Reserve (7)", desc: "7 face-up cards; top card plays to Foundations or Tableau." }
+        ]
+    }
+})
+
+# --- Chinaman (1d Klondike Draw 3 [2 redeals] building down in ANY SUIT EXCEPT OWN) ---
+def chm_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 6 and z <= 12:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_suit(z, k) == card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def chm_drop(fz, i, tz):
+    if fz == tz or not chm_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_suit(tz, tsz - 1) != s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "chinaman",
+    name: "Chinaman",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "draw_3"],
+    layout: "columns",
+    tableau_build: "diff_suit",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Klondike building down in any suit except its own: 1-7 triangle, Kings only to empty columns, and Draw-3 Stock with 2 redeals.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_3",
+    stock_deal_count: 3,
+    max_redeals: 2,
+    demo_seed: 17,
+    demo_seeds: [17, 45, 2026],
+    eval_heuristic: klondike_eval,
+    can_pick: chm_pick,
+    can_drop: chm_drop,
+    on_stock_click: bh_stock,
+    on_turn_end: klondike_on_turn_end,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 2, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "24 cards; turn 3 to Waste with up to 2 redeals (3 passes)." },
+            { index: 1, name: "Waste", desc: "Top card is playable to Foundations or Tableau." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (1-7 Triangle)", desc: "Build down in any suit EXCEPT its own; ordered runs move together; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Eclipse (2d Gypsy: 0 Stock 52 row-deal 13, 2..9 Fnd, 10..22 13x4 open Tab down SAME SUIT, any to empty) ---
+def ecl_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 320
+    z = 10
+    while z <= 22:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 70
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 35
+            i = i + 1
+        z = z + 1
+    return score
+
+def ecl_pick(z, i):
+    sz = zone_size(z)
+    if z < 10 or z > 22 or sz == 0 or i < 0 or i >= sz:
+        return False
+    k = i
+    while k < sz - 1:
+        if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
+def ecl_drop(fz, i, tz):
+    if fz == tz or not ecl_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 22:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def ecl_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 22 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "eclipse",
+    name: "Eclipse",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "same_suit", "row_deal"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Same-suit two-deck Gypsy: 13 open columns of 4 cards building down in same suit with movable runs, any card to empty, and 4 row-deals of 13 from Stock.",
+    decks: 2,
+    tableaus: 13,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 13,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5, 33, 2026],
+    eval_heuristic: ecl_eval,
+    can_pick: ecl_pick,
+    can_drop: ecl_drop,
+    on_stock_click: ecl_stock,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 2, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "52 cards; click to deal 1 face-up card onto each of the 13 Tableau columns (4 deals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (13x4 Open)", desc: "All 52 dealt cards face-up; build down in same suit; same-suit runs move together; any card fills empty spaces." }
+        ]
+    }
+})
+
+# --- Klondike Territory (1d: 0..23 24 open Reserve no-drop, 24..27 Fnd, 28..34 1-7 Klondike triangle) ---
+def kt_on_deal():
+    z = 28
+    while z <= 34:
+        sz = zone_size(z)
+        i = 0
+        while i < sz - 1:
+            flip_card(z, i, False)
+            i = i + 1
+        if sz > 0:
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def kt_eval():
+    score = (zone_size(24) + zone_size(25) + zone_size(26) + zone_size(27)) * 280
+    z = 28
+    while z <= 34:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 50
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 25
+            i = i + 1
+        z = z + 1
+    return score
+
+def kt_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 23:
+        return i == sz - 1
+    if z >= 28 and z <= 34:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def kt_drop(fz, i, tz):
+    if fz == tz or not kt_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 24 and tz <= 27:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 28 and tz <= 34:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def kt_te():
+    z = 28
+    while z <= 34:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def kt_status():
+    if zone_size(24) + zone_size(25) + zone_size(26) + zone_size(27) == 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "klondike_territory",
+    name: "Klondike Territory",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "reserve", "no_stock"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Klondike with its entire 24-card Stock dealt face-up as an open Reserve: 1-7 Klondike triangle, ordered alternating-color runs, Kings only to empty.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 24,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 25,
+    demo_seeds: [25, 37, 2026],
+    eval_heuristic: kt_eval,
+    on_deal: kt_on_deal,
+    can_pick: kt_pick,
+    can_drop: kt_drop,
+    on_turn_end: kt_te,
+    get_status: kt_status,
+    doc: {
+        meta: [2, "Quick", 1, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Open Reserve (1-24)", desc: "All 24 remaining cards dealt face-up and playable at any time; cannot be refilled." },
+            { index: 24, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 28, name: "Tableau (1-7 Triangle)", desc: "28 cards (top face-up); build down alternating colors; ordered runs move together; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Mystique (Minerva with 9-card Reserve, 0 redeals, and ANY card to empty) ---
+def mys_deal():
+    z = 6
+    while z <= 12:
+        flip_card(z, 0, False)
+        flip_card(z, 1, True)
+        flip_card(z, 2, False)
+        flip_card(z, 3, True)
+        z = z + 1
+    k = 0
+    while k < 9 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 13)
+        flip_card(13, zone_size(13) - 1, True)
+        k = k + 1
+    if not is_solver_sim():
+        set_zone_badge(13, "top", "RESERVE (9)", False)
+    return True
+
+def mys_drop(fz, i, tz):
+    if fz == tz or tz == 13 or not minv_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "mystique",
+    name: "Mystique",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "alt_color", "reserve", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Minerva variant with a 9-card face-up Reserve, no redeals, and any card or sequence allowed to fill empty tableau columns.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 9,
+    demo_seeds: [9, 29, 2026],
+    eval_heuristic: minv_eval,
+    on_deal: mys_deal,
+    can_pick: minv_pick,
+    can_drop: mys_drop,
+    on_stock_click: wh_stock,
+    on_turn_end: minv_te,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 2, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "15 cards in Stock; Draw 1 to Waste (no redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7x4 D-U-D-U)", desc: "Build down alternating colors; ordered runs move together; any card fills empty spaces." },
+            { index: 13, name: "Reserve (9)", desc: "9 face-up cards; top card plays to Foundations or Tableau." }
+        ]
+    }
+})
+
+# --- Shared 9-Column Two-Deck Klondike Helpers (2..9 Fnd, 10..18 9 Tab) ---
+def d9_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 300 - zone_size(1) * 5
+    z = 10
+    while z <= 18:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 60
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 25
+            i = i + 1
+        z = z + 1
+    return score
+
+def d9_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 10 and z <= 18:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def d9_drop_ex(king_only, fz, i, tz):
+    if fz == tz or not d9_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 18:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            if king_only:
+                return r == 13
+            return True
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def d9_drop_any(fz, i, tz):
+    return d9_drop_ex(False, fz, i, tz)
+
+def d9_drop_king(fz, i, tz):
+    return d9_drop_ex(True, fz, i, tz)
+
+def d9_te():
+    z = 10
+    while z <= 18:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def irm_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 18 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+# --- Pantagruel (2d Double Klondike: 1-9 triangle, any to empty, Draw 1, 0 redeals) ---
+sol.define_game({
+    id: "pantagruel",
+    name: "Pantagruel",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "draw_1"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck Klondike across a 9-column triangle (45 dealt), where any card or sequence fills empty spaces and the 59-card Stock is dealt single-pass (Draw 1, 0 redeals).",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 17,
+    demo_seeds: [17, 45, 46],
+    eval_heuristic: d9_eval,
+    can_pick: d9_pick,
+    can_drop: d9_drop_any,
+    on_stock_click: wh_stock,
+    on_turn_end: d9_te,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 2, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "59 cards in Stock; Draw 1 to Waste (no redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (1-9 Triangle)", desc: "45 cards (top face-up); build down alternating colors; ordered runs move together; any card fills spaces." }
+        ]
+    }
+})
+
+# --- Irmgard (2d Gypsy: 9-col diamond [1,2,3,4,5,4,3,2,1], Kings only to empty, 79 Stock row-deals of 9 + 7) ---
+sol.define_game({
+    id: "irmgard",
+    name: "Irmgard",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "row_deal"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck 9-column Gypsy dealt in a symmetric diamond (1-2-3-4-5-4-3-2-1, top face-up), with Kings only to empty spaces and 79-card row-deal Stock (8x9 + 7).",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 4, 3, 2, 1],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 9,
+    max_redeals: 0,
+    demo_seed: 9,
+    demo_seeds: [9, 21, 45],
+    eval_heuristic: d9_eval,
+    can_pick: d9_pick,
+    can_drop: d9_drop_king,
+    on_stock_click: irm_stock,
+    on_turn_end: d9_te,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 2, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "79 cards; click to deal 1 face-up card onto each of the 9 columns (8x9 + 7)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (9-Col Diamond)", desc: "25 cards ([1,2,3,4,5,4,3,2,1], top face-up); build down alternating colors; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Shared 3-Deck Klondike Helpers (0 Stock, 1 Waste, 2..13 12 Fnd, 14..t_end Tab) ---
+def d3_eval(t_end):
+    f_cnt = 0
+    f = 2
+    while f <= 13:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 280 - zone_size(1) * 5
+    z = 14
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 50
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 25
+            i = i + 1
+        z = z + 1
+    return score
+
+def d3_status():
+    f_cnt = 0
+    f = 2
+    while f <= 13:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    if f_cnt == 156:
+        return "victory"
+    return "playing"
+
+def d3_te(t_end):
+    z = 14
+    while z <= t_end:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+# --- Triple Klondike (3d: 2..13 Fnd, 14..26 1-13 triangle [91 dealt], 65 Stock Draw 1 unlimited) ---
+def tk_eval():
+    return d3_eval(26)
+
+def tk_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 14 and z <= 26:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def tk_drop(fz, i, tz):
+    if fz == tz or not tk_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 13:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 14 and tz <= 26:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def tk_te():
+    return d3_te(26)
+
+sol.define_game({
+    id: "triple_klondike",
+    name: "Triple Klondike",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "three_deck", "draw_1"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Three-deck Klondike (156 cards) across a 13-column triangle (91 dealt), 12 Foundations, Kings only to empty, and Draw-1 Stock with unlimited redeals.",
+    decks: 3,
+    tableaus: 13,
+    foundations: 12,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 1,
+    demo_seeds: [1, 9, 2026],
+    eval_heuristic: tk_eval,
+    can_pick: tk_pick,
+    can_drop: tk_drop,
+    on_stock_click: k1_stock,
+    on_turn_end: tk_te,
+    get_status: d3_status,
+    doc: {
+        meta: [5, "Marathon", 2, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 12 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "65 cards in Stock; Draw 1 to Waste with unlimited redeals." },
+            { index: 2, name: "Foundations (1-12)", desc: "Build up in suit from Ace to King." },
+            { index: 14, name: "Tableau (1-13 Triangle)", desc: "91 cards (top face-up); build down alternating colors; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Arabella (Triple Klondike with Spider tableau building: down any suit, move same-suit runs) ---
+def ara_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 14 and z <= 26:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def ara_drop(fz, i, tz):
+    if fz == tz or not ara_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 13:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 14 and tz <= 26:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "arabella",
+    name: "Arabella",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "three_deck", "any_suit", "draw_1"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Triple Klondike with Spider tableau building: 13-column triangle, build down regardless of suit, move same-suit runs together, Kings only to empty; Draw 1 unlimited redeals.",
+    decks: 3,
+    tableaus: 13,
+    foundations: 12,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 2,
+    demo_seeds: [2, 9, 47],
+    eval_heuristic: tk_eval,
+    can_pick: ara_pick,
+    can_drop: ara_drop,
+    on_stock_click: k1_stock,
+    on_turn_end: tk_te,
+    get_status: d3_status,
+    doc: {
+        meta: [5, "Marathon", 2, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 12 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "65 cards in Stock; Draw 1 to Waste with unlimited redeals." },
+            { index: 2, name: "Foundations (1-12)", desc: "Build up in suit from Ace to King." },
+            { index: 14, name: "Tableau (1-13 Triangle)", desc: "91 cards (top face-up); build down regardless of suit; only same-suit runs move together; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Triple Easthaven / Gypsy 3 Decks (3d: 2..13 Fnd, 14..25 12x3 Tab, 120 Stock = 10 row-deals of 12, any to empty) ---
+def teh_eval():
+    return d3_eval(25)
+
+def teh_pick(z, i):
+    sz = zone_size(z)
+    if z < 14 or z > 25 or sz == 0 or i < 0 or i >= sz or not card_face_up(z, i):
+        return False
+    k = i
+    while k < sz - 1:
+        if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
+def teh_drop(fz, i, tz):
+    if fz == tz or not teh_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 13:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 14 and tz <= 25:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def teh_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 14
+    while z <= 25 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def teh_te():
+    return d3_te(25)
+
+sol.define_game({
+    id: "triple_easthaven",
+    name: "Triple Easthaven",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "three_deck", "row_deal"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Three-deck Gypsy / Easthaven (156 cards): 12 columns of 3 (top face-up), alternating-color ordered runs, any card to empty, and 10 row-deals of 12 from Stock.",
+    decks: 3,
+    tableaus: 12,
+    foundations: 12,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 12,
+    max_redeals: 0,
+    demo_seed: 13,
+    demo_seeds: [13, 25, 45],
+    eval_heuristic: teh_eval,
+    can_pick: teh_pick,
+    can_drop: teh_drop,
+    on_stock_click: teh_stock,
+    on_turn_end: teh_te,
+    get_status: d3_status,
+    doc: {
+        meta: [5, "Marathon", 2, "Moderate", 3, "Tactical"],
+        aliases: ["Gypsy (3 Decks)"],
+        goal: ["Build all 12 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "120 cards; click to deal 1 face-up card onto each of the 12 Tableau columns (10 deals)." },
+            { index: 2, name: "Foundations (1-12)", desc: "Build up in suit from Ace to King." },
+            { index: 14, name: "Tableau (12x3 Columns)", desc: "36 cards (top face-up); build down alternating colors; ordered runs move together; any card fills spaces." }
+        ]
+    }
+})
+
+# --- Kingsley (1d Reverse Klondike: 2..5 Fnd DOWN in suit K->A, 6..12 1-7 Tab UP alt-color, Aces to empty, Draw 1 unlimited) ---
+def kgs_eval():
+    f_cnt = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    score = f_cnt * 240 - zone_size(1) * 5 - zone_size(0) * 2
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 140
+            elif i + 1 < sz and card_face_up(z, i + 1):
+                if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) + 1 == card_rank(z, i + 1):
+                    score = score + 28
+            i = i + 1
+        z = z + 1
+    return score
+
+def kgs_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1 or (z >= 2 and z <= 5):
+        return i == sz - 1
+    if z >= 6 and z <= 12:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) + 1 != card_rank(z, k + 1):
+                return False
+            k = k + 1
+        return True
+    return False
+
+def kgs_drop(fz, i, tz):
+    if fz == tz or not kgs_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 1
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and r == card_rank(tz, tsz - 1) + 1
+    return False
+
+sol.define_game({
+    id: "kingsley",
+    name: "Kingsley",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color", "reverse"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "custom",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Reverse Klondike: 4 Foundations build DOWN in suit from King to Ace, while the 7-column triangle builds UP in alternating colors with Aces filling empty spaces; Draw 1, unlimited redeals.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 52,
+    demo_seeds: [52],
+    eval_heuristic: kgs_eval,
+    can_pick: kgs_pick,
+    can_drop: kgs_drop,
+    on_stock_click: k1_stock,
+    on_turn_end: klondike_on_turn_end,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Medium", 3, "Moderate", 3, "Balanced"],
+        aliases: [],
+        goal: ["Build all 4 Foundations down in suit from King to Ace.", "No productive moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "24 cards in Stock; Draw 1 to Waste with unlimited redeals." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build DOWN in suit from King to Ace." },
+            { index: 6, name: "Tableau (1-7 Triangle)", desc: "Build UP in alternating colors; ordered runs move together; Aces only to empty." }
+        ]
+    }
+})
+
+# --- Ace of Hearts (1d by Thomas Warfield: 1 Fnd starting with A-Hearts wrapping K->A any suit, 1-7 open Tab Yukon-move same-suit, row-deal Stock) ---
+def aoh_eval():
+    score = zone_size(2) * 400 - zone_size(0) * 5
+    z = 3
+    while z <= 9:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 35
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 30
+            i = i + 1
+        z = z + 1
+    return score
+
+def aoh_pick(z, i):
+    if z < 3 or z > 9:
+        return False
+    sz = zone_size(z)
+    return sz > 0 and i >= 0 and i < sz and card_face_up(z, i)
+
+def aoh_drop(fz, i, tz):
+    if fz == tz or not aoh_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz == 2:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(2)
+        if fsz == 0:
+            return r == 1 and s == 1
+        return r == (card_rank(2, fsz - 1) % 13) + 1
+    if tz >= 3 and tz <= 9:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def aoh_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 3
+    while z <= 9 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def aoh_status():
+    if zone_size(2) == 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "ace_of_hearts",
+    name: "Ace of Hearts",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "same_suit", "wrapping", "row_deal"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "any_face_up",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Single-foundation classic by Thomas Warfield: all 52 cards build up sequentially (wrapping K-A regardless of suit) onto one Foundation starting with the Ace of Hearts; 7 open columns build down in suit with Yukon-style group moves and row-deal Stock.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 7,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 26, 29],
+    eval_heuristic: aoh_eval,
+    can_pick: aoh_pick,
+    can_drop: aoh_drop,
+    on_stock_click: aoh_stock,
+    get_status: aoh_status,
+    doc: {
+        meta: [2, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 52 cards onto the single Foundation starting with the Ace of Hearts (wrapping K-A regardless of suit).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "24 cards; deals 1 face-up card onto each of the 7 tableau columns per click." },
+            { index: 2, name: "Single Foundation", desc: "Must start with the Ace of Hearts; builds up regardless of suit wrapping K->A to 52 cards." },
+            { index: 3, name: "Tableau (1-7 Open)", desc: "28 open cards; build down in suit; move any face-up card and all cards atop it; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Brazilian / Hypotenuse (2d Klondike: 10-col triangle [10..1]=55, 49 Stock row-deal 10, alt-color down, Kings to empty) ---
+def brz_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 240 - zone_size(0) * 3
+    z = 10
+    while z <= 19:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 120
+            elif i + 1 < sz and card_face_up(z, i + 1):
+                if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    score = score + 26
+            i = i + 1
+        z = z + 1
+    return score
+
+def brz_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 2 and z <= 9:
+        return i == sz - 1
+    if z >= 10 and z <= 19:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def brz_drop(fz, i, tz):
+    if fz == tz or not brz_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def brz_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 19 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def brz_te():
+    z = 10
+    while z <= 19:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "brazilian",
+    name: "Brazilian",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color", "row_deal"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck Wasteless Klondike (also known as Hypotenuse): 10-column triangle (10 down to 1, top face-up), build down alternating colors with Kings on spaces, and deal 10 face-up cards at a time from the Stock.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 10,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 21, 29],
+    eval_heuristic: brz_eval,
+    can_pick: brz_pick,
+    can_drop: brz_drop,
+    on_stock_click: brz_stock,
+    on_turn_end: brz_te,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: ["Hypotenuse", "Brazilian Patience"],
+        goal: ["Build all 8 Foundations up in suit from Ace to King (104 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "49 cards; click to deal 1 face-up card onto each of the 10 Tableau columns." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (10-1 Triangle)", desc: "55 cards (top face-up); build down alternating colors; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Big Bertha (2d open: 0..13 14-card Reserve, 14..21 8 Fnd A->Q suit, 22 King Fnd, 23..37 15x6 open Tab alt-color) ---
+def bbr_eval():
+    f_cnt = 0
+    f = 14
+    while f <= 22:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    res = 0
+    r = 0
+    while r <= 13:
+        res = res + zone_size(r)
+        r = r + 1
+    score = f_cnt * 320 - res * 25
+    z = 23
+    while z <= 37:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 65
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 26
+            i = i + 1
+        z = z + 1
+    return score
+
+def bbr_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 13:
+        return i == sz - 1
+    if z >= 23 and z <= 37:
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def bbr_drop(fz, i, tz):
+    if fz == tz or not bbr_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz == 22:
+        return i == zone_size(fz) - 1 and r == 13
+    if tz >= 14 and tz <= 21:
+        if i != zone_size(fz) - 1 or r == 13:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 23 and tz <= 37:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def bbr_status():
+    total = 0
+    f = 14
+    while f <= 22:
+        total = total + zone_size(f)
+        f = f + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "big_bertha",
+    name: "Big Bertha",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "open", "reserve", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Two-deck open King Albert cousin: 15 open columns of 6 plus a 14-card open Reserve feeding 8 suit Foundations (Ace to Queen) and a dedicated 9th Foundation for all 8 Kings.",
+    decks: 2,
+    tableaus: 15,
+    foundations: 9,
+    freecells: 14,
+    tableau_deal_counts: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 5, 17],
+    eval_heuristic: bbr_eval,
+    can_pick: bbr_pick,
+    can_drop: bbr_drop,
+    get_status: bbr_status,
+    doc: {
+        meta: [4, "Long", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build 8 suit Foundations from Ace to Queen (96 cards) and place all 8 Kings onto the 9th King Foundation (104 cards).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Open Reserve (14 Cards)", desc: "All 14 cards are individually playable to Foundations or Tableau (no refilling)." },
+            { index: 14, name: "Main Foundations (1-8)", desc: "Build up in suit from Ace to Queen (12 cards each)." },
+            { index: 22, name: "King Foundation (9)", desc: "Dedicated pile holding all 8 Kings." },
+            { index: 23, name: "Tableau (15x6 Open)", desc: "90 open cards; build down alternating colors (ordered runs move); any card or run fills spaces." }
+        ]
+    }
+})
+
+# --- Spike (1d Klondike with 3 Waste piles 13..15: Stock deals 1 card to each of 13..15, 0 redeals) ---
+def spk_eval():
+    f_cnt = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    score = f_cnt * 240 - (zone_size(13) + zone_size(14) + zone_size(15)) * 4 - zone_size(0) * 2
+    z = 6
+    while z <= 12:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 140
+            elif i + 1 < sz and card_face_up(z, i + 1):
+                if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    score = score + 28
+            i = i + 1
+        z = z + 1
+    return score
+
+def spk_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if (z >= 13 and z <= 15) or (z >= 2 and z <= 5):
+        return i == sz - 1
+    if z >= 6 and z <= 12:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def spk_drop(fz, i, tz):
+    if fz == tz or not spk_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def spk_stock():
+    if zone_size(0) == 0:
+        return False
+    w = 13
+    while w <= 15 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, w)
+        flip_card(w, zone_size(w) - 1, True)
+        w = w + 1
+    return True
+
+sol.define_game({
+    id: "spike",
+    name: "Spike",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color", "reserve"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Three-waste Klondike: standard 1-7 triangle (down alternating colors, Kings on empty) paired with a 24-card Stock that deals 1 card onto each of 3 separate Waste piles per click (0 redeals).",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 0, 0, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 3,
+    max_redeals: 0,
+    demo_seed: 39,
+    demo_seeds: [39],
+    eval_heuristic: spk_eval,
+    can_pick: spk_pick,
+    can_drop: spk_drop,
+    on_stock_click: spk_stock,
+    on_turn_end: klondike_on_turn_end,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "24 cards; deals 1 face-up card onto each of the 3 Waste piles per click (0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (1-7 Triangle)", desc: "Standard Klondike triangle; down alternating colors; Kings only to empty." },
+            { index: 13, name: "3 Waste Piles", desc: "Top card of all 3 Waste piles is playable to Foundations or Tableau." }
+        ]
+    }
+})
+
+# --- Swiss / Swiss Patience (1d ridge [1,2,3,4,5,4,3,2,1]=25, Aces HIGH: Fnd 2->K->A, Tab down alt-color A->2, Aces to empty, Draw 1 0 redeals) ---
+def sws_val(r):
+    if r == 1:
+        return 14
+    return r
+
+def sws_eval():
+    f_cnt = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    score = f_cnt * 250 - zone_size(1) * 5 - zone_size(0) * 2
+    z = 6
+    while z <= 14:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 140
+            elif i + 1 < sz and card_face_up(z, i + 1):
+                if card_is_red(z, i) != card_is_red(z, i + 1) and sws_val(card_rank(z, i)) == sws_val(card_rank(z, i + 1)) + 1:
+                    score = score + 28
+            i = i + 1
+        z = z + 1
+    return score
+
+def sws_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 6 and z <= 14:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or sws_val(card_rank(z, k)) != sws_val(card_rank(z, k + 1)) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def sws_drop(fz, i, tz):
+    if fz == tz or not sws_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 2
+        return card_suit(tz, fsz - 1) == s and sws_val(r) == sws_val(card_rank(tz, fsz - 1)) + 1
+    if tz >= 6 and tz <= 14:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 1
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and sws_val(card_rank(tz, tsz - 1)) == sws_val(r) + 1
+    return False
+
+def sws_te():
+    z = 6
+    while z <= 14:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "swiss",
+    name: "Swiss",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color", "ace_high"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "custom",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Ace-high Klondike ridge: 9 columns ([1,2,3,4,5,4,3,2,1], top face-up) building down alternating colors (A-K-Q..2) with Aces filling empty spaces, Foundations building 2 through King to Ace in suit, Draw 1, 0 redeals.",
+    decks: 1,
+    tableaus: 9,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 4, 3, 2, 1],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 14,
+    demo_seeds: [14, 30, 33],
+    eval_heuristic: sws_eval,
+    can_pick: sws_pick,
+    can_drop: sws_drop,
+    on_stock_click: wh_stock,
+    on_turn_end: sws_te,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Swiss Patience"],
+        goal: ["Build all 4 Foundations up in suit from 2 through King to Ace.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "27 cards in Stock; Draw 1 to Waste (no redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Start with 2s; build up in suit 2..K->Ace." },
+            { index: 6, name: "Tableau Ridge (9 Cols)", desc: "[1,2,3,4,5,4,3,2,1] top face-up; down alt-color (A..2); Aces only to empty." }
+        ]
+    }
+})
+
+# --- Steve (2d Carlton cousin: 8 open cols [1..8]=36, 68 Stock row-deal 8, down any suit, move same-suit runs, any card to empty) ---
+def stv_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 280 - zone_size(0) * 3
+    z = 10
+    while z <= 17:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 70
+        i = 0
+        while i < sz - 1:
+            if card_rank(z, i) == card_rank(z, i + 1) + 1:
+                if card_suit(z, i) == card_suit(z, i + 1):
+                    score = score + 34
+                else:
+                    score = score + 14
+            i = i + 1
+        z = z + 1
+    return score
+
+def stv_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 10 and z <= 17:
+        k = i
+        while k < sz - 1:
+            if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def stv_drop(fz, i, tz):
+    if fz == tz or not stv_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def stv_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 17 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "steve",
+    name: "Steve",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "any_suit", "row_deal"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck Carlton cousin with Spider-style building: 8 open columns ([1..8], 36 cards) building down regardless of suit (moving same-suit runs together), any card/run to empty, and 8-card row deals from Stock.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "deal_to_all_columns",
+    stock_deal_count: 8,
+    max_redeals: 0,
+    demo_seed: 17,
+    demo_seeds: [17, 21, 41],
+    eval_heuristic: stv_eval,
+    can_pick: stv_pick,
+    can_drop: stv_drop,
+    on_stock_click: stv_stock,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King (104 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "68 cards; click to deal 1 face-up card onto each of the 8 Tableau columns." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (1-8 Open)", desc: "36 open cards; build down regardless of suit; ordered same-suit runs move; any card or run fills spaces." }
+        ]
+    }
+})
+
+# --- Quadruple Klondike (4d by Thomas Warfield: 16 Fnd 2..17, 16 Tab 18..33 [1..16]=136, 72 Stock Draw 1 unlimited) ---
+def qk_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 17:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 240 - zone_size(1) * 4 - zone_size(0) * 2
+    z = 18
+    while z <= 33:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 110
+            elif i + 1 < sz and card_face_up(z, i + 1):
+                if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    score = score + 24
+            i = i + 1
+        z = z + 1
+    return score
+
+def qk_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1 or (z >= 2 and z <= 17):
+        return i == sz - 1
+    if z >= 18 and z <= 33:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def qk_drop(fz, i, tz):
+    if fz == tz or not qk_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 17:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 18 and tz <= 33:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def qk_te():
+    z = 18
+    while z <= 33:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def qk_status():
+    total = 0
+    f = 2
+    while f <= 17:
+        total = total + zone_size(f)
+        f = f + 1
+    if total == 208:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "quadruple_klondike",
+    name: "Quadruple Klondike",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "four_deck", "alt_color", "draw_1"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Four-deck Klondike by Thomas Warfield: 16-column triangle (1 to 16 = 136 cards, top face-up), 16 suit Foundations, 72-card Draw-1 Stock with unlimited redeals, Kings only to empty.",
+    decks: 4,
+    tableaus: 16,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 1,
+    demo_seeds: [1, 13, 29],
+    eval_heuristic: qk_eval,
+    can_pick: qk_pick,
+    can_drop: qk_drop,
+    on_stock_click: k1_stock,
+    on_turn_end: qk_te,
+    get_status: qk_status,
+    doc: {
+        meta: [5, "Epic", 3, "Moderate", 3, "Balanced"],
+        aliases: [],
+        goal: ["Build all 16 Foundations up in suit from Ace to King (208 cards).", "No productive moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "72 cards in Stock; Draw 1 to Waste with unlimited redeals." },
+            { index: 2, name: "Foundations (1-16)", desc: "Build up in suit from Ace to King." },
+            { index: 18, name: "Tableau (1-16 Triangle)", desc: "136 cards (top face-up); build down alternating colors; Kings only to empty." }
+        ]
+    }
+})
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# =============================================================================
+# Agnes Two (2 Decks Agnes Bernauer: 0 Stock, 1 Unused Waste, 2..9 8 Suit-Up Wrap Fnd,
+#            10..19 10 Open Tableau cols [1..10], 20..29 10 Reserve piles dealt from Stock)
+# =============================================================================
+
+def ag2_deal():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 2)
+        flip_card(2, 0, True)
+        set_stat("BASE_RANK", card_rank(2, 0))
+    c = 0
+    while c < 10:
+        k = 0
+        while k < c + 1 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, 10 + c)
+            flip_card(10 + c, zone_size(10 + c) - 1, True)
+            k = k + 1
+        c = c + 1
+    z = 20
+    while z <= 29 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def ag2_eval():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 240 - zone_size(0) * 3
+
+def ag2_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 20 and z <= 29:
+        return i == sz - 1
+    if z >= 10 and z <= 19:
+        if i == sz - 1:
+            return True
+        k = i
+        while k < sz - 1:
+            r1 = card_rank(z, k)
+            r2 = card_rank(z, k + 1)
+            need = r1 - 1
+            if need == 0:
+                need = 13
+            if card_is_red(z, k) == card_is_red(z, k + 1) or r2 != need:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def ag2_drop(fz, i, tz):
+    if fz == tz or not ag2_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        if fsz >= 13:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 10 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        need = card_rank(tz, tsz - 1) - 1
+        if need == 0:
+            need = 13
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and r == need
+    return False
+
+def ag2_stock():
+    if zone_size(0) == 0:
+        return False
+    z = 20
+    while z <= 29 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def ag2_status():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    if f == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "agnes_two",
+    name: "Agnes Two",
+    family: "Klondike",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "wrapping", "row_deal"],
+    layout: "columns",
+    tableau_build: "alt_color_wrap",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "canfield_wrap",
+    wrap_ranks: True,
+    description: "Two-deck Agnes Bernauer. 10 open triangular tableau columns (1 to 10 cards), 10 Reserve piles dealt in rows from Stock, and 8 wrapping suit-up Foundations from a dealt base rank.",
+    decks: 2,
+    tableaus: 20,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 10,
+    max_redeals: 0,
+    demo_seed: 29,
+    demo_seeds: [29, 33, 41],
+    eval_heuristic: ag2_eval,
+    on_deal: ag2_deal,
+    can_pick: ag2_pick,
+    can_drop: ag2_drop,
+    on_stock_click: ag2_stock,
+    get_status: ag2_status,
+    doc: {
+        meta: [4, "Long", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit (wrapping K->A) from the dealt base rank.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "38 cards; deals 1 face-up card onto each of the 10 Reserve piles (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Starter card sets base rank; build up in suit wrapping K -> A." },
+            { index: 10, name: "Tableau (1-10)", desc: "10 open columns (1 to 10 cards); build down alternating colors wrapping A -> K; any card fills empty." },
+            { index: 20, name: "Reserves (1-10)", desc: "10 open reserve piles receiving rows from Stock; top cards play to Tableau or Foundations." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Double Kingsley (2 Decks Reverse Klondike: 2..9 8 K->A Foundations,
+#                  10..18 9 triangular cols [1..9] building UP alt-color, Aces to empty, 0R)
+# =============================================================================
+
+def dkgs_eval():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    hidden = 0
+    z = 10
+    while z <= 18:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                hidden = hidden + 1
+            i = i + 1
+        z = z + 1
+    return f * 260 - hidden * 18 - zone_size(0)
+
+def dkgs_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1 or (z >= 2 and z <= 9):
+        return i == sz - 1
+    if z >= 10 and z <= 18:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) + 1 != card_rank(z, k + 1):
+                return False
+            k = k + 1
+        return True
+    return False
+
+def dkgs_drop(fz, i, tz):
+    if fz == tz or not dkgs_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    if tz >= 10 and tz <= 18:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 1
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and r == card_rank(tz, tsz - 1) + 1
+    return False
+
+def dkgs_stock():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    return True
+
+def dkgs_te():
+    z = 10
+    while z <= 18:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "double_kingsley",
+    name: "Double Kingsley",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color", "reverse"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "custom",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Two-deck Reverse Klondike: 8 Foundations build DOWN in suit from King to Ace, while 9 triangular columns build UP in alternating colors with Aces filling empty spaces; Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 52,
+    demo_seeds: [52],
+    eval_heuristic: dkgs_eval,
+    can_pick: dkgs_pick,
+    can_drop: dkgs_drop,
+    on_stock_click: dkgs_stock,
+    on_turn_end: dkgs_te,
+    get_status: ag2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations down in suit from King to Ace.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "59 cards in Stock; Draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build DOWN in suit from King to Ace." },
+            { index: 10, name: "Tableau (9-Col Triangle)", desc: "Build UP in alternating colors; ordered runs move together; Aces only on empty." }
+        ]
+    }
+})
+
+# =============================================================================
+# Dumfries (1 Deck: 2..5 4 Foundations A->K, 6..13 8 Tableau cols of 1;
+#           build same rank OR -1 rank in alternating color; move single top OR whole pile;
+#           auto-flip single Waste card from Stock when Waste empties, 0 redeals)
+# =============================================================================
+
+def dmf_deal():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, 0, True)
+    return True
+
+def dmf_eval():
+    f = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    return f * 260 - zone_size(0) * 4
+
+def dmf_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 6 and z <= 13:
+        return i == sz - 1 or i == 0
+    return False
+
+def dmf_drop(fz, i, tz):
+    if fz == tz or not dmf_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 13:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        tr = card_rank(tz, tsz - 1)
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and (r == tr or r == tr - 1)
+    return False
+
+def dmf_stock():
+    if zone_size(1) == 0 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, 0, True)
+        return True
+    return False
+
+def dmf_te():
+    if zone_size(1) == 0 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, 0, True)
+    return True
+
+sol.define_game({
+    id: "dumfries",
+    name: "Dumfries",
+    family: "Klondike",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "custom",
+    foundation_mode: "suit_up",
+    description: "Clever one-deck patience: 8 columns build in alternating colors on the SAME rank or one rank lower; move either the top card or an entire column. Top Stock card must be played before viewing the next.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 9,
+    demo_seeds: [9, 13, 25],
+    eval_heuristic: dmf_eval,
+    on_deal: dmf_deal,
+    can_pick: dmf_pick,
+    can_drop: dmf_drop,
+    on_stock_click: dmf_stock,
+    on_turn_end: dmf_te,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain for the exposed Stock card or tableau."],
+        zones: [
+            { index: 0, name: "Stock & Current Card", desc: "44 cards; top card flips automatically when played (cannot skip cards; 0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (8 Columns)", desc: "Build in alternating colors on same rank OR one rank lower; move single top card or entire column; any card/pile fills empty." }
+        ]
+    }
+})
+
+# =============================================================================
+# Eastcliff (Klondike Draw 1, 0 Redeals, Any Card/Sequence on Empty Column, Foundations Re-playable)
+# =============================================================================
+
+def ecl_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1 or (z >= 2 and z <= 5):
+        return i == sz - 1
+    if z >= 6 and z <= 12:
+        if not card_face_up(z, i):
+            return False
+        k = i
+        while k < sz - 1:
+            if not card_face_up(z, k + 1) or card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def ecl_drop(fz, i, tz):
+    if fz == tz or not ecl_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and r == card_rank(tz, tsz - 1) - 1
+    return False
+
+sol.define_game({
+    id: "eastcliff",
+    name: "Eastcliff",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Single-pass Klondike with open empty columns: any card or valid sequence may fill an empty column, Foundations may be moved back down, and Stock draws 1 with 0 redeals.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 17,
+    demo_seeds: [17, 25, 41],
+    eval_heuristic: klondike_eval,
+    can_pick: ecl_pick,
+    can_drop: ecl_drop,
+    on_stock_click: dkgs_stock,
+    on_turn_end: klondike_on_turn_end,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 2, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "24 cards in Stock; Draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King; top cards may be moved back to Tableau." },
+            { index: 6, name: "Tableau (1-7 Triangle)", desc: "Build down alternating colors; any card or valid sequence fills empty columns." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Galloway (Dumfries with 7 Tableau Columns: 6..12 instead of 6..13)
+# =============================================================================
+
+def gal_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1:
+        return i == sz - 1
+    if z >= 6 and z <= 12:
+        return i == sz - 1 or i == 0
+    return False
+
+def gal_drop(fz, i, tz):
+    if fz == tz or not gal_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 12:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        tr = card_rank(tz, tsz - 1)
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and (r == tr or r == tr - 1)
+    return False
+
+sol.define_game({
+    id: "galloway",
+    name: "Galloway",
+    family: "Klondike",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "custom",
+    foundation_mode: "suit_up",
+    description: "Tighter 7-column cousin of Dumfries: build in alternating colors on the SAME rank or one rank lower; move either the top card or an entire column. Top Stock card must be played before viewing the next.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [1, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 13,
+    demo_seeds: [13, 17, 33],
+    eval_heuristic: dmf_eval,
+    on_deal: dmf_deal,
+    can_pick: gal_pick,
+    can_drop: gal_drop,
+    on_stock_click: dmf_stock,
+    on_turn_end: dmf_te,
+    get_status: klondike_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain for the exposed Stock card or tableau."],
+        zones: [
+            { index: 0, name: "Stock & Current Card", desc: "45 cards; top card flips automatically when played (0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (7 Columns)", desc: "Build in alternating colors on same rank OR one rank lower; move single top card or entire column." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Souter (Moving Left with 1 Redeal)
+# =============================================================================
+
+def souter_deal():
+    set_stat("REDEALS", 0)
+    return True
+
+def souter_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if zone_size(1) > 0 and red < 1:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+sol.define_game({
+    id: "souter",
+    name: "Souter",
+    family: "Klondike",
+    category: "KLONDIKE",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color", "auto_shift", "redeal"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Forgiving 1-redeal version of Moving Left: 10 triangle piles (1 to 10) where emptied columns automatically shift face-up runs left; trailing empty spaces take Kings only.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 1,
+    demo_seeds: [1, 9, 41],
+    eval_heuristic: d10_eval,
+    on_deal: souter_deal,
+    can_pick: mleft_can_pick,
+    can_drop: d10_can_drop,
+    on_stock_click: souter_stock,
+    on_turn_end: mleft_on_turn_end,
+    get_status: d2_status,
+    doc: {
+        meta: [4, "Long", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Both passes through the Stock are exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "49 cards in Stock; Draw 1 to Waste (1 redeal, 2 passes total)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (10-Col Triangle)", desc: "Emptied columns automatically pull face-up cards from the column to their right; trailing spaces take Kings." }
+        ]
+    }
+})

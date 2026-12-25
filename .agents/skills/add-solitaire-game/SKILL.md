@@ -15,10 +15,22 @@ Follow this 5-step hybrid workflow whenever implementing new solitaire games. Us
 
 1. Check `docs/games/catalog.json` for an existing `planned` entry, `aliases`, or `disambiguations` match.
 2. Verify exact rules and edge cases (deck count, deal counts, face-up vs. face-down, empty-column fill, group movement, empty-column stock deal restriction, redeal count/order, wrapping, worrying back) against primary references in `docs/games/REFERENCES.md` (and cross-check `tools/import_pysolfc.py` only for parameter auditing — **never** copy GPLv3 code or proprietary descriptions verbatim).
-3. Handle naming conflicts:
+3. **Zero Unverified Citations Policy:**
+   - Never guess or fabricate `year`, `wikipedia_url`, `other_engines.*.url`, `external_sources`, or book citation keys (`[Cadogan1870]`, `[Dick1883]`, `[Parlett1979]`, etc.) from memory.
+   - Leave uncertain metadata `null` / empty rather than guessing.
+   - Only add external URLs after verifying them live (or matching against an official index) and run `python tools/verify_references.py --game <id>` to confirm HTTP 200 and title match.
+4. Handle naming conflicts:
    - Keep `id` immutable and unique for **one exact ruleset**.
    - Put only **exact synonyms** in `aliases` (no parenthetical qualifiers like `(related)` or `(variant)`).
    - Put distinct close variants or commonly mixed-up titles in `related` (`variant` / `confused_with`) and register true homonyms in top-level `disambiguations` in `docs/games/catalog.json`.
+5. **Spatial Layout Verification (Wikipedia-first, PySolFC-fallback):**
+   - Check Wikipedia / primary books first (because they capture traditional rotated and figurative layouts that PySolFC cannot rotate). If Wikipedia has no layout description, fall back to PySolFC / Goodsol / BVS to confirm pile arrangement.
+   - Assign `layout_style` in `docs/games/catalog.json` from `{"columns", "fans", "grid", "triangle", "radial", "figurative"}`.
+   - Set `solengine.layout_status`:
+     - `"standard"` if verified as using a standard columnar/row layout (e.g., Klondike, FreeCell, Spider, Forty Thieves derivatives),
+     - `"authentic"` if it has a distinctive non-columnar layout implemented via `on_layout(bw, bh)` + `set_zone_pose(...)` (or a dedicated native layout),
+     - `"needs_custom_layout"` if it has a distinctive layout not yet implemented with `on_layout` (optionally add `solengine.layout_note` describing the target geometry),
+     - `"unverified"` only for unaudited legacy entries.
 
 ---
 

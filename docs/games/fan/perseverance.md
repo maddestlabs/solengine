@@ -28,8 +28,9 @@ video: null
 | **Eatscript Source** | [games/fan.eats](../../../games/fan.eats) |
 | **Play Online** | [Play Perseverance](https://solitaireengine.org/?game=perseverance) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Cousin of Cruel allowing same-suit sequence moves and 2 unshuffled redeals in 4s `[Parlett1979]`, `[WolterSolitaire]`.
 
 ## 2. Solver Considerations

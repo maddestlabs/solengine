@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 20 cards — Aces through 10s of two suits (`suit_count: 2`, `exclude_ranks: [11, 12, 13]`). Card values are Ace = `1` through `9`, and `10 = 0` (modulo 10).
 - **10 Bowling Pins:** 10 cards dealt face-up in a 4–3–2–1 triangular bowling-pin formation (`zones 1..10`).

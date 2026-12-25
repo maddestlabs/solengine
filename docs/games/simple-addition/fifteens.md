@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/simple_addition.eats](../../../games/simple_addition.eats) |
 | **Play Online** | [Play Fifteens](https://solitaireengine.org/?game=fifteens) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 4×4 grid addition game `[WolterSolitaire]`, `[SolitaireForever2]`. Uses click-to-toggle `SEL` tags so any 2–5+ card subset summing to 15 auto-clears.
 
 ## 2. References

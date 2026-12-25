@@ -1,0 +1,356 @@
+{
+  "spec": "card-layout/1",
+  "name": "King Albert",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -5.7,
+      "y": -0.81,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -4.56,
+      "y": -0.81,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -3.42,
+      "y": -0.81,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -2.28,
+      "y": -0.81,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": -1.14,
+      "y": -0.81,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "reserve",
+      "x": 0.0,
+      "y": -0.81,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "reserve",
+      "x": 1.14,
+      "y": -0.81,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -0.81,
+      "z": 20
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.81,
+      "z": 21
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 4.56,
+      "y": -0.81,
+      "z": 22
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 5.7,
+      "y": -0.81,
+      "z": 23
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.81,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.81,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.81,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.81,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.81,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.81,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.81,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.81,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.81,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "king_albert",
+      "family": "Klondike",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJLaW5nIEFsYmVydCIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi01LjcsInkiOi0wLjgxLCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6InJlc2VydmUiLCJ4IjotNC41NiwieSI6LTAuODEsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0zLjQyLCJ5IjotMC44MSwieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTIuMjgsInkiOi0wLjgxLCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6InJlc2VydmUiLCJ4IjotMS4xNCwieSI6LTAuODEsInoiOjE0fSx7ImlkIjoiejUiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjAuMCwieSI6LTAuODEsInoiOjE1fSx7ImlkIjoiejYiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjEuMTQsInkiOi0wLjgxLCJ6IjoxNn0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoyLjI4LCJ5IjotMC44MSwieiI6MjB9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My40MiwieSI6LTAuODEsInoiOjIxfSx7ImlkIjoiejkiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjQuNTYsInkiOi0wLjgxLCJ6IjoyMn0seyJpZCI6InoxMCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NS43LCJ5IjotMC44MSwieiI6MjN9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi00LjU2LCJ5IjowLjgxLCJ6IjozMCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy40MiwieSI6MC44MSwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuMjgsInkiOjAuODEsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjowLjgxLCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuODEsInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuODEsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjAuODEsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNDIsInkiOjAuODEsInoiOjM3LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOjQuNTYsInkiOjAuODEsInoiOjM4LCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Belgian Reserve (1-7)",
+          "desc": "7 face-up reserve cards, all playable at any time. Empty reserve slots cannot be refilled."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "Belgian Reserve (1-7)",
+          "desc": "7 face-up reserve cards, all playable at any time. Empty reserve slots cannot be refilled."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "Belgian Reserve (1-7)",
+          "desc": "7 face-up reserve cards, all playable at any time. Empty reserve slots cannot be refilled."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "Belgian Reserve (1-7)",
+          "desc": "7 face-up reserve cards, all playable at any time. Empty reserve slots cannot be refilled."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "C5",
+          "role": "reserve",
+          "name": "Belgian Reserve (1-7)",
+          "desc": "7 face-up reserve cards, all playable at any time. Empty reserve slots cannot be refilled."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "C6",
+          "role": "reserve",
+          "name": "Belgian Reserve (1-7)",
+          "desc": "7 face-up reserve cards, all playable at any time. Empty reserve slots cannot be refilled."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "C7",
+          "role": "reserve",
+          "name": "Belgian Reserve (1-7)",
+          "desc": "7 face-up reserve cards, all playable at any time. Empty reserve slots cannot be refilled."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up by same suit from Ace to King."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Columns (1-9)",
+          "desc": "All 45 cards start face-up. Move single cards down in alternating colors; any card fills empty columns."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Columns (1-9)",
+          "desc": "All 45 cards start face-up. Move single cards down in alternating colors; any card fills empty columns."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Columns (1-9)",
+          "desc": "All 45 cards start face-up. Move single cards down in alternating colors; any card fills empty columns."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Columns (1-9)",
+          "desc": "All 45 cards start face-up. Move single cards down in alternating colors; any card fills empty columns."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau Columns (1-9)",
+          "desc": "All 45 cards start face-up. Move single cards down in alternating colors; any card fills empty columns."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau Columns (1-9)",
+          "desc": "All 45 cards start face-up. Move single cards down in alternating colors; any card fills empty columns."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau Columns (1-9)",
+          "desc": "All 45 cards start face-up. Move single cards down in alternating colors; any card fills empty columns."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau Columns (1-9)",
+          "desc": "All 45 cards start face-up. Move single cards down in alternating colors; any card fills empty columns."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau Columns (1-9)",
+          "desc": "All 45 cards start face-up. Move single cards down in alternating colors; any card fills empty columns."
+        }
+      ]
+    }
+  }
+}

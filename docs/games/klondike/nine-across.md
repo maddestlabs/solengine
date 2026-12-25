@@ -36,6 +36,7 @@ A modern/20th-century single-deck Klondike variant combining a 9-column triangle
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Stock (`0`):** 7 cards face-down.
 - **Waste (`1`):** Empty.

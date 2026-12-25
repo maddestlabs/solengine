@@ -36,6 +36,7 @@ Sealed-packet Forty Thieves variant with 3 face-down cards under each top card `
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 64 cards face-down.

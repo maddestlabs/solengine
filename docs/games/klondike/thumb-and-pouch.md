@@ -36,6 +36,7 @@ Documented in standard 20th-century patience collections `[MoreheadMottSmith1949
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Stock (`0`):** 24 cards face-down.
 - **Waste (`1`):** Empty.

@@ -1,0 +1,350 @@
+{
+  "spec": "card-layout/1",
+  "name": "Nivernaise",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -1.57,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -1.57,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -1.57,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -1.57,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -1.57,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -1.57,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -1.57,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -1.57,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.03,
+      "z": 20
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.03,
+      "z": 21
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.03,
+      "z": 22
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.03,
+      "z": 23
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.03,
+      "z": 24
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.03,
+      "z": 25
+    },
+    {
+      "id": "z14",
+      "role": "reserve",
+      "x": 2.85,
+      "y": 0.03,
+      "z": 26
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.03,
+      "z": 27
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 1.57,
+      "z": 28
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 1.57,
+      "z": 29
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 1.57,
+      "z": 30
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 1.57,
+      "z": 31
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 1.57,
+      "z": 32
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 1.57,
+      "z": 33
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "nivernaise",
+      "family": "Nivernaise",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJOaXZlcm5haXNlIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuOTksInkiOi0xLjU3LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMi44NSwieSI6LTEuNTcsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjcxLCJ5IjotMS41NywieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0xLjU3LCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU3LCJ5IjotMS41NywieiI6MTR9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS43MSwieSI6LTEuNTcsInoiOjE1fSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuODUsInkiOi0xLjU3LCJ6IjoxNn0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjk5LCJ5IjotMS41NywieiI6MTd9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjAuMDMsInoiOjIwfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjowLjAzLCJ6IjoyMX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuMDMsInoiOjIyfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC4wMywieiI6MjN9LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuMDMsInoiOjI0fSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjowLjAzLCJ6IjoyNX0seyJpZCI6InoxNCIsInJvbGUiOiJyZXNlcnZlIiwieCI6Mi44NSwieSI6MC4wMywieiI6MjZ9LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTksInkiOjAuMDMsInoiOjI3fSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6MS41NywieiI6Mjh9LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjoxLjU3LCJ6IjoyOX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjEuNTcsInoiOjMwfSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MS41NywieiI6MzF9LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjEuNTcsInoiOjMyfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjoxLjU3LCJ6IjozM31dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "4 Aces up and 4 Kings down in suit."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "4 Aces up and 4 Kings down in suit."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "4 Aces up and 4 Kings down in suit."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "4 Aces up and 4 Kings down in suit."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "4 Aces up and 4 Kings down in suit."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "4 Aces up and 4 Kings down in suit."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "4 Aces up and 4 Kings down in suit."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (4 Up, 4 Down)",
+          "desc": "4 Aces up and 4 Kings down in suit."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T1",
+          "role": "tableau",
+          "name": "6 Tableau Piles (of 4)",
+          "desc": "No building; auto-refill 4 cards from Stock when empty."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T2",
+          "role": "tableau",
+          "name": "6 Tableau Piles (of 4)",
+          "desc": "No building; auto-refill 4 cards from Stock when empty."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T3",
+          "role": "tableau",
+          "name": "6 Tableau Piles (of 4)",
+          "desc": "No building; auto-refill 4 cards from Stock when empty."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T4",
+          "role": "tableau",
+          "name": "6 Tableau Piles (of 4)",
+          "desc": "No building; auto-refill 4 cards from Stock when empty."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T5",
+          "role": "tableau",
+          "name": "6 Tableau Piles (of 4)",
+          "desc": "No building; auto-refill 4 cards from Stock when empty."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T6",
+          "role": "tableau",
+          "name": "6 Tableau Piles (of 4)",
+          "desc": "No building; auto-refill 4 cards from Stock when empty."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "RES",
+          "role": "reserve",
+          "name": "8 Reserve Cells",
+          "desc": "Single-card cells; refill from tableau tops."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T8",
+          "role": "tableau",
+          "name": "8 Reserve Cells",
+          "desc": "Single-card cells; refill from tableau tops."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T9",
+          "role": "tableau",
+          "name": "8 Reserve Cells",
+          "desc": "Single-card cells; refill from tableau tops."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T10",
+          "role": "tableau",
+          "name": "8 Reserve Cells",
+          "desc": "Single-card cells; refill from tableau tops."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T11",
+          "role": "tableau",
+          "name": "8 Reserve Cells",
+          "desc": "Single-card cells; refill from tableau tops."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T12",
+          "role": "tableau",
+          "name": "8 Reserve Cells",
+          "desc": "Single-card cells; refill from tableau tops."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T13",
+          "role": "tableau",
+          "name": "8 Reserve Cells",
+          "desc": "Single-card cells; refill from tableau tops."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T14",
+          "role": "tableau",
+          "name": "8 Reserve Cells",
+          "desc": "Single-card cells; refill from tableau tops."
+        }
+      ]
+    }
+  }
+}

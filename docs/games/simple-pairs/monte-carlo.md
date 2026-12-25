@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** 25 face-up cards in a 5×5 grid; remaining 27 cards in Stock.
 - **Adjacent Pairing:** Remove any two **horizontally, vertically, or diagonally adjacent** cards of **equal rank**.
 - **Consolidate & Refill:** Click Stock at any time to compact all remaining grid cards toward the top-left (in row-major order) and fill trailing empty slots from the Stock.

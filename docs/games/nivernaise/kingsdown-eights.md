@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/nivernaise.eats](../../../games/nivernaise.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck patience: 8 foundations, 8 tableau columns (alt-color down), and 8 reserve fans of 4 (Stock deals 4 onto each fan twice). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

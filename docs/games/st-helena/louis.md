@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/st_helena.eats](../../../games/st_helena.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 *St. Helena* variant where the 12 tableau piles build up or down strictly in suit (2 redeals, first-deal row restrictions). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

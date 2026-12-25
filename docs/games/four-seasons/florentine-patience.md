@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 (52 cards) |
 | **Eatscript Source** | [games/four_seasons.eats](../../../games/four_seasons.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 A classic variant of *Four Seasons* `[Parlett1979]`, `[BVSSolitaire]`. Four corner foundations (`0..3`) build up by suit from the dealt base rank (wrapping K → A), and the 4 outer cross piles (`4, 5, 7, 8`) build down regardless of suit (wrapping K on A, single cards only). The **center pile** (`6`) holds at most **one card**: nothing may be built on it, and its card may move only to a foundation or an empty outer cross pile. Draw 1 from Stock (`10`) to Waste (`9`), with **1 redeal** allowed.
 
 ## Solver Considerations

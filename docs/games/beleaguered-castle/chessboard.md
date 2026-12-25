@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/beleaguered_castle.eats](../../../games/beleaguered_castle.eats) |
 | **Play Online** | [Play Chessboard](https://solitaireengine.org/?game=chessboard) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Fortress with a player-chosen Foundation base rank (first card played) and wrapping K↔A in both Foundations and Tableau `[Parlett1979]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/simple_pairs.eats](../../../games/simple_pairs.eats) |
 | **Play Online** | [Play Decade](https://solitaireengine.org/?game=decade) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Also known as *Ten-Twenty-Thirty*, **Decade** deals cards face-up one at a time from Stock (`53`) into a continuous row (`1..52`) `[Parlett1979]`, `[SolitaireForever2]`. Spot cards count at face value (`A=1..10=10`) and face cards (`J, Q, K`) each count as `10`. Click the first and last card of any adjacent span of 2 or more cards (or drag one onto the other) whose total equals `10`, `20`, or `30` to discard the span into Zone `0` and compact the remaining line leftward.
 
 ## 2. Solver Considerations

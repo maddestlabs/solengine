@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 16 to 26 face-down cards (8 to 13 exact unique rank pairs, Spades + Hearts; default `tableaus: 24` for pagodas).
 - **Layout Families (9):** `PEAKS`, `VALLEY`, `DIAMOND`, `TWIN RIDGE`, `TERRACE`, `QUAD PAGODA`, `WING PAGODA`, `RADIAL PAGODA`, and `TURTLE PAGODA`.

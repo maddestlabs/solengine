@@ -38,6 +38,7 @@ EXPLICIT_INVENTORS = {
     "spiderwort": ["boris_sandberg"],
     "will_o_the_wisp": ["albert_morehead", "geoffrey_mott_smith"],
     "easthaven": ["albert_morehead", "geoffrey_mott_smith"],
+    "bristol": ["albert_morehead", "geoffrey_mott_smith"],
     "saratoga_canfield": ["richard_canfield"],
     "canfield": ["richard_canfield"],
     "tam_o_shanter": ["mary_whitmore_jones"],

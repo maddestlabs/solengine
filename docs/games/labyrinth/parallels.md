@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/labyrinth.eats](../../../games/labyrinth.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Also *British Blockade*: 8 pre-placed dual foundations fed by 10 parallel columns (both top and bottom cards playable). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

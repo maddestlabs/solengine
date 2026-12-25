@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/bakers_dozen.eats](../../../games/bakers_dozen.eats) |
 | **Play Online** | [Play Good Measure](https://solitaireengine.org/?game=good_measure) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 10 open columns of 5, first 2 Aces pre-placed on Foundations, Kings sunk to bottom, empty spaces cannot be filled `[BVSSolitaire]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

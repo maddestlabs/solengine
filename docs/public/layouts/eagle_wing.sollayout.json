@@ -1,0 +1,285 @@
+{
+  "spec": "card-layout/1",
+  "name": "Eagle Wing",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.68,
+      "y": -2.03,
+      "z": 10
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.56,
+      "y": -2.03,
+      "z": 11
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.56,
+      "y": -2.03,
+      "z": 12
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.68,
+      "y": -2.03,
+      "z": 13
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -4.56,
+      "y": -0.83,
+      "rot": -10.0,
+      "z": 20,
+      "fan": [
+        0.0,
+        0.34
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -3.42,
+      "y": -0.55,
+      "rot": -6.5,
+      "z": 21,
+      "fan": [
+        0.0,
+        0.34
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -2.28,
+      "y": -0.32,
+      "rot": -3.5,
+      "z": 22,
+      "fan": [
+        0.0,
+        0.34
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.14,
+      "y": -0.18,
+      "rot": -1.5,
+      "z": 23,
+      "fan": [
+        0.0,
+        0.34
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 4.56,
+      "y": -0.83,
+      "rot": 10.0,
+      "z": 24,
+      "fan": [
+        0.0,
+        0.34
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 3.42,
+      "y": -0.55,
+      "rot": 6.5,
+      "z": 25,
+      "fan": [
+        0.0,
+        0.34
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 2.28,
+      "y": -0.32,
+      "rot": 3.5,
+      "z": 26,
+      "fan": [
+        0.0,
+        0.34
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 1.14,
+      "y": -0.18,
+      "rot": 1.5,
+      "z": 27,
+      "fan": [
+        0.0,
+        0.34
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "reserve",
+      "x": 0.0,
+      "y": -0.1,
+      "z": 30
+    },
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -0.62,
+      "y": 2.03,
+      "z": 40
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": 0.62,
+      "y": 2.03,
+      "z": 41
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "eagle_wing",
+      "family": "Canfield",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJFYWdsZSBXaW5nIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuNjgsInkiOi0yLjAzLCJ6IjoxMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC41NiwieSI6LTIuMDMsInoiOjExfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTYsInkiOi0yLjAzLCJ6IjoxMn0seyJpZCI6Ino1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjY4LCJ5IjotMi4wMywieiI6MTN9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTYsInkiOi0wLjgzLCJyb3QiOi0xMC4wLCJ6IjoyMCwiZmFuIjpbMC4wLDAuMzRdfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjQyLCJ5IjotMC41NSwicm90IjotNi41LCJ6IjoyMSwiZmFuIjpbMC4wLDAuMzRdfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjotMC4zMiwicm90IjotMy41LCJ6IjoyMiwiZmFuIjpbMC4wLDAuMzRdfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjotMC4xOCwicm90IjotMS41LCJ6IjoyMywiZmFuIjpbMC4wLDAuMzRdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjU2LCJ5IjotMC44Mywicm90IjoxMC4wLCJ6IjoyNCwiZmFuIjpbMC4wLDAuMzRdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjotMC41NSwicm90Ijo2LjUsInoiOjI1LCJmYW4iOlswLjAsMC4zNF19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOi0wLjMyLCJyb3QiOjMuNSwieiI6MjYsImZhbiI6WzAuMCwwLjM0XX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6LTAuMTgsInJvdCI6MS41LCJ6IjoyNywiZmFuIjpbMC4wLDAuMzRdfSx7ImlkIjoiejE0Iiwicm9sZSI6InJlc2VydmUiLCJ4IjowLjAsInkiOi0wLjEsInoiOjMwfSx7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotMC42MiwieSI6Mi4wMywieiI6NDB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ3YXN0ZSIsIngiOjAuNjIsInkiOjIuMDMsInoiOjQxfV19",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit wrapping K to A from the starter card."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit wrapping K to A from the starter card."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit wrapping K to A from the starter card."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "Build up in suit wrapping K to A from the starter card."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "W6",
+          "role": "tableau",
+          "name": "Wings (1-8)",
+          "desc": "Build down in suit (wrapping); max 3 cards per wing; auto-refills from Trunk."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Wings (1-8)",
+          "desc": "Build down in suit (wrapping); max 3 cards per wing; auto-refills from Trunk."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Wings (1-8)",
+          "desc": "Build down in suit (wrapping); max 3 cards per wing; auto-refills from Trunk."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Wings (1-8)",
+          "desc": "Build down in suit (wrapping); max 3 cards per wing; auto-refills from Trunk."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Wings (1-8)",
+          "desc": "Build down in suit (wrapping); max 3 cards per wing; auto-refills from Trunk."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Wings (1-8)",
+          "desc": "Build down in suit (wrapping); max 3 cards per wing; auto-refills from Trunk."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Wings (1-8)",
+          "desc": "Build down in suit (wrapping); max 3 cards per wing; auto-refills from Trunk."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Wings (1-8)",
+          "desc": "Build down in suit (wrapping); max 3 cards per wing; auto-refills from Trunk."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Trunk Reserve (13)",
+          "desc": "Top card auto-fills empty wing spaces."
+        },
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Draw 1 to Waste (30 cards); 2 redeals allowed."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        }
+      ]
+    }
+  }
+}

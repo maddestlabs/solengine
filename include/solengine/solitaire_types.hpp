@@ -534,11 +534,19 @@ struct VictoryStageSpec {
     int32_t count{0};
     int32_t burstCount{13};
     bool loop{true};
+    bool trail{false};
+    int32_t trailLength{6};
+    float trailSpacing{0.045f};
+    float trailAlpha{0.42f};
 };
 
 struct VictoryChoreography {
     std::vector<VictoryStageSpec> stages;
-    void clear() noexcept { stages.clear(); }
+    std::string scriptedAnimId;
+    void clear() noexcept {
+        stages.clear();
+        scriptedAnimId.clear();
+    }
 };
 
 struct MoveCommand {

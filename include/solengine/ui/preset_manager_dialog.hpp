@@ -4,6 +4,7 @@
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include "solengine/ui/kinetic_scroller.hpp"
 #include "solengine/ui/onscreen_keypad.hpp"
+#include "solengine/ui/text_edit_state.hpp"
 #include <string>
 #include <vector>
 
@@ -64,7 +65,7 @@ public:
     bool handleMouseButton(int button, int action, float mouseX, float mouseY, AudioFoleyEngine& foley);
     bool handleMouseMove(float mouseX, float mouseY);
     bool handleScroll(float yoffset);
-    bool handleKey(int key, int action, AudioFoleyEngine& foley);
+    bool handleKey(int key, int action, int mods, AudioFoleyEngine& foley);
     bool handleChar(unsigned int codepoint);
 
 private:
@@ -106,6 +107,7 @@ private:
     std::string createName_;
     std::string renamingPresetId_;
     std::string renameText_;
+    TextEditState textEdit_{};
     std::string confirmDeleteId_;
 
     PendingAction pendingAction_{};

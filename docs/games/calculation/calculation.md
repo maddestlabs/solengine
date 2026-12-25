@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Foundations (4 piles):** One Ace (`1`), Two (`2`), Three (`3`), and Four (`4`) of any suit are pre-placed on Foundations 1–4.
 - **Waste / Tableau Piles (4 piles):** Start empty.

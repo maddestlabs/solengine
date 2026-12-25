@@ -121,7 +121,7 @@ public:
                                  float /*scale*/ = 1.0f, float /*rotationDeg*/ = 0.0f,
                                  float /*surfaceBlend*/ = 0.65f,
                                  float /*blur*/ = 0.25f) {}
-    virtual void setTableSurfaceLighting(float /*lacquerStrength*/, float /*bumpStrength*/ = 2.4f) {}
+    virtual void setTableSurfaceMaterial(float /*roughness*/, float /*reliefStrength*/ = 1.6f) {}
     virtual void invalidateBgTexture() {}
     struct CardAtlasBakeSlot {
         int x{0};
@@ -147,7 +147,8 @@ public:
     virtual bool supportsGpuBgBake() const noexcept { return false; }
     virtual bool bakeBgShader(const std::string& /*wgslSource*/, uint32_t /*bakeW*/, uint32_t /*bakeH*/,
                               float /*u0*/, float /*u1*/, float /*u2*/, float /*u3*/,
-                              float /*baseR*/, float /*baseG*/, float /*baseB*/, float /*seed*/) { return false; }
+                              float /*baseR*/, float /*baseG*/, float /*baseB*/, float /*seed*/,
+                              float /*roughness*/ = 0.85f, float /*reliefStrength*/ = 1.6f) { return false; }
     virtual void drawBakedBg(float /*x*/, float /*y*/, float /*w*/, float /*h*/,
                              uint32_t /*bakedW*/, uint32_t /*bakedH*/, float /*opacity*/ = 1.0f) {}
     virtual bool supportsGpuCardBake() const noexcept { return false; }
@@ -365,13 +366,14 @@ public:
     static void setPreferLowPowerGpu(bool prefer) noexcept;
     static bool preferLowPowerGpu() noexcept;
     void addDustWake(float x, float y, float vx, float vy, float radius = 120.0f, float puff = 0.0f) noexcept;
-    void setTableSurfaceLighting(float lacquerStrength, float bumpStrength = 2.4f) noexcept;
+    void setTableSurfaceMaterial(float roughness, float reliefStrength = 1.6f) noexcept;
     void invalidateBgTexture() noexcept;
     [[nodiscard]] bool supportsGpuBgBake() const noexcept { return backend_ && backend_->supportsGpuBgBake(); }
     bool bakeBgShader(const std::string& wgslSource, uint32_t bakeW, uint32_t bakeH,
                       float u0, float u1, float u2, float u3,
-                      float baseR, float baseG, float baseB, float seed = 0.0f) {
-        return backend_ ? backend_->bakeBgShader(wgslSource, bakeW, bakeH, u0, u1, u2, u3, baseR, baseG, baseB, seed) : false;
+                      float baseR, float baseG, float baseB, float seed = 0.0f,
+                      float roughness = 0.85f, float reliefStrength = 1.6f) {
+        return backend_ ? backend_->bakeBgShader(wgslSource, bakeW, bakeH, u0, u1, u2, u3, baseR, baseG, baseB, seed, roughness, reliefStrength) : false;
     }
     [[nodiscard]] bool supportsGpuCardBake() const noexcept { return backend_ && backend_->supportsGpuCardBake(); }
     void updateCardBaseAtlas(int x, int y, int w, int h, const uint8_t* data, int atlasW, int atlasH) {
@@ -416,8 +418,8 @@ public:
         }
         backend_->drawBakedBg(rx * renderScaleX_, ry * renderScaleY_, rw * renderScaleX_, rh * renderScaleY_, bakedW, bakedH, opacity);
     }
-    [[nodiscard]] float getTableLacquer() const noexcept { return tableLacquer_; }
-    [[nodiscard]] float getTableBump() const noexcept { return tableBump_; }
+    [[nodiscard]] float getTableRoughness() const noexcept { return tableRoughness_; }
+    [[nodiscard]] float getTableRelief() const noexcept { return tableRelief_; }
     void setSceneLightingActive(bool active) noexcept;
     [[nodiscard]] bool isSceneLightingActive() const noexcept { return sceneLightingActive_; }
     void setShaderTime(float timeSeconds);
@@ -789,8 +791,8 @@ private:
     bool inFrame_{false};
     bool sceneLightingActive_{false};
     size_t sceneLitStartIdx_{0};
-    float tableLacquer_{0.0f};
-    float tableBump_{2.4f};
+    float tableRoughness_{0.85f};
+    float tableRelief_{1.6f};
     float dustMotesIntensity_{0.0f};
     float rainIntensity_{0.0f};
     float snowIntensity_{0.0f};

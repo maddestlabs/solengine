@@ -1,0 +1,181 @@
+{
+  "spec": "card-layout/1",
+  "name": "Florentine Patience",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -1.26,
+      "y": -2.42
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": 1.26,
+      "y": -2.42
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.26,
+      "y": 0.65
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.26,
+      "y": 0.65
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -2.42,
+      "z": 1
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.26,
+      "y": -0.88,
+      "z": 1
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -0.88,
+      "z": 1
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 1.26,
+      "y": -0.88,
+      "z": 1
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.65,
+      "z": 1
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 0.55,
+      "y": 2.42,
+      "z": 2
+    },
+    {
+      "id": "z10",
+      "role": "stock",
+      "x": -0.55,
+      "y": 2.42,
+      "z": 2
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "florentine_patience",
+      "family": "Four Seasons",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJGbG9yZW50aW5lIFBhdGllbmNlIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuMjYsInkiOi0yLjQyfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuMjYsInkiOi0yLjQyfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjI2LCJ5IjowLjY1fSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuMjYsInkiOjAuNjV9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjotMi40MiwieiI6MX0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4yNiwieSI6LTAuODgsInoiOjF9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjotMC44OCwieiI6MX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjI2LCJ5IjotMC44OCwieiI6MX0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuNjUsInoiOjF9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NSwieSI6Mi40MiwieiI6Mn0seyJpZCI6InoxMCIsInJvbGUiOiJzdG9jayIsIngiOi0wLjU1LCJ5IjoyLjQyLCJ6IjoyfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Corner Foundations (4)",
+          "desc": "Build up by suit from the dealt base rank, wrapping K to A."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Corner Foundations (4)",
+          "desc": "Build up by suit from the dealt base rank, wrapping K to A."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Corner Foundations (4)",
+          "desc": "Build up by suit from the dealt base rank, wrapping K to A."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Corner Foundations (4)",
+          "desc": "Build up by suit from the dealt base rank, wrapping K to A."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Cross Tableau (4 Outer + 1 Center)",
+          "desc": "Outer 4 piles build down regardless of suit (wrapping). Center pile holds at most 1 card and plays only to foundations or empty outer piles."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Cross Tableau (4 Outer + 1 Center)",
+          "desc": "Outer 4 piles build down regardless of suit (wrapping). Center pile holds at most 1 card and plays only to foundations or empty outer piles."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Cross Tableau (4 Outer + 1 Center)",
+          "desc": "Outer 4 piles build down regardless of suit (wrapping). Center pile holds at most 1 card and plays only to foundations or empty outer piles."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Cross Tableau (4 Outer + 1 Center)",
+          "desc": "Outer 4 piles build down regardless of suit (wrapping). Center pile holds at most 1 card and plays only to foundations or empty outer piles."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Cross Tableau (4 Outer + 1 Center)",
+          "desc": "Outer 4 piles build down regardless of suit (wrapping). Center pile holds at most 1 card and plays only to foundations or empty outer piles."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Cross Tableau (4 Outer + 1 Center)",
+          "desc": "Outer 4 piles build down regardless of suit (wrapping). Center pile holds at most 1 card and plays only to foundations or empty outer piles."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "Draw 1 card at a time; 1 redeal allowed."
+        }
+      ]
+    }
+  }
+}

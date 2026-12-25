@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Pyramid:** 28 face-up cards in a 7-row overlapping triangle (`zones 3..30`). `tuts_deal()` guarantees the **King of Spades** (`K♠`) is swapped into the apex (`zone 3`).

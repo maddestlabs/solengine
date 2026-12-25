@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck *Sir Tommy* variant with a 20-card auto-refilling promenade (no building) feeding 4 A-up and 4 K-down foundations. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

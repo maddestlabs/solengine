@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/salic_law.eats](../../../games/salic_law.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck classic: 8 Queens head tableau columns; 8 Fives build down (5→K) and 8 Sixes build up (6→J) regardless of suit. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

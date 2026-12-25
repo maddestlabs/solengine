@@ -1,0 +1,323 @@
+{
+  "spec": "card-layout/1",
+  "name": "Indefatigable",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -2.23,
+      "y": -2.53,
+      "z": 10
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -0.73,
+      "y": -2.53,
+      "z": 15
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 0.43,
+      "y": -2.53,
+      "z": 16
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 1.57,
+      "y": -2.53,
+      "z": 17
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 2.72,
+      "y": -2.53,
+      "z": 18
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -2.88,
+      "y": -0.78,
+      "z": 20,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -0.96,
+      "y": -0.78,
+      "z": 21,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.96,
+      "y": -0.78,
+      "z": 22,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 2.88,
+      "y": -0.78,
+      "z": 23,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -2.88,
+      "y": 0.88,
+      "z": 24,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.96,
+      "y": 0.88,
+      "z": 25,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.96,
+      "y": 0.88,
+      "z": 26,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 2.88,
+      "y": 0.88,
+      "z": 27,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -2.88,
+      "y": 2.53,
+      "z": 28,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -0.96,
+      "y": 2.53,
+      "z": 29,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 0.96,
+      "y": 2.53,
+      "z": 30,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 2.88,
+      "y": 2.53,
+      "z": 31,
+      "fan": [
+        0.24,
+        0.0
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "indefatigable",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJJbmRlZmF0aWdhYmxlIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJzdG9jayIsIngiOi0yLjIzLCJ5IjotMi41MywieiI6MTB9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNzMsInkiOi0yLjUzLCJ6IjoxNX0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjQzLCJ5IjotMi41MywieiI6MTZ9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS41NywieSI6LTIuNTMsInoiOjE3fSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuNzIsInkiOi0yLjUzLCJ6IjoxOH0seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44OCwieSI6LTAuNzgsInoiOjIwLCJmYW4iOlswLjI0LDAuMF19LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuOTYsInkiOi0wLjc4LCJ6IjoyMSwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuOTYsInkiOi0wLjc4LCJ6IjoyMiwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODgsInkiOi0wLjc4LCJ6IjoyMywiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44OCwieSI6MC44OCwieiI6MjQsImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuOTYsInkiOjAuODgsInoiOjI1LCJmYW4iOlswLjI0LDAuMF19LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuOTYsInkiOjAuODgsInoiOjI2LCJmYW4iOlswLjI0LDAuMF19LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODgsInkiOjAuODgsInoiOjI3LCJmYW4iOlswLjI0LDAuMF19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg4LCJ5IjoyLjUzLCJ6IjoyOCwiZmFuIjpbMC4yNCwwLjBdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC45NiwieSI6Mi41MywieiI6MjksImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC45NiwieSI6Mi41MywieiI6MzAsImZhbiI6WzAuMjQsMC4wXX0seyJpZCI6InoxNyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44OCwieSI6Mi41MywieiI6MzEsImZhbiI6WzAuMjQsMC4wXX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Ordered Redeal (2)",
+          "desc": "Click to gather all fans in order and re-deal in 4s (up to 2 redeals)."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-placed Aces; build up in suit to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-placed Aces; build up in suit to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-placed Aces; build up in suit to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "4 pre-placed Aces; build up in suit to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau Fans (1-12)",
+          "desc": "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans."
+        }
+      ]
+    }
+  }
+}

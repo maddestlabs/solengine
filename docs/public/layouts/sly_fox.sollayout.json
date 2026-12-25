@@ -1,0 +1,550 @@
+{
+  "spec": "card-layout/1",
+  "name": "Sly Fox",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -10.83,
+      "y": -0.91,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -9.69,
+      "y": -0.91,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.91,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.91,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.91,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.91,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.91,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 8.55,
+      "y": -0.91,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 9.69,
+      "y": -0.91,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 10.83,
+      "y": -0.91,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "reserve",
+      "x": -10.83,
+      "y": 0.91,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -9.69,
+      "y": 0.91,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -8.55,
+      "y": 0.91,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -7.41,
+      "y": 0.91,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -6.27,
+      "y": 0.91,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.91,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.91,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.91,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.91,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.91,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.91,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.91,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.91,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.91,
+      "z": 43,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.91,
+      "z": 44,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": 6.27,
+      "y": 0.91,
+      "z": 45,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": 7.41,
+      "y": 0.91,
+      "z": 46,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": 8.55,
+      "y": 0.91,
+      "z": 47,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": 9.69,
+      "y": 0.91,
+      "z": 48,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": 10.83,
+      "y": 0.91,
+      "z": 49,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "sly_fox",
+      "family": "Sir Tommy",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJTbHkgRm94IiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJzdG9jayIsIngiOi0xMC44MywieSI6LTAuOTEsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoid2FzdGUiLCJ4IjotOS42OSwieSI6LTAuOTEsInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuODUsInkiOi0wLjkxLCJ6IjoyMH0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjk5LCJ5IjotMC45MSwieiI6MjF9LHsiaWQiOiJ6NCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NS4xMywieSI6LTAuOTEsInoiOjIyfSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjYuMjcsInkiOi0wLjkxLCJ6IjoyM30seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo3LjQxLCJ5IjotMC45MSwieiI6MjR9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6OC41NSwieSI6LTAuOTEsInoiOjI1fSx7ImlkIjoiejgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjkuNjksInkiOi0wLjkxLCJ6IjoyNn0seyJpZCI6Ino5Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxMC44MywieSI6LTAuOTEsInoiOjI3fSx7ImlkIjoiejEwIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMTAuODMsInkiOjAuOTEsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi05LjY5LCJ5IjowLjkxLCJ6IjozMSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotOC41NSwieSI6MC45MSwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTcuNDEsInkiOjAuOTEsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi02LjI3LCJ5IjowLjkxLCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS4xMywieSI6MC45MSwieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjAuOTEsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjowLjkxLCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC45MSwieiI6MzgsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuOTEsInoiOjM5LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuOTEsInoiOjQwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuOTEsInoiOjQxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjIiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuOTEsInoiOjQyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTksInkiOjAuOTEsInoiOjQzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjQiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuMTMsInkiOjAuOTEsInoiOjQ0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjUiLCJyb2xlIjoidGFibGVhdSIsIngiOjYuMjcsInkiOjAuOTEsInoiOjQ1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjYiLCJyb2xlIjoidGFibGVhdSIsIngiOjcuNDEsInkiOjAuOTEsInoiOjQ2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjciLCJyb2xlIjoidGFibGVhdSIsIngiOjguNTUsInkiOjAuOTEsInoiOjQ3LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjgiLCJyb2xlIjoidGFibGVhdSIsIngiOjkuNjksInkiOjAuOTEsInoiOjQ4LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjkiLCJyb2xlIjoidGFibGVhdSIsIngiOjEwLjgzLCJ5IjowLjkxLCJ6Ijo0OSwiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Draw 1 card at a time to the Draw Slot, then park it on any of the 20 reserve piles."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "4 Aces start here; build up in suit to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "4 Aces start here; build up in suit to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "4 Aces start here; build up in suit to King."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "4 Aces start here; build up in suit to King."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations Down (5-8)",
+          "desc": "4 Kings start here; build down in suit to Ace."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations Down (5-8)",
+          "desc": "4 Kings start here; build down in suit to Ace."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations Down (5-8)",
+          "desc": "4 Kings start here; build down in suit to Ace."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations Down (5-8)",
+          "desc": "4 Kings start here; build down in suit to Ace."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T19",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T20",
+          "role": "tableau",
+          "name": "Reserve Piles (1-20)",
+          "desc": "Accept any drawn card from Stock; top cards play to Foundations only."
+        }
+      ]
+    }
+  }
+}

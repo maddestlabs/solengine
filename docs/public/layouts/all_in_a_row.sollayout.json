@@ -1,0 +1,282 @@
+{
+  "spec": "card-layout/1",
+  "name": "All in a Row",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 6.84,
+      "y": -0.83,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 0.83,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.83,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.83,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.83,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.83,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.83,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.0,
+      "y": 0.83,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.83,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.83,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.83,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.83,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 0.83,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 0.83,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "all_in_a_row",
+      "family": "Golf",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJBbGwgaW4gYSBSb3ciLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo2Ljg0LCJ5IjotMC44MywieiI6MjB9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTYuODQsInkiOjAuODMsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuNywieSI6MC44MywieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC41NiwieSI6MC44MywieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy40MiwieSI6MC44MywieiI6MzMsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6MC44MywieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MC44MywieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC4wLCJ5IjowLjgzLCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjowLjgzLCJ6IjozNywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjowLjgzLCJ6IjozOCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjowLjgzLCJ6IjozOSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjU2LCJ5IjowLjgzLCJ6Ijo0MCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjcsInkiOjAuODMsInoiOjQxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOjYuODQsInkiOjAuODMsInoiOjQyLCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundation",
+          "desc": "Starts empty (play any exposed card first); build +-1 rank regardless of suit, wrapping K <-> A."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau (13 x 4)",
+          "desc": "All 52 cards face-up; top card of each column is playable; no tableau building."
+        }
+      ]
+    }
+  }
+}

@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck. All 4 Foundations and 4 Reserve Piles start empty; all 52 cards begin in the Stock (including the four Aces).
 

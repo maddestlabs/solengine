@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 22 tableau piles (max 2 cards each) + 4 free cells feeding 4 down-from-base and 4 up-from-(base+1) wrapping suit foundations. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

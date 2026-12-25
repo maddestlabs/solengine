@@ -1,0 +1,335 @@
+{
+  "spec": "card-layout/1",
+  "name": "King's Audience",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -2.28,
+      "y": -3.14,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -1.14,
+      "y": -3.14,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -3.14,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.14,
+      "y": -3.14,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -3.14,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -1.48,
+      "z": 20
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -1.48,
+      "z": 21
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -1.48,
+      "z": 22
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -1.48,
+      "z": 23
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.06,
+      "z": 24
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.06,
+      "z": 25
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.06,
+      "z": 26
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.06,
+      "z": 27
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 1.6,
+      "z": 28
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 1.6,
+      "z": 29
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 1.6,
+      "z": 30
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 1.6,
+      "z": 31
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 3.14,
+      "z": 32
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 3.14,
+      "z": 33
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 3.14,
+      "z": 34
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 3.14,
+      "z": 35
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "kings_audience",
+      "family": "King's Audience",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJLaW5nJ3MgQXVkaWVuY2UiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMi4yOCwieSI6LTMuMTQsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjE0LCJ5IjotMy4xNCwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotMy4xNCwieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS4xNCwieSI6LTMuMTQsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuMjgsInkiOi0zLjE0LCJ6IjoxNH0seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6LTEuNDgsInoiOjIwfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjotMS40OCwieiI6MjF9LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6LTEuNDgsInoiOjIyfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOi0xLjQ4LCJ6IjoyM30seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC4wNiwieiI6MjR9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjA2LCJ6IjoyNX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC4wNiwieiI6MjZ9LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuMDYsInoiOjI3fSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MS42LCJ6IjoyOH0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjEuNiwieiI6Mjl9LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjEuNiwieiI6MzB9LHsiaWQiOiJ6MTYiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjEuNiwieiI6MzF9LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjozLjE0LCJ6IjozMn0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjMuMTQsInoiOjMzfSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjozLjE0LCJ6IjozNH0seyJpZCI6InoyMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6My4xNCwieiI6MzV9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (A->J)",
+          "desc": "Build each suit up from Ace to Jack."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (A->J)",
+          "desc": "Build each suit up from Ace to Jack."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (A->J)",
+          "desc": "Build each suit up from Ace to Jack."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (A->J)",
+          "desc": "Build each suit up from Ace to Jack."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Royal Audience",
+          "desc": "Place Kings and Queens here."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Border (16 Cards)",
+          "desc": "Auto-refills from Stock as cards move to the center."
+        }
+      ]
+    }
+  }
+}

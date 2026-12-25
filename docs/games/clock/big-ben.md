@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/clock.eats](../../../games/clock.eats) |
 | **Play Online** | [Play Big Ben](https://solitaireengine.org/?game=big_ben) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Also called *L'Horloge* and *Father Time*, **Big Ben** is the two-deck expansion of [Grandfather's Clock](./grandfathers-clock.md) `[BVSSolitaire]`, `[SolitaireForever2]`, `[PySolFC]`. Twelve starter cards seed the inner clock (`1: 6♠, 2: 7♥, 3: 8♣, 4: 9♦, 5: 10♠, 6: J♥, 7: Q♣, 8: K♦, 9: 2♠, 10: 3♥, 11: 4♣, 12: 5♦`), 36 cards form 12 outer fans of 3, and 56 cards remain in Stock.
 
 - **Inner Clock Foundations (`0..11`):** Build **up by suit** (wrapping K → A) until each shows its hour rank (`A=1..Q=12`).

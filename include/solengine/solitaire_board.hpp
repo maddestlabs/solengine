@@ -156,8 +156,23 @@ public:
 
     // Hardwood 3.0 "Smart-Tap" / Right-Click automatic best legal destination
     bool smartMove(uint8_t fromPileIdx, size_t startCardIdx);
+    [[nodiscard]] bool findSmartMoveDest(uint8_t fromPileIdx, size_t startCardIdx, uint8_t& outToPile) const;
 
-    // Auto-promote eligible top cards to Foundations
+    // Context-aware Auto-Move / Auto-Finish (safe foundation promotion + non-foundation heuristics)
+    struct AutoMoveCandidate {
+        enum class Kind : uint8_t {
+            None = 0,
+            MoveCards,
+            ClickCard,
+            SpiderCollect
+        };
+        Kind kind{Kind::None};
+        uint8_t fromPile{0};
+        size_t cardIdx{0};
+        uint8_t toPile{0};
+    };
+    [[nodiscard]] bool isEndgameTriviallyWinnable() const noexcept;
+    [[nodiscard]] bool findNextAutoMove(AutoMoveCandidate& outMove) const;
     [[nodiscard]] bool findNextAutoFinishMove(uint8_t& outFromPile, size_t& outCardIdx, uint8_t& outToPile) const;
     bool stepAutoFoundation();
     bool collectCompletedSpiderRuns();

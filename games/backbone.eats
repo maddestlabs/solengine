@@ -103,6 +103,89 @@ def bkb_status():
         return "victory"
     return "playing"
 
+def bkb_layout(bw, bh):
+    # HW3-inspired anatomical Backbone layout:
+    #   Center Spine:
+    #     Zone 8: Left Backbone (11 cards, -45 deg slanted ribs fanning down)
+    #     Zone 9: Right Backbone (11 cards, +45 deg slanted ribs fanning down)
+    #     Zone 10: Horizontal Cap / Coccyx (90 deg) bridging & locking both tips
+    #   Flanking Ribs (horizontal 90 deg, fanning outward from the spine):
+    #     Zones 11..14: 4 Left Rib tableau piles (fan left)
+    #     Zones 15..18: 4 Right Rib tableau piles (fan right)
+    #   Bottom Rail (upright 0 deg):
+    #     Zones 0..3: 4 Left Foundations | Zone 20: Stock | Zone 19: Waste | Zones 4..7: 4 Right Foundations
+    pad_top = max(20.0, get_safe_top() + 12.0)
+    pad_bot = max(52.0, get_safe_bottom() + 44.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(260.0, bw - pad_x * 2.0)
+    avail_h = max(220.0, bh - pad_top - pad_bot)
+
+    cw = clamp(min(avail_w / 11.45, avail_h / 6.65), 30.0, 108.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    bone_step = ch * 0.21
+    total_h = cw * 6.52
+    y0 = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Center Backbone: two 11-card slanted columns (-45 deg left, +45 deg right)
+    bone_top_cy = y0 + cw * 0.85
+    set_zone_pose(8, cx - cw * 0.90 - cw * 0.5, bone_top_cy - ch * 0.5, -45.0, 20)
+    set_zone_fan(8, 0.0, 1.0)
+    set_zone_fan_step(8, bone_step)
+
+    set_zone_pose(9, cx + cw * 0.90 - cw * 0.5, bone_top_cy - ch * 0.5, 45.0, 21)
+    set_zone_fan(9, 0.0, 1.0)
+    set_zone_fan_step(9, bone_step)
+
+    # Horizontal Cap / Coccyx bridging the bottom tips of both Backbone columns
+    cap_cy = bone_top_cy + bone_step * 10.0 + cw * 0.55
+    set_zone_pose(10, cx - cw * 0.5, cap_cy - ch * 0.5, 90.0, 35)
+    set_zone_fan(10, 0.0, 0.0)
+
+    # 8 Flanking Horizontal Rib Piles (4 left: 11..14 fanning left; 4 right: 15..18 fanning right)
+    rib_top_cy = y0 + cw * 0.60
+    rib_step = cw * 1.14
+    lrib_cx = cx - cw * 2.65
+    rrib_cx = cx + cw * 2.65
+    r = 0
+    while r < 4:
+        rcy = rib_top_cy + rib_step * r
+        set_zone_pose(11 + r, lrib_cx - cw * 0.5, rcy - ch * 0.5, 90.0, 10 + r)
+        set_zone_fan(11 + r, -1.0, 0.0)
+        set_zone_fan_step(11 + r, cw * 0.34)
+
+        set_zone_pose(15 + r, rrib_cx - cw * 0.5, rcy - ch * 0.5, 90.0, 14 + r)
+        set_zone_fan(15 + r, 1.0, 0.0)
+        set_zone_fan_step(15 + r, cw * 0.34)
+        r = r + 1
+
+    # Bottom Rail: 4 Left Foundations (0..3), Stock (20) & Waste (19), 4 Right Foundations (4..7)
+    bot_y = cap_cy + cw * 0.50 + cw * 0.28
+    fgap = cw * 0.10
+    sgap = cw * 0.12
+    rail_gap = cw * 0.28
+    stock_x = cx - cw - sgap * 0.5
+    waste_x = cx + sgap * 0.5
+    set_zone_pose(20, stock_x, bot_y, 0.0, 30)
+    set_zone_pose(19, waste_x, bot_y, 0.0, 31)
+    set_zone_fan(20, 0.0, 0.0)
+    set_zone_fan(19, 0.0, 0.0)
+
+    lf_right = stock_x - rail_gap
+    rf_left = waste_x + cw + rail_gap
+    k = 0
+    while k < 4:
+        lfx = lf_right - (4 - k) * cw - (3 - k) * fgap
+        rfx = rf_left + k * (cw + fgap)
+        set_zone_pose(k, lfx, bot_y, 0.0, 40 + k)
+        set_zone_pose(4 + k, rfx, bot_y, 0.0, 44 + k)
+        set_zone_fan(k, 0.0, 0.0)
+        set_zone_fan(4 + k, 0.0, 0.0)
+        k = k + 1
+    return True
+
 sol.define_game({
     id: "backbone",
     name: "Backbone",
@@ -112,11 +195,11 @@ sol.define_game({
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "double_deck", "redeal"],
     layout: "grid",
-    tableau_build: "same_suit_down",
+    tableau_build: "same_suit",
     empty_tableau: "any",
     move_group: "single",
     foundation_mode: "suit_up",
-    description: "Two-deck patience with two 11-card Backbone columns locked beneath a single Coccyx card. Clear the Coccyx first to unlock the Backbone; build the 8 Rib tableau piles down in suit (1 redeal).",
+    description: "Two-deck patience with two slanted 11-card Backbone columns locked beneath a horizontal Cap card. Clear the Cap first to unlock the Backbone; build the 8 flanking Rib piles down in suit (1 redeal).",
     decks: 2,
     tableaus: 12,
     foundations: 8,
@@ -132,6 +215,7 @@ sol.define_game({
     demo_seeds: [14],
     eval_heuristic: bkb_eval,
     on_deal: bkb_deal,
+    on_layout: bkb_layout,
     can_pick: bkb_pick,
     can_drop: bkb_drop,
     on_stock_click: bkb_stock,
@@ -141,10 +225,12 @@ sol.define_game({
         aliases: [],
         goal: ["Build all 8 foundations up in suit from Ace to King.", "No legal moves remain after 1 redeal."],
         zones: [
-            { index: 0, name: "Foundations (8)", desc: "Build up in suit from Ace to King." },
-            { index: 8, name: "Backbone (2x11) & Coccyx", desc: "Clear the Coccyx card (10) first to unlock the tops of both 11-card Backbone columns." },
-            { index: 11, name: "8 Rib Piles", desc: "Build down in suit (single cards only); any card fills an empty Rib." },
-            { index: 20, name: "Stock & Waste", desc: "Draw 1 card at a time (1 redeal)." }
+            { index: 0, name: "Foundations (8)", desc: "Build up in suit from Ace to King (4 bottom-left, 4 bottom-right)." },
+            { index: 8, name: "Backbone Reserve (2 Columns)", desc: "Two slanted 11-card spine columns; unlocked once the horizontal Cap card is played." },
+            { index: 10, name: "Cap / Coccyx Reserve", desc: "Horizontal card locking the bottom of both Backbone columns; play it first to unlock the Backbone." },
+            { index: 11, name: "8 Rib Piles", desc: "4 left and 4 right horizontal tableau piles fanning outward; build down in suit (single cards), any card fills empty." },
+            { index: 19, name: "Waste", desc: "Top card is playable to any Foundation or Rib pile." },
+            { index: 20, name: "Stock", desc: "Draw 1 card at a time to Waste (1 redeal)." }
         ]
     }
 })

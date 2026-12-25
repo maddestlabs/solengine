@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/simple_pairs.eats](../../../games/simple_pairs.eats) |
 | **Play Online** | [Play Vertical](https://solitaireengine.org/?game=vertical) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 **Vertical** trades one tableau column of [Nestor](./nestor.md) for six extra reserve slots: 42 cards are dealt face-up into 7 columns of 6 (`11..17`, rectified so no column contains duplicate ranks) and the remaining 10 cards sit face-up in the Reserve (`0..9`) `[BVSSolitaire]`. Pair any two exposed cards of equal rank into Discard (`10`) until all 52 cards are cleared.
 
 ## 2. Solver Considerations

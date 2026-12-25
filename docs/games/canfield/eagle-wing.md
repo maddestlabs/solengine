@@ -29,9 +29,15 @@ video: null
 | **Eatscript Source** | [games/canfield.eats](../../../games/canfield.eats) |
 | **Play Online** | [Play Eagle Wing](https://solitaireengine.org/?game=eagle_wing) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
-13-card Trunk reserve feeding 8 Wing columns (capped at **3 cards per wing**), built down in suit (wrapping), Draw 1, 2 redeals `[BVSSolitaire]`, `[Parlett1979]`.
+<GameLayoutDiagram />
+### Setup & Deal
+- **Deck:** 1 standard 52-card deck (52 cards).
+- <ZoneRef zones="2-5">Foundations (Z2–Z5)</ZoneRef>: 4 piles above the body; the first dealt card sets the base rank, and all 4 build **up in suit** (wrapping `K → A`).
+- <ZoneRef z="14">Trunk Reserve (Z14)</ZoneRef>: 13 cards dealt to the central body; the top card automatically refills any emptied wing.
+- <ZoneRef zones="6-13">Wing Columns (Z6–Z13)</ZoneRef>: 8 face-up columns sweeping outward (4 left, 4 right), each capped at **3 cards max**, built down in suit (wrapping `A → K`).
+- <ZoneRef zones="0,1">Stock & Waste (Z0, Z1)</ZoneRef>: Remaining 30 cards; Draw 1 to Waste with **2 redeals** `[BVSSolitaire]`, `[Parlett1979]`.
 
 ## 2. Solver Considerations
 

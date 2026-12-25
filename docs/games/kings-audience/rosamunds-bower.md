@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/kings_audience.eats](../../../games/kings_audience.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 1898 pictorial patience: single foundation starting J♠ built down regardless of suit wrapping A→K, fed by 8 guards and 3 waste piles (1 redeal). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

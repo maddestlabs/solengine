@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 Every seed synthesizes a complete solitaire variant by combining three orthogonal axes:
 
 1. **Layout Topology (3):** Cascade, 3D Pagoda, or Planar Motif.

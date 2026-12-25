@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 | **Play Online** | [Play Frog](https://solitaireengine.org/?game=frog) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Also called *Le Crapaud* or *Toad*; 2 decks, 13-card open Frog reserve (Aces dealt here start on the Foundations), 5 waste piles, and 8 rank-up Foundations built Ace to King regardless of suit `[Parlett1979]`, `[SolitaireForever2]`.
 
 ## 2. Solver Considerations

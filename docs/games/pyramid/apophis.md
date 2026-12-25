@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Pyramid:** 28 face-up cards dealt in a standard 7-row overlapping triangle (`1 + 2 + 3 + 4 + 5 + 6 + 7`).

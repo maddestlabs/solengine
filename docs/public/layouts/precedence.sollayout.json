@@ -1,0 +1,155 @@
+{
+  "spec": "card-layout/1",
+  "name": "Precedence",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.8,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.8,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.8,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.8,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.8,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.8,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 20
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "precedence",
+      "family": "Mount Olympus",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJQcmVjZWRlbmNlIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuOTksInkiOi0wLjgsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0yLjg1LCJ5IjotMC44LCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTAuOCwieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0wLjgsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNTcsInkiOi0wLjgsInoiOjE0fSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0wLjgsInoiOjE1fSx7ImlkIjoiejYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuODUsInkiOi0wLjgsInoiOjE2fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjMuOTksInkiOi0wLjgsInoiOjE3fSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjgsInoiOjIwfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (K down to 6)",
+          "desc": "Unlock strictly left-to-right (K, Q, J, 10, 9, 8, 7, 6); build down wrapping A to K regardless of suit."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (K down to 6)",
+          "desc": "Unlock strictly left-to-right (K, Q, J, 10, 9, 8, 7, 6); build down wrapping A to K regardless of suit."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (K down to 6)",
+          "desc": "Unlock strictly left-to-right (K, Q, J, 10, 9, 8, 7, 6); build down wrapping A to K regardless of suit."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (K down to 6)",
+          "desc": "Unlock strictly left-to-right (K, Q, J, 10, 9, 8, 7, 6); build down wrapping A to K regardless of suit."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (K down to 6)",
+          "desc": "Unlock strictly left-to-right (K, Q, J, 10, 9, 8, 7, 6); build down wrapping A to K regardless of suit."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (K down to 6)",
+          "desc": "Unlock strictly left-to-right (K, Q, J, 10, 9, 8, 7, 6); build down wrapping A to K regardless of suit."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (K down to 6)",
+          "desc": "Unlock strictly left-to-right (K, Q, J, 10, 9, 8, 7, 6); build down wrapping A to K regardless of suit."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (K down to 6)",
+          "desc": "Unlock strictly left-to-right (K, Q, J, 10, 9, 8, 7, 6); build down wrapping A to K regardless of suit."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Foundations (K down to 6)",
+          "desc": "Unlock strictly left-to-right (K, Q, J, 10, 9, 8, 7, 6); build down wrapping A to K regardless of suit."
+        }
+      ]
+    }
+  }
+}

@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/mount_olympus.eats](../../../games/mount_olympus.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck Quadrille-family patience: 4 Aces up and 4 Kings down in suit from a 3×3 auto-refilling reserve (1 redeal). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

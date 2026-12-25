@@ -8,8 +8,8 @@ sol.define_theme({
     description: "Fine-grained workshop timber tabletops: White Oak, Golden Birch, Artisan Birch, and Honey Oak",
     version: 1,
     procedural: true,
-    lacquer: 0.65,
-    relief_bump: 2.2,
+    roughness: 0.40,
+    relief: 2.2,
     option_label: "Wood",
     options: [
         { id: "white_oak",     name: "White Oak",     u: [0.0, 0.0, 0.0, 0.0] },
@@ -223,18 +223,18 @@ def oak_shader(u, v, nx, ny, in_r, in_g, in_b):
 
 def on_draw_background(ctx, w, h):
     if (option_id == "golden_birch"):
-        ctx.set_lacquer(0.60, 2.2)
+        ctx.set_material(0.42, 2.2)
         ctx.fill_rect(0, 0, w, h, "#c89454")
         ctx.apply_shader("birch_shader", intensity=1.0)
     elif (option_id == "artisan_birch"):
-        ctx.set_lacquer(0.65, 2.2)
+        ctx.set_material(0.38, 2.2)
         ctx.fill_rect(0, 0, w, h, "#c28e4a")
         ctx.apply_shader("artisan_shader", intensity=1.0)
     elif (option_id == "honey_oak"):
-        ctx.set_lacquer(0.95, 2.0)
+        ctx.set_material(0.22, 2.0)
         ctx.fill_rect(0, 0, w, h, "#d2a879")
         ctx.apply_shader("oak_shader", intensity=1.0)
     else:
-        ctx.set_lacquer(0.50, 2.2)
+        ctx.set_material(0.48, 2.2)
         ctx.fill_rect(0, 0, w, h, "#d0a878")
         ctx.apply_shader("crown_oak_shader", intensity=1.0)

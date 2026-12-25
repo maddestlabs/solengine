@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Morehead & Mott-Smith (1950): 4 dynamic wrapping suit foundations (K→A) fed by 4 row-dealt reserve piles. Note: SolEngine adopts unlimited non-shuffled redeals (gathering piles 4→1 back into stock when exhausted) for playability until a full pass makes no progress. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/mount_olympus.eats](../../../games/mount_olympus.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck patience: 16 foundations (4 A→Q +1, 4 solo Kings, 4 A→K +2, 4 2→Q +2 in suit) fed by 16 auto-refilling reserves. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

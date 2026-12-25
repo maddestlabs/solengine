@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/mount_olympus.eats](../../../games/mount_olympus.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 1-deck *Captive Queens*: 4 Queens rest captive while 4 Fives build down (5→K) and 4 Sixes build up (6→J) in suit (2 redeals). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

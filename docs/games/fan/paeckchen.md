@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/fan.eats](../../../games/fan.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 German *Little Packets* patience: 4 pre-placed Aces, 12 packets of 4 built down by suit, unlimited non-shuffled gather & redeals. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

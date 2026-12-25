@@ -1,0 +1,198 @@
+{
+  "spec": "card-layout/1",
+  "name": "Double or Quits",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -3.42,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -2.28,
+      "y": -0.8,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.8,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -3.42,
+      "y": 0.8,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.8,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.8,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.8,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.8,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.8,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.8,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "double_or_quits",
+      "family": "Calculation",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJEb3VibGUgb3IgUXVpdHMiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6InN0b2NrIiwieCI6LTMuNDIsInkiOi0wLjgsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoid2FzdGUiLCJ4IjotMi4yOCwieSI6LTAuOCwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My40MiwieSI6LTAuOCwieiI6MjB9LHsiaWQiOiJ6MyIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTMuNDIsInkiOjAuOCwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6MC44LCJ6IjozMSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjowLjgsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjgsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6MC44LCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjAuOCwieiI6MzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjowLjgsInoiOjM2LCJmYW4iOlswLjAsMC4zMV19XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "44 cards in Stock; draw 1 to Waste (2 redeals, 3 passes total)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Doubling Foundation",
+          "desc": "Builds by doubling rank mod 13 regardless of suit: A-2-4-8-3-6-Q-J-9-5-10-7-A..."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "RES",
+          "role": "reserve",
+          "name": "7 Auto-Refill Reserves",
+          "desc": "Refill immediately from Waste or Stock; Kings act as permanent blockers once dealt here."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "7 Auto-Refill Reserves",
+          "desc": "Refill immediately from Waste or Stock; Kings act as permanent blockers once dealt here."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "7 Auto-Refill Reserves",
+          "desc": "Refill immediately from Waste or Stock; Kings act as permanent blockers once dealt here."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "7 Auto-Refill Reserves",
+          "desc": "Refill immediately from Waste or Stock; Kings act as permanent blockers once dealt here."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T5",
+          "role": "tableau",
+          "name": "7 Auto-Refill Reserves",
+          "desc": "Refill immediately from Waste or Stock; Kings act as permanent blockers once dealt here."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T6",
+          "role": "tableau",
+          "name": "7 Auto-Refill Reserves",
+          "desc": "Refill immediately from Waste or Stock; Kings act as permanent blockers once dealt here."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T7",
+          "role": "tableau",
+          "name": "7 Auto-Refill Reserves",
+          "desc": "Refill immediately from Waste or Stock; Kings act as permanent blockers once dealt here."
+        }
+      ]
+    }
+  }
+}

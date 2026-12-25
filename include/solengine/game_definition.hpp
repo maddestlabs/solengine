@@ -22,6 +22,7 @@ struct SolitaireGameDef {
     std::string visibility;      // Information profile: "open", "half_open", "closed"
     std::vector<std::string> tags; // Discovery tags (e.g. "radial", "pure_skill", "wrapping", "no_stock")
     std::string layout{"columns"}; // Layout archetype: "columns", "pyramid", "canfield", "fan_grid", "radial_clock", "tripeaks"
+    std::string layoutCl1;         // Optional compact `card-layout/1` CL1: blueprint for accurate mini-layout icons
     // Declarative rule traits (orthogonal solver/engine rules shared across variants)
     bool wrapRanks{false};       // King <-> Ace rank wrapping (Black Hole, TriPeaks, Clockwork Dial, Canfield, etc.)
     bool kingDeadEnd{false};     // Clearing games where Kings stop chains (Classic Golf)
@@ -53,6 +54,7 @@ struct SolitaireGameDef {
     int32_t stockDealCount{1};
     int32_t maxRedeals{0};       // -1 = infinite, 0 = none, N = N redeals
     std::string filePath;        // Path to source .eats file (if loaded from file)
+    std::string docSlug;         // Relative docs slug (e.g. "sultan/sultan") for solitaireengine.org/docs/games/<slug>
     bool isScripted{false};
     GameVariant nativeVariant{GameVariant::KlondikeDraw1};
     std::vector<std::string> alternateNames;
@@ -102,6 +104,7 @@ enum class GameSortMode : uint8_t {
 
 [[nodiscard]] int naturalCompare(const std::string& a, const std::string& b) noexcept;
 [[nodiscard]] int effectiveCardCount(const SolitaireGameDef& def) noexcept;
+[[nodiscard]] std::string gameDocsUrl(const SolitaireGameDef& def);
 [[nodiscard]] const char* skillLevelLabel(uint8_t level) noexcept;
 [[nodiscard]] const char* gameSortModeKey(GameSortMode mode) noexcept;
 [[nodiscard]] GameSortMode gameSortModeFromKey(const std::string& key) noexcept;

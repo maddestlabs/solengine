@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** 4 face-up cards onto 4 tableau piles; remaining 48 cards in Stock (12 deals of 4, **0 redeals**).
 - **Discarding (Aces High):** Click any pile's top card to discard it if **another pile's top card has the same suit and a higher rank** (Ace is highest, beating King).
 - **Empty Piles:** Move **any** pile's top card into an empty pile to uncover buried cards beneath.

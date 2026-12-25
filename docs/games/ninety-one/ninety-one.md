@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/ninety_one.eats](../../../games/ninety_one.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Deals all 52 cards face-up into 13 piles of 4 (`1..13`) `[MoreheadMottSmith1949]`, `[Parlett1979]`. Move single top cards freely onto any other pile until the sum of exposed top-card ranks equals **91** (`A=1..K=13`).
 
 ## Solver Considerations

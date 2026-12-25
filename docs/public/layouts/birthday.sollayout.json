@@ -1,0 +1,155 @@
+{
+  "spec": "card-layout/1",
+  "name": "Birthday",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -1.57,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -1.57,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -1.57,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -1.57,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "waste",
+      "x": -1.71,
+      "y": 0.03,
+      "z": 20
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.03,
+      "z": 21
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.03,
+      "z": 22
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.03,
+      "z": 23
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 1.57,
+      "z": 24
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "birthday",
+      "family": "Calculation",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCaXJ0aGRheSIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjcxLCJ5IjotMS41NywieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0xLjU3LCJ6IjoxMX0seyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU3LCJ5IjotMS41NywieiI6MTJ9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS43MSwieSI6LTEuNTcsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoid2FzdGUiLCJ4IjotMS43MSwieSI6MC4wMywieiI6MjB9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuMDMsInoiOjIxfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuMDMsInoiOjIyfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuMDMsInoiOjIzfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjoxLjU3LCJ6IjoyNH1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (2, 10, 6, 7)",
+          "desc": "Build up by suit wrapping K to A."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (2, 10, 6, 7)",
+          "desc": "Build up by suit wrapping K to A."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (2, 10, 6, 7)",
+          "desc": "Build up by suit wrapping K to A."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (2, 10, 6, 7)",
+          "desc": "Build up by suit wrapping K to A."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "WST",
+          "role": "waste",
+          "name": "4 Waste Piles",
+          "desc": "Park drawn cards here; 2 non-shuffled redeals."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "4 Waste Piles",
+          "desc": "Park drawn cards here; 2 non-shuffled redeals."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "4 Waste Piles",
+          "desc": "Park drawn cards here; 2 non-shuffled redeals."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "4 Waste Piles",
+          "desc": "Park drawn cards here; 2 non-shuffled redeals."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T5",
+          "role": "tableau",
+          "name": "4 Waste Piles",
+          "desc": "Park drawn cards here; 2 non-shuffled redeals."
+        }
+      ]
+    }
+  }
+}

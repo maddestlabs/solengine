@@ -28,8 +28,9 @@ video: null
 | **Eatscript Source** | [games/fan.eats](../../../games/fan.eats) |
 | **Play Online** | [Play Trefoil](https://solitaireengine.org/?game=trefoil) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 La Belle Lucie with all 4 Aces pre-placed on Foundations, 2 redeals in 3s, and 1 *merci* draw `[Parlett1979]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

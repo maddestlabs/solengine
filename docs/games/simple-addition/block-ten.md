@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** 9 face-up cards in a 3×3 grid; remaining 43 cards in Stock.
 - **Pairing:** Clear any two grid cards that **sum to 10** (`A+9`, `2+8`, `3+7`, `4+6`, `5+5`) OR matching **Court pairs** (`J+J`, `Q+Q`, `K+K`).
 - **Blocking Tens:** **Tens (`10`) can never be cleared** — they permanently occupy their grid cells.

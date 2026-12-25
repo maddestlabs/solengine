@@ -98,7 +98,7 @@ struct GameSceneProfile {
     std::optional<float> musicVolume;
     std::optional<StockPosition> stockPosition;
     std::optional<bool> autoFinish;
-    std::optional<VictoryAnimOverride> victoryAnimOverride;
+    std::optional<std::string> victoryAnimId;
 
     [[nodiscard]] bool empty() const noexcept;
 };
@@ -151,6 +151,10 @@ struct AppSettings {
     MenuDisplayMode menuDisplayMode{MenuDisplayMode::Auto};
     ToolbarScale toolbarScale{ToolbarScale::Regular};
     float helpFontScale{1.0f}; // 0.85f to 1.35f scale for Help Sidebar text
+    HelpDrawerEdge helpDrawerPortraitEdge{HelpDrawerEdge::Right};
+    HelpDrawerEdge helpDrawerLandscapeEdge{HelpDrawerEdge::Bottom};
+    bool helpDrawerSameOrientation{false};
+    bool helpDrawerAutoHide{false};
     uint32_t toolbarItems{ToolbarItem_Default};
     int aaMode{1}; // 1x native rendering (GUI text uses pre-baked 4-bit AA Terminus atlas)
     bool preferLowPowerGpu{false}; // true = request integrated/low-power GPU adapter (takes effect on restart)
@@ -215,7 +219,7 @@ struct AppSettings {
         return autoPlayProfiles[idx < kAutoPlayContextCount ? idx : static_cast<size_t>(AutoPlayContext::Solver)];
     }
     bool showTableMarkings{true}; // true = guides/runes/wells, false = pure bare tabletop (cards only)
-    VictoryAnimOverride victoryAnimOverride{VictoryAnimOverride::SpiralVortex};
+    std::string victoryAnimId{"spiral_vortex"};
     std::vector<std::string> favorites{
         "klondike_draw_1",
         "klondike_draw_3",

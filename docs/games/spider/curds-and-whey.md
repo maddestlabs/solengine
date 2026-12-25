@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/spider.eats](../../../games/spider.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Invented by David Parlett `[Parlett1979]`, `[ParlettSite]`. All 52 cards are dealt face-up into 13 columns of 4 (`4..16`). Build down by suit or stack equal-rank cards; valid chains move together and any card fills an empty column. Completed `K → A` same-suit runs automatically clear to `0..3`.
 
 ## Solver Considerations

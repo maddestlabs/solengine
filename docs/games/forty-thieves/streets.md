@@ -36,6 +36,7 @@ Alternating-color twin of Forty Thieves (10 columns of 4, single-card moves) `[S
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 64 cards face-down.

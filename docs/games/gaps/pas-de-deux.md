@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/gaps.eats](../../../games/gaps.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Two-deck Montana-family 'dance for two': 4×13 grid guided by a second caller deck. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

@@ -104,6 +104,60 @@ def crs_status():
         return "victory"
     return "playing"
 
+def crs_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # Crescent (La Demi-Lune): 16 tableau piles (8..23) form a sweeping crescent arc
+    # around 2x4 central Foundations (0..3 Aces up, 4..7 Kings down), with Shift (24) below
+    cw = clamp(min(avail_w / 11.8, avail_h / 6.8), 26.0, 102.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    cx = bw * 0.5
+    rx = cw * 5.05
+    ry = ch * 2.15
+    # Center of ellipse positioned so arc top sits cleanly near pad_top
+    arc_top_y = pad_top + ch * 0.55
+    cy = arc_top_y + ry
+
+    pi = 3.14159265
+    # Sweep 16 piles across a 216-degree horseshoe/crescent arc (from lower-left over top to lower-right)
+    start_ang = -pi - 0.10 * pi
+    end_ang = 0.10 * pi
+    i = 0
+    while i < 16:
+        t = i / 15.0
+        theta = start_ang + t * (end_ang - start_ang)
+        px = cx + math.cos(theta) * rx - cw * 0.5
+        py = cy + math.sin(theta) * ry - ch * 0.5
+        # Subtle radial tilt along the crescent
+        tilt = (t - 0.5) * 44.0
+        set_zone_pose(8 + i, px, py, tilt, 20 + i)
+        set_zone_fan(8 + i, 0.0, 0.0)
+        i = i + 1
+
+    # 8 Central Foundations in 2 rows of 4 nestled inside the crescent
+    f_step = cw * 1.14
+    f_x0 = cx - 1.5 * f_step - cw * 0.5
+    f_row0 = cy - ch * 1.08
+    f_row1 = cy + ch * 0.04
+    i = 0
+    while i < 4:
+        set_zone_pose(i,     f_x0 + i * f_step, f_row0, 0.0, 10 + i)
+        set_zone_fan(i, 0.0, 0.0)
+        set_zone_pose(4 + i, f_x0 + i * f_step, f_row1, 0.0, 14 + i)
+        set_zone_fan(4 + i, 0.0, 0.0)
+        i = i + 1
+
+    # Shift Trigger (Zone 24) centered at the bottom opening of the crescent
+    set_zone_pose(24, cx - cw * 0.5, f_row1 + ch * 1.18, 0.0, 40)
+    set_zone_fan(24, 0.0, 0.0)
+    return True
+
 sol.define_game({
     id: "crescent",
     name: "Crescent",
@@ -134,6 +188,7 @@ sol.define_game({
     demo_seeds: [127],
     eval_heuristic: crs_eval,
     on_deal: crs_deal,
+    on_layout: crs_layout,
     can_pick: crs_pick,
     can_drop: crs_drop,
     on_stock_click: crs_stock,

@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/alhambra.eats](../../../games/alhambra.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 A 2-deck variant of *Alhambra* `[Parlett1979]`, `[BVSSolitaire]`. Four Aces build up and four Kings build down in suit from 8 four-card reserve piles (`8..15`) and Waste (`16`). Unlike base *Alhambra*, reserve tops may also build `±1` in suit (wrapping `K ↔ A`) onto other non-empty reserve piles. Draw 1, 2 redeals.
 
 ## Solver Considerations

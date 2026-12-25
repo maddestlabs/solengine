@@ -30,3 +30,9 @@ flowchart LR
 
 | **Putt Putt** *(Hole in One)* | `putt_putt` | 7 × 5 columns (35 cards) | Open tableau + 16 stock | Yes | 16 cards | `documented` · `implemented` | [putt-putt.md](putt-putt.md) | [Play](https://solitaireengine.org/?game=putt_putt) |
 | **Pyramid Golf** *(Escalator)* | `pyramid_golf` | 7-row pyramid (28 cards) | Open pyramid + 23 stock | Yes | 23 cards | `documented` · `implemented` | [pyramid-golf.md](pyramid-golf.md) | [Play](https://solitaireengine.org/?game=pyramid_golf) |
+| **King's Way** | `kings_way` | 2 | 8 (K + 1D + 4U) | Up/down alt-color wrap | 1 (Ace-banked) | `documented` · `implemented` | [kings-way.md](kings-way.md) | [Play](https://solitaireengine.org/?game=kings_way) |
+| **Bobby** | `bobby` | 2 Foundations + Waste/Stock | Half-Open | Yes | 51 cards (2 redeals) | `documented` · `implemented` | [bobby.md](bobby.md) | [Play](https://solitaireengine.org/?game=bobby) |
+- [Double Golf](./double-golf.md) — Two-deck Golf with 9 open columns of 7 cards and King dead ends.
+- [Double Putt](./double-putt.md) — Two-deck wrapping Golf (K <-> A) with 9 open columns of 7 cards.
+- [Sticko](./sticko.md) — David Parlett's 32-card Piquet-deck solitaire.
+- [Striptease](./striptease.md) — Six-foundation Queen-skipping Golf / Take Away puzzle.

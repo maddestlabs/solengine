@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/windmill.eats](../../../games/windmill.eats) |
 | **Play Online** | [Play Little Windmill](https://solitaireengine.org/?game=little_windmill) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `2026` verified via `solcli`).
 

@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** 10 face-up cards in a 5×2 grid; remaining 42 cards in Stock.
 - **Clearing:** Pair any two grid cards summing to **13** (`A+Q`, `2+J`, `3+10`, `4+9`, `5+8`, `6+7`), or click any **King (`13`)** alone.
 - **Auto-Refill:** Empty grid slots immediately refill from Stock.

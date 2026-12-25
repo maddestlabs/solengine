@@ -1,0 +1,318 @@
+{
+  "spec": "card-layout/1",
+  "name": "Penguin",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "reserve",
+      "x": -5.7,
+      "y": -0.81,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "reserve",
+      "x": -4.56,
+      "y": -0.81,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "reserve",
+      "x": -3.42,
+      "y": -0.81,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "reserve",
+      "x": -2.28,
+      "y": -0.81,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "reserve",
+      "x": -1.14,
+      "y": -0.81,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "reserve",
+      "x": 0.0,
+      "y": -0.81,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "reserve",
+      "x": 1.14,
+      "y": -0.81,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 2.28,
+      "y": -0.81,
+      "z": 20
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": 3.42,
+      "y": -0.81,
+      "z": 21
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 4.56,
+      "y": -0.81,
+      "z": 22
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 5.7,
+      "y": -0.81,
+      "z": 23
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.81,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.81,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.81,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.81,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.81,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.81,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.81,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "penguin",
+      "family": "FreeCell",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJQZW5ndWluIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoxLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTUuNywieSI6LTAuODEsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi00LjU2LCJ5IjotMC44MSwieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTMuNDIsInkiOi0wLjgxLCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6InJlc2VydmUiLCJ4IjotMi4yOCwieSI6LTAuODEsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0xLjE0LCJ5IjotMC44MSwieiI6MTR9LHsiaWQiOiJ6NSIsInJvbGUiOiJyZXNlcnZlIiwieCI6MC4wLCJ5IjotMC44MSwieiI6MTV9LHsiaWQiOiJ6NiIsInJvbGUiOiJyZXNlcnZlIiwieCI6MS4xNCwieSI6LTAuODEsInoiOjE2fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuMjgsInkiOi0wLjgxLCJ6IjoyMH0seyJpZCI6Ino4Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjQyLCJ5IjotMC44MSwieiI6MjF9LHsiaWQiOiJ6OSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NC41NiwieSI6LTAuODEsInoiOjIyfSx7ImlkIjoiejEwIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo1LjcsInkiOi0wLjgxLCJ6IjoyM30seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNDIsInkiOjAuODEsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjowLjgxLCJ6IjozMSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MC44MSwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjgxLCJ6IjozMywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjowLjgxLCJ6IjozNCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjowLjgxLCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjowLjgxLCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Flipper Cells (1-7)",
+          "desc": "7 temporary single-card holding cells."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "C2",
+          "role": "reserve",
+          "name": "Flipper Cells (1-7)",
+          "desc": "7 temporary single-card holding cells."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "C3",
+          "role": "reserve",
+          "name": "Flipper Cells (1-7)",
+          "desc": "7 temporary single-card holding cells."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "C4",
+          "role": "reserve",
+          "name": "Flipper Cells (1-7)",
+          "desc": "7 temporary single-card holding cells."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "C5",
+          "role": "reserve",
+          "name": "Flipper Cells (1-7)",
+          "desc": "7 temporary single-card holding cells."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "C6",
+          "role": "reserve",
+          "name": "Flipper Cells (1-7)",
+          "desc": "7 temporary single-card holding cells."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "C7",
+          "role": "reserve",
+          "name": "Flipper Cells (1-7)",
+          "desc": "7 temporary single-card holding cells."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "3 start pre-filled with BEAK_RANK; build up in suit wrapping K->A."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "3 start pre-filled with BEAK_RANK; build up in suit wrapping K->A."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "3 start pre-filled with BEAK_RANK; build up in suit wrapping K->A."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "3 start pre-filled with BEAK_RANK; build up in suit wrapping K->A."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 7 cards. Build down in SAME SUIT wrapping A->K; ordered runs move together; empty spaces accept only the rank below BEAK_RANK."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 7 cards. Build down in SAME SUIT wrapping A->K; ordered runs move together; empty spaces accept only the rank below BEAK_RANK."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 7 cards. Build down in SAME SUIT wrapping A->K; ordered runs move together; empty spaces accept only the rank below BEAK_RANK."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 7 cards. Build down in SAME SUIT wrapping A->K; ordered runs move together; empty spaces accept only the rank below BEAK_RANK."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 7 cards. Build down in SAME SUIT wrapping A->K; ordered runs move together; empty spaces accept only the rank below BEAK_RANK."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 7 cards. Build down in SAME SUIT wrapping A->K; ordered runs move together; empty spaces accept only the rank below BEAK_RANK."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau Columns (1-7)",
+          "desc": "7 open columns of 7 cards. Build down in SAME SUIT wrapping A->K; ordered runs move together; empty spaces accept only the rank below BEAK_RANK."
+        }
+      ]
+    }
+  }
+}

@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Tableau:** 7 columns dealt 1, 2, 3, 4, 5, 6, 7 cards (28 cards total); only the top card of each column is face-up.

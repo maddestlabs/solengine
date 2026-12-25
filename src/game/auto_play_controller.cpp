@@ -776,30 +776,55 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
             }
             return "Clear: play any exposed card 1 rank higher or lower.";
         }
-        if (def.foundationMode == "none") {
-            if (std::string zHint = describeZoneByDoc(mv.fromPile); !zHint.empty()) {
-                return zHint;
-            }
+        if (def.foundationMode == "none" || def.foundationMode == "custom") {
             if (std::string dHint = describeZoneByDoc(mv.toPile); !dHint.empty()) {
                 return dHint;
+            }
+            if (std::string zHint = describeZoneByDoc(mv.fromPile); !zHint.empty()) {
+                return zHint;
             }
         }
         if (dp.cards.empty()) {
             if (def.foundationMode == "canfield_wrap") {
                 return "Foundation: start with the base rank and build up by suit (wrapping K to A).";
             }
+            if (def.foundationMode == "rank_up" && lead.rank == Rank::Ace) {
+                return "Foundation: start with an Ace, then build up in rank regardless of suit.";
+            }
             if (lead.rank == Rank::Ace) {
                 return "Foundation: start with an Ace, then build up by suit to King.";
             }
             return "Foundation: start a new foundation stack and build upward.";
         }
-        if (def.foundationMode == "canfield_wrap") {
+        const Card& target = dp.cards.back();
+        const int leadR = static_cast<int>(lead.rank);
+        const int targetR = static_cast<int>(target.rank);
+        const bool sameSuit = (lead.suit == target.suit);
+        const bool up1 = (leadR == targetR + 1);
+        const bool up1Wrap = up1 || (target.rank == Rank::King && lead.rank == Rank::Ace);
+        const bool down1 = (leadR == targetR - 1);
+        if (def.foundationMode == "canfield_wrap" && sameSuit && up1Wrap) {
             return "Foundation: build up by suit, wrapping from King back to Ace.";
         }
-        if (def.foundationMode == "rank_up") {
+        if (def.foundationMode == "rank_up" && up1) {
             return "Foundation: build up in rank regardless of suit.";
         }
-        return "Foundation: build up in the same suit (next higher rank).";
+        if (sameSuit && up1) {
+            return "Foundation: build up in the same suit (next higher rank).";
+        }
+        if (std::string dHint = describeZoneByDoc(mv.toPile); !dHint.empty()) {
+            return dHint;
+        }
+        if (sameSuit && down1) {
+            return "Foundation: build down in the same suit (next lower rank).";
+        }
+        if (up1) {
+            return "Foundation: build up in rank.";
+        }
+        if (down1) {
+            return "Foundation: build down in rank.";
+        }
+        return "Foundation: play onto a matching foundation pile.";
     }
 
     if (dp.type == PileType::FreeCell) {
@@ -812,11 +837,42 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
                 (def.emptyTableau.empty() &&
                  (board.variant() == GameVariant::KlondikeDraw1 ||
                   board.variant() == GameVariant::KlondikeDraw3));
-            if (kingOnly) {
+            if (kingOnly && lead.rank == Rank::King) {
                 return "Empty tableau: only Kings (or a run led by a King) may fill an open column.";
             }
+            if (def.emptyTableau == "custom" || (kingOnly && lead.rank != Rank::King)) {
+                if (std::string zHint = describeZoneByDoc(mv.toPile); !zHint.empty()) {
+                    return zHint;
+                }
+            }
             if (movingCount > 1) {
-                return "Empty tableau: any legal sequence may move into an open column.";
+                if (def.moveGroup == "any_face_up") {
+                    return "Empty tableau: any face-up card and the stack atop it may move into an open column.";
+                }
+                const Card& nextCard = sp.cards[cardIdx + 1];
+                const bool runDown1 = (static_cast<int>(nextCard.rank) == static_cast<int>(lead.rank) - 1);
+                const bool runSameSuit = (nextCard.suit == lead.suit);
+                const bool leadRed = (lead.suit == Suit::Hearts || lead.suit == Suit::Diamonds);
+                const bool nextRed = (nextCard.suit == Suit::Hearts || nextCard.suit == Suit::Diamonds);
+                const bool runAltColor = (leadRed != nextRed);
+                if ((def.tableauBuild == "same_suit" || board.isSpider()) && runDown1 && runSameSuit) {
+                    return "Empty tableau: any same-suit descending run may move into an open column.";
+                }
+                if ((def.tableauBuild == "alt_color" ||
+                     (def.tableauBuild.empty() &&
+                      (board.variant() == GameVariant::KlondikeDraw1 ||
+                       board.variant() == GameVariant::KlondikeDraw3 ||
+                       board.variant() == GameVariant::FreeCell))) &&
+                    runDown1 && runAltColor) {
+                    return "Empty tableau: any alternating-color descending run may move into an open column.";
+                }
+                if (def.tableauBuild == "same_color" && runDown1 && !runAltColor) {
+                    return "Empty tableau: any same-color descending run may move into an open column.";
+                }
+                if (def.tableauBuild == "any_suit" && runDown1) {
+                    return "Empty tableau: any descending run may move into an open column.";
+                }
+                return "Empty tableau: a playable stack may move into an open column.";
             }
             return "Empty tableau: any playable card may fill an open column.";
         }
@@ -833,23 +889,76 @@ std::string AutoPlayController::buildAutoRuleNote(const SolitaireBoard& board, c
             }
         }
 
-        if (def.tableauBuild == "alt_color" ||
-            (def.tableauBuild.empty() &&
-             (board.variant() == GameVariant::KlondikeDraw1 ||
-              board.variant() == GameVariant::KlondikeDraw3 ||
-              board.variant() == GameVariant::FreeCell))) {
+        const Card& target = dp.cards.back();
+        const int leadR = static_cast<int>(lead.rank);
+        const int targetR = static_cast<int>(target.rank);
+        const bool sameSuit = (lead.suit == target.suit);
+        const bool leadRed = (lead.suit == Suit::Hearts || lead.suit == Suit::Diamonds);
+        const bool targetRed = (target.suit == Suit::Hearts || target.suit == Suit::Diamonds);
+        const bool altColor = (leadRed != targetRed);
+        const bool sameColor = (leadRed == targetRed);
+        const bool down1 = (leadR == targetR - 1);
+        const bool up1 = (leadR == targetR + 1);
+        const bool down1Wrap = down1 || (def.wrapRanks && target.rank == Rank::Ace && lead.rank == Rank::King);
+        const bool up1Wrap = up1 || (def.wrapRanks && target.rank == Rank::King && lead.rank == Rank::Ace);
+
+        if ((def.tableauBuild == "alt_color" ||
+             (def.tableauBuild.empty() &&
+              (board.variant() == GameVariant::KlondikeDraw1 ||
+               board.variant() == GameVariant::KlondikeDraw3 ||
+               board.variant() == GameVariant::FreeCell))) &&
+            down1Wrap && altColor) {
             return "Tableau: build down in descending rank with alternating colors.";
         }
-        if (def.tableauBuild == "same_suit") {
+        if (def.tableauBuild == "same_suit" && down1Wrap && sameSuit) {
             return "Tableau: build down in descending rank of the same suit.";
         }
-        if (def.tableauBuild == "any_suit" || board.isSpider()) {
+        if (def.tableauBuild == "same_color" && down1Wrap && sameColor) {
+            return "Tableau: build down in descending rank of the same color.";
+        }
+        if ((def.tableauBuild == "any_suit" || board.isSpider()) && down1Wrap) {
             if (board.isSpider()) {
                 return "Spider: any suit stacks down by rank, but only same-suit runs move together.";
             }
             return "Tableau: build down in descending rank regardless of suit.";
         }
-        return "Tableau: place onto a legal target card.";
+        if ((def.tableauBuild == "up_or_down" || def.tableauBuild == "any_suit_up_or_down") &&
+            (down1Wrap || up1Wrap)) {
+            return def.wrapRanks
+                ? "Tableau: build up or down by 1 rank regardless of suit (K wraps to A)."
+                : "Tableau: build up or down by 1 rank regardless of suit.";
+        }
+        if (def.tableauBuild == "same_suit_up_or_down" && sameSuit && (down1Wrap || up1Wrap)) {
+            return def.wrapRanks
+                ? "Tableau: build up or down by 1 rank in the same suit (K wraps to A)."
+                : "Tableau: build up or down by 1 rank in the same suit.";
+        }
+        if (def.tableauBuild == "same_suit_up" && sameSuit && up1Wrap) {
+            return "Tableau: build up in ascending rank of the same suit.";
+        }
+        if (def.tableauBuild == "up" && up1Wrap) {
+            return "Tableau: build up in ascending rank.";
+        }
+        if (std::string zHint = describeZoneByDoc(mv.toPile); !zHint.empty()) {
+            return zHint;
+        }
+        if (down1) {
+            if (sameSuit) return "Tableau: build down in descending rank of the same suit.";
+            if (altColor) return "Tableau: build down in descending rank with alternating colors.";
+            return "Tableau: build down in descending rank.";
+        }
+        if (up1) {
+            if (sameSuit) return "Tableau: build up in ascending rank of the same suit.";
+            if (altColor) return "Tableau: build up in ascending rank with alternating colors.";
+            return "Tableau: build up in ascending rank.";
+        }
+        if (leadR < targetR) {
+            return "Tableau: place a lower-ranked card onto a higher-ranked card.";
+        }
+        if (leadR > targetR) {
+            return "Tableau: place a higher-ranked card onto a lower-ranked card.";
+        }
+        return "Tableau: stack onto a matching column card.";
     }
 
     return {};
@@ -1171,16 +1280,24 @@ void AutoPlayController::refreshLiveDemoPreview(const SolitaireBoard& board) {
 
 void AutoPlayController::refreshAutoFinishPreview(const SolitaireBoard& board) {
     hasAutoFinishPreview_ = false;
-    uint8_t fromPile = 0;
-    size_t cardIdx = 0;
-    uint8_t toPile = 0;
-    if (board.findNextAutoFinishMove(fromPile, cardIdx, toPile)) {
+    SolitaireBoard::AutoMoveCandidate cand{};
+    if (board.findNextAutoMove(cand)) {
         SolverMove mv{};
-        mv.action = SolverMove::Action::MoveCards;
-        mv.fromPile = fromPile;
-        mv.cardIndex = static_cast<uint8_t>(std::min<size_t>(cardIdx, 255u));
-        mv.toPile = toPile;
-        mv.notation = buildMoveNotation(board, mv);
+        if (cand.kind == SolitaireBoard::AutoMoveCandidate::Kind::MoveCards) {
+            mv.action = SolverMove::Action::MoveCards;
+            mv.fromPile = cand.fromPile;
+            mv.cardIndex = static_cast<uint8_t>(std::min<size_t>(cand.cardIdx, 255u));
+            mv.toPile = cand.toPile;
+            mv.notation = buildMoveNotation(board, mv);
+        } else {
+            mv.action = SolverMove::Action::ClickCard;
+            mv.fromPile = cand.fromPile;
+            mv.cardIndex = static_cast<uint8_t>(std::min<size_t>(cand.cardIdx, 255u));
+            mv.toPile = cand.fromPile;
+            mv.notation = (cand.kind == SolitaireBoard::AutoMoveCandidate::Kind::SpiderCollect)
+                ? "Collect Run"
+                : buildMoveNotation(board, mv);
+        }
         autoFinishPreviewMove_ = std::move(mv);
         hasAutoFinishPreview_ = true;
     }
@@ -1188,26 +1305,37 @@ void AutoPlayController::refreshAutoFinishPreview(const SolitaireBoard& board) {
 
 bool AutoPlayController::stepForward(SolitaireBoard& board, AudioFoleyEngine* foley) {
     if (mode_ == TransportMode::AutoFinish) {
+        if (board.isInputLocked() || board.hasPendingFoundationSweep()) {
+            return true;
+        }
         if (board.isVictory()) {
             state_ = AutoPlayState::Completed;
             hasAutoFinishPreview_ = false;
             return false;
         }
-        uint8_t fromPile = 0;
-        size_t cardIdx = 0;
-        uint8_t toPile = 0;
-        if (!board.findNextAutoFinishMove(fromPile, cardIdx, toPile)) {
+        SolitaireBoard::AutoMoveCandidate cand{};
+        if (!board.findNextAutoMove(cand)) {
             state_ = AutoPlayState::Completed;
             hasAutoFinishPreview_ = false;
             return false;
         }
-        if (board.executeMove(fromPile, cardIdx, toPile, true)) {
+        bool ok = false;
+        uint8_t panPile = cand.fromPile;
+        if (cand.kind == SolitaireBoard::AutoMoveCandidate::Kind::SpiderCollect) {
+            ok = board.collectCompletedSpiderRuns();
+        } else if (cand.kind == SolitaireBoard::AutoMoveCandidate::Kind::MoveCards) {
+            ok = board.executeMove(cand.fromPile, cand.cardIdx, cand.toPile, true);
+            panPile = cand.toPile;
+        } else if (cand.kind == SolitaireBoard::AutoMoveCandidate::Kind::ClickCard) {
+            ok = board.smartMove(cand.fromPile, cand.cardIdx);
+        }
+        if (ok) {
             ++currentMoveIdx_;
             resetAutoRuleNoteSession(false);
             if (foley) {
                 float pan = 0.0f;
-                if (static_cast<size_t>(toPile) < board.piles().size() && board.cardWidth() > 0.0f) {
-                    const auto& dstPile = board.piles()[static_cast<size_t>(toPile)];
+                if (static_cast<size_t>(panPile) < board.piles().size() && board.cardWidth() > 0.0f) {
+                    const auto& dstPile = board.piles()[static_cast<size_t>(panPile)];
                     float boardW = std::max(600.0f, board.cardWidth() * 10.0f);
                     pan = std::clamp((dstPile.x + board.cardWidth() * 0.5f) / boardW * 2.0f - 1.0f, -0.75f, 0.75f);
                 }
@@ -1468,7 +1596,7 @@ float AutoPlayController::moveInterval() const noexcept {
         case AutoPlaySpeed::Normal:  return 1.50f;
         case AutoPlaySpeed::Fast:    return 0.75f;
         case AutoPlaySpeed::Hyper:   return 0.35f;
-        case AutoPlaySpeed::Cascade: return 0.12f;
+        case AutoPlaySpeed::Cascade: return 0.17f;
     }
     return 1.50f;
 }
@@ -1622,6 +1750,9 @@ void AutoPlayController::update(float dt, SolitaireBoard& board, AudioFoleyEngin
             }
         }
         if (mode_ == TransportMode::AutoFinish) {
+            if (board.isInputLocked() || board.hasPendingFoundationSweep()) {
+                return;
+            }
             if (!hasAutoFinishPreview_) {
                 refreshAutoFinishPreview(board);
             }

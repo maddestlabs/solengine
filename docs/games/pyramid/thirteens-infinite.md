@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Procedural Cascade:** 24 to 32 face-up cards (`N` chosen per seed) arranged across 3 to 5 overlapping layers using one of 5 layout families: `PEAKS`, `VALLEY`, `DIAMOND`, `TWIN RIDGE`, or `TERRACE`.

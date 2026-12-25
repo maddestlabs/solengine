@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/hit_or_miss.eats](../../../games/hit_or_miss.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Mechanical 1-deck patience: draw cards to assemble the 10-J-Q-K-A Royal Flush of Spades. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

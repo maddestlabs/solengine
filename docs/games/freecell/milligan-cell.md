@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/miss_milligan.eats](../../../games/miss_milligan.eats) |
 | **Play Online** | [Play Milligan Cell](https://solitaireengine.org/?game=milligan_cell) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `29` verified via `solcli`).
 

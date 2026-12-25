@@ -1,0 +1,470 @@
+{
+  "spec": "card-layout/1",
+  "name": "Thirteens Infinite",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -3.93,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -2.23,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -2.23,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -2.23,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -2.23,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -2.23,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -2.23,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -0.69,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.69,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.69,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.69,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.69,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -0.69,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.85,
+      "z": 32
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.85,
+      "z": 33
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.85,
+      "z": 34
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.85,
+      "z": 35
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.85,
+      "z": 36
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.85,
+      "z": 37
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 2.39,
+      "z": 38
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 2.39,
+      "z": 39
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 2.39,
+      "z": 40
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 2.39,
+      "z": 41
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 2.39,
+      "z": 42
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 2.39,
+      "z": 43
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 3.93,
+      "z": 44
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 3.93,
+      "z": 45
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 3.93,
+      "z": 46
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 3.93,
+      "z": 47
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 3.93,
+      "z": 48
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "thirteens_infinite",
+      "family": "Pyramid",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJUaGlydGVlbnMgSW5maW5pdGUiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOi0zLjkzLCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6LTIuMjMsInoiOjIwfSx7ImlkIjoiejIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjotMi4yMywieiI6MjF9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOi0yLjIzLCJ6IjoyMn0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjotMi4yMywieiI6MjN9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6LTIuMjMsInoiOjI0fSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOi0yLjIzLCJ6IjoyNX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi44NSwieSI6LTAuNjksInoiOjI2fSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjotMC42OSwieiI6Mjd9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOi0wLjY5LCJ6IjoyOH0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6LTAuNjksInoiOjI5fSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjotMC42OSwieiI6MzB9LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOi0wLjY5LCJ6IjozMX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuODUsInoiOjMyfSx7ImlkIjoiejE0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44NSwieiI6MzN9LHsiaWQiOiJ6MTUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjg1LCJ6IjozNH0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44NSwieiI6MzV9LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuODUsInoiOjM2fSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjowLjg1LCJ6IjozN30seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjIuMzksInoiOjM4fSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6Mi4zOSwieiI6Mzl9LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjoyLjM5LCJ6Ijo0MH0seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6Mi4zOSwieiI6NDF9LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjIuMzksInoiOjQyfSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjoyLjM5LCJ6Ijo0M30seyJpZCI6InoyNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjMuOTMsInoiOjQ0fSx7ImlkIjoiejI2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6My45MywieiI6NDV9LHsiaWQiOiJ6MjciLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjozLjkzLCJ6Ijo0Nn0seyJpZCI6InoyOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6My45MywieiI6NDd9LHsiaWQiOiJ6MjkiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjMuOTMsInoiOjQ4fV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundation",
+          "desc": "Cleared Kings and paired cards totaling 13."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T19",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T20",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T21",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T22",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T23",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T24",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T25",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T26",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T27",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T28",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T29",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        }
+      ]
+    }
+  }
+}

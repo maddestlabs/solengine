@@ -37,6 +37,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Pyramid (28 cards):** 7 overlapping rows of `1, 2, 3, 4, 5, 6, 7` face-up cards. A card is **uncovered** only when neither of the two cards directly below it remains.

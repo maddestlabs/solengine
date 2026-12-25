@@ -36,8 +36,14 @@ video: null
 
 ## 2. Formal Rules
 
-- **Deal:** The **Queen of Hearts (`Q♥`)** starts at position 1; the **King of Hearts (`K♥`)** is placed at the bottom of the Stock.
-- **Dealing & Sandwich Clearing:** Deal cards from Stock onto the right end of the row. Whenever **1 or 2 cards** are sandwiched immediately between two cards of the **same suit or same rank**, you may discard the sandwiched card(s) and close the gap.
+<GameLayoutDiagram />
+### Setup & Deal
+- <ZoneRef z="53">Stock (Z53)</ZoneRef>: Holds the undealt deck with the **King of Hearts (`K♥`)** placed at the very bottom; click to deal onto the right end of the ribbon.
+- <ZoneRef z="0">Discarded (Z0)</ZoneRef>: Collects all sandwiched cards cleared from the row.
+- <ZoneRef zones="1-7">Card Ribbon (Z1+)</ZoneRef>: Starts with the **Queen of Hearts (`Q♥`)** at position 1 and grows rightward as cards are dealt.
+
+### Play Mechanics
+- **Sandwich Clearing:** Whenever **1 or 2 cards** are sandwiched immediately between two cards of the **same suit or same rank**, click to discard the sandwiched card(s) and close the gap. Never discard `Q♥` or `K♥`.
 - **Victory:** The entire deck has been dealt and **only `Q♥` and `K♥` remain**, side by side.
 
 ---

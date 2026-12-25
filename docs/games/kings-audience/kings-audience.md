@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/kings_audience.eats](../../../games/kings_audience.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Pictorial 1-deck patience: seat Kings and Queens in the Royal Audience and build 4 suit foundations A→J from a 16-card auto-refilling border. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

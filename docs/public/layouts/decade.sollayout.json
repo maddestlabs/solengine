@@ -1,0 +1,815 @@
+{
+  "spec": "card-layout/1",
+  "name": "Decade",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -0.0,
+      "y": -3.14,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -6.84,
+      "y": -1.48,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -5.7,
+      "y": -1.48,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -4.56,
+      "y": -1.48,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -3.42,
+      "y": -1.48,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -2.28,
+      "y": -1.48,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -1.14,
+      "y": -1.48,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.0,
+      "y": -1.48,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.14,
+      "y": -1.48,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 2.28,
+      "y": -1.48,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 3.42,
+      "y": -1.48,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 4.56,
+      "y": -1.48,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 5.7,
+      "y": -1.48,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 6.84,
+      "y": -1.48,
+      "z": 32
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 0.06,
+      "z": 33
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 0.06,
+      "z": 34
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 0.06,
+      "z": 35
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.06,
+      "z": 36
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.06,
+      "z": 37
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.06,
+      "z": 38
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.06,
+      "z": 39
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.06,
+      "z": 40
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.06,
+      "z": 41
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.06,
+      "z": 42
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 0.06,
+      "z": 43
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 0.06,
+      "z": 44
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 0.06,
+      "z": 45
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 1.6,
+      "z": 46
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 1.6,
+      "z": 47
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 1.6,
+      "z": 48
+    },
+    {
+      "id": "z30",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 1.6,
+      "z": 49
+    },
+    {
+      "id": "z31",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 1.6,
+      "z": 50
+    },
+    {
+      "id": "z32",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 1.6,
+      "z": 51
+    },
+    {
+      "id": "z33",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 1.6,
+      "z": 52
+    },
+    {
+      "id": "z34",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 1.6,
+      "z": 53
+    },
+    {
+      "id": "z35",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 1.6,
+      "z": 54
+    },
+    {
+      "id": "z36",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 1.6,
+      "z": 55
+    },
+    {
+      "id": "z37",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 1.6,
+      "z": 56
+    },
+    {
+      "id": "z38",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 1.6,
+      "z": 57
+    },
+    {
+      "id": "z39",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 1.6,
+      "z": 58
+    },
+    {
+      "id": "z40",
+      "role": "tableau",
+      "x": -6.84,
+      "y": 3.14,
+      "z": 59
+    },
+    {
+      "id": "z41",
+      "role": "tableau",
+      "x": -5.7,
+      "y": 3.14,
+      "z": 60
+    },
+    {
+      "id": "z42",
+      "role": "tableau",
+      "x": -4.56,
+      "y": 3.14,
+      "z": 61
+    },
+    {
+      "id": "z43",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 3.14,
+      "z": 62
+    },
+    {
+      "id": "z44",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 3.14,
+      "z": 63
+    },
+    {
+      "id": "z45",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 3.14,
+      "z": 64
+    },
+    {
+      "id": "z46",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 3.14,
+      "z": 65
+    },
+    {
+      "id": "z47",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 3.14,
+      "z": 66
+    },
+    {
+      "id": "z48",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 3.14,
+      "z": 67
+    },
+    {
+      "id": "z49",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 3.14,
+      "z": 68
+    },
+    {
+      "id": "z50",
+      "role": "tableau",
+      "x": 4.56,
+      "y": 3.14,
+      "z": 69
+    },
+    {
+      "id": "z51",
+      "role": "tableau",
+      "x": 5.7,
+      "y": 3.14,
+      "z": 70
+    },
+    {
+      "id": "z52",
+      "role": "tableau",
+      "x": 6.84,
+      "y": 3.14,
+      "z": 71
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "decade",
+      "family": "Simple Pairs",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJEZWNhZGUiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMC4wLCJ5IjotMy4xNCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTYuODQsInkiOi0xLjQ4LCJ6IjoyMH0seyJpZCI6InoyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS43LCJ5IjotMS40OCwieiI6MjF9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTYsInkiOi0xLjQ4LCJ6IjoyMn0seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy40MiwieSI6LTEuNDgsInoiOjIzfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjotMS40OCwieiI6MjR9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOi0xLjQ4LCJ6IjoyNX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOi0xLjQ4LCJ6IjoyNn0seyJpZCI6Ino4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjotMS40OCwieiI6Mjd9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6LTEuNDgsInoiOjI4fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjotMS40OCwieiI6Mjl9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjQuNTYsInkiOi0xLjQ4LCJ6IjozMH0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NS43LCJ5IjotMS40OCwieiI6MzF9LHsiaWQiOiJ6MTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjYuODQsInkiOi0xLjQ4LCJ6IjozMn0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTYuODQsInkiOjAuMDYsInoiOjMzfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS43LCJ5IjowLjA2LCJ6IjozNH0seyJpZCI6InoxNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuNTYsInkiOjAuMDYsInoiOjM1fSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy40MiwieSI6MC4wNiwieiI6MzZ9LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjowLjA2LCJ6IjozN30seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuMDYsInoiOjM4fSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuMDYsInoiOjM5fSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjowLjA2LCJ6Ijo0MH0seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi4yOCwieSI6MC4wNiwieiI6NDF9LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNDIsInkiOjAuMDYsInoiOjQyfSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjU2LCJ5IjowLjA2LCJ6Ijo0M30seyJpZCI6InoyNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NS43LCJ5IjowLjA2LCJ6Ijo0NH0seyJpZCI6InoyNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni44NCwieSI6MC4wNiwieiI6NDV9LHsiaWQiOiJ6MjciLCJyb2xlIjoidGFibGVhdSIsIngiOi02Ljg0LCJ5IjoxLjYsInoiOjQ2fSx7ImlkIjoiejI4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS43LCJ5IjoxLjYsInoiOjQ3fSx7ImlkIjoiejI5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNC41NiwieSI6MS42LCJ6Ijo0OH0seyJpZCI6InozMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNDIsInkiOjEuNiwieiI6NDl9LHsiaWQiOiJ6MzEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjI4LCJ5IjoxLjYsInoiOjUwfSx7ImlkIjoiejMyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MS42LCJ6Ijo1MX0seyJpZCI6InozMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjoxLjYsInoiOjUyfSx7ImlkIjoiejM0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjE0LCJ5IjoxLjYsInoiOjUzfSx7ImlkIjoiejM1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjoxLjYsInoiOjU0fSx7ImlkIjoiejM2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjoxLjYsInoiOjU1fSx7ImlkIjoiejM3Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjU2LCJ5IjoxLjYsInoiOjU2fSx7ImlkIjoiejM4Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo1LjcsInkiOjEuNiwieiI6NTd9LHsiaWQiOiJ6MzkiLCJyb2xlIjoidGFibGVhdSIsIngiOjYuODQsInkiOjEuNiwieiI6NTh9LHsiaWQiOiJ6NDAiLCJyb2xlIjoidGFibGVhdSIsIngiOi02Ljg0LCJ5IjozLjE0LCJ6Ijo1OX0seyJpZCI6Ino0MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuNywieSI6My4xNCwieiI6NjB9LHsiaWQiOiJ6NDIiLCJyb2xlIjoidGFibGVhdSIsIngiOi00LjU2LCJ5IjozLjE0LCJ6Ijo2MX0seyJpZCI6Ino0MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuNDIsInkiOjMuMTQsInoiOjYyfSx7ImlkIjoiejQ0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6My4xNCwieiI6NjN9LHsiaWQiOiJ6NDUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjE0LCJ5IjozLjE0LCJ6Ijo2NH0seyJpZCI6Ino0NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjozLjE0LCJ6Ijo2NX0seyJpZCI6Ino0NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6My4xNCwieiI6NjZ9LHsiaWQiOiJ6NDgiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuMjgsInkiOjMuMTQsInoiOjY3fSx7ImlkIjoiejQ5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjozLjE0LCJ6Ijo2OH0seyJpZCI6Ino1MCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NC41NiwieSI6My4xNCwieiI6Njl9LHsiaWQiOiJ6NTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuNywieSI6My4xNCwieiI6NzB9LHsiaWQiOiJ6NTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjYuODQsInkiOjMuMTQsInoiOjcxfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard",
+          "desc": "Cleared spans totaling 10, 20, or 30 (A=1..10=10, J/Q/K=10)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T19",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T20",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T21",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T22",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T23",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T24",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T25",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T26",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T27",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T28",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T29",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "T30",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z31",
+          "index": 31,
+          "label": "T31",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z32",
+          "index": 32,
+          "label": "T32",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z33",
+          "index": 33,
+          "label": "T33",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z34",
+          "index": 34,
+          "label": "T34",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z35",
+          "index": 35,
+          "label": "T35",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z36",
+          "index": 36,
+          "label": "T36",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z37",
+          "index": 37,
+          "label": "T37",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z38",
+          "index": 38,
+          "label": "T38",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z39",
+          "index": 39,
+          "label": "T39",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z40",
+          "index": 40,
+          "label": "T40",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z41",
+          "index": 41,
+          "label": "T41",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z42",
+          "index": 42,
+          "label": "T42",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z43",
+          "index": 43,
+          "label": "T43",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z44",
+          "index": 44,
+          "label": "T44",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z45",
+          "index": 45,
+          "label": "T45",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z46",
+          "index": 46,
+          "label": "T46",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z47",
+          "index": 47,
+          "label": "T47",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z48",
+          "index": 48,
+          "label": "T48",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z49",
+          "index": 49,
+          "label": "T49",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z50",
+          "index": 50,
+          "label": "T50",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z51",
+          "index": 51,
+          "label": "T51",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        },
+        {
+          "id": "z52",
+          "index": 52,
+          "label": "T52",
+          "role": "tableau",
+          "name": "Card Line (1-52)",
+          "desc": "Click the first and last card of an adjacent span (or drag one onto the other) totaling 10, 20, or 30 to discard and close gaps."
+        }
+      ]
+    }
+  }
+}

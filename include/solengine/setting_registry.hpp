@@ -52,7 +52,8 @@ enum class SettingDynamicCatalog : uint8_t {
     Themes,
     ThemeOptions,
     PostFx,
-    PostFxOptions
+    PostFxOptions,
+    VictoryAnims
 };
 
 struct StaticSettingOption {

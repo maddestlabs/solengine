@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/beleaguered_castle.eats](../../../games/beleaguered_castle.eats) |
 | **Play Online** | [Play Stonewall](https://solitaireengine.org/?game=stonewall) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 6 columns of 6 dealt alternating down/up plus a 16-card open reserve (like Flower Garden), built down in alternating colors `[Parlett1979]`, `[SolitaireForever2]`.
 
 ## 2. Solver Considerations

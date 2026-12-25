@@ -1,0 +1,5365 @@
+{
+  "index_fetched_at": "2026-12-22T00:15:36Z",
+  "count": 1077,
+  "alternate_count": 262,
+  "games": [
+    {
+      "name": "8 x 8",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/8x8.html"
+    },
+    {
+      "name": "10 x 8",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/10x8.html"
+    },
+    {
+      "name": "23 Skidoo",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/23skidoo.html"
+    },
+    {
+      "name": "Abacus",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/abacus.html"
+    },
+    {
+      "name": "Accordion",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/accordion.html"
+    },
+    {
+      "name": "Accordion (2 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/accordion2decks.html"
+    },
+    {
+      "name": "Accordion's Revenge",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/accordionsrevenge.html"
+    },
+    {
+      "name": "Ace of Hearts",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/aceofhearts.html"
+    },
+    {
+      "name": "Aces and Kings",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/acesandkings.html"
+    },
+    {
+      "name": "Aces Square",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/acessquare.html"
+    },
+    {
+      "name": "Aces Up",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/acesup.html"
+    },
+    {
+      "name": "Aces Up 5",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/acesup5.html"
+    },
+    {
+      "name": "Acey and Kingsley",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/aceyandkingsley.html"
+    },
+    {
+      "name": "Acme",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/acme.html"
+    },
+    {
+      "name": "Acquaintance",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/acquaintance.html"
+    },
+    {
+      "name": "Adela",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/adela.html"
+    },
+    {
+      "name": "Admiral's Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/admiralspatience.html"
+    },
+    {
+      "name": "Aglet",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/aglet.html"
+    },
+    {
+      "name": "Agnes Bernauer",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/agnesbernauer.html"
+    },
+    {
+      "name": "Agnes Sorel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/agnessorel.html"
+    },
+    {
+      "name": "Agnes Two",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/agnestwo.html"
+    },
+    {
+      "name": "Akbar's Conquest",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/akbarsconquest.html"
+    },
+    {
+      "name": "Akbar's Triumph",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/akbarstriumph.html"
+    },
+    {
+      "name": "Alaska",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/alaska.html"
+    },
+    {
+      "name": "Alexander the Great",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/alexanderthegreat.html"
+    },
+    {
+      "name": "Algerian Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/algerianpatience.html"
+    },
+    {
+      "name": "Algerian Patience (3 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/algerianpatience3decks.html"
+    },
+    {
+      "name": "Alhambra",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/alhambra.html"
+    },
+    {
+      "name": "Ali Baba",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/alibaba.html"
+    },
+    {
+      "name": "All in a Row",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/allinarow.html"
+    },
+    {
+      "name": "All in a Row II",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/allinarowii.html"
+    },
+    {
+      "name": "Alternation",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/alternation.html"
+    },
+    {
+      "name": "Amazons",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/amazons.html"
+    },
+    {
+      "name": "American Canister",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/americancanister.html"
+    },
+    {
+      "name": "American Toad",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/americantoad.html"
+    },
+    {
+      "name": "Amphibian",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/amphibian.html"
+    },
+    {
+      "name": "Anno Domini",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/annodomini.html"
+    },
+    {
+      "name": "Antares",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/antares.html"
+    },
+    {
+      "name": "Ants",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ants.html"
+    },
+    {
+      "name": "Apophis",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/apophis.html"
+    },
+    {
+      "name": "Appachan's Waterfall",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/appachanswaterfall.html"
+    },
+    {
+      "name": "Applegate",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/applegate.html"
+    },
+    {
+      "name": "Appreciate",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/appreciate.html"
+    },
+    {
+      "name": "Arabella",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/arabella.html"
+    },
+    {
+      "name": "Arachnida",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/arachnida.html"
+    },
+    {
+      "name": "Archway",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/archway.html"
+    },
+    {
+      "name": "Arizona",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/arizona.html"
+    },
+    {
+      "name": "Artic Garden",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/articgarden.html"
+    },
+    {
+      "name": "Ashrafi",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ashrafi.html"
+    },
+    {
+      "name": "Ashta Dikapala",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ashtadikapala.html"
+    },
+    {
+      "name": "Ashwapati",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ashwapati.html"
+    },
+    {
+      "name": "Assembly",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/assembly.html"
+    },
+    {
+      "name": "Astrocyte",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/astrocyte.html"
+    },
+    {
+      "name": "Athena",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/athena.html"
+    },
+    {
+      "name": "Auld Lang Syne",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/auldlangsyne.html"
+    },
+    {
+      "name": "Aunt Mary",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/auntmary.html"
+    },
+    {
+      "name": "Australian Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/australianpatience.html"
+    },
+    {
+      "name": "Autumn Leaves",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/autumnleaves.html"
+    },
+    {
+      "name": "Baby Spiderette",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/babyspiderette.html"
+    },
+    {
+      "name": "Backbone",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/backbone.html"
+    },
+    {
+      "name": "Backbone +",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/backboneplus.html"
+    },
+    {
+      "name": "Bad Seven",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/badseven.html"
+    },
+    {
+      "name": "Baker's Dozen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bakersdozen.html"
+    },
+    {
+      "name": "Baker's Dozen (2 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bakersdozen2decks.html"
+    },
+    {
+      "name": "Baker's Game",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bakersgame.html"
+    },
+    {
+      "name": "Balarama",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/balarama.html"
+    },
+    {
+      "name": "Baroness",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/baroness.html"
+    },
+    {
+      "name": "Barrier",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/barrier.html"
+    },
+    {
+      "name": "Bastille Day",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bastilleday.html"
+    },
+    {
+      "name": "Bastion",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bastion.html"
+    },
+    {
+      "name": "Bath",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bath.html"
+    },
+    {
+      "name": "Batsford",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/batsford.html"
+    },
+    {
+      "name": "Batsford Again",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/batsfordagain.html"
+    },
+    {
+      "name": "Bavarian Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bavarianpatience.html"
+    },
+    {
+      "name": "Bayan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bayan.html"
+    },
+    {
+      "name": "Beacon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/beacon.html"
+    },
+    {
+      "name": "Bear River",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bearriver.html"
+    },
+    {
+      "name": "Bebop",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bebop.html"
+    },
+    {
+      "name": "Beehive",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/beehive.html"
+    },
+    {
+      "name": "Beleaguered Castle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/beleagueredcastle.html"
+    },
+    {
+      "name": "Belvedere",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/belvedere.html"
+    },
+    {
+      "name": "Betsy Ross",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/betsyross.html"
+    },
+    {
+      "name": "Big Alhambra",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigalhambra.html"
+    },
+    {
+      "name": "Big Ben",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigben.html"
+    },
+    {
+      "name": "Big Bertha",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigbertha.html"
+    },
+    {
+      "name": "Big Braid",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigbraid.html"
+    },
+    {
+      "name": "Big Cell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigcell.html"
+    },
+    {
+      "name": "Big Courtyard",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigcourtyard.html"
+    },
+    {
+      "name": "Big Deal",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigdeal.html"
+    },
+    {
+      "name": "Big Divorce",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigdivorce.html"
+    },
+    {
+      "name": "Big Easy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigeasy.html"
+    },
+    {
+      "name": "Big Forty",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigforty.html"
+    },
+    {
+      "name": "Big Harp",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigharp.html"
+    },
+    {
+      "name": "Big Parade",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigparade.html"
+    },
+    {
+      "name": "Big Picture Gallery",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigpicturegallery.html"
+    },
+    {
+      "name": "Big Spider",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigspider.html"
+    },
+    {
+      "name": "Big Storeroom",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigstoreroom.html"
+    },
+    {
+      "name": "Big Streets",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigstreets.html"
+    },
+    {
+      "name": "Big Sumo",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigsumo.html"
+    },
+    {
+      "name": "Big Terrace",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigterrace.html"
+    },
+    {
+      "name": "Big York",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigyork.html"
+    },
+    {
+      "name": "Bim Bom",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bimbom.html"
+    },
+    {
+      "name": "Binary Star",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/binarystar.html"
+    },
+    {
+      "name": "Bisley",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bisley.html"
+    },
+    {
+      "name": "Bisley 13",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bisley13.html"
+    },
+    {
+      "name": "Bits n Bytes",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bitsnbytes.html"
+    },
+    {
+      "name": "Black Hole",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/blackhole.html"
+    },
+    {
+      "name": "Black Widow",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/blackwidow.html"
+    },
+    {
+      "name": "Blind Alleys",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/blindalleys.html"
+    },
+    {
+      "name": "Blind Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/blindpatience.html"
+    },
+    {
+      "name": "Block Ten",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/blockten.html"
+    },
+    {
+      "name": "Blockade",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/blockade.html"
+    },
+    {
+      "name": "Blondes and Brunettes",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/blondesandbrunettes.html"
+    },
+    {
+      "name": "Blue Jacket",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bluejacket.html"
+    },
+    {
+      "name": "Blue Moon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bluemoon.html"
+    },
+    {
+      "name": "Board Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/boardpatience.html"
+    },
+    {
+      "name": "Bobby",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bobby.html"
+    },
+    {
+      "name": "Bonaparte",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bonaparte.html"
+    },
+    {
+      "name": "Boomerang",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/boomerang.html"
+    },
+    {
+      "name": "Boost",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/boost.html"
+    },
+    {
+      "name": "Boudoir",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/boudoir.html"
+    },
+    {
+      "name": "Box Fan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/boxfan.html"
+    },
+    {
+      "name": "Box Kite",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/boxkite.html"
+    },
+    {
+      "name": "Boxing the Compass",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/boxingthecompass.html"
+    },
+    {
+      "name": "Braid",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/braid.html"
+    },
+    {
+      "name": "Breakwater",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/breakwater.html"
+    },
+    {
+      "name": "Bridesmaids",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bridesmaids.html"
+    },
+    {
+      "name": "Bridget's Game",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bridgetsgame.html"
+    },
+    {
+      "name": "Bridget's Game Doubled",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bridgetsgamedoubled.html"
+    },
+    {
+      "name": "Brigade",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/brigade.html"
+    },
+    {
+      "name": "Brisbane",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/brisbane.html"
+    },
+    {
+      "name": "Bristol",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bristol.html"
+    },
+    {
+      "name": "British Blockade",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/britishblockade.html"
+    },
+    {
+      "name": "British Canister",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/britishcanister.html"
+    },
+    {
+      "name": "British Constitution",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/britishconstitution.html"
+    },
+    {
+      "name": "Brunswick",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/brunswick.html"
+    },
+    {
+      "name": "Brush",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/brush.html"
+    },
+    {
+      "name": "Buffalo Bill",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/buffalobill.html"
+    },
+    {
+      "name": "Busy Aces",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/busyaces.html"
+    },
+    {
+      "name": "Busy Cards",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/busycards.html"
+    },
+    {
+      "name": "Calculation",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/calculation.html"
+    },
+    {
+      "name": "Camelot",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/camelot.html"
+    },
+    {
+      "name": "Can Can",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cancan.html"
+    },
+    {
+      "name": "Canberra",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/canberra.html"
+    },
+    {
+      "name": "Candike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/candike.html"
+    },
+    {
+      "name": "Canfield",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/canfield.html"
+    },
+    {
+      "name": "Canfield Rush",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/canfieldrush.html"
+    },
+    {
+      "name": "Canister",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/canister.html"
+    },
+    {
+      "name": "Capricieuse",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/capricieuse.html"
+    },
+    {
+      "name": "Captive Queens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/captivequeens.html"
+    },
+    {
+      "name": "Carcassonne",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/carcassonne.html"
+    },
+    {
+      "name": "Carlton",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/carlton.html"
+    },
+    {
+      "name": "Carnation",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/carnation.html"
+    },
+    {
+      "name": "Carousel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/carousel.html"
+    },
+    {
+      "name": "Carpet",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/carpet.html"
+    },
+    {
+      "name": "Carre Napoleon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/carrenapoleon.html"
+    },
+    {
+      "name": "Carthage",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/carthage.html"
+    },
+    {
+      "name": "Cascade",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cascade.html"
+    },
+    {
+      "name": "Casino Canfield",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/casinocanfield.html"
+    },
+    {
+      "name": "Casino Klondike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/casinoklondike.html"
+    },
+    {
+      "name": "Casket",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/casket.html"
+    },
+    {
+      "name": "Cassim",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cassim.html"
+    },
+    {
+      "name": "Castle Mount",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/castlemount.html"
+    },
+    {
+      "name": "Castle of Indolence",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/castleofindolence.html"
+    },
+    {
+      "name": "Castles End",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/castlesend.html"
+    },
+    {
+      "name": "Castles in Spain",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/castlesinspain.html"
+    },
+    {
+      "name": "Cat's Tail",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/catstail.html"
+    },
+    {
+      "name": "Catherine the Great",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/catherinethegreat.html"
+    },
+    {
+      "name": "Cavalier",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cavalier.html"
+    },
+    {
+      "name": "Ceiling Fan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ceilingfan.html"
+    },
+    {
+      "name": "Cell 11",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cell11.html"
+    },
+    {
+      "name": "Challenge FreeCell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/challengefreecell.html"
+    },
+    {
+      "name": "Chamberlain",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/chamberlain.html"
+    },
+    {
+      "name": "Chameleon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/chameleon.html"
+    },
+    {
+      "name": "Chelicera",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/chelicera.html"
+    },
+    {
+      "name": "Cheops",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cheops.html"
+    },
+    {
+      "name": "Chequers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/chequers.html"
+    },
+    {
+      "name": "Cherry Bomb",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cherrybomb.html"
+    },
+    {
+      "name": "Chessboard",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/chessboard.html"
+    },
+    {
+      "name": "Chinaman",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/chinaman.html"
+    },
+    {
+      "name": "Chinese Discipline",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/chinesediscipline.html"
+    },
+    {
+      "name": "Chinese Klondike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/chineseklondike.html"
+    },
+    {
+      "name": "Chinese Solitaire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/chinesesolitaire.html"
+    },
+    {
+      "name": "Chinese Spider",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/chinesespider.html"
+    },
+    {
+      "name": "Choice",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/choice.html"
+    },
+    {
+      "name": "Churchill",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/churchill.html"
+    },
+    {
+      "name": "Cicely",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cicely.html"
+    },
+    {
+      "name": "Circle Eight",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/circleeight.html"
+    },
+    {
+      "name": "Circle Nine",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/circlenine.html"
+    },
+    {
+      "name": "Citadel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/citadel.html"
+    },
+    {
+      "name": "Clear the Dungeon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/clearthedungeon.html"
+    },
+    {
+      "name": "Clink",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/clink.html"
+    },
+    {
+      "name": "Clock",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/clock.html"
+    },
+    {
+      "name": "Clover Leaf",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cloverleaf.html"
+    },
+    {
+      "name": "Club",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/club.html"
+    },
+    {
+      "name": "Cluitjar's Lair",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cluitjarslair.html"
+    },
+    {
+      "name": "Cockroach",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cockroach.html"
+    },
+    {
+      "name": "Colonel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/colonel.html"
+    },
+    {
+      "name": "Colorado",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/colorado.html"
+    },
+    {
+      "name": "Colours",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/colours.html"
+    },
+    {
+      "name": "Concentration",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/concentration.html"
+    },
+    {
+      "name": "Cone",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cone.html"
+    },
+    {
+      "name": "Congress",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/congress.html"
+    },
+    {
+      "name": "Contradance",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/contradance.html"
+    },
+    {
+      "name": "Convolution",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/convolution.html"
+    },
+    {
+      "name": "Corkscrew",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/corkscrew.html"
+    },
+    {
+      "name": "Corner Suite",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cornersuite.html"
+    },
+    {
+      "name": "Corners",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/corners.html"
+    },
+    {
+      "name": "Corona",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/corona.html"
+    },
+    {
+      "name": "Courtyard",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/courtyard.html"
+    },
+    {
+      "name": "Cover",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cover.html"
+    },
+    {
+      "name": "Crescent",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/crescent.html"
+    },
+    {
+      "name": "Cribbage Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cribbagepatience.html"
+    },
+    {
+      "name": "Cribbage Patience II",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cribbagepatienceii.html"
+    },
+    {
+      "name": "Cribbage Shuffle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cribbageshuffle.html"
+    },
+    {
+      "name": "Cribbage Square",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cribbagesquare.html"
+    },
+    {
+      "name": "Cringle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cringle.html"
+    },
+    {
+      "name": "Crispy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/crispy.html"
+    },
+    {
+      "name": "Cromwell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cromwell.html"
+    },
+    {
+      "name": "Crossroads",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/crossroads.html"
+    },
+    {
+      "name": "Crossword",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/crossword.html"
+    },
+    {
+      "name": "Cruel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/cruel.html"
+    },
+    {
+      "name": "Curds and Whey",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/curdsandwhey.html"
+    },
+    {
+      "name": "Czarina",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/czarina.html"
+    },
+    {
+      "name": "Daddy Longlegs",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/daddylonglegs.html"
+    },
+    {
+      "name": "Danda",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/danda.html"
+    },
+    {
+      "name": "Dashavatara",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dashavatara.html"
+    },
+    {
+      "name": "Dashavatara Circles",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dashavataracircles.html"
+    },
+    {
+      "name": "Dead King Golf",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/deadkinggolf.html"
+    },
+    {
+      "name": "Decade",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/decade.html"
+    },
+    {
+      "name": "Deck",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/deck.html"
+    },
+    {
+      "name": "Deep",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/deep.html"
+    },
+    {
+      "name": "Delivery",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/delivery.html"
+    },
+    {
+      "name": "Demon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/demon.html"
+    },
+    {
+      "name": "Demons and Thieves",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/demonsandthieves.html"
+    },
+    {
+      "name": "Der freie Napoleon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/derfreienapoleon.html"
+    },
+    {
+      "name": "Der kleine Napoleon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/derkleinenapoleon.html"
+    },
+    {
+      "name": "Desert Island",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/desertisland.html"
+    },
+    {
+      "name": "Deuces",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/deuces.html"
+    },
+    {
+      "name": "Deuces and Queens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/deucesandqueens.html"
+    },
+    {
+      "name": "Devil's Grip",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/devilsgrip.html"
+    },
+    {
+      "name": "Devil's Solitaire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/devilssolitaire.html"
+    },
+    {
+      "name": "Dhanpati",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dhanpati.html"
+    },
+    {
+      "name": "Dial",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dial.html"
+    },
+    {
+      "name": "Diamond Mine",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/diamondmine.html"
+    },
+    {
+      "name": "Die Koenigsbergerin",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/diekoenigsbergerin.html"
+    },
+    {
+      "name": "Dieppe",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dieppe.html"
+    },
+    {
+      "name": "Dimensions",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dimensions.html"
+    },
+    {
+      "name": "Diplomat",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/diplomat.html"
+    },
+    {
+      "name": "Display",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/display.html"
+    },
+    {
+      "name": "Dnieper",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dnieper.html"
+    },
+    {
+      "name": "Dojouji's Game",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dojoujisgame.html"
+    },
+    {
+      "name": "Dojouji's Game Doubled",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dojoujisgamedoubled.html"
+    },
+    {
+      "name": "Dolphin",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dolphin.html"
+    },
+    {
+      "name": "Doorway",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doorway.html"
+    },
+    {
+      "name": "Double Acquaintance",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleacquaintance.html"
+    },
+    {
+      "name": "Double Bisley",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublebisley.html"
+    },
+    {
+      "name": "Double Blue Moon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublebluemoon.html"
+    },
+    {
+      "name": "Double Canfield",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublecanfield.html"
+    },
+    {
+      "name": "Double Cockroach",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublecockroach.html"
+    },
+    {
+      "name": "Double Dolphin",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubledolphin.html"
+    },
+    {
+      "name": "Double Dot",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubledot.html"
+    },
+    {
+      "name": "Double Drawbridge",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubledrawbridge.html"
+    },
+    {
+      "name": "Double Eight Off",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleeightoff.html"
+    },
+    {
+      "name": "Double Fives",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublefives.html"
+    },
+    {
+      "name": "Double Footling",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublefootling.html"
+    },
+    {
+      "name": "Double Fourteen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublefourteen.html"
+    },
+    {
+      "name": "Double FreeCell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublefreecell.html"
+    },
+    {
+      "name": "Double FreeCell (Traditional)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublefreecelltraditional.html"
+    },
+    {
+      "name": "Double Gold Mine",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublegoldmine.html"
+    },
+    {
+      "name": "Double Golf",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublegolf.html"
+    },
+    {
+      "name": "Double Grasshopper",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublegrasshopper.html"
+    },
+    {
+      "name": "Double Kingsley",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublekingsley.html"
+    },
+    {
+      "name": "Double Klondike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleklondike.html"
+    },
+    {
+      "name": "Double Klondike (Draw 3)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleklondikedraw3.html"
+    },
+    {
+      "name": "Double Line",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleline.html"
+    },
+    {
+      "name": "Double Mahjongg Big Castle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mahjongg.html"
+    },
+    {
+      "name": "Double Measure",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublemeasure.html"
+    },
+    {
+      "name": "Double Montana",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublemontana.html"
+    },
+    {
+      "name": "Double Nestor",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublenestor.html"
+    },
+    {
+      "name": "Double Putt",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleputt.html"
+    },
+    {
+      "name": "Double Pyramid",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublepyramid.html"
+    },
+    {
+      "name": "Double Rail",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublerail.html"
+    },
+    {
+      "name": "Double Red Moon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleredmoon.html"
+    },
+    {
+      "name": "Double Russian Solitaire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublerussiansolitaire.html"
+    },
+    {
+      "name": "Double Russian Spider",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublerussianspider.html"
+    },
+    {
+      "name": "Double Samuri",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublesamuri.html"
+    },
+    {
+      "name": "Double Scorpion",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublescorpion.html"
+    },
+    {
+      "name": "Double Seahaven Towers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleseahaventowers.html"
+    },
+    {
+      "name": "Double Trigon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubletrigon.html"
+    },
+    {
+      "name": "Double Uintah",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleuintah.html"
+    },
+    {
+      "name": "Double Your Fun",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleyourfun.html"
+    },
+    {
+      "name": "Double Yukon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleyukon.html"
+    },
+    {
+      "name": "Doublets",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublets.html"
+    },
+    {
+      "name": "Doublets II",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubletsii.html"
+    },
+    {
+      "name": "Dover",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dover.html"
+    },
+    {
+      "name": "Drawbridge",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/drawbridge.html"
+    },
+    {
+      "name": "Duke",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/duke.html"
+    },
+    {
+      "name": "Dumfries",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dumfries.html"
+    },
+    {
+      "name": "Dutch Solitaire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dutchsolitaire.html"
+    },
+    {
+      "name": "Dutchess",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dutchess.html"
+    },
+    {
+      "name": "Eagle Wing",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eaglewing.html"
+    },
+    {
+      "name": "Eastcliff",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eastcliff.html"
+    },
+    {
+      "name": "Easthaven",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/easthaven.html"
+    },
+    {
+      "name": "Easy Supreme",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/easysupreme.html"
+    },
+    {
+      "name": "Easy x One",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/easyxone.html"
+    },
+    {
+      "name": "Eclipse",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eclipse.html"
+    },
+    {
+      "name": "Eiffel Tower",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eiffeltower.html"
+    },
+    {
+      "name": "Eight by Eight",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eightbyeight.html"
+    },
+    {
+      "name": "Eight Cards",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eightcards.html"
+    },
+    {
+      "name": "Eight Legions",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eightlegions.html"
+    },
+    {
+      "name": "Eight Off",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eightoff.html"
+    },
+    {
+      "name": "Eight Packs",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eightpacks.html"
+    },
+    {
+      "name": "Eight Sages",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eightsages.html"
+    },
+    {
+      "name": "Eight Times Eight",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eighttimeseight.html"
+    },
+    {
+      "name": "Eighteens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eighteens.html"
+    },
+    {
+      "name": "Eights",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eights.html"
+    },
+    {
+      "name": "Eighty Thieves",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eightythieves.html"
+    },
+    {
+      "name": "Elba",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/elba.html"
+    },
+    {
+      "name": "Elevator",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/elevator.html"
+    },
+    {
+      "name": "Eleven Triangle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eleventriangle.html"
+    },
+    {
+      "name": "Elevens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/elevens.html"
+    },
+    {
+      "name": "Elevens Too",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/elevenstoo.html"
+    },
+    {
+      "name": "Emperor",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/emperor.html"
+    },
+    {
+      "name": "Empress of Italy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/empressofitaly.html"
+    },
+    {
+      "name": "Escalator",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/escalator.html"
+    },
+    {
+      "name": "Eternal Triangle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eternaltriangle.html"
+    },
+    {
+      "name": "Eularia",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eularia.html"
+    },
+    {
+      "name": "Excuse",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/excuse.html"
+    },
+    {
+      "name": "Exiled Kings",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/exiledkings.html"
+    },
+    {
+      "name": "Exit",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/exit.html"
+    },
+    {
+      "name": "Express",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/express.html"
+    },
+    {
+      "name": "Faerie Queen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/faeriequeen.html"
+    },
+    {
+      "name": "Fair Maids",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fairmaids.html"
+    },
+    {
+      "name": "Falling Star",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fallingstar.html"
+    },
+    {
+      "name": "Families",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/families.html"
+    },
+    {
+      "name": "Famous Fifty",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/famousfifty.html"
+    },
+    {
+      "name": "Fan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fan.html"
+    },
+    {
+      "name": "Fanny",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fanny.html"
+    },
+    {
+      "name": "Farmer's Wife",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/farmerswife.html"
+    },
+    {
+      "name": "Fascination Fan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fascinationfan.html"
+    },
+    {
+      "name": "Fatimeh's Game",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fatimehsgame.html"
+    },
+    {
+      "name": "Fatimeh's Game Relaxed",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fatimehsgamerelaxed.html"
+    },
+    {
+      "name": "Fechter's Game",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fechtersgame.html"
+    },
+    {
+      "name": "Fifteen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fifteen.html"
+    },
+    {
+      "name": "Fifteen Plus",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fifteenplus.html"
+    },
+    {
+      "name": "Fifteens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fifteens.html"
+    },
+    {
+      "name": "Final Battle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/finalbattle.html"
+    },
+    {
+      "name": "Fire and Ice",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fireandice.html"
+    },
+    {
+      "name": "Firecracker",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/firecracker.html"
+    },
+    {
+      "name": "Firing Squad",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/firingsquad.html"
+    },
+    {
+      "name": "Fission",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fission.html"
+    },
+    {
+      "name": "Five Aces",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fiveaces.html"
+    },
+    {
+      "name": "Flake",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flake.html"
+    },
+    {
+      "name": "Flake (2 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flake2decks.html"
+    },
+    {
+      "name": "Flamboyant",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flamboyant.html"
+    },
+    {
+      "name": "Flamenco",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flamenco.html"
+    },
+    {
+      "name": "Flipper",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flipper.html"
+    },
+    {
+      "name": "Floradora",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/floradora.html"
+    },
+    {
+      "name": "Florentine Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/florentinepatience.html"
+    },
+    {
+      "name": "Flourish",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flourish.html"
+    },
+    {
+      "name": "Flow",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flow.html"
+    },
+    {
+      "name": "Flower Arrangement",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flowerarrangement.html"
+    },
+    {
+      "name": "Flower Clock",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flowerclock.html"
+    },
+    {
+      "name": "Flower Garden",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flowergarden.html"
+    },
+    {
+      "name": "Fly",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fly.html"
+    },
+    {
+      "name": "Following",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/following.html"
+    },
+    {
+      "name": "Fool's Up",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/foolsup.html"
+    },
+    {
+      "name": "Foothold",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/foothold.html"
+    },
+    {
+      "name": "Footling",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/footling.html"
+    },
+    {
+      "name": "ForeCell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/forecell.html"
+    },
+    {
+      "name": "Forest Glade",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/forestglade.html"
+    },
+    {
+      "name": "Fort",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fort.html"
+    },
+    {
+      "name": "Fortress",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fortress.html"
+    },
+    {
+      "name": "Fortune's Favor",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fortunesfavor.html"
+    },
+    {
+      "name": "Fortunes",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fortunes.html"
+    },
+    {
+      "name": "Forty and Eight",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fortyandeight.html"
+    },
+    {
+      "name": "Forty Thieves",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fortythieves.html"
+    },
+    {
+      "name": "Forty-Nine",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fortynine.html"
+    },
+    {
+      "name": "Four by Four",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourbyfour.html"
+    },
+    {
+      "name": "Four Colours",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourcolours.html"
+    },
+    {
+      "name": "Four Kingdoms",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourkingdoms.html"
+    },
+    {
+      "name": "Four Leaf Clovers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourleafclovers.html"
+    },
+    {
+      "name": "Four Packs",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourpacks.html"
+    },
+    {
+      "name": "Four Rivers 14x6",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourrivers.html"
+    },
+    {
+      "name": "Four Seasons",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourseasons.html"
+    },
+    {
+      "name": "Four Stacks",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourstacks.html"
+    },
+    {
+      "name": "Four Winds",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourwinds.html"
+    },
+    {
+      "name": "Foursome",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/foursome.html"
+    },
+    {
+      "name": "Fourteen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourteen.html"
+    },
+    {
+      "name": "Frames",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/frames.html"
+    },
+    {
+      "name": "Fred's Spider",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fredsspider.html"
+    },
+    {
+      "name": "Fred's Spider (3 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fredsspider3decks.html"
+    },
+    {
+      "name": "Free Fan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/freefan.html"
+    },
+    {
+      "name": "Free Ishido",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/freeishido.html"
+    },
+    {
+      "name": "Free Ishido Relaxed",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/freeishidorelaxed.html"
+    },
+    {
+      "name": "Free Napoleon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/freenapoleon.html"
+    },
+    {
+      "name": "Free Parking",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/freeparking.html"
+    },
+    {
+      "name": "FreeCell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/freecell.html"
+    },
+    {
+      "name": "FreeCell (2 Reserves)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/freecell2reserves.html"
+    },
+    {
+      "name": "FreeCell (No Reserve)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/freecellnoreserve.html"
+    },
+    {
+      "name": "Frog",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/frog.html"
+    },
+    {
+      "name": "Gajapati",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gajapati.html"
+    },
+    {
+      "name": "Gaji",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gaji.html"
+    },
+    {
+      "name": "Galary",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/galary.html"
+    },
+    {
+      "name": "Galloway",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/galloway.html"
+    },
+    {
+      "name": "Gargantua",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gargantua.html"
+    },
+    {
+      "name": "Garhpati",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/garhpati.html"
+    },
+    {
+      "name": "Gate",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gate.html"
+    },
+    {
+      "name": "General's Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/generalspatience.html"
+    },
+    {
+      "name": "Genesis",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/genesis.html"
+    },
+    {
+      "name": "Genesis +",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/genesisplus.html"
+    },
+    {
+      "name": "Geoffrey",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/geoffrey.html"
+    },
+    {
+      "name": "German Clock",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/germanclock.html"
+    },
+    {
+      "name": "German FreeCell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/germanfreecell.html"
+    },
+    {
+      "name": "German Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/germanpatience.html"
+    },
+    {
+      "name": "Ghulam",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ghulam.html"
+    },
+    {
+      "name": "Giant",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/giant.html"
+    },
+    {
+      "name": "Giza",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/giza.html"
+    },
+    {
+      "name": "Glacier",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/glacier.html"
+    },
+    {
+      "name": "Glencoe",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/glencoe.html"
+    },
+    {
+      "name": "Gloaming",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gloaming.html"
+    },
+    {
+      "name": "Gloria",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gloria.html"
+    },
+    {
+      "name": "Gloucestershire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gloucestershire.html"
+    },
+    {
+      "name": "Gnat",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gnat.html"
+    },
+    {
+      "name": "Gold Mine",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/goldmine.html"
+    },
+    {
+      "name": "Gold Rush",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/goldrush.html"
+    },
+    {
+      "name": "Golf",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/golf.html"
+    },
+    {
+      "name": "Good Measure",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/goodmeasure.html"
+    },
+    {
+      "name": "Gotham",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gotham.html"
+    },
+    {
+      "name": "Granada",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/granada.html"
+    },
+    {
+      "name": "Grand Duchess",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/grandduchess.html"
+    },
+    {
+      "name": "Grand Duchess +",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/grandduchessplus.html"
+    },
+    {
+      "name": "Grandee",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/grandee.html"
+    },
+    {
+      "name": "Grandfather",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/grandfather.html"
+    },
+    {
+      "name": "Grandfather's Clock",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/grandfathersclock.html"
+    },
+    {
+      "name": "Grandmamma's Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/grandmammaspatience.html"
+    },
+    {
+      "name": "Grandmother's Game",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/grandmothersgame.html"
+    },
+    {
+      "name": "Grant's Reinforcement",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/grantsreinforcement.html"
+    },
+    {
+      "name": "Grasshopper",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/grasshopper.html"
+    },
+    {
+      "name": "Great Wall",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/greatwall.html"
+    },
+    {
+      "name": "Great Wheel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/greatwheel.html"
+    },
+    {
+      "name": "Greater Queue",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/greaterqueue.html"
+    },
+    {
+      "name": "Greater Wheel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/greaterwheel.html"
+    },
+    {
+      "name": "Griffon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/griffon.html"
+    },
+    {
+      "name": "Grounds for a Divorce",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/groundsforadivorce.html"
+    },
+    {
+      "name": "Guardian",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/guardian.html"
+    },
+    {
+      "name": "Gypsy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gypsy.html"
+    },
+    {
+      "name": "Gypsy (3 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gypsy3decks.html"
+    },
+    {
+      "name": "Half Klondike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/halfklondike.html"
+    },
+    {
+      "name": "Hanafuda Four Seasons",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hanafudafourseasons.html"
+    },
+    {
+      "name": "Hanafuda Four Winds",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hanafudafourwinds.html"
+    },
+    {
+      "name": "Hanoi Puzzle 3",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hanoipuzzle.html"
+    },
+    {
+      "name": "Hanoi Sequence",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hanoisequence.html"
+    },
+    {
+      "name": "Harvestman",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/harvestman.html"
+    },
+    {
+      "name": "Hawaiian",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hawaiian.html"
+    },
+    {
+      "name": "Hayagriva",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hayagriva.html"
+    },
+    {
+      "name": "Haystack",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/haystack.html"
+    },
+    {
+      "name": "Headquarters",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/headquarters.html"
+    },
+    {
+      "name": "Heads and Tails",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/headsandtails.html"
+    },
+    {
+      "name": "Hemispheres",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hemispheres.html"
+    },
+    {
+      "name": "Herz zu Herz",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/herzzuherz.html"
+    },
+    {
+      "name": "Hex A Klon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hexaklon.html"
+    },
+    {
+      "name": "Hex A Klon (Draw 3)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hexaklondraw3.html"
+    },
+    {
+      "name": "Hex Labyrinth",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hexlabyrinth.html"
+    },
+    {
+      "name": "Hex of Hearts",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hexofhearts.html"
+    },
+    {
+      "name": "Hex Yukon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hexyukon.html"
+    },
+    {
+      "name": "Hidden Passages",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hiddenpassages.html"
+    },
+    {
+      "name": "Hiranyaksha",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hiranyaksha.html"
+    },
+    {
+      "name": "Hit or Miss",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hitormiss.html"
+    },
+    {
+      "name": "Hit or Miss Unlimited",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hitormissunlimited.html"
+    },
+    {
+      "name": "Hopscotch",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hopscotch.html"
+    },
+    {
+      "name": "Hospital Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hospitalpatience.html"
+    },
+    {
+      "name": "House in the Wood",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/houseinthewood.html"
+    },
+    {
+      "name": "House of Commons",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/houseofcommons.html"
+    },
+    {
+      "name": "House on the Hill",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/houseonthehill.html"
+    },
+    {
+      "name": "Housefly",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/housefly.html"
+    },
+    {
+      "name": "How They Run",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/howtheyrun.html"
+    },
+    {
+      "name": "Huge Picture Gallery",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hugepicturegallery.html"
+    },
+    {
+      "name": "Hurricane",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hurricane.html"
+    },
+    {
+      "name": "Hypotenuse",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hypotenuse.html"
+    },
+    {
+      "name": "Ides of March",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/idesofmarch.html"
+    },
+    {
+      "name": "Idle Aces",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/idleaces.html"
+    },
+    {
+      "name": "Imaginary Thirteen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/imaginarythirteen.html"
+    },
+    {
+      "name": "Imperial Guards",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/imperialguards.html"
+    },
+    {
+      "name": "Imperial Trump Yukon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/imperialtrumpyukon.html"
+    },
+    {
+      "name": "Imperial Trumps",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/imperialtrumps.html"
+    },
+    {
+      "name": "Incompatibility",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/incompatibility.html"
+    },
+    {
+      "name": "Indefatigable",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/indefatigable.html"
+    },
+    {
+      "name": "Indian",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/indian.html"
+    },
+    {
+      "name": "Indian Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/indianpatience.html"
+    },
+    {
+      "name": "Inquisitor",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/inquisitor.html"
+    },
+    {
+      "name": "Intelligence",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/intelligence.html"
+    },
+    {
+      "name": "Intelligence +",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/intelligenceplus.html"
+    },
+    {
+      "name": "Interchange",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/interchange.html"
+    },
+    {
+      "name": "Interlock",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/interlock.html"
+    },
+    {
+      "name": "Interment",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/interment.html"
+    },
+    {
+      "name": "Interregnum",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/interregnum.html"
+    },
+    {
+      "name": "Intrigue",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/intrigue.html"
+    },
+    {
+      "name": "Iris",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/iris.html"
+    },
+    {
+      "name": "Irmgard",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/irmgard.html"
+    },
+    {
+      "name": "Ishido",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ishido.html"
+    },
+    {
+      "name": "Ishido Relaxed",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ishidorelaxed.html"
+    },
+    {
+      "name": "Ishido Scored",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ishidoscored.html"
+    },
+    {
+      "name": "Jacks in the Box",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/jacksinthebox.html"
+    },
+    {
+      "name": "Jane",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/jane.html"
+    },
+    {
+      "name": "Japanese Garden",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/japanesegarden.html"
+    },
+    {
+      "name": "Japanese Garden II",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/japanesegardenii.html"
+    },
+    {
+      "name": "Japanese Garden III",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/japanesegardeniii.html"
+    },
+    {
+      "name": "Joke Klon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/jokeklon.html"
+    },
+    {
+      "name": "Joke Klon (Draw 3)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/jokeklondraw3.html"
+    },
+    {
+      "name": "Joker Bombs",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/jokerbombs.html"
+    },
+    {
+      "name": "Josephine",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/josephine.html"
+    },
+    {
+      "name": "Journey to Cuddapah",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/journeytocuddapah.html"
+    },
+    {
+      "name": "Junction",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/junction.html"
+    },
+    {
+      "name": "Jungle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/jungle.html"
+    },
+    {
+      "name": "Just For Fun",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/justforfun.html"
+    },
+    {
+      "name": "Juvenile",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/juvenile.html"
+    },
+    {
+      "name": "Kali's Game",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kalisgame.html"
+    },
+    {
+      "name": "Kali's Game Doubled",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kalisgamedoubled.html"
+    },
+    {
+      "name": "Kali's Game Relaxed",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kalisgamerelaxed.html"
+    },
+    {
+      "name": "Katrina's Game",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/katrinasgame.html"
+    },
+    {
+      "name": "Katrina's Game Doubled",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/katrinasgamedoubled.html"
+    },
+    {
+      "name": "Katrina's Game Relaxed",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/katrinasgamerelaxed.html"
+    },
+    {
+      "name": "Kentish",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kentish.html"
+    },
+    {
+      "name": "Khadga",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/khadga.html"
+    },
+    {
+      "name": "Khedive",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/khedive.html"
+    },
+    {
+      "name": "Kiev",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kiev.html"
+    },
+    {
+      "name": "Kilowatt",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kilowatt.html"
+    },
+    {
+      "name": "King Albert",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingalbert.html"
+    },
+    {
+      "name": "King Only Baker's Game",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingonlybakersgame.html"
+    },
+    {
+      "name": "King Only Hex A Klon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingonlyhexaklon.html"
+    },
+    {
+      "name": "King Tut",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingtut.html"
+    },
+    {
+      "name": "King's Audience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingsaudience.html"
+    },
+    {
+      "name": "King's Secrets",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingssecrets.html"
+    },
+    {
+      "name": "King's Way",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingsway.html"
+    },
+    {
+      "name": "KingCell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingcell.html"
+    },
+    {
+      "name": "Kingdom",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingdom.html"
+    },
+    {
+      "name": "Kings",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kings.html"
+    },
+    {
+      "name": "Kingsdown Eights",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingsdowneights.html"
+    },
+    {
+      "name": "Kingsley",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingsley.html"
+    },
+    {
+      "name": "Klondike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/klondike.html"
+    },
+    {
+      "name": "Klondike (Always Solvable)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/klondikealwayssolvable.html"
+    },
+    {
+      "name": "Klondike (Draw 3)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/klondikedraw3.html"
+    },
+    {
+      "name": "Klondike Nouveau",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/klondikenouveau.html"
+    },
+    {
+      "name": "Klondike Plus 16",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/klondikeplus16.html"
+    },
+    {
+      "name": "Klondike Territory",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/klondiketerritory.html"
+    },
+    {
+      "name": "Knockout",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/knockout.html"
+    },
+    {
+      "name": "Knockout +",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/knockoutplus.html"
+    },
+    {
+      "name": "Knotty Nines",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/knottynines.html"
+    },
+    {
+      "name": "Kurma",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kurma.html"
+    },
+    {
+      "name": "La Belle Lucie",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/labellelucie.html"
+    },
+    {
+      "name": "La Nivernaise",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lanivernaise.html"
+    },
+    {
+      "name": "Ladies Battle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ladiesbattle.html"
+    },
+    {
+      "name": "Lady Betty",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ladybetty.html"
+    },
+    {
+      "name": "Lady Jane",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ladyjane.html"
+    },
+    {
+      "name": "Lady of the Manor",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ladyofthemanor.html"
+    },
+    {
+      "name": "Lady Palk",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ladypalk.html"
+    },
+    {
+      "name": "Ladybug",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ladybug.html"
+    },
+    {
+      "name": "Lafayette",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lafayette.html"
+    },
+    {
+      "name": "Laggard Lady",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/laggardlady.html"
+    },
+    {
+      "name": "Lanes",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lanes.html"
+    },
+    {
+      "name": "Lara's Game",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/larasgame.html"
+    },
+    {
+      "name": "Lara's Game Doubled",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/larasgamedoubled.html"
+    },
+    {
+      "name": "Lara's Game Relaxed",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/larasgamerelaxed.html"
+    },
+    {
+      "name": "Lasker",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lasker.html"
+    },
+    {
+      "name": "Last Chance",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lastchance.html"
+    },
+    {
+      "name": "Le Grande Teton",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/legrandeteton.html"
+    },
+    {
+      "name": "Legion",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/legion.html"
+    },
+    {
+      "name": "Leprechaun",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/leprechaun.html"
+    },
+    {
+      "name": "Les Quatre Coins",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lesquatrecoins.html"
+    },
+    {
+      "name": "Lesser Queue",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lesserqueue.html"
+    },
+    {
+      "name": "Lexington Harp",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lexingtonharp.html"
+    },
+    {
+      "name": "Lights Out 3x3",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lightsout.html"
+    },
+    {
+      "name": "Lightweight",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lightweight.html"
+    },
+    {
+      "name": "Lily",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lily.html"
+    },
+    {
+      "name": "Limited",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/limited.html"
+    },
+    {
+      "name": "Limpopo",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/limpopo.html"
+    },
+    {
+      "name": "Line Up",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lineup.html"
+    },
+    {
+      "name": "Little Billie",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/littlebillie.html"
+    },
+    {
+      "name": "Little Easy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/littleeasy.html"
+    },
+    {
+      "name": "Little Forty",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/littleforty.html"
+    },
+    {
+      "name": "Little Gate",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/littlegate.html"
+    },
+    {
+      "name": "Little Ishido",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/littleishido.html"
+    },
+    {
+      "name": "Little Ishido Relaxed",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/littleishidorelaxed.html"
+    },
+    {
+      "name": "Little Napoleon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/littlenapoleon.html"
+    },
+    {
+      "name": "Locked Cards",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lockedcards.html"
+    },
+    {
+      "name": "Long Braid",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/longbraid.html"
+    },
+    {
+      "name": "Long Journey to Cuddapah",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/longjourneytocuddapah.html"
+    },
+    {
+      "name": "Long Tail",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/longtail.html"
+    },
+    {
+      "name": "Louis",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/louis.html"
+    },
+    {
+      "name": "Love a Duck",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/loveaduck.html"
+    },
+    {
+      "name": "Lucas",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lucas.html"
+    },
+    {
+      "name": "Lucky Piles",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/luckypiles.html"
+    },
+    {
+      "name": "Lucky Thirteen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/luckythirteen.html"
+    },
+    {
+      "name": "Madame",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/madame.html"
+    },
+    {
+      "name": "Mage's Game",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/magesgame.html"
+    },
+    {
+      "name": "Magic Montana",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/magicmontana.html"
+    },
+    {
+      "name": "Maine Coon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mainecoon.html"
+    },
+    {
+      "name": "Makara",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/makara.html"
+    },
+    {
+      "name": "Malmaison",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/malmaison.html"
+    },
+    {
+      "name": "Mamy Susan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mamysusan.html"
+    },
+    {
+      "name": "Mancunian",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mancunian.html"
+    },
+    {
+      "name": "Manx",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/manx.html"
+    },
+    {
+      "name": "Maria",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/maria.html"
+    },
+    {
+      "name": "Marie Rose",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/marierose.html"
+    },
+    {
+      "name": "Marshal",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/marshal.html"
+    },
+    {
+      "name": "Martha",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/martha.html"
+    },
+    {
+      "name": "Master",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/master.html"
+    },
+    {
+      "name": "Match Three 4 Colors 6x6",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/matchthree.html"
+    },
+    {
+      "name": "Matriarchy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/matriarchy.html"
+    },
+    {
+      "name": "Matrimony",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/matrimony.html"
+    },
+    {
+      "name": "Matrix 3x3",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/matrix.html"
+    },
+    {
+      "name": "MatsuKiri",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/matsukiri.html"
+    },
+    {
+      "name": "MatsuKiri Strict",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/matsukiristrict.html"
+    },
+    {
+      "name": "Matsya",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/matsya.html"
+    },
+    {
+      "name": "Maverick",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/maverick.html"
+    },
+    {
+      "name": "Maze",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/maze.html"
+    },
+    {
+      "name": "McClellan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mcclellan.html"
+    },
+    {
+      "name": "Measure",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/measure.html"
+    },
+    {
+      "name": "Memory 16",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/memory16.html"
+    },
+    {
+      "name": "Memory 24",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/memory24.html"
+    },
+    {
+      "name": "Memory 30",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/memory30.html"
+    },
+    {
+      "name": "Memory 40",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/memory40.html"
+    },
+    {
+      "name": "Memory 52",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/memory52.html"
+    },
+    {
+      "name": "Memory Sequence",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/memorysequence.html"
+    },
+    {
+      "name": "Merlin's Meander",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/merlinsmeander.html"
+    },
+    {
+      "name": "Microbe",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/microbe.html"
+    },
+    {
+      "name": "Midshipman",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/midshipman.html"
+    },
+    {
+      "name": "Millie",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/millie.html"
+    },
+    {
+      "name": "Milligan Cell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/milligancell.html"
+    },
+    {
+      "name": "Milligan Harp",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/milliganharp.html"
+    },
+    {
+      "name": "Minerva",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/minerva.html"
+    },
+    {
+      "name": "Miss Milligan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/missmilligan.html"
+    },
+    {
+      "name": "Miss Muffet",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/missmuffet.html"
+    },
+    {
+      "name": "Mississippi",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mississippi.html"
+    },
+    {
+      "name": "Montana",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/montana.html"
+    },
+    {
+      "name": "Monte Carlo",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/montecarlo.html"
+    },
+    {
+      "name": "Monte Carlo (2 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/montecarlo2decks.html"
+    },
+    {
+      "name": "Moojub",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/moojub.html"
+    },
+    {
+      "name": "Moosehide",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/moosehide.html"
+    },
+    {
+      "name": "Morehead",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/morehead.html"
+    },
+    {
+      "name": "Morphy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/morphy.html"
+    },
+    {
+      "name": "Mount Olympus",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mountolympus.html"
+    },
+    {
+      "name": "Moving Left",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/movingleft.html"
+    },
+    {
+      "name": "Mrs. Mop",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mrsmop.html"
+    },
+    {
+      "name": "Mughal Circles",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mughalcircles.html"
+    },
+    {
+      "name": "Mumbai",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mumbai.html"
+    },
+    {
+      "name": "Munger",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/munger.html"
+    },
+    {
+      "name": "Mutual Acquaintance",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mutualacquaintance.html"
+    },
+    {
+      "name": "Mystique",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/mystique.html"
+    },
+    {
+      "name": "Napoleon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/napoleon.html"
+    },
+    {
+      "name": "Napoleon Leaves Moscow",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/napoleonleavesmoscow.html"
+    },
+    {
+      "name": "Napoleon Takes Moscow",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/napoleontakesmoscow.html"
+    },
+    {
+      "name": "Napoleon's Exile",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/napoleonsexile.html"
+    },
+    {
+      "name": "Napoleon's Folly",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/napoleonsfolly.html"
+    },
+    {
+      "name": "Napoleon's Shoulder",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/napoleonsshoulder.html"
+    },
+    {
+      "name": "Napoleon's Square",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/napoleonssquare.html"
+    },
+    {
+      "name": "Napoleon's Tomb",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/napoleonstomb.html"
+    },
+    {
+      "name": "Narasimha",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/narasimha.html"
+    },
+    {
+      "name": "Narpati",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/narpati.html"
+    },
+    {
+      "name": "Nasty",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/nasty.html"
+    },
+    {
+      "name": "Nationale",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/nationale.html"
+    },
+    {
+      "name": "Needle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/needle.html"
+    },
+    {
+      "name": "Neighbour",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/neighbour.html"
+    },
+    {
+      "name": "Neptune",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/neptune.html"
+    },
+    {
+      "name": "Nestor",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/nestor.html"
+    },
+    {
+      "name": "New British Constitution",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/newbritishconstitution.html"
+    },
+    {
+      "name": "New York",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/newyork.html"
+    },
+    {
+      "name": "Nine Across",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/nineacross.html"
+    },
+    {
+      "name": "Nines",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/nines.html"
+    },
+    {
+      "name": "Ninety-One",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ninetyone.html"
+    },
+    {
+      "name": "Nomad",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/nomad.html"
+    },
+    {
+      "name": "Nordic",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/nordic.html"
+    },
+    {
+      "name": "Northwest Territory",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/northwestterritory.html"
+    },
+    {
+      "name": "Not Shisen-Sho 14x6",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/notshisensho.html"
+    },
+    {
+      "name": "Noumea",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/noumea.html"
+    },
+    {
+      "name": "Number Ten",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/numberten.html"
+    },
+    {
+      "name": "Number Twelve",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/numbertwelve.html"
+    },
+    {
+      "name": "Numerica",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/numerica.html"
+    },
+    {
+      "name": "Numerica (2 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/numerica2decks.html"
+    },
+    {
+      "name": "Obstruction",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/obstruction.html"
+    },
+    {
+      "name": "Octagon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/octagon.html"
+    },
+    {
+      "name": "Octave",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/octave.html"
+    },
+    {
+      "name": "Odd and Even",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/oddandeven.html"
+    },
+    {
+      "name": "Odessa",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/odessa.html"
+    },
+    {
+      "name": "Old Fashioned",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/oldfashioned.html"
+    },
+    {
+      "name": "One234",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/one234.html"
+    },
+    {
+      "name": "Oonsoo",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/oonsoo.html"
+    },
+    {
+      "name": "Oonsoo Open",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/oonsooopen.html"
+    },
+    {
+      "name": "Oonsoo Strict",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/oonsoostrict.html"
+    },
+    {
+      "name": "Oonsoo Times Two",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/oonsootimestwo.html"
+    },
+    {
+      "name": "Oonsoo Too",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/oonsootoo.html"
+    },
+    {
+      "name": "Open Gargantua",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/opengargantua.html"
+    },
+    {
+      "name": "Open Osmium",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/openosmium.html"
+    },
+    {
+      "name": "Open Peek",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/openpeek.html"
+    },
+    {
+      "name": "Open Proils",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/openproils.html"
+    },
+    {
+      "name": "Open Sly Fox",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/openslyfox.html"
+    },
+    {
+      "name": "Open Spider",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/openspider.html"
+    },
+    {
+      "name": "Opera",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/opera.html"
+    },
+    {
+      "name": "Opus",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/opus.html"
+    },
+    {
+      "name": "Osmium",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/osmium.html"
+    },
+    {
+      "name": "Osmium II",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/osmiumii.html"
+    },
+    {
+      "name": "Osmosis",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/osmosis.html"
+    },
+    {
+      "name": "Outback Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/outbackpatience.html"
+    },
+    {
+      "name": "Paganini",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/paganini.html"
+    },
+    {
+      "name": "Paganini II",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/paganiniii.html"
+    },
+    {
+      "name": "Pagat",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pagat.html"
+    },
+    {
+      "name": "Pagoda",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pagoda.html"
+    },
+    {
+      "name": "Palace",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/palace.html"
+    },
+    {
+      "name": "Panopticon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/panopticon.html"
+    },
+    {
+      "name": "Pantagruel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pantagruel.html"
+    },
+    {
+      "name": "Parallels",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/parallels.html"
+    },
+    {
+      "name": "Parashurama",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/parashurama.html"
+    },
+    {
+      "name": "Parisienne",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/parisienne.html"
+    },
+    {
+      "name": "Parliament",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/parliament.html"
+    },
+    {
+      "name": "Pas de Deux",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pasdedeux.html"
+    },
+    {
+      "name": "Pas Seul",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/passeul.html"
+    },
+    {
+      "name": "Patient Pairs",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/patientpairs.html"
+    },
+    {
+      "name": "Patriarchs",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/patriarchs.html"
+    },
+    {
+      "name": "Paulownia",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/paulownia.html"
+    },
+    {
+      "name": "Peek",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/peek.html"
+    },
+    {
+      "name": "Pegged 6x6",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pegged.html"
+    },
+    {
+      "name": "Penelope's Web",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/penelopesweb.html"
+    },
+    {
+      "name": "Penguin",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/penguin.html"
+    },
+    {
+      "name": "Peony",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/peony.html"
+    },
+    {
+      "name": "Perpetual Motion",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/perpetualmotion.html"
+    },
+    {
+      "name": "Perseverance",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/perseverance.html"
+    },
+    {
+      "name": "Petal",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/petal.html"
+    },
+    {
+      "name": "Phalanx",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/phalanx.html"
+    },
+    {
+      "name": "Phantom Blockade",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/phantomblockade.html"
+    },
+    {
+      "name": "Pharaohs",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pharaohs.html"
+    },
+    {
+      "name": "Phoenix",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/phoenix.html"
+    },
+    {
+      "name": "Picture Gallery",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/picturegallery.html"
+    },
+    {
+      "name": "Picture Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/picturepatience.html"
+    },
+    {
+      "name": "PileOn",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pileon.html"
+    },
+    {
+      "name": "Pine",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pine.html"
+    },
+    {
+      "name": "Pitchfork",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pitchfork.html"
+    },
+    {
+      "name": "Pitt the Younger",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pitttheyounger.html"
+    },
+    {
+      "name": "Pluto",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pluto.html"
+    },
+    {
+      "name": "Poker Shuffle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pokershuffle.html"
+    },
+    {
+      "name": "Poker Square",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pokersquare.html"
+    },
+    {
+      "name": "Ponytail",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ponytail.html"
+    },
+    {
+      "name": "Portuguese Solitaire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/portuguesesolitaire.html"
+    },
+    {
+      "name": "Precedence",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/precedence.html"
+    },
+    {
+      "name": "Precedence (No King)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/precedencenoking.html"
+    },
+    {
+      "name": "Preference",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/preference.html"
+    },
+    {
+      "name": "Primrose",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/primrose.html"
+    },
+    {
+      "name": "Princess Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/princesspatience.html"
+    },
+    {
+      "name": "Private Lane",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/privatelane.html"
+    },
+    {
+      "name": "Push Pin",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pushpin.html"
+    },
+    {
+      "name": "Puss in the Corner",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pussinthecorner.html"
+    },
+    {
+      "name": "Pyramid",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pyramid.html"
+    },
+    {
+      "name": "Pyramid Dozen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pyramiddozen.html"
+    },
+    {
+      "name": "Pyramid Thirteen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pyramidthirteen.html"
+    },
+    {
+      "name": "Q.C.",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/qc.html"
+    },
+    {
+      "name": "Quadrangle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/quadrangle.html"
+    },
+    {
+      "name": "Quadruple Canfield",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/quadruplecanfield.html"
+    },
+    {
+      "name": "Quadruple Klondike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/quadrupleklondike.html"
+    },
+    {
+      "name": "Quadruple Klondike (Draw 3)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/quadrupleklondikedraw3.html"
+    },
+    {
+      "name": "Quadruple Yukon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/quadrupleyukon.html"
+    },
+    {
+      "name": "Quads",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/quads.html"
+    },
+    {
+      "name": "Quads +",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/quadsplus.html"
+    },
+    {
+      "name": "Quartets",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/quartets.html"
+    },
+    {
+      "name": "Quatorze",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/quatorze.html"
+    },
+    {
+      "name": "Queen of Italy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/queenofitaly.html"
+    },
+    {
+      "name": "Queen Victoria",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/queenvictoria.html"
+    },
+    {
+      "name": "Queenie",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/queenie.html"
+    },
+    {
+      "name": "Queensland",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/queensland.html"
+    },
+    {
+      "name": "Rachel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rachel.html"
+    },
+    {
+      "name": "Racing Aces",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/racingaces.html"
+    },
+    {
+      "name": "Raglan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/raglan.html"
+    },
+    {
+      "name": "Rainbow",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rainbow.html"
+    },
+    {
+      "name": "Rainbow Fan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rainbowfan.html"
+    },
+    {
+      "name": "Rainfall",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rainfall.html"
+    },
+    {
+      "name": "Rambling",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rambling.html"
+    },
+    {
+      "name": "Rank and File",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rankandfile.html"
+    },
+    {
+      "name": "Raw Prawn",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rawprawn.html"
+    },
+    {
+      "name": "Realm",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/realm.html"
+    },
+    {
+      "name": "Rectangular Rovers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rectangularrovers.html"
+    },
+    {
+      "name": "Red and Black",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/redandblack.html"
+    },
+    {
+      "name": "Red Moon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/redmoon.html"
+    },
+    {
+      "name": "Regal Family",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/regalfamily.html"
+    },
+    {
+      "name": "Relax",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relax.html"
+    },
+    {
+      "name": "Relaxed Accordion",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedaccordion.html"
+    },
+    {
+      "name": "Relaxed Clock",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedclock.html"
+    },
+    {
+      "name": "Relaxed Cruel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedcruel.html"
+    },
+    {
+      "name": "Relaxed Exit",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedexit.html"
+    },
+    {
+      "name": "Relaxed FreeCell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedfreecell.html"
+    },
+    {
+      "name": "Relaxed Golf",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedgolf.html"
+    },
+    {
+      "name": "Relaxed PileOn",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedpileon.html"
+    },
+    {
+      "name": "Relaxed Pyramid",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedpyramid.html"
+    },
+    {
+      "name": "Relaxed Raglan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedraglan.html"
+    },
+    {
+      "name": "Relaxed Seahaven Towers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedseahaventowers.html"
+    },
+    {
+      "name": "Relaxed Spider",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedspider.html"
+    },
+    {
+      "name": "Relaxed Three Fir-trees",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedthreefirtrees.html"
+    },
+    {
+      "name": "Repair",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/repair.html"
+    },
+    {
+      "name": "Reserves",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/reserves.html"
+    },
+    {
+      "name": "Retinue",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/retinue.html"
+    },
+    {
+      "name": "Ricochet",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ricochet.html"
+    },
+    {
+      "name": "Right and Left",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rightandleft.html"
+    },
+    {
+      "name": "Right Triangle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/righttriangle.html"
+    },
+    {
+      "name": "Ripple Fan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ripplefan.html"
+    },
+    {
+      "name": "Rittenhouse",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rittenhouse.html"
+    },
+    {
+      "name": "Roaming Proils",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/roamingproils.html"
+    },
+    {
+      "name": "Robert",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/robert.html"
+    },
+    {
+      "name": "Robin",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/robin.html"
+    },
+    {
+      "name": "Roosevelt",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/roosevelt.html"
+    },
+    {
+      "name": "Rosamund's Bower",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rosamundsbower.html"
+    },
+    {
+      "name": "Roslin",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/roslin.html"
+    },
+    {
+      "name": "Rouge et Noir",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rougeetnoir.html"
+    },
+    {
+      "name": "Rows of Four",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rowsoffour.html"
+    },
+    {
+      "name": "Royal Aids",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalaids.html"
+    },
+    {
+      "name": "Royal Cotillion",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalcotillion.html"
+    },
+    {
+      "name": "Royal East",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royaleast.html"
+    },
+    {
+      "name": "Royal Family",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalfamily.html"
+    },
+    {
+      "name": "Royal Marriage",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalmarriage.html"
+    },
+    {
+      "name": "Royal Parade",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalparade.html"
+    },
+    {
+      "name": "Royal Rendezvous",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalrendezvous.html"
+    },
+    {
+      "name": "Rushdike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rushdike.html"
+    },
+    {
+      "name": "Russian Aces",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/russianaces.html"
+    },
+    {
+      "name": "Russian Cell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/russiancell.html"
+    },
+    {
+      "name": "Russian Imperial",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/russianimperial.html"
+    },
+    {
+      "name": "Russian Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/russianpatience.html"
+    },
+    {
+      "name": "Russian Point",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/russianpoint.html"
+    },
+    {
+      "name": "Russian Solitaire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/russiansolitaire.html"
+    },
+    {
+      "name": "Russian Spider",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/russianspider.html"
+    },
+    {
+      "name": "S Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spatience.html"
+    },
+    {
+      "name": "Salic Law",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/saliclaw.html"
+    },
+    {
+      "name": "Samegame 3 Colors 15x10",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/samegame.html"
+    },
+    {
+      "name": "Samuri",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/samuri.html"
+    },
+    {
+      "name": "San Juan Hill",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sanjuanhill.html"
+    },
+    {
+      "name": "Sanibel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sanibel.html"
+    },
+    {
+      "name": "Saratoga",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/saratoga.html"
+    },
+    {
+      "name": "Sarlacc",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sarlacc.html"
+    },
+    {
+      "name": "Saxony",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/saxony.html"
+    },
+    {
+      "name": "Scarp",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/scarp.html"
+    },
+    {
+      "name": "School",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/school.html"
+    },
+    {
+      "name": "Scorpion",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/scorpion.html"
+    },
+    {
+      "name": "Scorpion Head",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/scorpionhead.html"
+    },
+    {
+      "name": "Scorpion II",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/scorpionii.html"
+    },
+    {
+      "name": "Scorpion Tail",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/scorpiontail.html"
+    },
+    {
+      "name": "Scorpion Towers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/scorpiontowers.html"
+    },
+    {
+      "name": "Scotch Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/scotchpatience.html"
+    },
+    {
+      "name": "Scoundrel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/scoundrel.html"
+    },
+    {
+      "name": "Scuffle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/scuffle.html"
+    },
+    {
+      "name": "Seahaven Towers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/seahaventowers.html"
+    },
+    {
+      "name": "Selective Castle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/selectivecastle.html"
+    },
+    {
+      "name": "Senate",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/senate.html"
+    },
+    {
+      "name": "Senate +",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/senateplus.html"
+    },
+    {
+      "name": "Senior Wrangler",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/seniorwrangler.html"
+    },
+    {
+      "name": "Serpent",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/serpent.html"
+    },
+    {
+      "name": "Sevastopol",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sevastopol.html"
+    },
+    {
+      "name": "Seven by Five",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sevenbyfive.html"
+    },
+    {
+      "name": "Seven by Four",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sevenbyfour.html"
+    },
+    {
+      "name": "Seven Devils",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sevendevils.html"
+    },
+    {
+      "name": "Seven Up",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sevenup.html"
+    },
+    {
+      "name": "Shady Lanes",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/shadylanes.html"
+    },
+    {
+      "name": "Shamrocks",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/shamrocks.html"
+    },
+    {
+      "name": "Shamrocks II",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/shamrocksii.html"
+    },
+    {
+      "name": "Shamsher",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/shamsher.html"
+    },
+    {
+      "name": "Shanka",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/shanka.html"
+    },
+    {
+      "name": "Shifting",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/shifting.html"
+    },
+    {
+      "name": "Shisen-Sho 14x6",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/shisensho.html"
+    },
+    {
+      "name": "Short Tail",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/shorttail.html"
+    },
+    {
+      "name": "Sieben bis As",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/siebenbisas.html"
+    },
+    {
+      "name": "Siegecraft",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/siegecraft.html"
+    },
+    {
+      "name": "Signora",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/signora.html"
+    },
+    {
+      "name": "Simon Jester",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simonjester.html"
+    },
+    {
+      "name": "Simple Carlo",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simplecarlo.html"
+    },
+    {
+      "name": "Simple Pairs",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simplepairs.html"
+    },
+    {
+      "name": "Simple Simon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simplesimon.html"
+    },
+    {
+      "name": "Simple Tens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simpletens.html"
+    },
+    {
+      "name": "Simplex",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simplex.html"
+    },
+    {
+      "name": "Simplicity",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simplicity.html"
+    },
+    {
+      "name": "Single Rail",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/singlerail.html"
+    },
+    {
+      "name": "Single Spark",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/singlespark.html"
+    },
+    {
+      "name": "Six by Six",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sixbysix.html"
+    },
+    {
+      "name": "Six Sages",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sixsages.html"
+    },
+    {
+      "name": "Six Tengus",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sixtengus.html"
+    },
+    {
+      "name": "Sixes and Sevens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sixesandsevens.html"
+    },
+    {
+      "name": "Sixty Thieves",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sixtythieves.html"
+    },
+    {
+      "name": "Skippy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/skippy.html"
+    },
+    {
+      "name": "Skiz",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/skiz.html"
+    },
+    {
+      "name": "Sly Fox",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/slyfox.html"
+    },
+    {
+      "name": "Small Backbone",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/smallbackbone.html"
+    },
+    {
+      "name": "Small Harp",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/smallharp.html"
+    },
+    {
+      "name": "Small Triangle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/smalltriangle.html"
+    },
+    {
+      "name": "Smokey",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/smokey.html"
+    },
+    {
+      "name": "Snake",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/snake.html"
+    },
+    {
+      "name": "Snakestone",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/snakestone.html"
+    },
+    {
+      "name": "Solid Square",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/solidsquare.html"
+    },
+    {
+      "name": "Somerset",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/somerset.html"
+    },
+    {
+      "name": "Soother",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/soother.html"
+    },
+    {
+      "name": "Souter",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/souter.html"
+    },
+    {
+      "name": "Spaces",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spaces.html"
+    },
+    {
+      "name": "Spaces and Aces",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spacesandaces.html"
+    },
+    {
+      "name": "Spanish Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spanishpatience.html"
+    },
+    {
+      "name": "Spanish Patience II",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spanishpatienceii.html"
+    },
+    {
+      "name": "Spider",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spider.html"
+    },
+    {
+      "name": "Spider 3x3",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spider3x3.html"
+    },
+    {
+      "name": "Spider (4 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spider4decks.html"
+    },
+    {
+      "name": "Spider Web",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spiderweb.html"
+    },
+    {
+      "name": "Spidercells",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spidercells.html"
+    },
+    {
+      "name": "Spiderette",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spiderette.html"
+    },
+    {
+      "name": "Spidike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spidike.html"
+    },
+    {
+      "name": "Spike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spike.html"
+    },
+    {
+      "name": "Spoilt",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spoilt.html"
+    },
+    {
+      "name": "Squadron",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/squadron.html"
+    },
+    {
+      "name": "St. Helena",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sthelena.html"
+    },
+    {
+      "name": "Stalactites",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/stalactites.html"
+    },
+    {
+      "name": "Station",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/station.html"
+    },
+    {
+      "name": "Step-Up",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/stepup.html"
+    },
+    {
+      "name": "Steps",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/steps.html"
+    },
+    {
+      "name": "Steve",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/steve.html"
+    },
+    {
+      "name": "Stewart",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/stewart.html"
+    },
+    {
+      "name": "Sticko",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sticko.html"
+    },
+    {
+      "name": "Stonewall",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/stonewall.html"
+    },
+    {
+      "name": "Storehouse",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/storehouse.html"
+    },
+    {
+      "name": "Strata",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/strata.html"
+    },
+    {
+      "name": "Strategerie",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/strategerie.html"
+    },
+    {
+      "name": "Strategy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/strategy.html"
+    },
+    {
+      "name": "Strategy +",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/strategyplus.html"
+    },
+    {
+      "name": "Streets",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/streets.html"
+    },
+    {
+      "name": "Streets and Alleys",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/streetsandalleys.html"
+    },
+    {
+      "name": "Striptease",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/striptease.html"
+    },
+    {
+      "name": "Stronghold",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/stronghold.html"
+    },
+    {
+      "name": "Sudoku (Level 1)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sudoku.html"
+    },
+    {
+      "name": "Suit Elevens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/suitelevens.html"
+    },
+    {
+      "name": "Sultan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sultan.html"
+    },
+    {
+      "name": "Sultan +",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sultanplus.html"
+    },
+    {
+      "name": "Sumo",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sumo.html"
+    },
+    {
+      "name": "Super Challenge FreeCell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/superchallengefreecell.html"
+    },
+    {
+      "name": "Super Flower Garden",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/superflowergarden.html"
+    },
+    {
+      "name": "Super Samuri",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/supersamuri.html"
+    },
+    {
+      "name": "Superior Canfield",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/superiorcanfield.html"
+    },
+    {
+      "name": "Surprise",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/surprise.html"
+    },
+    {
+      "name": "Surukh",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/surukh.html"
+    },
+    {
+      "name": "Sweet Sixteen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sweetsixteen.html"
+    },
+    {
+      "name": "Swiss Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/swisspatience.html"
+    },
+    {
+      "name": "Tabby Cat",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tabbycat.html"
+    },
+    {
+      "name": "Take Away",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/takeaway.html"
+    },
+    {
+      "name": "Take Away 8",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/takeaway8.html"
+    },
+    {
+      "name": "Taking Silk",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/takingsilk.html"
+    },
+    {
+      "name": "Tam O'Shanter",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tamoshanter.html"
+    },
+    {
+      "name": "Tarantula",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tarantula.html"
+    },
+    {
+      "name": "Tasmanian Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tasmanianpatience.html"
+    },
+    {
+      "name": "Ten Across",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tenacross.html"
+    },
+    {
+      "name": "Ten Avatars",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tenavatars.html"
+    },
+    {
+      "name": "Ten by One",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tenbyone.html"
+    },
+    {
+      "name": "Tens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tens.html"
+    },
+    {
+      "name": "Terrace",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/terrace.html"
+    },
+    {
+      "name": "The Bogey",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thebogey.html"
+    },
+    {
+      "name": "The Familiar",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thefamiliar.html"
+    },
+    {
+      "name": "The Jolly Roger",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thejollyroger.html"
+    },
+    {
+      "name": "The Last Monarch",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thelastmonarch.html"
+    },
+    {
+      "name": "The Last Monarch II",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thelastmonarchii.html"
+    },
+    {
+      "name": "The Little Corporal",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thelittlecorporal.html"
+    },
+    {
+      "name": "The Lucky Number",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/theluckynumber.html"
+    },
+    {
+      "name": "The Plot",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/theplot.html"
+    },
+    {
+      "name": "The Red and the Black",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/theredandtheblack.html"
+    },
+    {
+      "name": "The Spark",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thespark.html"
+    },
+    {
+      "name": "The Wish",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thewish.html"
+    },
+    {
+      "name": "Thieves",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thieves.html"
+    },
+    {
+      "name": "Thieves of Egypt",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thievesofegypt.html"
+    },
+    {
+      "name": "Thirteens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thirteens.html"
+    },
+    {
+      "name": "Thirty",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thirty.html"
+    },
+    {
+      "name": "Thirty-Nine Steps",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thirtyninesteps.html"
+    },
+    {
+      "name": "Thirty-Six",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thirtysix.html"
+    },
+    {
+      "name": "Thirty-Two Cards",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thirtytwocards.html"
+    },
+    {
+      "name": "Three Blind Mice",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/threeblindmice.html"
+    },
+    {
+      "name": "Three Fir-trees",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/threefirtrees.html"
+    },
+    {
+      "name": "Three Peaks",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/threepeaks.html"
+    },
+    {
+      "name": "Three Pirates",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/threepirates.html"
+    },
+    {
+      "name": "Three Shuffles and a Draw",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/threeshufflesandadraw.html"
+    },
+    {
+      "name": "Three Up",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/threeup.html"
+    },
+    {
+      "name": "Thumb and Pouch",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thumbandpouch.html"
+    },
+    {
+      "name": "Tile Puzzle 3x3",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tilepuzzle.html"
+    },
+    {
+      "name": "Tipati",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tipati.html"
+    },
+    {
+      "name": "Toad",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/toad.html"
+    },
+    {
+      "name": "Toni",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/toni.html"
+    },
+    {
+      "name": "Topsy-Turvy Queens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/topsyturvyqueens.html"
+    },
+    {
+      "name": "Tournament",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tournament.html"
+    },
+    {
+      "name": "Tower of Hanoy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/towerofhanoy.html"
+    },
+    {
+      "name": "Trapdoor",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/trapdoor.html"
+    },
+    {
+      "name": "Trapdoor Spider",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/trapdoorspider.html"
+    },
+    {
+      "name": "Trefoil",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/trefoil.html"
+    },
+    {
+      "name": "Triangle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/triangle.html"
+    },
+    {
+      "name": "Trigon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/trigon.html"
+    },
+    {
+      "name": "Trillium",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/trillium.html"
+    },
+    {
+      "name": "Triple Alliance",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/triplealliance.html"
+    },
+    {
+      "name": "Triple Alliance (2 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/triplealliance2decks.html"
+    },
+    {
+      "name": "Triple Canfield",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/triplecanfield.html"
+    },
+    {
+      "name": "Triple FreeCell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/triplefreecell.html"
+    },
+    {
+      "name": "Triple Interchange",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tripleinterchange.html"
+    },
+    {
+      "name": "Triple Klondike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tripleklondike.html"
+    },
+    {
+      "name": "Triple Klondike (Draw 3)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tripleklondikedraw3.html"
+    },
+    {
+      "name": "Triple Line",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tripleline.html"
+    },
+    {
+      "name": "Triple Rail",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/triplerail.html"
+    },
+    {
+      "name": "Triple Russian Solitaire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/triplerussiansolitaire.html"
+    },
+    {
+      "name": "Triple Scorpion",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/triplescorpion.html"
+    },
+    {
+      "name": "Triple Yukon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tripleyukon.html"
+    },
+    {
+      "name": "Troika",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/troika.html"
+    },
+    {
+      "name": "Trumps Row",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/trumpsrow.html"
+    },
+    {
+      "name": "Trusty Twelve",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/trustytwelve.html"
+    },
+    {
+      "name": "Turncoats",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/turncoats.html"
+    },
+    {
+      "name": "Tuxedo",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tuxedo.html"
+    },
+    {
+      "name": "Tvete's Grandfather",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tvetesgrandfather.html"
+    },
+    {
+      "name": "Twelve Sleeping Maids",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/twelvesleepingmaids.html"
+    },
+    {
+      "name": "Twenty",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/twenty.html"
+    },
+    {
+      "name": "Twilight Zone",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/twilightzone.html"
+    },
+    {
+      "name": "Twin Queens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/twinqueens.html"
+    },
+    {
+      "name": "Two Familiars",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/twofamiliars.html"
+    },
+    {
+      "name": "Two Pyramids",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/twopyramids.html"
+    },
+    {
+      "name": "Two Rings",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tworings.html"
+    },
+    {
+      "name": "Uintah",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/uintah.html"
+    },
+    {
+      "name": "Union Square",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/unionsquare.html"
+    },
+    {
+      "name": "Unlimited",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/unlimited.html"
+    },
+    {
+      "name": "Unusual",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/unusual.html"
+    },
+    {
+      "name": "Up and Down",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/upanddown.html"
+    },
+    {
+      "name": "Up and Up",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/upandup.html"
+    },
+    {
+      "name": "Usk",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/usk.html"
+    },
+    {
+      "name": "Vague",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/vague.html"
+    },
+    {
+      "name": "Vajra",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/vajra.html"
+    },
+    {
+      "name": "Valentine",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/valentine.html"
+    },
+    {
+      "name": "Vamana",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/vamana.html"
+    },
+    {
+      "name": "Varaha",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/varaha.html"
+    },
+    {
+      "name": "Variegated Canfield",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/variegatedcanfield.html"
+    },
+    {
+      "name": "Vegas Klondike",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/vegasklondike.html"
+    },
+    {
+      "name": "Vertical",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/vertical.html"
+    },
+    {
+      "name": "Very Big Divorce",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/verybigdivorce.html"
+    },
+    {
+      "name": "Vincent",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/vincent.html"
+    },
+    {
+      "name": "Vineyard",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/vineyard.html"
+    },
+    {
+      "name": "Virginia Reel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/virginiareel.html"
+    },
+    {
+      "name": "Voracious",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/voracious.html"
+    },
+    {
+      "name": "Wading Pool",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wadingpool.html"
+    },
+    {
+      "name": "Wake-Robin",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wakerobin.html"
+    },
+    {
+      "name": "Wake-Robin (3 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wakerobin3decks.html"
+    },
+    {
+      "name": "Waning Moon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/waningmoon.html"
+    },
+    {
+      "name": "Wasatch",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wasatch.html"
+    },
+    {
+      "name": "Wasp",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wasp.html"
+    },
+    {
+      "name": "Wasp II",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/waspii.html"
+    },
+    {
+      "name": "Waterfall",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/waterfall.html"
+    },
+    {
+      "name": "Waterloo",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/waterloo.html"
+    },
+    {
+      "name": "Wave",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wave.html"
+    },
+    {
+      "name": "Wave Motion",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wavemotion.html"
+    },
+    {
+      "name": "Weddings",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/weddings.html"
+    },
+    {
+      "name": "Well",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/well.html"
+    },
+    {
+      "name": "Westcliff",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/westcliff.html"
+    },
+    {
+      "name": "Westhaven",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/westhaven.html"
+    },
+    {
+      "name": "Wheatsheaf",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wheatsheaf.html"
+    },
+    {
+      "name": "Wheel of Fortune",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wheeloffortune.html"
+    },
+    {
+      "name": "Whitehead",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/whitehead.html"
+    },
+    {
+      "name": "Whitehorse",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/whitehorse.html"
+    },
+    {
+      "name": "Wicked",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wicked.html"
+    },
+    {
+      "name": "Wildcards",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wildcards.html"
+    },
+    {
+      "name": "Wildflower",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wildflower.html"
+    },
+    {
+      "name": "Will o' the Wisp",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/willothewisp.html"
+    },
+    {
+      "name": "Windmill",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/windmill.html"
+    },
+    {
+      "name": "Wisteria",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wisteria.html"
+    },
+    {
+      "name": "Wizard's Castle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wizardscastle.html"
+    },
+    {
+      "name": "Wizard's Storeroom",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wizardsstoreroom.html"
+    },
+    {
+      "name": "Wood",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/wood.html"
+    },
+    {
+      "name": "Xerxes",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/xerxes.html"
+    },
+    {
+      "name": "Yeast Dough",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/yeastdough.html"
+    },
+    {
+      "name": "York",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/york.html"
+    },
+    {
+      "name": "Yukon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/yukon.html"
+    },
+    {
+      "name": "Yukon Cells",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/yukoncells.html"
+    },
+    {
+      "name": "Yukon Kings",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/yukonkings.html"
+    },
+    {
+      "name": "Yukon Nouveau",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/yukonnouveau.html"
+    },
+    {
+      "name": "Yukonic Plague",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/yukonicplague.html"
+    },
+    {
+      "name": "Zebra",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/zebra.html"
+    },
+    {
+      "name": "Zerline",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/zerline.html"
+    },
+    {
+      "name": "Zerline (3 Decks)",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/zerline3decks.html"
+    },
+    {
+      "name": "Zeus",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/zeus.html"
+    },
+    {
+      "name": "Zingara",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/zingara.html"
+    },
+    {
+      "name": "Zodiac",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/zodiac.html"
+    }
+  ],
+  "alternates": [
+    {
+      "name": "1-2-3-4",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/one234.html"
+    },
+    {
+      "name": "Abandon Hope",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/knockoutplus.html"
+    },
+    {
+      "name": "Ace Through King",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/memorysequence.html"
+    },
+    {
+      "name": "Aces High",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/acesup.html"
+    },
+    {
+      "name": "Acht Karten",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eightcards.html"
+    },
+    {
+      "name": "Achtmal Acht",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eighttimeseight.html"
+    },
+    {
+      "name": "Add Up Tens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simpletens.html"
+    },
+    {
+      "name": "Addiction",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spaces.html"
+    },
+    {
+      "name": "Affinity",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/deck.html"
+    },
+    {
+      "name": "Agnes",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/agnessorel.html"
+    },
+    {
+      "name": "American Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/klondike.html"
+    },
+    {
+      "name": "As You Like It",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/primrose.html"
+    },
+    {
+      "name": "Auxiliary Sequences",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/singlerail.html"
+    },
+    {
+      "name": "Banner",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/devilssolitaire.html"
+    },
+    {
+      "name": "Beak and Flipper",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/penguin.html"
+    },
+    {
+      "name": "Beautiful Lutecia",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/labellelucie.html"
+    },
+    {
+      "name": "Beeswax",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pileon.html"
+    },
+    {
+      "name": "Beetle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/openspider.html"
+    },
+    {
+      "name": "Betrothal",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalmarriage.html"
+    },
+    {
+      "name": "Bezique",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/strata.html"
+    },
+    {
+      "name": "Black Holes",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/binarystar.html"
+    },
+    {
+      "name": "Brazilian Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hypotenuse.html"
+    },
+    {
+      "name": "British Square",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/unionsquare.html"
+    },
+    {
+      "name": "Broken Intervals",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/calculation.html"
+    },
+    {
+      "name": "Bullfrog",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/frog.html"
+    },
+    {
+      "name": "Capricious",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/capricieuse.html"
+    },
+    {
+      "name": "Capuchin",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/primrose.html"
+    },
+    {
+      "name": "Cavalcade",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalparade.html"
+    },
+    {
+      "name": "Classic Solitaire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/klondike.html"
+    },
+    {
+      "name": "Constitution",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/britishconstitution.html"
+    },
+    {
+      "name": "Coquette",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalmarriage.html"
+    },
+    {
+      "name": "Corner Card",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourseasons.html"
+    },
+    {
+      "name": "Corner Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lesquatrecoins.html"
+    },
+    {
+      "name": "Cornerstones",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lesquatrecoins.html"
+    },
+    {
+      "name": "Cotillion",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/contradance.html"
+    },
+    {
+      "name": "Cross Currents",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourseasons.html"
+    },
+    {
+      "name": "Deauville",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/emperor.html"
+    },
+    {
+      "name": "Demon Fan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fascinationfan.html"
+    },
+    {
+      "name": "Der grose Zopf",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigbraid.html"
+    },
+    {
+      "name": "Der Katzenschwanz",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/catstail.html"
+    },
+    {
+      "name": "Der lange Zopf",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/longbraid.html"
+    },
+    {
+      "name": "Der letzte Monarch",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thelastmonarch.html"
+    },
+    {
+      "name": "Der Zopf",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/braid.html"
+    },
+    {
+      "name": "Devil's Six",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/churchill.html"
+    },
+    {
+      "name": "Die Bildgallerie",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/picturegallery.html"
+    },
+    {
+      "name": "Die boese Sieben",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/badseven.html"
+    },
+    {
+      "name": "Die grosse Harfe",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigharp.html"
+    },
+    {
+      "name": "Die kleine Harfe",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/smallharp.html"
+    },
+    {
+      "name": "Die Pyramide",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigharp.html"
+    },
+    {
+      "name": "Die Russische",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/russianpatience.html"
+    },
+    {
+      "name": "Die Schlange",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/snake.html"
+    },
+    {
+      "name": "Die Uhr",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/germanclock.html"
+    },
+    {
+      "name": "Discard",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/acesup.html"
+    },
+    {
+      "name": "Dnipro",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dnieper.html"
+    },
+    {
+      "name": "Double Easthaven",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gypsy.html"
+    },
+    {
+      "name": "Double Fan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/houseinthewood.html"
+    },
+    {
+      "name": "Double or Quits",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doublets.html"
+    },
+    {
+      "name": "Dress Parade",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rankandfile.html"
+    },
+    {
+      "name": "Drivel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/acesup.html"
+    },
+    {
+      "name": "Duchess",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dutchess.html"
+    },
+    {
+      "name": "Duchess de Luynes",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/grandduchess.html"
+    },
+    {
+      "name": "Egyptian Solitaire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/elevator.html"
+    },
+    {
+      "name": "Eight Guardians",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ashtadikapala.html"
+    },
+    {
+      "name": "Eleven Away",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/elevens.html"
+    },
+    {
+      "name": "Eliminator",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/takeaway.html"
+    },
+    {
+      "name": "Emperor of Germany",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sultan.html"
+    },
+    {
+      "name": "Fair Lucy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/labellelucie.html"
+    },
+    {
+      "name": "Fairest",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/betsyross.html"
+    },
+    {
+      "name": "Fan Fifteen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pileon.html"
+    },
+    {
+      "name": "Fastness",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/privatelane.html"
+    },
+    {
+      "name": "Father Time",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigben.html"
+    },
+    {
+      "name": "Fifteen Puzzle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pileon.html"
+    },
+    {
+      "name": "Fifteen Puzzle Cell",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedpileon.html"
+    },
+    {
+      "name": "Financier",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalparade.html"
+    },
+    {
+      "name": "Finnish Solitaire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/russiancell.html"
+    },
+    {
+      "name": "First Law",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/perpetualmotion.html"
+    },
+    {
+      "name": "Five Piles",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/baroness.html"
+    },
+    {
+      "name": "Formic",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ants.html"
+    },
+    {
+      "name": "Forty Bandits",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/josephine.html"
+    },
+    {
+      "name": "Four Corners",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lesquatrecoins.html"
+    },
+    {
+      "name": "Four Free",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/freecell.html"
+    },
+    {
+      "name": "Four Kings",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/betsyross.html"
+    },
+    {
+      "name": "Fourteen Out",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourteen.html"
+    },
+    {
+      "name": "Fourteen Puzzle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourteen.html"
+    },
+    {
+      "name": "Foxfire 13",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/baroness.html"
+    },
+    {
+      "name": "Funnel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/triangle.html"
+    },
+    {
+      "name": "Gaps",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/montana.html"
+    },
+    {
+      "name": "Gay Gordons",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/exit.html"
+    },
+    {
+      "name": "Glenwood",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/dutchess.html"
+    },
+    {
+      "name": "Good Thirteen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thirteens.html"
+    },
+    {
+      "name": "Grampus",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/stalactites.html"
+    },
+    {
+      "name": "Harp",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigharp.html"
+    },
+    {
+      "name": "Helsinki",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thirteens.html"
+    },
+    {
+      "name": "Hope",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/knockout.html"
+    },
+    {
+      "name": "Hope Deferred",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/knockout.html"
+    },
+    {
+      "name": "Hunter",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simplepairs.html"
+    },
+    {
+      "name": "Hussars",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalparade.html"
+    },
+    {
+      "name": "Idiot's Delight",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingalbert.html"
+    },
+    {
+      "name": "Idle Year",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/accordion.html"
+    },
+    {
+      "name": "Isabel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/patientpairs.html"
+    },
+    {
+      "name": "Isle of Capri",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/parisienne.html"
+    },
+    {
+      "name": "Jamestown",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simplepairs.html"
+    },
+    {
+      "name": "Jumbo",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gargantua.html"
+    },
+    {
+      "name": "K.C.",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/qc.html"
+    },
+    {
+      "name": "Kansas",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/chameleon.html"
+    },
+    {
+      "name": "Kettle Hill",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sanjuanhill.html"
+    },
+    {
+      "name": "King's Captives",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingssecrets.html"
+    },
+    {
+      "name": "King's Plume",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kings.html"
+    },
+    {
+      "name": "Kings in the Corners",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/camelot.html"
+    },
+    {
+      "name": "Klondike Mini",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/boost.html"
+    },
+    {
+      "name": "Kyiv",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kiev.html"
+    },
+    {
+      "name": "La Belle Lucie With a Draw",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/threeshufflesandadraw.html"
+    },
+    {
+      "name": "La Chatelaine",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ladyofthemanor.html"
+    },
+    {
+      "name": "La Demi-Lune",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/crescent.html"
+    },
+    {
+      "name": "La Francaise",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/captivequeens.html"
+    },
+    {
+      "name": "La Parisienne",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/parisienne.html"
+    },
+    {
+      "name": "Las Vegas",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/vegasklondike.html"
+    },
+    {
+      "name": "Laying Siege",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/beleagueredcastle.html"
+    },
+    {
+      "name": "Le Cadran",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fortythieves.html"
+    },
+    {
+      "name": "Le Parterre",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flowergarden.html"
+    },
+    {
+      "name": "Leoni's Own",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/larasgame.html"
+    },
+    {
+      "name": "Les Deux",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/deuces.html"
+    },
+    {
+      "name": "Les Huits",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eights.html"
+    },
+    {
+      "name": "Letter S",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spatience.html"
+    },
+    {
+      "name": "Lobachevsky",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eternaltriangle.html"
+    },
+    {
+      "name": "Long Trip",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/paganini.html"
+    },
+    {
+      "name": "Lords and Ladies",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalcotillion.html"
+    },
+    {
+      "name": "Lovely Lucy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/labellelucie.html"
+    },
+    {
+      "name": "Marechal Saxe",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tournament.html"
+    },
+    {
+      "name": "Maria Luisa",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/maria.html"
+    },
+    {
+      "name": "Mathematics",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/seniorwrangler.html"
+    },
+    {
+      "name": "Merlin's Coil",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/merlinsmeander.html"
+    },
+    {
+      "name": "Methuselah",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/accordion.html"
+    },
+    {
+      "name": "Midnight Oil",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/labellelucie.html"
+    },
+    {
+      "name": "Milligan Yukon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lexingtonharp.html"
+    },
+    {
+      "name": "Miner",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/acessquare.html"
+    },
+    {
+      "name": "Mixtures",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/neptune.html"
+    },
+    {
+      "name": "Mod-3",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/picturegallery.html"
+    },
+    {
+      "name": "Moonlight",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/freeparking.html"
+    },
+    {
+      "name": "Musical Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/betsyross.html"
+    },
+    {
+      "name": "Napoleon at Friedland",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/napoleonleavesmoscow.html"
+    },
+    {
+      "name": "Napoleon at St. Helena",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fortythieves.html"
+    },
+    {
+      "name": "Napoleon's Favorite",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sthelena.html"
+    },
+    {
+      "name": "Napoleon's Flank",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lanivernaise.html"
+    },
+    {
+      "name": "Narcotic",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/perpetualmotion.html"
+    },
+    {
+      "name": "Normandy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gypsy.html"
+    },
+    {
+      "name": "Ocean Towers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doubleseahaventowers.html"
+    },
+    {
+      "name": "Old Mole",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/stalactites.html"
+    },
+    {
+      "name": "Old Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/numerica.html"
+    },
+    {
+      "name": "One Away Three Away",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/accordion.html"
+    },
+    {
+      "name": "One Foundation",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/golf.html"
+    },
+    {
+      "name": "One-Handed",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/accordion.html"
+    },
+    {
+      "name": "Open Jumbo",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/opengargantua.html"
+    },
+    {
+      "name": "Order of Precedence",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/precedence.html"
+    },
+    {
+      "name": "Pack of Thieves",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/josephine.html"
+    },
+    {
+      "name": "Parisian",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/parisienne.html"
+    },
+    {
+      "name": "Park and Ride",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/freeparking.html"
+    },
+    {
+      "name": "Partners",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/captivequeens.html"
+    },
+    {
+      "name": "Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/auldlangsyne.html"
+    },
+    {
+      "name": "Pelmanism",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/concentration.html"
+    },
+    {
+      "name": "Persian Patience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/strata.html"
+    },
+    {
+      "name": "Pigtail",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/braid.html"
+    },
+    {
+      "name": "Pirate Gold",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simplepairs.html"
+    },
+    {
+      "name": "Plait",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/braid.html"
+    },
+    {
+      "name": "Plus Belle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/betsyross.html"
+    },
+    {
+      "name": "President's Cabinet",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/congress.html"
+    },
+    {
+      "name": "Pretzel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lineup.html"
+    },
+    {
+      "name": "Prime Minister",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/churchill.html"
+    },
+    {
+      "name": "Prisoners",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lockedcards.html"
+    },
+    {
+      "name": "Progression",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/calculation.html"
+    },
+    {
+      "name": "Propeller",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/windmill.html"
+    },
+    {
+      "name": "Provisions",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/storehouse.html"
+    },
+    {
+      "name": "Putt Putt",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedgolf.html"
+    },
+    {
+      "name": "Pyramid Clear",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedpyramid.html"
+    },
+    {
+      "name": "Pyramid Golf",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/elevator.html"
+    },
+    {
+      "name": "Pyramid's Stones",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedpyramid.html"
+    },
+    {
+      "name": "Pythagor",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/imaginarythirteen.html"
+    },
+    {
+      "name": "Quadrille",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/captivequeens.html"
+    },
+    {
+      "name": "Quadruple Alliance",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/betsyross.html"
+    },
+    {
+      "name": "Quasar",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/allinarow.html"
+    },
+    {
+      "name": "Queen's Audience",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingsaudience.html"
+    },
+    {
+      "name": "Queens",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pushpin.html"
+    },
+    {
+      "name": "Quilt",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/montecarlo.html"
+    },
+    {
+      "name": "Rangoon",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bluemoon.html"
+    },
+    {
+      "name": "Regiment",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/headsandtails.html"
+    },
+    {
+      "name": "Reinforcements",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/grantsreinforcement.html"
+    },
+    {
+      "name": "Reno",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/casinocanfield.html"
+    },
+    {
+      "name": "Retinue of Kings",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kings.html"
+    },
+    {
+      "name": "Roll Call",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hitormiss.html"
+    },
+    {
+      "name": "Roosevelt at San Juan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fortythieves.html"
+    },
+    {
+      "name": "Rosamund",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/rosamundsbower.html"
+    },
+    {
+      "name": "Roslyn",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/roslin.html"
+    },
+    {
+      "name": "Round Dance",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/contradance.html"
+    },
+    {
+      "name": "Round Dozen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/corona.html"
+    },
+    {
+      "name": "Royal Appointment",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalrendezvous.html"
+    },
+    {
+      "name": "Royal Secrets",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingssecrets.html"
+    },
+    {
+      "name": "Scarab",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/blackwidow.html"
+    },
+    {
+      "name": "Scheidungsgrund",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/groundsforadivorce.html"
+    },
+    {
+      "name": "Sea Spider",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/spiderweb.html"
+    },
+    {
+      "name": "Sea Towers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/seahaventowers.html"
+    },
+    {
+      "name": "Seven to Ace",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/siebenbisas.html"
+    },
+    {
+      "name": "Seventh Wonder",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sevenup.html"
+    },
+    {
+      "name": "Sham Battle",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/beleagueredcastle.html"
+    },
+    {
+      "name": "Simple Spark",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/singlespark.html"
+    },
+    {
+      "name": "Sir Tommy",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/numerica.html"
+    },
+    {
+      "name": "Solitairot",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/foolsup.html"
+    },
+    {
+      "name": "Solstice",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/doorway.html"
+    },
+    {
+      "name": "Spiderwort",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/bigspider.html"
+    },
+    {
+      "name": "Square",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pluto.html"
+    },
+    {
+      "name": "Steel Wheels",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eighteens.html"
+    },
+    {
+      "name": "Straight Up",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/storehouse.html"
+    },
+    {
+      "name": "Strip",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/takeaway.html"
+    },
+    {
+      "name": "Succession",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/precedence.html"
+    },
+    {
+      "name": "Suits Up",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/deck.html"
+    },
+    {
+      "name": "Sultan of Turkey",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sultan.html"
+    },
+    {
+      "name": "Sundial",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/clock.html"
+    },
+    {
+      "name": "Take Fourteen",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourteen.html"
+    },
+    {
+      "name": "Take Ten",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/tens.html"
+    },
+    {
+      "name": "Ten Twenty Thirty",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/decade.html"
+    },
+    {
+      "name": "The Bouquet",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flowergarden.html"
+    },
+    {
+      "name": "The Four Continents",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/hemispheres.html"
+    },
+    {
+      "name": "The Garden",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/flowergarden.html"
+    },
+    {
+      "name": "The Magic Seven",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sevenup.html"
+    },
+    {
+      "name": "The Queen and Her Lad",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/royalmarriage.html"
+    },
+    {
+      "name": "The Reserve",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/storehouse.html"
+    },
+    {
+      "name": "Thirteen Down",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/eaglewing.html"
+    },
+    {
+      "name": "Thirteen Packs",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/larasgame.html"
+    },
+    {
+      "name": "Thirteen Up",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/storehouse.html"
+    },
+    {
+      "name": "Thirty-Six Card Tableau",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/maria.html"
+    },
+    {
+      "name": "Thornq",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/geoffrey.html"
+    },
+    {
+      "name": "Thoughtful",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/saratoga.html"
+    },
+    {
+      "name": "Three Card Fan",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/shamrocks.html"
+    },
+    {
+      "name": "Three Pharaohs",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/pharaohs.html"
+    },
+    {
+      "name": "Toad in the Hole",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/toad.html"
+    },
+    {
+      "name": "Tours du Alice",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/seahaventowers.html"
+    },
+    {
+      "name": "Tower of Babel",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/accordion.html"
+    },
+    {
+      "name": "Tower of Hanoi",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/towerofhanoy.html"
+    },
+    {
+      "name": "Towers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/seahaventowers.html"
+    },
+    {
+      "name": "Travellers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/clock.html"
+    },
+    {
+      "name": "Treasure Hunt",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/simplepairs.html"
+    },
+    {
+      "name": "Treasure Trove",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/osmosis.html"
+    },
+    {
+      "name": "Tri Peaks",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/threepeaks.html"
+    },
+    {
+      "name": "Triple Easthaven",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/gypsy3decks.html"
+    },
+    {
+      "name": "Triplets",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/triplealliance.html"
+    },
+    {
+      "name": "Try Again",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/numerica.html"
+    },
+    {
+      "name": "Tut's Tomb",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/kingtut.html"
+    },
+    {
+      "name": "Twos",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/deuces.html"
+    },
+    {
+      "name": "Ukrainian Solitaire",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/russianspider.html"
+    },
+    {
+      "name": "Uncle Walter's",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/colonel.html"
+    },
+    {
+      "name": "Under Siege",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/citadel.html"
+    },
+    {
+      "name": "Upside-Down Pyramid",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/thievesofegypt.html"
+    },
+    {
+      "name": "Vacancies",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/montana.html"
+    },
+    {
+      "name": "Vanishing Cross",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/fourseasons.html"
+    },
+    {
+      "name": "Vassal",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/ladyofthemanor.html"
+    },
+    {
+      "name": "Washington's Favorite",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/sthelena.html"
+    },
+    {
+      "name": "Watch",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/relaxedclock.html"
+    },
+    {
+      "name": "Weavers",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/larasgame.html"
+    },
+    {
+      "name": "Wolfpack",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/takeaway.html"
+    },
+    {
+      "name": "Xantia",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/lasker.html"
+    },
+    {
+      "name": "XV",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/idesofmarch.html"
+    },
+    {
+      "name": "Yield",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/triangle.html"
+    },
+    {
+      "name": "Zigzag Course",
+      "url": "https://pysolfc.sourceforge.io/doc/rules/nationale.html"
+    }
+  ]
+}

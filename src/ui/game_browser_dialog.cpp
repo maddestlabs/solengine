@@ -1,4 +1,5 @@
 #include "solengine/ui/game_browser_dialog.hpp"
+#include "solengine/platform_url.hpp"
 #include "solengine/ui/clockwork_theme.hpp"
 #include "solengine/solitaire_board.hpp"
 #include "solengine/audio_foley.hpp"
@@ -199,7 +200,8 @@ void GameBrowserDialog::open(const std::string& activeGameId) {
     draggingScrollbar_ = false;
     activeGameId_ = activeGameId;
     searchQuery_ = "";
-    selectedCategory_ = "POPULAR";
+    textEdit_.moveToEnd(searchQuery_);
+    selectedCategory_ = "ALL";
     selectedFamily_ = "ALL";
     selectedMechanic_ = "ALL";
     selectedVisibility_ = "ALL";
@@ -237,11 +239,14 @@ void GameBrowserDialog::open(const std::string& activeGameId) {
 void GameBrowserDialog::close() noexcept {
     isOpen_ = false;
     draggingScrollbar_ = false;
+    pinnedRuleTooltipText_.clear();
+    ruleBadgeHits_.clear();
     pendingScrollToHighlighted_ = false;
     optionPicker_.close();
     pendingOptionApply_ = nullptr;
     scroller_.cancelDrag();
     classicScroller_.cancelDrag();
+    textEdit_.handleMouseUp();
     keypad_.clearHitRects();
 }
 
@@ -350,6 +355,7 @@ void GameBrowserDialog::rebuildQuickLaunchStrip() {
 }
 
 void GameBrowserDialog::syncPreviewToSelection(bool forceNextSeed) {
+    pinnedRuleTooltipText_.clear();
     if (classicViewMode_) {
         if (const SolitaireGameDef* def = activeClassicGameDef()) {
             liveDemo_.setGame(*def, forceNextSeed, 0.22f);
@@ -386,6 +392,19 @@ void GameBrowserDialog::update(float dt) {
     if (optionPicker_.isOpen()) {
         optionPicker_.update(clampedDt);
     }
+    if (keypadVisible_) {
+        const auto rep = keypad_.updateRepeat(clampedDt);
+        if (rep.type == OnscreenKeypad::EventType::Char) {
+            handleChar(static_cast<unsigned int>(static_cast<unsigned char>(rep.ch)));
+        } else if (rep.type == OnscreenKeypad::EventType::Backspace) {
+            if (textEdit_.backspace(searchQuery_, false)) {
+                scroller_.reset(0.0f);
+                highlightedIndex_ = 0;
+                cursorBlinkTimer_ = 0.0f;
+                updateFilter();
+            }
+        }
+    }
 
     if (!liveDemo_.hasBoard()) {
         syncPreviewToSelection(false);
@@ -395,6 +414,7 @@ void GameBrowserDialog::update(float dt) {
 
 void GameBrowserDialog::setSearchQuery(const std::string& text) {
     searchQuery_ = text;
+    textEdit_.moveToEnd(searchQuery_);
     scroller_.reset(0.0f);
     highlightedIndex_ = 0;
     updateFilter();
@@ -404,6 +424,11 @@ void GameBrowserDialog::handleMouseMove(float mouseX, float mouseY) {
     if (!isOpen_) return;
     if (optionPicker_.isOpen()) {
         optionPicker_.handleMouseMove(mouseX, mouseY);
+        return;
+    }
+    keypad_.handleMouseMove(mouseX, mouseY);
+    if (textEdit_.handleMouseMove(searchQuery_, mouseX)) {
+        cursorBlinkTimer_ = 0.0f;
         return;
     }
     if (draggingScrollbar_ && scroller_.maxOffset() > 0.5f) {
@@ -426,7 +451,7 @@ void GameBrowserDialog::handleMouseMove(float mouseX, float mouseY) {
 
 bool GameBrowserDialog::hasActiveFilters() const noexcept {
     return !searchQuery_.empty() ||
-           (selectedCategory_ != "POPULAR" && selectedCategory_ != "ALL") ||
+           selectedCategory_ != "ALL" ||
            selectedFamily_ != "ALL" ||
            selectedInventor_ != "ALL" ||
            selectedSkill_ != 0 ||
@@ -437,7 +462,8 @@ bool GameBrowserDialog::hasActiveFilters() const noexcept {
 
 void GameBrowserDialog::resetAllFilters() {
     searchQuery_.clear();
-    selectedCategory_ = "POPULAR";
+    textEdit_.moveToEnd(searchQuery_);
+    selectedCategory_ = "ALL";
     selectedFamily_ = "ALL";
     selectedInventor_ = "ALL";
     selectedInventorLabel_ = "Inventor";
@@ -1481,15 +1507,26 @@ void GameBrowserDialog::render(
         const float qY = curY + (searchBoxH - 11.5f) * 0.5f - 0.5f;
         const float cursorH = std::min(17.0f, searchBoxH - 10.0f);
         const float cursorY = curY + (searchBoxH - cursorH) * 0.5f;
-        float textW = eatsbits::ui::glyph::getVectorTextWidth(11.5f, searchQuery_.c_str());
-        eatsbits::ui::glyph::drawVectorText(r, searchQuery_.c_str(), searchBoxX + 12.0f, qY, 11.5f, pal.accentR, pal.accentG, pal.accentB, 1.0f);
-        if (showCursor) {
-            r.drawRect(searchBoxX + 14.0f + textW, cursorY, 1.5f, cursorH, pal.accentR, pal.accentG, pal.accentB, 0.95f);
-        }
+        const float textStartX = searchBoxX + 12.0f;
 
         // Clear [X] button inside search box (left of keypad toggle)
         const float clearBtnW = 22.0f;
         clearBtnRect_ = {rightControlsX - clearBtnW, curY + (searchBoxH - clearBtnW) * 0.5f, clearBtnW, clearBtnW};
+        const float maxTextRightX = clearBtnRect_.x - 6.0f;
+
+        textEdit_.renderSelection(
+            r, searchQuery_, textStartX, cursorY, cursorH, 11.5f,
+            pal.accentR, pal.accentG, pal.accentB, maxTextRightX
+        );
+        float textW = eatsbits::ui::glyph::getVectorTextWidth(11.5f, searchQuery_.c_str());
+        eatsbits::ui::glyph::drawVectorText(r, searchQuery_.c_str(), textStartX, qY, 11.5f, pal.accentR, pal.accentG, pal.accentB, 1.0f);
+        if (showCursor) {
+            textEdit_.renderCaret(
+                r, searchQuery_, textStartX, cursorY, cursorH, 11.5f,
+                pal.accentR, pal.accentG, pal.accentB, maxTextRightX
+            );
+        }
+
         const bool clearHov = clearBtnRect_.contains(mouseX, mouseY);
         if (clearHov) {
             r.drawRoundedRect(clearBtnRect_.x, clearBtnRect_.y, clearBtnRect_.w, clearBtnRect_.h, 3.0f, 0.25f, 0.15f, 0.15f, 0.85f, 3);
@@ -1564,8 +1601,8 @@ void GameBrowserDialog::render(
 
     struct QuickTab { const char* value; const char* label; VectorIconId icon; };
     std::vector<QuickTab> tabs;
-    tabs.push_back({"POPULAR",   isMobile ? "POP" : "POPULAR",   VectorIconId::Popular});
     tabs.push_back({"ALL",       "ALL",                          VectorIconId::None});
+    tabs.push_back({"POPULAR",   isMobile ? "POP" : "POPULAR",   VectorIconId::Popular});
     tabs.push_back({"FAVORITES", isMobile ? "FAV" : "FAVORITES", VectorIconId::Star});
     tabs.push_back({"INFINITE",  isMobile ? "INF" : "INFINITE",  VectorIconId::Infinity});
     if (!GameRegistry::instance().allSeries().empty()) {
@@ -1768,6 +1805,12 @@ void GameBrowserDialog::render(
     const bool hasSelection = !filteredGames_.empty() && highlightedIndex_ >= 0 &&
                               highlightedIndex_ < static_cast<int>(filteredGames_.size());
 
+    docsBtnRect_ = {};
+    ruleBadgeHits_.clear();
+    std::string hoveredRuleTooltip;
+    float hoveredRuleTipX = mouseX;
+    float hoveredRuleTipY = mouseY;
+
     if (isMobile) {
         // Mobile: Pinned Top Live Demo Stage + Scrollable List below
         listX_ = dialogX_ + 12.0f;
@@ -1849,35 +1892,108 @@ void GameBrowserDialog::render(
             const float infoW = paneW - 24.0f;
             const float infoBottom = paneY + paneH - 8.0f;
 
-            // Title + seed badge on right
-            eatsbits::ui::glyph::drawVectorText(r, sel.name.c_str(), infoX, infoY, 13.5f,
-                                                pal.accentR, pal.accentG, pal.accentB, 1.0f);
+            // Right-aligned external DOCS link pill (dedicated sky-blue external-link color + arrow icon)
+            const char* docsLbl = sel.docSlug.empty() ? "DOCS" : "GAME DOCS";
+            const float docsLblW = eatsbits::ui::glyph::getVectorTextWidth(8.5f, docsLbl);
+            const float docsIcoSz = 9.5f;
+            const float docsW = docsLblW + docsIcoSz + 16.0f;
+            const float docsH = 19.0f;
+            const float docsX = infoX + infoW - docsW;
+            const float docsY = infoY - 1.5f;
+            docsBtnRect_ = {docsX, docsY, docsW, docsH};
+            const bool docsHov = docsBtnRect_.contains(mouseX, mouseY);
+            r.drawRoundedRect(
+                docsX, docsY, docsW, docsH, 4.0f,
+                docsHov ? vector_icon::kExternalLinkHoverBgR : vector_icon::kExternalLinkBgR,
+                docsHov ? vector_icon::kExternalLinkHoverBgG : vector_icon::kExternalLinkBgG,
+                docsHov ? vector_icon::kExternalLinkHoverBgB : vector_icon::kExternalLinkBgB,
+                0.96f, 3
+            );
+            r.drawRoundedRectOutline(
+                docsX, docsY, docsW, docsH, 4.0f,
+                docsHov ? vector_icon::kExternalLinkHoverFgR : vector_icon::kExternalLinkBorderR,
+                docsHov ? vector_icon::kExternalLinkHoverFgG : vector_icon::kExternalLinkBorderG,
+                docsHov ? vector_icon::kExternalLinkHoverFgB : vector_icon::kExternalLinkBorderB,
+                docsHov ? 0.96f : 0.85f, 1.1f, 3
+            );
+            const float extFgR = docsHov ? vector_icon::kExternalLinkHoverFgR : vector_icon::kExternalLinkFgR;
+            const float extFgG = docsHov ? vector_icon::kExternalLinkHoverFgG : vector_icon::kExternalLinkFgG;
+            const float extFgB = docsHov ? vector_icon::kExternalLinkHoverFgB : vector_icon::kExternalLinkFgB;
+            eatsbits::ui::glyph::drawVectorText(r, docsLbl, docsX + 6.0f, docsY + (docsH - 8.5f) * 0.5f, 8.5f,
+                                                extFgR, extFgG, extFgB, 1.0f);
+            VectorIconRenderer::instance().renderIcon(
+                r, VectorIconId::ExternalLink,
+                docsX + 6.0f + docsLblW + 4.0f, docsY + (docsH - docsIcoSz) * 0.5f, docsIcoSz, docsIcoSz,
+                extFgR, extFgG, extFgB, 0.98f
+            );
 
+            // Seed badge just to the left of the Docs button
             std::string seedTag = "Seed #" + std::to_string(liveDemo_.seed());
             if (sel.demoSeeds.size() > 1) {
                 seedTag += " (" + std::to_string((liveDemo_.seedCursor() % sel.demoSeeds.size()) + 1) +
                            "/" + std::to_string(sel.demoSeeds.size()) + ")";
             }
             const float seedTw = eatsbits::ui::glyph::getVectorTextWidth(8.5f, seedTag.c_str());
-            eatsbits::ui::glyph::drawVectorText(r, seedTag.c_str(), infoX + infoW - seedTw, infoY + 3.0f, 8.5f,
-                                                0.72f, 0.70f, 0.65f, 0.88f);
+            const float seedX = docsX - seedTw - 10.0f;
+            if (seedX > infoX + 80.0f) {
+                eatsbits::ui::glyph::drawVectorText(r, seedTag.c_str(), seedX, infoY + 3.0f, 8.5f,
+                                                    0.72f, 0.70f, 0.65f, 0.88f);
+            }
+
+            // Title (trimmed cleanly to never collide with Seed/Docs)
+            const float titleRightEdge = (seedX > infoX + 80.0f) ? (seedX - 8.0f) : (docsX - 8.0f);
+            const float titleMaxW = std::max(50.0f, titleRightEdge - infoX);
+            std::string selTitle = sel.name;
+            while (selTitle.size() > 6 && eatsbits::ui::glyph::getVectorTextWidth(13.5f, selTitle.c_str()) > titleMaxW) {
+                selTitle.resize(selTitle.size() - 4);
+                selTitle += "...";
+            }
+            eatsbits::ui::glyph::drawVectorText(r, selTitle.c_str(), infoX, infoY, 13.5f,
+                                                pal.accentR, pal.accentG, pal.accentB, 1.0f);
             infoY += 20.0f;
 
-            // Metadata line
-            std::string metaLine = sel.family + "  *  " + std::to_string(sel.decks) +
-                                   (sel.decks == 1 ? " Deck" : " Decks");
-            if (sel.deckCards > 0) metaLine += " (" + std::to_string(sel.deckCards) + " Cards)";
-            metaLine += "  *  " + std::to_string(sel.tableaus) + " Cols";
-            if (sel.freecells > 0) metaLine += "  *  " + std::to_string(sel.freecells) + " Cells";
-            if (!sel.visibility.empty()) {
-                metaLine += "  *  ";
-                if (sel.visibility == "open") metaLine += "Open Info";
-                else if (sel.visibility == "closed" || sel.visibility == "hidden") metaLine += "Hidden Info";
-                else metaLine += "Half-Open";
+            // Aliases ("aka ...") line when alternate names exist
+            if (!sel.alternateNames.empty() && infoY + 13.0f < infoBottom) {
+                std::string akaLine = "aka: ";
+                for (size_t ai = 0; ai < sel.alternateNames.size(); ++ai) {
+                    if (ai > 0) akaLine += ", ";
+                    akaLine += sel.alternateNames[ai];
+                }
+                while (akaLine.size() > 8 && eatsbits::ui::glyph::getVectorTextWidth(8.6f, akaLine.c_str()) > infoW) {
+                    akaLine.resize(akaLine.size() - 4);
+                    akaLine += "...";
+                }
+                eatsbits::ui::glyph::drawVectorText(r, akaLine.c_str(), infoX, infoY, 8.6f,
+                                                    0.78f, 0.75f, 0.68f, 0.90f);
+                infoY += 14.0f;
             }
-            eatsbits::ui::glyph::drawVectorText(r, metaLine.c_str(), infoX, infoY, 9.2f,
-                                                pal.trimR, pal.trimG, pal.trimB, 0.90f);
-            infoY += 17.0f;
+
+            // Visual Rule Badge Strip (matches Help sidebar icons + hover/click tooltips)
+            if (infoY + 24.0f < infoBottom) {
+                const float stripH = vector_icon::drawGameRuleStrip(
+                    r, sel, infoX, infoY, infoW,
+                    pal.accentR, pal.accentG, pal.accentB,
+                    pal.trimR, pal.trimG, pal.trimB,
+                    0.96f,
+                    &ruleBadgeHits_
+                );
+                for (const auto& rh : ruleBadgeHits_) {
+                    const bool pillHov = (mouseX >= rh.x && mouseX <= rh.x + rh.w &&
+                                          mouseY >= rh.y && mouseY <= rh.y + rh.h);
+                    const bool pillPinned = (!pinnedRuleTooltipText_.empty() &&
+                                             pinnedRuleTooltipText_ == rh.tooltip);
+                    if (pillHov || pillPinned) {
+                        r.drawRoundedRectOutline(rh.x, rh.y, rh.w, rh.h, 4.0f,
+                                                 pal.accentR, pal.accentG, pal.accentB, 0.95f, 1.4f, 3);
+                    }
+                    if (pillHov) {
+                        hoveredRuleTooltip = rh.tooltip;
+                        hoveredRuleTipX = rh.x + rh.w * 0.5f;
+                        hoveredRuleTipY = rh.y;
+                    }
+                }
+                infoY += std::max(24.0f, stripH + 6.0f);
+            }
 
             // Word-wrapped description
             if (!sel.description.empty() && infoY + 12.0f < infoBottom) {
@@ -2067,9 +2183,26 @@ void GameBrowserDialog::render(
                                                 isActive ? 1.0f : ((isHighlighted || isHov) ? pal.accentG : 0.93f),
                                                 isActive ? 0.50f : ((isHighlighted || isHov) ? pal.accentB : 0.88f), 1.0f);
 
-            // Subtitle line: compact metadata on desktop (full description is in right pane), or short description on mobile
+            // Subtitle line: highlight matched alias when searching by alias, otherwise compact metadata / description
+            std::string matchedAlias;
+            if (!searchQuery_.empty() && !g.alternateNames.empty()) {
+                const std::string qLow = toLowerAscii(searchQuery_);
+                if (toLowerAscii(g.name).find(qLow) == std::string::npos) {
+                    for (const auto& alt : g.alternateNames) {
+                        if (toLowerAscii(alt).find(qLow) != std::string::npos) {
+                            matchedAlias = alt;
+                            break;
+                        }
+                    }
+                }
+            }
             std::string subStr;
-            if (!isMobile) {
+            if (!matchedAlias.empty()) {
+                subStr = "aka " + matchedAlias;
+                if (!isMobile) {
+                    subStr += " * " + std::to_string(g.decks) + (g.decks == 1 ? " Deck" : " Decks");
+                }
+            } else if (!isMobile) {
                 subStr = std::to_string(g.decks) + (g.decks == 1 ? " Deck" : " Decks") +
                          " * " + std::to_string(g.tableaus) + " Cols";
                 if (g.freecells > 0) subStr += " * " + std::to_string(g.freecells) + " Cells";
@@ -2085,7 +2218,14 @@ void GameBrowserDialog::render(
                 subStr += "...";
             }
             if (!subStr.empty()) {
-                eatsbits::ui::glyph::drawVectorText(r, subStr.c_str(), textLeftX, cy + 29.0f, 8.8f, 0.78f, 0.76f, 0.70f, 0.88f);
+                const bool aliasMatch = !matchedAlias.empty();
+                eatsbits::ui::glyph::drawVectorText(
+                    r, subStr.c_str(), textLeftX, cy + 29.0f, 8.8f,
+                    aliasMatch ? pal.accentR : 0.78f,
+                    aliasMatch ? pal.accentG : 0.76f,
+                    aliasMatch ? pal.accentB : 0.70f,
+                    aliasMatch ? 0.96f : 0.88f
+                );
             }
         }
 
@@ -2221,6 +2361,52 @@ void GameBrowserDialog::render(
         ? longCountStr : shortCountStr;
     eatsbits::ui::glyph::drawVectorText(r, countStr.c_str(), countX, footerY + 8.5f, 10.0f, 0.80f, 0.78f, 0.72f, 0.85f);
 
+    // 7b. Floating Rule-Badge Tooltip (hover or tap-pinned) above the Details Pane
+    {
+        const std::string& activeTip = !hoveredRuleTooltip.empty() ? hoveredRuleTooltip : pinnedRuleTooltipText_;
+        const float tipAnchorX = !hoveredRuleTooltip.empty() ? hoveredRuleTipX : pinnedRuleTooltipX_;
+        const float tipAnchorY = !hoveredRuleTooltip.empty() ? hoveredRuleTipY : pinnedRuleTooltipY_;
+        if (!activeTip.empty() && !optionPicker_.isOpen()) {
+            // Simple word-wrap into <= 240px lines
+            std::vector<std::string> tipLines;
+            std::string cur;
+            size_t p = 0;
+            while (p < activeTip.size()) {
+                size_t sp = activeTip.find(' ', p);
+                std::string w = (sp == std::string::npos) ? activeTip.substr(p) : activeTip.substr(p, sp - p);
+                std::string cand = cur.empty() ? w : (cur + " " + w);
+                if (!cur.empty() && eatsbits::ui::glyph::getVectorTextWidth(9.2f, cand.c_str()) > 240.0f) {
+                    tipLines.push_back(cur);
+                    cur = w;
+                } else {
+                    cur = std::move(cand);
+                }
+                if (sp == std::string::npos) break;
+                p = sp + 1;
+            }
+            if (!cur.empty()) tipLines.push_back(cur);
+
+            float maxW = 0.0f;
+            for (const auto& tl : tipLines) {
+                maxW = std::max(maxW, eatsbits::ui::glyph::getVectorTextWidth(9.2f, tl.c_str()));
+            }
+            const float boxW = std::min(264.0f, maxW + 18.0f);
+            const float boxH = static_cast<float>(tipLines.size()) * 13.5f + 12.0f;
+            const float boxX = std::clamp(tipAnchorX - boxW * 0.5f, dialogX_ + 8.0f, dialogX_ + dialogW_ - boxW - 8.0f);
+            float boxY = tipAnchorY - boxH - 8.0f;
+            if (boxY < dialogY_ + 8.0f) boxY = tipAnchorY + 26.0f;
+
+            r.drawRoundedRect(boxX + 2.0f, boxY + 3.0f, boxW, boxH, 5.0f, 0.0f, 0.0f, 0.0f, 0.45f, 4);
+            r.drawRoundedRect(boxX, boxY, boxW, boxH, 5.0f, 0.09f, 0.11f, 0.10f, 0.97f, 4);
+            r.drawRoundedRectOutline(boxX, boxY, boxW, boxH, 5.0f, pal.accentR, pal.accentG, pal.accentB, 0.90f, 1.2f, 4);
+            float ly = boxY + 6.5f;
+            for (const auto& tl : tipLines) {
+                eatsbits::ui::glyph::drawVectorText(r, tl.c_str(), boxX + 9.0f, ly, 9.2f, 0.96f, 0.94f, 0.88f, 1.0f);
+                ly += 13.5f;
+            }
+        }
+    }
+
     // 8. Nested scrollable picker overlay (Family, Type, Info, Decks, Sort)
     if (optionPicker_.isOpen()) {
         const bool isClockwork = (SettingsManager::instance().settings().guiTheme == GuiThemeStyle::ClockworkEngine);
@@ -2339,6 +2525,7 @@ bool GameBrowserDialog::handleMouseButton(
 
             if (!searchQuery_.empty() && clearBtnRect_.contains(mouseX, mouseY)) {
                 searchQuery_.clear();
+                textEdit_.moveToEnd(searchQuery_);
                 scroller_.reset(0.0f);
                 highlightedIndex_ = 0;
                 updateFilter();
@@ -2346,12 +2533,16 @@ bool GameBrowserDialog::handleMouseButton(
                 return true;
             }
 
-            // Tapping the search box on mobile opens the in-engine keypad (no OS keyboard)
-            if (isMobileLayout_ && !keypadVisible_) {
-                keypadVisible_ = true;
+            // Clicking/tapping an empty search box toggles the onscreen keyboard
+            if (searchQuery_.empty()) {
+                keypadVisible_ = !keypadVisible_;
                 keypadUserToggled_ = true;
-                previewCollapsedMobile_ = true;
+                if (keypadVisible_ && isMobileLayout_) {
+                    previewCollapsedMobile_ = true;
+                }
                 foley.triggerSound(FoleySound::WoodClick, 0.6f);
+            } else {
+                textEdit_.handleMouseDown(searchQuery_, mouseX, false);
             }
             return true;
         }
@@ -2362,8 +2553,7 @@ bool GameBrowserDialog::handleMouseButton(
             if (ev.type == OnscreenKeypad::EventType::Char) {
                 handleChar(static_cast<unsigned int>(static_cast<unsigned char>(ev.ch)));
             } else if (ev.type == OnscreenKeypad::EventType::Backspace) {
-                if (!searchQuery_.empty()) {
-                    searchQuery_.pop_back();
+                if (textEdit_.backspace(searchQuery_, false)) {
                     scroller_.reset(0.0f);
                     highlightedIndex_ = 0;
                     cursorBlinkTimer_ = 0.0f;
@@ -2372,6 +2562,7 @@ bool GameBrowserDialog::handleMouseButton(
             } else if (ev.type == OnscreenKeypad::EventType::Clear) {
                 if (!searchQuery_.empty()) {
                     searchQuery_.clear();
+                    textEdit_.moveToEnd(searchQuery_);
                     scroller_.reset(0.0f);
                     highlightedIndex_ = 0;
                     cursorBlinkTimer_ = 0.0f;
@@ -2451,7 +2642,30 @@ bool GameBrowserDialog::handleMouseButton(
             return true;
         }
 
-        // 4b. Check Live Demo micro-controls (Pause/Play, Speed, Next Seed, Mobile Hide/Show)
+        // 4b. Check Details Pane external Docs button & Rule-Badge tap tooltips
+        if (docsBtnRect_.contains(mouseX, mouseY) &&
+            !filteredGames_.empty() && highlightedIndex_ >= 0 &&
+            highlightedIndex_ < static_cast<int>(filteredGames_.size())) {
+            openExternalUrl(gameDocsUrl(filteredGames_[static_cast<size_t>(highlightedIndex_)]));
+            foley.triggerSound(FoleySound::WoodClick, 0.85f);
+            return true;
+        }
+        for (const auto& rh : ruleBadgeHits_) {
+            if (mouseX >= rh.x && mouseX <= rh.x + rh.w && mouseY >= rh.y && mouseY <= rh.y + rh.h) {
+                if (pinnedRuleTooltipText_ == rh.tooltip) {
+                    pinnedRuleTooltipText_.clear();
+                } else {
+                    pinnedRuleTooltipText_ = rh.tooltip;
+                    pinnedRuleTooltipX_ = rh.x + rh.w * 0.5f;
+                    pinnedRuleTooltipY_ = rh.y;
+                }
+                foley.triggerSound(FoleySound::WoodClick, 0.65f);
+                return true;
+            }
+        }
+        pinnedRuleTooltipText_.clear();
+
+        // 4c. Check Live Demo micro-controls (Pause/Play, Speed, Next Seed, Mobile Hide/Show)
         bool collapseClicked = false;
         if (liveDemo_.handleClick(mouseX, mouseY, foley, &collapseClicked)) {
             if (collapseClicked) {
@@ -2558,6 +2772,8 @@ bool GameBrowserDialog::handleMouseButton(
             draggingScrollbar_ = false;
             return true;
         }
+        textEdit_.handleMouseUp();
+        keypad_.cancelRepeat();
         if (scroller_.isPointerDown()) {
             const bool suppressClick = scroller_.endDrag();
             if (suppressClick) {
@@ -2647,6 +2863,7 @@ bool GameBrowserDialog::handleKey(
     if (key == 256) { // GLFW_KEY_ESCAPE
         if (!searchQuery_.empty()) {
             searchQuery_.clear();
+            textEdit_.moveToEnd(searchQuery_);
             scroller_.reset(0.0f);
             highlightedIndex_ = 0;
             updateFilter();
@@ -2669,14 +2886,20 @@ bool GameBrowserDialog::handleKey(
         }
     }
 
-    if (key == 259) { // GLFW_KEY_BACKSPACE
-        if (!classicViewMode_ && !searchQuery_.empty()) {
-            searchQuery_.pop_back();
-            scroller_.reset(0.0f);
-            highlightedIndex_ = 0;
-            updateFilter();
-            cursorBlinkTimer_ = 0.0f;
-            foley.triggerSound(FoleySound::WoodClick, 0.5f);
+    if (!classicViewMode_) {
+        const auto editRes = textEdit_.handleEditKey(searchQuery_, key, mods, 128);
+        if (editRes.handled) {
+            if (editRes.textChanged) {
+                scroller_.reset(0.0f);
+                highlightedIndex_ = 0;
+                updateFilter();
+                if (key == 259 || key == 261) {
+                    foley.triggerSound(FoleySound::WoodClick, 0.45f);
+                }
+            }
+            if (editRes.cursorMoved || editRes.textChanged) {
+                cursorBlinkTimer_ = 0.0f;
+            }
             return true;
         }
     }
@@ -2726,12 +2949,13 @@ bool GameBrowserDialog::handleChar(unsigned int codepoint) {
             // Typing in Classic View seamlessly transitions into Full Library search
             setClassicViewMode(false);
         }
-        searchQuery_ += static_cast<char>(codepoint);
-        searchFocused_ = true;
-        cursorBlinkTimer_ = 0.0f;
-        scroller_.reset(0.0f);
-        highlightedIndex_ = 0;
-        updateFilter();
+        if (textEdit_.insertChar(searchQuery_, static_cast<char>(codepoint), 128)) {
+            searchFocused_ = true;
+            cursorBlinkTimer_ = 0.0f;
+            scroller_.reset(0.0f);
+            highlightedIndex_ = 0;
+            updateFilter();
+        }
         return true;
     }
     return false;

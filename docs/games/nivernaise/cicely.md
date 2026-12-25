@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/nivernaise.eats](../../../games/nivernaise.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Builder-friendly *Tournament* variant: 8 four-card piles built up or down in suit + 8 single-card reserve cells (0 redeals). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

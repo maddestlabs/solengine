@@ -1,0 +1,357 @@
+{
+  "spec": "card-layout/1",
+  "name": "Algerian",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -4.22,
+      "y": -2.02
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -3.01,
+      "y": -2.02
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -1.81,
+      "y": -2.02
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -0.6,
+      "y": -2.02
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": 0.6,
+      "y": -2.02
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": 1.81,
+      "y": -2.02
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": 3.01,
+      "y": -2.02
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": 4.22,
+      "y": -2.02
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -4.22,
+      "y": -0.34,
+      "z": 1
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -3.01,
+      "y": -0.34,
+      "z": 1
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -1.81,
+      "y": -0.34,
+      "z": 1
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -0.6,
+      "y": -0.34,
+      "z": 1
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.6,
+      "y": -0.34,
+      "z": 1
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 1.81,
+      "y": -0.34,
+      "z": 1
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 3.01,
+      "y": -0.34,
+      "z": 1
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": 4.22,
+      "y": -0.34,
+      "z": 1
+    },
+    {
+      "id": "z16",
+      "role": "reserve",
+      "x": -2.41,
+      "y": 2.02,
+      "z": 1
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -1.21,
+      "y": 2.02,
+      "z": 1
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 2.02,
+      "z": 1
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": 1.21,
+      "y": 2.02,
+      "z": 1
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": 2.41,
+      "y": 2.02,
+      "z": 1
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 3.62,
+      "y": 2.02,
+      "z": 1
+    },
+    {
+      "id": "z22",
+      "role": "stock",
+      "x": -3.62,
+      "y": 2.02,
+      "z": 2
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "algerian",
+      "family": "Algerian",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJBbGdlcmlhbiIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MiwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi00LjIyLCJ5IjotMi4wMn0seyJpZCI6InoxIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMy4wMSwieSI6LTIuMDJ9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTEuODEsInkiOi0yLjAyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjYsInkiOi0yLjAyfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuNiwieSI6LTIuMDJ9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MS44MSwieSI6LTIuMDJ9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My4wMSwieSI6LTIuMDJ9LHsiaWQiOiJ6NyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NC4yMiwieSI6LTIuMDJ9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTQuMjIsInkiOi0wLjM0LCJ6IjoxfSx7ImlkIjoiejkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0zLjAxLCJ5IjotMC4zNCwieiI6MX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuODEsInkiOi0wLjM0LCJ6IjoxfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC42LCJ5IjotMC4zNCwieiI6MX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC42LCJ5IjotMC4zNCwieiI6MX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS44MSwieSI6LTAuMzQsInoiOjF9LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuMDEsInkiOi0wLjM0LCJ6IjoxfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4Ijo0LjIyLCJ5IjotMC4zNCwieiI6MX0seyJpZCI6InoxNiIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTIuNDEsInkiOjIuMDIsInoiOjF9LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjIxLCJ5IjoyLjAyLCJ6IjoxfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjIuMDIsInoiOjF9LHsiaWQiOiJ6MTkiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMjEsInkiOjIuMDIsInoiOjF9LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuNDEsInkiOjIuMDIsInoiOjF9LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuNjIsInkiOjIuMDIsInoiOjF9LHsiaWQiOiJ6MjIiLCJyb2xlIjoic3RvY2siLCJ4IjotMy42MiwieSI6Mi4wMiwieiI6Mn1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "Build one Ace of each suit up to King."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "Build one Ace of each suit up to King."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "Build one Ace of each suit up to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations Up (1-4)",
+          "desc": "Build one Ace of each suit up to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations Down (5-8)",
+          "desc": "Build one King of each suit down to Ace."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations Down (5-8)",
+          "desc": "Build one King of each suit down to Ace."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations Down (5-8)",
+          "desc": "Build one King of each suit down to Ace."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations Down (5-8)",
+          "desc": "Build one King of each suit down to Ace."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build up or down by suit, wrapping K-A (single cards only). Any card fills empty spaces."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build up or down by suit, wrapping K-A (single cards only). Any card fills empty spaces."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build up or down by suit, wrapping K-A (single cards only). Any card fills empty spaces."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build up or down by suit, wrapping K-A (single cards only). Any card fills empty spaces."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build up or down by suit, wrapping K-A (single cards only). Any card fills empty spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build up or down by suit, wrapping K-A (single cards only). Any card fills empty spaces."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build up or down by suit, wrapping K-A (single cards only). Any card fills empty spaces."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (8 Piles)",
+          "desc": "Build up or down by suit, wrapping K-A (single cards only). Any card fills empty spaces."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "RES",
+          "role": "reserve",
+          "name": "Reserves (6 Piles)",
+          "desc": "Start with 4 cards each; top card plays to foundations or tableau."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Reserves (6 Piles)",
+          "desc": "Start with 4 cards each; top card plays to foundations or tableau."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Reserves (6 Piles)",
+          "desc": "Start with 4 cards each; top card plays to foundations or tableau."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Reserves (6 Piles)",
+          "desc": "Start with 4 cards each; top card plays to foundations or tableau."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Reserves (6 Piles)",
+          "desc": "Start with 4 cards each; top card plays to foundations or tableau."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Reserves (6 Piles)",
+          "desc": "Start with 4 cards each; top card plays to foundations or tableau."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Deals 2 cards to each reserve (6 times), then deals the last 8 cards 1 to each tableau."
+        }
+      ]
+    }
+  }
+}

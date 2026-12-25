@@ -97,6 +97,7 @@ sol.define_game({
     family: "Osmosis",
     category: "POPULAR",
     mechanic: "building",
+    empty_tableau: "none",
     visibility: "half_open",
     tags: ["classic", "grid", "reserve", "single_deck", "draw_3"],
     layout: "grid",
@@ -130,6 +131,219 @@ sol.define_game({
             { index: 0, name: "Foundations (1-4)", desc: "Foundation 1 accepts any card of its suit; Foundations 2-4 require the same rank to already be in the row above." },
             { index: 4, name: "4 Reserve Piles (4 Each)", desc: "3 face-down, 1 face-up; uncovered cards flip automatically." },
             { index: 9, name: "Stock & Waste", desc: "Draw 3 cards at a time; unlimited redeals." }
+        ]
+    }
+})
+
+# --- Bridesmaids (Osmosis without Reserve Piles: 1 starter card on Fnd 0, 51 in Stock, Draw 3, unlimited redeals) ---
+def bm_deal():
+    set_stat("REDEALS", 0)
+    if zone_size(9) > 0:
+        move_cards(9, zone_size(9) - 1, 0)
+        flip_card(0, 0, True)
+        set_stat("BASE_RANK", card_rank(0, 0))
+    return True
+
+sol.define_game({
+    id: "bridesmaids",
+    name: "Bridesmaids",
+    family: "Osmosis",
+    category: "POPULAR",
+    mechanic: "building",
+    empty_tableau: "none",
+    visibility: "half_open",
+    tags: ["classic", "grid", "single_deck", "draw_3"],
+    layout: "grid",
+    foundation_mode: "custom",
+    description: "Streamlined reserve-free Osmosis. Play directly from the Stock/Waste (Draw 3, unlimited redeals) into 4 Osmosis foundations where each lower foundation may only add ranks already present in the foundation above it.",
+    decks: 1,
+    tableaus: 5,
+    foundations: 4,
+    freecells: 0,
+    grid_cols: 4,
+    tableau_deal_counts: [0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 3,
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: osm_eval,
+    on_deal: bm_deal,
+    can_pick: osm_pick,
+    can_drop: osm_drop,
+    on_stock_click: osm_stock,
+    get_status: osm_status,
+    doc: {
+        meta: [1, "Very Quick", 3, "Moderate", 2, "Casual"],
+        aliases: [],
+        goal: ["Move all 52 cards into the 4 Osmosis suit foundations (13 each).", "No legal plays remain across a full Stock cycle."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Foundation 1 accepts any card of its suit; Foundations 2-4 require the same rank to already be in the row above." },
+            { index: 9, name: "Stock & Waste", desc: "51 cards in Stock; draw 3 at a time with unlimited redeals." }
+        ]
+    }
+})
+
+# --- Peek (Open-Reserve Osmosis: all 16 reserve cards dealt face-up) ---
+def peek_deal():
+    set_stat("REDEALS", 0)
+    z = 4
+    while z <= 7:
+        k = 0
+        while k < 4 and zone_size(9) > 0:
+            move_cards(9, zone_size(9) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    if zone_size(9) > 0:
+        move_cards(9, zone_size(9) - 1, 0)
+        flip_card(0, 0, True)
+        set_stat("BASE_RANK", card_rank(0, 0))
+    return True
+
+sol.define_game({
+    id: "peek",
+    name: "Peek",
+    family: "Osmosis",
+    category: "POPULAR",
+    mechanic: "building",
+    empty_tableau: "none",
+    visibility: "half_open",
+    tags: ["classic", "grid", "reserve", "single_deck", "draw_3"],
+    layout: "grid",
+    foundation_mode: "custom",
+    description: "Open-reserve variant of Osmosis. All 4 reserve piles of 4 cards are dealt face-up so you can plan your suit order ahead of time. Draw 3 from Stock, unlimited redeals.",
+    decks: 1,
+    tableaus: 5,
+    foundations: 4,
+    freecells: 0,
+    grid_cols: 4,
+    tableau_deal_counts: [0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 3,
+    max_redeals: -1,
+    demo_seed: 48,
+    demo_seeds: [48],
+    eval_heuristic: osm_eval,
+    on_deal: peek_deal,
+    can_pick: osm_pick,
+    can_drop: osm_drop,
+    on_stock_click: osm_stock,
+    get_status: osm_status,
+    doc: {
+        meta: [2, "Quick", 2, "Accessible", 3, "Tactical"],
+        aliases: [],
+        goal: ["Move all 52 cards into the 4 Osmosis suit foundations (13 each).", "No legal plays remain across a full Stock cycle."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Foundation 1 accepts any card of its suit; Foundations 2-4 require the same rank to already be in the row above." },
+            { index: 4, name: "4 Open Reserve Piles (4 Each)", desc: "All 16 reserve cards start face-up; top card of each pile is playable." },
+            { index: 9, name: "Stock & Waste", desc: "35 cards in Stock; draw 3 at a time with unlimited redeals." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Open Peek (1 Deck Fully Open Osmosis: 0..3 Foundations, 4..7 4x4 Open Piles,
+#            8..42 35 Single-Card Open Reserves, No Stock)
+# =============================================================================
+
+def opeek_deal():
+    # Move 1 card from zone 42 (or last reserve) to Foundation 0?
+    # Better: tableau_deal_counts deals 4x4 (16) + 35x1 (35) = 51 cards, leaving 1 card in Stock 43?
+    # With stock_deal_mode="none" and 52 cards, let's deal 4,4,4,4 + 35x1 + 1 in zone 43,
+    # or deal 0 to all and move from Stock? Let's check: with stock_deal_mode="custom", Stock is zone 43!
+    # We deal 1 card from Stock 43 to Foundation 0, 4 cards each to 4..7, and 1 card each to 8..42!
+    if zone_size(43) > 0:
+        move_cards(43, zone_size(43) - 1, 0)
+        flip_card(0, 0, True)
+        set_stat("BASE_RANK", card_rank(0, 0))
+    z = 4
+    while z <= 7:
+        k = 0
+        while k < 4 and zone_size(43) > 0:
+            move_cards(43, zone_size(43) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    z = 8
+    while z <= 42 and zone_size(43) > 0:
+        move_cards(43, zone_size(43) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def opeek_pick(z, i):
+    if z >= 4 and z <= 42 and zone_size(z) > 0:
+        return i == zone_size(z) - 1
+    return False
+
+def opeek_drop(fz, i, tz):
+    if fz == tz or not opeek_pick(fz, i):
+        return False
+    if tz < 0 or tz > 3:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    fsz = zone_size(tz)
+    if tz == 0:
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        return card_suit(0, 0) == s
+    if zone_size(tz - 1) == 0:
+        return False
+    if fsz == 0:
+        return r == get_stat("BASE_RANK", 1)
+    if card_suit(tz, 0) != s:
+        return False
+    return osm_fnd_has_rank(tz - 1, r)
+
+def opeek_stock():
+    return False
+
+sol.define_game({
+    id: "open_peek",
+    name: "Open Peek",
+    family: "Osmosis",
+    category: "POPULAR",
+    mechanic: "building",
+    empty_tableau: "none",
+    visibility: "open",
+    tags: ["classic", "open", "grid", "reserve", "pure_skill", "single_deck"],
+    layout: "grid",
+    foundation_mode: "custom",
+    description: "Fully open variant of Osmosis / Peek. All 4 reserve piles of 4 cards and all 35 remaining reserve cards are dealt face-up at the start—pure planning with zero hidden cards.",
+    decks: 1,
+    tableaus: 39,
+    foundations: 4,
+    freecells: 0,
+    grid_cols: 8,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 2, 13],
+    eval_heuristic: osm_eval,
+    on_deal: opeek_deal,
+    can_pick: opeek_pick,
+    can_drop: opeek_drop,
+    on_stock_click: opeek_stock,
+    get_status: osm_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Move all 52 cards into the 4 Osmosis suit foundations (13 each).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Foundations (1-4)", desc: "Foundation 1 accepts any card of its suit; Foundations 2-4 require the same rank to already be in the row above." },
+            { index: 4, name: "4 Reserve Piles (4 Each)", desc: "All 16 cards start face-up; top card of each pile is playable." },
+            { index: 8, name: "Open Reserve (35 Cards)", desc: "All 35 remaining cards start face-up and may be played to Foundations at any time." }
         ]
     }
 })

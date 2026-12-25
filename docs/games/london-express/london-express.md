@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck plus **2 Jokers** (`jokers: 2`).
 - **Tableau:** 20 single-card positions configured per rail leg (`layout: "grid"`), with covered cards hidden until unblocked.

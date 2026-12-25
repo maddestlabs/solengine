@@ -1,0 +1,423 @@
+{
+  "spec": "card-layout/1",
+  "name": "Junction",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 4,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": -9.69,
+      "y": -0.89,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": -8.55,
+      "y": -0.89,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -7.41,
+      "y": -0.89,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -6.27,
+      "y": -0.89,
+      "z": 21
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -5.13,
+      "y": -0.89,
+      "z": 22
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -0.89,
+      "z": 23
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -0.89,
+      "z": 24
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -0.89,
+      "z": 25
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -0.89,
+      "z": 26
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -0.89,
+      "z": 27
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -0.89,
+      "z": 28
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -0.89,
+      "z": 29
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -0.89,
+      "z": 30
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -3.42,
+      "y": 0.89,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -0.89,
+      "z": 31
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -2.28,
+      "y": 0.89,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.89,
+      "z": 32
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.89,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -0.89,
+      "z": 33
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.89,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "foundation",
+      "x": 8.55,
+      "y": -0.89,
+      "z": 34
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.89,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "foundation",
+      "x": 9.69,
+      "y": -0.89,
+      "z": 35
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 2.28,
+      "y": 0.89,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": 3.42,
+      "y": 0.89,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "junction",
+      "family": "Forty Thieves",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJKdW5jdGlvbiIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6NCwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjotOS42OSwieSI6LTAuODksInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoid2FzdGUiLCJ4IjotOC41NSwieSI6LTAuODksInoiOjExfSx7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi03LjQxLCJ5IjotMC44OSwieiI6MjB9LHsiaWQiOiJ6MyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTYuMjcsInkiOi0wLjg5LCJ6IjoyMX0seyJpZCI6Ino0Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNS4xMywieSI6LTAuODksInoiOjIyfSx7ImlkIjoiejUiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0zLjk5LCJ5IjotMC44OSwieiI6MjN9LHsiaWQiOiJ6NiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTIuODUsInkiOi0wLjg5LCJ6IjoyNH0seyJpZCI6Ino3Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS43MSwieSI6LTAuODksInoiOjI1fSx7ImlkIjoiejgiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjU3LCJ5IjotMC44OSwieiI6MjZ9LHsiaWQiOiJ6OSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC41NywieSI6LTAuODksInoiOjI3fSx7ImlkIjoiejEwIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjoxLjcxLCJ5IjotMC44OSwieiI6Mjh9LHsiaWQiOiJ6MTEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuODUsInkiOi0wLjg5LCJ6IjoyOX0seyJpZCI6InoxMiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6My45OSwieSI6LTAuODksInoiOjMwfSx7ImlkIjoiejE4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy40MiwieSI6MC44OSwieiI6MzAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6NS4xMywieSI6LTAuODksInoiOjMxfSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi4yOCwieSI6MC44OSwieiI6MzEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ni4yNywieSI6LTAuODksInoiOjMyfSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS4xNCwieSI6MC44OSwieiI6MzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ny40MSwieSI6LTAuODksInoiOjMzfSx7ImlkIjoiejIxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuODksInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTYiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjguNTUsInkiOi0wLjg5LCJ6IjozNH0seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS4xNCwieSI6MC44OSwieiI6MzQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNyIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6OS42OSwieSI6LTAuODksInoiOjM1fSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjI4LCJ5IjowLjg5LCJ6IjozNSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjozLjQyLCJ5IjowLjg5LCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock & Waste",
+          "desc": "121 cards in Stock; Draw 1 to Waste (no redeals)."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Waste",
+          "desc": ""
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F10",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F11",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (7 Piles)",
+          "desc": "Start with 1 card each; build down alternating colors (K..7-A, single cards); any card fills spaces."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "F12",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (7 Piles)",
+          "desc": "Start with 1 card each; build down alternating colors (K..7-A, single cards); any card fills spaces."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "F13",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (7 Piles)",
+          "desc": "Start with 1 card each; build down alternating colors (K..7-A, single cards); any card fills spaces."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "F14",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (7 Piles)",
+          "desc": "Start with 1 card each; build down alternating colors (K..7-A, single cards); any card fills spaces."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "F15",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (7 Piles)",
+          "desc": "Start with 1 card each; build down alternating colors (K..7-A, single cards); any card fills spaces."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "F16",
+          "role": "foundation",
+          "name": "Foundations (1-16)",
+          "desc": "Build up in suit: Ace, then 7 through King (8 cards each)."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (7 Piles)",
+          "desc": "Start with 1 card each; build down alternating colors (K..7-A, single cards); any card fills spaces."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (7 Piles)",
+          "desc": "Start with 1 card each; build down alternating colors (K..7-A, single cards); any card fills spaces."
+        }
+      ]
+    }
+  }
+}

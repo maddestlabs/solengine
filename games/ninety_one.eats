@@ -42,6 +42,7 @@ sol.define_game({
     tags: ["classic", "open", "quick", "puzzle", "single_deck"],
     layout: "grid",
     tableau_build: "any",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 7,
     foundation_mode: "custom",

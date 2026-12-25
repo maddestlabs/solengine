@@ -24,6 +24,7 @@ SolEngine's **`.eats` v2** format is self-describing: a single `.eats` file (or 
 | `sol.define_ambience({...})` | Procedural environmental soundscape | [Audio, Ambience & Music](/engine/audio) |
 | `sol.define_music({...})` | Tracker music module (`.mod`, `.xm`, `.it`, `.s3m`) | [Audio, Ambience & Music](/engine/audio) |
 | `sol.define_playlist({...})` | Named playlist of tracker music tracks | [Audio, Ambience & Music](/engine/audio) |
+| `sol.define_victory_anim({...})` | Custom multi-stage or scripted 3D victory celebration | [Victory Animations](/engine/victory) |
 | `sol.define_preset({...})` | Complete visual + audio atmosphere bundle | Below |
 
 ---
@@ -56,6 +57,7 @@ sol.define_preset({
     ambience_volume: 0.08,
     music: "off",
     music_volume: 0.32,
+    victory_anim: "game_default",
     lighting: {
         preset: 5,
         angle: 2

@@ -22,9 +22,14 @@ set(SOLENGINE_EATS_SCRIPT_SOURCES
 set(SOLENGINE_GAME_SOURCES
     ${SOLENGINE_SRC_ROOT}/src/game/solitaire_board.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/solitaire_solver.cpp
+    ${SOLENGINE_SRC_ROOT}/src/game/solver/solver_scripted.cpp
+    ${SOLENGINE_SRC_ROOT}/src/game/solver/solver_archetypes.cpp
+    ${SOLENGINE_SRC_ROOT}/src/game/solver/solver_specialized.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/script_rule_engine.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/game_definition.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/eats_package_loader.cpp
+    ${SOLENGINE_SRC_ROOT}/src/game/victory_anim_registry.cpp
+    ${SOLENGINE_SRC_ROOT}/src/game/victory_script_runtime.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/campaign_store.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/session_manager.cpp
     ${SOLENGINE_SRC_ROOT}/src/game/stats_manager.cpp
@@ -83,6 +88,7 @@ set(SOLENGINE_RENDER_SOURCES
     ${SOLENGINE_SRC_ROOT}/src/ui/loading_dialog.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/live_demo_stage.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/onscreen_keypad.cpp
+    ${SOLENGINE_SRC_ROOT}/src/ui/text_edit_state.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/game_browser_dialog.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/command_palette_dialog.cpp
     ${SOLENGINE_SRC_ROOT}/src/ui/clockwork_theme.cpp

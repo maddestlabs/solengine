@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/gaps.eats](../../../games/gaps.eats) |
 | **Play Online** | [Play Maze](https://solitaireengine.org/?game=maze) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Deal 52 cards face-up into a 6×9 grid (`8, 8, 9, 9, 9, 9`, leaving the final slot of rows 1 and 2 empty) and discard all 4 Kings into Zone `0`, creating 6 initial gaps across the 54-slot track `[BVSSolitaire]`, `[SolitaireForever2]`.
 
 - The 54 slots wrap continuously left-to-right, top-to-bottom (slot 54 connects back to slot 1).

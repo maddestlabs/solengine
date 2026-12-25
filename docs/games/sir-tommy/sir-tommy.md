@@ -37,6 +37,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Initial Board:** All 52 cards start face-down in the Stock (`tableau_deal_counts: [0, 0, 0, 0]`). 4 Foundations and 4 Waste Piles start empty.

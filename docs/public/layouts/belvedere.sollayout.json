@@ -1,0 +1,292 @@
+{
+  "spec": "card-layout/1",
+  "name": "Belvedere",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": -1.52,
+      "y": -2.53,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "foundation",
+      "x": -0.34,
+      "y": -2.53,
+      "z": 11
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.84,
+      "y": -2.53,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": 2.02,
+      "y": -2.53,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -2.97,
+      "y": -0.85,
+      "z": 20,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -0.99,
+      "y": -0.85,
+      "z": 21,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.99,
+      "y": -0.85,
+      "z": 22,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 2.97,
+      "y": -0.85,
+      "z": 23,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -2.97,
+      "y": 0.8,
+      "z": 24,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.99,
+      "y": 0.8,
+      "z": 25,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.99,
+      "y": 0.8,
+      "z": 26,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 2.97,
+      "y": 0.8,
+      "z": 27,
+      "fan": [
+        0.25,
+        0.0
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "stock",
+      "x": -1.63,
+      "y": 2.53,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "reserve",
+      "x": -0.23,
+      "y": 2.53,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "reserve",
+      "x": 0.95,
+      "y": 2.53,
+      "z": 32
+    },
+    {
+      "id": "z14",
+      "role": "reserve",
+      "x": 2.13,
+      "y": 2.53,
+      "z": 33
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "belvedere",
+      "family": "Fan",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJCZWx2ZWRlcmUiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMS41MiwieSI6LTIuNTMsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0wLjM0LCJ5IjotMi41MywieiI6MTF9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC44NCwieSI6LTIuNTMsInoiOjEyfSx7ImlkIjoiejMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjIuMDIsInkiOi0yLjUzLCJ6IjoxM30seyJpZCI6Ino0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMi45NywieSI6LTAuODUsInoiOjIwLCJmYW4iOlswLjI1LDAuMF19LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuOTksInkiOi0wLjg1LCJ6IjoyMSwiZmFuIjpbMC4yNSwwLjBdfSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuOTksInkiOi0wLjg1LCJ6IjoyMiwiZmFuIjpbMC4yNSwwLjBdfSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOjIuOTcsInkiOi0wLjg1LCJ6IjoyMywiZmFuIjpbMC4yNSwwLjBdfSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjk3LCJ5IjowLjgsInoiOjI0LCJmYW4iOlswLjI1LDAuMF19LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuOTksInkiOjAuOCwieiI6MjUsImZhbiI6WzAuMjUsMC4wXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC45OSwieSI6MC44LCJ6IjoyNiwiZmFuIjpbMC4yNSwwLjBdfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjk3LCJ5IjowLjgsInoiOjI3LCJmYW4iOlswLjI1LDAuMF19LHsiaWQiOiJ6MTUiLCJyb2xlIjoic3RvY2siLCJ4IjotMS42MywieSI6Mi41MywieiI6MzB9LHsiaWQiOiJ6MTIiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0wLjIzLCJ5IjoyLjUzLCJ6IjozMX0seyJpZCI6InoxMyIsInJvbGUiOiJyZXNlcnZlIiwieCI6MC45NSwieSI6Mi41MywieiI6MzJ9LHsiaWQiOiJ6MTQiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOjIuMTMsInkiOjIuNTMsInoiOjMzfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "1 Ace pre-placed; build up regardless of suit from Ace to King."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "F2",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "1 Ace pre-placed; build up regardless of suit from Ace to King."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "1 Ace pre-placed; build up regardless of suit from Ace to King."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Foundations (1-4)",
+          "desc": "1 Ace pre-placed; build up regardless of suit from Ace to King."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T1",
+          "role": "tableau",
+          "name": "8 Fans of 3",
+          "desc": "Kings dealt into a fan sink to its bottom. Build down regardless of suit (single cards); empty fans are never filled."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau",
+          "desc": ""
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "STK",
+          "role": "stock",
+          "name": "Stock",
+          "desc": "Click to deal 3 cards at a time — 1 card face-up onto each of the 3 Reserve piles (24 cards remain after deal; no redeal)."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "R1",
+          "role": "reserve",
+          "name": "3 Reserve Piles",
+          "desc": "Top card is playable onto Foundations or Fans; cards cannot be built onto Reserve piles."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "R2",
+          "role": "reserve",
+          "name": "3 Reserve Piles",
+          "desc": "Top card is playable onto Foundations or Fans; cards cannot be built onto Reserve piles."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "R3",
+          "role": "reserve",
+          "name": "3 Reserve Piles",
+          "desc": "Top card is playable onto Foundations or Fans; cards cannot be built onto Reserve piles."
+        }
+      ]
+    }
+  }
+}

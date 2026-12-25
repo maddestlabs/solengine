@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/clock.eats](../../../games/clock.eats) |
 | **Play Online** | [Play Watch](https://solitaireengine.org/?game=watch) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 **Watch** plays identically to [Clock Patience](./clock-patience.md) (12×4 clock ring plus 4 central cards), except that the first time the fourth King ends a chain while face-down cards remain on the table, the player may click any pile whose top card is still face-down to flip it and continue play `[Parlett1979]`.
 
 ## 2. Zone Map & Implementation

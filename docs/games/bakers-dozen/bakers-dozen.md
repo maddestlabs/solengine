@@ -37,6 +37,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** 13 open columns of 4 face-up cards each (52 cards). Any Kings are immediately sunk to the bottom of their respective columns (`bd_on_deal()`).
 - **Foundations (4 piles):** Build **up in suit** from Ace to King.
 - **Tableau (13 columns):** Build **down by rank regardless of suit** (single top card only). **Empty columns cannot be filled.**

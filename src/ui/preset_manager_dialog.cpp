@@ -63,6 +63,7 @@ void PresetManagerDialog::openCreatePrompt(
     if (createName_.size() > kMaxNameLen) {
         createName_.resize(kMaxNameLen);
     }
+    textEdit_.moveToEnd(createName_);
     keypad_.syncAutoShift(createName_);
 }
 
@@ -72,6 +73,7 @@ void PresetManagerDialog::close() noexcept {
     renamingPresetId_.clear();
     confirmDeleteId_.clear();
     scroller_.cancelDrag();
+    textEdit_.handleMouseUp();
     keypad_.clearHitRects();
     draggingScrollbar_ = false;
     pressedRow_ = -1;
@@ -81,6 +83,19 @@ void PresetManagerDialog::update(float dt) noexcept {
     if (!isOpen_) return;
     scroller_.update(dt);
     caretTime_ += dt;
+    const bool isEditingText = creatingNew_ || !renamingPresetId_.empty();
+    if (isEditingText && keypadVisible_) {
+        const auto rep = keypad_.updateRepeat(dt);
+        if (rep.type == OnscreenKeypad::EventType::Char) {
+            handleChar(static_cast<unsigned int>(static_cast<unsigned char>(rep.ch)));
+        } else if (rep.type == OnscreenKeypad::EventType::Backspace) {
+            std::string& target = creatingNew_ ? createName_ : renameText_;
+            if (textEdit_.backspace(target, false)) {
+                keypad_.syncAutoShift(target);
+                caretTime_ = 0.0f;
+            }
+        }
+    }
 }
 
 bool PresetManagerDialog::takeAction(PendingAction& outAction) {
@@ -367,13 +382,23 @@ void PresetManagerDialog::render(
                                  isClockwork ? cpal.brassMidG : pal.trimG,
                                  isClockwork ? cpal.brassMidB : pal.trimB, 0.75f, 1.0f, 3);
 
-        std::string dispInput = createName_.empty() ? "" : createName_;
-        if (showCaret) dispInput += "|";
-        const std::string fitInput = truncateText(dispInput, 11.0f, inputW - 12.0f);
-        if (createName_.empty() && !showCaret) {
-            eatsbits::ui::glyph::drawVectorText(r, "Preset name...", inputX + 7.0f, inputY + 7.5f, 10.5f, 0.55f, 0.53f, 0.50f, 0.85f);
+        const float textX = inputX + 7.0f;
+        const float maxRightX = inputX + inputW - 6.0f;
+        const float accR = isClockwork ? cpal.furnaceCoreR : pal.accentR;
+        const float accG = isClockwork ? cpal.furnaceCoreG : pal.accentG;
+        const float accB = isClockwork ? cpal.furnaceCoreB : pal.accentB;
+        if (createName_.empty()) {
+            eatsbits::ui::glyph::drawVectorText(r, "Preset name...", textX + 3.0f, inputY + 7.5f, 10.5f, 0.55f, 0.53f, 0.50f, 0.85f);
+            if (showCaret) {
+                r.drawRect(textX, inputY + 5.0f, 1.6f, inputH - 10.0f, accR, accG, accB, 0.96f);
+            }
         } else {
-            eatsbits::ui::glyph::drawVectorText(r, fitInput.c_str(), inputX + 7.0f, inputY + 7.5f, 11.0f, 0.98f, 0.96f, 0.90f, 1.0f);
+            const std::string fitInput = truncateText(createName_, 11.0f, inputW - 14.0f);
+            textEdit_.renderSelection(r, createName_, textX, inputY + 5.0f, inputH - 10.0f, 11.0f, accR, accG, accB, maxRightX);
+            eatsbits::ui::glyph::drawVectorText(r, fitInput.c_str(), textX, inputY + 7.5f, 11.0f, 0.98f, 0.96f, 0.90f, 1.0f);
+            if (showCaret) {
+                textEdit_.renderCaret(r, createName_, textX, inputY + 5.0f, inputH - 10.0f, 11.0f, accR, accG, accB, maxRightX);
+            }
         }
 
         const bool saveHov = hitRect(mouseX, mouseY, createSaveX_, createSaveY_, createSaveW_, createSaveH_);
@@ -513,9 +538,17 @@ void PresetManagerDialog::render(
                                              isClockwork ? cpal.furnaceCoreR : pal.accentR,
                                              isClockwork ? cpal.furnaceCoreG : pal.accentG,
                                              isClockwork ? cpal.furnaceCoreB : pal.accentB, 0.90f, 1.1f, 3);
-                    std::string rDisp = renameText_ + (showCaret ? "|" : "");
-                    const std::string rFit = truncateText(rDisp, 10.5f, inW - 10.0f);
-                    eatsbits::ui::glyph::drawVectorText(r, rFit.c_str(), inX + 6.0f, inY + 6.5f, 10.5f, 0.98f, 0.96f, 0.90f, 1.0f);
+                    const float rTextX = inX + 6.0f;
+                    const float rMaxRightX = inX + inW - 5.0f;
+                    const float rAccR = isClockwork ? cpal.furnaceCoreR : pal.accentR;
+                    const float rAccG = isClockwork ? cpal.furnaceCoreG : pal.accentG;
+                    const float rAccB = isClockwork ? cpal.furnaceCoreB : pal.accentB;
+                    const std::string rFit = truncateText(renameText_, 10.5f, inW - 12.0f);
+                    textEdit_.renderSelection(r, renameText_, rTextX, inY + 4.0f, inH - 8.0f, 10.5f, rAccR, rAccG, rAccB, rMaxRightX);
+                    eatsbits::ui::glyph::drawVectorText(r, rFit.c_str(), rTextX, inY + 6.5f, 10.5f, 0.98f, 0.96f, 0.90f, 1.0f);
+                    if (showCaret) {
+                        textEdit_.renderCaret(r, renameText_, rTextX, inY + 4.0f, inH - 8.0f, 10.5f, rAccR, rAccG, rAccB, rMaxRightX);
+                    }
 
                     drawMiniBtn(rb.okX, rb.y, rb.okW, rb.h, "OK", hitRect(mouseX, mouseY, rb.okX, rb.y, rb.okW, rb.h), true, false);
                     drawMiniBtn(rb.cancelX, rb.y, rb.cancelW, rb.h, "X", hitRect(mouseX, mouseY, rb.cancelX, rb.y, rb.cancelW, rb.h), true, false);
@@ -680,6 +713,8 @@ bool PresetManagerDialog::handleMouseButton(
             draggingScrollbar_ = false;
             return true;
         }
+        textEdit_.handleMouseUp();
+        keypad_.cancelRepeat();
         const bool wasDragging = scroller_.isDragging();
         scroller_.endDrag();
         const int releasedRow = pressedRow_;
@@ -744,21 +779,23 @@ bool PresetManagerDialog::handleMouseButton(
             handleChar(static_cast<unsigned int>(static_cast<unsigned char>(ev.ch)));
         } else if (ev.type == OnscreenKeypad::EventType::Backspace) {
             if (creatingNew_) {
-                if (!createName_.empty()) createName_.pop_back();
+                textEdit_.backspace(createName_, false);
                 keypad_.syncAutoShift(createName_);
                 caretTime_ = 0.0f;
             } else if (!renamingPresetId_.empty()) {
-                if (!renameText_.empty()) renameText_.pop_back();
+                textEdit_.backspace(renameText_, false);
                 keypad_.syncAutoShift(renameText_);
                 caretTime_ = 0.0f;
             }
         } else if (ev.type == OnscreenKeypad::EventType::Clear) {
             if (creatingNew_) {
                 createName_.clear();
+                textEdit_.moveToEnd(createName_);
                 keypad_.syncAutoShift(createName_);
                 caretTime_ = 0.0f;
             } else if (!renamingPresetId_.empty()) {
                 renameText_.clear();
+                textEdit_.moveToEnd(renameText_);
                 keypad_.syncAutoShift(renameText_);
                 caretTime_ = 0.0f;
             }
@@ -785,10 +822,13 @@ bool PresetManagerDialog::handleMouseButton(
             return true;
         }
         if (hitRect(mouseX, mouseY, listX_, createBarY_, listW_, kCreateBarH)) {
-            if (isMobileLayout_ && !keypadVisible_) {
-                keypadVisible_ = true;
+            if (createName_.empty()) {
+                keypadVisible_ = !keypadVisible_;
                 keypadUserToggled_ = true;
                 foley.triggerSound(FoleySound::WoodClick, 0.6f);
+            } else {
+                textEdit_.handleMouseDown(createName_, mouseX, false);
+                caretTime_ = 0.0f;
             }
             return true; // Focus stays in create text box
         }
@@ -809,6 +849,7 @@ bool PresetManagerDialog::handleMouseButton(
         if (creatingNew_) {
             createName_ = defaultNewName_;
             if (createName_.size() > kMaxNameLen) createName_.resize(kMaxNameLen);
+            textEdit_.moveToEnd(createName_);
             keypad_.syncAutoShift(createName_);
             keypadUserToggled_ = false;
             caretTime_ = 0.0f;
@@ -863,6 +904,14 @@ bool PresetManagerDialog::handleMouseButton(
                         foley.triggerSound(FoleySound::WoodClick, 0.6f);
                         return true;
                     }
+                    if (renameText_.empty()) {
+                        keypadVisible_ = !keypadVisible_;
+                        keypadUserToggled_ = true;
+                        foley.triggerSound(FoleySound::WoodClick, 0.6f);
+                    } else {
+                        textEdit_.handleMouseDown(renameText_, mouseX, false);
+                        caretTime_ = 0.0f;
+                    }
                     return true;
                 }
 
@@ -889,6 +938,7 @@ bool PresetManagerDialog::handleMouseButton(
                     creatingNew_ = false;
                     renamingPresetId_ = pId;
                     renameText_ = pName;
+                    textEdit_.moveToEnd(renameText_);
                     keypad_.syncAutoShift(renameText_);
                     keypadUserToggled_ = false;
                     caretTime_ = 0.0f;
@@ -944,6 +994,18 @@ bool PresetManagerDialog::handleMouseButton(
 
 bool PresetManagerDialog::handleMouseMove(float mouseX, float mouseY) {
     if (!isOpen_) return false;
+    keypad_.handleMouseMove(mouseX, mouseY);
+    if (creatingNew_) {
+        if (textEdit_.handleMouseMove(createName_, mouseX)) {
+            caretTime_ = 0.0f;
+            return true;
+        }
+    } else if (!renamingPresetId_.empty()) {
+        if (textEdit_.handleMouseMove(renameText_, mouseX)) {
+            caretTime_ = 0.0f;
+            return true;
+        }
+    }
     if (draggingScrollbar_ && scroller_.maxOffset() > 1.0f) {
         const float denom = std::max(1.0f, sbTrackH_ - sbThumbH_);
         const float frac = std::clamp((mouseY - sbTrackY_ - sbThumbH_ * 0.5f) / denom, 0.0f, 1.0f);
@@ -962,7 +1024,7 @@ bool PresetManagerDialog::handleScroll(float yoffset) {
     return true;
 }
 
-bool PresetManagerDialog::handleKey(int key, int action, AudioFoleyEngine& foley) {
+bool PresetManagerDialog::handleKey(int key, int action, int mods, AudioFoleyEngine& foley) {
     if (!isOpen_) return false;
     if (action != 1 && action != 2) return true; // Press or repeat
 
@@ -981,12 +1043,15 @@ bool PresetManagerDialog::handleKey(int key, int action, AudioFoleyEngine& foley
             else commitRename(foley);
             return true;
         }
-        if (key == 259) { // Backspace
-            std::string& target = creatingNew_ ? createName_ : renameText_;
-            if (!target.empty()) {
-                target.pop_back();
+        std::string& target = creatingNew_ ? createName_ : renameText_;
+        const auto editRes = textEdit_.handleEditKey(target, key, mods, kMaxNameLen);
+        if (editRes.handled) {
+            if (editRes.textChanged) {
+                keypad_.syncAutoShift(target);
             }
-            return true;
+            if (editRes.cursorMoved || editRes.textChanged) {
+                caretTime_ = 0.0f;
+            }
         }
         return true;
     }
@@ -1007,8 +1072,9 @@ bool PresetManagerDialog::handleChar(unsigned int codepoint) {
 
     if (codepoint >= 32 && codepoint <= 126) {
         std::string& target = creatingNew_ ? createName_ : renameText_;
-        if (target.size() < kMaxNameLen) {
-            target.push_back(static_cast<char>(codepoint));
+        if (textEdit_.insertChar(target, static_cast<char>(codepoint), kMaxNameLen)) {
+            keypad_.syncAutoShift(target);
+            caretTime_ = 0.0f;
         }
     }
     return true;

@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/mount_olympus.eats](../../../games/mount_olympus.eats) |
 | **Play Online** | [Play Odd and Even](https://solitaireengine.org/?game=odd_and_even) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `45` verified via `solcli`).
 

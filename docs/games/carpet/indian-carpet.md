@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 (104 cards) |
 | **Eatscript Source** | [games/carpet.eats](../../../games/carpet.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Pre-seed 4 Aces (up by suit) and 4 Kings (down by suit), deal 64 cards into an alternating vertical/horizontal 8×8 weave (`8..71`), and keep 32 cards in Stock (`73`) with 1 redeal `[Parlett1979]`, `[SolitaireForever2]`. A quilt card is playable when at least one of its two short edges is free.
 
 ## Solver Considerations

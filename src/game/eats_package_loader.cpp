@@ -1,5 +1,6 @@
 #include "solengine/eats_package_loader.hpp"
 #include "solengine/game_definition.hpp"
+#include "solengine/victory_anim_registry.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 
 #include <algorithm>
@@ -186,7 +187,7 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             }
             def.tableaus = static_cast<uint8_t>(std::clamp(d.get("tableaus", Value(7)).asInt(7), 0, 104));
             def.foundations = static_cast<uint8_t>(std::clamp(d.get("foundations", Value(4)).asInt(4), 0, 16));
-            def.freecells = static_cast<uint8_t>(std::clamp(d.get("freecells", Value(0)).asInt(0), 0, 16));
+            def.freecells = static_cast<uint8_t>(std::clamp(d.get("freecells", Value(0)).asInt(0), 0, 24));
 
             if (d.hasKey("tableau_deal_counts")) {
                 const Value tdc = d.get("tableau_deal_counts");
@@ -229,8 +230,12 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             const std::string idLow = def.id;
             const std::string nameLow = toLowerAscii(def.name);
             const std::string famLow = toLowerAscii(def.family);
-            if (idLow == "spiderette" || nameLow == "spiderette") {
+            if (idLow == "spiderette_one_suit") {
                 def.nativeVariant = GameVariant::Spider1Suit;
+            } else if (idLow == "spiderette_two_suits") {
+                def.nativeVariant = GameVariant::Spider2Suits;
+            } else if (idLow == "spiderette" || nameLow == "spiderette") {
+                def.nativeVariant = GameVariant::Spider4Suits;
             } else if (idLow == "golf" || nameLow == "golf") {
                 def.nativeVariant = GameVariant::Golf;
             } else if (idLow == "spider_1_suit" || idLow == "spider_2_suits" || idLow == "spider_3_suits" || idLow == "spider_4_suits") {
@@ -284,6 +289,97 @@ bool EatsPackageLoader::loadSource(const std::string& source,
             }
             GameRegistry::instance().registerSeries(series);
             outResult.seriesIds.push_back(series.id);
+            return Value(true);
+        });
+
+    // 2b. sol.define_victory_anim({...})
+    ev.registerMemberFunction("sol", "define_victory_anim",
+        [&](const std::vector<Value>& args, const std::map<std::string, Value>&) -> Value {
+            if (args.empty() || !args[0].isDict()) return Value(false);
+            const auto& d = args[0];
+            VictoryAnimDef def{};
+            def.id = toLowerAscii(d.get("id").asString());
+            def.name = d.get("name").asString();
+            if (def.id.empty()) return Value(false);
+            if (def.name.empty()) def.name = def.id;
+            def.description = d.get("description").asString();
+            def.author = d.get("author").asString();
+            def.filePath = virtualPath;
+            def.isBuiltin = false;
+
+            auto appendStageEntry = [&](const Value& entry) {
+                if (entry.isString()) {
+                    const std::string refId = entry.asString();
+                    if (const auto* ref = VictoryAnimRegistry::instance().find(refId)) {
+                        for (const auto& s : ref->choreography.stages) {
+                            def.choreography.stages.push_back(s);
+                        }
+                    } else {
+                        VictoryStageSpec spec{};
+                        spec.type = parseVictoryAnimType(refId);
+                        def.choreography.stages.push_back(spec);
+                    }
+                    return;
+                }
+                if (!entry.isDict()) return;
+                // Optional composition: { anim: "other_id", delay: 2.0, duration: ... }
+                const std::string refKey = entry.hasKey("anim")
+                    ? entry.get("anim").asString()
+                    : (entry.hasKey("preset") ? entry.get("preset").asString() : std::string{});
+                if (!refKey.empty()) {
+                    if (const auto* ref = VictoryAnimRegistry::instance().find(refKey)) {
+                        const float delayOffset = std::max(0.0f, entry.get("delay", Value(0.0)).asFloat(0.0f));
+                        const bool hasDur = entry.hasKey("duration");
+                        const float durOverride = std::max(0.0f, entry.get("duration", Value(0.0)).asFloat(0.0f));
+                        for (auto s : ref->choreography.stages) {
+                            s.delay += delayOffset;
+                            if (hasDur) s.duration = durOverride;
+                            def.choreography.stages.push_back(s);
+                        }
+                        return;
+                    }
+                }
+                VictoryStageSpec spec{};
+                if (parseVictoryStageFromDict(entry, spec)) {
+                    def.choreography.stages.push_back(spec);
+                }
+            };
+
+            auto extractFnName = [](const Value& v) -> std::string {
+                if (v.isString()) return v.asString();
+                if (v.isFunction()) {
+                    if (const auto& fd = v.asFuncDef()) return fd->name;
+                }
+                return {};
+            };
+            if (d.hasKey("on_frame")) {
+                def.onFrameFn = extractFnName(d.get("on_frame"));
+            }
+            if (d.hasKey("on_init")) {
+                def.onInitFn = extractFnName(d.get("on_init"));
+            }
+            if (!def.onFrameFn.empty()) {
+                def.scriptSource = source;
+                if (d.hasKey("source")) {
+                    def.scriptSourceMode = parseVictoryCardSource(d.get("source").asString());
+                } else {
+                    def.scriptSourceMode = VictoryCardSource::AllPiles;
+                }
+                def.scriptCount = std::max(0, d.get("count", Value(0)).asInt(0));
+            }
+
+            if (d.hasKey("stages") && d.get("stages").isList()) {
+                for (const auto& item : d.get("stages").asList()) {
+                    appendStageEntry(item);
+                }
+            } else if (d.hasKey("type") || d.hasKey("anim") || d.hasKey("preset")) {
+                appendStageEntry(d);
+            }
+
+            if (!VictoryAnimRegistry::instance().registerAnim(std::move(def))) {
+                return Value(false);
+            }
+            outResult.victoryAnimIds.push_back(VictoryAnimRegistry::instance().canonicalId(d.get("id").asString()));
             return Value(true);
         });
 

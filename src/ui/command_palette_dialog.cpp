@@ -93,6 +93,7 @@ void CommandPaletteDialog::open() {
     allSubItems_.clear();
     filteredSubItems_.clear();
     searchQuery_.clear();
+    textEdit_.moveToEnd(searchQuery_);
     savedRootQuery_.clear();
     savedRootHighlight_ = 0;
     selectedCategory_ = CommandCategory::All;
@@ -112,6 +113,7 @@ void CommandPaletteDialog::close() noexcept {
     subMode_ = SubMode::Root;
     activeSetting_ = nullptr;
     scroller_.cancelDrag();
+    textEdit_.handleMouseUp();
     keypad_.clearHitRects();
 }
 
@@ -132,10 +134,24 @@ void CommandPaletteDialog::update(float dt) noexcept {
         return;
     }
     scroller_.update(clampedDt);
+    if (keypadVisible_) {
+        const auto rep = keypad_.updateRepeat(clampedDt);
+        if (rep.type == OnscreenKeypad::EventType::Char) {
+            handleChar(static_cast<unsigned int>(static_cast<unsigned char>(rep.ch)));
+        } else if (rep.type == OnscreenKeypad::EventType::Backspace) {
+            if (textEdit_.backspace(searchQuery_, false)) {
+                scroller_.reset(0.0f);
+                highlightedIndex_ = 0;
+                cursorBlinkTimer_ = 0.0f;
+                refreshFilter();
+            }
+        }
+    }
 }
 
 void CommandPaletteDialog::setSearchQuery(const std::string& text) {
     searchQuery_ = text;
+    textEdit_.moveToEnd(searchQuery_);
     scroller_.reset(0.0f);
     highlightedIndex_ = 0;
     cursorBlinkTimer_ = 0.0f;
@@ -165,6 +181,7 @@ void CommandPaletteDialog::enterSettingSubMode(const SettingDescriptor& desc, Au
     savedRootHighlight_ = highlightedIndex_;
     activeSetting_ = &desc;
     searchQuery_.clear();
+    textEdit_.moveToEnd(searchQuery_);
     draggingScrollbar_ = false;
     draggingSlider_ = false;
     cursorBlinkTimer_ = 0.0f;
@@ -198,6 +215,7 @@ void CommandPaletteDialog::exitSubMode(AudioFoleyEngine& foley) {
     allSubItems_.clear();
     filteredSubItems_.clear();
     searchQuery_ = savedRootQuery_;
+    textEdit_.moveToEnd(searchQuery_);
     if (onBeforeOpen) {
         onBeforeOpen();
     }
@@ -397,6 +415,7 @@ bool CommandPaletteDialog::executeHighlighted(bool keepOpen, AudioFoleyEngine& f
             if (reg.applySettingFromString(activeSetting_->key, searchQuery_, true)) {
                 foley.triggerSound(FoleySound::WoodClick, 0.8f);
                 searchQuery_.clear();
+                textEdit_.moveToEnd(searchQuery_);
                 rebuildSubItems();
                 refreshSubFilter();
                 if (!keepOpen) {
@@ -665,20 +684,27 @@ void CommandPaletteDialog::render(
                        pal.accentR, pal.accentG, pal.accentB, 0.95f);
         }
     } else {
-        const float textW = eatsbits::ui::glyph::getVectorTextWidth(12.0f, searchQuery_.c_str());
+        clearBtnW_ = 20.0f;
+        clearBtnH_ = 20.0f;
+        clearBtnX_ = keypadToggleX_ - clearBtnW_ - 6.0f;
+        clearBtnY_ = searchBoxY_ + 7.0f;
+        const float maxTextRightX = clearBtnX_ - 6.0f;
+
+        textEdit_.renderSelection(
+            r, searchQuery_, textStartX, searchBoxY_ + 8.0f, 18.0f, 12.0f,
+            pal.accentR, pal.accentG, pal.accentB, maxTextRightX
+        );
         eatsbits::ui::glyph::drawVectorText(
             r, searchQuery_.c_str(), textStartX, searchBoxY_ + 10.0f, 12.0f,
             0.98f, 0.94f, 0.86f, 1.0f
         );
         if (showCursor) {
-            r.drawRect(textStartX + textW + 2.0f, searchBoxY_ + 8.5f, 1.6f, 17.0f,
-                       pal.accentR, pal.accentG, pal.accentB, 0.95f);
+            textEdit_.renderCaret(
+                r, searchQuery_, textStartX, searchBoxY_ + 8.5f, 17.0f, 12.0f,
+                pal.accentR, pal.accentG, pal.accentB, maxTextRightX
+            );
         }
 
-        clearBtnW_ = 20.0f;
-        clearBtnH_ = 20.0f;
-        clearBtnX_ = keypadToggleX_ - clearBtnW_ - 6.0f;
-        clearBtnY_ = searchBoxY_ + 7.0f;
         const bool clearHov = (mouseX >= clearBtnX_ && mouseX <= clearBtnX_ + clearBtnW_ &&
                                mouseY >= clearBtnY_ && mouseY <= clearBtnY_ + clearBtnH_);
         if (clearHov) {
@@ -1138,10 +1164,13 @@ bool CommandPaletteDialog::handleMouseButton(
                 foley.triggerSound(FoleySound::WoodClick, 0.55f);
                 return true;
             }
-            if (isMobileLayout_ && !keypadVisible_) {
-                keypadVisible_ = true;
+            if (searchQuery_.empty()) {
+                keypadVisible_ = !keypadVisible_;
                 keypadUserToggled_ = true;
                 foley.triggerSound(FoleySound::WoodClick, 0.6f);
+            } else {
+                textEdit_.handleMouseDown(searchQuery_, mouseX, (mods & 1) != 0);
+                cursorBlinkTimer_ = 0.0f;
             }
             return true;
         }
@@ -1154,8 +1183,7 @@ bool CommandPaletteDialog::handleMouseButton(
             if (ev.type == OnscreenKeypad::EventType::Char) {
                 handleChar(static_cast<unsigned int>(static_cast<unsigned char>(ev.ch)));
             } else if (ev.type == OnscreenKeypad::EventType::Backspace) {
-                if (!searchQuery_.empty()) {
-                    searchQuery_.pop_back();
+                if (textEdit_.backspace(searchQuery_, false)) {
                     scroller_.reset(0.0f);
                     highlightedIndex_ = 0;
                     cursorBlinkTimer_ = 0.0f;
@@ -1236,6 +1264,8 @@ bool CommandPaletteDialog::handleMouseButton(
             return true;
         }
     } else if (action == 0) { // Release
+        textEdit_.handleMouseUp();
+        keypad_.cancelRepeat();
         if (draggingSlider_) {
             draggingSlider_ = false;
             applySliderAtX(mouseX, true); // Persist final scrubbed value
@@ -1276,6 +1306,11 @@ bool CommandPaletteDialog::handleMouseButton(
 
 void CommandPaletteDialog::handleMouseMove(float mouseX, float mouseY) {
     if (!isOpen_) return;
+    keypad_.handleMouseMove(mouseX, mouseY);
+    if (textEdit_.handleMouseMove(searchQuery_, mouseX)) {
+        cursorBlinkTimer_ = 0.0f;
+        return;
+    }
     if (draggingSlider_) {
         applySliderAtX(mouseX, false);
         return;
@@ -1331,26 +1366,15 @@ bool CommandPaletteDialog::handleKey(
         return true;
     }
 
-    if (key == 259) { // GLFW_KEY_BACKSPACE
-        if (!searchQuery_.empty()) {
-            if (isCtrl) {
-                searchQuery_.clear();
-            } else {
-                searchQuery_.pop_back();
-            }
-            scroller_.reset(0.0f);
-            highlightedIndex_ = 0;
-            cursorBlinkTimer_ = 0.0f;
-            refreshFilter();
-            foley.triggerSound(FoleySound::WoodClick, 0.45f);
-        } else if (subMode_ != SubMode::Root) {
+    if (key == 259 && searchQuery_.empty()) { // GLFW_KEY_BACKSPACE on empty submode exits submode
+        if (subMode_ != SubMode::Root) {
             exitSubMode(foley);
         }
         return true;
     }
 
-    // Left / Right and - / + keys in NumericEditor nudge the value live!
-    if (subMode_ == SubMode::NumericEditor) {
+    // Left / Right and - / + keys in NumericEditor nudge the value live when not editing text
+    if (subMode_ == SubMode::NumericEditor && searchQuery_.empty()) {
         if (key == 263) { // GLFW_KEY_LEFT
             nudgeNumericSetting(-1, isShift, foley);
             return true;
@@ -1359,15 +1383,32 @@ bool CommandPaletteDialog::handleKey(
             nudgeNumericSetting(1, isShift, foley);
             return true;
         }
-        if (searchQuery_.empty()) {
-            if (key == 45 || key == 333) { // GLFW_KEY_MINUS / GLFW_KEY_KP_SUBTRACT
-                nudgeNumericSetting(-1, isShift, foley);
-                return true;
+        if (key == 45 || key == 333) { // GLFW_KEY_MINUS / GLFW_KEY_KP_SUBTRACT
+            nudgeNumericSetting(-1, isShift, foley);
+            return true;
+        }
+        if (key == 61 || key == 334) { // GLFW_KEY_EQUAL ('+'/'=') / GLFW_KEY_KP_ADD
+            nudgeNumericSetting(1, (key == 334) ? isShift : false, foley);
+            return true;
+        }
+    }
+
+    // Standard text editing (Left/Right/Home/End + Shift selection, Backspace/Delete + Ctrl word erase, Ctrl+A/C/X/V)
+    {
+        const auto editRes = textEdit_.handleEditKey(searchQuery_, key, mods, 128);
+        if (editRes.handled) {
+            if (editRes.textChanged) {
+                scroller_.reset(0.0f);
+                highlightedIndex_ = 0;
+                refreshFilter();
+                if (key == 259 || key == 261) {
+                    foley.triggerSound(FoleySound::WoodClick, 0.40f);
+                }
             }
-            if (key == 61 || key == 334) { // GLFW_KEY_EQUAL ('+'/'=') / GLFW_KEY_KP_ADD
-                nudgeNumericSetting(1, (key == 334) ? isShift : false, foley);
-                return true;
+            if (editRes.cursorMoved || editRes.textChanged) {
+                cursorBlinkTimer_ = 0.0f;
             }
+            return true;
         }
     }
 
@@ -1428,11 +1469,12 @@ bool CommandPaletteDialog::handleChar(unsigned int codepoint) {
         return true; // Handled as live nudge in handleKey
     }
     if (codepoint >= 32 && codepoint <= 126) {
-        searchQuery_ += static_cast<char>(codepoint);
-        cursorBlinkTimer_ = 0.0f;
-        scroller_.reset(0.0f);
-        highlightedIndex_ = 0;
-        refreshFilter();
+        if (textEdit_.insertChar(searchQuery_, static_cast<char>(codepoint), 128)) {
+            cursorBlinkTimer_ = 0.0f;
+            scroller_.reset(0.0f);
+            highlightedIndex_ = 0;
+            refreshFilter();
+        }
         return true;
     }
     return false;

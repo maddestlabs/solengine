@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/st_helena.eats](../../../games/st_helena.eats) |
 | **Play Online** | [Play St. Helena](https://solitaireengine.org/?game=st_helena) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `2026` verified via `solcli`).
 

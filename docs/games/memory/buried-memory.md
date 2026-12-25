@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 26 face-down cards — 13 exact unique rank pairs (`suit_count: 2`, Spades and Hearts).
 - **3-Tier Quad-Symmetric Stack:**

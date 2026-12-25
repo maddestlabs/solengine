@@ -11,8 +11,8 @@ sol.define_theme({
     description: "Animated GPU tabletop surfaces: sunlit water caustics, aurora borealis over dark ice, and gently drifting snowfall",
     version: 1,
     procedural: true,
-    lacquer: 0.85,
-    relief_bump: 0.40,
+    roughness: 0.14,
+    relief: 0.40,
     option_label: "Scene",
     options: [
         { id: "water_caustics", name: "Water Caustics", u: [0.07, 0.36, 0.44, 0.0] },
@@ -194,11 +194,11 @@ def drifting_snow_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
 
 def on_draw_background(ctx, w, h):
     if (option_id == "aurora_ice"):
-        ctx.set_lacquer(0.88, 0.55)
+        ctx.set_material(0.14, 0.55)
         ctx.apply_shader("aurora_ice_shader", intensity=1.0)
     elif (option_id == "drifting_snow"):
-        ctx.set_lacquer(0.14, 1.5)
+        ctx.set_material(0.84, 1.5)
         ctx.apply_shader("drifting_snow_shader", intensity=1.0)
     else:
-        ctx.set_lacquer(0.85, 0.40)
+        ctx.set_material(0.14, 0.40)
         ctx.apply_shader("water_caustics_shader", intensity=1.0)

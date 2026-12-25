@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/calculation.eats](../../../games/calculation.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 German patience (*Der Geburtstag*): 4 suit foundations seeded with 2, 10, 6, 7 build up by suit wrapping K→A across 4 waste piles (2 redeals). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

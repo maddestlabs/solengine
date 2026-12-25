@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/little_spider.eats](../../../games/little_spider.eats) |
 | **Play Online** | [Play Little Spider](https://solitaireengine.org/?game=little_spider) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `22` verified via `solcli`).
 

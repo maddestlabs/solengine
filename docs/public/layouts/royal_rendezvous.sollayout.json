@@ -1,0 +1,485 @@
+{
+  "spec": "card-layout/1",
+  "name": "Royal Rendezvous",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": -7.41,
+      "y": -2.34,
+      "z": 12
+    },
+    {
+      "id": "z3",
+      "role": "foundation",
+      "x": -6.27,
+      "y": -2.34,
+      "z": 13
+    },
+    {
+      "id": "z4",
+      "role": "foundation",
+      "x": -5.13,
+      "y": -2.34,
+      "z": 14
+    },
+    {
+      "id": "z5",
+      "role": "foundation",
+      "x": -3.99,
+      "y": -2.34,
+      "z": 15
+    },
+    {
+      "id": "z6",
+      "role": "foundation",
+      "x": -2.85,
+      "y": -2.34,
+      "z": 16
+    },
+    {
+      "id": "z7",
+      "role": "foundation",
+      "x": -1.71,
+      "y": -2.34,
+      "z": 17
+    },
+    {
+      "id": "z8",
+      "role": "foundation",
+      "x": -0.57,
+      "y": -2.34,
+      "z": 18
+    },
+    {
+      "id": "z9",
+      "role": "foundation",
+      "x": 0.57,
+      "y": -2.34,
+      "z": 19
+    },
+    {
+      "id": "z10",
+      "role": "foundation",
+      "x": 1.71,
+      "y": -2.34,
+      "z": 20
+    },
+    {
+      "id": "z16",
+      "role": "reserve",
+      "x": -5.13,
+      "y": -0.74,
+      "z": 20
+    },
+    {
+      "id": "z11",
+      "role": "foundation",
+      "x": 2.85,
+      "y": -2.34,
+      "z": 21
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -3.99,
+      "y": -0.74,
+      "z": 21
+    },
+    {
+      "id": "z12",
+      "role": "foundation",
+      "x": 3.99,
+      "y": -2.34,
+      "z": 22
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -0.74,
+      "z": 22
+    },
+    {
+      "id": "z13",
+      "role": "foundation",
+      "x": 5.13,
+      "y": -2.34,
+      "z": 23
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.74,
+      "z": 23
+    },
+    {
+      "id": "z14",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -2.34,
+      "z": 24
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.74,
+      "z": 24
+    },
+    {
+      "id": "z15",
+      "role": "foundation",
+      "x": 7.41,
+      "y": -2.34,
+      "z": 25
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.74,
+      "z": 25
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.74,
+      "z": 26
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -0.74,
+      "z": 27
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.8,
+      "z": 28
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.8,
+      "z": 29
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 30
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 31
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 32
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 33
+    },
+    {
+      "id": "z30",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 34
+    },
+    {
+      "id": "z31",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 35
+    },
+    {
+      "id": "z32",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 2.34,
+      "z": 36
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "royal_rendezvous",
+      "family": "Mount Olympus",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJSb3lhbCBSZW5kZXp2b3VzIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTcuNDEsInkiOi0yLjM0LCJ6IjoxMn0seyJpZCI6InozIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotNi4yNywieSI6LTIuMzQsInoiOjEzfSx7ImlkIjoiejQiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi01LjEzLCJ5IjotMi4zNCwieiI6MTR9LHsiaWQiOiJ6NSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTMuOTksInkiOi0yLjM0LCJ6IjoxNX0seyJpZCI6Ino2Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjotMi44NSwieSI6LTIuMzQsInoiOjE2fSx7ImlkIjoiejciLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOi0xLjcxLCJ5IjotMi4zNCwieiI6MTd9LHsiaWQiOiJ6OCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6LTAuNTcsInkiOi0yLjM0LCJ6IjoxOH0seyJpZCI6Ino5Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjU3LCJ5IjotMi4zNCwieiI6MTl9LHsiaWQiOiJ6MTAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjEuNzEsInkiOi0yLjM0LCJ6IjoyMH0seyJpZCI6InoxNiIsInJvbGUiOiJyZXNlcnZlIiwieCI6LTUuMTMsInkiOi0wLjc0LCJ6IjoyMH0seyJpZCI6InoxMSIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Mi44NSwieSI6LTIuMzQsInoiOjIxfSx7ImlkIjoiejE3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6LTAuNzQsInoiOjIxfSx7ImlkIjoiejEyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjozLjk5LCJ5IjotMi4zNCwieiI6MjJ9LHsiaWQiOiJ6MTgiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjotMC43NCwieiI6MjJ9LHsiaWQiOiJ6MTMiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjUuMTMsInkiOi0yLjM0LCJ6IjoyM30seyJpZCI6InoxOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOi0wLjc0LCJ6IjoyM30seyJpZCI6InoxNCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6Ni4yNywieSI6LTIuMzQsInoiOjI0fSx7ImlkIjoiejIwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6LTAuNzQsInoiOjI0fSx7ImlkIjoiejE1Iiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo3LjQxLCJ5IjotMi4zNCwieiI6MjV9LHsiaWQiOiJ6MjEiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOi0wLjc0LCJ6IjoyNX0seyJpZCI6InoyMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6LTAuNzQsInoiOjI2fSx7ImlkIjoiejIzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjotMC43NCwieiI6Mjd9LHsiaWQiOiJ6MjQiLCJyb2xlIjoidGFibGVhdSIsIngiOi01LjEzLCJ5IjowLjgsInoiOjI4fSx7ImlkIjoiejI1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMy45OSwieSI6MC44LCJ6IjoyOX0seyJpZCI6InoyNiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuOCwieiI6MzB9LHsiaWQiOiJ6MjciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjgsInoiOjMxfSx7ImlkIjoiejI4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC44LCJ6IjozMn0seyJpZCI6InoyOSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44LCJ6IjozM30seyJpZCI6InozMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC44LCJ6IjozNH0seyJpZCI6InozMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC44LCJ6IjozNX0seyJpZCI6InozMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuMTMsInkiOjIuMzQsInoiOjM2fV19",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F3",
+          "role": "foundation",
+          "name": "Top Row (A->Q +1 & 4 Ks)",
+          "desc": "4 Aces build up +1 to Q; 4 empty slots receive the 4 Kings."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "F4",
+          "role": "foundation",
+          "name": "Top Row (A->Q +1 & 4 Ks)",
+          "desc": "4 Aces build up +1 to Q; 4 empty slots receive the 4 Kings."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "F5",
+          "role": "foundation",
+          "name": "Top Row (A->Q +1 & 4 Ks)",
+          "desc": "4 Aces build up +1 to Q; 4 empty slots receive the 4 Kings."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "F6",
+          "role": "foundation",
+          "name": "Top Row (A->Q +1 & 4 Ks)",
+          "desc": "4 Aces build up +1 to Q; 4 empty slots receive the 4 Kings."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "F7",
+          "role": "foundation",
+          "name": "Top Row (A->Q +1 & 4 Ks)",
+          "desc": "4 Aces build up +1 to Q; 4 empty slots receive the 4 Kings."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "F8",
+          "role": "foundation",
+          "name": "Top Row (A->Q +1 & 4 Ks)",
+          "desc": "4 Aces build up +1 to Q; 4 empty slots receive the 4 Kings."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "F9",
+          "role": "foundation",
+          "name": "Bottom Row (+2 Odd & Even)",
+          "desc": "4 Aces build A-3-5-7-9-J-K; 4 Twos build 2-4-6-8-10-Q (in suit)."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "F10",
+          "role": "foundation",
+          "name": "Bottom Row (+2 Odd & Even)",
+          "desc": "4 Aces build A-3-5-7-9-J-K; 4 Twos build 2-4-6-8-10-Q (in suit)."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "F11",
+          "role": "foundation",
+          "name": "Bottom Row (+2 Odd & Even)",
+          "desc": "4 Aces build A-3-5-7-9-J-K; 4 Twos build 2-4-6-8-10-Q (in suit)."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "RES",
+          "role": "reserve",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "F12",
+          "role": "foundation",
+          "name": "Bottom Row (+2 Odd & Even)",
+          "desc": "4 Aces build A-3-5-7-9-J-K; 4 Twos build 2-4-6-8-10-Q (in suit)."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T2",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "F13",
+          "role": "foundation",
+          "name": "Bottom Row (+2 Odd & Even)",
+          "desc": "4 Aces build A-3-5-7-9-J-K; 4 Twos build 2-4-6-8-10-Q (in suit)."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T3",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "F14",
+          "role": "foundation",
+          "name": "Bottom Row (+2 Odd & Even)",
+          "desc": "4 Aces build A-3-5-7-9-J-K; 4 Twos build 2-4-6-8-10-Q (in suit)."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T4",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "F15",
+          "role": "foundation",
+          "name": "Bottom Row (+2 Odd & Even)",
+          "desc": "4 Aces build A-3-5-7-9-J-K; 4 Twos build 2-4-6-8-10-Q (in suit)."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T5",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "F16",
+          "role": "foundation",
+          "name": "Bottom Row (+2 Odd & Even)",
+          "desc": "4 Aces build A-3-5-7-9-J-K; 4 Twos build 2-4-6-8-10-Q (in suit)."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T6",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T7",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T8",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T9",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T10",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T11",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T12",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T13",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T14",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "T15",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z31",
+          "index": 31,
+          "label": "T16",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        },
+        {
+          "id": "z32",
+          "index": 32,
+          "label": "T17",
+          "role": "tableau",
+          "name": "16 Reserves",
+          "desc": "Auto-refill from Waste, then Stock."
+        }
+      ]
+    }
+  }
+}

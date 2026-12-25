@@ -28,8 +28,9 @@ video: null
 | **Eatscript Source** | [games/fan.eats](../../../games/fan.eats) |
 | **Play Online** | [Play Three Shuffles and a Draw](https://solitaireengine.org/?game=three_shuffles_and_a_draw) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 La Belle Lucie with the *merci* (draw) rule: click any buried card once per game to lift it to the top of its fan `[Parlett1979]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

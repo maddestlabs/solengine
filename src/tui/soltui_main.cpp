@@ -293,7 +293,7 @@ public:
                 dirty = true;
             }
 
-            // Automatic Hardwood-style Auto-Finish when hand is trivially winnable
+            // Continuous Hardwood-style Auto-Finish (safe auto-foundation + context-aware auto-move)
             {
                 const bool suppressed = (board_.seed() == autoFinishSuppressedSeed_ &&
                                          board_.moveCount() == autoFinishSuppressedMoveCount_);
@@ -306,13 +306,13 @@ public:
                     board_.canAutoFinish();
                 if (eligible) {
                     autoFinishDelayTimer_ += dt;
-                    if (autoFinishDelayTimer_ >= 0.28f) {
+                    if (autoFinishDelayTimer_ >= 0.18f) {
                         autoFinishDelayTimer_ = 0.0f;
                         if (autoPlay_.startAutoFinish(board_)) {
                             syncAutoPlayProfile();
                             prevAutoPlayActive_ = true;
                             prevAutoPlayCtx_ = AutoPlayContext::AutoFinish;
-                            statusMessage_ = "Auto-Finishing... (press any key or click to stop)";
+                            statusMessage_ = "Auto-Moving... (press any key or click to stop)";
                             dirty = true;
                         }
                     }
@@ -1441,7 +1441,7 @@ private:
             [this](const std::string&) { enterScreensaver(); }
         });
         commandRegistry_.registerCommand({
-            "play.auto_finish_toggle", "Toggle Auto-Finish", "Automatically finish won hands (any key/click stops)", "", "auto finish cascade toggle",
+            "play.auto_finish_toggle", "Toggle Auto-Finish", "Auto-move safe cards to foundations & finish won hands (any key/click stops)", "", "auto finish automove cascade toggle",
             CommandCategory::Play, false,
             [this]() { return autoFinishEnabled_ ? "ON" : "OFF"; },
             [this](const std::string&) {

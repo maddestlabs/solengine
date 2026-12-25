@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deck
 - **Deck (44 cards):** Remove all **Red Face Cards (`J, Q, K` of ♥/♦)** and **Red Aces (`A♥`, `A♦`)**. Aces of Spades/Clubs have value **14**.
 - **Starting Health:** **20 HP** (maximum 20 HP).

@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/cribbage_squares.eats](../../../games/cribbage_squares.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Also *Cribbage Patience*: discard 2 cards from each of two 6-card hands into the Crib, then cut the Starter to score all 3 hands. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

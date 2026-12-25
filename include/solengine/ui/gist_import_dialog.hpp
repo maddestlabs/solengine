@@ -3,6 +3,7 @@
 
 #include "eatsbits/ui/batch_renderer_2d.hpp"
 #include "solengine/solitaire_types.hpp"
+#include "solengine/ui/text_edit_state.hpp"
 #include <functional>
 #include <string>
 #include <vector>
@@ -54,6 +55,8 @@ public:
         AudioFoleyEngine& foley
     );
 
+    void handleMouseMove(float mouseX, float mouseY);
+
     bool handleKey(
         int key,
         int action,
@@ -79,6 +82,8 @@ private:
     float cursorBlink_{0.0f};
 
     std::string inputText_;
+    TextEditState textEdit_{};
+    size_t visibleStartIdx_{0};
     std::string statusText_;
     bool statusIsError_{false};
     bool statusIsSuccess_{false};

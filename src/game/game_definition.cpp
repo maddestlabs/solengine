@@ -192,7 +192,7 @@ void GameRegistry::registerBuiltins() {
     spd.tableauAllFaceUp = false;
     spd.stockDealMode = "deal_to_all_columns";
     spd.stockDealCount = 7;
-    spd.nativeVariant = GameVariant::Spider1Suit;
+    spd.nativeVariant = GameVariant::Spider4Suits;
     games_.push_back(spd);
 
     // 11. TriPeaks
@@ -618,6 +618,7 @@ void GameRegistry::scanDirectory(const std::string& gamesDir) {
                         def.supportsSolver = item.get("supports_solver") ? item.get("supports_solver")->asBool(true) : true;
                         def.preferCuratedSolvable = item.get("prefer_curated_solvable") ? item.get("prefer_curated_solvable")->asBool(false) : false;
                         def.dynamicLayout = item.get("dynamic_layout") ? item.get("dynamic_layout")->asBool(false) : false;
+                        def.layoutCl1 = item.get("layout_cl1") ? item.get("layout_cl1")->asStr() : "";
                         def.allowUndo = item.get("allow_undo") ? item.get("allow_undo")->asBool(true) : true;
                         if (const JsonVal* ex = item.get("exclude_ranks"); ex && ex->kind == JsonVal::Kind::Arr) {
                             for (const auto& v : ex->arr) {
@@ -627,7 +628,7 @@ void GameRegistry::scanDirectory(const std::string& gamesDir) {
                         }
                         def.tableaus = static_cast<uint8_t>(std::clamp(item.get("tableaus") ? item.get("tableaus")->asInt(7) : 7, 0, 104));
                         def.foundations = static_cast<uint8_t>(std::clamp(item.get("foundations") ? item.get("foundations")->asInt(4) : 4, 0, 16));
-                        def.freecells = static_cast<uint8_t>(std::clamp(item.get("freecells") ? item.get("freecells")->asInt(0) : 0, 0, 16));
+                        def.freecells = static_cast<uint8_t>(std::clamp(item.get("freecells") ? item.get("freecells")->asInt(0) : 0, 0, 24));
                         if (const JsonVal* tdc = item.get("tableau_deal_counts"); tdc && tdc->kind == JsonVal::Kind::Arr) {
                             for (const auto& v : tdc->arr) {
                                 def.tableauDealCounts.push_back(static_cast<uint8_t>(std::max(0, v.asInt(0))));
@@ -677,6 +678,15 @@ void GameRegistry::scanDirectory(const std::string& gamesDir) {
                         def.skillLevel = static_cast<uint8_t>(std::clamp(item.get("skill_level") ? item.get("skill_level")->asInt(3) : 3, 1, 5));
                         def.winChance = static_cast<uint8_t>(std::clamp(item.get("win_chance") ? item.get("win_chance")->asInt(3) : 3, 1, 5));
                         def.popularity = static_cast<uint8_t>(std::clamp(item.get("popularity") ? item.get("popularity")->asInt(35) : 35, 1, 100));
+                        if (const JsonVal* als = item.get("aliases"); als && als->kind == JsonVal::Kind::Arr) {
+                            for (const auto& av : als->arr) {
+                                std::string s = av.asStr();
+                                if (!s.empty()) def.alternateNames.push_back(std::move(s));
+                            }
+                        }
+                        if (const JsonVal* ds = item.get("doc_slug")) {
+                            def.docSlug = ds->asStr();
+                        }
 
                         def.filePath = (std::filesystem::path(targetDir) / file).string();
                         def.isScripted = true;
@@ -684,7 +694,9 @@ void GameRegistry::scanDirectory(const std::string& gamesDir) {
 
                         const std::string nameLow = toLowerAsciiLocal(def.name);
                         const std::string famLow = toLowerAsciiLocal(def.family);
-                        if (id == "spiderette" || nameLow == "spiderette") def.nativeVariant = GameVariant::Spider1Suit;
+                        if (id == "spiderette_one_suit") def.nativeVariant = GameVariant::Spider1Suit;
+                        else if (id == "spiderette_two_suits") def.nativeVariant = GameVariant::Spider2Suits;
+                        else if (id == "spiderette" || nameLow == "spiderette") def.nativeVariant = GameVariant::Spider4Suits;
                         else if (id == "golf" || nameLow == "golf") def.nativeVariant = GameVariant::Golf;
                         else if (id == "spider_1_suit" || id == "spider_2_suits" || id == "spider_3_suits" || id == "spider_4_suits") {
                             if (nameLow.find("1") != std::string::npos || id.find("_1") != std::string::npos) def.nativeVariant = GameVariant::Spider1Suit;
@@ -794,7 +806,7 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
         }
         outDef.tableaus = static_cast<uint8_t>(kv.count("tableaus") ? std::clamp(std::stoi(kv["tableaus"]), 1, 104) : 7);
         outDef.foundations = static_cast<uint8_t>(kv.count("foundations") ? std::clamp(std::stoi(kv["foundations"]), 1, 8) : 4);
-        outDef.freecells = static_cast<uint8_t>(kv.count("freecells") ? std::clamp(std::stoi(kv["freecells"]), 0, 8) : 0);
+        outDef.freecells = static_cast<uint8_t>(kv.count("freecells") ? std::clamp(std::stoi(kv["freecells"]), 0, 24) : 0);
         outDef.tableauAllFaceUp = kv.count("tableau_all_face_up") && (kv["tableau_all_face_up"] == "True" || kv["tableau_all_face_up"] == "true" || kv["tableau_all_face_up"] == "1");
         outDef.foundationStarterCard = kv.count("foundation_starter_card") && (kv["foundation_starter_card"] == "True" || kv["foundation_starter_card"] == "true" || kv["foundation_starter_card"] == "1");
         outDef.stockDealMode = kv.count("stock_deal_mode") ? kv["stock_deal_mode"] : "waste_draw_1";
@@ -888,7 +900,7 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
         }
         outDef.tableaus = static_cast<uint8_t>(std::clamp(ev.getVariable("tableaus").asInt(7), 1, 104));
         outDef.foundations = static_cast<uint8_t>(std::clamp(ev.getVariable("foundations").asInt(4), 1, 8));
-        outDef.freecells = static_cast<uint8_t>(std::clamp(ev.getVariable("freecells").asInt(0), 0, 8));
+        outDef.freecells = static_cast<uint8_t>(std::clamp(ev.getVariable("freecells").asInt(0), 0, 24));
 
         if (ev.hasVariable("tableau_deal_counts")) {
             auto val = ev.getVariable("tableau_deal_counts");
@@ -963,6 +975,12 @@ bool GameRegistry::loadGameFile(const std::string& filePath, SolitaireGameDef& o
     }
     if (nameLower.find("golf") != std::string::npos || famLower.find("golf") != std::string::npos) {
         outDef.nativeVariant = GameVariant::Golf;
+    } else if (outDef.id == "spiderette_one_suit") {
+        outDef.nativeVariant = GameVariant::Spider1Suit;
+    } else if (outDef.id == "spiderette_two_suits") {
+        outDef.nativeVariant = GameVariant::Spider2Suits;
+    } else if (outDef.id == "spiderette" || nameLower == "spiderette") {
+        outDef.nativeVariant = GameVariant::Spider4Suits;
     } else if (outDef.id == "spider_1_suit" || outDef.id == "spider_2_suits" || outDef.id == "spider_3_suits" || outDef.id == "spider_4_suits") {
         if (nameLower.find("1") != std::string::npos) outDef.nativeVariant = GameVariant::Spider1Suit;
         else if (nameLower.find("2") != std::string::npos) outDef.nativeVariant = GameVariant::Spider2Suits;
@@ -1053,8 +1071,11 @@ void inferClassificationDefaults(SolitaireGameDef& entry) {
                    entry.id == "wasp" || entry.id == "easthaven" ||
                    (entry.foundationMode == "completed_run" && entry.id != "scorpion")) {
             entry.emptyTableau = "any";
-        } else {
+        } else if (fam == "klondike" || fam == "yukon" || fam == "scorpion" || fam == "fan" ||
+                   entry.id == "klondike_draw_1" || entry.id == "klondike_draw_3" || entry.id == "scorpion") {
             entry.emptyTableau = "king";
+        } else {
+            entry.emptyTableau = "custom";
         }
     }
     if (entry.moveGroup.empty()) {
@@ -1208,6 +1229,13 @@ int effectiveCardCount(const SolitaireGameDef& def) noexcept {
         total = std::max(0, total - 8 * decks);
     }
     return total;
+}
+
+std::string gameDocsUrl(const SolitaireGameDef& def) {
+    if (!def.docSlug.empty()) {
+        return "https://solitaireengine.org/docs/games/" + def.docSlug;
+    }
+    return "https://solitaireengine.org/docs/";
 }
 
 const char* skillLevelLabel(uint8_t level) noexcept {

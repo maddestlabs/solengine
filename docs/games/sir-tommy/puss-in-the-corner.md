@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 All 4 Aces start on the foundations (`2..5`) and build up **by color** (red on red, black on black) to King `[Parlett1979]`. Draw 1 card at a time and play to a foundation or park on any of the 4 waste piles (`6..9`). One non-shuffled redeal is allowed.
 
 ## Solver Considerations

@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/canfield.eats](../../../games/canfield.eats) |
 | **Play Online** | [Play Duchess](https://solitaireengine.org/?game=duchess) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Also called *Glenwood*; 4 face-up reserve fans of 3 cards. The player picks any exposed reserve card to start the first Foundation and set the wrapping base rank `[Parlett1979]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/carpet.eats](../../../games/carpet.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Thematic 2-deck patience: 5 Lid reserves guard 13 face-down Jewels above 8 Casket columns built down by suit. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/pyramid.eats](../../../games/pyramid.eats) |
 | **Play Online** | [Play Pharaoh's Grave](https://solitaireengine.org/?game=pharaohs_grave) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Unrelated to sum-to-13 *Pyramid*, **Pharaoh's Grave** is a two-deck gallery builder using 8 foundations arranged in a pyramid plus 8 single-card Free Cells `[BVSSolitaire]`, `[Parlett1979]`:
 
 - **Foundations (`0..7`):** Pre-seeded with `K♥` (peak), `K♠`/`K♠` (row 2), `K♦`/`K♦` (row 3), `K♣`/`K♣` (row 4 outer) — all built **down by suit** (`K → A`) — and `A♥` (row 4 center), built **up by suit** (`A → K`).

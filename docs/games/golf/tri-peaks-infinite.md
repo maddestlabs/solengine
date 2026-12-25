@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Procedural Tableau:** 28 cards dealt into a seeded multi-layer DAG or radial layout chosen from 11 families: `CLOCKWORK`, `ORBITAL RINGS`, `SPIRAL`, `POLAR ROSE`, `RADIAL CLUSTER`, `CURVED COLUMNS`, `PEAKS`, `VALLEY`, `DIAMOND`, `TWIN RIDGE`, and `TERRACE`. Covered cards start face-down and flip face-up when unblocked.

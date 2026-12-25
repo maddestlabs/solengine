@@ -28,8 +28,9 @@ video: null
 | **Eatscript Source** | [games/fan.eats](../../../games/fan.eats) |
 | **Play Online** | [Play Shamrocks](https://solitaireengine.org/?game=shamrocks) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Open fan patience allowing building up or down regardless of suit, capped at **3 cards per fan** `[Parlett1979]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

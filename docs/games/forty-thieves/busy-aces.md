@@ -36,6 +36,7 @@ Classic 12-column Forty Thieves variant dealing 1 card per column `[GoodsolPGS]`
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 92 cards face-down.

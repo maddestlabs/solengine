@@ -36,6 +36,7 @@ Named after King Albert I of Belgium; a demanding open-information single-deck p
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Belgian Reserve (`0..6`):** 7 face-up reserve cards (auto-dealt via FreeCell layout).
 - **Foundations (`7..10`):** 4 empty piles.

@@ -1,0 +1,215 @@
+{
+  "spec": "card-layout/1",
+  "name": "Eighteens",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -2.34,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.74,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.74,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.74,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.74,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 2.34,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 2.34,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 2.34,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 2.34,
+      "z": 31
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "eighteens",
+      "family": "Simple Addition",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJFaWdodGVlbnMiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InowIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4IjowLjAsInkiOi0yLjM0LCJ6IjoxMH0seyJpZCI6InoxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6LTAuNzQsInoiOjIwfSx7ImlkIjoiejIiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjotMC43NCwieiI6MjF9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6LTAuNzQsInoiOjIyfSx7ImlkIjoiejQiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOi0wLjc0LCJ6IjoyM30seyJpZCI6Ino1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MC44LCJ6IjoyNH0seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6MC44LCJ6IjoyNX0seyJpZCI6Ino3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjowLjgsInoiOjI2fSx7ImlkIjoiejgiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuOCwieiI6Mjd9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjIuMzQsInoiOjI4fSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6Mi4zNCwieiI6Mjl9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjIuMzQsInoiOjMwfSx7ImlkIjoiejEyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxLjcxLCJ5IjoyLjM0LCJ6IjozMX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard",
+          "desc": "Cleared cards."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Grid (1-12)",
+          "desc": "Click Aces alone; select 1 J/Q/K + 3 distinct-rank 2-10 totaling 18."
+        }
+      ]
+    }
+  }
+}

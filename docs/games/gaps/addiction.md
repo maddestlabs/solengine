@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/gaps.eats](../../../games/gaps.eats) |
 | **Play Online** | [Play Addiction](https://solitaireengine.org/?game=addiction) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 **Addiction** shares all layout, movement, and partial-lock redeal rules with [Gaps](./gaps.md) (`4×13` grid, Aces removed, Twos in column 1, `+1` same suit right of predecessor), but grants **3 redeals** instead of 2 for a higher win rate `[MoreheadMottSmith1949]`, `[BVSSolitaire]`.
 
 ## 2. Solver Considerations

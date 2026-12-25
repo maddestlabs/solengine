@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Grid (4 rows × 13 columns):** All 52 cards dealt face-up; the **4 Aces are immediately removed**, leaving 4 empty **gaps**.
 

@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/simple_addition.eats](../../../games/simple_addition.eats) |
 | **Play Online** | [Play Eighteens](https://solitaireengine.org/?game=eighteens) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Classic 12-card addition game `[MoreheadMottSmith1949]`, `[WolterSolitaire]`.
 
 ## 2. References

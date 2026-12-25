@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/mount_olympus.eats](../../../games/mount_olympus.eats) |
 | **Play Online** | [Play Royal Cotillion](https://solitaireengine.org/?game=royal_cotillion) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `13` verified via `solcli`).
 

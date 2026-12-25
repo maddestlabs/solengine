@@ -789,3 +789,65 @@ sol.define_game({
         zones: [{ index: 0, name: "Clock Piles (1-12)", desc: "Place each revealed card on its matching rank pile (A=1..Q=12; K=center)." }]
     }
 })
+
+
+# =============================================================================
+# Dial (1 Deck German Clock with 1 Redeal and alternating-color 4-card clock foundations)
+# =============================================================================
+
+def dial_stock():
+    if zone_size(14) > 0:
+        move_cards(14, zone_size(14) - 1, 13)
+        flip_card(13, zone_size(13) - 1, True)
+        return True
+    red = get_stat("REDEALS", 0)
+    if zone_size(13) > 0 and red < 1:
+        while zone_size(13) > 0:
+            move_cards(13, zone_size(13) - 1, 14)
+            flip_card(14, zone_size(14) - 1, False)
+        set_stat("REDEALS", red + 1)
+        return True
+    return False
+
+sol.define_game({
+    id: "dial",
+    name: "Dial",
+    family: "Clock",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "clock", "radial", "single_deck", "redeal"],
+    layout: "grid",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "One-redeal variant of German Clock where the 12 hour foundations (A-Q) plus central King pile each build 4 cards up in alternating colors (wrapping K-to-A) without requiring fixed suit sequences.",
+    decks: 1,
+    tableaus: 1,
+    foundations: 13,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 1,
+    demo_seed: 29,
+    demo_seeds: [29],
+    eval_heuristic: gclk_eval,
+    on_deal: gclk_deal,
+    on_layout: gclk_layout,
+    can_pick: gclk_pick,
+    can_drop: gclk_can_drop,
+    on_stock_click: dial_stock,
+    get_status: gclk_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 13 clock foundations (12 hours + center) to 4 cards each in ascending alternating-color order.", "No legal plays remain after 1 redeal."],
+        zones: [
+            { index: 0, name: "Clock Foundations (1-12)", desc: "Each starts with its hour rank (A=1..Q=12) and builds 4 cards up in alternating colors (wrapping K to A)." },
+            { index: 12, name: "Center Foundation (Kings)", desc: "Starts with a King and builds 4 cards up in alternating colors (K, A, 2, 3)." },
+            { index: 14, name: "Stock & Waste", desc: "Draw 1 card at a time from Stock to Waste (1 redeal allowed)." }
+        ]
+    }
+})

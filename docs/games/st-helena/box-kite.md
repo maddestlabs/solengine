@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/st_helena.eats](../../../games/st_helena.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 *St. Helena* with 0 redeals, K↔A wrapping on the 12 tableau piles (any suit), and no first-deal row restrictions. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

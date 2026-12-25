@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Tableau:** 12 radial spokes of 3 cards each (top card face-up; lower cards reveal as uncovered).
 - **Center Foundation:** Starts with 1 face-up card; clear exposed spoke cards **±1 in rank** (wrapping `K ↔ A`, any suit).
 - **Center Stock:** Remaining 15 cards; click to deal a fresh card onto the center Foundation (0 redeals).

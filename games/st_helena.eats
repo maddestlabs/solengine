@@ -289,6 +289,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping", "dual_foundation"],
     layout: "grid",
     tableau_build: "any_suit_updown",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -332,6 +333,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "same_suit_updown",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -374,6 +376,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "dual_foundation", "redeal"],
     layout: "grid",
     tableau_build: "same_suit_updown",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -416,6 +419,7 @@ sol.define_game({
     tags: ["classic", "two_deck", "grid", "wrapping", "redeal"],
     layout: "grid",
     tableau_build: "any_suit_updown",
+    empty_tableau: "any",
     move_group: "single",
     grid_cols: 4,
     foundation_mode: "custom",
@@ -446,6 +450,244 @@ sol.define_game({
         zones: [
             { index: 0, name: "8 Piles (Tableau/Foundations)", desc: "Build UP regardless of suit (wrapping K to A), max 13 cards per pile. Top cards may shift between piles." },
             { index: 9, name: "Stock & Waste", desc: "Draw 1 card to Waste (1 redeal)." }
+        ]
+    }
+})
+
+# --- Bavarian (2d German Patience cousin by Thomas Warfield: 0..9 10 piles [1 each], 10 Waste, 11 Stock [94, 0 redeals]) ---
+def bav_deal():
+    z = 0
+    while z <= 9 and zone_size(11) > 0:
+        move_cards(11, zone_size(11) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def bav_eval():
+    score = (104 - zone_size(11) - zone_size(10)) * 200
+    full = 0
+    z = 0
+    while z <= 9:
+        sz = zone_size(z)
+        if sz == 13:
+            full = full + 1
+        elif sz == 0:
+            score = score + 80
+        else:
+            score = score + sz * 18
+        z = z + 1
+    return score + full * 600
+
+def bav_pick(z, i):
+    return z >= 0 and z <= 10 and zone_size(z) > 0 and i == zone_size(z) - 1
+
+def bav_drop(fz, i, tz):
+    if fz == tz or not bav_pick(fz, i) or tz < 0 or tz > 9:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return True
+    if tsz >= 13:
+        return False
+    return card_rank(fz, i) == (card_rank(tz, tsz - 1) % 13) + 1
+
+def bav_stock():
+    if zone_size(11) == 0:
+        return False
+    move_cards(11, zone_size(11) - 1, 10)
+    flip_card(10, zone_size(10) - 1, True)
+    return True
+
+def bav_status():
+    if zone_size(11) > 0 or zone_size(10) > 0:
+        return "playing"
+    full = 0
+    z = 0
+    while z <= 9:
+        sz = zone_size(z)
+        if sz == 13:
+            full = full + 1
+        elif sz != 0:
+            return "playing"
+        z = z + 1
+    if full == 8:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "bavarian",
+    name: "Bavarian",
+    family: "St. Helena",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "grid", "wrapping"],
+    layout: "grid",
+    tableau_build: "any_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    grid_cols: 5,
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Forgiving 10-column German Patience by Thomas Warfield: build 8 ascending 13-card sequences (wrapping K to A regardless of suit) across 10 piles with 2 spare empty spaces; Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 1,
+    foundations: 10,
+    freecells: 0,
+    tableau_deal_counts: [0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 17,
+    demo_seeds: [17],
+    eval_heuristic: bav_eval,
+    on_deal: bav_deal,
+    can_pick: bav_pick,
+    can_drop: bav_drop,
+    on_stock_click: bav_stock,
+    get_status: bav_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: ["Bavarian Patience"],
+        goal: ["Sort all 104 cards into 8 columns of 13 ascending cards each (wrapping K to A), leaving 2 empty columns.", "Stock is exhausted with no legal moves."],
+        zones: [
+            { index: 0, name: "10 Piles (Tableau/Foundations)", desc: "Start with 1 card each; build UP regardless of suit (wrapping K to A, max 13 cards); any card fills empty spaces." },
+            { index: 10, name: "Waste & Stock", desc: "94 cards in Stock; Draw 1 to Waste (no redeals)." }
+        ]
+    }
+})
+
+# --- Chequers (2d: 2..5 Fnd Up A->K suit, 6..9 Fnd Down K->A suit, 10..34 25x4 open Tab up/down suit wrap, 35 4-card Reserve) ---
+def chq_deal():
+    z = 10
+    while z <= 34:
+        k = 0
+        while k < 4 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    while zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 35)
+        flip_card(35, zone_size(35) - 1, zone_size(0) == 0)
+    if not is_solver_sim():
+        set_zone_badge(35, "top", "RES: " + str(zone_size(35)), zone_size(35) == 0)
+    return True
+
+def chq_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 320 - zone_size(35) * 40
+    z = 10
+    while z <= 34:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 50
+        z = z + 1
+    return score
+
+def chq_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z >= 10 and z <= 35
+
+def chq_drop(fz, i, tz):
+    if fz == tz or not chq_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    if tz >= 10 and tz <= 34:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return zone_size(35) == 0 or fz == 35
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        d = r - card_rank(tz, tsz - 1)
+        return d == 1 or d == -1 or d == 12 or d == -12
+    return False
+
+def chq_te():
+    z = 10
+    while z <= 34:
+        if zone_size(z) == 0 and zone_size(35) > 0:
+            move_cards(35, zone_size(35) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    sz = zone_size(35)
+    if sz > 0 and not card_face_up(35, sz - 1):
+        flip_card(35, sz - 1, True)
+    if not is_solver_sim():
+        set_zone_badge(35, "top", "RES: " + str(zone_size(35)), zone_size(35) == 0)
+    return True
+
+def chq_status():
+    total = 0
+    f = 2
+    while f <= 9:
+        total = total + zone_size(f)
+        f = f + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "chequers",
+    name: "Chequers",
+    family: "St. Helena",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "open", "dual_foundation", "same_suit", "wrapping"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    wrap_ranks: True,
+    description: "Two-deck open dual-foundation puzzle: 25 open 4-card piles plus a 4-card auto-refilling Reserve feed 4 Ace-up and 4 King-down suit Foundations; build tableau up or down in suit (wrapping K <-> A, single cards).",
+    decks: 2,
+    tableaus: 26,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 25,
+    demo_seeds: [25, 45, 46],
+    eval_heuristic: chq_eval,
+    on_deal: chq_deal,
+    can_pick: chq_pick,
+    can_drop: chq_drop,
+    on_turn_end: chq_te,
+    get_status: chq_status,
+    doc: {
+        meta: [4, "Long", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build 4 Foundations UP from Ace to King and 4 Foundations DOWN from King to Ace in suit (104 cards).", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations Up (1-4)", desc: "Build UP in suit from Ace to King." },
+            { index: 6, name: "Foundations Down (5-8)", desc: "Build DOWN in suit from King to Ace." },
+            { index: 10, name: "Tableau (25x4 Open)", desc: "100 open cards; build up or down in suit (wrapping K<->A, single cards); empty piles auto-refill from Reserve, then any card." },
+            { index: 35, name: "Reserve (4 Cards)", desc: "4 cards; automatically refills emptied tableau piles." }
         ]
     }
 })

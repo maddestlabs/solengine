@@ -36,6 +36,7 @@ Forty Thieves variant with 2 face-down and 2 face-up cards per column `[GoodsolP
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 64 cards face-down.

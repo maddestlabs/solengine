@@ -221,6 +221,7 @@ export default withMermaid(
             { text: 'Decks & Card Backs', link: '/engine/decks' },
             { text: 'Themes, ProcTex & PostFX', link: '/engine/themes' },
             { text: 'Audio, Ambience & Music', link: '/engine/audio' },
+            { text: 'Victory Animations', link: '/engine/victory' },
             { text: 'Eatscript Language & Stdlib', link: '/engine/eatscript' }
           ]
         },
@@ -271,6 +272,7 @@ export default withMermaid(
               { text: 'Decks & Card Backs', link: '/engine/decks' },
               { text: 'Themes, ProcTex & PostFX', link: '/engine/themes' },
               { text: 'Audio, Ambience & Music', link: '/engine/audio' },
+              { text: 'Victory Animations', link: '/engine/victory' },
               { text: 'Eatscript Language & Stdlib', link: '/engine/eatscript' }
             ]
           },

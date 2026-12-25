@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** 48 cards dealt face-up into **8 columns of 6 cards**, plus **4 face-up Reserve cards** (all 52 cards visible).
 - **Pairing:** Clear any two exposed cards (column tops and/or Reserve cards) of **equal rank**.
 - **Victory:** Clear all 52 cards.

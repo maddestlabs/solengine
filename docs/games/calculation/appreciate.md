@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/calculation.eats](../../../games/calculation.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Open *One234* puzzle: 8 columns of 6 face-up cards feeding 4 pre-seeded +1/+2/+3/+4 mod 13 foundations. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

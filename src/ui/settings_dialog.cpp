@@ -9,6 +9,7 @@
 #include "solengine/card_back.hpp"
 #include "solengine/procedural_background.hpp"
 #include "solengine/postfx_system.hpp"
+#include "solengine/victory_anim_registry.hpp"
 #include "eatsbits/ui/glyph/vector_font.hpp"
 #include <random>
 #include <chrono>
@@ -1304,7 +1305,7 @@ void SettingsDialog::render(
                                                     isClockwork ? cpal.brassHighlightB : pal.accentB, 1.0f);
             }
             eatsbits::ui::glyph::drawVectorText(
-                r, "Auto-finish won hands automatically (tap anywhere to stop)",
+                r, "Auto-move safe cards to foundations & auto-finish (tap to stop)",
                 rowX + 26.0f, curY + 4.0f, 11.2f, 0.92f, 0.90f, 0.85f, 1.0f
             );
             curY += 28.0f;
@@ -2401,6 +2402,64 @@ void SettingsDialog::render(
 
         curY += 38.0f;
 
+        drawSectionHeader("HELP DRAWER ALIGNMENT");
+        {
+            const float togBtnW = (contentW - 40.0f) * 0.5f;
+            const char* sameLbl = tempSettings_.helpDrawerSameOrientation
+                ? "SAME FOR BOTH ORIENTATIONS: ON"
+                : "SAME FOR BOTH ORIENTATIONS: OFF";
+            const char* autoHideLbl = tempSettings_.helpDrawerAutoHide
+                ? "AUTO-HIDE ON CLICK AWAY: ON"
+                : "AUTO-HIDE ON CLICK AWAY: OFF";
+            const float sameX = contentX + 16.0f;
+            const float autoX = sameX + togBtnW + 8.0f;
+            const bool sameHov = (mouseX >= sameX && mouseX <= sameX + togBtnW && mouseY >= curY && mouseY <= curY + 28.0f);
+            const bool autoHov = (mouseX >= autoX && mouseX <= autoX + togBtnW && mouseY >= curY && mouseY <= curY + 28.0f);
+            if (isClockwork) {
+                clockwork_ui::drawBrassButton(r, sameX, curY, togBtnW, 28.0f, 4.0f, sameLbl, sameHov, tempSettings_.helpDrawerSameOrientation, 9.5f);
+                clockwork_ui::drawBrassButton(r, autoX, curY, togBtnW, 28.0f, 4.0f, autoHideLbl, autoHov, tempSettings_.helpDrawerAutoHide, 9.5f);
+            } else {
+                auto drawTog = [&](float bx, const char* lbl, bool sel, bool hov) {
+                    r.drawRoundedRect(bx, curY, togBtnW, 28.0f, 4.0f, sel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (hov ? 0.06f : 0.0f)), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
+                    r.drawRoundedRectOutline(bx, curY, togBtnW, 28.0f, 4.0f, sel ? pal.accentR : pal.trimR, sel ? pal.accentG : pal.trimG, sel ? pal.accentB : pal.trimB, sel ? 1.0f : 0.55f, sel ? 1.4f : 1.0f, 4);
+                    float tw = eatsbits::ui::glyph::getVectorTextWidth(9.5f, lbl);
+                    eatsbits::ui::glyph::drawVectorText(r, lbl, bx + (togBtnW - tw) * 0.5f, curY + 8.5f, 9.5f, sel ? pal.accentR : 0.90f, sel ? pal.accentG : 0.88f, sel ? pal.accentB : 0.80f, 1.0f);
+                };
+                drawTog(sameX, sameLbl, tempSettings_.helpDrawerSameOrientation, sameHov);
+                drawTog(autoX, autoHideLbl, tempSettings_.helpDrawerAutoHide, autoHov);
+            }
+            curY += 34.0f;
+
+            const char* edgeNames[4] = { "LEFT", "RIGHT", "TOP", "BOTTOM" };
+            const float labelW = 92.0f;
+            const float eBtnW = (contentW - 48.0f - labelW - 8.0f) / 4.0f;
+            auto drawEdgeRow = [&](const char* rowLabel, HelpDrawerEdge currentEdge) {
+                eatsbits::ui::glyph::drawVectorText(r, rowLabel, contentX + 16.0f, curY + 8.5f, 10.0f, pal.trimR, pal.trimG, pal.trimB, 0.92f);
+                for (int e = 0; e < 4; ++e) {
+                    const float ex = contentX + 16.0f + labelW + 8.0f + e * (eBtnW + 8.0f);
+                    const bool isSel = (static_cast<int>(currentEdge) == e);
+                    const bool eHov = (mouseX >= ex && mouseX <= ex + eBtnW && mouseY >= curY && mouseY <= curY + 28.0f);
+                    if (isClockwork) {
+                        clockwork_ui::drawBrassButton(r, ex, curY, eBtnW, 28.0f, 4.0f, edgeNames[e], eHov, isSel, 10.0f);
+                    } else {
+                        r.drawRoundedRect(ex, curY, eBtnW, 28.0f, 4.0f, isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (eHov ? 0.06f : 0.0f)), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
+                        r.drawRoundedRectOutline(ex, curY, eBtnW, 28.0f, 4.0f, isSel ? pal.accentR : pal.trimR, isSel ? pal.accentG : pal.trimG, isSel ? pal.accentB : pal.trimB, isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
+                        float tw = eatsbits::ui::glyph::getVectorTextWidth(10.0f, edgeNames[e]);
+                        eatsbits::ui::glyph::drawVectorText(r, edgeNames[e], ex + (eBtnW - tw) * 0.5f, curY + 8.0f, 10.0f, isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
+                    }
+                }
+                curY += 34.0f;
+            };
+
+            if (tempSettings_.helpDrawerSameOrientation) {
+                drawEdgeRow("ALL EDGES:", tempSettings_.helpDrawerLandscapeEdge);
+            } else {
+                drawEdgeRow("PORTRAIT:", tempSettings_.helpDrawerPortraitEdge);
+                drawEdgeRow("LANDSCAPE:", tempSettings_.helpDrawerLandscapeEdge);
+            }
+            curY += 4.0f;
+        }
+
         drawSectionHeader("TABLETOP GUIDES & PILE MARKINGS");
         const char* guideModes[2] = { "GUIDES & RUNES (DEFAULT)", "BARE TABLETOP (CARDS ONLY)" };
         const float gBtnW = (contentW - 40.0f) * 0.5f;
@@ -2453,36 +2512,56 @@ void SettingsDialog::render(
         eatsbits::ui::glyph::drawVectorText(r, "Controls how loosely or quickly trailing cards follow the lead card while dragging a stack.", contentX + 16.0f, curY, 9.5f, 0.70f, 0.68f, 0.62f, 0.85f);
         curY += 20.0f;
 
+        const float vicHeaderY = curY;
         drawSectionHeader("VICTORY ANIMATION");
-        const char* victoryLabels[7] = { "GAME DEFAULT", "CASCADE", "FIGURE 8", "SPIRAL", "ORBIT RING", "FIREWORKS", "DECK DROP" };
-        const VictoryAnimOverride victoryVals[7] = {
-            VictoryAnimOverride::GameDefault,
-            VictoryAnimOverride::CascadeBounce,
-            VictoryAnimOverride::FigureEight,
-            VictoryAnimOverride::SpiralVortex,
-            VictoryAnimOverride::OrbitRing,
-            VictoryAnimOverride::Fireworks,
-            VictoryAnimOverride::DeckDrop
+        {
+            const float prevW = 88.0f;
+            const float prevH = 20.0f;
+            const float prevX = contentX + contentW - 16.0f - prevW;
+            const float prevY = vicHeaderY - 2.0f;
+            const bool pHov = (mouseX >= prevX && mouseX <= prevX + prevW && mouseY >= prevY && mouseY <= prevY + prevH);
+            if (isClockwork) {
+                clockwork_ui::drawBrassButton(r, prevX, prevY, prevW, prevH, 4.0f, "PREVIEW", pHov, false, 9.0f);
+            } else {
+                r.drawRoundedRect(prevX, prevY, prevW, prevH, 4.0f, pal.woodR0 + (pHov ? 0.14f : 0.08f), pal.woodG0 + (pHov ? 0.08f : 0.04f), pal.woodB0 + 0.03f, 0.96f, 4);
+                r.drawRoundedRectOutline(prevX, prevY, prevW, prevH, 4.0f, pal.accentR, pal.accentG, pal.accentB, pHov ? 1.0f : 0.72f, 1.1f, 4);
+                float ptW = eatsbits::ui::glyph::getVectorTextWidth(9.0f, "PREVIEW");
+                eatsbits::ui::glyph::drawVectorText(r, "PREVIEW", prevX + (prevW - ptW) * 0.5f, prevY + 5.5f, 9.0f, pal.accentR, pal.accentG, pal.accentB, 1.0f);
+            }
+        }
+        struct VictoryBtnEntry {
+            std::string id;
+            std::string label;
         };
+        std::vector<VictoryBtnEntry> victoryEntries;
+        victoryEntries.push_back({"game_default", "GAME DEFAULT"});
+        for (const auto& va : VictoryAnimRegistry::instance().availableAnims()) {
+            std::string lbl = va.name.empty() ? va.id : va.name;
+            for (char& c : lbl) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            victoryEntries.push_back({va.id, std::move(lbl)});
+        }
+        const std::string curVicId = VictoryAnimRegistry::instance().canonicalId(tempSettings_.victoryAnimId);
         const float vBtnW = (contentW - 48.0f) / 3.0f;
-        for (int v = 0; v < 7; ++v) {
-            const int col = v % 3;
-            const int row = v / 3;
+        for (size_t v = 0; v < victoryEntries.size(); ++v) {
+            const int col = static_cast<int>(v % 3u);
+            const int row = static_cast<int>(v / 3u);
             float vx = contentX + 16.0f + col * (vBtnW + 8.0f);
             float vy = curY + row * 34.0f;
-            bool isSel = (tempSettings_.victoryAnimOverride == victoryVals[v]);
+            bool isSel = (curVicId == victoryEntries[v].id);
             bool vHov = (mouseX >= vx && mouseX <= vx + vBtnW && mouseY >= vy && mouseY <= vy + 28.0f);
+            const char* lbl = victoryEntries[v].label.c_str();
             if (isClockwork) {
-                clockwork_ui::drawBrassButton(r, vx, vy, vBtnW, 28.0f, 4.0f, victoryLabels[v], vHov, isSel, 10.0f);
+                clockwork_ui::drawBrassButton(r, vx, vy, vBtnW, 28.0f, 4.0f, lbl, vHov, isSel, 10.0f);
             } else {
                 r.drawRoundedRect(vx, vy, vBtnW, 28.0f, 4.0f, isSel ? (pal.woodR0 + 0.12f) : (pal.woodR0 + 0.04f + (vHov ? 0.06f : 0.0f)), pal.woodG0 + 0.03f, pal.woodB0 + 0.02f, 0.95f, 4);
                 r.drawRoundedRectOutline(vx, vy, vBtnW, 28.0f, 4.0f, isSel ? pal.accentR : pal.trimR, isSel ? pal.accentG : pal.trimG, isSel ? pal.accentB : pal.trimB, isSel ? 1.0f : 0.55f, isSel ? 1.4f : 1.0f, 4);
-                float vTextW = eatsbits::ui::glyph::getVectorTextWidth(10.0f, victoryLabels[v]);
-                eatsbits::ui::glyph::drawVectorText(r, victoryLabels[v], vx + (vBtnW - vTextW) * 0.5f, vy + 8.0f, 10.0f, isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
+                float vTextW = eatsbits::ui::glyph::getVectorTextWidth(10.0f, lbl);
+                eatsbits::ui::glyph::drawVectorText(r, lbl, vx + (vBtnW - vTextW) * 0.5f, vy + 8.0f, 10.0f, isSel ? pal.accentR : 0.90f, isSel ? pal.accentG : 0.88f, isSel ? pal.accentB : 0.80f, 1.0f);
             }
         }
 
-        curY += 106.0f;
+        const int victoryRows = static_cast<int>((victoryEntries.size() + 2u) / 3u);
+        curY += static_cast<float>(victoryRows) * 34.0f + 4.0f;
 
         drawSectionHeader("GPU ADAPTER PREFERENCE (RESTART REQUIRED)");
         const char* gpuModeLabels[2] = { "HIGH PERFORMANCE (DISCRETE)", "LOW POWER (INTEGRATED)" };
@@ -4964,6 +5043,61 @@ bool SettingsDialog::handleMouseButton(
         }
 
         curY += 38.0f + 24.0f;
+        // HELP DRAWER ALIGNMENT
+        {
+            const float togBtnW = (contentW - 40.0f) * 0.5f;
+            const float sameX = contentX + 16.0f;
+            const float autoX = sameX + togBtnW + 8.0f;
+            if (mouseX >= sameX && mouseX <= sameX + togBtnW && mouseY >= curY && mouseY <= curY + 28.0f) {
+                tempSettings_.helpDrawerSameOrientation = !tempSettings_.helpDrawerSameOrientation;
+                if (tempSettings_.helpDrawerSameOrientation) {
+                    tempSettings_.helpDrawerPortraitEdge = tempSettings_.helpDrawerLandscapeEdge;
+                }
+                foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                return true;
+            }
+            if (mouseX >= autoX && mouseX <= autoX + togBtnW && mouseY >= curY && mouseY <= curY + 28.0f) {
+                tempSettings_.helpDrawerAutoHide = !tempSettings_.helpDrawerAutoHide;
+                foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                return true;
+            }
+            curY += 34.0f;
+
+            const float labelW = 92.0f;
+            const float eBtnW = (contentW - 48.0f - labelW - 8.0f) / 4.0f;
+            if (tempSettings_.helpDrawerSameOrientation) {
+                for (int e = 0; e < 4; ++e) {
+                    const float ex = contentX + 16.0f + labelW + 8.0f + e * (eBtnW + 8.0f);
+                    if (mouseX >= ex && mouseX <= ex + eBtnW && mouseY >= curY && mouseY <= curY + 28.0f) {
+                        tempSettings_.helpDrawerPortraitEdge = static_cast<HelpDrawerEdge>(e);
+                        tempSettings_.helpDrawerLandscapeEdge = static_cast<HelpDrawerEdge>(e);
+                        foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                        return true;
+                    }
+                }
+                curY += 34.0f;
+            } else {
+                for (int e = 0; e < 4; ++e) {
+                    const float ex = contentX + 16.0f + labelW + 8.0f + e * (eBtnW + 8.0f);
+                    if (mouseX >= ex && mouseX <= ex + eBtnW && mouseY >= curY && mouseY <= curY + 28.0f) {
+                        tempSettings_.helpDrawerPortraitEdge = static_cast<HelpDrawerEdge>(e);
+                        foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                        return true;
+                    }
+                }
+                curY += 34.0f;
+                for (int e = 0; e < 4; ++e) {
+                    const float ex = contentX + 16.0f + labelW + 8.0f + e * (eBtnW + 8.0f);
+                    if (mouseX >= ex && mouseX <= ex + eBtnW && mouseY >= curY && mouseY <= curY + 28.0f) {
+                        tempSettings_.helpDrawerLandscapeEdge = static_cast<HelpDrawerEdge>(e);
+                        foley.triggerSound(FoleySound::WoodClick, 0.75f);
+                        return true;
+                    }
+                }
+                curY += 34.0f;
+            }
+            curY += 4.0f + 24.0f;
+        }
         const float gBtnW = (contentW - 40.0f) * 0.5f;
         for (int g = 0; g < 2; ++g) {
             float gx = contentX + 16.0f + g * (gBtnW + 8.0f);
@@ -4984,30 +5118,41 @@ bool SettingsDialog::handleMouseButton(
             return true;
         }
 
-        curY += 30.0f + 20.0f + 24.0f;
-        const VictoryAnimOverride victoryVals[7] = {
-            VictoryAnimOverride::GameDefault,
-            VictoryAnimOverride::CascadeBounce,
-            VictoryAnimOverride::FigureEight,
-            VictoryAnimOverride::SpiralVortex,
-            VictoryAnimOverride::OrbitRing,
-            VictoryAnimOverride::Fireworks,
-            VictoryAnimOverride::DeckDrop
-        };
+        curY += 30.0f + 20.0f;
+        {
+            const float prevW = 88.0f;
+            const float prevH = 20.0f;
+            const float prevX = contentX + contentW - 16.0f - prevW;
+            const float prevY = curY - 2.0f;
+            if (mouseX >= prevX && mouseX <= prevX + prevW && mouseY >= prevY && mouseY <= prevY + prevH) {
+                foley.triggerSound(FoleySound::WoodClick, 0.85f);
+                if (onPreviewVictory) {
+                    onPreviewVictory(tempSettings_.victoryAnimId);
+                }
+                return true;
+            }
+        }
+        curY += 24.0f;
+        std::vector<std::string> victoryIds;
+        victoryIds.push_back("game_default");
+        for (const auto& va : VictoryAnimRegistry::instance().availableAnims()) {
+            victoryIds.push_back(va.id);
+        }
         const float vBtnW = (contentW - 48.0f) / 3.0f;
-        for (int v = 0; v < 7; ++v) {
-            const int col = v % 3;
-            const int row = v / 3;
+        for (size_t v = 0; v < victoryIds.size(); ++v) {
+            const int col = static_cast<int>(v % 3u);
+            const int row = static_cast<int>(v / 3u);
             float vx = contentX + 16.0f + col * (vBtnW + 8.0f);
             float vy = curY + row * 34.0f;
             if (mouseX >= vx && mouseX <= vx + vBtnW && mouseY >= vy && mouseY <= vy + 28.0f) {
-                tempSettings_.victoryAnimOverride = victoryVals[v];
+                tempSettings_.victoryAnimId = victoryIds[v];
                 foley.triggerSound(FoleySound::WoodClick, 0.8f);
                 return true;
             }
         }
 
-        curY += 106.0f + 24.0f;
+        const int victoryRows = static_cast<int>((victoryIds.size() + 2u) / 3u);
+        curY += static_cast<float>(victoryRows) * 34.0f + 4.0f + 24.0f;
         const float gpBtnW = (contentW - 40.0f) * 0.5f;
         for (int gp = 0; gp < 2; ++gp) {
             float gx = contentX + 16.0f + gp * (gpBtnW + 8.0f);
@@ -5460,6 +5605,10 @@ void SettingsDialog::commitSettings() {
         g.menuFlowVertical = tempSettings_.menuFlowVertical;
         g.menuDisplayMode = tempSettings_.menuDisplayMode;
         g.toolbarScale = tempSettings_.toolbarScale;
+        g.helpDrawerPortraitEdge = tempSettings_.helpDrawerPortraitEdge;
+        g.helpDrawerLandscapeEdge = tempSettings_.helpDrawerLandscapeEdge;
+        g.helpDrawerSameOrientation = tempSettings_.helpDrawerSameOrientation;
+        g.helpDrawerAutoHide = tempSettings_.helpDrawerAutoHide;
         g.toolbarItems = tempSettings_.toolbarItems;
         g.autoFinish = tempSettings_.autoFinish;
         g.autoPlayProfiles = tempSettings_.autoPlayProfiles;
@@ -5723,7 +5872,7 @@ bool SettingsDialog::handleKey(
         return handled;
     }
     if (presetManager_.isOpen()) {
-        const bool handled = presetManager_.handleKey(key, action, foley);
+        const bool handled = presetManager_.handleKey(key, action, mods, foley);
         handlePresetManagerAction(board, foley);
         return handled;
     }

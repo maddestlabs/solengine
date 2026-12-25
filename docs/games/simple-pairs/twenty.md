@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/simple_pairs.eats](../../../games/simple_pairs.eats) |
 | **Play Online** | [Play Twenty](https://solitaireengine.org/?game=twenty) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Extract one Ace and one King of each suit into 8 Foundations (`0..3` built **up** by suit, `4..7` built **down** by suit), deal 1 face-up card to each of 20 reserve piles (`8..27`), and leave 76 cards in Stock (`28`) `[BVSSolitaire]`, `[WolterSolitaire]`.
 
 - No building is allowed on the 20 reserve piles; only top cards play to Foundations.

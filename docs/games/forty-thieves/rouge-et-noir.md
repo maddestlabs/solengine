@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/forty_thieves.eats](../../../games/forty_thieves.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 French 2-deck patience: 4 Aces build up in color and 4 build up in alternating colors, from 10 stepped columns. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

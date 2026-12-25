@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/bakers_dozen.eats](../../../games/bakers_dozen.eats) |
 | **Play Online** | [Play Spanish Patience](https://solitaireengine.org/?game=spanish_patience) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Baker's Dozen where empty spaces may be filled with any card `[BVSSolitaire]`, `[Parlett1979]`.
 
 ## 2. Solver Considerations

@@ -27,3 +27,4 @@ flowchart LR
 | **Grandfather's Clock** | `grandfathers_clock` | 1 | Open | 12 pre-seeded up-by-suit + 8×5 down-any | `documented` · `implemented` | [grandfathers-clock.md](grandfathers-clock.md) | [Play](https://solitaireengine.org/?game=grandfathers_clock) |
 | **Big Ben** | `big_ben` | 2 | Half-Open | 12 inner up-by-suit + 12×3 outer down-suit | `documented` · `implemented` | [big-ben.md](big-ben.md) | [Play](https://solitaireengine.org/?game=big_ben) |
 | **German Clock** | `german_clock` | 1 | Half-Open | 13 foundations × 4 alt-color layers | `documented` · `implemented` | [german-clock.md](german-clock.md) | [Play](https://solitaireengine.org/?game=german_clock) |
+- [Dial](./dial.md) — One-redeal variant of German Clock.

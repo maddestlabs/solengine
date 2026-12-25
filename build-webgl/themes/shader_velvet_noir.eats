@@ -9,8 +9,8 @@ sol.define_theme({
     author: "SolEngine / Eatscript",
     description: "Deep noir velvet table with procedural nap sheen, moody shades, and cinematic vignette",
     version: 2,
-    lacquer: 2.0,
-    relief_bump: 2.0,
+    roughness: 0.88,
+    relief: 2.0,
     procedural: true,
     option_label: "Noir",
     options: [

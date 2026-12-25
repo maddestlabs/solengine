@@ -50,9 +50,11 @@ video: null                     # Optional YouTube video ID (e.g., "Y7oD9qvcFKw"
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
+
 ### Setup & Deal
 - **Deck(s):** Number of standard 52-card decks (or custom deck subset).
-- **Zones:** Exact zone breakdown (Stock, Waste, Foundations, Reserve, Free Cells, Tableau columns) and initial card counts (face-down vs. face-up).
+- **Zones:** Exact zone breakdown linked to the diagram with `<ZoneRef z="0">Stock (Z0)</ZoneRef>` / `<ZoneRef zones="2-5">Foundations (Z2–Z5)</ZoneRef>` and initial card counts (face-down vs. face-up).
 
 ### Play Mechanics
 - **Foundations:** Starting rank, build direction, suit rule, whether wrapping is allowed, whether cards may be pulled back from Foundations ("worrying back").

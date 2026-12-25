@@ -690,8 +690,8 @@ bool bakeCanvasSurface(
     int& outW, int& outH,
     const ThemeOptionChoice* optChoice = nullptr,
     TableTintPreset tint = TableTintPreset::Auto,
-    float* outLacquer = nullptr,
-    float* outBump = nullptr
+    float* outRoughness = nullptr,
+    float* outRelief = nullptr
 ) {
     int bakeW = static_cast<int>(std::ceil(w));
     int bakeH = static_cast<int>(std::ceil(h));
@@ -769,9 +769,9 @@ bool bakeCanvasSurface(
         evaluator.setVariable("theme_option", eatsbits::eatscript::Value(""));
     }
 
-    // Theme metadata & surface lacquer API hooks
-    float parsedLacquer = 0.0f;
-    float parsedBump = 2.4f;
+    // Theme metadata & surface material API hooks
+    float parsedRoughness = 0.85f;
+    float parsedRelief = 1.6f;
 
     using HostArgs = const std::vector<eatsbits::eatscript::Value>&;
     using HostKwargs = const std::map<std::string, eatsbits::eatscript::Value>&;
@@ -779,18 +779,16 @@ bool bakeCanvasSurface(
     auto setThemeFn = [&](HostArgs args, HostKwargs kwargs) -> eatsbits::eatscript::Value {
         auto dictVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "theme", eatsbits::eatscript::Value(std::map<std::string, eatsbits::eatscript::Value>{}));
         if (dictVal.isDict()) {
-            if (dictVal.hasKey("lacquer")) parsedLacquer = dictVal.get("lacquer").asFloat(0.0f);
-            else if (dictVal.hasKey("surface_sheen")) parsedLacquer = dictVal.get("surface_sheen").asFloat(0.0f);
-            if (dictVal.hasKey("relief_bump")) parsedBump = dictVal.get("relief_bump").asFloat(2.4f);
-            else if (dictVal.hasKey("lacquer_bump")) parsedBump = dictVal.get("lacquer_bump").asFloat(2.4f);
+            if (dictVal.hasKey("roughness")) parsedRoughness = dictVal.get("roughness").asFloat(0.85f);
+            if (dictVal.hasKey("relief")) parsedRelief = dictVal.get("relief").asFloat(1.6f);
         }
         return eatsbits::eatscript::Value(true);
     };
 
-    auto setLacquerFn = [&](HostArgs args, HostKwargs kwargs) -> eatsbits::eatscript::Value {
-        parsedLacquer = eatsbits::eatscript::resolveArg(args, kwargs, 0, "lacquer", eatsbits::eatscript::Value(0.65)).asFloat(0.65f);
-        if (args.size() > 1 || kwargs.find("relief_bump") != kwargs.end() || kwargs.find("bump") != kwargs.end()) {
-            parsedBump = eatsbits::eatscript::resolveArg(args, kwargs, 1, "bump", eatsbits::eatscript::Value(2.4)).asFloat(2.4f);
+    auto setMaterialFn = [&](HostArgs args, HostKwargs kwargs) -> eatsbits::eatscript::Value {
+        parsedRoughness = eatsbits::eatscript::resolveArg(args, kwargs, 0, "roughness", eatsbits::eatscript::Value(0.85)).asFloat(0.85f);
+        if (args.size() > 1 || kwargs.find("relief") != kwargs.end()) {
+            parsedRelief = eatsbits::eatscript::resolveArg(args, kwargs, 1, "relief", eatsbits::eatscript::Value(1.6)).asFloat(1.6f);
         }
         return eatsbits::eatscript::Value(true);
     };
@@ -801,27 +799,12 @@ bool bakeCanvasSurface(
     evaluator.registerMemberFunction("sol", "define_theme", setThemeFn);
     evaluator.registerMemberFunction("sol", "create_theme", setThemeFn);
     evaluator.registerMemberFunction("sol", "set_background", dummyFn);
-    evaluator.registerMemberFunction("sol", "set_surface_lacquer", setLacquerFn);
-    evaluator.registerMemberFunction("sol", "set_lacquer", setLacquerFn);
+    evaluator.registerMemberFunction("sol", "set_material", setMaterialFn);
 
-    evaluator.registerMemberFunction("ctx", "set_surface_lacquer", setLacquerFn);
-    evaluator.registerMemberFunction("ctx", "set_lacquer", setLacquerFn);
+    evaluator.registerMemberFunction("ctx", "set_material", setMaterialFn);
 
-    // Intercept apply_shader / draw_shader for "lacquer", "clearcoat", or "varnish" built-in shader filter
     auto origApplyShader = evaluator.getMemberFunction("ctx", "apply_shader");
-    auto applyShaderHandler = [origApplyShader, &parsedLacquer, &parsedBump](HostArgs args, HostKwargs kwargs) -> eatsbits::eatscript::Value {
-        auto nameVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "shader", eatsbits::eatscript::resolveArg(args, kwargs, 0, "func", eatsbits::eatscript::Value("")));
-        if (nameVal.isString()) {
-            std::string sName = toLowerStr(nameVal.asString());
-            if (sName == "lacquer" || sName == "clearcoat" || sName == "varnish") {
-                float inten = eatsbits::eatscript::resolveArg(args, kwargs, 1, "intensity", eatsbits::eatscript::Value(0.65)).asFloat(0.65f);
-                parsedLacquer = inten;
-                if (args.size() > 2 || kwargs.find("relief_bump") != kwargs.end() || kwargs.find("bump") != kwargs.end()) {
-                    parsedBump = eatsbits::eatscript::resolveArg(args, kwargs, 2, "bump", eatsbits::eatscript::Value(2.4)).asFloat(2.4f);
-                }
-                return eatsbits::eatscript::Value(true);
-            }
-        }
+    auto applyShaderHandler = [origApplyShader](HostArgs args, HostKwargs kwargs) -> eatsbits::eatscript::Value {
         if (origApplyShader) {
             return origApplyShader(args, kwargs);
         }
@@ -834,16 +817,15 @@ bool bakeCanvasSurface(
     evaluator.registerFunction("set_theme", setThemeFn);
     evaluator.registerFunction("create_theme", setThemeFn);
     evaluator.registerFunction("set_background", dummyFn);
-    evaluator.registerFunction("set_surface_lacquer", setLacquerFn);
-    evaluator.registerFunction("set_lacquer", setLacquerFn);
+    evaluator.registerFunction("set_material", setMaterialFn);
 
     evaluator.evaluateSource(scriptSource);
 
-    if (evaluator.hasVariable("lacquer")) {
-        parsedLacquer = static_cast<float>(evaluator.getVariable("lacquer").asFloat(parsedLacquer));
+    if (evaluator.hasVariable("roughness")) {
+        parsedRoughness = static_cast<float>(evaluator.getVariable("roughness").asFloat(parsedRoughness));
     }
-    if (evaluator.hasVariable("relief_bump")) {
-        parsedBump = static_cast<float>(evaluator.getVariable("relief_bump").asFloat(parsedBump));
+    if (evaluator.hasVariable("relief")) {
+        parsedRelief = static_cast<float>(evaluator.getVariable("relief").asFloat(parsedRelief));
     }
 
     if (evaluator.hasFunction("on_draw_background")) {
@@ -878,8 +860,8 @@ bool bakeCanvasSurface(
     outW = bakeW;
     outH = bakeH;
     outRgba = std::move(canvas.rgba());
-    if (outLacquer) *outLacquer = parsedLacquer;
-    if (outBump) *outBump = parsedBump;
+    if (outRoughness) *outRoughness = parsedRoughness;
+    if (outRelief) *outRelief = parsedRelief;
     return true;
 }
 
@@ -1256,8 +1238,8 @@ bool resolveEatsGpuShader(
     const ThemeOptionChoice* optChoice,
     TableTintPreset tint,
     std::string& outWgsl,
-    float& outLacquer,
-    float& outBump,
+    float& outRoughness,
+    float& outRelief,
     float& outBaseR,
     float& outBaseG,
     float& outBaseB,
@@ -1303,10 +1285,10 @@ bool resolveEatsGpuShader(
 
     std::string chosenShaderName;
     auto dummyFn = [](HostArgs, HostKwargs) -> eatsbits::eatscript::Value { return eatsbits::eatscript::Value(true); };
-    auto setLacquerFn = [&](HostArgs args, HostKwargs kwargs) -> eatsbits::eatscript::Value {
-        outLacquer = eatsbits::eatscript::resolveArg(args, kwargs, 0, "lacquer", eatsbits::eatscript::Value(0.65)).asFloat(0.65f);
-        if (args.size() > 1 || kwargs.find("relief_bump") != kwargs.end() || kwargs.find("bump") != kwargs.end()) {
-            outBump = eatsbits::eatscript::resolveArg(args, kwargs, 1, "bump", eatsbits::eatscript::Value(2.4)).asFloat(2.4f);
+    auto setMaterialFn = [&](HostArgs args, HostKwargs kwargs) -> eatsbits::eatscript::Value {
+        outRoughness = eatsbits::eatscript::resolveArg(args, kwargs, 0, "roughness", eatsbits::eatscript::Value(0.85)).asFloat(0.85f);
+        if (args.size() > 1 || kwargs.find("relief") != kwargs.end()) {
+            outRelief = eatsbits::eatscript::resolveArg(args, kwargs, 1, "relief", eatsbits::eatscript::Value(1.6)).asFloat(1.6f);
         }
         return eatsbits::eatscript::Value(true);
     };
@@ -1314,16 +1296,7 @@ bool resolveEatsGpuShader(
         auto nameVal = eatsbits::eatscript::resolveArg(args, kwargs, 0, "shader",
                        eatsbits::eatscript::resolveArg(args, kwargs, 0, "func", eatsbits::eatscript::Value("")));
         if (nameVal.isString()) {
-            std::string sName = nameVal.asString();
-            std::string lower = toLowerStr(sName);
-            if (lower == "lacquer" || lower == "clearcoat" || lower == "varnish") {
-                outLacquer = eatsbits::eatscript::resolveArg(args, kwargs, 1, "intensity", eatsbits::eatscript::Value(0.65)).asFloat(0.65f);
-                if (args.size() > 2 || kwargs.find("relief_bump") != kwargs.end() || kwargs.find("bump") != kwargs.end()) {
-                    outBump = eatsbits::eatscript::resolveArg(args, kwargs, 2, "bump", eatsbits::eatscript::Value(2.4)).asFloat(2.4f);
-                }
-            } else {
-                chosenShaderName = sName;
-            }
+            chosenShaderName = nameVal.asString();
         }
         return eatsbits::eatscript::Value(true);
     };
@@ -1333,12 +1306,10 @@ bool resolveEatsGpuShader(
     evaluator.registerMemberFunction("sol", "define_theme", dummyFn);
     evaluator.registerMemberFunction("sol", "create_theme", dummyFn);
     evaluator.registerMemberFunction("sol", "set_background", dummyFn);
-    evaluator.registerMemberFunction("sol", "set_surface_lacquer", setLacquerFn);
-    evaluator.registerMemberFunction("sol", "set_lacquer", setLacquerFn);
+    evaluator.registerMemberFunction("sol", "set_material", setMaterialFn);
 
     evaluator.setVariable("ctx", eatsbits::eatscript::Value(std::map<std::string, eatsbits::eatscript::Value>{}));
-    evaluator.registerMemberFunction("ctx", "set_lacquer", setLacquerFn);
-    evaluator.registerMemberFunction("ctx", "set_surface_lacquer", setLacquerFn);
+    evaluator.registerMemberFunction("ctx", "set_material", setMaterialFn);
     evaluator.registerMemberFunction("ctx", "apply_shader", applyShaderFn);
     evaluator.registerMemberFunction("ctx", "draw_shader", applyShaderFn);
     evaluator.registerMemberFunction("ctx", "fill_rect", dummyFn);
@@ -1405,15 +1376,15 @@ struct ProceduralBackgroundSystem::Impl {
     struct CachedBgWgslEntry {
         std::string wgsl;
         bool animated{false};
-        float lacquer{0.0f};
-        float reliefBump{2.4f};
+        float roughness{0.85f};
+        float relief{1.6f};
         float baseR{0.10f};
         float baseG{0.14f};
         float baseB{0.12f};
     };
     std::unordered_map<std::string, CachedBgWgslEntry> cachedWgslByKey;
-    float activeLacquer{0.0f};
-    float activeReliefBump{2.4f};
+    float activeRoughness{0.85f};
+    float activeRelief{1.6f};
 
     void invalidate() noexcept {
         std::lock_guard<std::recursive_mutex> lock(cacheMutex);
@@ -1427,8 +1398,8 @@ struct ProceduralBackgroundSystem::Impl {
         cachedGpuBaked = false;
         cachedAnimated = false;
         cachedBakedRgba.clear();
-        activeLacquer = 0.0f;
-        activeReliefBump = 2.4f;
+        activeRoughness = 0.85f;
+        activeRelief = 1.6f;
         bgTextureDirty.store(true, std::memory_order_release);
     }
 
@@ -1436,8 +1407,8 @@ struct ProceduralBackgroundSystem::Impl {
         const std::string& content,
         std::string& outId,
         std::string& outName,
-        float& outLacquer,
-        float& outBump,
+        float& outRoughness,
+        float& outRelief,
         std::string& outOptionLabel,
         std::vector<ThemeOptionChoice>& outOptions
     ) {
@@ -1490,10 +1461,8 @@ struct ProceduralBackgroundSystem::Impl {
             if (dictVal.isDict()) {
                 if (dictVal.hasKey("id")) outId = dictVal.get("id").asString();
                 if (dictVal.hasKey("name")) outName = dictVal.get("name").asString();
-                if (dictVal.hasKey("lacquer")) outLacquer = dictVal.get("lacquer").asFloat(outLacquer);
-                else if (dictVal.hasKey("surface_sheen")) outLacquer = dictVal.get("surface_sheen").asFloat(outLacquer);
-                if (dictVal.hasKey("relief_bump")) outBump = dictVal.get("relief_bump").asFloat(outBump);
-                else if (dictVal.hasKey("lacquer_bump")) outBump = dictVal.get("lacquer_bump").asFloat(outBump);
+                if (dictVal.hasKey("roughness")) outRoughness = dictVal.get("roughness").asFloat(outRoughness);
+                if (dictVal.hasKey("relief")) outRelief = dictVal.get("relief").asFloat(outRelief);
                 if (dictVal.hasKey("option_label")) outOptionLabel = dictVal.get("option_label").asString();
                 if (dictVal.hasKey("options")) {
                     auto opts = dictVal.get("options");
@@ -1546,8 +1515,8 @@ struct ProceduralBackgroundSystem::Impl {
             "",
             TableThemeId::PastelTan,
             false,
+            0.95f,
             0.0f,
-            2.4f,
             "Color",
             {
                 {"tan",        "Tan",        {0.83f, 0.77f, 0.69f, 1.0f}},
@@ -1566,7 +1535,7 @@ struct ProceduralBackgroundSystem::Impl {
             "",
             TableThemeId::Count,
             true,
-            0.0f,
+            0.88f,
             1.0f,
             "Palette",
             {
@@ -1583,7 +1552,7 @@ struct ProceduralBackgroundSystem::Impl {
             "",
             TableThemeId::Count,
             true,
-            0.0f,
+            0.94f,
             1.6f,
             "Felt",
             {
@@ -1600,8 +1569,8 @@ struct ProceduralBackgroundSystem::Impl {
             "",
             TableThemeId::Count,
             true,
-            0.0f,
-            1.0f,
+            0.92f,
+            1.2f,
             "Tone",
             {
                 {"parchment",  "Warm Parchment", {0.79f, 0.74f, 0.65f, 1.0f}},
@@ -1673,12 +1642,12 @@ struct ProceduralBackgroundSystem::Impl {
 
             std::string parsedId;
             std::string parsedName;
-            float parsedLacquer = -1.0f;
-            float parsedBump = -1.0f;
+            float parsedRoughness = -1.0f;
+            float parsedRelief = -1.0f;
             std::string parsedOptionLabel;
             std::vector<ThemeOptionChoice> parsedOptions;
 
-            if (!parseThemeMetadata(fileContent, parsedId, parsedName, parsedLacquer, parsedBump, parsedOptionLabel, parsedOptions)) {
+            if (!parseThemeMetadata(fileContent, parsedId, parsedName, parsedRoughness, parsedRelief, parsedOptionLabel, parsedOptions)) {
                 std::istringstream iss(fileContent);
                 std::string line;
                 int linesRead = 0;
@@ -1716,27 +1685,19 @@ struct ProceduralBackgroundSystem::Impl {
                     if (parsedName.empty()) {
                         parsedName = extractQuoted(line, "name");
                     }
-                    if (parsedLacquer < 0.0f) {
-                        float fVal = extractNum(line, "lacquer");
-                        if (fVal >= 0.0f) parsedLacquer = fVal;
-                        else {
-                            fVal = extractNum(line, "surface_sheen");
-                            if (fVal >= 0.0f) parsedLacquer = fVal;
-                        }
+                    if (parsedRoughness < 0.0f) {
+                        float fVal = extractNum(line, "roughness");
+                        if (fVal >= 0.0f) parsedRoughness = fVal;
                     }
-                    if (parsedBump < 0.0f) {
-                        float bVal = extractNum(line, "relief_bump");
-                        if (bVal >= 0.0f) parsedBump = bVal;
-                        else {
-                            bVal = extractNum(line, "lacquer_bump");
-                            if (bVal >= 0.0f) parsedBump = bVal;
-                        }
+                    if (parsedRelief < 0.0f) {
+                        float bVal = extractNum(line, "relief");
+                        if (bVal >= 0.0f) parsedRelief = bVal;
                     }
                 }
             }
 
-            float themeLacquer = (parsedLacquer >= 0.0f) ? parsedLacquer : 0.0f;
-            float themeBump = (parsedBump >= 0.0f) ? parsedBump : 2.4f;
+            float themeRoughness = (parsedRoughness >= 0.0f) ? parsedRoughness : 0.85f;
+            float themeRelief = (parsedRelief >= 0.0f) ? parsedRelief : 1.6f;
 
             if (parsedId.empty()) parsedId = stem;
             if (parsedName.empty()) {
@@ -1758,8 +1719,8 @@ struct ProceduralBackgroundSystem::Impl {
                 size_t existingIdx = itName->second;
                 scannedThemes[existingIdx].filePath = filePath;
                 scannedThemes[existingIdx].id = parsedId;
-                scannedThemes[existingIdx].lacquer = themeLacquer;
-                scannedThemes[existingIdx].reliefBump = themeBump;
+                scannedThemes[existingIdx].roughness = themeRoughness;
+                scannedThemes[existingIdx].relief = themeRelief;
                 scannedThemes[existingIdx].optionLabel = parsedOptionLabel;
                 scannedThemes[existingIdx].options = std::move(parsedOptions);
                 themeSources[parsedId] = std::move(fileContent);
@@ -1771,8 +1732,8 @@ struct ProceduralBackgroundSystem::Impl {
                 size_t existingIdx = itId->second;
                 scannedThemes[existingIdx].filePath = filePath;
                 scannedThemes[existingIdx].name = parsedName;
-                scannedThemes[existingIdx].lacquer = themeLacquer;
-                scannedThemes[existingIdx].reliefBump = themeBump;
+                scannedThemes[existingIdx].roughness = themeRoughness;
+                scannedThemes[existingIdx].relief = themeRelief;
                 scannedThemes[existingIdx].optionLabel = parsedOptionLabel;
                 scannedThemes[existingIdx].options = std::move(parsedOptions);
                 themeSources[parsedId] = std::move(fileContent);
@@ -1783,12 +1744,12 @@ struct ProceduralBackgroundSystem::Impl {
             {
                 std::string testWgsl;
                 std::string testErr;
-                float dummyLac = themeLacquer;
-                float dummyBmp = themeBump;
+                float dummyRough = themeRoughness;
+                float dummyRelief = themeRelief;
                 float dummyR = 0.0f, dummyG = 0.0f, dummyB = 0.0f;
                 const ThemeOptionChoice* firstOpt = parsedOptions.empty() ? nullptr : &parsedOptions[0];
                 if (!resolveEatsGpuShader(fileContent, firstOpt, TableTintPreset::Auto,
-                                          testWgsl, dummyLac, dummyBmp, dummyR, dummyG, dummyB, nullptr, &testErr)) {
+                                          testWgsl, dummyRough, dummyRelief, dummyR, dummyG, dummyB, nullptr, &testErr)) {
                     std::cout << "[SolEngine] Skipping non-GPU theme '" << parsedId
                               << "' (CPU bake disabled): " << testErr << "\n";
                     continue;
@@ -1802,8 +1763,8 @@ struct ProceduralBackgroundSystem::Impl {
                 filePath,
                 legacy,
                 true,
-                themeLacquer,
-                themeBump,
+                themeRoughness,
+                themeRelief,
                 parsedOptionLabel,
                 std::move(parsedOptions)
             });
@@ -2119,15 +2080,15 @@ bool ProceduralBackgroundSystem::loadProceduralTheme(
         impl_->customTexture = PbrTextureData{};
         if (impl_->activeCustomThemeDef.options.empty()) {
             std::string pId, pName, pOptLbl;
-            float pLac = 0.0f, pBmp = 2.4f;
+            float pRough = 0.85f, pRelief = 1.6f;
             std::vector<ThemeOptionChoice> pOpts;
-            if (Impl::parseThemeMetadata(impl_->canvasThemeSource, pId, pName, pLac, pBmp, pOptLbl, pOpts)) {
+            if (Impl::parseThemeMetadata(impl_->canvasThemeSource, pId, pName, pRough, pRelief, pOptLbl, pOpts)) {
                 impl_->activeCustomThemeDef.id = pId;
                 impl_->activeCustomThemeDef.name = pName;
                 impl_->activeCustomThemeDef.optionLabel = pOptLbl;
                 impl_->activeCustomThemeDef.options = std::move(pOpts);
-                impl_->activeCustomThemeDef.lacquer = pLac;
-                impl_->activeCustomThemeDef.reliefBump = pBmp;
+                impl_->activeCustomThemeDef.roughness = pRough;
+                impl_->activeCustomThemeDef.relief = pRelief;
             }
         }
         impl_->invalidate();
@@ -2140,15 +2101,15 @@ bool ProceduralBackgroundSystem::loadProceduralTheme(
         std::lock_guard<std::recursive_mutex> lock(impl_->cacheMutex);
         if (impl_->activeCustomThemeDef.options.empty()) {
             std::string pId, pName, pOptLbl;
-            float pLac = 0.0f, pBmp = 2.4f;
+            float pRough = 0.85f, pRelief = 1.6f;
             std::vector<ThemeOptionChoice> pOpts;
-            if (Impl::parseThemeMetadata(content, pId, pName, pLac, pBmp, pOptLbl, pOpts)) {
+            if (Impl::parseThemeMetadata(content, pId, pName, pRough, pRelief, pOptLbl, pOpts)) {
                 impl_->activeCustomThemeDef.id = pId;
                 impl_->activeCustomThemeDef.name = pName;
                 impl_->activeCustomThemeDef.optionLabel = pOptLbl;
                 impl_->activeCustomThemeDef.options = std::move(pOpts);
-                impl_->activeCustomThemeDef.lacquer = pLac;
-                impl_->activeCustomThemeDef.reliefBump = pBmp;
+                impl_->activeCustomThemeDef.roughness = pRough;
+                impl_->activeCustomThemeDef.relief = pRelief;
             }
         }
         customThemeDefCopy = impl_->activeCustomThemeDef;
@@ -2180,7 +2141,7 @@ bool ProceduralBackgroundSystem::loadProceduralTheme(
     customTex.orm = std::move(maps.orm);
     customTex.loaded = true;
 
-    const float normStr = (customThemeDefCopy.reliefBump <= 0.05f) ? 0.0f : 1.35f;
+    const float normStr = (customThemeDefCopy.relief <= 0.05f) ? 0.0f : 1.35f;
     PbrMaterialDef customDef{
         "ProceduralTheme", "procedural",
         0.0f, normStr, 0.25f, 0.22f, 0.85f,
@@ -2194,8 +2155,8 @@ bool ProceduralBackgroundSystem::loadProceduralTheme(
         impl_->canvasThemeSource = std::move(content);
         impl_->customTexture = std::move(customTex);
         impl_->customDef = customDef;
-        impl_->activeLacquer = impl_->activeCustomThemeDef.lacquer;
-        impl_->activeReliefBump = impl_->activeCustomThemeDef.reliefBump;
+        impl_->activeRoughness = impl_->activeCustomThemeDef.roughness;
+        impl_->activeRelief = impl_->activeCustomThemeDef.relief;
         impl_->invalidate();
     }
     std::cout << "[SolEngine] Successfully loaded procedural theme ("
@@ -2295,7 +2256,7 @@ void ProceduralBackgroundSystem::renderBackground(
                 }
             }
         }
-        r.setTableSurfaceLighting(0.0f, 2.4f);
+        r.setTableSurfaceMaterial(0.95f, 0.0f);
         r.drawRect(x, y, w, h, baseR, baseG, baseB, 1.0f);
         r.drawRectVignette(x, y, w, h, 0.0f, 0.15f, baseR * 0.80f, baseG * 0.79f, baseB * 0.76f);
     };
@@ -2326,7 +2287,7 @@ void ProceduralBackgroundSystem::renderBackground(
             impl_->cachedOption == impl_->currentOption &&
             impl_->cachedW == bakeW &&
             impl_->cachedH == bakeH) {
-            r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);
+            r.setTableSurfaceMaterial(impl_->activeRoughness, impl_->activeRelief);
             r.drawBakedBg(x, y, w, h, static_cast<uint32_t>(impl_->cachedW), static_cast<uint32_t>(impl_->cachedH), 1.0f);
             return;
         }
@@ -2362,10 +2323,11 @@ void ProceduralBackgroundSystem::renderBackground(
 
         // 1. Built-in instant GPU fast-path themes (checkerboard, scanline_felt, matte_grain)
         if (const char* builtinWgsl = getBuiltinGpuThemeWgsl(themeDef->id)) {
-            impl_->activeLacquer = themeDef->lacquer;
-            impl_->activeReliefBump = themeDef->reliefBump;
+            impl_->activeRoughness = themeDef->roughness;
+            impl_->activeRelief = themeDef->relief;
             if (r.bakeBgShader(builtinWgsl, static_cast<uint32_t>(bakeW), static_cast<uint32_t>(bakeH),
-                               u0, u1, u2, u3, u0, u1, u2, static_cast<float>(seed))) {
+                               u0, u1, u2, u3, u0, u1, u2, static_cast<float>(seed),
+                               impl_->activeRoughness, impl_->activeRelief)) {
                 impl_->cachedCustom = false;
                 impl_->cachedGpuBaked = true;
                 impl_->cachedSlug = themeDef->id;
@@ -2373,7 +2335,7 @@ void ProceduralBackgroundSystem::renderBackground(
                 impl_->cachedOption = impl_->currentOption;
                 impl_->cachedW = bakeW;
                 impl_->cachedH = bakeH;
-                r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);
+                r.setTableSurfaceMaterial(impl_->activeRoughness, impl_->activeRelief);
                 r.drawBakedBg(x, y, w, h, static_cast<uint32_t>(bakeW), static_cast<uint32_t>(bakeH), 1.0f);
                 return;
             }
@@ -2410,8 +2372,8 @@ void ProceduralBackgroundSystem::renderBackground(
                                          impl_->cachedW == bakeW &&
                                          impl_->cachedH == bakeH);
             if (!staticCacheHit) {
-                float lac = themeDef->lacquer;
-                float bmp = themeDef->reliefBump;
+                float rough = themeDef->roughness;
+                float rel = themeDef->relief;
                 float baseR = 0.10f, baseG = 0.14f, baseB = 0.12f;
                 bool isAnimated = false;
                 const std::string wgslKey = themeDef->id + "|" + impl_->currentOption;
@@ -2420,17 +2382,17 @@ void ProceduralBackgroundSystem::renderBackground(
                 if (itWgsl != impl_->cachedWgslByKey.end()) {
                     wgsl = itWgsl->second.wgsl;
                     isAnimated = itWgsl->second.animated;
-                    lac = itWgsl->second.lacquer;
-                    bmp = itWgsl->second.reliefBump;
+                    rough = itWgsl->second.roughness;
+                    rel = itWgsl->second.relief;
                     baseR = itWgsl->second.baseR;
                     baseG = itWgsl->second.baseG;
                     baseB = itWgsl->second.baseB;
                 } else {
                     std::string err;
                     if (resolveEatsGpuShader(*srcPtr, optChoice, impl_->currentTint,
-                                             wgsl, lac, bmp, baseR, baseG, baseB, &isAnimated, &err)) {
+                                             wgsl, rough, rel, baseR, baseG, baseB, &isAnimated, &err)) {
                         impl_->cachedWgslByKey[wgslKey] = Impl::CachedBgWgslEntry{
-                            wgsl, isAnimated, lac, bmp, baseR, baseG, baseB
+                            wgsl, isAnimated, rough, rel, baseR, baseG, baseB
                         };
                     } else {
                         std::cerr << "[SolEngine] GPU background transpile failed for '" << themeDef->id << "': " << err << "\n";
@@ -2438,9 +2400,10 @@ void ProceduralBackgroundSystem::renderBackground(
                 }
                 if (!wgsl.empty() &&
                     r.bakeBgShader(wgsl, static_cast<uint32_t>(bakeW), static_cast<uint32_t>(bakeH),
-                                   u0, u1, u2, u3, baseR, baseG, baseB, static_cast<float>(seed))) {
-                    impl_->activeLacquer = lac;
-                    impl_->activeReliefBump = bmp;
+                                   u0, u1, u2, u3, baseR, baseG, baseB, static_cast<float>(seed),
+                                   rough, rel)) {
+                    impl_->activeRoughness = rough;
+                    impl_->activeRelief = rel;
                     impl_->cachedCustom = isCustom;
                     impl_->cachedGpuBaked = true;
                     impl_->cachedAnimated = isAnimated;
@@ -2453,7 +2416,7 @@ void ProceduralBackgroundSystem::renderBackground(
             }
 
             if (impl_->cachedGpuBaked && impl_->cachedW > 0 && impl_->cachedH > 0) {
-                r.setTableSurfaceLighting(impl_->activeLacquer, impl_->activeReliefBump);
+                r.setTableSurfaceMaterial(impl_->activeRoughness, impl_->activeRelief);
                 r.drawBakedBg(x, y, w, h, static_cast<uint32_t>(impl_->cachedW), static_cast<uint32_t>(impl_->cachedH), 1.0f);
                 return;
             }
@@ -2483,18 +2446,18 @@ void ProceduralBackgroundSystem::renderBackground(
     renderBackground(r, x, y, w, h, "pastel", light, seed);
 }
 
-float ProceduralBackgroundSystem::activeLacquer() const noexcept {
-    return impl_ ? impl_->activeLacquer : 0.0f;
+float ProceduralBackgroundSystem::activeRoughness() const noexcept {
+    return impl_ ? impl_->activeRoughness : 0.85f;
 }
 
-float ProceduralBackgroundSystem::activeReliefBump() const noexcept {
-    return impl_ ? impl_->activeReliefBump : 2.4f;
+float ProceduralBackgroundSystem::activeRelief() const noexcept {
+    return impl_ ? impl_->activeRelief : 1.6f;
 }
 
-void ProceduralBackgroundSystem::setActiveLacquer(float lacquer, float reliefBump) noexcept {
+void ProceduralBackgroundSystem::setActiveMaterial(float roughness, float relief) noexcept {
     if (impl_) {
-        impl_->activeLacquer = lacquer;
-        impl_->activeReliefBump = reliefBump;
+        impl_->activeRoughness = std::clamp(roughness, 0.04f, 1.0f);
+        impl_->activeRelief = std::max(0.0f, relief);
     }
 }
 

@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/nivernaise.eats](../../../games/nivernaise.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Morehead & Mott-Smith's refinement of *Nivernaise* guaranteeing at least one Ace or King in the initial 8 reserve cells (2 redeals). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

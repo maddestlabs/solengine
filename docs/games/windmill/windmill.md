@@ -36,13 +36,14 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 2 standard 52-card decks (104 cards).
 - **Foundations (5):**
-  - **Center Hub (`zone 4`):** Starts with an **Ace**; holds up to 52 cards (`4 × 13`).
-  - **Corner Foundations (`zones 2, 3, 5, 6`):** 4 angled slots starting with **Kings**; hold 13 cards each (`K → A`).
-- **Windmill Sails (8):** 8 radiating open blade slots (`zones 7..14`), each dealt 1 face-up card.
-- **Stock:** Remaining cards face-down (`stock_deal_mode: "waste_draw_1"`, `max_redeals: 0`).
+  - <ZoneRef z="4">Center Hub (Z4)</ZoneRef>: Starts with an **Ace**; holds up to 52 cards (`4 × 13`).
+  - <ZoneRef zones="2,3,5,6">Corner Foundations (Z2, Z3, Z5, Z6)</ZoneRef>: 4 angled slots starting with **Kings**; hold 13 cards each (`K → A`).
+- <ZoneRef zones="7-14">Windmill Sails (Z7–Z14)</ZoneRef>: 8 radiating open blade slots, each dealt 1 face-up card.
+- <ZoneRef zones="0,1">Stock & Waste (Z0, Z1)</ZoneRef>: Remaining cards face-down (`stock_deal_mode: "waste_draw_1"`, `max_redeals: 0`).
 
 ### Play Mechanics
 - **Center Hub:** Build **up regardless of suit**, **wrapping `K → A`**, up to 52 cards.

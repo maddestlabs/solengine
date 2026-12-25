@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Foundations (4 piles):** All **4 Aces** are pre-placed on the Foundations at the start of the deal.
 - **Tableau (12 piles):** Remaining 48 cards dealt face-up into **12 piles of 4 cards**.

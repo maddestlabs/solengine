@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck (4 suits, 26 unique rank-and-color pairs: Red with Red, Black with Black), all dealt **face-down** from a mid-air `DeckDrop` scatter across the felt (`layout: "scatter"`).
 - **Stock:** None (`stock_deal_mode: "none"`).

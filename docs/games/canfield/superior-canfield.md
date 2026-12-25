@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/canfield.eats](../../../games/canfield.eats) |
 | **Play Online** | [Play Superior Canfield](https://solitaireengine.org/?game=superior_canfield) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Identical to Canfield, except all 13 Reserve cards start face-up for full planning visibility `[GoodsolPGS]`, `[Parlett1979]`.
 
 ## 2. Solver Considerations

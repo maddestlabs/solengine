@@ -630,3 +630,3064 @@ sol.define_game({
     }
 })
 
+# --- Thirty (32-card Piquet deck: 0..1 Reserve Cells [no drop], 2..5 Fnd A->7..K suit, 6..11 Tab 6x5 down any-suit, same-suit runs move) ---
+def th30_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 300
+    z = 6
+    while z <= 11:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 60
+        else:
+            i = 0
+            while i < sz - 1:
+                if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    score = score + 40
+                i = i + 1
+        z = z + 1
+    return score - (zone_size(0) + zone_size(1)) * 20
+
+def th30_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 0 or z == 1:
+        return i == sz - 1
+    if z >= 6 and z <= 11:
+        k = i
+        while k < sz - 1:
+            if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def th30_drop(fz, i, tz):
+    if fz == tz or not th30_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        top_r = card_rank(tz, fsz - 1)
+        if card_suit(tz, fsz - 1) != s:
+            return False
+        if top_r == 1:
+            return r == 7
+        return r == top_r + 1
+    if tz >= 6 and tz <= 11:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        top_r = card_rank(tz, tsz - 1)
+        return r == top_r - 1
+    return False
+
+def th30_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 32:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "thirty",
+    name: "Thirty",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "piquet", "open", "no_stock", "single_deck", "pure_skill"],
+    layout: "freecell",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Brisk 32-card Piquet-deck open puzzle (7 through Ace). 30 cards deal into 6 columns of 5 with 2 reserve cards. Build down regardless of suit, move same-suit sequences together, and build Foundations up in suit A-7-8-9-10-J-Q-K.",
+    decks: 1,
+    exclude_ranks: [2, 3, 4, 5, 6],
+    tableaus: 6,
+    foundations: 4,
+    freecells: 2,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: th30_eval,
+    can_pick: th30_pick,
+    can_drop: th30_drop,
+    get_status: th30_status,
+    doc: {
+        meta: [1, "Very Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace, then 7 through King (32 cards total).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Reserve Cards (1-2)", desc: "2 starting reserve cards; playable to Tableau or Foundations at any time (cannot be refilled)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Start with Aces, followed by 7-8-9-10-J-Q-K in the same suit." },
+            { index: 6, name: "Tableau (6 x 5)", desc: "30 open cards; build down regardless of suit; same-suit descending runs move together; any card or run fills empty columns." }
+        ]
+    }
+})
+
+# --- Napoleon / Der kleine Napoleon + 2 blocked cells (1d open: 2..5 Fnd up/down suit wrap, 6..13 8x5 Tab up/down suit wrap, 14..15 2x6 Reserve, 16..17 2 Blocked Free Cells) ---
+def nap_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 300
+    score = score - (zone_size(14) + zone_size(15)) * 25
+    z = 6
+    while z <= 13:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 70
+        else:
+            i = 0
+            while i < sz - 1:
+                if card_suit(z, i) == card_suit(z, i + 1):
+                    r1 = card_rank(z, i)
+                    r2 = card_rank(z, i + 1)
+                    if r2 == (r1 % 13) + 1 or r1 == (r2 % 13) + 1:
+                        score = score + 35
+                i = i + 1
+        z = z + 1
+    return score
+
+def nap_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    if z >= 6 and z <= 15:
+        return True
+    if z == 16:
+        return zone_size(14) == 0
+    if z == 17:
+        return zone_size(15) == 0
+    return False
+
+def nap_drop(fz, i, tz):
+    if fz == tz or not nap_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            fz_i = 2
+            while fz_i <= 5:
+                if zone_size(fz_i) > 0 and card_suit(fz_i, 0) == s:
+                    return False
+                fz_i = fz_i + 1
+            return True
+        if fsz >= 13:
+            return False
+        if card_suit(tz, fsz - 1) != s:
+            return False
+        top_r = card_rank(tz, fsz - 1)
+        if fsz == 1:
+            return r == (top_r % 13) + 1 or top_r == (r % 13) + 1
+        prev_r = card_rank(tz, fsz - 2)
+        if top_r == (prev_r % 13) + 1:
+            return r == (top_r % 13) + 1
+        return top_r == (r % 13) + 1
+    if tz >= 6 and tz <= 13:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        top_r = card_rank(tz, tsz - 1)
+        return card_suit(tz, tsz - 1) == s and (r == (top_r % 13) + 1 or top_r == (r % 13) + 1)
+    if tz == 16 or tz == 17:
+        return zone_size(tz) == 0
+    return False
+
+def nap_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "napoleon",
+    name: "Napoleon",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "no_stock", "cells", "single_deck", "wrapping", "pure_skill"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Deep open 1-deck strategy puzzle (Der kleine Napoleon with 2 blocked cells). 4 Foundations build up OR down in suit (wrapping A-K) from any starting card; 8 columns of 5 build up/down in suit; 2 reserves of 6 each guard one Free Cell.",
+    decks: 1,
+    tableaus: 12,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 65,
+    demo_seeds: [65],
+    eval_heuristic: nap_eval,
+    can_pick: nap_pick,
+    can_drop: nap_drop,
+    get_status: nap_status,
+    doc: {
+        meta: [3, "Medium", 1, "Pure Skill", 5, "Master"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up or down in suit (wrapping A to K) to 13 cards each.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Start with any card; the second card locks direction (UP or DOWN in suit, wrapping A-K)." },
+            { index: 6, name: "Tableau (8 x 5)", desc: "40 open cards; build UP or DOWN in suit wrapping A-K (single cards); any card fills empty columns." },
+            { index: 14, name: "Reserve Stacks (2 x 6)", desc: "12 open reserve cards (no building); clearing Reserve 1 unlocks Cell 1, clearing Reserve 2 unlocks Cell 2." },
+            { index: 16, name: "Blocked Free Cells (1-2)", desc: "Hold any single card; cards can only leave Cell 1/2 once the corresponding Reserve stack is empty." }
+        ]
+    }
+})
+
+# --- Kings (2d FreeCell: 0..7 8 FreeCells, 8..15 8 Fnd up suit, 16..23 8 Tab each anchored by a King at index 0, alt-color runs, empty cannot be filled) ---
+def kgs_deal():
+    # Move all 8 Kings to bottom (index 0) of columns 16..23
+    k_col = 16
+    z = 16
+    while z <= 23:
+        i = zone_size(z) - 1
+        while i >= 0:
+            if card_rank(z, i) == 13:
+                extract_card(z, i, k_col)
+                move_cards_bottom(k_col, zone_size(k_col) - 1, k_col)
+                k_col = k_col + 1
+                if k_col > 23:
+                    return True
+            i = i - 1
+        z = z + 1
+    return True
+
+def kgs_eval():
+    f = 0
+    z = 8
+    while z <= 15:
+        f = f + zone_size(z)
+        z = z + 1
+    sc = f * 250
+    z = 0
+    while z <= 7:
+        if zone_size(z) == 0:
+            sc = sc + 45
+        z = z + 1
+    z = 16
+    while z <= 23:
+        sz = zone_size(z)
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                sc = sc + 30
+            i = i + 1
+        z = z + 1
+    return sc
+
+def kgs_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 7:
+        return i == sz - 1
+    if z >= 16 and z <= 23:
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def kgs_drop(fz, i, tz):
+    if fz == tz or not kgs_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 7:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 8 and tz <= 15:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 16 and tz <= 23:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def kgs_status():
+    total = 0
+    z = 8
+    while z <= 15:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "kings",
+    name: "Kings",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "open", "no_stock", "cells", "pure_skill"],
+    layout: "freecell",
+    tableau_build: "alt_color",
+    empty_tableau: "none",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck open FreeCell variant with 8 Free Cells and 8 columns each anchored by a King at the base. Build down in alternating colors moving ordered sequences together; empty columns cannot be refilled.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 8,
+    tableau_deal_counts: [13, 13, 13, 13, 13, 13, 13, 13],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 13,
+    demo_seeds: [13],
+    eval_heuristic: kgs_eval,
+    on_deal: kgs_deal,
+    can_pick: kgs_pick,
+    can_drop: kgs_drop,
+    get_status: kgs_status,
+    doc: {
+        meta: [4, "Long", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-8)", desc: "8 single-card temporary holding cells." },
+            { index: 8, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 16, name: "Tableau (8 King-Anchored Columns)", desc: "All 104 cards face-up with 1 King at the base of each column; build down alternating colors (ordered runs move); empty columns stay empty." }
+        ]
+    }
+})
+
+# =============================================================================
+# Tier 1C FreeCell Family Variants:
+#   - ForeCell
+#   - KingCell
+#   - Challenge FreeCell
+#   - Super Challenge FreeCell
+#   - Double FreeCell
+#   - Bastion
+# =============================================================================
+
+# --- ForeCell / Super Challenge FreeCell Bindings (4 cells: 0..3, 4 founds: 4..7, 8 tabs: 8..15, alt color, king empty) ---
+def forecell_drop(fz, i, tz):
+    return fc_can_drop(3, 4, 7, 8, 15, False, True, fz, i, tz)
+
+sol.define_game({
+    id: "forecell",
+    name: "ForeCell",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Classic FreeCell predecessor with all 4 Free Cells initially occupied and 8 six-card columns. Build down in alternating colors; only Kings fill empty columns.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 4,
+    tableau_deal_counts: [6, 6, 6, 6, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: freecell_eval,
+    can_pick: freecell_pick,
+    can_drop: forecell_drop,
+    get_status: fc4_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-4)", desc: "4 single-card cells, each initially dealt one card." },
+            { index: 4, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "Tableau (8 Columns)", desc: "8 columns of 6 face-up cards; build down alternating colors; Kings only in empty columns." }
+        ]
+    }
+})
+
+# --- KingCell (4 cells: 0..3, 4 founds: 4..7, 8 tabs: 8..15, ANY suit down, king empty) ---
+def kingcell_eval():
+    score = 0
+    z = 4
+    while z <= 7:
+        score = score + zone_size(z) * 150
+        z = z + 1
+    z = 0
+    while z <= 3:
+        if zone_size(z) == 0:
+            score = score + 25
+        z = z + 1
+    z = 8
+    while z <= 15:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 30
+        else:
+            i = 0
+            while i < sz - 1:
+                if card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    score = score + 18
+                i = i + 1
+        z = z + 1
+    return score
+
+def kingcell_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 3:
+        return i == sz - 1
+    if z >= 8 and z <= 15:
+        if i == sz - 1:
+            return True
+        k = i
+        while k < sz - 1:
+            if card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return (sz - i) <= fc_max_supermove(3, 8, 15, -1)
+    return False
+
+def kingcell_drop(fz, i, tz):
+    if fz == tz or zone_size(fz) == 0 or not kingcell_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 3:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 4 and tz <= 7:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 8 and tz <= 15:
+        if (sz - i) > fc_max_supermove(3, 8, 15, tz):
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "kingcell",
+    name: "KingCell",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "single_deck"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "FreeCell variant where tableau columns build down regardless of suit, but empty columns may only be filled by Kings.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 4,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: kingcell_eval,
+    can_pick: kingcell_pick,
+    can_drop: kingcell_drop,
+    get_status: fc4_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 3, "Balanced"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-4)", desc: "4 single-card temporary holding cells." },
+            { index: 4, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "Tableau (8 Columns)", desc: "All 52 cards face-up; build down regardless of suit; only Kings fill empty columns." }
+        ]
+    }
+})
+
+# --- Challenge FreeCell & Super Challenge FreeCell (Aces & Twos placed at bottom of columns) ---
+def chfc_deal():
+    # Extract all 8 Aces and Twos from columns 8..15 into temp zone 0
+    z = 8
+    while z <= 15:
+        i = zone_size(z) - 1
+        while i >= 0:
+            r = card_rank(z, i)
+            if r == 1 or r == 2:
+                extract_card(z, i, 0)
+            i = i - 1
+        z = z + 1
+    # Rebalance remaining 44 cards to [6,6,6,6,5,5,5,5] using temp zone 1
+    z = 8
+    while z <= 15:
+        tgt = 6
+        if z >= 12:
+            tgt = 5
+        while zone_size(z) > tgt:
+            move_cards(z, zone_size(z) - 1, 1)
+        z = z + 1
+    z = 8
+    while z <= 15:
+        tgt = 6
+        if z >= 12:
+            tgt = 5
+        while zone_size(z) < tgt and zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, z)
+        z = z + 1
+    # Insert 1 Ace/Two at the bottom (index 0) of each column 8..15
+    z = 8
+    while z <= 15 and zone_size(0) > 0:
+        move_cards_bottom(0, zone_size(0) - 1, z)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "challenge_freecell",
+    name: "Challenge FreeCell",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Thomas Warfield's tougher FreeCell deal: all four Aces and four Twos are buried at the very bottom of the 8 tableau columns.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 4,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 21,
+    demo_seeds: [21],
+    eval_heuristic: freecell_eval,
+    on_deal: chfc_deal,
+    can_pick: freecell_pick,
+    can_drop: freecell_drop,
+    get_status: fc4_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-4)", desc: "4 single-card temporary holding cells." },
+            { index: 4, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "Tableau (8 Columns)", desc: "Aces and Twos dealt to the bottom of the 8 columns; build down alternating colors; any card fills empty spaces." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "super_challenge_freecell",
+    name: "Super Challenge FreeCell",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Thomas Warfield's extreme FreeCell variant: all Aces and Twos are buried at the bottom of the 8 columns, and only Kings may fill empty spaces.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 4,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: freecell_eval,
+    on_deal: chfc_deal,
+    can_pick: freecell_pick,
+    can_drop: forecell_drop,
+    get_status: fc4_status,
+    doc: {
+        meta: [3, "Medium-Long", 1, "Pure Skill", 5, "Expert"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-4)", desc: "4 single-card temporary holding cells." },
+            { index: 4, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "Tableau (8 Columns)", desc: "Aces and Twos buried at the bottom of the 8 columns; build down alternating colors; Kings only in empty spaces." }
+        ]
+    }
+})
+
+# --- Double FreeCell (0..5 FC (6), 6..9 Fnd (4x26 wrap A->K->A->K), 10..19 Tab (10x10)) ---
+def dblfc_deal():
+    # Move 1 Ace of each suit from cells 0..3 or tableaus 10..19 into Foundations 6..9
+    s = 0
+    while s < 4:
+        found = False
+        z = 0
+        while z <= 3 and not found:
+            if zone_size(z) > 0 and card_rank(z, 0) == 1 and card_suit(z, 0) == s:
+                extract_card(z, 0, 6 + s)
+                found = True
+            z = z + 1
+        z = 10
+        while z <= 19 and not found:
+            i = zone_size(z) - 1
+            while i >= 0 and not found:
+                if card_rank(z, i) == 1 and card_suit(z, i) == s:
+                    extract_card(z, i, 6 + s)
+                    found = True
+                i = i - 1
+            z = z + 1
+        s = s + 1
+    # Refill any column < 10 from remaining cards in FreeCells 0..3
+    fc = 0
+    while fc <= 3:
+        if zone_size(fc) > 0:
+            col = 10
+            while col <= 19:
+                if zone_size(col) < 10:
+                    move_cards(fc, 0, col)
+                    col = 20
+                else:
+                    col = col + 1
+        fc = fc + 1
+    return True
+
+def dblfc_eval():
+    return fc_eval(5, 6, 9, 10, 19, False, 25, 35, 22)
+
+def dblfc_pick(z, i):
+    return fc_can_pick(5, 10, 19, False, z, i)
+
+def dblfc_drop(fz, i, tz):
+    if fz == tz or zone_size(fz) == 0 or not dblfc_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 5:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 6 and tz <= 9:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0 or fsz >= 26:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 10 and tz <= 19:
+        if (sz - i) > fc_max_supermove(5, 10, 19, tz):
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def dblfc_status():
+    if zone_size(6) + zone_size(7) + zone_size(8) + zone_size(9) == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "double_freecell",
+    name: "Double FreeCell",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "open", "pure_skill", "cells"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up_wrap",
+    wrap_ranks: True,
+    description: "Two-deck FreeCell by Thomas Warfield with 6 Free Cells, 10 ten-card columns, and 4 double-length wrapping Foundations (A-K-A-K in suit, pre-seeded with 4 Aces).",
+    decks: 2,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 6,
+    tableau_deal_counts: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 41,
+    demo_seeds: [41],
+    eval_heuristic: dblfc_eval,
+    on_deal: dblfc_deal,
+    can_pick: dblfc_pick,
+    can_drop: dblfc_drop,
+    get_status: dblfc_status,
+    doc: {
+        meta: [4, "Long", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit twice (A-K then A-K, 26 cards each).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-6)", desc: "6 single-card temporary holding cells." },
+            { index: 6, name: "Foundations (1-4)", desc: "Pre-seeded with 1 Ace of each suit; build up A-K then wrap A-K in suit (26 cards per pile)." },
+            { index: 10, name: "Tableau (10 Columns)", desc: "10 columns of 10 face-up cards; build down alternating colors; any card fills empty spaces." }
+        ]
+    }
+})
+
+# --- Bastion (0..1 FC (2, initially filled), 2..5 Fnd (4), 6..15 Tab (10x5), up/down in suit) ---
+def bast_eval():
+    score = 0
+    z = 2
+    while z <= 5:
+        score = score + zone_size(z) * 160
+        z = z + 1
+    z = 0
+    while z <= 1:
+        if zone_size(z) == 0:
+            score = score + 30
+        z = z + 1
+    z = 6
+    while z <= 15:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 40
+        else:
+            i = 0
+            while i < sz - 1:
+                if card_suit(z, i) == card_suit(z, i + 1):
+                    d = card_rank(z, i) - card_rank(z, i + 1)
+                    if d == 1 or d == -1:
+                        score = score + 22
+                i = i + 1
+        z = z + 1
+    return score
+
+def bast_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 1:
+        return i == sz - 1
+    if z >= 6 and z <= 15:
+        return i == sz - 1
+    return False
+
+def bast_drop(fz, i, tz):
+    if fz == tz or not bast_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 1:
+        return zone_size(tz) == 0
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        d = card_rank(tz, tsz - 1) - r
+        return d == 1 or d == -1
+    return False
+
+def bast_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "bastion",
+    name: "Bastion",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Fortress with 2 Free Cells: 10 five-card columns plus 2 occupied cells, building up or down in suit one card at a time.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 2,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: bast_eval,
+    can_pick: bast_pick,
+    can_drop: bast_drop,
+    get_status: bast_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-2)", desc: "2 single-card reserve cells, each initially dealt one card." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (10 Columns)", desc: "10 columns of 5 face-up cards; build up or down in suit (single cards); any card fills empty spaces." }
+        ]
+    }
+})
+
+# --- Haystack (1d Figurative U-shape: 2..5 Fnd, 6..14 9 U-shaped open cols [5,5,5,5,4,5,5,5,5], 15 Central 8-card Haystack Reserve) ---
+def hstk_deal():
+    if not is_solver_sim():
+        set_zone_badge(15, "top", "HAYSTACK", True)
+    return True
+
+def hstk_layout(bw, bh):
+    pad_top = max(14.0, get_safe_top() + 10.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(240.0, bw - pad_x * 2.0)
+    avail_h = max(220.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 11.4, avail_h / 7.2), 28.0, 102.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+    set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(0, False)
+    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(1, False)
+    # Top row: 4 Foundations centered
+    fgap = cw * 0.25
+    fw = 4.0 * cw + 3.0 * fgap
+    fx0 = (bw - fw) * 0.5
+    f = 0
+    while f < 4:
+        set_zone_pose(2 + f, fx0 + f * (cw + fgap), pad_top, 0.0, 10)
+        set_zone_fan(2 + f, 0.0, 0.0)
+        f = f + 1
+    # 9 Tableau columns (6..14) in a U-arc + Central Haystack Reserve (15) in the middle!
+    cx = bw * 0.5
+    step_x = cw * 1.12
+    base_y = pad_top + ch + max(16.0, ch * 0.16)
+    c = 0
+    while c < 9:
+        z = 6 + c
+        dist = c - 4
+        if dist < 0:
+            dist = -dist
+        # Outer cols higher, center col lower -> U-shape around the Haystack!
+        drop = (4 - dist) * ch * 0.16
+        px = cx + (c - 4) * step_x - cw * 0.5
+        py = base_y + drop
+        if c == 4:
+            py = base_y + ch * 1.15
+        set_zone_pose(z, px, py, 0.0, 5 + c)
+        set_zone_fan(z, 0.0, 1.0)
+        set_zone_fan_step(z, 0.0, ch * 0.19)
+        c = c + 1
+    # Central Haystack Reserve (15) nestled at top center of the U
+    set_zone_pose(15, cx - cw * 0.5, base_y - ch * 0.05, 0.0, 16)
+    set_zone_fan(15, 0.0, 1.0)
+    set_zone_fan_step(15, 0.0, ch * 0.12)
+    return True
+
+def hstk_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 260
+    score = score - zone_size(15) * 30
+    z = 6
+    while z <= 14:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 70
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 28
+            i = i + 1
+        z = z + 1
+    return score
+
+def hstk_pick(z, i):
+    if z < 6 or z > 15 or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1
+
+def hstk_drop(fz, i, tz):
+    if fz == tz or not hstk_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz == 15:
+        return True
+    if tz >= 6 and tz <= 14:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def hstk_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "haystack",
+    name: "Haystack",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "reserve", "alt_color", "pure_skill", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Open U-shaped patience with a central 8-card Haystack Reserve that accepts ANY single card on top regardless of rank or suit. 9 surrounding columns build down in alternating colors; any card fills empty spaces.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [5, 5, 5, 5, 4, 5, 5, 5, 5, 8],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 70,
+    demo_seeds: [70],
+    eval_heuristic: hstk_eval,
+    on_deal: hstk_deal,
+    on_layout: hstk_layout,
+    can_pick: hstk_pick,
+    can_drop: hstk_drop,
+    get_status: hstk_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "U-Shaped Tableau (9 Columns)", desc: "44 open cards; build down alternating colors (single cards); any card fills empty columns." },
+            { index: 15, name: "Haystack Reserve (8)", desc: "Central open pile accepting ANY single card regardless of suit or rank; top card plays to Foundations or Tableau." }
+        ]
+    }
+})
+
+# --- Needle (U-shaped Haystack sibling: [8,6,4,4,0,4,4,6,8] + 8-card Reserve up to 18 cards) ---
+def ndl_deal():
+    if not is_solver_sim():
+        set_zone_badge(15, "top", "NEEDLE", True)
+    return True
+
+def ndl_drop(fz, i, tz):
+    if tz == 15 and zone_size(15) >= 18:
+        return False
+    return hstk_drop(fz, i, tz)
+
+sol.define_game({
+    id: "needle",
+    name: "Needle",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "reserve", "alt_color", "pure_skill", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Open U-shaped patience with a pre-empty center column and an 8-card central Needle Reserve (holds up to 18 cards of any rank/suit). Build down alternating colors (single cards); any card fills spaces.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [8, 6, 4, 4, 0, 4, 4, 6, 8, 8],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 132,
+    demo_seeds: [132],
+    eval_heuristic: hstk_eval,
+    on_deal: ndl_deal,
+    on_layout: hstk_layout,
+    can_pick: hstk_pick,
+    can_drop: ndl_drop,
+    get_status: hstk_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "U-Shaped Tableau (9 Columns)", desc: "Dealt [8,6,4,4,0,4,4,6,8] face-up; build down alternating colors (single cards); any card fills spaces." },
+            { index: 15, name: "Needle Reserve (8, max 18)", desc: "Central open pile accepting any single card (up to 18); top card plays to Foundations or Tableau." }
+        ]
+    }
+})
+
+# --- Pitchfork (U-shaped Needle sibling: random starter base rank wrap Fnd + take-only 7-card Reserve!) ---
+def pfk_deal():
+    # Move 1 starter card from Stock 0 to Foundation 2 to set BASE_RANK
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 2)
+        flip_card(2, 0, True)
+        set_stat("BASE_RANK", card_rank(2, 0))
+    # Deal [8,6,4,4,0,4,4,6,8] to 6..14 and 7 cards to Reserve 15
+    cnts = [8, 6, 4, 4, 0, 4, 4, 6, 8, 7]
+    c = 0
+    while c < 10:
+        k = 0
+        while k < cnts[c] and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, 6 + c)
+            flip_card(6 + c, zone_size(6 + c) - 1, True)
+            k = k + 1
+        c = c + 1
+    if not is_solver_sim():
+        set_zone_badge(15, "top", "RESERVE (7)", False)
+    return True
+
+def pfk_drop(fz, i, tz):
+    if fz == tz or not hstk_pick(fz, i):
+        return False
+    if tz == 15:
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    br = get_stat("BASE_RANK", 1)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == br
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 6 and tz <= 14:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == (r % 13) + 1
+    return False
+
+sol.define_game({
+    id: "pitchfork",
+    name: "Pitchfork",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "reserve", "alt_color", "wrap_ranks", "pure_skill", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "canfield_wrap",
+    wrap_ranks: True,
+    description: "Strict U-shaped Needle variant: random starter card sets wrapping Foundations, and the central 7-card Reserve is strictly take-only. Build down alternating colors (wrapping A->K); any card fills spaces.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: hstk_eval,
+    on_deal: pfk_deal,
+    on_layout: hstk_layout,
+    can_pick: hstk_pick,
+    can_drop: pfk_drop,
+    get_status: hstk_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit wrapping from the starter base rank.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Starter card sets base rank; build up in suit wrapping K->A." },
+            { index: 6, name: "U-Shaped Tableau (9 Columns)", desc: "Dealt [8,6,4,4,0,4,4,6,8] face-up; build down alternating colors (wrapping); any card fills spaces." },
+            { index: 15, name: "Take-Only Reserve (7)", desc: "7 open cards; top card plays to Foundations or Tableau; no cards may be dropped here." }
+        ]
+    }
+})
+
+# =============================================================================
+# Tier 1C 3-Source FreeCell Classics: Bath, Seven by Five, Seven by Four,
+#   Tuxedo, Antares
+# =============================================================================
+
+# --- Bath (1d, 2 cells 0..1, 4F 2..5, 10T 6..15 [1..8,8,8], alt-color, any empty) ---
+def bath_eval():
+    return fc_eval(1, 2, 5, 6, 15, False, 25, 30, 20)
+
+def bath_pick(z, i):
+    return fc_can_pick(1, 6, 15, False, z, i)
+
+def bath_drop(fz, i, tz):
+    return fc_can_drop(1, 2, 5, 6, 15, False, False, fz, i, tz)
+
+def bath_status():
+    return fc_status(2, 5)
+
+sol.define_game({
+    id: "bath",
+    name: "Bath",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "freecell", "alt_color", "pure_skill", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Tight 2-cell FreeCell variant with a 10-column stair-stepped layout (1 to 8, plus two columns of 8). Build down alternating colors; any card fills empty spaces.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 2,
+    tableau_deal_counts: [1, 2, 3, 4, 5, 6, 7, 8, 8, 8],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: bath_eval,
+    can_pick: bath_pick,
+    can_drop: bath_drop,
+    get_status: bath_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "FreeCells (1-2)", desc: "2 temporary single-card holding cells, starting empty." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (10 Columns)", desc: "All 52 cards face-up (1..8, 8, 8); build down alternating colors; any card fills spaces." }
+        ]
+    }
+})
+
+# --- Seven by Five (1d, 5 cells 0..4, 4F 5..8, 7T 9..15 [8,8,8,7,7,7,7], alt-color, any empty) ---
+def s5_eval():
+    return fc_eval(4, 5, 8, 9, 15, False, 25, 30, 20)
+
+def s5_pick(z, i):
+    return fc_can_pick(4, 9, 15, False, z, i)
+
+def s5_drop(fz, i, tz):
+    return fc_can_drop(4, 5, 8, 9, 15, False, False, fz, i, tz)
+
+def s5_status():
+    return fc_status(5, 8)
+
+sol.define_game({
+    id: "seven_by_five",
+    name: "Seven by Five",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "freecell", "alt_color", "pure_skill", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Relaxed FreeCell geometry with 5 FreeCells and 7 deeper tableau columns (three of 8, four of 7). Build down alternating colors; any card fills empty spaces.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 5,
+    tableau_deal_counts: [8, 8, 8, 7, 7, 7, 7],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: s5_eval,
+    can_pick: s5_pick,
+    can_drop: s5_drop,
+    get_status: s5_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "FreeCells (1-5)", desc: "5 temporary single-card holding cells, starting empty." },
+            { index: 5, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 9, name: "Tableau (7 Columns)", desc: "All 52 cards face-up (8,8,8,7,7,7,7); build down alternating colors; any card fills spaces." }
+        ]
+    }
+})
+
+# --- Seven by Four (1d, 4 cells 0..3, 4F 4..7, 7T 8..14 [8,8,8,7,7,7,7], alt-color, any empty) ---
+def s4_eval():
+    return fc_eval(3, 4, 7, 8, 14, False, 25, 30, 20)
+
+def s4_pick(z, i):
+    return fc_can_pick(3, 8, 14, False, z, i)
+
+def s4_drop(fz, i, tz):
+    return fc_can_drop(3, 4, 7, 8, 14, False, False, fz, i, tz)
+
+sol.define_game({
+    id: "seven_by_four",
+    name: "Seven by Four",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "freecell", "alt_color", "pure_skill", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Tighter FreeCell with 4 FreeCells and only 7 tableau columns (three of 8, four of 7). Build down alternating colors; any card fills empty spaces.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 4,
+    tableau_deal_counts: [8, 8, 8, 7, 7, 7, 7],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: s4_eval,
+    can_pick: s4_pick,
+    can_drop: s4_drop,
+    get_status: fc4_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "FreeCells (1-4)", desc: "4 temporary single-card holding cells, starting empty." },
+            { index: 4, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "Tableau (7 Columns)", desc: "All 52 cards face-up (8,8,8,7,7,7,7); build down alternating colors; any card fills spaces." }
+        ]
+    }
+})
+
+# --- Tuxedo (1d, 7 cells 0..6, 4F 7..10, 7T 11..17 [8,7,7,8,7,7,8], same-suit, ordered runs any length, Kings-only empty) ---
+def tux_eval():
+    return fc_eval(6, 7, 10, 11, 17, True, 20, 25, 25)
+
+def tux_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 6:
+        return i == sz - 1
+    if z >= 11 and z <= 17:
+        k = i
+        while k < sz - 1:
+            if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def tux_drop(fz, i, tz):
+    if fz == tz or zone_size(fz) == 0:
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 6:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 7 and tz <= 10:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 11 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def tux_status():
+    return fc_status(7, 10)
+
+sol.define_game({
+    id: "tuxedo",
+    name: "Tuxedo",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "freecell", "same_suit", "pure_skill", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Ace-based sibling of Penguin. 7 FreeCells and 7 open columns (8,7,7,8,7,7,8); build down in the same suit moving ordered sequences of any length; Kings only to empty spaces.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 7,
+    tableau_deal_counts: [8, 7, 7, 8, 7, 7, 8],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: tux_eval,
+    can_pick: tux_pick,
+    can_drop: tux_drop,
+    get_status: tux_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "FreeCells (1-7)", desc: "7 temporary single-card holding cells, starting empty." },
+            { index: 7, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 11, name: "Tableau (7 Columns)", desc: "All 52 cards face-up (8,7,7,8,7,7,8); build down in suit; ordered runs move together; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Antares (1d, 4 cells 0..3, 4F 4..7, Left 4T 8..11 FreeCell alt-color/any, Right 4T 12..15 Scorpion same-suit/group/King) ---
+def ant_on_deal():
+    if not is_solver_sim():
+        z = 8
+        while z <= 11:
+            set_zone_badge(z, "top", "FREECELL", True)
+            z = z + 1
+        z = 12
+        while z <= 15:
+            set_zone_badge(z, "top", "SCORPION", False)
+            z = z + 1
+    return True
+
+def ant_eval():
+    score = (zone_size(4) + zone_size(5) + zone_size(6) + zone_size(7)) * 200
+    z = 0
+    while z <= 3:
+        if zone_size(z) == 0:
+            score = score + 30
+        z = z + 1
+    z = 8
+    while z <= 11:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 35
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 16
+            i = i + 1
+        z = z + 1
+    z = 12
+    while z <= 15:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 25
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 20
+            i = i + 1
+        z = z + 1
+    return score
+
+def ant_max_supermove(exclude_z):
+    empty_fc = 0
+    f = 0
+    while f <= 3:
+        if zone_size(f) == 0:
+            empty_fc = empty_fc + 1
+        f = f + 1
+    mult = 1
+    t = 8
+    while t <= 11:
+        if t != exclude_z and zone_size(t) == 0:
+            mult = mult * 2
+        t = t + 1
+    return (empty_fc + 1) * mult
+
+def ant_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 3:
+        return i == sz - 1
+    if z >= 8 and z <= 11:
+        if i == sz - 1:
+            return True
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return (sz - i) <= ant_max_supermove(-1)
+    if z >= 12 and z <= 15:
+        return card_face_up(z, i)
+    return False
+
+def ant_drop(fz, i, tz):
+    if fz == tz or zone_size(fz) == 0:
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    red = card_is_red(fz, i)
+    if tz >= 0 and tz <= 3:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 4 and tz <= 7:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 8 and tz <= 11:
+        if fz >= 8 and fz <= 11 and (sz - i) > ant_max_supermove(tz):
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return (card_is_red(tz, tsz - 1) != red) and (card_rank(tz, tsz - 1) == r + 1)
+    if tz >= 12 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return (card_suit(tz, tsz - 1) == s) and (card_rank(tz, tsz - 1) == r + 1)
+    return False
+
+sol.define_game({
+    id: "antares",
+    name: "Antares",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "freecell", "hybrid", "pure_skill", "single_deck"],
+    layout: "columns",
+    tableau_build: "custom",
+    empty_tableau: "custom",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Thomas Warfield's split-board FreeCell + Scorpion hybrid. 4 FreeCells; left 4 piles (7 cards each) follow FreeCell rules (alt-color, any empty), while right 4 piles (6 cards each) follow Scorpion rules (same-suit, arbitrary group move, Kings-only empty).",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 4,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: ant_eval,
+    on_deal: ant_on_deal,
+    can_pick: ant_pick,
+    can_drop: ant_drop,
+    get_status: fc4_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "FreeCells (1-4)", desc: "4 temporary single-card holding cells, starting empty." },
+            { index: 4, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "FreeCell Half (Cols 1-4)", desc: "4 piles of 7; build down alternating colors; supermove runs; any card fills empty spaces." },
+            { index: 12, name: "Scorpion Half (Cols 5-8)", desc: "4 piles of 6; build down in suit; move any face-up group regardless of sequence; Kings only to empty." }
+        ]
+    }
+})
+
+# --- Castle's End (1d open: 0..1 2 Free Cells (pre-filled), 2..5 Fnd dynamic base wrap, 6..15 10x5 Tab up/down alt-color) ---
+def ce_base_rank():
+    f = 2
+    while f <= 5:
+        if zone_size(f) > 0:
+            return card_rank(f, 0)
+        f = f + 1
+    return 0
+
+def ce_eval():
+    f_cnt = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    score = f_cnt * 320
+    if zone_size(0) == 0:
+        score = score + 70
+    if zone_size(1) == 0:
+        score = score + 70
+    z = 6
+    while z <= 15:
+        if zone_size(z) == 0:
+            score = score + 90
+        z = z + 1
+    return score
+
+def ce_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return (z >= 0 and z <= 1) or (z >= 6 and z <= 15)
+
+def ce_drop(fz, i, tz):
+    if fz == tz or not ce_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    base = ce_base_rank()
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return base == 0 or r == base
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if base == 0:
+        return False
+    if tz >= 0 and tz <= 1:
+        return zone_size(tz) == 0
+    if tz >= 6 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_is_red(tz, tsz - 1) == card_is_red(fz, i):
+            return False
+        d = card_rank(tz, tsz - 1) - r
+        return d == 1 or d == -1
+    return False
+
+sol.define_game({
+    id: "castles_end",
+    name: "Castle's End",
+    family: "Beleaguered Castle",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "wrapping", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "canfield_wrap",
+    wrap_ranks: True,
+    description: "Bastion with a player-chosen foundation base rank and alternating-color up-or-down tableau building: 10 five-card columns plus 2 occupied Free Cells.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 2,
+    tableau_deal_counts: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5, 25, 33],
+    eval_heuristic: ce_eval,
+    can_pick: ce_pick,
+    can_drop: ce_drop,
+    get_status: bast_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: ["Castles End"],
+        goal: ["Choose any exposed card to start the first Foundation, then build all 4 Foundations up in suit wrapping King to Ace.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-2)", desc: "2 single-card reserve cells, each initially dealt one card." },
+            { index: 2, name: "Foundations (1-4)", desc: "First card moved here sets the base rank for all 4 Foundations; build up in suit wrapping K->A." },
+            { index: 6, name: "Tableau (10 Columns)", desc: "10 open columns of 5 cards; build up or down in alternating colors (single cards); any card fills empty spaces." }
+        ]
+    }
+})
+
+# --- Ten By One (1d open Bastion with 1 empty Free Cell: 0 FC, 1..4 Fnd, 5..14 10 cols [6,6,5x8]) ---
+def tbo_eval():
+    score = (zone_size(1) + zone_size(2) + zone_size(3) + zone_size(4)) * 260
+    if zone_size(0) == 0:
+        score = score + 70
+    z = 5
+    while z <= 14:
+        if zone_size(z) == 0:
+            score = score + 80
+        z = z + 1
+    return score
+
+def tbo_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 0 or (z >= 5 and z <= 14)
+
+def tbo_drop(fz, i, tz):
+    if fz == tz or not tbo_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz == 0:
+        return zone_size(0) == 0
+    if tz >= 1 and tz <= 4:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 5 and tz <= 14:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        d = card_rank(tz, tsz - 1) - r
+        return d == 1 or d == -1
+    return False
+
+def tbo_status():
+    if zone_size(1) + zone_size(2) + zone_size(3) + zone_size(4) == 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "ten_by_one",
+    name: "Ten By One",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Bastion with 1 empty Free Cell: all 52 cards open across 10 columns (two 6s and eight 5s), building up or down in suit one card at a time.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 1,
+    tableau_deal_counts: [6, 6, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 9,
+    demo_seeds: [9, 17, 37],
+    eval_heuristic: tbo_eval,
+    can_pick: tbo_pick,
+    can_drop: tbo_drop,
+    get_status: tbo_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cell", desc: "1 empty single-card temporary holding cell." },
+            { index: 1, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 5, name: "Tableau (10 Columns)", desc: "Two 6s and eight 5s, all face-up; build up or down in suit (single cards); any card fills empty spaces." }
+        ]
+    }
+})
+
+# --- Repair (2d open FreeCell: 0..3 4 pre-filled Free Cells, 4..11 8 Fnd, 12..21 10x10 Tab, ordered runs move freely) ---
+def rep_eval():
+    f_cnt = 0
+    f = 4
+    while f <= 11:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 320
+    c = 0
+    while c <= 3:
+        if zone_size(c) == 0:
+            score = score + 65
+        c = c + 1
+    z = 12
+    while z <= 21:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 85
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 25
+            i = i + 1
+        z = z + 1
+    return score
+
+def rep_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 3:
+        return i == sz - 1
+    if z >= 12 and z <= 21:
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def rep_drop(fz, i, tz):
+    if fz == tz or not rep_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 3:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 4 and tz <= 11:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 12 and tz <= 21:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def rep_status():
+    f_cnt = 0
+    f = 4
+    while f <= 11:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    if f_cnt == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "repair",
+    name: "Repair",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "two_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck open FreeCell across 10 columns of 10 cards with 4 pre-filled Free Cells; ordered alternating-color runs move freely between columns.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 4,
+    tableau_deal_counts: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 38,
+    demo_seeds: [38, 42, 47],
+    eval_heuristic: rep_eval,
+    can_pick: rep_pick,
+    can_drop: rep_drop,
+    get_status: rep_status,
+    doc: {
+        meta: [4, "Long", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-4)", desc: "4 single-card cells, all 4 initially dealt a card." },
+            { index: 4, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 12, name: "Tableau (10x10 Open)", desc: "100 face-up cards; build down alternating colors; ordered runs move together; any card fills empty spaces." }
+        ]
+    }
+})
+
+# --- Opus (Penguin with 5 Flipper Cells: 0..4 FC, 5..8 Fnd [3 Beak cards pre-placed], 9..15 7x7 open Tab) ---
+def opus_on_deal():
+    beak = card_rank(9, 0)
+    set_stat("BEAK_RANK", beak)
+    f = 5
+    z = 9
+    while z <= 15:
+        i = zone_size(z) - 1
+        while i >= 0:
+            if not (z == 9 and i == 0) and card_rank(z, i) == beak and f <= 7:
+                extract_card(z, i, f)
+                flip_card(f, 0, True)
+                f = f + 1
+            i = i - 1
+        z = z + 1
+    # Rebalance 49 remaining cards evenly into 7 columns of 7 (9..15)
+    z = 9
+    while z <= 15:
+        while zone_size(z) > 7:
+            dst = 9
+            while dst <= 15 and zone_size(dst) >= 7:
+                dst = dst + 1
+            if dst <= 15:
+                move_cards(z, zone_size(z) - 1, dst)
+            else:
+                break
+        z = z + 1
+    return True
+
+def opus_eval():
+    score = (zone_size(5) + zone_size(6) + zone_size(7) + zone_size(8)) * 300
+    c = 0
+    while c <= 4:
+        if zone_size(c) == 0:
+            score = score + 14
+        c = c + 1
+    beak = get_stat("BEAK_RANK", 1)
+    z = 9
+    while z <= 15:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 35
+        else:
+            i = 0
+            while i < sz:
+                r = card_rank(z, i)
+                rel = (r - beak + 13) % 13
+                above = (sz - 1) - i
+                if rel <= 3 and above > 0:
+                    score = score - above * (5 - rel) * 10
+                if i < sz - 1:
+                    r_lo = card_rank(z, i + 1)
+                    if card_suit(z, i) == card_suit(z, i + 1) and r != beak and r == ((r_lo % 13) + 1):
+                        score = score + 28
+                i = i + 1
+        z = z + 1
+    return score
+
+def opus_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 4:
+        return i == sz - 1
+    if z >= 9 and z <= 15:
+        k = i
+        while k < sz - 1:
+            if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != (card_rank(z, k + 1) % 13) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def opus_drop(fz, i, tz):
+    if fz == tz or not opus_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    beak = get_stat("BEAK_RANK", 1)
+    if tz >= 0 and tz <= 4:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 5 and tz <= 8:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == beak
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 9 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            exp = beak - 1
+            if exp == 0:
+                exp = 13
+            return r == exp
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == (r % 13) + 1
+    return False
+
+def opus_status():
+    return fc_status(5, 8)
+
+sol.define_game({
+    id: "opus",
+    name: "Opus",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "same_suit", "wrapping", "cells", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "custom",
+    move_group: "ordered",
+    foundation_mode: "canfield_wrap",
+    wrap_ranks: True,
+    description: "Tighter Penguin with only 5 Flipper cells: 3 Beak cards start on Foundations; 7 open columns of 7 build down in same suit wrapping A-K.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 5,
+    tableau_deal_counts: [8, 8, 8, 7, 7, 7, 7],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 24,
+    demo_seeds: [24, 27, 45],
+    eval_heuristic: opus_eval,
+    on_deal: opus_on_deal,
+    can_pick: opus_pick,
+    can_drop: opus_drop,
+    get_status: opus_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit wrapping K->A from BEAK_RANK.", "No legal moves remain."],
+        stats: [
+            { key: "BEAK_RANK", name: "Beak Rank", desc: "Foundation base rank set by the first card dealt; the other 3 matching cards start pre-placed on Foundations." }
+        ],
+        zones: [
+            { index: 0, name: "Flipper Cells (1-5)", desc: "5 temporary single-card holding cells." },
+            { index: 5, name: "Foundations (1-4)", desc: "3 start pre-filled with BEAK_RANK; build up in suit wrapping K->A." },
+            { index: 9, name: "Tableau (7x7 Open)", desc: "Build down in SAME SUIT wrapping A->K; ordered runs move together; empty spaces accept only BEAK_RANK - 1." }
+        ]
+    }
+})
+
+# --- Private Lane (Streets and Alleys + 2 empty Free Cells: 0..1 FC, 2..5 Fnd, 6..13 8 cols [7x4, 6x4]) ---
+def pl_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 240
+    if zone_size(0) == 0:
+        score = score + 50
+    if zone_size(1) == 0:
+        score = score + 50
+    z = 6
+    while z <= 13:
+        if zone_size(z) == 0:
+            score = score + 80
+        z = z + 1
+    return score
+
+def pl_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return (z >= 0 and z <= 1) or (z >= 6 and z <= 13)
+
+def pl_drop(fz, i, tz):
+    if fz == tz or not pl_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 1:
+        return zone_size(tz) == 0
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 13:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "private_lane",
+    name: "Private Lane",
+    family: "Beleaguered Castle",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "any_suit", "single_card", "single_deck"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Streets and Alleys with 2 empty Free Cells: all 52 cards open across 8 columns (four 7s, four 6s), building down regardless of suit one card at a time.",
+    decks: 1,
+    tableaus: 8,
+    foundations: 4,
+    freecells: 2,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5, 41, 2026],
+    eval_heuristic: pl_eval,
+    can_pick: pl_pick,
+    can_drop: pl_drop,
+    get_status: bast_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-2)", desc: "2 empty single-card temporary holding cells." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (8 Open Columns)", desc: "All 52 cards open (7x4, 6x4); build down regardless of suit (single cards); any card fills empty spaces." }
+        ]
+    }
+})
+
+# --- Triple FreeCell (3d open: 0..9 10 Free Cells, 10..21 12 Fnd, 22..34 13x12 Tab) ---
+def tfc_eval():
+    return fc_eval(9, 10, 21, 22, 34, False, 50, 75, 25)
+
+def tfc_pick(z, i):
+    return fc_can_pick(9, 22, 34, False, z, i)
+
+def tfc_drop(fz, i, tz):
+    return fc_can_drop(9, 10, 21, 22, 34, False, False, fz, i, tz)
+
+def tfc_status():
+    f_cnt = 0
+    f = 10
+    while f <= 21:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    if f_cnt == 156:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "triple_freecell",
+    name: "Triple FreeCell",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "three_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Grand three-deck FreeCell (156 cards): 10 empty Free Cells, 12 Foundations, and 13 open columns of 12 cards with standard FreeCell supermove capacity.",
+    decks: 3,
+    tableaus: 13,
+    foundations: 12,
+    freecells: 10,
+    tableau_deal_counts: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 25,
+    demo_seeds: [25, 33, 2026],
+    eval_heuristic: tfc_eval,
+    can_pick: tfc_pick,
+    can_drop: tfc_drop,
+    get_status: tfc_status,
+    doc: {
+        meta: [5, "Marathon", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 12 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-10)", desc: "10 empty single-card temporary holding cells." },
+            { index: 10, name: "Foundations (1-12)", desc: "Build up in suit from Ace to King." },
+            { index: 22, name: "Tableau (13x12 Open)", desc: "All 156 cards face-up; build down alternating colors; supermove capacity; any card fills spaces." }
+        ]
+    }
+})
+
+# --- Flow (1d open Wave Motion cousin: 2..9 8 Reserve piles [7,7,7,7,6,6,6,6], 10..17 8 empty Build piles, down same-suit supermoves, win on 4 K->A runs) ---
+def flw_eval():
+    score = 0
+    complete = 0
+    z = 3
+    while z <= 18:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 70
+        else:
+            run = 1
+            i = 0
+            while i < sz - 1:
+                if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    score = score + 45
+                    run = run + 1
+                else:
+                    run = 1
+                i = i + 1
+            if sz == 13 and run == 13 and card_rank(z, 0) == 13:
+                complete = complete + 1
+        z = z + 1
+    return score + complete * 2000
+
+def flw_max_move(exclude_z):
+    emp = 0
+    z = 3
+    while z <= 18:
+        if z != exclude_z and zone_size(z) == 0:
+            emp = emp + 1
+        z = z + 1
+    cap = 1
+    k = 0
+    while k < emp and k < 4:
+        cap = cap * 2
+        k = k + 1
+    return cap
+
+def flw_pick(z, i):
+    if z < 3 or z > 18:
+        return False
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    k = i
+    while k < sz - 1:
+        if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return (sz - i) <= flw_max_move(-1)
+
+def flw_drop(fz, i, tz):
+    if fz == tz or tz < 3 or tz > 18 or not flw_pick(fz, i):
+        return False
+    cnt = zone_size(fz) - i
+    if cnt > flw_max_move(tz):
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return True
+    return card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+
+def flw_status():
+    complete = 0
+    z = 3
+    while z <= 18:
+        sz = zone_size(z)
+        if sz == 13 and card_rank(z, 0) == 13:
+            ok = True
+            i = 0
+            while i < 12:
+                if card_suit(z, i) != card_suit(z, i + 1) or card_rank(z, i) != card_rank(z, i + 1) + 1:
+                    ok = False
+                    i = 12
+                i = i + 1
+            if ok:
+                complete = complete + 1
+        elif sz != 0:
+            return "playing"
+        z = z + 1
+    if complete == 4:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "flow",
+    name: "Flow",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "same_suit", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Open pure-skill Wave Motion variant: 52 cards dealt into 8 open columns ([7,7,7,7,6,6,6,6]) alongside 8 empty build columns. Build down in suit on all 16 columns using supermoves to assemble 4 complete King-to-Ace suited runs.",
+    decks: 1,
+    tableaus: 16,
+    foundations: 0,
+    freecells: 0,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 5, 9],
+    eval_heuristic: flw_eval,
+    can_pick: flw_pick,
+    can_drop: flw_drop,
+    get_status: flw_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 52 cards into 4 complete King-to-Ace same-suit runs across the 16 columns.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Dealt Columns (1-8)", desc: "All 52 cards open ([7,7,7,7,6,6,6,6]); build down in suit with supermoves." },
+            { index: 10, name: "Build Columns (9-16)", desc: "8 empty working columns; build down in suit; any card or supermove sequence fills spaces." }
+        ]
+    }
+})
+
+# --- Skippy (2d FreeCell+Canfield by Lillian Davies & Christa Baran: 0 Stock 39, 1 Waste, 2..9 8 wrap suit Fnd, 10..13 4 Cells, 14..29 16x4 open Tab down any suit single) ---
+def skp_deal():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 2)
+        flip_card(2, 0, True)
+        set_stat("BASE_RANK", card_rank(2, 0))
+    z = 14
+    while z <= 29:
+        k = 0
+        while k < 4 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def skp_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    empty_c = 0
+    c = 10
+    while c <= 13:
+        if zone_size(c) == 0:
+            empty_c = empty_c + 1
+        c = c + 1
+    score = f_cnt * 320 + empty_c * 35 - zone_size(1) * 5 - zone_size(0) * 2
+    z = 14
+    while z <= 29:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 50
+        i = 0
+        while i < sz - 1:
+            if card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 16
+            i = i + 1
+        z = z + 1
+    return score
+
+def skp_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 2 and z <= 29)
+
+def skp_drop(fz, i, tz):
+    if fz == tz or not skp_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        if fsz >= 13:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 10 and tz <= 13:
+        return zone_size(tz) == 0
+    if tz >= 14 and tz <= 29:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def skp_stock():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    return True
+
+def skp_status():
+    total = 0
+    f = 2
+    while f <= 9:
+        total = total + zone_size(f)
+        f = f + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "skippy",
+    name: "Skippy",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "cells", "wrapping", "any_suit"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "canfield_wrap",
+    wrap_ranks: True,
+    description: "Two-deck FreeCell + Canfield hybrid by Lillian Davies and Christa Baran: 8 wrapping suit Foundations from a dealt base rank, 4 Free Cells, 16 open 4-card columns building down regardless of suit (single cards), and a 39-card single-pass Stock.",
+    decks: 2,
+    tableaus: 20,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5, 9, 29],
+    eval_heuristic: skp_eval,
+    on_deal: skp_deal,
+    can_pick: skp_pick,
+    can_drop: skp_drop,
+    on_stock_click: skp_stock,
+    get_status: skp_status,
+    doc: {
+        meta: [4, "Long", 2, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit wrapping K->A from the dealt base rank (104 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "39 cards in Stock; Draw 1 to Waste (no redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Starter card sets base rank; build up in suit wrapping K->A." },
+            { index: 10, name: "Free Cells (4)", desc: "4 single-card temporary holding cells." },
+            { index: 14, name: "Tableau (16x4 Open)", desc: "64 open cards; build down regardless of suit (single cards); any card fills spaces." }
+        ]
+    }
+})
+
+# --- Wave Motion (1d open by David Bernazzani: 3..10 8 no-drop Reserves, 11..18 8 empty Build cols, down same-suit runs, win on 4 K->A runs) ---
+def wm_pick(z, i):
+    if z < 3 or z > 18:
+        return False
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    k = i
+    while k < sz - 1:
+        if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
+def wm_drop(fz, i, tz):
+    if fz == tz or tz < 11 or tz > 18 or not wm_pick(fz, i):
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return True
+    return card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+
+sol.define_game({
+    id: "wave_motion",
+    name: "Wave Motion",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "same_suit", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "David Bernazzani's pure-skill puzzle: 52 cards dealt open into 8 outflow-only Reserve stacks ([7,7,7,7,6,6,6,6]) feeding 8 empty Tableau columns. Build down in suit moving same-suit runs to assemble 4 complete K-to-A suited runs.",
+    decks: 1,
+    tableaus: 16,
+    foundations: 0,
+    freecells: 0,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 41,
+    demo_seeds: [41],
+    eval_heuristic: flw_eval,
+    can_pick: wm_pick,
+    can_drop: wm_drop,
+    get_status: flw_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Assemble all 52 cards into 4 complete King-to-Ace same-suit runs on the 8 Build columns.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Reserve Stacks (1-8)", desc: "All 52 cards open ([7,7,7,7,6,6,6,6]); outflow-only (no cards may be placed back onto Reserves)." },
+            { index: 10, name: "Build Columns (9-16)", desc: "8 empty working columns; build down in suit (ordered runs move); any card or run fills spaces." }
+        ]
+    }
+})
+
+# --- Wading Pool (1d open Wave Motion cousin: single cards allowed onto Reserves 3..10, runs on Build 11..18) ---
+def wp_drop(fz, i, tz):
+    if fz == tz or tz < 3 or tz > 18 or not wm_pick(fz, i):
+        return False
+    is_top = (i == zone_size(fz) - 1)
+    if tz >= 3 and tz <= 10 and not is_top:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return True
+    return card_suit(tz, tsz - 1) == card_suit(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+
+sol.define_game({
+    id: "wading_pool",
+    name: "Wading Pool",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "same_suit", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Forgiving Wave Motion cousin: single cards may be built down in suit (or parked) onto the 8 Reserve stacks, while ordered same-suit runs move freely across the 8 Build columns to assemble 4 complete K-to-A runs.",
+    decks: 1,
+    tableaus: 16,
+    foundations: 0,
+    freecells: 0,
+    tableau_deal_counts: [7, 7, 7, 7, 6, 6, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 13, 17],
+    eval_heuristic: flw_eval,
+    can_pick: wm_pick,
+    can_drop: wp_drop,
+    get_status: flw_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Assemble all 52 cards into 4 complete King-to-Ace same-suit runs.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Reserve Stacks (1-8)", desc: "All 52 cards open ([7,7,7,7,6,6,6,6]); single cards may build down in suit or fill spaces." },
+            { index: 10, name: "Build Columns (9-16)", desc: "8 empty working columns; build down in suit (ordered runs move); any card or run fills spaces." }
+        ]
+    }
+})
+
+# --- Sarlacc (1d open 6-cell FreeCell variant by Jan Wolter: 0..5 6 Cells, 6..9 4 Fnd, 10..19 10 open cols [6,6,5x8]=52) ---
+def srl_eval():
+    return fc_eval(5, 6, 9, 10, 19, False, 35, 65, 24)
+
+def srl_pick(z, i):
+    return fc_can_pick(5, 10, 19, False, z, i)
+
+def srl_drop(fz, i, tz):
+    return fc_can_drop(5, 6, 9, 10, 19, False, False, fz, i, tz)
+
+def srl_status():
+    return fc_status(6, 9)
+
+sol.define_game({
+    id: "sarlacc",
+    name: "Sarlacc",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Jan Wolter's 6-cell open FreeCell variant: all 52 cards dealt face-up across 10 columns with 6 empty Free Cells, alternating-color descending builds, supermoves, and any card filling empty spaces.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 6,
+    tableau_deal_counts: [6, 6, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 13, 41],
+    eval_heuristic: srl_eval,
+    can_pick: srl_pick,
+    can_drop: srl_drop,
+    get_status: srl_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-6)", desc: "6 empty single-card temporary holding cells." },
+            { index: 6, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (10 Open Cols)", desc: "All 52 cards face-up; build down alternating colors with supermoves; any card fills spaces." }
+        ]
+    }
+})
+
+
+
+
+
+
+
+
+
+
+
+
+# =============================================================================
+# Double Eight Off (2 Decks, 8 FreeCells all pre-filled, 8 Foundations, 12x8 Tableau)
+# Zone Map: 0..7 FreeCells, 8..15 Foundations, 16..27 Tableau Columns
+# =============================================================================
+
+def d8off_eval():
+    return fc_eval(7, 8, 15, 16, 27, True)
+
+def d8off_pick(z, i):
+    return fc_can_pick(7, 16, 27, True, z, i)
+
+def d8off_drop(fz, i, tz):
+    return fc_can_drop(7, 8, 15, 16, 27, True, True, fz, i, tz)
+
+def d8off_status():
+    total = 0
+    z = 8
+    while z <= 15:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "double_eight_off",
+    name: "Double Eight Off",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["open", "pure_skill", "same_suit", "cells", "two_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck Eight Off. 12 open columns of 8 cards and 8 FreeCells (all 8 start full). Build down in suit; Kings only on empty columns.",
+    decks: 2,
+    tableaus: 12,
+    foundations: 8,
+    freecells: 8,
+    tableau_deal_counts: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 9, 25],
+    eval_heuristic: d8off_eval,
+    can_pick: d8off_pick,
+    can_drop: d8off_drop,
+    get_status: d8off_status,
+    doc: {
+        meta: [4, "Long", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "FreeCells (1-8)", desc: "8 temporary single-card holding cells; all 8 start occupied." },
+            { index: 8, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King.", examples: ["AS", "2S", "3S"] },
+            { index: 16, name: "Tableau Columns (1-12)", desc: "12 open columns of 8 cards; build down in the SAME SUIT; only Kings fill empty columns.", examples: ["KS", "QS", "JS"] }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Four Colours (1 Deck, 4 Suit-Restricted FreeCells 0..3, 4 Foundations 4..7,
+#               7 Tableau cols 8..14: 4 suit-sorted cols of 13 + 3 empty cols)
+# =============================================================================
+
+def fc4c_deal():
+    # Move all cards from 8..14 temporarily to 4..7 or redistribute by suit
+    # Since tableau_deal_counts is [13,13,13,13,0,0,0], all 52 cards are in 8..11.
+    # Move all 52 cards into 12..14? Better: move all 52 into 14, then deal by suit into 8..11!
+    z = 8
+    while z <= 11:
+        while zone_size(z) > 0:
+            move_cards(z, zone_size(z) - 1, 14)
+        z = z + 1
+    while zone_size(14) > 0:
+        top = zone_size(14) - 1
+        s = card_suit(14, top)
+        dst = 8 + s
+        move_cards(14, top, dst)
+        flip_card(dst, zone_size(dst) - 1, True)
+    return True
+
+def fc4c_eval():
+    return fc_eval(3, 4, 7, 8, 14, False)
+
+def fc4c_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 3:
+        return i == sz - 1
+    if z >= 8 and z <= 14:
+        if i == sz - 1:
+            return True
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def fc4c_drop(fz, i, tz):
+    if fz == tz or not fc4c_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 3:
+        return i == sz - 1 and zone_size(tz) == 0 and s == tz
+    if tz >= 4 and tz <= 7:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 8 and tz <= 14:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "four_colours",
+    name: "Four Colours",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["open", "pure_skill", "cells", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Suit-segregated FreeCell puzzle. All 13 cards of each suit start in their own column alongside 3 empty columns; each FreeCell holds only its column's suit.",
+    decks: 1,
+    tableaus: 7,
+    foundations: 4,
+    freecells: 4,
+    tableau_deal_counts: [13, 13, 13, 13, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 9, 45],
+    eval_heuristic: fc4c_eval,
+    on_deal: fc4c_deal,
+    can_pick: fc4c_pick,
+    can_drop: fc4c_drop,
+    get_status: fc4_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: ["Four Colors"],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Suit FreeCells (1-4)", desc: "4 single-card cells; each cell accepts only the suit of the column directly below it." },
+            { index: 4, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 8, name: "Tableau Columns (1-7)", desc: "Cols 1-4 hold 13 cards of one suit each; cols 5-7 start empty. Build down in alternating colors; ordered sequences move freely." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Cell 11 (3 Decks FreeCell: 0..10 11 FreeCells (2 pre-filled), 11..22 12 Foundations,
+#          23..36 14 Tableau columns of 11 cards each = 154 + 2 = 156 cards)
+# =============================================================================
+
+def c11_eval():
+    return fc_eval(10, 11, 22, 23, 36, False)
+
+def c11_pick(z, i):
+    return fc_can_pick(10, 23, 36, False, z, i)
+
+def c11_drop(fz, i, tz):
+    return fc_can_drop(10, 11, 22, 23, 36, False, False, fz, i, tz)
+
+def c11_status():
+    f_cnt = 0
+    f = 11
+    while f <= 22:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    if f_cnt == 156:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "cell_11",
+    name: "Cell 11",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "three_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Three-deck FreeCell (156 cards) with 11 FreeCells (2 start occupied), 12 Foundations, and 14 open columns of 11 cards.",
+    decks: 3,
+    tableaus: 14,
+    foundations: 12,
+    freecells: 11,
+    tableau_deal_counts: [11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 2, 29],
+    eval_heuristic: c11_eval,
+    can_pick: c11_pick,
+    can_drop: c11_drop,
+    get_status: c11_status,
+    doc: {
+        meta: [5, "Marathon", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 12 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "FreeCells (1-11)", desc: "11 single-card temporary holding cells (2 start occupied)." },
+            { index: 11, name: "Foundations (1-12)", desc: "Build up in suit from Ace to King." },
+            { index: 23, name: "Tableau (14 x 11 Open)", desc: "All 154 tableau cards face-up; build down alternating colors; supermove capacity; any card fills spaces." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Four Stacks (1 Deck Foundationless Open Puzzle: 2..5 4x13 Open Stacks,
+#              6..11 6 Empty Columns; build down alt-color, ordered runs move;
+#              win by assembling 4 complete K->A alternating-color runs)
+# =============================================================================
+
+def fs4_eval():
+    score = 0
+    z = 2
+    while z <= 11:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 60
+        else:
+            if card_rank(z, 0) == 13:
+                score = score + 80
+            i = 0
+            while i < sz - 1:
+                if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    score = score + 45
+                i = i + 1
+        z = z + 1
+    return score
+
+def fs4_pick(z, i):
+    sz = zone_size(z)
+    if z < 3 or z > 12 or sz == 0 or i < 0 or i >= sz:
+        return False
+    if i == sz - 1:
+        return True
+    k = i
+    while k < sz - 1:
+        if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
+def fs4_drop(fz, i, tz):
+    if fz == tz or not fs4_pick(fz, i) or tz < 3 or tz > 12:
+        return False
+    tsz = zone_size(tz)
+    if tsz == 0:
+        return True
+    return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == card_rank(fz, i) + 1
+
+def fs4_status():
+    complete = 0
+    z = 3
+    while z <= 12:
+        sz = zone_size(z)
+        if sz == 13 and card_rank(z, 0) == 13:
+            ok = True
+            i = 0
+            while i < 12 and ok:
+                if card_is_red(z, i) == card_is_red(z, i + 1) or card_rank(z, i) != card_rank(z, i + 1) + 1:
+                    ok = False
+                i = i + 1
+            if ok:
+                complete = complete + 1
+        z = z + 1
+    if complete == 4:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "four_stacks",
+    name: "Four Stacks",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "alt_color", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "custom",
+    description: "Foundationless open puzzle: 4 stacks of 13 cards plus 6 empty columns. Build down in alternating colors (ordered sequences move freely) until all 52 cards form 4 complete King-to-Ace alternating-color runs.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 0,
+    freecells: 0,
+    tableau_deal_counts: [13, 13, 13, 13, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 21, 25],
+    eval_heuristic: fs4_eval,
+    can_pick: fs4_pick,
+    can_drop: fs4_drop,
+    get_status: fs4_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Assemble 4 complete King-to-Ace alternating-color runs across any 4 columns.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Tableau (4x13 + 6 Empty)", desc: "Build down alternating colors; any card or ordered sequence moves freely and fills empty columns." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Snake / Die Schlange (2 Decks FreeCell: 0..6 7 FreeCells, 7..14 8 Foundations,
+#                       15..23 9 Tableau cols where each King starts a new column;
+#                       empty columns CANNOT be filled!)
+# =============================================================================
+
+def snk_deal():
+    # Move all cards from 15..23 into 23, then deal sequentially starting a new col on each King
+    z = 15
+    while z <= 22:
+        while zone_size(z) > 0:
+            move_cards(z, zone_size(z) - 1, 23)
+        z = z + 1
+    # Temporarily stage into 7 (Foundation 0) so we can deal cleanly into 15..23
+    while zone_size(23) > 0:
+        move_cards(23, zone_size(23) - 1, 7)
+    cur = 15
+    while zone_size(7) > 0:
+        top = zone_size(7) - 1
+        if card_rank(7, top) == 13 and cur < 23 and zone_size(cur) > 0:
+            cur = cur + 1
+        move_cards(7, top, cur)
+        flip_card(cur, zone_size(cur) - 1, True)
+    return True
+
+def snk_max_move():
+    ec = 0
+    z = 0
+    while z <= 6:
+        if zone_size(z) == 0:
+            ec = ec + 1
+        z = z + 1
+    return ec + 1
+
+def snk_eval():
+    f = 0
+    z = 7
+    while z <= 14:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 260 + snk_max_move() * 25
+
+def snk_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 0 and z <= 6:
+        return i == sz - 1
+    if z >= 15 and z <= 23:
+        if i == sz - 1:
+            return True
+        if (sz - i) > snk_max_move():
+            return False
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def snk_drop(fz, i, tz):
+    if fz == tz or not snk_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 6:
+        return i == sz - 1 and zone_size(tz) == 0
+    if tz >= 7 and tz <= 14:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 15 and tz <= 23:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def snk_status():
+    f = 0
+    z = 7
+    while z <= 14:
+        f = f + zone_size(z)
+        z = z + 1
+    if f == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "snake",
+    name: "Snake",
+    family: "FreeCell",
+    category: "FREECELL",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "pure_skill", "cells", "two_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "none",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Also known as Die Schlange. Two-deck German FreeCell where all 104 cards are dealt into 9 King-delimited columns with 7 FreeCells; empty columns cannot be filled.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 7,
+    tableau_deal_counts: [12, 12, 12, 12, 12, 12, 11, 11, 10],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 10, 23],
+    eval_heuristic: snk_eval,
+    on_deal: snk_deal,
+    can_pick: snk_pick,
+    can_drop: snk_drop,
+    get_status: snk_status,
+    doc: {
+        meta: [4, "Long", 1, "Pure Skill", 4, "Strategic"],
+        aliases: ["Die Schlange"],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "FreeCells (1-7)", desc: "7 single-card temporary holding cells." },
+            { index: 7, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 15, name: "Tableau (9 King-Delimited Columns)", desc: "Each King starts a new column. Build down alternating colors; empty columns stay empty." }
+        ]
+    }
+})

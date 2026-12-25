@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/mount_olympus.eats](../../../games/mount_olympus.eats) |
 | **Play Online** | [Play Mount Olympus](https://solitaireengine.org/?game=mount_olympus) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `2026` verified via `solcli`).
 

@@ -1,0 +1,80 @@
+{
+  "spec": "card-layout/1",
+  "name": "Tower of Hanoy",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -0.8,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -1.14,
+      "y": 0.8,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.8,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 1.14,
+      "y": 0.8,
+      "z": 22
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "tower_of_hanoy",
+      "family": "Tower of Hanoy",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJUb3dlciBvZiBIYW5veSIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuMCwieSI6LTAuOCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuMTQsInkiOjAuOCwieiI6MjB9LHsiaWQiOiJ6MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjgsInoiOjIxfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuMTQsInkiOjAuOCwieiI6MjJ9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Foundation",
+          "desc": ""
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tower Piles (1-3)",
+          "desc": "Move single top cards onto an empty pile or any higher-ranked card."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tower Piles (1-3)",
+          "desc": "Move single top cards onto an empty pile or any higher-ranked card."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tower Piles (1-3)",
+          "desc": "Move single top cards onto an empty pile or any higher-ranked card."
+        }
+      ]
+    }
+  }
+}

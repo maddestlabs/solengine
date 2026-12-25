@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/canfield.eats](../../../games/canfield.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Deals 7 Klondike-style columns (`1..7`, top face-up) plus a 7-card face-up 'Devils' reserve (`17`) `[MoreheadMottSmith1949]`, `[Parlett1979]`. Build 8 foundations up by suit (`A → K`). Tableau builds down in alternating colors (single cards, any card fills empty columns). The top of the Devils reserve plays **only** to foundations. Draw 1, 0 redeals.
 
 ## Solver Considerations

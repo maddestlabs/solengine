@@ -1,0 +1,275 @@
+{
+  "spec": "card-layout/1",
+  "name": "The Lucky Number",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 2,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -2.34,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -2.85,
+      "y": -0.74,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.74,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.74,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.74,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.74,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 2.85,
+      "y": -0.74,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.8,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.8,
+      "z": 31
+    },
+    {
+      "id": "z13",
+      "role": "reserve",
+      "x": -2.85,
+      "y": 2.34,
+      "z": 32
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 2.34,
+      "z": 33
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 2.34,
+      "z": 34
+    },
+    {
+      "id": "z16",
+      "role": "stock",
+      "x": 0.57,
+      "y": 2.34,
+      "z": 35
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "the_lucky_number",
+      "family": "Simple Pairs",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJUaGUgTHVja3kgTnVtYmVyIiwibW9kZSI6InRlbXBsYXRlIiwiZml0IjoidW5pZm9ybSIsIm9yaWdpbiI6ImNlbnRlciIsImNhcmRfYXNwZWN0IjoxLjQsImRlY2tzIjoyLCJwaWxlcyI6W3siaWQiOiJ6MCIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjotMi4zNCwieiI6MTB9LHsiaWQiOiJ6MSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOi0wLjc0LCJ6IjoyMH0seyJpZCI6InoyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6LTAuNzQsInoiOjIxfSx7ImlkIjoiejMiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjotMC43NCwieiI6MjJ9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6LTAuNzQsInoiOjIzfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOi0wLjc0LCJ6IjoyNH0seyJpZCI6Ino2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyLjg1LCJ5IjotMC43NCwieiI6MjV9LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuOCwieiI6MjZ9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuOCwieiI6Mjd9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuOCwieiI6Mjh9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuOCwieiI6Mjl9LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjAuOCwieiI6MzB9LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjAuOCwieiI6MzF9LHsiaWQiOiJ6MTMiLCJyb2xlIjoicmVzZXJ2ZSIsIngiOi0yLjg1LCJ5IjoyLjM0LCJ6IjozMn0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjIuMzQsInoiOjMzfSx7ImlkIjoiejE1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMC41NywieSI6Mi4zNCwieiI6MzR9LHsiaWQiOiJ6MTYiLCJyb2xlIjoic3RvY2siLCJ4IjowLjU3LCJ5IjoyLjM0LCJ6IjozNX1dfQ",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "DSC",
+          "role": "foundation",
+          "name": "Discard",
+          "desc": "Cleared pairs totaling 11 and completed J-Q-K sets."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau (12 x 4)",
+          "desc": "48 open cards; pair exposed tops summing to 11; emptied piles auto-refill from Waste/Stock."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "RES",
+          "role": "reserve",
+          "name": "J / Q / K Cells",
+          "desc": "Stage 1 Jack, 1 Queen, and 1 King to discard all three together (pauses Stock/refill until complete)."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T14",
+          "role": "tableau",
+          "name": "J / Q / K Cells",
+          "desc": "Stage 1 Jack, 1 Queen, and 1 King to discard all three together (pauses Stock/refill until complete)."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T15",
+          "role": "tableau",
+          "name": "J / Q / K Cells",
+          "desc": "Stage 1 Jack, 1 Queen, and 1 King to discard all three together (pauses Stock/refill until complete)."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "STK",
+          "role": "stock",
+          "name": "Waste & Stock",
+          "desc": "56 cards in Stock; draw 1 to Waste (0 redeals)."
+        }
+      ]
+    }
+  }
+}

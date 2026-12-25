@@ -1,0 +1,263 @@
+{
+  "spec": "card-layout/1",
+  "name": "Fourteens",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 6.27,
+      "y": -0.82,
+      "z": 20
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": -6.27,
+      "y": 0.82,
+      "z": 30,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 0.82,
+      "z": 31,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 0.82,
+      "z": 32,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 0.82,
+      "z": 33,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.82,
+      "z": 34,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.82,
+      "z": 35,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.82,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.82,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 0.82,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 0.82,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 0.82,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": 6.27,
+      "y": 0.82,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "fourteens",
+      "family": "Simple Addition",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJGb3VydGVlbnMiLCJtb2RlIjoidGVtcGxhdGUiLCJmaXQiOiJ1bmlmb3JtIiwib3JpZ2luIjoiY2VudGVyIiwiY2FyZF9hc3BlY3QiOjEuNCwiZGVja3MiOjEsInBpbGVzIjpbeyJpZCI6InoyIiwicm9sZSI6ImZvdW5kYXRpb24iLCJ4Ijo2LjI3LCJ5IjotMC44MiwieiI6MjB9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTYuMjcsInkiOjAuODIsInoiOjMwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTUuMTMsInkiOjAuODIsInoiOjMxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjAuODIsInoiOjMyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIuODUsInkiOjAuODIsInoiOjMzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTEuNzEsInkiOjAuODIsInoiOjM0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjAuODIsInoiOjM1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6MC44MiwieiI6MzYsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC44MiwieiI6MzcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Mi44NSwieSI6MC44MiwieiI6MzgsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6My45OSwieSI6MC44MiwieiI6MzksImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6NS4xMywieSI6MC44MiwieiI6NDAsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6Ni4yNywieSI6MC44MiwieiI6NDEsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Cleared Pairs",
+          "desc": "Discarded pairs totaling 14 (K+A, Q+2, J+3, 10+4, 9+5, 8+6, 7+7)."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Tableau Columns (1-12)",
+          "desc": "12 open columns (four of 5 cards, eight of 4 cards). Only top cards are playable; empty columns stay empty."
+        }
+      ]
+    }
+  }
+}

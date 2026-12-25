@@ -6,6 +6,7 @@
 #include "solengine/procedural_background.hpp"
 #include "solengine/script_rule_engine.hpp"
 #include "solengine/settings_manager.hpp"
+#include "solengine/victory_anim_registry.hpp"
 #include "solengine/setting_registry.hpp"
 #include "eatsbits/eatscript/evaluator.hpp"
 #include "eatsbits/eatscript/wgsl_transpiler.hpp"
@@ -80,8 +81,8 @@ void attachRenderEatsAssetHooks(
         if (def.name.empty()) def.name = def.id;
         def.filePath = virtualPath;
         def.isProcedural = d.get("procedural", Value(true)).asBoolean(true);
-        def.lacquer = d.get("lacquer", Value(0.0)).asFloat(0.0f);
-        def.reliefBump = d.get("relief_bump", Value(2.4)).asFloat(2.4f);
+        def.roughness = d.get("roughness", Value(0.85)).asFloat(0.85f);
+        def.relief = d.get("relief", Value(1.6)).asFloat(1.6f);
         def.optionLabel = d.get("option_label").asString();
         if (d.hasKey("options")) {
             const Value optsVal = d.get("options");
@@ -368,8 +369,12 @@ void attachRenderEatsAssetHooks(
                 p.autoFinish = d.get("auto_finish").asBoolean(true);
             }
             if (d.hasKey("victory_anim")) {
-                p.victoryAnimOverride = static_cast<VictoryAnimOverride>(
-                    std::clamp(d.get("victory_anim").asInt(0), 0, static_cast<int>(VictoryAnimOverride::DeckDrop)));
+                const Value va = d.get("victory_anim");
+                if (va.isString()) {
+                    p.victoryAnimId = VictoryAnimRegistry::instance().canonicalId(va.asString());
+                } else {
+                    p.victoryAnimId = legacyVictoryAnimIdFromInt(va.asInt(0));
+                }
             }
             if (d.hasKey("rain_intensity")) p.rainIntensity = std::clamp(d.get("rain_intensity").asFloat(0.0f), 0.0f, 1.0f);
             else if (d.hasKey("rain")) p.rainIntensity = std::clamp(d.get("rain").asFloat(0.0f), 0.0f, 1.0f);

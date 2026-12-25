@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/picture_gallery.eats](../../../games/picture_gallery.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Morehead & Mott-Smith's 2-deck interval-3 patience (Aces removed): 3×8 +3 suit grid fed by an 8-pile reserve row. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

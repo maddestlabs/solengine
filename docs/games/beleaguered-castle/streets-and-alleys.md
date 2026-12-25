@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/beleaguered_castle.eats](../../../games/beleaguered_castle.eats) |
 | **Play Online** | [Play Streets and Alleys](https://solitaireengine.org/?game=streets_and_alleys) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Stricter Beleaguered Castle with all 4 Aces shuffled into the tableau `[Dick1883]`, `[Parlett1979]`.
 
 ## 2. Solver Considerations

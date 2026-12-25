@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/miss_milligan.eats](../../../games/miss_milligan.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Derived from *Miss Milligan* `[GoodsolPGS]`. Eight open columns (`10..17`) build down in alternating colors with movable ordered runs; any card or valid run may fill an empty column. Stock (`0`) deals 1 card onto each of the 8 columns (0 redeals).
 
 ## Solver Considerations

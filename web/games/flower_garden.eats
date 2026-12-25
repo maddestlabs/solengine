@@ -339,3 +339,126 @@ sol.define_game({
     }
 })
 
+# --- Gloucestershire (2d Flower Garden cousin: 2..5 4x26 double suit Fnd, 6..13 8 staircase [3..10] alt-color wrap single, 14 52-card Reserve) ---
+def glo_deal():
+    z = 6
+    cnt = 3
+    while z <= 13:
+        k = 0
+        while k < cnt and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        cnt = cnt + 1
+        z = z + 1
+    while zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 14)
+        flip_card(14, zone_size(14) - 1, True)
+    if not is_solver_sim():
+        set_zone_badge(14, "top", "RES: " + str(zone_size(14)), zone_size(14) == 0)
+    return True
+
+def glo_eval():
+    f_cnt = zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)
+    score = f_cnt * 320 - zone_size(14) * 35
+    z = 6
+    while z <= 13:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 70
+        i = 0
+        while i < sz - 1:
+            r1 = card_rank(z, i)
+            r2 = card_rank(z, i + 1)
+            if card_is_red(z, i) != card_is_red(z, i + 1) and (r1 == r2 + 1 or (r1 == 1 and r2 == 13)):
+                score = score + 22
+            i = i + 1
+        z = z + 1
+    return score
+
+def glo_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z >= 6 and z <= 14
+
+def glo_drop(fz, i, tz):
+    if fz == tz or not glo_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        if fsz >= 26:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 6 and tz <= 13:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_is_red(tz, tsz - 1) == card_is_red(fz, i):
+            return False
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    return False
+
+def glo_te():
+    if not is_solver_sim():
+        set_zone_badge(14, "top", "RES: " + str(zone_size(14)), zone_size(14) == 0)
+    return True
+
+def glo_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "gloucestershire",
+    name: "Gloucestershire",
+    family: "Flower Garden",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "open", "reserve", "alt_color", "wrapping"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Two-deck Flower Garden expansion: 8 open staircase columns (3 to 10 cards) building down alternating colors (wrapping A <-> K, single cards) plus a 52-card Bouquet Reserve feeding 4 double-length suit Foundations (26 cards each).",
+    decks: 2,
+    tableaus: 9,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: glo_eval,
+    on_deal: glo_deal,
+    can_pick: glo_pick,
+    can_drop: glo_drop,
+    on_turn_end: glo_te,
+    get_status: glo_status,
+    doc: {
+        meta: [4, "Long", 2, "Low Luck", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King twice (26 cards each, 104 total).", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Double Foundations (1-4)", desc: "Build up in suit from Ace to King twice (wrapping K->A, 26 cards per suit)." },
+            { index: 6, name: "Garden Staircase (8 Cols)", desc: "Dealt 3 to 10 face-up cards; build down alternating colors wrapping A<->K (single cards); any card fills spaces." },
+            { index: 14, name: "Bouquet Reserve (52)", desc: "52-card face-up reserve; top card plays to Foundations or Tableau." }
+        ]
+    }
+})
+

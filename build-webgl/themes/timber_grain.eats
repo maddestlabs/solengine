@@ -8,8 +8,8 @@ sol.define_theme({
     description: "Anisotropic fractal wood grain with subtle white-noise micro-texture and natural hue variation",
     version: 1,
     procedural: true,
-    lacquer: 0.55,
-    relief_bump: 2.0,
+    roughness: 0.44,
+    relief: 2.0,
     option_label: "Finish",
     options: [
         { id: "amber_oak",       name: "Amber Oak",       u: [0.78, 0.72, 0.66, 1.0] },

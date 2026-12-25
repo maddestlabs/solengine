@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** 9 face-up cards in a 3×3 grid; remaining 43 cards in Stock.
 - **Pairs to 11:** Pair any two grid cards totaling **11** (`A+10`, `2+9`, `3+8`, `4+7`, `5+6`).
 - **Royal Trio:** Whenever at least one **Jack, Queen, and King** are simultaneously present on the grid, click any of them to clear the `J-Q-K` trio together.

@@ -1,0 +1,202 @@
+{
+  "spec": "card-layout/1",
+  "name": "Watch",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "stock",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z1",
+      "role": "waste",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 0.0,
+      "y": 0.0
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "watch",
+      "family": "Clock",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJXYXRjaCIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoic3RvY2siLCJ4IjowLjAsInkiOjAuMH0seyJpZCI6InoxIiwicm9sZSI6Indhc3RlIiwieCI6MC4wLCJ5IjowLjB9LHsiaWQiOiJ6MiIsInJvbGUiOiJmb3VuZGF0aW9uIiwieCI6MC4wLCJ5IjowLjB9LHsiaWQiOiJ6MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjB9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjB9LHsiaWQiOiJ6NSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjB9LHsiaWQiOiJ6NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjB9LHsiaWQiOiJ6NyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjB9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjB9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjB9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuMCwieSI6MC4wfSx7ImlkIjoiejExIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjAsInkiOjAuMH0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC4wLCJ5IjowLjB9XX0",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "STK",
+          "role": "stock",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "WST",
+          "role": "waste",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T1",
+          "role": "tableau",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T2",
+          "role": "tableau",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T3",
+          "role": "tableau",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T4",
+          "role": "tableau",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T5",
+          "role": "tableau",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T6",
+          "role": "tableau",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Clock Hours (1-12)",
+          "desc": "12 face-down piles of 4. Tuck each active card under its rank pile."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Center (Kings)",
+          "desc": "Holds Kings. On your first 4th-King stall, click any face-down-topped pile to keep playing."
+        }
+      ]
+    }
+  }
+}

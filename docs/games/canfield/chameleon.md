@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/canfield.eats](../../../games/canfield.eats) |
 | **Play Online** | [Play Chameleon](https://solitaireengine.org/?game=chameleon) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Compact 3-column, 12-card-reserve Canfield variant built down regardless of suit (wrapping), Draw 1, 0 redeals `[BVSSolitaire]`, `[SolitaireForever2]`.
 
 ## 2. Solver Considerations

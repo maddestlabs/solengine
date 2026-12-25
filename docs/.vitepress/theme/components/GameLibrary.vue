@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 import catalog from '../../../games/catalog.json'
 import inventorsData from '../../../games/inventors.json'
+import GameLayoutSprite from './GameLayoutSprite.vue'
+import GameLayoutIcon from './GameLayoutIcon.vue'
 
 interface InventorRecord {
   id: string
@@ -287,6 +289,7 @@ function eatscriptUrl(relPath: string | null): string | null {
 
 <template>
   <div class="sol-library">
+    <GameLayoutSprite />
     <!-- Top Stats & Search Chassis -->
     <div class="sol-chassis">
       <div class="sol-chassis-header">
@@ -479,8 +482,17 @@ function eatscriptUrl(relPath: string | null): string | null {
         :class="{ 'is-documented': Boolean(game.solengine.doc) }"
       >
         <div class="sol-card-top">
-          <div>
-            <div class="sol-card-family">{{ game.family }}</div>
+          <GameLayoutIcon :game-id="game.id" size="md" class="sol-card-icon" />
+          <div class="sol-card-heading">
+            <div class="sol-card-meta-row">
+              <div class="sol-card-family">{{ game.family }}</div>
+              <span
+                class="sol-status-badge"
+                :class="game.solengine.doc ? 'status-doc' : 'status-impl'"
+              >
+                {{ game.solengine.doc ? 'Full Spec' : 'Playable' }}
+              </span>
+            </div>
             <h3 class="sol-card-title">
               <a v-if="game.solengine.doc" :href="docUrl(game.solengine.doc)!" class="sol-title-link">
                 {{ game.name }}
@@ -488,12 +500,6 @@ function eatscriptUrl(relPath: string | null): string | null {
               <span v-else>{{ game.name }}</span>
             </h3>
           </div>
-          <span
-            class="sol-status-badge"
-            :class="game.solengine.doc ? 'status-doc' : 'status-impl'"
-          >
-            {{ game.solengine.doc ? 'Full Spec' : 'Playable' }}
-          </span>
         </div>
 
         <div v-if="game.inventors && game.inventors.length" class="sol-inventor-row">
@@ -730,6 +736,8 @@ function eatscriptUrl(relPath: string | null): string | null {
   border: 1px solid var(--vp-c-divider);
   border-radius: 10px;
   padding: 1rem 1.05rem;
+  content-visibility: auto;
+  contain-intrinsic-size: 275px 210px;
   transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -744,11 +752,28 @@ function eatscriptUrl(relPath: string | null): string | null {
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
 }
 
+.sol-card:hover .sol-card-icon {
+  --sol-lay-border: var(--sol-brass-bright);
+  filter: brightness(1.06);
+}
+
 .sol-card-top {
   display: flex;
-  justify-content: space-between;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: 0.72rem;
+}
+
+.sol-card-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.sol-card-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.18rem;
 }
 
 .sol-card-family {
@@ -757,7 +782,9 @@ function eatscriptUrl(relPath: string | null): string | null {
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--sol-brass-mid);
-  margin-bottom: 0.18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sol-card-title {

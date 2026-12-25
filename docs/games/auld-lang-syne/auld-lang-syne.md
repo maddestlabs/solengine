@@ -37,6 +37,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Foundations (4 piles):** All **4 Aces** are pre-placed on the Foundations at the start of the deal. Build **up in rank (`A → K`) regardless of suit**.
 - **Reserve Piles (4 piles):** Start empty. **No tableau building** is permitted; only the top card of each reserve pile may move onto a Foundation.
 - **Stock (48 cards):** Click Stock to deal **1 face-up card onto each of the 4 reserve piles** (12 deals total, **0 redeals**).

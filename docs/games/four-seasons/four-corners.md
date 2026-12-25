@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/four_seasons.eats](../../../games/four_seasons.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck *Les Quatre Coins*: 12 piles feeding 4 Aces-up and 4 Kings-down suit foundations with 2 non-shuffled redeals. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

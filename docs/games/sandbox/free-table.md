@@ -34,8 +34,9 @@ video: null
 
 ---
 
-## 2. Overview & Controls
+## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **No Enforced Rules:** Cards may be placed anywhere on the felt without rank, suit, or zone restrictions. There is no automatic win or loss condition.
 - **Decks:** Begins with 1 standard 52-card face-down deck; players can spawn up to **5 decks** plus **Jokers**.
 - **Interactions:** Hold or right-drag to lift whole stacks, marquee-select groups, double-tap to flip cards, cascade-fan, shuffle, rotate, and gather freely. Undo is enabled (`allow_undo: true`).

@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** 48 cards dealt into **12 piles of 4** (only the top card of each pile starts face-up), plus **4 cards in Stock**.
 - **Pairing:** Match any two exposed top cards of **equal rank** to discard both and flip the newly uncovered cards beneath. Empty piles automatically refill from Stock.
 - **Victory:** Clear all 52 cards.

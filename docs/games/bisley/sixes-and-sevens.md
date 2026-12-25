@@ -23,6 +23,9 @@ video: null
 | **Eatscript Source** | [games/bisley.eats](../../../games/bisley.eats) |
 | **Play Online** | [Play Sixes and Sevens](https://solitaireengine.org/?game=sixes_and_sevens) |
 
+## Formal Rules
+
+<GameLayoutDiagram />
 ## Solver Considerations
 - **Seed Status:** `verified` (seed `110` verified via `solcli`).
 

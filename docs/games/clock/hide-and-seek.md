@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/clock.eats](../../../games/clock.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Also *Versteckenspiel*: classic Travellers / Clock-family pure-luck shuffler patience. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

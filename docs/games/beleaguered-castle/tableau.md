@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/beleaguered_castle.eats](../../../games/beleaguered_castle.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Open 2-deck patience: 16 columns (eight of 7, eight of 6) built down by suit with movable runs; any card fills empty spaces. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

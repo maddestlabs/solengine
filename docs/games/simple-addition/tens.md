@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/simple_addition.eats](../../../games/simple_addition.eats) |
 | **Play Online** | [Play Tens](https://solitaireengine.org/?game=tens) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Also called *Take Ten*; classic 13-slot auto-refilling grid `[Parlett1979]`, `[WolterSolitaire]`.
 
 ## 2. References

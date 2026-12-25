@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/carpet.eats](../../../games/carpet.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 *Carpet* variant with 4 pre-placed Aces and a 4×4 grid where empty slots accept only their row's suit (1 redeal). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

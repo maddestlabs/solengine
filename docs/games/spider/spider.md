@@ -39,6 +39,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Decks:** 2 decks (104 cards):
   - **1 Suit:** 8 full Spades sequences.

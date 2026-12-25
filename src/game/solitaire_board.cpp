@@ -372,7 +372,7 @@ void SolitaireBoard::newDeal(uint32_t seed, const SolitaireGameDef& gameDef) {
         }
     }
 
-    if (activeDef_.family == "Yukon" && activeDef_.stockDealMode == "none") {
+    if (activeDef_.family == "Yukon" && activeDef_.stockDealMode == "none" && activeDef_.freecells == 0) {
         // Yukon Layout: 0..3 = Foundations, 4..10 = 7 Tableau columns
         for (uint8_t i = 0; i < 4; ++i) {
             Pile f{};
@@ -1909,7 +1909,7 @@ void SolitaireBoard::computeLayout(float viewportWidth, float viewportHeight, bo
     }
     const float tableauY = topRowY + cardH_ + rowGap;
 
-    if (activeDef_.family == "Yukon" && activeDef_.stockDealMode == "none") {
+    if (activeDef_.family == "Yukon" && activeDef_.stockDealMode == "none" && activeDef_.freecells == 0) {
         for (uint8_t i = 0; i < 4; ++i) {
             piles_[i].x = startX + static_cast<float>(3 + i) * (cardW_ + colGap);
             piles_[i].y = topRowY;
@@ -2875,7 +2875,7 @@ bool SolitaireBoard::canMoveCards(uint8_t fromPileIdx, size_t startCardIdx, uint
         return (movingRank == topRank + 1) || (movingRank == topRank - 1);
     }
 
-    if (activeDef_.family == "Yukon" && activeDef_.stockDealMode == "none") {
+    if (activeDef_.family == "Yukon" && activeDef_.stockDealMode == "none" && activeDef_.freecells == 0) {
         if (dst.type == PileType::Foundation) {
             if (moveCount != 1) return false;
             if (dst.cards.empty()) return lead.rank == Rank::Ace;
@@ -3461,94 +3461,203 @@ bool SolitaireBoard::smartMove(uint8_t fromPileIdx, size_t startCardIdx) {
     return false;
 }
 
-bool SolitaireBoard::findNextAutoFinishMove(uint8_t& outFromPile, size_t& outCardIdx, uint8_t& outToPile) const {
-    if (isSpider() || isGolf() || isPyramidGame()) {
+bool SolitaireBoard::findSmartMoveDest(uint8_t fromPileIdx, size_t startCardIdx, uint8_t& outToPile) const {
+    if (isInputLocked()) return false;
+    if (!solverSim_ && gameStatus() == GameStatus::Defeat) return false;
+    if (fromPileIdx >= piles_.size()) return false;
+    const Pile& src = piles_[fromPileIdx];
+    if (startCardIdx >= src.cards.size()) return false;
+    if (scriptEngine_.hasOnCardClick()) {
+        // Custom on_card_click scripts mutate state directly via click hook
         return false;
     }
-    bool found = false;
-    int bestRank = 999;
-    uint8_t bestFrom = 0;
-    size_t bestCardIdx = 0;
-    uint8_t bestTo = 0;
 
-    for (size_t s = 0; s < piles_.size(); ++s) {
-        const Pile& src = piles_[s];
-        if (src.type == PileType::Foundation || src.type == PileType::Stock || src.cards.empty()) {
-            continue;
-        }
-        const size_t topIdx = src.cards.size() - 1;
-        const Card& lead = src.cards[topIdx];
-        if (!lead.faceUp) {
-            continue;
-        }
-        const int rankVal = static_cast<int>(lead.rank);
-        if (found && rankVal >= bestRank) {
-            continue;
+    auto scoreSmartDest = [&](uint8_t dstIdx) -> int {
+        const Pile& dst = piles_[dstIdx];
+        const Card& lead = src.cards[startCardIdx];
+        const size_t moveCount = src.cards.size() - startCardIdx;
+
+        if (dst.type == PileType::Foundation) {
+            if (moveCount != 1) return -1;
+            int score = 10000;
+            if (lead.rank == Rank::Ace && (dst.index % 4) == static_cast<uint8_t>(lead.suit)) {
+                score += 500;
+            } else if (!dst.cards.empty()) {
+                score += 200;
+            }
+            return score;
         }
 
-        // Prefer matching suit slot for Aces first
-        if (lead.rank == Rank::Ace) {
-            for (size_t d = 0; d < piles_.size(); ++d) {
-                if (piles_[d].type == PileType::Foundation &&
-                    (piles_[d].index % 4) == static_cast<uint8_t>(lead.suit) &&
-                    canMoveCards(static_cast<uint8_t>(s), topIdx, static_cast<uint8_t>(d))) {
-                    outFromPile = static_cast<uint8_t>(s);
-                    outCardIdx = topIdx;
-                    outToPile = static_cast<uint8_t>(d);
-                    return true;
+        if (dst.type == PileType::Tableau) {
+            if (dst.cards.empty()) {
+                return 2000;
+            }
+            int score = 5000;
+            const Card& top = dst.cards.back();
+            if (top.faceUp) {
+                int sameSuitRun = 1;
+                for (size_t k = dst.cards.size() - 1; k > 0; --k) {
+                    const Card& cur = dst.cards[k];
+                    const Card& prev = dst.cards[k - 1];
+                    if (!prev.faceUp || prev.suit != cur.suit ||
+                        static_cast<int>(prev.rank) != static_cast<int>(cur.rank) + 1) {
+                        break;
+                    }
+                    ++sameSuitRun;
+                }
+
+                int altColorRun = 1;
+                for (size_t k = dst.cards.size() - 1; k > 0; --k) {
+                    const Card& cur = dst.cards[k];
+                    const Card& prev = dst.cards[k - 1];
+                    if (!prev.faceUp || isRedSuit(prev.suit) == isRedSuit(cur.suit) ||
+                        static_cast<int>(prev.rank) != static_cast<int>(cur.rank) + 1) {
+                        break;
+                    }
+                    ++altColorRun;
+                }
+
+                int anyRankRun = 1;
+                for (size_t k = dst.cards.size() - 1; k > 0; --k) {
+                    const Card& cur = dst.cards[k];
+                    const Card& prev = dst.cards[k - 1];
+                    if (!prev.faceUp || static_cast<int>(prev.rank) != static_cast<int>(cur.rank) + 1) {
+                        break;
+                    }
+                    ++anyRankRun;
+                }
+
+                const bool suitPreference = isSpiderVariant(variant_) ||
+                                            activeDef_.family == "Spider" ||
+                                            activeDef_.tableauBuild == "any_suit" ||
+                                            activeDef_.tableauBuild == "same_suit";
+
+                if (top.suit == lead.suit) {
+                    score += 2000 + sameSuitRun * 120;
+                    if (sameSuitRun + static_cast<int>(moveCount) == 13) {
+                        score += 1000;
+                    }
+                } else if (suitPreference) {
+                    score += anyRankRun * 40 - (sameSuitRun > 1 ? sameSuitRun * 30 : 0);
+                } else {
+                    score += altColorRun * 80;
+                }
+            }
+            return score;
+        }
+
+        if (dst.type == PileType::FreeCell) {
+            if (src.type == PileType::FreeCell) return -1;
+            return 1000;
+        }
+
+        return 500;
+    };
+
+    if (hasScriptHooks() && (scriptEngine_.hasCanDrop() || scriptEngine_.hasCanTarget())) {
+        int bestScore = -1;
+        uint8_t bestDst = 0;
+        for (uint8_t dst = 0; dst < piles_.size(); ++dst) {
+            if (dst == fromPileIdx) continue;
+            const int sc = scoreSmartDest(dst);
+            if (sc < 0 || sc <= bestScore) continue;
+            if (!canMoveCards(fromPileIdx, startCardIdx, dst)) continue;
+            bestScore = sc;
+            bestDst = dst;
+        }
+        if (bestScore >= 0) {
+            outToPile = bestDst;
+            return true;
+        }
+        return false;
+    }
+
+    if (isPyramidGame()) {
+        if (!isCardPlayableInPyramid(fromPileIdx)) return false;
+        if (src.cards.back().rank == Rank::King && piles_.size() > 2) {
+            outToPile = 2;
+            return true;
+        }
+        return false;
+    }
+
+    if (isGolf()) {
+        if (src.type != PileType::Tableau || startCardIdx + 1 != src.cards.size()) return false;
+        if (canMoveCards(fromPileIdx, startCardIdx, 1)) {
+            outToPile = 1;
+            return true;
+        }
+        return false;
+    }
+
+    if (isSpiderVariant(variant_)) {
+        const size_t moveCount = src.cards.size() - startCardIdx;
+        const Card& lead = src.cards[startCardIdx];
+        if (!lead.faceUp) return false;
+        if (moveCount > 1) {
+            for (size_t i = startCardIdx; i + 1 < src.cards.size(); ++i) {
+                if (src.cards[i].suit != src.cards[i + 1].suit ||
+                    static_cast<int>(src.cards[i].rank) != static_cast<int>(src.cards[i + 1].rank) + 1) {
+                    return false;
                 }
             }
         }
-        for (size_t d = 0; d < piles_.size(); ++d) {
-            if (piles_[d].type == PileType::Foundation &&
-                canMoveCards(static_cast<uint8_t>(s), topIdx, static_cast<uint8_t>(d))) {
-                found = true;
-                bestRank = rankVal;
-                bestFrom = static_cast<uint8_t>(s);
-                bestCardIdx = topIdx;
-                bestTo = static_cast<uint8_t>(d);
-                break;
-            }
+        int bestScore = -1;
+        uint8_t bestDst = 0;
+        for (uint8_t dst = 0; dst < piles_.size(); ++dst) {
+            if (piles_[dst].type != PileType::Tableau || dst == fromPileIdx) continue;
+            const int sc = scoreSmartDest(dst);
+            if (sc < 0 || sc <= bestScore) continue;
+            if (!canMoveCards(fromPileIdx, startCardIdx, dst)) continue;
+            bestScore = sc;
+            bestDst = dst;
+        }
+        if (bestScore >= 0) {
+            outToPile = bestDst;
+            return true;
+        }
+        return false;
+    }
+
+    {
+        int bestScore = -1;
+        uint8_t bestDst = 0;
+        for (uint8_t dst = 0; dst < piles_.size(); ++dst) {
+            if (dst == fromPileIdx) continue;
+            const int sc = scoreSmartDest(dst);
+            if (sc < 0 || sc <= bestScore) continue;
+            if (!canMoveCards(fromPileIdx, startCardIdx, dst)) continue;
+            bestScore = sc;
+            bestDst = dst;
+        }
+        if (bestScore >= 0) {
+            outToPile = bestDst;
+            return true;
         }
     }
 
-    if (found) {
-        outFromPile = bestFrom;
-        outCardIdx = bestCardIdx;
-        outToPile = bestTo;
-        return true;
-    }
     return false;
 }
 
-bool SolitaireBoard::stepAutoFoundation() {
-    if (isSpider()) {
-        return collectCompletedSpiderRuns();
-    }
-    uint8_t fromPile = 0;
-    size_t cardIdx = 0;
-    uint8_t toPile = 0;
-    if (findNextAutoFinishMove(fromPile, cardIdx, toPile)) {
-        return executeMove(fromPile, cardIdx, toPile);
-    }
-    return false;
-}
-
-bool SolitaireBoard::canAutoFinish() const noexcept {
-    if (!activeDef_.supportsSolver) return false;
+bool SolitaireBoard::isEndgameTriviallyWinnable() const noexcept {
     if (isVictory()) return false;
     if (isGolf() || isSpider() || isPyramidGame()) return false;
+    if (activeDef_.foundationMode == "completed_run" ||
+        activeDef_.foundationMode == "modular_steps" ||
+        activeDef_.foundationMode == "hub_and_corners") {
+        return false;
+    }
 
     bool hasFoundation = false;
     bool hasRemainingCard = false;
 
-    for (const auto& p : piles_) {
+    for (size_t pi = 0; pi < piles_.size(); ++pi) {
+        const auto& p = piles_[pi];
         if (p.type == PileType::Foundation) {
             hasFoundation = true;
         } else if (p.type == PileType::Stock) {
             if (!p.cards.empty()) return false;
         } else if (p.type == PileType::Waste) {
-            // More than 1 card in Waste means buried cards could still be blocked
             if (p.cards.size() > 1) return false;
             if (!p.cards.empty()) {
                 if (!p.cards[0].faceUp) return false;
@@ -3557,7 +3666,7 @@ bool SolitaireBoard::canAutoFinish() const noexcept {
         } else if (p.type == PileType::Tableau) {
             for (size_t i = 0; i < p.cards.size(); ++i) {
                 if (!p.cards[i].faceUp) return false;
-                // Tableau must be monotonic descending so no lower-rank card is trapped
+                if (isCardBlocked(pi, i)) return false;
                 if (i > 0 && static_cast<int>(p.cards[i].rank) > static_cast<int>(p.cards[i - 1].rank)) {
                     return false;
                 }
@@ -3572,12 +3681,295 @@ bool SolitaireBoard::canAutoFinish() const noexcept {
         }
     }
 
-    if (!hasFoundation || !hasRemainingCard) return false;
+    return hasFoundation && hasRemainingCard;
+}
 
-    uint8_t fromPile = 0;
-    size_t cardIdx = 0;
-    uint8_t toPile = 0;
-    return findNextAutoFinishMove(fromPile, cardIdx, toPile);
+bool SolitaireBoard::findNextAutoMove(AutoMoveCandidate& outMove) const {
+    outMove = AutoMoveCandidate{};
+    if (isVictory() || (!solverSim_ && gameStatus() == GameStatus::Defeat)) {
+        return false;
+    }
+    if (activeDef_.mechanic == "sandbox" ||
+        activeDef_.mechanic == "rpg" ||
+        activeDef_.mechanic == "grid_scoring") {
+        return false;
+    }
+
+    // 1. Spider / completed-run games: auto-collect completed K->A same-suit runs
+    if (isSpider() || activeDef_.foundationMode == "completed_run") {
+        bool hasEmptyFoundation = false;
+        for (const auto& p : piles_) {
+            if (p.type == PileType::Foundation && p.cards.empty()) {
+                hasEmptyFoundation = true;
+                break;
+            }
+        }
+        if (hasEmptyFoundation) {
+            for (size_t pi = 0; pi < piles_.size(); ++pi) {
+                const auto& tab = piles_[pi];
+                if (tab.type != PileType::Tableau || tab.cards.size() < 13) continue;
+                const size_t n = tab.cards.size();
+                const Suit s = tab.cards[n - 1].suit;
+                bool runOk = true;
+                for (size_t k = 0; k < 13; ++k) {
+                    const Card& c = tab.cards[n - 13 + k];
+                    if (!c.faceUp || c.suit != s || static_cast<int>(c.rank) != static_cast<int>(13 - k)) {
+                        runOk = false;
+                        break;
+                    }
+                }
+                if (runOk) {
+                    outMove.kind = AutoMoveCandidate::Kind::SpiderCollect;
+                    outMove.fromPile = static_cast<uint8_t>(pi);
+                    outMove.cardIdx = n - 13;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // 2. Pyramid games: auto-remove exposed solo Kings to the discard/foundation pile
+    if (isPyramidGame()) {
+        if (piles_.size() > 2) {
+            for (size_t s = 0; s < piles_.size(); ++s) {
+                if (s == 0 || s == 2) continue; // skip Stock and Discard
+                const auto& src = piles_[s];
+                if (src.cards.empty() || !src.cards.back().faceUp) continue;
+                if (!isCardPlayableInPyramid(s)) continue;
+                if (src.cards.back().rank == Rank::King) {
+                    outMove.kind = AutoMoveCandidate::Kind::MoveCards;
+                    outMove.fromPile = static_cast<uint8_t>(s);
+                    outMove.cardIdx = src.cards.size() - 1;
+                    outMove.toPile = 2;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // 3. Clearing games without foundations (Golf, TriPeaks, Black Hole, etc.):
+    //    When Stock is empty and there is a single unambiguous forced move to Waste, auto-clear it.
+    if (isGolf() || (activeDef_.mechanic == "clearing" && activeDef_.foundations == 0)) {
+        bool stockHasCards = false;
+        int wastePileIdx = -1;
+        for (size_t pi = 0; pi < piles_.size(); ++pi) {
+            if (piles_[pi].type == PileType::Stock && !piles_[pi].cards.empty()) {
+                stockHasCards = true;
+            } else if (piles_[pi].type == PileType::Waste && wastePileIdx < 0) {
+                wastePileIdx = static_cast<int>(pi);
+            }
+        }
+        if (stockHasCards || wastePileIdx < 0) {
+            return false;
+        }
+        int matchCount = 0;
+        uint8_t singleFrom = 0;
+        size_t singleCardIdx = 0;
+        for (size_t s = 0; s < piles_.size(); ++s) {
+            const auto& src = piles_[s];
+            if (src.type != PileType::Tableau || src.cards.empty()) continue;
+            const size_t topIdx = src.cards.size() - 1;
+            if (!src.cards[topIdx].faceUp || isCardBlocked(s, topIdx)) continue;
+            if (canMoveCards(static_cast<uint8_t>(s), topIdx, static_cast<uint8_t>(wastePileIdx))) {
+                ++matchCount;
+                singleFrom = static_cast<uint8_t>(s);
+                singleCardIdx = topIdx;
+                if (matchCount > 1) break;
+            }
+        }
+        if (matchCount == 1) {
+            outMove.kind = AutoMoveCandidate::Kind::MoveCards;
+            outMove.fromPile = singleFrom;
+            outMove.cardIdx = singleCardIdx;
+            outMove.toPile = static_cast<uint8_t>(wastePileIdx);
+            return true;
+        }
+        return false;
+    }
+
+    // 4. Foundation games: continuous safe auto-foundation (HW3-style) + full endgame cascade
+    size_t totalFoundations = 0;
+    size_t redFoundNonEmpty = 0;
+    size_t blackFoundNonEmpty = 0;
+    int minRedRank = 999;
+    int minBlackRank = 999;
+    int minRedSize = 999;
+    int minBlackSize = 999;
+
+    for (const auto& p : piles_) {
+        if (p.type != PileType::Foundation) continue;
+        ++totalFoundations;
+        if (p.cards.empty()) continue;
+        const Card& top = p.cards.back();
+        const int r = static_cast<int>(top.rank);
+        const int sz = static_cast<int>(p.cards.size());
+        if (isRedSuit(top.suit)) {
+            ++redFoundNonEmpty;
+            minRedRank = std::min(minRedRank, r);
+            minRedSize = std::min(minRedSize, sz);
+        } else {
+            ++blackFoundNonEmpty;
+            minBlackRank = std::min(minBlackRank, r);
+            minBlackSize = std::min(minBlackSize, sz);
+        }
+    }
+
+    if (totalFoundations == 0) {
+        return false;
+    }
+
+    const size_t expectedPerColor = std::max<size_t>(1, totalFoundations / 2);
+    if (redFoundNonEmpty < expectedPerColor) {
+        minRedRank = 0;
+        minRedSize = 0;
+    }
+    if (blackFoundNonEmpty < expectedPerColor) {
+        minBlackRank = 0;
+        minBlackSize = 0;
+    }
+
+    const bool endgameSweep = isEndgameTriviallyWinnable();
+    const bool isCanfieldWrap = (activeDef_.foundationMode == "canfield_wrap");
+    const bool isSpecialFoundation =
+        (activeDef_.foundationMode == "modular_steps" ||
+         activeDef_.foundationMode == "hub_and_corners");
+    const bool noTableauBuild = (activeDef_.tableauBuild == "none" && !isSpecialFoundation);
+    const bool sameSuitTableau = (activeDef_.tableauBuild == "same_suit");
+    const bool anySuitTableau = (activeDef_.tableauBuild == "any_suit");
+
+    auto isSafeForFoundation = [&](const Card& card, const Pile& dstFound) -> bool {
+        if (endgameSweep) return true;
+        if (isSpecialFoundation) return false;
+        if (noTableauBuild) return true;
+
+        if (isCanfieldWrap) {
+            // Base rank (into empty foundation) and base+1 are always safe
+            if (dstFound.cards.size() <= 1) return true;
+            const int nextSize = static_cast<int>(dstFound.cards.size()) + 1;
+            const int oppMinSz = isRedSuit(card.suit) ? minBlackSize : minRedSize;
+            return oppMinSz >= nextSize - 1;
+        }
+
+        // Guard against descending foundations (e.g. Bisley K->A slots) during mid-game
+        if (!dstFound.cards.empty() &&
+            static_cast<int>(card.rank) < static_cast<int>(dstFound.cards.back().rank)) {
+            return false;
+        }
+
+        // Standard Ace-up foundation safety (Hardwood Solitaire 3 / FreeCell rule):
+        // - Aces are ALWAYS auto-moved to foundation
+        // - 2s are ALWAYS auto-moved (they can only ever hold an Ace on tableau)
+        // - Higher ranks auto-move once no lower card still needs them on tableau
+        const int rankVal = static_cast<int>(card.rank);
+        if (rankVal <= 2) return true;
+
+        if (sameSuitTableau && activeDef_.decks == 1) {
+            // In single-deck same-suit tableau, if rank R legally fits its suit foundation,
+            // then (R-1) of the same suit is already home on that foundation.
+            return true;
+        }
+        if (anySuitTableau) {
+            const int minAllRank = std::min(minRedRank, minBlackRank);
+            return minAllRank >= rankVal - 1;
+        }
+
+        // Default / alternating-color tableau: safe once both opposite-color (rank - 1) are home
+        const int oppMin = isRedSuit(card.suit) ? minBlackRank : minRedRank;
+        return oppMin >= rankVal - 1;
+    };
+
+    bool found = false;
+    int bestRank = 999;
+    uint8_t bestFrom = 0;
+    size_t bestCardIdx = 0;
+    uint8_t bestTo = 0;
+
+    for (size_t s = 0; s < piles_.size(); ++s) {
+        const Pile& src = piles_[s];
+        if (src.type == PileType::Foundation || src.type == PileType::Stock || src.cards.empty()) {
+            continue;
+        }
+        const size_t topIdx = src.cards.size() - 1;
+        const Card& lead = src.cards[topIdx];
+        if (!lead.faceUp || isCardBlocked(s, topIdx)) {
+            continue;
+        }
+
+        const int rankVal = static_cast<int>(lead.rank);
+        if (found && rankVal >= bestRank) {
+            continue;
+        }
+
+        // Prefer matching suit slot for Aces first
+        if (lead.rank == Rank::Ace) {
+            for (size_t d = 0; d < piles_.size(); ++d) {
+                if (piles_[d].type == PileType::Foundation &&
+                    (piles_[d].index % 4) == static_cast<uint8_t>(lead.suit) &&
+                    canMoveCards(static_cast<uint8_t>(s), topIdx, static_cast<uint8_t>(d)) &&
+                    isSafeForFoundation(lead, piles_[d])) {
+                    outMove.kind = AutoMoveCandidate::Kind::MoveCards;
+                    outMove.fromPile = static_cast<uint8_t>(s);
+                    outMove.cardIdx = topIdx;
+                    outMove.toPile = static_cast<uint8_t>(d);
+                    return true;
+                }
+            }
+        }
+
+        for (size_t d = 0; d < piles_.size(); ++d) {
+            if (piles_[d].type == PileType::Foundation &&
+                canMoveCards(static_cast<uint8_t>(s), topIdx, static_cast<uint8_t>(d)) &&
+                isSafeForFoundation(lead, piles_[d])) {
+                found = true;
+                bestRank = rankVal;
+                bestFrom = static_cast<uint8_t>(s);
+                bestCardIdx = topIdx;
+                bestTo = static_cast<uint8_t>(d);
+                break;
+            }
+        }
+    }
+
+    if (found) {
+        outMove.kind = AutoMoveCandidate::Kind::MoveCards;
+        outMove.fromPile = bestFrom;
+        outMove.cardIdx = bestCardIdx;
+        outMove.toPile = bestTo;
+        return true;
+    }
+    return false;
+}
+
+bool SolitaireBoard::findNextAutoFinishMove(uint8_t& outFromPile, size_t& outCardIdx, uint8_t& outToPile) const {
+    AutoMoveCandidate cand{};
+    if (findNextAutoMove(cand) && cand.kind == AutoMoveCandidate::Kind::MoveCards) {
+        outFromPile = cand.fromPile;
+        outCardIdx = cand.cardIdx;
+        outToPile = cand.toPile;
+        return true;
+    }
+    return false;
+}
+
+bool SolitaireBoard::stepAutoFoundation() {
+    AutoMoveCandidate cand{};
+    if (!findNextAutoMove(cand)) {
+        return false;
+    }
+    if (cand.kind == AutoMoveCandidate::Kind::SpiderCollect) {
+        return collectCompletedSpiderRuns();
+    }
+    if (cand.kind == AutoMoveCandidate::Kind::MoveCards) {
+        return executeMove(cand.fromPile, cand.cardIdx, cand.toPile);
+    }
+    return false;
+}
+
+bool SolitaireBoard::canAutoFinish() const noexcept {
+    AutoMoveCandidate cand{};
+    return findNextAutoMove(cand);
 }
 
 HintMove SolitaireBoard::findBestHint() {

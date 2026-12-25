@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/yukon.eats](../../../games/yukon.eats) |
 | **Play Online** | [Play Alaska](https://solitaireengine.org/?game=alaska) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Yukon variant building up OR down in the same suit; free-pick stacks; Kings only to empty spaces `[Parlett1979]`, `[GoodsolPGS]`.
 
 ## 2. Solver Considerations

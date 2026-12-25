@@ -117,3 +117,289 @@ sol.define_game({
         ]
     }
 })
+
+# --- Acey and Kingsley (2d Aces and Kings with 4 Aces and 4 Kings pre-dealt to Foundations) ---
+def ak2_deal():
+    a_z = 2
+    k_z = 6
+    i = zone_size(0) - 1
+    while i >= 0 and (a_z <= 5 or k_z <= 9):
+        r = card_rank(0, i)
+        if r == 1 and a_z <= 5:
+            move_cards(0, i, a_z)
+            flip_card(a_z, 0, True)
+            a_z = a_z + 1
+        elif r == 13 and k_z <= 9:
+            move_cards(0, i, k_z)
+            flip_card(k_z, 0, True)
+            k_z = k_z + 1
+        i = i - 1
+    z = 10
+    while z <= 11:
+        c = 0
+        while c < 13 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            c = c + 1
+        z = z + 1
+    z = 12
+    while z <= 15 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def ak2_te():
+    z = 12
+    while z <= 15:
+        if zone_size(z) == 0 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "acey_and_kingsley",
+    name: "Acey and Kingsley",
+    family: "Aces and Kings",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["two_deck", "dual_foundation", "reserve", "modern"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    description: "Aces and Kings variant by Thomas Warfield with 4 Aces and 4 Kings pre-dealt to the 8 suitless dual Foundations; empty tableau slots auto-refill from Stock.",
+    decks: 2,
+    tableaus: 6,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: aak_eval,
+    on_deal: ak2_deal,
+    can_pick: aak_pick,
+    can_drop: aak_drop,
+    on_stock_click: aak_stock,
+    on_turn_end: ak2_te,
+    get_status: aak_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Move all 104 cards onto the 8 dual foundations (4 up A-K, 4 down K-A).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "66 cards in Stock after setup; Draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations Up (1-4)", desc: "Pre-seeded with 4 Aces; build up to King regardless of suit." },
+            { index: 6, name: "Foundations Down (5-8)", desc: "Pre-seeded with 4 Kings; build down to Ace regardless of suit." },
+            { index: 10, name: "Reserves (2 x 13)", desc: "Two 13-card face-up reserves; top cards play to foundations only." },
+            { index: 12, name: "Tableau Slots (4)", desc: "Four single-card slots; empty slots auto-refill from Stock (then Waste)." }
+        ]
+    }
+})
+
+# --- Deuces and Queens (2d Aces and Kings cousin: 4 Up Fnd 2->A wrap, 4 Down Fnd Q->K wrap, tableau builds down any suit) ---
+def dq_drop(fz, i, tz):
+    if fz == tz or not aak_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 2
+        if fsz >= 13:
+            return False
+        return r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 6 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 12
+        if fsz >= 13:
+            return False
+        tr = card_rank(tz, fsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    if tz >= 12 and tz <= 15:
+        if fz >= 2 and fz <= 9:
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    return False
+
+sol.define_game({
+    id: "deuces_and_queens",
+    name: "Deuces and Queens",
+    family: "Aces and Kings",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["two_deck", "dual_foundation", "reserve", "wrapping"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Two-deck Aces and Kings cousin: 4 Foundations build UP from 2 to Ace (wrapping K-A) and 4 build DOWN from Queen to King (wrapping A-K) regardless of suit, with 4 buildable tableau piles and two 13-card reserves.",
+    decks: 2,
+    tableaus: 6,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [13, 13, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 13,
+    demo_seeds: [13, 25, 46],
+    eval_heuristic: aak_eval,
+    can_pick: aak_pick,
+    can_drop: dq_drop,
+    on_stock_click: aak_stock,
+    get_status: aak_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Move all 104 cards onto the 8 wrapping dual foundations (4 up 2-A, 4 down Q-K).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "74 cards in Stock; Draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations Up (1-4)", desc: "Start with 2s; build up wrapping K-A regardless of suit." },
+            { index: 6, name: "Foundations Down (5-8)", desc: "Start with Queens; build down wrapping A-K regardless of suit." },
+            { index: 10, name: "Reserves (2 x 13)", desc: "Two 13-card face-up reserves; top cards play to foundations or tableau." },
+            { index: 12, name: "Tableau (4 Piles)", desc: "Build down regardless of suit (wrapping A-K, single cards); any card fills spaces." }
+        ]
+    }
+})
+
+# --- Racing Aces (3d Aces & Kings by Thomas Warfield: 16 suitless Fnd [4 A-up, 4 6-dn, 4 7-up, 4 K-dn], 3x13 Reserves, 6x1 Tab, 111 Stock) ---
+def ra_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 17:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    res = zone_size(18) + zone_size(19) + zone_size(20)
+    return f_cnt * 320 - res * 25 - zone_size(0) * 2
+
+def ra_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z >= 1 and z <= 26
+
+def ra_drop(fz, i, tz):
+    if fz == tz or not ra_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return fsz < 13 and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 6 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 6
+        tr = card_rank(tz, fsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return fsz < 13 and r == exp
+    if tz >= 10 and tz <= 13:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 7
+        return fsz < 13 and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 14 and tz <= 17:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13
+        tr = card_rank(tz, fsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return fsz < 13 and r == exp
+    if tz >= 21 and tz <= 26:
+        return zone_size(tz) == 0 and fz == 1
+    return False
+
+def ra_te():
+    z = 21
+    while z <= 26:
+        if zone_size(z) == 0 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def ra_status():
+    total = 0
+    f = 2
+    while f <= 17:
+        total = total + zone_size(f)
+        f = f + 1
+    if total == 156:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "racing_aces",
+    name: "Racing Aces",
+    family: "Aces and Kings",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "three_deck", "dual_foundation", "reserve", "wrapping"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Three-deck Aces and Kings by Thomas Warfield: 16 suitless racing Foundations (4 Aces up, 4 Sixes down, 4 Sevens up, 4 Kings down) with cross-foundation shifting, three 13-card Reserves, and 6 auto-refilling tableau slots.",
+    decks: 3,
+    tableaus: 9,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [13, 13, 13, 1, 1, 1, 1, 1, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5, 9, 37],
+    eval_heuristic: ra_eval,
+    can_pick: ra_pick,
+    can_drop: ra_drop,
+    on_stock_click: aak_stock,
+    on_turn_end: ra_te,
+    get_status: ra_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Move all 156 cards onto the 16 suitless Foundations (4 A-up, 4 6-down, 4 7-up, 4 K-down).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "111 cards in Stock; Draw 1 to Waste (no redeals)." },
+            { index: 2, name: "Foundations (1-16)", desc: "4 Aces UP, 4 Sixes DOWN, 4 Sevens UP, 4 Kings DOWN (suitless, cross-foundation shifting allowed)." },
+            { index: 18, name: "Reserves (3 x 13)", desc: "Three 13-card face-up reserves; top cards play to Foundations." },
+            { index: 21, name: "Tableau Slots (6)", desc: "6 single-card slots (auto-refill from Stock, then Waste)." }
+        ]
+    }
+})

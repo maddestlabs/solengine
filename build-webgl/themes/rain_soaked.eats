@@ -12,8 +12,8 @@ sol.define_theme({
     description: "Rain-drenched ground surfaces with optional animated raindrop ripples: card-scaled paved walkway, wet asphalt road, and wet dirt & mud",
     version: 2,
     procedural: true,
-    lacquer: 0.72,
-    relief_bump: 1.8,
+    roughness: 0.24,
+    relief: 1.8,
     option_label: "Surface",
     options: [
         { id: "paved_walkway",       name: "Paved Walkway",            u: [0.24, 0.25, 0.27, 0.0] },
@@ -817,26 +817,26 @@ def muddy_dirt_still_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
 
 def on_draw_background(ctx, w, h):
     if (option_id == "paved_walkway_still"):
-        ctx.set_lacquer(0.72, 1.8)
+        ctx.set_material(0.24, 1.8)
         ctx.fill_rect(0, 0, w, h, "#24262a")
         ctx.apply_shader("paved_walkway_still_shader", intensity=1.0)
     elif (option_id == "wet_asphalt"):
-        ctx.set_lacquer(0.78, 1.4)
+        ctx.set_material(0.20, 1.4)
         ctx.fill_rect(0, 0, w, h, "#191b1f")
         ctx.apply_shader("wet_asphalt_shader", intensity=1.0)
     elif (option_id == "wet_asphalt_still"):
-        ctx.set_lacquer(0.78, 1.4)
+        ctx.set_material(0.20, 1.4)
         ctx.fill_rect(0, 0, w, h, "#191b1f")
         ctx.apply_shader("wet_asphalt_still_shader", intensity=1.0)
     elif (option_id == "muddy_dirt"):
-        ctx.set_lacquer(0.66, 1.6)
+        ctx.set_material(0.30, 1.6)
         ctx.fill_rect(0, 0, w, h, "#221c16")
         ctx.apply_shader("muddy_dirt_shader", intensity=1.0)
     elif (option_id == "muddy_dirt_still"):
-        ctx.set_lacquer(0.66, 1.6)
+        ctx.set_material(0.30, 1.6)
         ctx.fill_rect(0, 0, w, h, "#221c16")
         ctx.apply_shader("muddy_dirt_still_shader", intensity=1.0)
     else:
-        ctx.set_lacquer(0.72, 1.8)
+        ctx.set_material(0.24, 1.8)
         ctx.fill_rect(0, 0, w, h, "#24262a")
         ctx.apply_shader("paved_walkway_shader", intensity=1.0)

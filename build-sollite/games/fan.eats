@@ -137,6 +137,238 @@ def bel_status():
         return "victory"
     return "playing"
 
+# --- Intelligence (2d, columns: 0 Stock, 2..9 Fnd suit-up, 10..27 18x3 fans up/down suit, auto-refill 3, 2 redeals) ---
+def int_deal():
+    set_stat("REDEALS", 0)
+    return True
+def int_eval():
+    score = 0
+    z = 2
+    while z <= 9:
+        score = score + zone_size(z) * 500
+        z = z + 1
+    z = 10
+    while z <= 27:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 80
+        i = 0
+        while i < sz - 1:
+            r1 = card_rank(z, i)
+            r2 = card_rank(z, i + 1)
+            if card_suit(z, i) == card_suit(z, i + 1) and (r1 == r2 + 1 or r2 == r1 + 1):
+                score = score + 25
+            i = i + 1
+        z = z + 1
+    return score - zone_size(0) * 60 + get_stat("REDEALS", 0) * 30
+def int_pick(z, i):
+    sz = zone_size(z)
+    return z >= 10 and z <= 27 and sz > 0 and i == sz - 1
+def int_drop(fz, i, tz):
+    if fz == tz or not int_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 27:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        top_r = card_rank(tz, tsz - 1)
+        return card_suit(tz, tsz - 1) == s and (r == top_r + 1 or r == top_r - 1)
+    return False
+def int_te():
+    z = 10
+    while z <= 27:
+        if zone_size(z) == 0 and zone_size(0) > 0:
+            k = 0
+            while k < 3 and zone_size(0) > 0:
+                move_cards(0, zone_size(0) - 1, z)
+                flip_card(z, zone_size(z) - 1, True)
+                k = k + 1
+        z = z + 1
+    return True
+def int_stock():
+    return fv_gather_redeal(10, 27, 3, 2)
+
+# --- Buffalo Bill (2d, freecells=8: 0..7 Cells, 8..11 Fnd Up, 12..15 Fnd Down, 16..41 26x4 fans, no fan build) ---
+def bb_eval():
+    score = 0
+    z = 8
+    while z <= 15:
+        score = score + zone_size(z) * 250
+        z = z + 1
+    z = 0
+    while z <= 7:
+        if zone_size(z) == 0:
+            score = score + 40
+        z = z + 1
+    return score
+def bb_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return (z >= 0 and z <= 7) or (z >= 16 and z <= 41)
+def bb_drop(fz, i, tz):
+    if fz == tz or not bb_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 7:
+        return zone_size(tz) == 0
+    if tz >= 8 and tz <= 11:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            if r != 1:
+                return False
+            f = 8
+            while f <= 11:
+                if f != tz and zone_size(f) > 0 and card_suit(f, 0) == s:
+                    return False
+                f = f + 1
+            return True
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 12 and tz <= 15:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            if r != 13:
+                return False
+            f = 12
+            while f <= 15:
+                if f != tz and zone_size(f) > 0 and card_suit(f, 0) == s:
+                    return False
+                f = f + 1
+            return True
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    return False
+def bb_status():
+    total = 0
+    z = 8
+    while z <= 15:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+# --- Scotch Patience (1d, columns: 2..5 Fnd alt-color up, 6..23 18 fans down any suit, empty: none) ---
+def sp_eval():
+    score = 0
+    z = 2
+    while z <= 5:
+        score = score + zone_size(z) * 200
+        z = z + 1
+    z = 6
+    while z <= 23:
+        sz = zone_size(z)
+        i = 0
+        while i < sz - 1:
+            if card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 20
+            i = i + 1
+        z = z + 1
+    return score
+def sp_pick(z, i):
+    sz = zone_size(z)
+    return z >= 6 and z <= 23 and sz > 0 and i == sz - 1
+def sp_drop(fz, i, tz):
+    if fz == tz or not sp_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_is_red(tz, fsz - 1) != card_is_red(fz, i) and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 23:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        return card_rank(tz, tsz - 1) == r + 1
+    return False
+def sp_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 52:
+        return "victory"
+    return "playing"
+
+# --- Nationale (2d open columns: 2..5 pre-placed 4 Aces up, 6..9 pre-placed 4 Kings down, 10..21 12x8 up/down suit, empty: any) ---
+def nat_deal():
+    s = 0
+    while s < 4:
+        i = zone_size(0) - 1
+        while i >= 0:
+            if card_rank(0, i) == 1 and card_suit(0, i) == s:
+                extract_card(0, i, 2 + s)
+                flip_card(2 + s, 0, True)
+                i = -1
+            i = i - 1
+        i = zone_size(0) - 1
+        while i >= 0:
+            if card_rank(0, i) == 13 and card_suit(0, i) == s:
+                extract_card(0, i, 6 + s)
+                flip_card(6 + s, 0, True)
+                i = -1
+            i = i - 1
+        s = s + 1
+    z = 10
+    while z <= 21:
+        k = 0
+        while k < 8 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+def nat_eval():
+    score = 0
+    z = 2
+    while z <= 9:
+        score = score + zone_size(z) * 250
+        z = z + 1
+    z = 10
+    while z <= 21:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 80
+        i = 0
+        while i < sz - 1:
+            r1 = card_rank(z, i)
+            r2 = card_rank(z, i + 1)
+            if card_suit(z, i) == card_suit(z, i + 1) and (r1 == r2 + 1 or r2 == r1 + 1):
+                score = score + 25
+            i = i + 1
+        z = z + 1
+    return score
+def nat_pick(z, i):
+    sz = zone_size(z)
+    return z >= 10 and z <= 21 and sz > 0 and i == sz - 1
+def nat_drop(fz, i, tz):
+    if fz == tz or not nat_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0 or fsz >= 13:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0 or fsz >= 13:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    if tz >= 10 and tz <= 21:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        tr = card_rank(tz, tsz - 1)
+        return card_suit(tz, tsz - 1) == s and (r == tr + 1 or r == tr - 1)
+    return False
+
 # --- Paeckchen (1d grid: 0..3 4 pre-placed Aces, 4..15 12 packets of 4 down by suit, 16 Stock for unlimited gather/redeal) ---
 def pck_deal():
     s = 0
@@ -1167,6 +1399,1945 @@ sol.define_game({
         zones: [
             { index: 0, name: "Foundations (1-4)", desc: "4 pre-placed Aces; build up by suit to King." },
             { index: 4, name: "12 Packets of 4", desc: "Build down by suit (single cards); click Stock to gather and redeal without shuffling." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "intelligence",
+    name: "Intelligence",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "fans", "same_suit", "redeal"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Classic two-deck fan patience with 18 fans of 3 cards and a 50-card stock. Build fans up or down in suit (single cards); empty fans immediately refill with 3 cards from Stock; 2 redeals allowed.",
+    decks: 2,
+    tableaus: 18,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 3,
+    max_redeals: 2,
+    demo_seed: 35,
+    demo_seeds: [35],
+    eval_heuristic: int_eval,
+    on_deal: int_deal,
+    can_pick: int_pick,
+    can_drop: int_drop,
+    on_stock_click: int_stock,
+    on_turn_end: int_te,
+    get_status: hw_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Both redeals are used and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock / Redeal", desc: "50 cards auto-refill empty fans 3 at a time; click to gather & redeal remaining cards (2 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Fans (1-18)", desc: "18 fans of 3; build UP or DOWN in suit (single cards); empty fans refill with 3 from Stock." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "buffalo_bill",
+    name: "Buffalo Bill",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "two_deck", "fans", "freecells", "dual_foundation", "pure_skill"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    description: "David Parlett's open two-deck patience. All 104 cards are dealt into 26 fans of 4 alongside 8 empty reserve cells. Build 4 foundations up (A to K) and 4 down (K to A) in suit; no building on fans, no redeals.",
+    decks: 2,
+    tableaus: 26,
+    foundations: 8,
+    freecells: 8,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: bb_eval,
+    can_pick: bb_pick,
+    can_drop: bb_drop,
+    get_status: bb_status,
+    doc: {
+        meta: [3, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build Foundations 1-4 up (A to K) and 5-8 down (K to A) in suit.", "All 8 reserve cells are full and no foundation plays remain."],
+        zones: [
+            { index: 0, name: "Reserve Cells (1-8)", desc: "Start empty; each holds 1 card temporarily from the fans." },
+            { index: 8, name: "Foundations Up (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 12, name: "Foundations Down (5-8)", desc: "Build down in suit from King to Ace." },
+            { index: 16, name: "Fans (1-26)", desc: "26 open fans of 4; top card plays to Foundations or Reserve Cells (no fan building)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "scotch_patience",
+    name: "Scotch Patience",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "single_deck", "fans", "any_suit"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "alt_color_up",
+    description: "Classic open one-deck fan patience. All 52 cards are dealt into 18 fans (sixteen 3s and two 2s). Build fans down regardless of suit (empty spaces cannot be filled) while building all 4 foundations up in alternating colors.",
+    decks: 1,
+    tableaus: 18,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: sp_eval,
+    can_pick: sp_pick,
+    can_drop: sp_drop,
+    get_status: sp_status,
+    doc: {
+        meta: [2, "Quick", 2, "Pure Skill", 4, "Strategic"],
+        aliases: ["Scotch"],
+        goal: ["Build all 4 Foundations up in alternating colors from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in alternating colors from Ace to King." },
+            { index: 6, name: "Fans (1-18)", desc: "Sixteen fans of 3 and two fans of 2; build down regardless of suit (single cards); empty spaces cannot be filled." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "nationale",
+    name: "Nationale",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "two_deck", "fans", "same_suit", "dual_foundation", "pure_skill"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    description: "Classic open French two-deck patience (stockless cousin of Capricieuse). 4 Aces build UP and 4 Kings build DOWN in suit; remaining 96 cards are dealt into 12 open piles of 8 built up or down in suit (single cards, any card fills empty piles).",
+    decks: 2,
+    tableaus: 12,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: nat_eval,
+    on_deal: nat_deal,
+    can_pick: nat_pick,
+    can_drop: nat_drop,
+    get_status: hw_status,
+    doc: {
+        meta: [4, "Long", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build Foundations 1-4 up (A to K) and 5-8 down (K to A) in suit.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations Up (1-4)", desc: "4 pre-placed Aces; build up in suit to King." },
+            { index: 6, name: "Foundations Down (5-8)", desc: "4 pre-placed Kings; build down in suit to Ace." },
+            { index: 10, name: "Tableau (12 x 8)", desc: "96 open cards; build UP or DOWN in suit (single cards); any card fills empty spaces." }
+        ]
+    }
+})
+
+# --- Fascination Fan (1d columns: 0 Redeal, 2..5 Fnd A->K suit, 6..23 18 fans [3x17,1] top face-up, alt-color, 6 redeals) ---
+def ffn_deal():
+    set_stat("REDEALS", 0)
+    return True
+
+def ffn_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 250
+    z = 6
+    while z <= 23:
+        sz = zone_size(z)
+        if sz > 0:
+            i = 0
+            while i < sz:
+                if not card_face_up(z, i):
+                    score = score - 20
+                elif i < sz - 1 and card_face_up(z, i + 1):
+                    if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                        score = score + 30
+                i = i + 1
+        z = z + 1
+    return score - get_stat("REDEALS", 0) * 15
+
+def ffn_pick(z, i):
+    if z < 6 or z > 23:
+        return False
+    sz = zone_size(z)
+    return sz > 0 and i == sz - 1 and card_face_up(z, i)
+
+def ffn_drop(fz, i, tz):
+    if fz == tz or not ffn_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 23:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        return card_face_up(tz, tsz - 1) and card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def ffn_te():
+    z = 6
+    while z <= 23:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def ffn_stock():
+    used = get_stat("REDEALS", 0)
+    if used >= 6:
+        return False
+    z = 23
+    while z >= 6:
+        while zone_size(z) > 0:
+            move_cards(z, zone_size(z) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        z = z - 1
+    if zone_size(0) == 0:
+        return False
+    shuffle_zone(0)
+    set_stat("REDEALS", used + 1)
+    z = 6
+    while z <= 23 and zone_size(0) > 0:
+        k = 0
+        while k < 3 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, False)
+            k = k + 1
+        if zone_size(z) > 0:
+            flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+    return True
+
+def ffn_status():
+    if zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5) == 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "fascination_fan",
+    name: "Fascination Fan",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "fans", "alt_color", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Hidden-card La Belle Lucie cousin with 18 fans of 3 (only top card face-up). Build down in alternating colors, empty fans stay empty, and gather/redeal up to 6 times.",
+    decks: 1,
+    tableaus: 18,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 6,
+    demo_seed: 65,
+    demo_seeds: [65],
+    eval_heuristic: ffn_eval,
+    on_deal: ffn_deal,
+    can_pick: ffn_pick,
+    can_drop: ffn_drop,
+    on_stock_click: ffn_stock,
+    on_turn_end: ffn_te,
+    get_status: ffn_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "All 6 redeals are used and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Redeal", desc: "Click to gather all remaining fan cards and redeal into piles of 3 with top cards face-up (up to 6 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Fans (1-18)", desc: "17 piles of 3 + 1 single card (top card only face-up); build down in alternating colors (single cards); spaces cannot be filled." }
+        ]
+    }
+})
+
+# =============================================================================
+# Tier 1C Fan Family Variants:
+#   - Box Fan
+#   - Ceiling Fan
+#   - Rainbow Fan
+# =============================================================================
+
+# --- Box Fan (16 open fans [4x4 + 12x3], build down alt-color, Kings only to empty, 0 redeals) ---
+def bxf_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 220
+    z = 6
+    while z <= 21:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 65
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 28
+            i = i + 1
+        z = z + 1
+    return score
+
+def bxf_pick(z, i):
+    if z < 6 or z > 21 or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1
+
+def bxf_drop(fz, i, tz):
+    if fz == tz or not bxf_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 21:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "box_fan",
+    name: "Box Fan",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "fans", "alt_color", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Open 16-fan solitaire (four fans of 4 and twelve fans of 3). Build down in alternating colors one card at a time; only Kings fill empty spaces; no redeals.",
+    decks: 1,
+    tableaus: 16,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 4,
+    demo_seeds: [4],
+    eval_heuristic: bxf_eval,
+    can_pick: bxf_pick,
+    can_drop: bxf_drop,
+    get_status: ffn_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Fans (1-16)", desc: "4 fans of 4 + 12 fans of 3 (all open); build down alternating colors (single cards); Kings only to empty." }
+        ]
+    }
+})
+
+# --- Ceiling Fan (18 open fans [16x3 + 2x2], build down alt-color, Kings only to empty, 2 redeals) ---
+def cfn_deal():
+    set_stat("REDEALS", 0)
+    return True
+
+def cfn_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 220
+    z = 6
+    while z <= 23:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 65
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 28
+            i = i + 1
+        z = z + 1
+    return score
+
+def cfn_pick(z, i):
+    if z < 6 or z > 23 or zone_size(z) == 0:
+        return False
+    return i == zone_size(z) - 1
+
+def cfn_drop(fz, i, tz):
+    if fz == tz or not cfn_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 23:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def cfn_stock():
+    used = get_stat("REDEALS", 0)
+    if used >= 2:
+        return False
+    any_card = False
+    z = 6
+    while z <= 23:
+        while zone_size(z) > 0:
+            move_cards(z, zone_size(z) - 1, 0)
+            any_card = True
+        z = z + 1
+    if not any_card:
+        return False
+    set_stat("REDEALS", used + 1)
+    z = 6
+    while z <= 23 and zone_size(0) > 0:
+        k = 0
+        while k < 3 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "ceiling_fan",
+    name: "Ceiling Fan",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "fans", "alt_color", "single_deck"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "king",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Accessible alternating-color Fan variant: 18 open fans (sixteen of 3 and two of 2), Kings only to empty spaces, and 2 gather-and-redeal passes.",
+    decks: 1,
+    tableaus: 18,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: cfn_eval,
+    on_deal: cfn_deal,
+    can_pick: cfn_pick,
+    can_drop: cfn_drop,
+    on_stock_click: cfn_stock,
+    get_status: ffn_status,
+    doc: {
+        meta: [2, "Quick", 2, "Accessible", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Both redeals are used and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Redeal (2)", desc: "Click to gather remaining fan cards and redeal into open piles of 3 (up to 2 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Fans (1-18)", desc: "16 fans of 3 + 2 fans of 2 (all open); build down alternating colors (single cards); Kings only to empty." }
+        ]
+    }
+})
+
+# --- Rainbow Fan (2d: 2..5 Fnd Up A->K, 6..9 Fnd Down K->A, 10..29 20 fans x3 up/down suit, auto-fill from Stock 0, 3 rotations) ---
+def rbf_deal():
+    set_stat("ROTS", 0)
+    return True
+
+def rbf_eval():
+    score = 0
+    z = 2
+    while z <= 9:
+        score = score + zone_size(z) * 260
+        z = z + 1
+    score = score - zone_size(0) * 10
+    z = 10
+    while z <= 29:
+        sz = zone_size(z)
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1):
+                d = card_rank(z, i) - card_rank(z, i + 1)
+                if d == 1 or d == -1:
+                    score = score + 22
+            i = i + 1
+        z = z + 1
+    return score
+
+def rbf_pick(z, i):
+    if z >= 2 and z <= 9:
+        return zone_size(z) > 1 and i == zone_size(z) - 1
+    if z >= 10 and z <= 29:
+        return zone_size(z) > 0 and i == zone_size(z) - 1
+    return False
+
+def rbf_drop(fz, i, tz):
+    if fz == tz or not rbf_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    if tz >= 10 and tz <= 29:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        d = card_rank(tz, tsz - 1) - r
+        return d == 1 or d == -1
+    return False
+
+def rbf_stock():
+    # Rotate top card to bottom of every non-empty fan (up to 3 rotations)
+    rots = get_stat("ROTS", 0)
+    if rots >= 3:
+        return False
+    moved = False
+    z = 10
+    while z <= 29:
+        sz = zone_size(z)
+        if sz > 1:
+            move_cards_bottom(z, sz - 1, z)
+            moved = True
+        z = z + 1
+    if moved:
+        set_stat("ROTS", rots + 1)
+    return moved
+
+def rbf_te():
+    z = 10
+    while z <= 29 and zone_size(0) > 0:
+        if zone_size(z) == 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def rbf_status():
+    tot = 0
+    z = 2
+    while z <= 9:
+        tot = tot + zone_size(z)
+        z = z + 1
+    if tot == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "rainbow_fan",
+    name: "Rainbow Fan",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "fans", "same_suit", "up_down"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    description: "Two-deck bidirectional fan patience: 20 three-card fans building up or down in suit around 4 ascending (A-K) and 4 descending (K-A) Foundations. Empty fans auto-refill from Stock; rotate all fan tops to bottoms up to 3 times.",
+    decks: 2,
+    tableaus: 20,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 3,
+    demo_seed: 45,
+    demo_seeds: [45],
+    eval_heuristic: rbf_eval,
+    on_deal: rbf_deal,
+    can_pick: rbf_pick,
+    can_drop: rbf_drop,
+    on_stock_click: rbf_stock,
+    on_turn_end: rbf_te,
+    get_status: rbf_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build 4 Foundations up in suit (A-K) and 4 down in suit (K-A).", "All 3 rotations are used and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock / Rotate (3)", desc: "44 cards auto-refill empty fans; click to rotate the top card of each multi-card fan to its bottom (up to 3 times)." },
+            { index: 2, name: "Foundations (4 Up, 4 Down)", desc: "First 4 build up in suit A-K; next 4 build down in suit K-A (top cards may return to tableau)." },
+            { index: 10, name: "20 Fans", desc: "20 piles of 3 face-up cards; build up or down in suit (single cards); spaces auto-fill from Stock only." }
+        ]
+    }
+})
+
+# --- Bear River (1d Figurative 3x6 rows: 2..5 Fnd wrap from base, 6..23 15 fans x3 + 3 Holes [11,17,23] x2, max 3 cards/pile) ---
+def briv_deal():
+    # Move 1 starter card from Stock 0 to Foundation 2 to set BASE_RANK
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 2)
+        flip_card(2, 0, True)
+        set_stat("BASE_RANK", card_rank(2, 0))
+    # Deal 3 rows of 6: cols 0..4 get 3 cards, col 5 (Hole: 11, 17, 23) gets 2 cards -> 3*(15+2)=51 + 1 = 52!
+    r = 0
+    while r < 3:
+        c = 0
+        while c < 6:
+            z = 6 + r * 6 + c
+            cnt = 3
+            if c == 5:
+                cnt = 2
+            k = 0
+            while k < cnt and zone_size(0) > 0:
+                move_cards(0, zone_size(0) - 1, z)
+                flip_card(z, zone_size(z) - 1, True)
+                k = k + 1
+            c = c + 1
+        r = r + 1
+    if not is_solver_sim():
+        set_zone_badge(11, "top", "HOLE", True)
+        set_zone_badge(17, "top", "HOLE", True)
+        set_zone_badge(23, "top", "HOLE", True)
+    return True
+
+def briv_layout(bw, bh):
+    pad_top = max(16.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(16.0, max(get_safe_left(), get_safe_right()) + 12.0)
+    avail_w = max(240.0, bw - pad_x * 2.0)
+    avail_h = max(220.0, bh - pad_top - pad_bot)
+    cw = clamp(min(avail_w / 10.5, avail_h / 6.8), 30.0, 108.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+    set_zone_pose(0, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(0, False)
+    set_zone_pose(1, -2000.0, -2000.0, 0.0, -10)
+    set_zone_show_slot(1, False)
+    # Top row: 4 Foundations centered
+    fgap = cw * 0.25
+    fw = 4.0 * cw + 3.0 * fgap
+    fx0 = (bw - fw) * 0.5
+    f = 0
+    while f < 4:
+        set_zone_pose(2 + f, fx0 + f * (cw + fgap), pad_top, 0.0, 10)
+        set_zone_fan(2 + f, 0.0, 0.0)
+        f = f + 1
+    # 3 rows x 6 fans (col 5 offset right as the "Hole")
+    col_step = cw * 1.55
+    hole_extra = cw * 0.45
+    grid_w = 5.0 * col_step + hole_extra + cw
+    gx0 = (bw - grid_w) * 0.5
+    gy0 = pad_top + ch + max(14.0, ch * 0.18)
+    row_step = ch * 1.18
+    r = 0
+    while r < 3:
+        c = 0
+        while c < 6:
+            z = 6 + r * 6 + c
+            px = gx0 + c * col_step
+            if c == 5:
+                px = px + hole_extra
+            py = gy0 + r * row_step
+            set_zone_pose(z, px, py, 0.0, 2 + r * 6 + c)
+            set_zone_fan(z, 1.0, 0.0)
+            set_zone_fan_step(z, cw * 0.22, 0.0)
+            c = c + 1
+        r = r + 1
+    return True
+
+def briv_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 280
+    if zone_size(11) == 0:
+        score = score + 75
+    if zone_size(17) == 0:
+        score = score + 75
+    if zone_size(23) == 0:
+        score = score + 75
+    return score
+
+def briv_pick(z, i):
+    if z >= 2 and z <= 5:
+        return zone_size(z) > 1 and i == zone_size(z) - 1
+    if z >= 6 and z <= 23:
+        return zone_size(z) > 0 and i == zone_size(z) - 1
+    return False
+
+def briv_drop(fz, i, tz):
+    if fz == tz or not briv_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    br = get_stat("BASE_RANK", 1)
+    if tz >= 2 and tz <= 5:
+        if fz >= 2 and fz <= 5:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == br
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 6 and tz <= 23:
+        tsz = zone_size(tz)
+        if tsz >= 3:
+            return False
+        if tsz == 0:
+            return tz == 11 or tz == 17 or tz == 23
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        d = card_rank(tz, tsz - 1) - r
+        return d == 1 or d == -1
+    return False
+
+sol.define_game({
+    id: "bear_river",
+    name: "Bear River",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "fans", "same_suit", "up_down", "wrap_ranks", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "custom",
+    move_group: "single",
+    foundation_mode: "canfield_wrap",
+    wrap_ranks: True,
+    description: "Classic open 18-fan puzzle with 3 rows of 5 three-card fans plus 3 two-card 'Holes'. Build up or down in suit (max 3 cards per pile); only empty Holes may be refilled; Foundations wrap from a random starter base rank.",
+    decks: 1,
+    tableaus: 18,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 34,
+    demo_seeds: [34],
+    eval_heuristic: briv_eval,
+    on_deal: briv_deal,
+    on_layout: briv_layout,
+    can_pick: briv_pick,
+    can_drop: briv_drop,
+    get_status: ffn_status,
+    doc: {
+        meta: [2, "Medium", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit wrapping from the starter base rank.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Starter card sets base rank; build up in suit wrapping K->A (top cards may return)." },
+            { index: 6, name: "15 Standard Fans & 3 Holes", desc: "3 rows of 5 fans (3 cards) + 1 Hole (2 cards); build up/down in suit (max 3 cards/pile); only empty Holes accept any card." }
+        ]
+    }
+})
+
+# --- Free Fan (1d open: 0..1 2 Free Cells, 2..5 Fnd, 6..23 18 Fans [3x17, 1]) ---
+def ffan_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 220
+    if zone_size(0) == 0:
+        score = score + 70
+    if zone_size(1) == 0:
+        score = score + 70
+    z = 6
+    while z <= 23:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 40
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 25
+            i = i + 1
+        z = z + 1
+    return score
+
+def ffan_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return (z >= 0 and z <= 1) or (z >= 6 and z <= 23)
+
+def ffan_drop(fz, i, tz):
+    if fz == tz or not ffan_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 1:
+        return zone_size(tz) == 0
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 23:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "free_fan",
+    name: "Free Fan",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "fans", "cells", "same_suit", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "The Fan enhanced with 2 empty Free Cells: 18 open fans (seventeen 3s and a 1), building down in suit with Kings only to empty fans.",
+    decks: 1,
+    tableaus: 18,
+    foundations: 4,
+    freecells: 2,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5, 21, 2026],
+    eval_heuristic: ffan_eval,
+    can_pick: ffan_pick,
+    can_drop: ffan_drop,
+    get_status: cruel_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Free Cells (1-2)", desc: "2 empty single-card temporary holding cells." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau Fans (1-18)", desc: "18 open fans (17x3 + 1); build down in suit (single cards); Kings only fill empty fans." }
+        ]
+    }
+})
+
+# --- Alexander the Great (1d open: 2..5 Fnd [4 Aces pre-placed], 6..17 12 fans of 4, up/down same suit, Kings only to empty) ---
+def atg_deal():
+    f = 2
+    while zone_size(0) > 0:
+        top = zone_size(0) - 1
+        if f <= 5 and card_rank(0, top) == 1:
+            move_cards(0, top, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        else:
+            move_cards(0, top, 1)
+    z = 6
+    while z <= 17 and zone_size(1) > 0:
+        k = 0
+        while k < 4 and zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def atg_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 240
+    z = 6
+    while z <= 17:
+        if zone_size(z) == 0:
+            score = score + 50
+        z = z + 1
+    return score
+
+def atg_pick(z, i):
+    sz = zone_size(z)
+    return z >= 6 and z <= 17 and sz > 0 and i == sz - 1
+
+def atg_drop(fz, i, tz):
+    if fz == tz or not atg_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        d = card_rank(tz, tsz - 1) - r
+        return d == 1 or d == -1
+    return False
+
+sol.define_game({
+    id: "alexander_the_great",
+    name: "Alexander the Great",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "fans", "same_suit", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "king",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Clover Leaf with 12 fans of 4: all 4 Aces start on Foundations; build up or down in suit one card at a time; Kings only fill empty fans.",
+    decks: 1,
+    tableaus: 12,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5, 6, 14],
+    eval_heuristic: atg_eval,
+    on_deal: atg_deal,
+    can_pick: atg_pick,
+    can_drop: atg_drop,
+    get_status: cruel_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from the pre-placed Aces to Kings.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Start with all 4 Aces pre-placed; build up in suit to King." },
+            { index: 6, name: "Tableau Fans (1-12)", desc: "12 open fans of 4 cards; build up or down in suit (single cards); Kings only fill empty spaces." }
+        ]
+    }
+})
+
+# --- Ripple Fan (1d open Cruel with 13 fans of 4 and Aces shuffled in: 0 Redeal, 2..5 Fnd, 6..18 13x4 Fans) ---
+def rf_would_change():
+    total = 0
+    z = 6
+    while z <= 18:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 0:
+        return False
+    rem = total
+    z = 6
+    while z <= 18:
+        expected = 4
+        if rem < 4:
+            expected = rem
+        if zone_size(z) != expected:
+            return True
+        rem = rem - expected
+        z = z + 1
+    return False
+
+def rf_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 220
+    z = 6
+    while z <= 18:
+        sz = zone_size(z)
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 25
+            i = i + 1
+        z = z + 1
+    return score
+
+def rf_pick(z, i):
+    sz = zone_size(z)
+    return z >= 6 and z <= 18 and sz > 0 and i == sz - 1
+
+def rf_drop(fz, i, tz):
+    if fz == tz or not rf_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 18:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def rf_redeal():
+    if not rf_would_change():
+        return False
+    z = 18
+    while z >= 6:
+        while zone_size(z) > 0:
+            move_cards(z, zone_size(z) - 1, 0)
+        z = z - 1
+    if zone_size(0) == 0:
+        return False
+    z = 6
+    while z <= 18 and zone_size(0) > 0:
+        k = 0
+        while k < 4 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "ripple_fan",
+    name: "Ripple Fan",
+    family: "Cruel",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "fans", "same_suit", "ordered_redeal", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Cruel with Aces shuffled into 13 four-card fans: build down in suit one card at a time, empty spaces stay empty, and redeal without shuffling in packets of 4.",
+    decks: 1,
+    tableaus: 13,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: -1,
+    demo_seed: 29,
+    demo_seeds: [29, 45, 2026],
+    eval_heuristic: rf_eval,
+    can_pick: rf_pick,
+    can_drop: rf_drop,
+    on_stock_click: rf_redeal,
+    get_status: cruel_status,
+    doc: {
+        meta: [2, "Quick", 2, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain and redealing no longer changes the piles."],
+        zones: [
+            { index: 0, name: "Ordered Redeal", desc: "Click after making moves to gather all piles in order (without shuffling) and re-deal in groups of 4." },
+            { index: 2, name: "Foundations (1-4)", desc: "Start empty; move Aces here and build up in suit to King." },
+            { index: 6, name: "Tableau Fans (1-13)", desc: "13 open fans of 4; build down in suit (single cards); empty spaces cannot be filled." }
+        ]
+    }
+})
+
+# --- Indefatigable (1d open: 0 Redeal [2 redeals], 2..5 Fnd [4 Aces pre-placed], 6..17 12x4 Fans up/down same suit, any to empty) ---
+def indf_drop(fz, i, tz):
+    if fz == tz or not atg_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        d = card_rank(tz, tsz - 1) - r
+        return d == 1 or d == -1
+    return False
+
+def indf_redeal():
+    rd = get_stat("REDEALS", 0)
+    if rd >= 2:
+        return False
+    z = 17
+    while z >= 6:
+        while zone_size(z) > 0:
+            move_cards(z, zone_size(z) - 1, 0)
+        z = z - 1
+    if zone_size(0) == 0:
+        return False
+    z = 6
+    while z <= 17 and zone_size(0) > 0:
+        k = 0
+        while k < 4 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    set_stat("REDEALS", rd + 1)
+    return True
+
+sol.define_game({
+    id: "indefatigable",
+    name: "Indefatigable",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "fans", "same_suit", "ordered_redeal", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "12 open four-card fans with 4 pre-placed Aces, up-or-down same-suit building, any card filling empty fans, and 2 ordered redeals in packets of 4.",
+    decks: 1,
+    tableaus: 12,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 2,
+    demo_seed: 5,
+    demo_seeds: [5, 17, 2026],
+    eval_heuristic: atg_eval,
+    on_deal: atg_deal,
+    can_pick: atg_pick,
+    can_drop: indf_drop,
+    on_stock_click: indf_redeal,
+    get_status: cruel_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from the pre-placed Aces to Kings.", "No legal moves remain after 2 redeals."],
+        zones: [
+            { index: 0, name: "Ordered Redeal (2)", desc: "Click to gather all fans in order and re-deal in 4s (up to 2 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "4 pre-placed Aces; build up in suit to King." },
+            { index: 6, name: "Tableau Fans (1-12)", desc: "12 open fans of 4; build up or down in suit (single cards); any card fills empty fans." }
+        ]
+    }
+})
+
+# --- Unusual (2d Cruel: 0 Redeal [unlimited], 2..9 8 Fnd [8 Aces pre-placed], 10..33 24x4 Fans down same suit, empty cannot fill) ---
+def unu_deal():
+    f = 2
+    while zone_size(0) > 0:
+        top = zone_size(0) - 1
+        if f <= 9 and card_rank(0, top) == 1:
+            move_cards(0, top, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        else:
+            move_cards(0, top, 1)
+    z = 10
+    while z <= 33 and zone_size(1) > 0:
+        k = 0
+        while k < 4 and zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def unu_would_change():
+    total = 0
+    z = 10
+    while z <= 33:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 0:
+        return False
+    rem = total
+    z = 10
+    while z <= 33:
+        expected = 4
+        if rem < 4:
+            expected = rem
+        if zone_size(z) != expected:
+            return True
+        rem = rem - expected
+        z = z + 1
+    return False
+
+def unu_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 260
+    z = 10
+    while z <= 33:
+        sz = zone_size(z)
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 25
+            i = i + 1
+        z = z + 1
+    return score
+
+def unu_pick(z, i):
+    sz = zone_size(z)
+    return z >= 10 and z <= 33 and sz > 0 and i == sz - 1
+
+def unu_drop(fz, i, tz):
+    if fz == tz or not unu_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 33:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def unu_redeal():
+    if not unu_would_change():
+        return False
+    z = 33
+    while z >= 10:
+        while zone_size(z) > 0:
+            move_cards(z, zone_size(z) - 1, 0)
+        z = z - 1
+    if zone_size(0) == 0:
+        return False
+    z = 10
+    while z <= 33 and zone_size(0) > 0:
+        k = 0
+        while k < 4 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def unu_status():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    if f_cnt == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "unusual",
+    name: "Unusual",
+    family: "Cruel",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "two_deck", "fans", "same_suit", "ordered_redeal", "pure_skill"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Two-deck Cruel: 8 pre-placed Aces, 24 open fans of 4 building down in same suit, empty fans stay empty, and unlimited unshuffled redeals in packets of 4.",
+    decks: 2,
+    tableaus: 24,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: -1,
+    demo_seed: 41,
+    demo_seeds: [41],
+    eval_heuristic: unu_eval,
+    on_deal: unu_deal,
+    can_pick: unu_pick,
+    can_drop: unu_drop,
+    on_stock_click: unu_redeal,
+    get_status: unu_status,
+    doc: {
+        meta: [4, "Long", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from the pre-placed Aces to Kings.", "No legal moves remain and redealing no longer changes the fans."],
+        zones: [
+            { index: 0, name: "Ordered Redeal", desc: "Unlimited unshuffled gather & re-deal in packets of 4." },
+            { index: 2, name: "Foundations (1-8)", desc: "8 pre-placed Aces; build up in suit to King." },
+            { index: 10, name: "Tableau Fans (1-24)", desc: "24 open fans of 4; build down in suit (single cards); empty spaces cannot be filled." }
+        ]
+    }
+})
+
+# --- Royal Family (1d open: 0 Redeal [2 redeals], 2..5 Fnd [4 Kings pre-placed, build DOWN K->A], 6..17 12x4 Fans up/down alt-color, any to empty) ---
+def royf_deal():
+    f = 2
+    while zone_size(0) > 0:
+        top = zone_size(0) - 1
+        if f <= 5 and card_rank(0, top) == 13:
+            move_cards(0, top, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        else:
+            move_cards(0, top, 1)
+    z = 6
+    while z <= 17 and zone_size(1) > 0:
+        k = 0
+        while k < 4 and zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def royf_drop(fz, i, tz):
+    if fz == tz or not atg_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    if tz >= 6 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_is_red(tz, tsz - 1) == card_is_red(fz, i):
+            return False
+        d = card_rank(tz, tsz - 1) - r
+        return d == 1 or d == -1
+    return False
+
+sol.define_game({
+    id: "royal_family",
+    name: "Royal Family",
+    family: "Cruel",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "fans", "alt_color", "ordered_redeal", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "alt_color_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Inverted Cruel: 4 pre-placed Kings build DOWN in suit to Ace; 12 open four-card fans build up or down in alternating colors (any card fills spaces) with 2 ordered redeals.",
+    decks: 1,
+    tableaus: 12,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 2,
+    demo_seed: 25,
+    demo_seeds: [25, 46, 55],
+    eval_heuristic: atg_eval,
+    on_deal: royf_deal,
+    can_pick: atg_pick,
+    can_drop: royf_drop,
+    on_stock_click: indf_redeal,
+    get_status: cruel_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations DOWN in suit from the pre-placed Kings to Aces.", "No legal moves remain after 2 redeals."],
+        zones: [
+            { index: 0, name: "Ordered Redeal (2)", desc: "Gather all fans in order and re-deal in 4s (up to 2 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "4 pre-placed Kings; build DOWN in suit K->A." },
+            { index: 6, name: "Tableau Fans (1-12)", desc: "12 open fans of 4; build up or down in alternating colors (single cards); any card fills spaces." }
+        ]
+    }
+})
+
+# --- Lucky Piles (1d open: 2..5 Fnd A->K, 6..18 13x4 Fans up/down same suit, Kings only to empty) ---
+def lp_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 240
+    z = 6
+    while z <= 18:
+        if zone_size(z) == 0:
+            score = score + 50
+        z = z + 1
+    return score
+
+def lp_drop(fz, i, tz):
+    if fz == tz or not rf_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 18:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        if card_suit(tz, tsz - 1) != s:
+            return False
+        d = card_rank(tz, tsz - 1) - r
+        return d == 1 or d == -1
+    return False
+
+sol.define_game({
+    id: "lucky_piles",
+    name: "Lucky Piles",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "fans", "same_suit", "single_card", "single_deck", "pure_skill"],
+    layout: "columns",
+    tableau_build: "same_suit_updown",
+    empty_tableau: "king",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Alexander the Great with Aces shuffled into 13 four-card fans: build up or down in same suit one card at a time; Kings only fill empty fans.",
+    decks: 1,
+    tableaus: 13,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 6,
+    demo_seeds: [6, 37, 45],
+    eval_heuristic: lp_eval,
+    can_pick: rf_pick,
+    can_drop: lp_drop,
+    get_status: cruel_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau Fans (1-13)", desc: "13 open fans of 4; build up or down in suit (single cards); Kings only fill empty spaces." }
+        ]
+    }
+})
+
+# --- Dover (2d Bristol cousin: 0 Stock [96 -> 3 to 18..20], 2..9 8 wrap suit Fnd [dynamic base], 10..17 8x1 Tab alt-color single, Waste-only empty) ---
+def dov_deal():
+    set_stat("BASE_RANK", 0)
+    z = 10
+    while z <= 17 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def dov_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 320 - zone_size(0) * 2
+    z = 10
+    while z <= 17:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 35
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 22
+            i = i + 1
+        z = z + 1
+    return score
+
+def dov_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z >= 10 and z <= 20
+
+def dov_drop(fz, i, tz):
+    if fz == tz or not dov_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        br = get_stat("BASE_RANK", 0)
+        if fsz == 0:
+            return br == 0 or r == br
+        if fsz >= 13:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 10 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return fz >= 18 and fz <= 20
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def dov_stock():
+    if zone_size(0) == 0:
+        return False
+    w = 18
+    while w <= 20 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, w)
+        flip_card(w, zone_size(w) - 1, True)
+        w = w + 1
+    return True
+
+def dov_te():
+    if get_stat("BASE_RANK", 0) == 0:
+        f = 2
+        while f <= 9:
+            if zone_size(f) > 0:
+                set_stat("BASE_RANK", card_rank(f, 0))
+                f = 10
+            f = f + 1
+    return True
+
+def dov_status():
+    total = 0
+    f = 2
+    while f <= 9:
+        total = total + zone_size(f)
+        f = f + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "dover",
+    name: "Dover",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "alt_color", "wrapping", "reserve"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Two-deck Bristol cousin: first card played to a Foundation sets the wrapping suit base rank for all 8 Foundations; 8 tableau piles build down alternating colors (single cards, spaces filled from 3 Waste piles only).",
+    decks: 2,
+    tableaus: 11,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 3,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: dov_eval,
+    on_deal: dov_deal,
+    can_pick: dov_pick,
+    can_drop: dov_drop,
+    on_stock_click: dov_stock,
+    on_turn_end: dov_te,
+    get_status: dov_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit wrapping K->A from the chosen base rank (104 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "96 cards; click to deal 1 face-up card onto each of the 3 Waste piles." },
+            { index: 2, name: "Foundations (1-8)", desc: "First card played sets the base rank; build up in suit wrapping K->A." },
+            { index: 10, name: "Tableau (8 Piles)", desc: "Start with 1 card each; build down alternating colors (single cards); spaces fill from Waste only." },
+            { index: 18, name: "3 Waste Piles", desc: "Top card of each Waste pile plays to Foundations or Tableau." }
+        ]
+    }
+})
+
+# --- Little Billie (2d Buffalo Bill cousin by Mary Whitmore Jones ~1900: 0..7 8 Cells [1 each], 8..15 8 Dual Fnd, 16..39 24x4 fans, 2 redeals) ---
+def lb_deal():
+    set_stat("REDEALS", 0)
+    return True
+
+def lb_eval():
+    f_cnt = 0
+    f = 8
+    while f <= 15:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    empty_c = 0
+    c = 0
+    while c <= 7:
+        if zone_size(c) == 0:
+            empty_c = empty_c + 1
+        c = c + 1
+    return f_cnt * 320 + empty_c * 45 - get_stat("REDEALS", 0) * 20
+
+def lb_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return (z >= 0 and z <= 7) or (z >= 16 and z <= 39)
+
+def lb_drop(fz, i, tz):
+    if fz == tz or not lb_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 0 and tz <= 7:
+        return zone_size(tz) == 0 and fz >= 16 and fz <= 39
+    if tz >= 8 and tz <= 11:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 12 and tz <= 15:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 13
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) - 1
+    return False
+
+def lb_status():
+    total = 0
+    f = 8
+    while f <= 15:
+        total = total + zone_size(f)
+        f = f + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "little_billie",
+    name: "Little Billie",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "two_deck", "fans", "freecells", "dual_foundation"],
+    layout: "columns",
+    tableau_build: "none",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "dual_updown",
+    description: "Classic two-deck open fan puzzle by Mary Whitmore Jones (~1900): 24 open fans of 4 plus 8 pre-filled single-card Reserve Cells feeding 4 Ace-up and 4 King-down suit Foundations (no building on fans).",
+    decks: 2,
+    tableaus: 24,
+    foundations: 8,
+    freecells: 8,
+    tableau_deal_counts: [4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1, 3, 25],
+    eval_heuristic: lb_eval,
+    on_deal: lb_deal,
+    can_pick: lb_pick,
+    can_drop: lb_drop,
+    get_status: lb_status,
+    doc: {
+        meta: [4, "Long", 2, "Low Luck", 4, "Strategic"],
+        aliases: ["Little Billee"],
+        goal: ["Build 4 Foundations UP (A to K) and 4 Foundations DOWN (K to A) in suit (104 cards).", "No legal moves remain."],
+        zones: [
+            { index: 0, name: "Reserve Cells (1-8)", desc: "8 single-card cells (each pre-filled with 1 card); fan top cards may move into empty cells." },
+            { index: 8, name: "Foundations Up (1-4)", desc: "Build UP in suit from Ace to King." },
+            { index: 12, name: "Foundations Down (5-8)", desc: "Build DOWN in suit from King to Ace." },
+            { index: 16, name: "Fans (24x4 Open)", desc: "96 open cards; no building onto fans; top cards play to Foundations or empty Reserve Cells." }
+        ]
+    }
+})
+
+
+
+
+
+
+
+
+# =============================================================================
+# Club (2 Decks Fan: 0 Stock, 1 Waste, 2..9 8 Foundations A->K,
+#       10..12 Top 3 Piles (1 down, 2 up; cannot move to 13..20),
+#       13..20 Bottom 8 Piles (1 down, 2 up); down alt-color, single cards, 0 redeals)
+# =============================================================================
+
+def club_deal():
+    z = 10
+    while z <= 20:
+        if zone_size(z) >= 2:
+            flip_card(z, 1, True)
+        z = z + 1
+    return True
+
+def club_eval():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 240 - zone_size(0) - zone_size(1) * 2
+
+def club_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 10 and z <= 20)
+
+def club_drop(fz, i, tz):
+    if fz == tz or not club_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 20:
+        if fz >= 10 and fz <= 12 and tz >= 13 and tz <= 20:
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def club_stock():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    return True
+
+def club_te():
+    z = 10
+    while z <= 20:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+def club_status():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    if f == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "club",
+    name: "Club",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "single_card", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Two-deck Fan patience with 11 piles of 3 cards (1 down, 2 up) split into an upper trio and lower octet: cards from the top 3 piles may never move to the lower 8 piles. Build down alternating colors (single cards, 0 redeals).",
+    decks: 2,
+    tableaus: 11,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 20,
+    demo_seeds: [20, 21, 44],
+    eval_heuristic: club_eval,
+    on_deal: club_deal,
+    can_pick: club_pick,
+    can_drop: club_drop,
+    on_stock_click: club_stock,
+    on_turn_end: club_te,
+    get_status: club_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "71 cards in Stock; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Upper Trio (Cols 1-3)", desc: "3 piles (1 down, 2 up); cards here cannot move to Cols 4-11." },
+            { index: 13, name: "Lower Octet (Cols 4-11)", desc: "8 piles (1 down, 2 up); build down alternating colors, single cards only; any card fills empty." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Vincent (1 Deck Bristol with Same-Suit Sequence Moves, Kings on Empty, Suit-Up Foundations)
+# Zone Map: 0 Stock, 2..5 4 Suit-Up Foundations, 6..13 8 Fans of 3, 14..16 3 Waste/Reserves
+# =============================================================================
+
+def vin_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z >= 14 and z <= 16:
+        return i == sz - 1
+    if z >= 6 and z <= 13:
+        if i == sz - 1:
+            return True
+        k = i
+        while k < sz - 1:
+            if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def vin_drop(fz, i, tz):
+    if fz == tz or not vin_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 13:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return r == 13
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "vincent",
+    name: "Vincent",
+    family: "Fan",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "fans", "same_suit", "reserve", "single_deck"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "king",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Same-suit sequence variant of Bristol: 8 fans of 3 plus 3 Stock-fed reserve piles; build fans down in suit moving sequences together, Kings only on empty, suit-up Foundations.",
+    decks: 1,
+    tableaus: 11,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 3,
+    max_redeals: 0,
+    demo_seed: 60,
+    demo_seeds: [60],
+    eval_heuristic: br_eval,
+    on_deal: br_deal,
+    can_pick: vin_pick,
+    can_drop: vin_drop,
+    on_stock_click: br_stock,
+    get_status: f2_status_52,
+    doc: {
+        meta: [2, "Quick", 2, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock", desc: "28 cards; deals 1 card onto each of the 3 Reserve piles (0 redeals)." },
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "8 Fans (3 Each)", desc: "Build down in same suit; same-suit sequences move together; Kings only on empty." },
+            { index: 14, name: "3 Reserve Piles", desc: "Receive 3 cards per Stock click; top cards play to Foundations or Fans." }
         ]
     }
 })

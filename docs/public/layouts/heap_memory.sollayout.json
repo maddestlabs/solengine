@@ -1,0 +1,909 @@
+{
+  "spec": "card-layout/1",
+  "name": "Heap Memory",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z2",
+      "role": "foundation",
+      "x": 25.65,
+      "y": -1.09,
+      "z": 20
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -25.65,
+      "y": 1.09,
+      "z": 36,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -24.51,
+      "y": 1.09,
+      "z": 37,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": -23.37,
+      "y": 1.09,
+      "z": 38,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": -22.23,
+      "y": 1.09,
+      "z": 39,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z13",
+      "role": "tableau",
+      "x": -21.09,
+      "y": 1.09,
+      "z": 40,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z14",
+      "role": "tableau",
+      "x": -19.95,
+      "y": 1.09,
+      "z": 41,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z15",
+      "role": "tableau",
+      "x": -18.81,
+      "y": 1.09,
+      "z": 42,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z16",
+      "role": "tableau",
+      "x": -17.67,
+      "y": 1.09,
+      "z": 43,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z17",
+      "role": "tableau",
+      "x": -16.53,
+      "y": 1.09,
+      "z": 44,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z18",
+      "role": "tableau",
+      "x": -15.39,
+      "y": 1.09,
+      "z": 45,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z19",
+      "role": "tableau",
+      "x": -14.25,
+      "y": 1.09,
+      "z": 46,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z20",
+      "role": "tableau",
+      "x": -13.11,
+      "y": 1.09,
+      "z": 47,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z21",
+      "role": "tableau",
+      "x": -11.97,
+      "y": 1.09,
+      "z": 48,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z22",
+      "role": "tableau",
+      "x": -10.83,
+      "y": 1.09,
+      "z": 49,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z23",
+      "role": "tableau",
+      "x": -9.69,
+      "y": 1.09,
+      "z": 50,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z24",
+      "role": "tableau",
+      "x": -8.55,
+      "y": 1.09,
+      "z": 51,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z25",
+      "role": "tableau",
+      "x": -7.41,
+      "y": 1.09,
+      "z": 52,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z26",
+      "role": "tableau",
+      "x": -6.27,
+      "y": 1.09,
+      "z": 53,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z27",
+      "role": "tableau",
+      "x": -5.13,
+      "y": 1.09,
+      "z": 54,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z28",
+      "role": "tableau",
+      "x": -3.99,
+      "y": 1.09,
+      "z": 55,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z29",
+      "role": "tableau",
+      "x": -2.85,
+      "y": 1.09,
+      "z": 56,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z30",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 1.09,
+      "z": 57,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z31",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 1.09,
+      "z": 58,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z32",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 1.09,
+      "z": 59,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z33",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 1.09,
+      "z": 60,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z34",
+      "role": "tableau",
+      "x": 2.85,
+      "y": 1.09,
+      "z": 61,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z35",
+      "role": "tableau",
+      "x": 3.99,
+      "y": 1.09,
+      "z": 62,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z36",
+      "role": "tableau",
+      "x": 5.13,
+      "y": 1.09,
+      "z": 63,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z37",
+      "role": "tableau",
+      "x": 6.27,
+      "y": 1.09,
+      "z": 64,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z38",
+      "role": "tableau",
+      "x": 7.41,
+      "y": 1.09,
+      "z": 65,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z39",
+      "role": "tableau",
+      "x": 8.55,
+      "y": 1.09,
+      "z": 66,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z40",
+      "role": "tableau",
+      "x": 9.69,
+      "y": 1.09,
+      "z": 67,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z41",
+      "role": "tableau",
+      "x": 10.83,
+      "y": 1.09,
+      "z": 68,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z42",
+      "role": "tableau",
+      "x": 11.97,
+      "y": 1.09,
+      "z": 69,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z43",
+      "role": "tableau",
+      "x": 13.11,
+      "y": 1.09,
+      "z": 70,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z44",
+      "role": "tableau",
+      "x": 14.25,
+      "y": 1.09,
+      "z": 71,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z45",
+      "role": "tableau",
+      "x": 15.39,
+      "y": 1.09,
+      "z": 72,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z46",
+      "role": "tableau",
+      "x": 16.53,
+      "y": 1.09,
+      "z": 73,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z47",
+      "role": "tableau",
+      "x": 17.67,
+      "y": 1.09,
+      "z": 74,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z48",
+      "role": "tableau",
+      "x": 18.81,
+      "y": 1.09,
+      "z": 75,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z49",
+      "role": "tableau",
+      "x": 19.95,
+      "y": 1.09,
+      "z": 76,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z50",
+      "role": "tableau",
+      "x": 21.09,
+      "y": 1.09,
+      "z": 77,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z51",
+      "role": "tableau",
+      "x": 22.23,
+      "y": 1.09,
+      "z": 78,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z52",
+      "role": "tableau",
+      "x": 23.37,
+      "y": 1.09,
+      "z": 79,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z53",
+      "role": "tableau",
+      "x": 24.51,
+      "y": 1.09,
+      "z": 80,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    },
+    {
+      "id": "z54",
+      "role": "tableau",
+      "x": 25.65,
+      "y": 1.09,
+      "z": 81,
+      "fan": [
+        0.0,
+        0.31
+      ]
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "heap_memory",
+      "family": "Memory",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJIZWFwIE1lbW9yeSIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejIiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjI1LjY1LCJ5IjotMS4wOSwieiI6MjB9LHsiaWQiOiJ6OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTI1LjY1LCJ5IjoxLjA5LCJ6IjozNiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMjQuNTEsInkiOjEuMDksInoiOjM3LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yMy4zNywieSI6MS4wOSwieiI6MzgsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxMiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTIyLjIzLCJ5IjoxLjA5LCJ6IjozOSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejEzIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMjEuMDksInkiOjEuMDksInoiOjQwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTQiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xOS45NSwieSI6MS4wOSwieiI6NDEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTE4LjgxLCJ5IjoxLjA5LCJ6Ijo0MiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE2Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMTcuNjcsInkiOjEuMDksInoiOjQzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MTciLCJyb2xlIjoidGFibGVhdSIsIngiOi0xNi41MywieSI6MS4wOSwieiI6NDQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoxOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTE1LjM5LCJ5IjoxLjA5LCJ6Ijo0NSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejE5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMTQuMjUsInkiOjEuMDksInoiOjQ2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xMy4xMSwieSI6MS4wOSwieiI6NDcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTExLjk3LCJ5IjoxLjA5LCJ6Ijo0OCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejIyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMTAuODMsInkiOjEuMDksInoiOjQ5LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjMiLCJyb2xlIjoidGFibGVhdSIsIngiOi05LjY5LCJ5IjoxLjA5LCJ6Ijo1MCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotOC41NSwieSI6MS4wOSwieiI6NTEsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyNSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTcuNDEsInkiOjEuMDksInoiOjUyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjYiLCJyb2xlIjoidGFibGVhdSIsIngiOi02LjI3LCJ5IjoxLjA5LCJ6Ijo1MywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejI3Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotNS4xMywieSI6MS4wOSwieiI6NTQsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InoyOCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTMuOTksInkiOjEuMDksInoiOjU1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MjkiLCJyb2xlIjoidGFibGVhdSIsIngiOi0yLjg1LCJ5IjoxLjA5LCJ6Ijo1NiwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejMwIiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6MS4wOSwieiI6NTcsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6InozMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOjEuMDksInoiOjU4LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzIiLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjEuMDksInoiOjU5LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzMiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjEuMDksInoiOjYwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzQiLCJyb2xlIjoidGFibGVhdSIsIngiOjIuODUsInkiOjEuMDksInoiOjYxLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzUiLCJyb2xlIjoidGFibGVhdSIsIngiOjMuOTksInkiOjEuMDksInoiOjYyLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzYiLCJyb2xlIjoidGFibGVhdSIsIngiOjUuMTMsInkiOjEuMDksInoiOjYzLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzciLCJyb2xlIjoidGFibGVhdSIsIngiOjYuMjcsInkiOjEuMDksInoiOjY0LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzgiLCJyb2xlIjoidGFibGVhdSIsIngiOjcuNDEsInkiOjEuMDksInoiOjY1LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6MzkiLCJyb2xlIjoidGFibGVhdSIsIngiOjguNTUsInkiOjEuMDksInoiOjY2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NDAiLCJyb2xlIjoidGFibGVhdSIsIngiOjkuNjksInkiOjEuMDksInoiOjY3LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NDEiLCJyb2xlIjoidGFibGVhdSIsIngiOjEwLjgzLCJ5IjoxLjA5LCJ6Ijo2OCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejQyIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxMS45NywieSI6MS4wOSwieiI6NjksImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino0MyIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MTMuMTEsInkiOjEuMDksInoiOjcwLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NDQiLCJyb2xlIjoidGFibGVhdSIsIngiOjE0LjI1LCJ5IjoxLjA5LCJ6Ijo3MSwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejQ1Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxNS4zOSwieSI6MS4wOSwieiI6NzIsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino0NiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MTYuNTMsInkiOjEuMDksInoiOjczLCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NDciLCJyb2xlIjoidGFibGVhdSIsIngiOjE3LjY3LCJ5IjoxLjA5LCJ6Ijo3NCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejQ4Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoxOC44MSwieSI6MS4wOSwieiI6NzUsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino0OSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MTkuOTUsInkiOjEuMDksInoiOjc2LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NTAiLCJyb2xlIjoidGFibGVhdSIsIngiOjIxLjA5LCJ5IjoxLjA5LCJ6Ijo3NywiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejUxIiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyMi4yMywieSI6MS4wOSwieiI6NzgsImZhbiI6WzAuMCwwLjMxXX0seyJpZCI6Ino1MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MjMuMzcsInkiOjEuMDksInoiOjc5LCJmYW4iOlswLjAsMC4zMV19LHsiaWQiOiJ6NTMiLCJyb2xlIjoidGFibGVhdSIsIngiOjI0LjUxLCJ5IjoxLjA5LCJ6Ijo4MCwiZmFuIjpbMC4wLDAuMzFdfSx7ImlkIjoiejU0Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjoyNS42NSwieSI6MS4wOSwieiI6ODEsImZhbiI6WzAuMCwwLjMxXX1dfQ",
+      "zones": [
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T7",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T8",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T9",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T10",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z13",
+          "index": 13,
+          "label": "T11",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z14",
+          "index": 14,
+          "label": "T12",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z15",
+          "index": 15,
+          "label": "T13",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z16",
+          "index": 16,
+          "label": "T14",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z17",
+          "index": 17,
+          "label": "T15",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z18",
+          "index": 18,
+          "label": "T16",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z19",
+          "index": 19,
+          "label": "T17",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z20",
+          "index": 20,
+          "label": "T18",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z21",
+          "index": 21,
+          "label": "T19",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z22",
+          "index": 22,
+          "label": "T20",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z23",
+          "index": 23,
+          "label": "T21",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z24",
+          "index": 24,
+          "label": "T22",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z25",
+          "index": 25,
+          "label": "T23",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z26",
+          "index": 26,
+          "label": "T24",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z27",
+          "index": 27,
+          "label": "T25",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z28",
+          "index": 28,
+          "label": "T26",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z29",
+          "index": 29,
+          "label": "T27",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z30",
+          "index": 30,
+          "label": "T28",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z31",
+          "index": 31,
+          "label": "T29",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z32",
+          "index": 32,
+          "label": "T30",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z33",
+          "index": 33,
+          "label": "T31",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z34",
+          "index": 34,
+          "label": "T32",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z35",
+          "index": 35,
+          "label": "T33",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z36",
+          "index": 36,
+          "label": "T34",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z37",
+          "index": 37,
+          "label": "T35",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z38",
+          "index": 38,
+          "label": "T36",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z39",
+          "index": 39,
+          "label": "T37",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z40",
+          "index": 40,
+          "label": "T38",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z41",
+          "index": 41,
+          "label": "T39",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z42",
+          "index": 42,
+          "label": "T40",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z43",
+          "index": 43,
+          "label": "T41",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z44",
+          "index": 44,
+          "label": "T42",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z45",
+          "index": 45,
+          "label": "T43",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z46",
+          "index": 46,
+          "label": "T44",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z47",
+          "index": 47,
+          "label": "T45",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z48",
+          "index": 48,
+          "label": "T46",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z49",
+          "index": 49,
+          "label": "T47",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z50",
+          "index": 50,
+          "label": "T48",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z51",
+          "index": 51,
+          "label": "T49",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z52",
+          "index": 52,
+          "label": "T50",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z53",
+          "index": 53,
+          "label": "T51",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        },
+        {
+          "id": "z54",
+          "index": 54,
+          "label": "T52",
+          "role": "tableau",
+          "name": "Matched Pairs",
+          "desc": "Your neat stack of collected rank-and-color pairs."
+        }
+      ]
+    }
+  }
+}

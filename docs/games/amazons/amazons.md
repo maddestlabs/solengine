@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/amazons.eats](../../../games/amazons.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Uses a stripped 28-card pack (`2..6` and `K` removed into `4`) `[Parlett1979]`, `[BVSSolitaire]`. Build 4 suit foundations (`0..3`) in order `A, 7, 8, 9, 10, J, Q`. Deal 1 card onto each of 4 reserve piles (`5..8`); top cards play to foundations (Queens may be played even when buried). Unlimited non-shuffled redeals.
 
 ## Solver Considerations

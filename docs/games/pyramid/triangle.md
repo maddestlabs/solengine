@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck:** 1 standard 52-card deck.
 - **Inverted Triangle:** 28 face-up cards tapering downward (`7 → 6 → 5 → 4 → 3 → 2 → 1`). Only the single **bottom tip** is initially uncovered.

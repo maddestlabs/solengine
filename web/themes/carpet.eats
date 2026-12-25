@@ -12,8 +12,8 @@ sol.define_theme({
     description: "Fine residential cut-pile plush carpet with dense overlapping yarn fibers, soft brushed nap, and deep interstitial pile texture",
     version: 3,
     procedural: true,
-    lacquer: 0.02,
-    relief_bump: 1.8,
+    roughness: 0.96,
+    relief: 1.8,
     option_label: "Carpet",
     options: [
         { id: "silver_mist",     name: "Silver Mist",     u: [0.63, 0.64, 0.66, 0.40] },
@@ -134,5 +134,5 @@ def plush_carpet_shader(u, v, nx, ny, in_r, in_g, in_b, px, py):
     ]
 
 def on_draw_background(ctx, w, h):
-    ctx.set_lacquer(0.02, 1.8)
+    ctx.set_material(0.96, 1.8)
     ctx.apply_shader("plush_carpet_shader", intensity=1.0)

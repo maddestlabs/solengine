@@ -1,0 +1,215 @@
+{
+  "spec": "card-layout/1",
+  "name": "Doublets",
+  "mode": "template",
+  "fit": "uniform",
+  "origin": "center",
+  "card_aspect": 1.4,
+  "decks": 1,
+  "piles": [
+    {
+      "id": "z0",
+      "role": "foundation",
+      "x": 0.0,
+      "y": -2.34,
+      "z": 10
+    },
+    {
+      "id": "z1",
+      "role": "tableau",
+      "x": -1.71,
+      "y": -0.74,
+      "z": 20
+    },
+    {
+      "id": "z2",
+      "role": "tableau",
+      "x": -0.57,
+      "y": -0.74,
+      "z": 21
+    },
+    {
+      "id": "z3",
+      "role": "tableau",
+      "x": 0.57,
+      "y": -0.74,
+      "z": 22
+    },
+    {
+      "id": "z4",
+      "role": "tableau",
+      "x": 1.71,
+      "y": -0.74,
+      "z": 23
+    },
+    {
+      "id": "z5",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 0.8,
+      "z": 24
+    },
+    {
+      "id": "z6",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 0.8,
+      "z": 25
+    },
+    {
+      "id": "z7",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 0.8,
+      "z": 26
+    },
+    {
+      "id": "z8",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 0.8,
+      "z": 27
+    },
+    {
+      "id": "z9",
+      "role": "tableau",
+      "x": -1.71,
+      "y": 2.34,
+      "z": 28
+    },
+    {
+      "id": "z10",
+      "role": "tableau",
+      "x": -0.57,
+      "y": 2.34,
+      "z": 29
+    },
+    {
+      "id": "z11",
+      "role": "tableau",
+      "x": 0.57,
+      "y": 2.34,
+      "z": 30
+    },
+    {
+      "id": "z12",
+      "role": "tableau",
+      "x": 1.71,
+      "y": 2.34,
+      "z": 31
+    }
+  ],
+  "ext": {
+    "solengine": {
+      "game_id": "doublets",
+      "family": "Simple Pairs",
+      "cl1": "CL1:eyJzcGVjIjoiY2FyZC1sYXlvdXQvMSIsIm5hbWUiOiJEb3VibGV0cyIsIm1vZGUiOiJ0ZW1wbGF0ZSIsImZpdCI6InVuaWZvcm0iLCJvcmlnaW4iOiJjZW50ZXIiLCJjYXJkX2FzcGVjdCI6MS40LCJkZWNrcyI6MSwicGlsZXMiOlt7ImlkIjoiejAiLCJyb2xlIjoiZm91bmRhdGlvbiIsIngiOjAuMCwieSI6LTIuMzQsInoiOjEwfSx7ImlkIjoiejEiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjotMC43NCwieiI6MjB9LHsiaWQiOiJ6MiIsInJvbGUiOiJ0YWJsZWF1IiwieCI6LTAuNTcsInkiOi0wLjc0LCJ6IjoyMX0seyJpZCI6InozIiwicm9sZSI6InRhYmxlYXUiLCJ4IjowLjU3LCJ5IjotMC43NCwieiI6MjJ9LHsiaWQiOiJ6NCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6LTAuNzQsInoiOjIzfSx7ImlkIjoiejUiLCJyb2xlIjoidGFibGVhdSIsIngiOi0xLjcxLCJ5IjowLjgsInoiOjI0fSx7ImlkIjoiejYiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjowLjgsInoiOjI1fSx7ImlkIjoiejciLCJyb2xlIjoidGFibGVhdSIsIngiOjAuNTcsInkiOjAuOCwieiI6MjZ9LHsiaWQiOiJ6OCIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MS43MSwieSI6MC44LCJ6IjoyN30seyJpZCI6Ino5Iiwicm9sZSI6InRhYmxlYXUiLCJ4IjotMS43MSwieSI6Mi4zNCwieiI6Mjh9LHsiaWQiOiJ6MTAiLCJyb2xlIjoidGFibGVhdSIsIngiOi0wLjU3LCJ5IjoyLjM0LCJ6IjoyOX0seyJpZCI6InoxMSIsInJvbGUiOiJ0YWJsZWF1IiwieCI6MC41NywieSI6Mi4zNCwieiI6MzB9LHsiaWQiOiJ6MTIiLCJyb2xlIjoidGFibGVhdSIsIngiOjEuNzEsInkiOjIuMzQsInoiOjMxfV19",
+      "zones": [
+        {
+          "id": "z0",
+          "index": 0,
+          "label": "F1",
+          "role": "foundation",
+          "name": "Cleared Pairs",
+          "desc": "Discarded pairs of equal rank."
+        },
+        {
+          "id": "z1",
+          "index": 1,
+          "label": "T1",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        },
+        {
+          "id": "z2",
+          "index": 2,
+          "label": "T2",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        },
+        {
+          "id": "z3",
+          "index": 3,
+          "label": "T3",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        },
+        {
+          "id": "z4",
+          "index": 4,
+          "label": "T4",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        },
+        {
+          "id": "z5",
+          "index": 5,
+          "label": "T5",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        },
+        {
+          "id": "z6",
+          "index": 6,
+          "label": "T6",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        },
+        {
+          "id": "z7",
+          "index": 7,
+          "label": "T7",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        },
+        {
+          "id": "z8",
+          "index": 8,
+          "label": "T8",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        },
+        {
+          "id": "z9",
+          "index": 9,
+          "label": "T9",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        },
+        {
+          "id": "z10",
+          "index": 10,
+          "label": "T10",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        },
+        {
+          "id": "z11",
+          "index": 11,
+          "label": "T11",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        },
+        {
+          "id": "z12",
+          "index": 12,
+          "label": "T12",
+          "role": "tableau",
+          "name": "12 Piles (4 Cards Each)",
+          "desc": "Only the top face-up card of each pile may be paired. Uncovered face-down cards flip up automatically; empty piles refill from Stock."
+        }
+      ]
+    }
+  }
+}

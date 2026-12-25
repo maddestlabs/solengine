@@ -26,8 +26,9 @@ video: null
 | **Eatscript Source** | [games/clock.eats](../../../games/clock.eats) |
 | **Play Online** | [Play Clock Patience](https://solitaireengine.org/?game=clock_patience) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Also known as *Clock Solitaire*, *Sundial*, and *Travellers*, **Clock Patience** deals 12 face-down piles of 4 cards in a circle (A=1 through Q=12) plus a central pile of 4 cards for Kings `[Parlett1979]`, `[MoreheadMottSmith1949]`. Flip the top card of the center pile, tuck it face-up beneath the pile matching its rank, and turn up the top face-down card of that pile. Repeat until either all 52 cards are face-up (victory) or the fourth King is uncovered while face-down cards remain (loss).
 
 ## 2. Zone Map & Implementation

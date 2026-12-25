@@ -128,6 +128,80 @@ def brd_status():
         return "victory"
     return "playing"
 
+def brd_layout(bw, bh):
+    pad_top = max(18.0, get_safe_top() + 12.0)
+    pad_bot = max(48.0, get_safe_bottom() + 40.0)
+    pad_x = max(18.0, max(get_safe_left(), get_safe_right()) + 14.0)
+    avail_w = max(240.0, bw - 2.0 * pad_x)
+    avail_h = max(200.0, bh - pad_top - pad_bot)
+
+    # 9-column symmetric Braid layout:
+    # [2x2 Left Fnd (0..3)] [2x2 Left Res (9..12)] [Central Braid (8)] [2x2 Right Res (13..16)] [2x2 Right Fnd (4..7)]
+    # with Stock (18) & Waste (17) centered neatly below
+    cw = clamp(min(avail_w / 10.6, avail_h / 5.4), 28.0, 114.0)
+    ch = cw * 1.4
+    set_card_size(cw, ch)
+
+    gx = cw * 0.14
+    gy = ch * 0.16
+    cx = bw * 0.5
+    total_h = ch * 3.55
+    top_y = pad_top + max(0.0, (avail_h - total_h) * 0.5)
+
+    # Central Braid (Zone 8): vertical overlapping column down the heart of the board
+    set_zone_pose(8, cx - cw * 0.5, top_y, 0.0, 30)
+    set_zone_fan(8, 0.0, 1.0)
+    set_zone_fan_step(8, ch * 0.07)
+
+    # 4 Left Reserve Cells (9..12) in 2x2 block flanking left of Braid
+    lres_x1 = cx - cw * 0.5 - gx * 1.8 - cw
+    lres_x0 = lres_x1 - cw - gx
+    rres_x0 = cx + cw * 0.5 + gx * 1.8
+    rres_x1 = rres_x0 + cw + gx
+
+    # 4 Left Foundations (0..3) & 4 Right Foundations (4..7) in outer 2x2 blocks
+    lfnd_x1 = lres_x0 - gx * 2.0 - cw
+    lfnd_x0 = lfnd_x1 - cw - gx
+    rfnd_x0 = rres_x1 + cw + gx * 2.0
+    rfnd_x1 = rfnd_x0 + cw + gx
+
+    row0_y = top_y
+    row1_y = top_y + ch + gy
+
+    # Left Foundations (0..3)
+    set_zone_pose(0, lfnd_x0, row0_y, 0.0, 10)
+    set_zone_pose(1, lfnd_x1, row0_y, 0.0, 11)
+    set_zone_pose(2, lfnd_x0, row1_y, 0.0, 12)
+    set_zone_pose(3, lfnd_x1, row1_y, 0.0, 13)
+    # Right Foundations (4..7)
+    set_zone_pose(4, rfnd_x0, row0_y, 0.0, 14)
+    set_zone_pose(5, rfnd_x1, row0_y, 0.0, 15)
+    set_zone_pose(6, rfnd_x0, row1_y, 0.0, 16)
+    set_zone_pose(7, rfnd_x1, row1_y, 0.0, 17)
+
+    # Left Reserves (9..12)
+    set_zone_pose(9,  lres_x0, row0_y, 0.0, 20)
+    set_zone_pose(10, lres_x1, row0_y, 0.0, 21)
+    set_zone_pose(11, lres_x0, row1_y, 0.0, 22)
+    set_zone_pose(12, lres_x1, row1_y, 0.0, 23)
+    # Right Reserves (13..16)
+    set_zone_pose(13, rres_x0, row0_y, 0.0, 24)
+    set_zone_pose(14, rres_x1, row0_y, 0.0, 25)
+    set_zone_pose(15, rres_x0, row1_y, 0.0, 26)
+    set_zone_pose(16, rres_x1, row1_y, 0.0, 27)
+
+    # Stock (18) & Waste (17) centered cleanly below the 2x2 reserve blocks
+    bot_y = row1_y + ch + gy * 1.4
+    set_zone_pose(18, lres_x0 + cw * 0.5, bot_y, 0.0, 40)
+    set_zone_pose(17, rres_x0 + cw * 0.5, bot_y, 0.0, 41)
+
+    z = 0
+    while z <= 18:
+        if z != 8:
+            set_zone_fan(z, 0.0, 0.0)
+        z = z + 1
+    return True
+
 sol.define_game({
     id: "braid",
     name: "Braid",
@@ -155,6 +229,7 @@ sol.define_game({
     demo_seeds: [28],
     eval_heuristic: brd_eval,
     on_deal: brd_deal,
+    on_layout: brd_layout,
     can_pick: brd_pick,
     can_drop: brd_drop,
     on_stock_click: brd_stock,
@@ -200,6 +275,7 @@ sol.define_game({
     demo_seeds: [94],
     eval_heuristic: brd_eval,
     on_deal: lbrd_deal,
+    on_layout: brd_layout,
     can_pick: brd_pick,
     can_drop: lbrd_drop,
     on_stock_click: brd_stock,
@@ -214,6 +290,105 @@ sol.define_game({
             { index: 8, name: "Central Braid (24 Cards)", desc: "Only the top card is playable; feeds empty reserve cells." },
             { index: 9, name: "Universal Reserve Cells (8)", desc: "All 8 cells auto-refill from Braid/Waste and accept any exposed card when empty." },
             { index: 18, name: "Stock & Waste", desc: "Draw 1 card at a time from Stock to Waste (2 redeals)." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Fort (2 Decks Braid Variant: 0..3 4 Aces Suit-Up, 4..7 4 Kings Suit-Down,
+#       8 21-card Central Braid, 9..12 4 Left Auto-Refill Cells, 13..16 4 Right Waste Cells,
+#       17 Waste, 18 Stock, 2 Redeals)
+# =============================================================================
+
+def fort_deal():
+    set_stat("REDEALS", 0)
+    s = 0
+    while s < 4:
+        i = zone_size(18) - 1
+        while i >= 0:
+            if card_rank(18, i) == 1 and card_suit(18, i) == s:
+                extract_card(18, i, s)
+                flip_card(s, 0, True)
+                i = -1
+            i = i - 1
+        i = zone_size(18) - 1
+        while i >= 0:
+            if card_rank(18, i) == 13 and card_suit(18, i) == s:
+                extract_card(18, i, 4 + s)
+                flip_card(4 + s, 0, True)
+                i = -1
+            i = i - 1
+        s = s + 1
+    k = 0
+    while k < 21 and zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, 8)
+        flip_card(8, zone_size(8) - 1, True)
+        k = k + 1
+    z = 9
+    while z <= 16 and zone_size(18) > 0:
+        move_cards(18, zone_size(18) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def fort_drop(fz, fi, tz):
+    if fz == tz or not brd_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 0 and tz <= 3:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) + 1
+    if tz >= 4 and tz <= 7:
+        tsz = zone_size(tz)
+        return tsz > 0 and card_suit(tz, tsz - 1) == s and r == card_rank(tz, tsz - 1) - 1
+    if tz >= 13 and tz <= 16 and zone_size(tz) == 0:
+        return fz == 17
+    return False
+
+sol.define_game({
+    id: "fort",
+    name: "Fort",
+    family: "Braid",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "grid", "reserve", "double_deck", "dual_foundation", "redeal"],
+    layout: "grid",
+    foundation_mode: "dual_updown",
+    description: "Dual-foundation Braid variant: 4 pre-placed Aces build UP and 4 pre-placed Kings build DOWN in suit, fed by a 21-card Central Braid, 4 auto-refill left cells, and 4 Waste-only right cells (2 redeals).",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    grid_cols: 5,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 19,
+    demo_seeds: [19, 21, 31],
+    eval_heuristic: brd_eval,
+    on_deal: fort_deal,
+    on_layout: brd_layout,
+    can_pick: brd_pick,
+    can_drop: fort_drop,
+    on_stock_click: brd_stock,
+    on_turn_end: brd_te,
+    get_status: brd_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Strategic"],
+        aliases: [],
+        goal: ["Build Foundations 1-4 up (A->K) and 5-8 down (K->A) in suit.", "No legal moves remain after 2 redeals."],
+        zones: [
+            { index: 0, name: "Foundations Up (4 Aces)", desc: "4 pre-placed Aces; build up in suit to King." },
+            { index: 4, name: "Foundations Down (4 Kings)", desc: "4 pre-placed Kings; build down in suit to Ace." },
+            { index: 8, name: "Central Braid (21 Cards)", desc: "Top card plays to Foundations and auto-refills Left Cells." },
+            { index: 9, name: "8 Side Reserve Cells", desc: "4 Left cells auto-refill from Braid/Waste; 4 Right cells accept cards from Waste." },
+            { index: 17, name: "Waste & Stock", desc: "67 cards in Stock; draw 1 to Waste (2 redeals)." }
         ]
     }
 })

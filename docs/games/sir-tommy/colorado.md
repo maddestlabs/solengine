@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 (104 cards) |
 | **Eatscript Source** | [games/sir_tommy.eats](../../../games/sir_tommy.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Closely related to *Sly Fox*, **Colorado** deals 20 face-up cards into 20 reserve piles (`10..29`) with all 8 foundations starting **empty** `[MoreheadMottSmith1949]`, `[Parlett1979]`. Four foundations (`2..5`) build one Ace of each suit up to King; four (`6..9`) build one King of each suit down to Ace. Drawn cards from Stock (`0`) may be played directly to a foundation or parked on any of the 20 reserves (no pile-to-pile moves). Unlike *Sly Fox*, empty reserve piles **auto-refill** immediately from Stock. No redeals.
 
 ## Solver Considerations

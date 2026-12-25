@@ -1,0 +1,1886 @@
+{
+  "index_fetched_at": "2026-12-22T00:27:17Z",
+  "count": 376,
+  "games": [
+    {
+      "name": "Accordion",
+      "wiki_title": "Accordion (card game)",
+      "url": "https://en.wikipedia.org/wiki/Accordion_(card_game)"
+    },
+    {
+      "name": "Accordion",
+      "wiki_title": "Accordion (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Accordion_(solitaire)"
+    },
+    {
+      "name": "Aces Square",
+      "wiki_title": "Aces Square (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Aces_Square_(solitaire)"
+    },
+    {
+      "name": "Aces Up",
+      "wiki_title": "Aces Up",
+      "url": "https://en.wikipedia.org/wiki/Aces_Up"
+    },
+    {
+      "name": "Aces and Kings",
+      "wiki_title": "Aces and Kings",
+      "url": "https://en.wikipedia.org/wiki/Aces_and_Kings"
+    },
+    {
+      "name": "Acme",
+      "wiki_title": "Acme (card game)",
+      "url": "https://en.wikipedia.org/wiki/Acme_(card_game)"
+    },
+    {
+      "name": "Acme",
+      "wiki_title": "Acme (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Acme_(solitaire)"
+    },
+    {
+      "name": "Acquaintance",
+      "wiki_title": "Acquaintance (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Acquaintance_(solitaire)"
+    },
+    {
+      "name": "Addiction",
+      "wiki_title": "Addiction (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Addiction_(solitaire)"
+    },
+    {
+      "name": "Agnes",
+      "wiki_title": "Agnes (card game)",
+      "url": "https://en.wikipedia.org/wiki/Agnes_(card_game)"
+    },
+    {
+      "name": "Alaska",
+      "wiki_title": "Alaska (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Alaska_(solitaire)"
+    },
+    {
+      "name": "Algerian",
+      "wiki_title": "Algerian (card game)",
+      "url": "https://en.wikipedia.org/wiki/Algerian_(card_game)"
+    },
+    {
+      "name": "Algerian",
+      "wiki_title": "Algerian (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Algerian_(solitaire)"
+    },
+    {
+      "name": "Alhambra",
+      "wiki_title": "Alhambra (card game)",
+      "url": "https://en.wikipedia.org/wiki/Alhambra_(card_game)"
+    },
+    {
+      "name": "Alhambra",
+      "wiki_title": "Alhambra (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Alhambra_(solitaire)"
+    },
+    {
+      "name": "Amazons",
+      "wiki_title": "Amazons (card game)",
+      "url": "https://en.wikipedia.org/wiki/Amazons_(card_game)"
+    },
+    {
+      "name": "Amazons",
+      "wiki_title": "Amazons (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Amazons_(solitaire)"
+    },
+    {
+      "name": "American Toad",
+      "wiki_title": "American Toad (card game)",
+      "url": "https://en.wikipedia.org/wiki/American_Toad_(card_game)"
+    },
+    {
+      "name": "American Toad",
+      "wiki_title": "American Toad (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/American_Toad_(solitaire)"
+    },
+    {
+      "name": "Apophis",
+      "wiki_title": "Apophis (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Apophis_(solitaire)"
+    },
+    {
+      "name": "Appreciate",
+      "wiki_title": "Appreciate (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Appreciate_(solitaire)"
+    },
+    {
+      "name": "Archway",
+      "wiki_title": "Archway (card game)",
+      "url": "https://en.wikipedia.org/wiki/Archway_(card_game)"
+    },
+    {
+      "name": "Archway",
+      "wiki_title": "Archway (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Archway_(solitaire)"
+    },
+    {
+      "name": "Auld Lang Syne",
+      "wiki_title": "Auld Lang Syne (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Auld_Lang_Syne_(solitaire)"
+    },
+    {
+      "name": "Australian Patience",
+      "wiki_title": "Australian Patience",
+      "url": "https://en.wikipedia.org/wiki/Australian_Patience"
+    },
+    {
+      "name": "Babette",
+      "wiki_title": "Babette (card game)",
+      "url": "https://en.wikipedia.org/wiki/Babette_(card_game)"
+    },
+    {
+      "name": "Backbone",
+      "wiki_title": "Backbone (card game)",
+      "url": "https://en.wikipedia.org/wiki/Backbone_(card_game)"
+    },
+    {
+      "name": "Backbone",
+      "wiki_title": "Backbone (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Backbone_(solitaire)"
+    },
+    {
+      "name": "Baker's Dozen",
+      "wiki_title": "Baker's Dozen (card game)",
+      "url": "https://en.wikipedia.org/wiki/Baker's_Dozen_(card_game)"
+    },
+    {
+      "name": "Baker's Dozen",
+      "wiki_title": "Baker's Dozen (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Baker's_Dozen_(solitaire)"
+    },
+    {
+      "name": "Baker's Game",
+      "wiki_title": "Baker's Game",
+      "url": "https://en.wikipedia.org/wiki/Baker's_Game"
+    },
+    {
+      "name": "Baroness",
+      "wiki_title": "Baroness (card game)",
+      "url": "https://en.wikipedia.org/wiki/Baroness_(card_game)"
+    },
+    {
+      "name": "Baroness",
+      "wiki_title": "Baroness (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Baroness_(solitaire)"
+    },
+    {
+      "name": "Batsford",
+      "wiki_title": "Batsford (card game)",
+      "url": "https://en.wikipedia.org/wiki/Batsford_(card_game)"
+    },
+    {
+      "name": "Batsford",
+      "wiki_title": "Batsford (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Batsford_(solitaire)"
+    },
+    {
+      "name": "Beetle",
+      "wiki_title": "Beetle (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Beetle_(solitaire)"
+    },
+    {
+      "name": "Beleaguered Castle",
+      "wiki_title": "Beleaguered Castle",
+      "url": "https://en.wikipedia.org/wiki/Beleaguered_Castle"
+    },
+    {
+      "name": "Belvedere",
+      "wiki_title": "Belvedere (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Belvedere_(solitaire)"
+    },
+    {
+      "name": "Betsy Ross",
+      "wiki_title": "Betsy Ross (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Betsy_Ross_(solitaire)"
+    },
+    {
+      "name": "Big Ben",
+      "wiki_title": "Big Ben (card game)",
+      "url": "https://en.wikipedia.org/wiki/Big_Ben_(card_game)"
+    },
+    {
+      "name": "Big Ben",
+      "wiki_title": "Big Ben (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Big_Ben_(solitaire)"
+    },
+    {
+      "name": "Big Forty",
+      "wiki_title": "Big Forty (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Big_Forty_(solitaire)"
+    },
+    {
+      "name": "Big Harp",
+      "wiki_title": "Big Harp (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Big_Harp_(solitaire)"
+    },
+    {
+      "name": "Birthday",
+      "wiki_title": "Birthday (patience)",
+      "url": "https://en.wikipedia.org/wiki/Birthday_(patience)"
+    },
+    {
+      "name": "Bisley",
+      "wiki_title": "Bisley (card game)",
+      "url": "https://en.wikipedia.org/wiki/Bisley_(card_game)"
+    },
+    {
+      "name": "Bisley",
+      "wiki_title": "Bisley (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Bisley_(solitaire)"
+    },
+    {
+      "name": "Black Hole",
+      "wiki_title": "Black Hole (card game)",
+      "url": "https://en.wikipedia.org/wiki/Black_Hole_(card_game)"
+    },
+    {
+      "name": "Black Hole",
+      "wiki_title": "Black Hole (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Black_Hole_(solitaire)"
+    },
+    {
+      "name": "Block 10",
+      "wiki_title": "Block 10 (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Block_10_(solitaire)"
+    },
+    {
+      "name": "Blockade",
+      "wiki_title": "Blockade (card game)",
+      "url": "https://en.wikipedia.org/wiki/Blockade_(card_game)"
+    },
+    {
+      "name": "Blockade",
+      "wiki_title": "Blockade (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Blockade_(solitaire)"
+    },
+    {
+      "name": "Bowling",
+      "wiki_title": "Bowling (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Bowling_(solitaire)"
+    },
+    {
+      "name": "Box Kite",
+      "wiki_title": "Box Kite (card game)",
+      "url": "https://en.wikipedia.org/wiki/Box_Kite_(card_game)"
+    },
+    {
+      "name": "Box Kite",
+      "wiki_title": "Box Kite (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Box_Kite_(solitaire)"
+    },
+    {
+      "name": "Braid",
+      "wiki_title": "Braid (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Braid_(solitaire)"
+    },
+    {
+      "name": "Brigade",
+      "wiki_title": "Brigade (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Brigade_(solitaire)"
+    },
+    {
+      "name": "Bristol",
+      "wiki_title": "Bristol (card game)",
+      "url": "https://en.wikipedia.org/wiki/Bristol_(card_game)"
+    },
+    {
+      "name": "Bristol",
+      "wiki_title": "Bristol (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Bristol_(solitaire)"
+    },
+    {
+      "name": "British Blockade",
+      "wiki_title": "British Blockade",
+      "url": "https://en.wikipedia.org/wiki/British_Blockade"
+    },
+    {
+      "name": "British Constitution",
+      "wiki_title": "British Constitution (card game)",
+      "url": "https://en.wikipedia.org/wiki/British_Constitution_(card_game)"
+    },
+    {
+      "name": "British Constitution",
+      "wiki_title": "British Constitution (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/British_Constitution_(solitaire)"
+    },
+    {
+      "name": "British Square",
+      "wiki_title": "British Square (card game)",
+      "url": "https://en.wikipedia.org/wiki/British_Square_(card_game)"
+    },
+    {
+      "name": "Broken Intervals",
+      "wiki_title": "Broken Intervals",
+      "url": "https://en.wikipedia.org/wiki/Broken_Intervals"
+    },
+    {
+      "name": "Busy Aces",
+      "wiki_title": "Busy Aces (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Busy_Aces_(solitaire)"
+    },
+    {
+      "name": "Calculation",
+      "wiki_title": "Calculation (card game)",
+      "url": "https://en.wikipedia.org/wiki/Calculation_(card_game)"
+    },
+    {
+      "name": "Canfield",
+      "wiki_title": "Canfield (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Canfield_(solitaire)"
+    },
+    {
+      "name": "Capricieuse",
+      "wiki_title": "Capricieuse",
+      "url": "https://en.wikipedia.org/wiki/Capricieuse"
+    },
+    {
+      "name": "Carpet",
+      "wiki_title": "Carpet (card game)",
+      "url": "https://en.wikipedia.org/wiki/Carpet_(card_game)"
+    },
+    {
+      "name": "Carpet",
+      "wiki_title": "Carpet (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Carpet_(solitaire)"
+    },
+    {
+      "name": "Carthage",
+      "wiki_title": "Carthage (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Carthage_(solitaire)"
+    },
+    {
+      "name": "Casket",
+      "wiki_title": "Casket (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Casket_(solitaire)"
+    },
+    {
+      "name": "Castles in Spain",
+      "wiki_title": "Castles in Spain (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Castles_in_Spain_(solitaire)"
+    },
+    {
+      "name": "Chessboard",
+      "wiki_title": "Chessboard (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Chessboard_(solitaire)"
+    },
+    {
+      "name": "Cicely",
+      "wiki_title": "Cicely (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Cicely_(solitaire)"
+    },
+    {
+      "name": "Citadel",
+      "wiki_title": "Citadel (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Citadel_(solitaire)"
+    },
+    {
+      "name": "Clock",
+      "wiki_title": "Clock (card game)",
+      "url": "https://en.wikipedia.org/wiki/Clock_(card_game)"
+    },
+    {
+      "name": "Clock Patience",
+      "wiki_title": "Clock Patience",
+      "url": "https://en.wikipedia.org/wiki/Clock_Patience"
+    },
+    {
+      "name": "Colorado",
+      "wiki_title": "Colorado (card game)",
+      "url": "https://en.wikipedia.org/wiki/Colorado_(card_game)"
+    },
+    {
+      "name": "Colours",
+      "wiki_title": "Colours (card game)",
+      "url": "https://en.wikipedia.org/wiki/Colours_(card_game)"
+    },
+    {
+      "name": "Colours",
+      "wiki_title": "Colours (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Colours_(solitaire)"
+    },
+    {
+      "name": "Concentration",
+      "wiki_title": "Concentration (card game)",
+      "url": "https://en.wikipedia.org/wiki/Concentration_(card_game)"
+    },
+    {
+      "name": "Congress",
+      "wiki_title": "Congress (card game)",
+      "url": "https://en.wikipedia.org/wiki/Congress_(card_game)"
+    },
+    {
+      "name": "Congress",
+      "wiki_title": "Congress (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Congress_(solitaire)"
+    },
+    {
+      "name": "Contradance",
+      "wiki_title": "Contradance (card game)",
+      "url": "https://en.wikipedia.org/wiki/Contradance_(card_game)"
+    },
+    {
+      "name": "Contradance",
+      "wiki_title": "Contradance (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Contradance_(solitaire)"
+    },
+    {
+      "name": "Corner Card",
+      "wiki_title": "Corner Card (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Corner_Card_(solitaire)"
+    },
+    {
+      "name": "Corner Patience",
+      "wiki_title": "Corner Patience (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Corner_Patience_(solitaire)"
+    },
+    {
+      "name": "Corners",
+      "wiki_title": "Corners (patience)",
+      "url": "https://en.wikipedia.org/wiki/Corners_(patience)"
+    },
+    {
+      "name": "Corona",
+      "wiki_title": "Corona (card game)",
+      "url": "https://en.wikipedia.org/wiki/Corona_(card_game)"
+    },
+    {
+      "name": "Corona",
+      "wiki_title": "Corona (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Corona_(solitaire)"
+    },
+    {
+      "name": "Crapette",
+      "wiki_title": "Crapette",
+      "url": "https://en.wikipedia.org/wiki/Crapette"
+    },
+    {
+      "name": "Crazy Quilt",
+      "wiki_title": "Crazy Quilt (card game)",
+      "url": "https://en.wikipedia.org/wiki/Crazy_Quilt_(card_game)"
+    },
+    {
+      "name": "Crazy Quilt",
+      "wiki_title": "Crazy Quilt (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Crazy_Quilt_(solitaire)"
+    },
+    {
+      "name": "Crescent",
+      "wiki_title": "Crescent (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Crescent_(solitaire)"
+    },
+    {
+      "name": "Cribbage Squares",
+      "wiki_title": "Cribbage Squares",
+      "url": "https://en.wikipedia.org/wiki/Cribbage_Squares"
+    },
+    {
+      "name": "Cribbage solitaire",
+      "wiki_title": "Cribbage solitaire",
+      "url": "https://en.wikipedia.org/wiki/Cribbage_solitaire"
+    },
+    {
+      "name": "Cruel",
+      "wiki_title": "Cruel (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Cruel_(solitaire)"
+    },
+    {
+      "name": "Curds and Whey",
+      "wiki_title": "Curds and Whey (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Curds_and_Whey_(solitaire)"
+    },
+    {
+      "name": "Czarina",
+      "wiki_title": "Czarina (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Czarina_(solitaire)"
+    },
+    {
+      "name": "Decade",
+      "wiki_title": "Decade (card game)",
+      "url": "https://en.wikipedia.org/wiki/Decade_(card_game)"
+    },
+    {
+      "name": "Decade",
+      "wiki_title": "Decade (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Decade_(solitaire)"
+    },
+    {
+      "name": "Deuces",
+      "wiki_title": "Deuces (card game)",
+      "url": "https://en.wikipedia.org/wiki/Deuces_(card_game)"
+    },
+    {
+      "name": "Deuces",
+      "wiki_title": "Deuces (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Deuces_(solitaire)"
+    },
+    {
+      "name": "Devil's Grip",
+      "wiki_title": "Devil's Grip",
+      "url": "https://en.wikipedia.org/wiki/Devil's_Grip"
+    },
+    {
+      "name": "Diplomat",
+      "wiki_title": "Diplomat (card game)",
+      "url": "https://en.wikipedia.org/wiki/Diplomat_(card_game)"
+    },
+    {
+      "name": "Diplomat",
+      "wiki_title": "Diplomat (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Diplomat_(solitaire)"
+    },
+    {
+      "name": "Double Canfield",
+      "wiki_title": "Double Canfield (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Double_Canfield_(solitaire)"
+    },
+    {
+      "name": "Double Klondike",
+      "wiki_title": "Double Klondike",
+      "url": "https://en.wikipedia.org/wiki/Double_Klondike"
+    },
+    {
+      "name": "Doublets",
+      "wiki_title": "Doublets (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Doublets_(solitaire)"
+    },
+    {
+      "name": "Downing Street",
+      "wiki_title": "Downing Street (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Downing_Street_(solitaire)"
+    },
+    {
+      "name": "Dress Parade",
+      "wiki_title": "Dress Parade (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Dress_Parade_(solitaire)"
+    },
+    {
+      "name": "Duchess",
+      "wiki_title": "Duchess (card game)",
+      "url": "https://en.wikipedia.org/wiki/Duchess_(card_game)"
+    },
+    {
+      "name": "Duchess",
+      "wiki_title": "Duchess (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Duchess_(solitaire)"
+    },
+    {
+      "name": "Duchess of Luynes",
+      "wiki_title": "Duchess of Luynes",
+      "url": "https://en.wikipedia.org/wiki/Duchess_of_Luynes"
+    },
+    {
+      "name": "Eagle Wing",
+      "wiki_title": "Eagle Wing",
+      "url": "https://en.wikipedia.org/wiki/Eagle_Wing"
+    },
+    {
+      "name": "Easthaven",
+      "wiki_title": "Easthaven (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Easthaven_(solitaire)"
+    },
+    {
+      "name": "Eight Cards",
+      "wiki_title": "Eight Cards",
+      "url": "https://en.wikipedia.org/wiki/Eight_Cards"
+    },
+    {
+      "name": "Eight Off",
+      "wiki_title": "Eight Off",
+      "url": "https://en.wikipedia.org/wiki/Eight_Off"
+    },
+    {
+      "name": "Eighteens",
+      "wiki_title": "Eighteens (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Eighteens_(solitaire)"
+    },
+    {
+      "name": "Elevens",
+      "wiki_title": "Elevens",
+      "url": "https://en.wikipedia.org/wiki/Elevens"
+    },
+    {
+      "name": "Emperor",
+      "wiki_title": "Emperor (card game)",
+      "url": "https://en.wikipedia.org/wiki/Emperor_(card_game)"
+    },
+    {
+      "name": "Emperor",
+      "wiki_title": "Emperor (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Emperor_(solitaire)"
+    },
+    {
+      "name": "Emperor of Germany",
+      "wiki_title": "Emperor of Germany (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Emperor_of_Germany_(solitaire)"
+    },
+    {
+      "name": "Eric's Ultimate Solitaire",
+      "wiki_title": "Eric's Ultimate Solitaire",
+      "url": "https://en.wikipedia.org/wiki/Eric's_Ultimate_Solitaire"
+    },
+    {
+      "name": "Escalator",
+      "wiki_title": "Escalator (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Escalator_(solitaire)"
+    },
+    {
+      "name": "Exit",
+      "wiki_title": "Exit (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Exit_(solitaire)"
+    },
+    {
+      "name": "Faerie Queen",
+      "wiki_title": "Faerie Queen (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Faerie_Queen_(solitaire)"
+    },
+    {
+      "name": "Fifteens",
+      "wiki_title": "Fifteens (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Fifteens_(solitaire)"
+    },
+    {
+      "name": "Five Piles",
+      "wiki_title": "Five Piles (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Five_Piles_(solitaire)"
+    },
+    {
+      "name": "Florentine Patience",
+      "wiki_title": "Florentine Patience (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Florentine_Patience_(solitaire)"
+    },
+    {
+      "name": "Flower Garden",
+      "wiki_title": "Flower Garden (card game)",
+      "url": "https://en.wikipedia.org/wiki/Flower_Garden_(card_game)"
+    },
+    {
+      "name": "Flower Garden",
+      "wiki_title": "Flower Garden (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Flower_Garden_(solitaire)"
+    },
+    {
+      "name": "Fly",
+      "wiki_title": "Fly (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Fly_(solitaire)"
+    },
+    {
+      "name": "Following",
+      "wiki_title": "Following (card game)",
+      "url": "https://en.wikipedia.org/wiki/Following_(card_game)"
+    },
+    {
+      "name": "Following",
+      "wiki_title": "Following (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Following_(solitaire)"
+    },
+    {
+      "name": "Fortress",
+      "wiki_title": "Fortress (card game)",
+      "url": "https://en.wikipedia.org/wiki/Fortress_(card_game)"
+    },
+    {
+      "name": "Fortress",
+      "wiki_title": "Fortress (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Fortress_(solitaire)"
+    },
+    {
+      "name": "Fortune's Favor",
+      "wiki_title": "Fortune's Favor",
+      "url": "https://en.wikipedia.org/wiki/Fortune's_Favor"
+    },
+    {
+      "name": "Four Corners",
+      "wiki_title": "Four Corners (patience)",
+      "url": "https://en.wikipedia.org/wiki/Four_Corners_(patience)"
+    },
+    {
+      "name": "Four Seasons",
+      "wiki_title": "Four Seasons (card game)",
+      "url": "https://en.wikipedia.org/wiki/Four_Seasons_(card_game)"
+    },
+    {
+      "name": "Four Seasons",
+      "wiki_title": "Four Seasons (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Four_Seasons_(solitaire)"
+    },
+    {
+      "name": "Four Winds",
+      "wiki_title": "Four Winds (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Four_Winds_(solitaire)"
+    },
+    {
+      "name": "Fourteen Out",
+      "wiki_title": "Fourteen Out",
+      "url": "https://en.wikipedia.org/wiki/Fourteen_Out"
+    },
+    {
+      "name": "Fourteens",
+      "wiki_title": "Fourteens (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Fourteens_(solitaire)"
+    },
+    {
+      "name": "FreeCell",
+      "wiki_title": "FreeCell",
+      "url": "https://en.wikipedia.org/wiki/FreeCell"
+    },
+    {
+      "name": "Frog",
+      "wiki_title": "Frog (patience)",
+      "url": "https://en.wikipedia.org/wiki/Frog_(patience)"
+    },
+    {
+      "name": "Frustration",
+      "wiki_title": "Frustration (card game)",
+      "url": "https://en.wikipedia.org/wiki/Frustration_(card_game)"
+    },
+    {
+      "name": "Frustration",
+      "wiki_title": "Frustration (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Frustration_(solitaire)"
+    },
+    {
+      "name": "Gaps",
+      "wiki_title": "Gaps",
+      "url": "https://en.wikipedia.org/wiki/Gaps"
+    },
+    {
+      "name": "Gargantua",
+      "wiki_title": "Gargantua (card game)",
+      "url": "https://en.wikipedia.org/wiki/Gargantua_(card_game)"
+    },
+    {
+      "name": "Gargantua",
+      "wiki_title": "Gargantua (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Gargantua_(solitaire)"
+    },
+    {
+      "name": "Gate",
+      "wiki_title": "Gate (card game)",
+      "url": "https://en.wikipedia.org/wiki/Gate_(card_game)"
+    },
+    {
+      "name": "Gate",
+      "wiki_title": "Gate (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Gate_(solitaire)"
+    },
+    {
+      "name": "Gavotte",
+      "wiki_title": "Gavotte (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Gavotte_(solitaire)"
+    },
+    {
+      "name": "Gay Gordons",
+      "wiki_title": "Gay Gordons (card game)",
+      "url": "https://en.wikipedia.org/wiki/Gay_Gordons_(card_game)"
+    },
+    {
+      "name": "Gay Gordons",
+      "wiki_title": "Gay Gordons (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Gay_Gordons_(solitaire)"
+    },
+    {
+      "name": "German Clock",
+      "wiki_title": "German Clock (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/German_Clock_(solitaire)"
+    },
+    {
+      "name": "German Patience",
+      "wiki_title": "German Patience",
+      "url": "https://en.wikipedia.org/wiki/German_Patience"
+    },
+    {
+      "name": "Giant",
+      "wiki_title": "Giant (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Giant_(solitaire)"
+    },
+    {
+      "name": "Giza",
+      "wiki_title": "Giza (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Giza_(solitaire)"
+    },
+    {
+      "name": "Glencoe",
+      "wiki_title": "Glencoe (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Glencoe_(solitaire)"
+    },
+    {
+      "name": "Glossary of solitaire terms",
+      "wiki_title": "Glossary of solitaire terms",
+      "url": "https://en.wikipedia.org/wiki/Glossary_of_solitaire_terms"
+    },
+    {
+      "name": "Golf",
+      "wiki_title": "Golf (Patience)",
+      "url": "https://en.wikipedia.org/wiki/Golf_(Patience)"
+    },
+    {
+      "name": "Golf",
+      "wiki_title": "Golf (patience)",
+      "url": "https://en.wikipedia.org/wiki/Golf_(patience)"
+    },
+    {
+      "name": "Good Measure",
+      "wiki_title": "Good Measure",
+      "url": "https://en.wikipedia.org/wiki/Good_Measure"
+    },
+    {
+      "name": "Good Thirteen",
+      "wiki_title": "Good Thirteen",
+      "url": "https://en.wikipedia.org/wiki/Good_Thirteen"
+    },
+    {
+      "name": "Grampus",
+      "wiki_title": "Grampus (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Grampus_(solitaire)"
+    },
+    {
+      "name": "Granada",
+      "wiki_title": "Granada (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Granada_(solitaire)"
+    },
+    {
+      "name": "Grand Duchess",
+      "wiki_title": "Grand Duchess (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Grand_Duchess_(solitaire)"
+    },
+    {
+      "name": "Grandfather's Clock",
+      "wiki_title": "Grandfather's Clock",
+      "url": "https://en.wikipedia.org/wiki/Grandfather's_Clock"
+    },
+    {
+      "name": "Grandfather's Patience",
+      "wiki_title": "Grandfather's Patience",
+      "url": "https://en.wikipedia.org/wiki/Grandfather's_Patience"
+    },
+    {
+      "name": "Grandmother's Patience",
+      "wiki_title": "Grandmother's Patience",
+      "url": "https://en.wikipedia.org/wiki/Grandmother's_Patience"
+    },
+    {
+      "name": "Harp",
+      "wiki_title": "Harp (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Harp_(solitaire)"
+    },
+    {
+      "name": "Heads and Tails",
+      "wiki_title": "Heads and Tails (card game)",
+      "url": "https://en.wikipedia.org/wiki/Heads_and_Tails_(card_game)"
+    },
+    {
+      "name": "Herring-Bone",
+      "wiki_title": "Herring-Bone (card game)",
+      "url": "https://en.wikipedia.org/wiki/Herring-Bone_(card_game)"
+    },
+    {
+      "name": "Herz zu Herz",
+      "wiki_title": "Herz zu Herz",
+      "url": "https://en.wikipedia.org/wiki/Herz_zu_Herz"
+    },
+    {
+      "name": "Hide-and-Seek",
+      "wiki_title": "Hide-and-Seek (card game)",
+      "url": "https://en.wikipedia.org/wiki/Hide-and-Seek_(card_game)"
+    },
+    {
+      "name": "Hit or Miss",
+      "wiki_title": "Hit or Miss (card game)",
+      "url": "https://en.wikipedia.org/wiki/Hit_or_Miss_(card_game)"
+    },
+    {
+      "name": "Hope Deferred",
+      "wiki_title": "Hope Deferred",
+      "url": "https://en.wikipedia.org/wiki/Hope_Deferred"
+    },
+    {
+      "name": "House in the Woods",
+      "wiki_title": "House in the Woods",
+      "url": "https://en.wikipedia.org/wiki/House_in_the_Woods"
+    },
+    {
+      "name": "House on the Hill",
+      "wiki_title": "House on the Hill (card game)",
+      "url": "https://en.wikipedia.org/wiki/House_on_the_Hill_(card_game)"
+    },
+    {
+      "name": "Hoyle's Official Book of Games: Volume 2",
+      "wiki_title": "Hoyle's Official Book of Games: Volume 2",
+      "url": "https://en.wikipedia.org/wiki/Hoyle's_Official_Book_of_Games:_Volume_2"
+    },
+    {
+      "name": "ISBN (identifier)",
+      "wiki_title": "ISBN (identifier)",
+      "url": "https://en.wikipedia.org/wiki/ISBN_(identifier)"
+    },
+    {
+      "name": "Imaginary Thirteen",
+      "wiki_title": "Imaginary Thirteen",
+      "url": "https://en.wikipedia.org/wiki/Imaginary_Thirteen"
+    },
+    {
+      "name": "Imperial Guards",
+      "wiki_title": "Imperial Guards (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Imperial_Guards_(solitaire)"
+    },
+    {
+      "name": "Indian",
+      "wiki_title": "Indian (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Indian_(solitaire)"
+    },
+    {
+      "name": "Indian Carpet",
+      "wiki_title": "Indian Carpet (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Indian_Carpet_(solitaire)"
+    },
+    {
+      "name": "Intelligence",
+      "wiki_title": "Intelligence (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Intelligence_(solitaire)"
+    },
+    {
+      "name": "Interregnum",
+      "wiki_title": "Interregnum (card game)",
+      "url": "https://en.wikipedia.org/wiki/Interregnum_(card_game)"
+    },
+    {
+      "name": "Interregnum",
+      "wiki_title": "Interregnum (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Interregnum_(solitaire)"
+    },
+    {
+      "name": "Intrigue",
+      "wiki_title": "Intrigue (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Intrigue_(solitaire)"
+    },
+    {
+      "name": "Josephine",
+      "wiki_title": "Josephine (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Josephine_(solitaire)"
+    },
+    {
+      "name": "Jubilee",
+      "wiki_title": "Jubilee (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Jubilee_(solitaire)"
+    },
+    {
+      "name": "King's Audience",
+      "wiki_title": "King's Audience",
+      "url": "https://en.wikipedia.org/wiki/King's_Audience"
+    },
+    {
+      "name": "King Albert",
+      "wiki_title": "King Albert (card game)",
+      "url": "https://en.wikipedia.org/wiki/King_Albert_(card_game)"
+    },
+    {
+      "name": "King Albert",
+      "wiki_title": "King Albert (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/King_Albert_(solitaire)"
+    },
+    {
+      "name": "King Tut",
+      "wiki_title": "King Tut (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/King_Tut_(solitaire)"
+    },
+    {
+      "name": "Kings in the Corner",
+      "wiki_title": "Kings in the Corner",
+      "url": "https://en.wikipedia.org/wiki/Kings_in_the_Corner"
+    },
+    {
+      "name": "Kings in the Corners",
+      "wiki_title": "Kings in the Corners (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Kings_in_the_Corners_(solitaire)"
+    },
+    {
+      "name": "Kingsdown Eights",
+      "wiki_title": "Kingsdown Eights (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Kingsdown_Eights_(solitaire)"
+    },
+    {
+      "name": "Klondike",
+      "wiki_title": "Klondike (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Klondike_(solitaire)"
+    },
+    {
+      "name": "Knockout",
+      "wiki_title": "Knockout (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Knockout_(solitaire)"
+    },
+    {
+      "name": "La Belle Lucie",
+      "wiki_title": "La Belle Lucie",
+      "url": "https://en.wikipedia.org/wiki/La_Belle_Lucie"
+    },
+    {
+      "name": "La Chatelaine",
+      "wiki_title": "La Chatelaine (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/La_Chatelaine_(solitaire)"
+    },
+    {
+      "name": "La Croix d'Honneur",
+      "wiki_title": "La Croix d'Honneur",
+      "url": "https://en.wikipedia.org/wiki/La_Croix_d'Honneur"
+    },
+    {
+      "name": "Labyrinth",
+      "wiki_title": "Labyrinth (card game)",
+      "url": "https://en.wikipedia.org/wiki/Labyrinth_(card_game)"
+    },
+    {
+      "name": "Labyrinth",
+      "wiki_title": "Labyrinth (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Labyrinth_(solitaire)"
+    },
+    {
+      "name": "Lady Betty",
+      "wiki_title": "Lady Betty (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Lady_Betty_(solitaire)"
+    },
+    {
+      "name": "Lady of the Manor",
+      "wiki_title": "Lady of the Manor (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Lady_of_the_Manor_(solitaire)"
+    },
+    {
+      "name": "Laggard Lady",
+      "wiki_title": "Laggard Lady",
+      "url": "https://en.wikipedia.org/wiki/Laggard_Lady"
+    },
+    {
+      "name": "Las Vegas Solitaire",
+      "wiki_title": "Las Vegas Solitaire",
+      "url": "https://en.wikipedia.org/wiki/Las_Vegas_Solitaire"
+    },
+    {
+      "name": "Last Chance",
+      "wiki_title": "Last Chance (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Last_Chance_(solitaire)"
+    },
+    {
+      "name": "Leoni's Own",
+      "wiki_title": "Leoni's Own",
+      "url": "https://en.wikipedia.org/wiki/Leoni's_Own"
+    },
+    {
+      "name": "Limited",
+      "wiki_title": "Limited (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Limited_(solitaire)"
+    },
+    {
+      "name": "Little Milligan",
+      "wiki_title": "Little Milligan (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Little_Milligan_(solitaire)"
+    },
+    {
+      "name": "Little Spider",
+      "wiki_title": "Little Spider",
+      "url": "https://en.wikipedia.org/wiki/Little_Spider"
+    },
+    {
+      "name": "Little Windmill",
+      "wiki_title": "Little Windmill (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Little_Windmill_(solitaire)"
+    },
+    {
+      "name": "Long Braid",
+      "wiki_title": "Long Braid (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Long_Braid_(solitaire)"
+    },
+    {
+      "name": "Louis",
+      "wiki_title": "Louis (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Louis_(solitaire)"
+    },
+    {
+      "name": "Lucas",
+      "wiki_title": "Lucas (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Lucas_(solitaire)"
+    },
+    {
+      "name": "Maria",
+      "wiki_title": "Maria (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Maria_(solitaire)"
+    },
+    {
+      "name": "Martha",
+      "wiki_title": "Martha (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Martha_(solitaire)"
+    },
+    {
+      "name": "Matrimony",
+      "wiki_title": "Matrimony (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Matrimony_(solitaire)"
+    },
+    {
+      "name": "Maze",
+      "wiki_title": "Maze (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Maze_(solitaire)"
+    },
+    {
+      "name": "Microsoft FreeCell",
+      "wiki_title": "Microsoft FreeCell",
+      "url": "https://en.wikipedia.org/wiki/Microsoft_FreeCell"
+    },
+    {
+      "name": "Microsoft Solitaire",
+      "wiki_title": "Microsoft Solitaire",
+      "url": "https://en.wikipedia.org/wiki/Microsoft_Solitaire"
+    },
+    {
+      "name": "Microsoft Spider Solitaire",
+      "wiki_title": "Microsoft Spider Solitaire",
+      "url": "https://en.wikipedia.org/wiki/Microsoft_Spider_Solitaire"
+    },
+    {
+      "name": "Millie",
+      "wiki_title": "Millie (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Millie_(solitaire)"
+    },
+    {
+      "name": "Milligan Cell",
+      "wiki_title": "Milligan Cell (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Milligan_Cell_(solitaire)"
+    },
+    {
+      "name": "Milligan Harp",
+      "wiki_title": "Milligan Harp (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Milligan_Harp_(solitaire)"
+    },
+    {
+      "name": "Milligan Yukon",
+      "wiki_title": "Milligan Yukon (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Milligan_Yukon_(solitaire)"
+    },
+    {
+      "name": "Miss Milligan",
+      "wiki_title": "Miss Milligan",
+      "url": "https://en.wikipedia.org/wiki/Miss_Milligan"
+    },
+    {
+      "name": "Montana",
+      "wiki_title": "Montana (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Montana_(solitaire)"
+    },
+    {
+      "name": "Monte Carlo",
+      "wiki_title": "Monte Carlo (card game)",
+      "url": "https://en.wikipedia.org/wiki/Monte_Carlo_(card_game)"
+    },
+    {
+      "name": "Monte Carlo",
+      "wiki_title": "Monte Carlo (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Monte_Carlo_(solitaire)"
+    },
+    {
+      "name": "Moojub",
+      "wiki_title": "Moojub",
+      "url": "https://en.wikipedia.org/wiki/Moojub"
+    },
+    {
+      "name": "Mount Olympus",
+      "wiki_title": "Mount Olympus (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Mount_Olympus_(solitaire)"
+    },
+    {
+      "name": "Mrs. Mop",
+      "wiki_title": "Mrs. Mop",
+      "url": "https://en.wikipedia.org/wiki/Mrs._Mop"
+    },
+    {
+      "name": "Musical",
+      "wiki_title": "Musical (card game)",
+      "url": "https://en.wikipedia.org/wiki/Musical_(card_game)"
+    },
+    {
+      "name": "Napoleon's Square",
+      "wiki_title": "Napoleon's Square",
+      "url": "https://en.wikipedia.org/wiki/Napoleon's_Square"
+    },
+    {
+      "name": "Napoleon at St Helena",
+      "wiki_title": "Napoleon at St Helena",
+      "url": "https://en.wikipedia.org/wiki/Napoleon_at_St_Helena"
+    },
+    {
+      "name": "Narcotic",
+      "wiki_title": "Narcotic (patience)",
+      "url": "https://en.wikipedia.org/wiki/Narcotic_(patience)"
+    },
+    {
+      "name": "Nerts",
+      "wiki_title": "Nerts",
+      "url": "https://en.wikipedia.org/wiki/Nerts"
+    },
+    {
+      "name": "Nestor",
+      "wiki_title": "Nestor (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Nestor_(solitaire)"
+    },
+    {
+      "name": "Nine Across",
+      "wiki_title": "Nine Across (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Nine_Across_(solitaire)"
+    },
+    {
+      "name": "Ninety-One",
+      "wiki_title": "Ninety-One (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Ninety-One_(solitaire)"
+    },
+    {
+      "name": "Nivernaise",
+      "wiki_title": "Nivernaise",
+      "url": "https://en.wikipedia.org/wiki/Nivernaise"
+    },
+    {
+      "name": "Number Ten",
+      "wiki_title": "Number Ten (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Number_Ten_(solitaire)"
+    },
+    {
+      "name": "Numerica",
+      "wiki_title": "Numerica (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Numerica_(solitaire)"
+    },
+    {
+      "name": "Odd and Even",
+      "wiki_title": "Odd and Even",
+      "url": "https://en.wikipedia.org/wiki/Odd_and_Even"
+    },
+    {
+      "name": "Old Fashioned",
+      "wiki_title": "Old Fashioned (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Old_Fashioned_(solitaire)"
+    },
+    {
+      "name": "Old Mole",
+      "wiki_title": "Old Mole (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Old_Mole_(solitaire)"
+    },
+    {
+      "name": "Old Patience",
+      "wiki_title": "Old Patience (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Old_Patience_(solitaire)"
+    },
+    {
+      "name": "One234",
+      "wiki_title": "One234",
+      "url": "https://en.wikipedia.org/wiki/One234"
+    },
+    {
+      "name": "Osmosis",
+      "wiki_title": "Osmosis (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Osmosis_(solitaire)"
+    },
+    {
+      "name": "Parallels",
+      "wiki_title": "Parallels (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Parallels_(solitaire)"
+    },
+    {
+      "name": "Parisienne",
+      "wiki_title": "Parisienne (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Parisienne_(solitaire)"
+    },
+    {
+      "name": "Pas de Deux",
+      "wiki_title": "Pas de Deux (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Pas_de_Deux_(solitaire)"
+    },
+    {
+      "name": "Patriarchs",
+      "wiki_title": "Patriarchs (card game)",
+      "url": "https://en.wikipedia.org/wiki/Patriarchs_(card_game)"
+    },
+    {
+      "name": "Patriarchs",
+      "wiki_title": "Patriarchs (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Patriarchs_(solitaire)"
+    },
+    {
+      "name": "Penguin",
+      "wiki_title": "Penguin (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Penguin_(solitaire)"
+    },
+    {
+      "name": "Perpetual Motion",
+      "wiki_title": "Perpetual Motion (card game)",
+      "url": "https://en.wikipedia.org/wiki/Perpetual_Motion_(card_game)"
+    },
+    {
+      "name": "Perpetual Motion",
+      "wiki_title": "Perpetual Motion (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Perpetual_Motion_(solitaire)"
+    },
+    {
+      "name": "Perseverance",
+      "wiki_title": "Perseverance (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Perseverance_(solitaire)"
+    },
+    {
+      "name": "Persian Patience",
+      "wiki_title": "Persian Patience",
+      "url": "https://en.wikipedia.org/wiki/Persian_Patience"
+    },
+    {
+      "name": "Persian Rug",
+      "wiki_title": "Persian Rug (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Persian_Rug_(solitaire)"
+    },
+    {
+      "name": "Pharaoh′s Grave",
+      "wiki_title": "Pharaoh′s Grave (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Pharaoh%E2%80%B2s_Grave_(solitaire)"
+    },
+    {
+      "name": "Picture Gallery",
+      "wiki_title": "Picture Gallery (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Picture_Gallery_(solitaire)"
+    },
+    {
+      "name": "Picture Patience",
+      "wiki_title": "Picture Patience",
+      "url": "https://en.wikipedia.org/wiki/Picture_Patience"
+    },
+    {
+      "name": "Pigtail",
+      "wiki_title": "Pigtail (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Pigtail_(solitaire)"
+    },
+    {
+      "name": "Poker Squares",
+      "wiki_title": "Poker Squares",
+      "url": "https://en.wikipedia.org/wiki/Poker_Squares"
+    },
+    {
+      "name": "Poker squares",
+      "wiki_title": "Poker squares",
+      "url": "https://en.wikipedia.org/wiki/Poker_squares"
+    },
+    {
+      "name": "Portuguese Solitaire",
+      "wiki_title": "Portuguese Solitaire",
+      "url": "https://en.wikipedia.org/wiki/Portuguese_Solitaire"
+    },
+    {
+      "name": "Precedence",
+      "wiki_title": "Precedence (card game)",
+      "url": "https://en.wikipedia.org/wiki/Precedence_(card_game)"
+    },
+    {
+      "name": "Precedence",
+      "wiki_title": "Precedence (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Precedence_(solitaire)"
+    },
+    {
+      "name": "Propeller",
+      "wiki_title": "Propeller (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Propeller_(solitaire)"
+    },
+    {
+      "name": "Puss in the Corner",
+      "wiki_title": "Puss in the Corner",
+      "url": "https://en.wikipedia.org/wiki/Puss_in_the_Corner"
+    },
+    {
+      "name": "Putt Putt",
+      "wiki_title": "Putt Putt (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Putt_Putt_(solitaire)"
+    },
+    {
+      "name": "Pyramid",
+      "wiki_title": "Pyramid (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Pyramid_(solitaire)"
+    },
+    {
+      "name": "Pyramid Golf",
+      "wiki_title": "Pyramid Golf (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Pyramid_Golf_(solitaire)"
+    },
+    {
+      "name": "Pyramide",
+      "wiki_title": "Pyramide (patience)",
+      "url": "https://en.wikipedia.org/wiki/Pyramide_(patience)"
+    },
+    {
+      "name": "Päckchen",
+      "wiki_title": "Päckchen",
+      "url": "https://en.wikipedia.org/wiki/P%C3%A4ckchen"
+    },
+    {
+      "name": "Quadrille",
+      "wiki_title": "Quadrille (patience)",
+      "url": "https://en.wikipedia.org/wiki/Quadrille_(patience)"
+    },
+    {
+      "name": "Queen's Audience",
+      "wiki_title": "Queen's Audience",
+      "url": "https://en.wikipedia.org/wiki/Queen's_Audience"
+    },
+    {
+      "name": "Queen's Audience",
+      "wiki_title": "Queen's Audience (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Queen's_Audience_(solitaire)"
+    },
+    {
+      "name": "Queen of Italy",
+      "wiki_title": "Queen of Italy",
+      "url": "https://en.wikipedia.org/wiki/Queen_of_Italy"
+    },
+    {
+      "name": "Raglan",
+      "wiki_title": "Raglan (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Raglan_(solitaire)"
+    },
+    {
+      "name": "Rainbow Canfield",
+      "wiki_title": "Rainbow Canfield (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Rainbow_Canfield_(solitaire)"
+    },
+    {
+      "name": "Rank and File",
+      "wiki_title": "Rank and File (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Rank_and_File_(solitaire)"
+    },
+    {
+      "name": "Red and Black",
+      "wiki_title": "Red and Black (card game)",
+      "url": "https://en.wikipedia.org/wiki/Red_and_Black_(card_game)"
+    },
+    {
+      "name": "Red and Black",
+      "wiki_title": "Red and Black (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Red_and_Black_(solitaire)"
+    },
+    {
+      "name": "Roosevelt at San Juan",
+      "wiki_title": "Roosevelt at San Juan (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Roosevelt_at_San_Juan_(solitaire)"
+    },
+    {
+      "name": "Rosamund's Bower",
+      "wiki_title": "Rosamund's Bower",
+      "url": "https://en.wikipedia.org/wiki/Rosamund's_Bower"
+    },
+    {
+      "name": "Rouge et Noir",
+      "wiki_title": "Rouge et Noir (patience)",
+      "url": "https://en.wikipedia.org/wiki/Rouge_et_Noir_(patience)"
+    },
+    {
+      "name": "Royal Cotillion",
+      "wiki_title": "Royal Cotillion",
+      "url": "https://en.wikipedia.org/wiki/Royal_Cotillion"
+    },
+    {
+      "name": "Royal Flush",
+      "wiki_title": "Royal Flush (game)",
+      "url": "https://en.wikipedia.org/wiki/Royal_Flush_(game)"
+    },
+    {
+      "name": "Royal Marriage",
+      "wiki_title": "Royal Marriage",
+      "url": "https://en.wikipedia.org/wiki/Royal_Marriage"
+    },
+    {
+      "name": "Royal Parade",
+      "wiki_title": "Royal Parade (patience)",
+      "url": "https://en.wikipedia.org/wiki/Royal_Parade_(patience)"
+    },
+    {
+      "name": "Royal Rendezvous",
+      "wiki_title": "Royal Rendezvous",
+      "url": "https://en.wikipedia.org/wiki/Royal_Rendezvous"
+    },
+    {
+      "name": "Russian",
+      "wiki_title": "Russian (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Russian_(solitaire)"
+    },
+    {
+      "name": "Russian Bank",
+      "wiki_title": "Russian Bank",
+      "url": "https://en.wikipedia.org/wiki/Russian_Bank"
+    },
+    {
+      "name": "Russian bank",
+      "wiki_title": "Russian bank (card game)",
+      "url": "https://en.wikipedia.org/wiki/Russian_bank_(card_game)"
+    },
+    {
+      "name": "Salic Law",
+      "wiki_title": "Salic Law (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Salic_Law_(solitaire)"
+    },
+    {
+      "name": "Scorpion",
+      "wiki_title": "Scorpion (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Scorpion_(solitaire)"
+    },
+    {
+      "name": "Seahaven Towers",
+      "wiki_title": "Seahaven Towers",
+      "url": "https://en.wikipedia.org/wiki/Seahaven_Towers"
+    },
+    {
+      "name": "Seahaven Towers",
+      "wiki_title": "Seahaven Towers (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Seahaven_Towers_(solitaire)"
+    },
+    {
+      "name": "Seven Devils",
+      "wiki_title": "Seven Devils",
+      "url": "https://en.wikipedia.org/wiki/Seven_Devils"
+    },
+    {
+      "name": "Shamrocks",
+      "wiki_title": "Shamrocks",
+      "url": "https://en.wikipedia.org/wiki/Shamrocks"
+    },
+    {
+      "name": "Simple Simon",
+      "wiki_title": "Simple Simon (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Simple_Simon_(solitaire)"
+    },
+    {
+      "name": "Simplicity",
+      "wiki_title": "Simplicity (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Simplicity_(solitaire)"
+    },
+    {
+      "name": "Sir Tommy",
+      "wiki_title": "Sir Tommy",
+      "url": "https://en.wikipedia.org/wiki/Sir_Tommy"
+    },
+    {
+      "name": "Six By Six",
+      "wiki_title": "Six By Six",
+      "url": "https://en.wikipedia.org/wiki/Six_By_Six"
+    },
+    {
+      "name": "Sixes and Sevens",
+      "wiki_title": "Sixes and Sevens (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Sixes_and_Sevens_(solitaire)"
+    },
+    {
+      "name": "Sixty Thieves",
+      "wiki_title": "Sixty Thieves (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Sixty_Thieves_(solitaire)"
+    },
+    {
+      "name": "Sly Fox",
+      "wiki_title": "Sly Fox (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Sly_Fox_(solitaire)"
+    },
+    {
+      "name": "Solitaire Royale",
+      "wiki_title": "Solitaire Royale",
+      "url": "https://en.wikipedia.org/wiki/Solitaire_Royale"
+    },
+    {
+      "name": "Soltrio Solitaire",
+      "wiki_title": "Soltrio Solitaire",
+      "url": "https://en.wikipedia.org/wiki/Soltrio_Solitaire"
+    },
+    {
+      "name": "Spaces",
+      "wiki_title": "Spaces (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Spaces_(solitaire)"
+    },
+    {
+      "name": "Spanish Patience",
+      "wiki_title": "Spanish Patience",
+      "url": "https://en.wikipedia.org/wiki/Spanish_Patience"
+    },
+    {
+      "name": "Speed",
+      "wiki_title": "Speed (card game)",
+      "url": "https://en.wikipedia.org/wiki/Speed_(card_game)"
+    },
+    {
+      "name": "Spider",
+      "wiki_title": "Spider (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Spider_(solitaire)"
+    },
+    {
+      "name": "Spiderette",
+      "wiki_title": "Spiderette",
+      "url": "https://en.wikipedia.org/wiki/Spiderette"
+    },
+    {
+      "name": "Spiderwort",
+      "wiki_title": "Spiderwort (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Spiderwort_(solitaire)"
+    },
+    {
+      "name": "Spit",
+      "wiki_title": "Spit (card game)",
+      "url": "https://en.wikipedia.org/wiki/Spit_(card_game)"
+    },
+    {
+      "name": "Spite and malice",
+      "wiki_title": "Spite and malice",
+      "url": "https://en.wikipedia.org/wiki/Spite_and_malice"
+    },
+    {
+      "name": "Square",
+      "wiki_title": "Square (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Square_(solitaire)"
+    },
+    {
+      "name": "St. Helena",
+      "wiki_title": "St. Helena (card game)",
+      "url": "https://en.wikipedia.org/wiki/St._Helena_(card_game)"
+    },
+    {
+      "name": "St. Helena",
+      "wiki_title": "St. Helena (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/St._Helena_(solitaire)"
+    },
+    {
+      "name": "Stalactites",
+      "wiki_title": "Stalactites (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Stalactites_(solitaire)"
+    },
+    {
+      "name": "Stonewall",
+      "wiki_title": "Stonewall (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Stonewall_(solitaire)"
+    },
+    {
+      "name": "Storehouse",
+      "wiki_title": "Storehouse (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Storehouse_(solitaire)"
+    },
+    {
+      "name": "Strategy",
+      "wiki_title": "Strategy (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Strategy_(solitaire)"
+    },
+    {
+      "name": "Streets",
+      "wiki_title": "Streets (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Streets_(solitaire)"
+    },
+    {
+      "name": "Streets and Alleys",
+      "wiki_title": "Streets and Alleys",
+      "url": "https://en.wikipedia.org/wiki/Streets_and_Alleys"
+    },
+    {
+      "name": "Sultan",
+      "wiki_title": "Sultan (card game)",
+      "url": "https://en.wikipedia.org/wiki/Sultan_(card_game)"
+    },
+    {
+      "name": "Sultan",
+      "wiki_title": "Sultan (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Sultan_(solitaire)"
+    },
+    {
+      "name": "Super Flower Garden",
+      "wiki_title": "Super Flower Garden (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Super_Flower_Garden_(solitaire)"
+    },
+    {
+      "name": "Superior Canfield",
+      "wiki_title": "Superior Canfield (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Superior_Canfield_(solitaire)"
+    },
+    {
+      "name": "Tableau",
+      "wiki_title": "Tableau (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Tableau_(solitaire)"
+    },
+    {
+      "name": "Tam O'Shanter",
+      "wiki_title": "Tam O'Shanter (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Tam_O'Shanter_(solitaire)"
+    },
+    {
+      "name": "Tens",
+      "wiki_title": "Tens (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Tens_(solitaire)"
+    },
+    {
+      "name": "Terrace",
+      "wiki_title": "Terrace (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Terrace_(solitaire)"
+    },
+    {
+      "name": "The Clock",
+      "wiki_title": "The Clock (patience)",
+      "url": "https://en.wikipedia.org/wiki/The_Clock_(patience)"
+    },
+    {
+      "name": "The Fan",
+      "wiki_title": "The Fan (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/The_Fan_(solitaire)"
+    },
+    {
+      "name": "The Plot",
+      "wiki_title": "The Plot (card game)",
+      "url": "https://en.wikipedia.org/wiki/The_Plot_(card_game)"
+    },
+    {
+      "name": "Thirteen Down",
+      "wiki_title": "Thirteen Down (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Thirteen_Down_(solitaire)"
+    },
+    {
+      "name": "Thirteen Up",
+      "wiki_title": "Thirteen Up (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Thirteen_Up_(solitaire)"
+    },
+    {
+      "name": "Thirteens",
+      "wiki_title": "Thirteens (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Thirteens_(solitaire)"
+    },
+    {
+      "name": "Three Blind Mice",
+      "wiki_title": "Three Blind Mice (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Three_Blind_Mice_(solitaire)"
+    },
+    {
+      "name": "Three Shuffles and a Draw",
+      "wiki_title": "Three Shuffles and a Draw (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Three_Shuffles_and_a_Draw_(solitaire)"
+    },
+    {
+      "name": "Thumb and Pouch",
+      "wiki_title": "Thumb and Pouch",
+      "url": "https://en.wikipedia.org/wiki/Thumb_and_Pouch"
+    },
+    {
+      "name": "Tournament",
+      "wiki_title": "Tournament (card game)",
+      "url": "https://en.wikipedia.org/wiki/Tournament_(card_game)"
+    },
+    {
+      "name": "Tournament",
+      "wiki_title": "Tournament (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Tournament_(solitaire)"
+    },
+    {
+      "name": "Tower of Hanoy",
+      "wiki_title": "Tower of Hanoy",
+      "url": "https://en.wikipedia.org/wiki/Tower_of_Hanoy"
+    },
+    {
+      "name": "Tower of Pisa",
+      "wiki_title": "Tower of Pisa (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Tower_of_Pisa_(solitaire)"
+    },
+    {
+      "name": "Travellers",
+      "wiki_title": "Travellers (card game)",
+      "url": "https://en.wikipedia.org/wiki/Travellers_(card_game)"
+    },
+    {
+      "name": "Trefoil",
+      "wiki_title": "Trefoil (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Trefoil_(solitaire)"
+    },
+    {
+      "name": "Tri Peaks",
+      "wiki_title": "Tri Peaks (game)",
+      "url": "https://en.wikipedia.org/wiki/Tri_Peaks_(game)"
+    },
+    {
+      "name": "Triangle",
+      "wiki_title": "Triangle (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Triangle_(solitaire)"
+    },
+    {
+      "name": "Tut's Tomb",
+      "wiki_title": "Tut's Tomb (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Tut's_Tomb_(solitaire)"
+    },
+    {
+      "name": "Twenty",
+      "wiki_title": "Twenty (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Twenty_(solitaire)"
+    },
+    {
+      "name": "Vanishing Cross",
+      "wiki_title": "Vanishing Cross",
+      "url": "https://en.wikipedia.org/wiki/Vanishing_Cross"
+    },
+    {
+      "name": "Vertical",
+      "wiki_title": "Vertical (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Vertical_(solitaire)"
+    },
+    {
+      "name": "Virginia Reel",
+      "wiki_title": "Virginia Reel (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Virginia_Reel_(solitaire)"
+    },
+    {
+      "name": "Wasp",
+      "wiki_title": "Wasp (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Wasp_(solitaire)"
+    },
+    {
+      "name": "Watch",
+      "wiki_title": "Watch (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Watch_(solitaire)"
+    },
+    {
+      "name": "Weavers",
+      "wiki_title": "Weavers (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Weavers_(solitaire)"
+    },
+    {
+      "name": "Westcliff",
+      "wiki_title": "Westcliff (card game)",
+      "url": "https://en.wikipedia.org/wiki/Westcliff_(card_game)"
+    },
+    {
+      "name": "Westcliff",
+      "wiki_title": "Westcliff (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Westcliff_(solitaire)"
+    },
+    {
+      "name": "Whitehead",
+      "wiki_title": "Whitehead (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Whitehead_(solitaire)"
+    },
+    {
+      "name": "Wildflower",
+      "wiki_title": "Wildflower (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Wildflower_(solitaire)"
+    },
+    {
+      "name": "Will o' the Wisp",
+      "wiki_title": "Will o' the Wisp (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Will_o'_the_Wisp_(solitaire)"
+    },
+    {
+      "name": "Windmill",
+      "wiki_title": "Windmill (card game)",
+      "url": "https://en.wikipedia.org/wiki/Windmill_(card_game)"
+    },
+    {
+      "name": "Windmill",
+      "wiki_title": "Windmill (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Windmill_(solitaire)"
+    },
+    {
+      "name": "Yukon",
+      "wiki_title": "Yukon (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Yukon_(solitaire)"
+    },
+    {
+      "name": "Zodiac",
+      "wiki_title": "Zodiac (solitaire)",
+      "url": "https://en.wikipedia.org/wiki/Zodiac_(solitaire)"
+    }
+  ]
+}

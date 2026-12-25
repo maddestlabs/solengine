@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 |
 | **Eatscript Source** | [games/hit_or_miss.eats](../../../games/hit_or_miss.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Also *Hope Deferred*: pure-luck 1-deck patience knocking out cards matching the Waste top in rank or suit (2 redeals). `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

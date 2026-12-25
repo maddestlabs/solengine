@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/beleaguered_castle.eats](../../../games/beleaguered_castle.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 English 2-deck patience (K/Q removed): build 8 pre-placed Aces up by suit to Jack from Row 1 only; vacancies cascade up from a 4×8 grid. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

@@ -4,7 +4,7 @@ title: Tabletop Themes, ProcTex & PostFX
 
 # Tabletop Themes, ProcTex & PostFX
 
-SolEngine tabletops are rendered as procedural surfaces with real-time dynamic lighting, gobos, relief bump mapping, lacquer clearcoat, and optional screen-space PostFX passes.
+SolEngine tabletops are rendered as procedural surfaces with real-time dynamic lighting, gobos, pre-baked normal/roughness material maps, and optional screen-space PostFX passes.
 
 👉 Full single-page reference: [ProcTex Nodes](/engine/cheatsheet#proctex) · [Themes & PostFX](/engine/cheatsheet#themes_postfx)
 
@@ -26,8 +26,8 @@ sol.define_theme({
     description: "Pure procedural sand tabletops.",
     version: 1,
     procedural: true,
-    lacquer: 0.2,
-    relief_bump: 2.6,
+    roughness: 0.92,
+    relief: 2.6,
     option_label: "Surface",
     options: [
         { id: "fine", name: "Fine Beach", u: [0.92, 0.79, 0.58, 0.2] }

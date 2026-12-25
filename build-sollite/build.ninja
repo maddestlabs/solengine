@@ -134,6 +134,33 @@ build CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/solitaire_solver.cpp
   OBJECT_FILE_DIR = CMakeFiles\sollite_core.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\sollite_core.dir
 
+build CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/solver/solver_scripted.cpp.o: CXX_COMPILER__sollite_core_unscanned_ C$:/git/solengine/src/game/solver/solver_scripted.cpp || cmake_object_order_depends_target_sollite_core
+  DEFINES = -DNDEBUG -DNOMINMAX -DSOLLITE_WASM=1 -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\sollite_core.dir\C_\git\solengine\src\game\solver\solver_scripted.cpp.o.d
+  FLAGS = -std=c++20 -Wall -Wextra -Oz -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/sollite/../include
+  OBJECT_DIR = CMakeFiles\sollite_core.dir
+  OBJECT_FILE_DIR = CMakeFiles\sollite_core.dir\C_\git\solengine\src\game\solver
+  TARGET_SUPPORT_DIR = CMakeFiles\sollite_core.dir
+
+build CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/solver/solver_archetypes.cpp.o: CXX_COMPILER__sollite_core_unscanned_ C$:/git/solengine/src/game/solver/solver_archetypes.cpp || cmake_object_order_depends_target_sollite_core
+  DEFINES = -DNDEBUG -DNOMINMAX -DSOLLITE_WASM=1 -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\sollite_core.dir\C_\git\solengine\src\game\solver\solver_archetypes.cpp.o.d
+  FLAGS = -std=c++20 -Wall -Wextra -Oz -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/sollite/../include
+  OBJECT_DIR = CMakeFiles\sollite_core.dir
+  OBJECT_FILE_DIR = CMakeFiles\sollite_core.dir\C_\git\solengine\src\game\solver
+  TARGET_SUPPORT_DIR = CMakeFiles\sollite_core.dir
+
+build CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/solver/solver_specialized.cpp.o: CXX_COMPILER__sollite_core_unscanned_ C$:/git/solengine/src/game/solver/solver_specialized.cpp || cmake_object_order_depends_target_sollite_core
+  DEFINES = -DNDEBUG -DNOMINMAX -DSOLLITE_WASM=1 -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\sollite_core.dir\C_\git\solengine\src\game\solver\solver_specialized.cpp.o.d
+  FLAGS = -std=c++20 -Wall -Wextra -Oz -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/sollite/../include
+  OBJECT_DIR = CMakeFiles\sollite_core.dir
+  OBJECT_FILE_DIR = CMakeFiles\sollite_core.dir\C_\git\solengine\src\game\solver
+  TARGET_SUPPORT_DIR = CMakeFiles\sollite_core.dir
+
 build CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/script_rule_engine.cpp.o: CXX_COMPILER__sollite_core_unscanned_ C$:/git/solengine/src/game/script_rule_engine.cpp || cmake_object_order_depends_target_sollite_core
   DEFINES = -DNDEBUG -DNOMINMAX -DSOLLITE_WASM=1 -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\sollite_core.dir\C_\git\solengine\src\game\script_rule_engine.cpp.o.d
@@ -242,6 +269,15 @@ build CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/move_command_parser.
   OBJECT_FILE_DIR = CMakeFiles\sollite_core.dir\C_\git\solengine\src\game
   TARGET_SUPPORT_DIR = CMakeFiles\sollite_core.dir
 
+build CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/victory_anim_registry.cpp.o: CXX_COMPILER__sollite_core_unscanned_ C$:/git/solengine/src/game/victory_anim_registry.cpp || cmake_object_order_depends_target_sollite_core
+  DEFINES = -DNDEBUG -DNOMINMAX -DSOLLITE_WASM=1 -DWIN32_LEAN_AND_MEAN
+  DEP_FILE = CMakeFiles\sollite_core.dir\C_\git\solengine\src\game\victory_anim_registry.cpp.o.d
+  FLAGS = -std=c++20 -Wall -Wextra -Oz -fwasm-exceptions -flto
+  INCLUDES = -IC:/git/solengine/sollite/../include
+  OBJECT_DIR = CMakeFiles\sollite_core.dir
+  OBJECT_FILE_DIR = CMakeFiles\sollite_core.dir\C_\git\solengine\src\game
+  TARGET_SUPPORT_DIR = CMakeFiles\sollite_core.dir
+
 build CMakeFiles/sollite_core.dir/C_/git/solengine/src/ui/base64.cpp.o: CXX_COMPILER__sollite_core_unscanned_ C$:/git/solengine/src/ui/base64.cpp || cmake_object_order_depends_target_sollite_core
   DEFINES = -DNDEBUG -DNOMINMAX -DSOLLITE_WASM=1 -DWIN32_LEAN_AND_MEAN
   DEP_FILE = CMakeFiles\sollite_core.dir\C_\git\solengine\src\ui\base64.cpp.o.d
@@ -259,7 +295,7 @@ build CMakeFiles/sollite_core.dir/C_/git/solengine/src/ui/base64.cpp.o: CXX_COMP
 #############################################
 # Link the static library libsollite_core.a
 
-build libsollite_core.a: CXX_STATIC_LIBRARY_LINKER__sollite_core_ CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/lexer.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/parser.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/vm.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/transpiler.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/evaluator.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/host_abi.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/stdlib.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/dispatch_scanner.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/solitaire_board.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/solitaire_solver.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/script_rule_engine.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/game_definition.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/eats_package_loader.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/campaign_store.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/session_manager.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/stats_manager.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/card_layout_codec.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/replay_track.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/walkthrough_builder.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/auto_play_controller.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/command_registry.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/move_command_parser.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/ui/base64.cpp.o
+build libsollite_core.a: CXX_STATIC_LIBRARY_LINKER__sollite_core_ CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/lexer.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/parser.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/vm.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/transpiler.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/evaluator.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/host_abi.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/stdlib.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/eatscript/dispatch_scanner.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/solitaire_board.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/solitaire_solver.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/solver/solver_scripted.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/solver/solver_archetypes.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/solver/solver_specialized.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/script_rule_engine.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/game_definition.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/eats_package_loader.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/campaign_store.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/session_manager.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/stats_manager.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/card_layout_codec.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/replay_track.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/walkthrough_builder.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/auto_play_controller.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/command_registry.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/move_command_parser.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/game/victory_anim_registry.cpp.o CMakeFiles/sollite_core.dir/C_/git/solengine/src/ui/base64.cpp.o
   OBJECT_DIR = CMakeFiles\sollite_core.dir
   POST_BUILD = cd .
   PRE_LINK = cd .

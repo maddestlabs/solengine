@@ -28,8 +28,9 @@ video: null
 | **Eatscript Source** | [games/fan.eats](../../../games/fan.eats) |
 | **Play Online** | [Play House on the Hill](https://solitaireengine.org/?game=house_on_the_hill) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Dual-foundation twin of House in the Woods: 4 Foundations build up (A→K) and 4 build down (K→A) in suit `[SolitaireForever2]`, `[BVSSolitaire]`.
 
 ## 2. Solver Considerations

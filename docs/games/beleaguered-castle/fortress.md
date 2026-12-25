@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/beleaguered_castle.eats](../../../games/beleaguered_castle.eats) |
 | **Play Online** | [Play Fortress](https://solitaireengine.org/?game=fortress) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 10 open columns built **up or down in the same suit** (no wrapping), single-card moves `[Dick1883]`, `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## 2. Solver Considerations

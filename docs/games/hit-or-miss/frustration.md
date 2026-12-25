@@ -23,7 +23,9 @@ video: null
 | **Decks** | 1 (52 cards) |
 | **Eatscript Source** | [games/hit_or_miss.eats](../../../games/hit_or_miss.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 An early 20th-century Eastern European patience game famous in combinatorics as a 4-suit derangement problem `[Parlett1979]`. Click Stock (`2`) to turn 1 card at a time while counting `A` through `K` four consecutive times. Every non-matching card moves to the safe pile (`0`); a single match moves to `1` and ends the game in defeat. The exact win probability (computed via rook polynomials and inclusion-exclusion) is approximately **1.6233%** (about 1 in 62).
 
 ## Solver Considerations

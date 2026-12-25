@@ -85,6 +85,208 @@ def ter_status():
         return "victory"
     return "playing"
 
+# --- Shared 2-Deck Terrace / Queen of Italy Helpers (columns: 0 Stock, 1 Waste, 2..9 Fnd, 10..t_end Tab, res_z Reserve) ---
+def t2_rank_str(r):
+    if r == 1:
+        return "A"
+    if r == 11:
+        return "J"
+    if r == 12:
+        return "Q"
+    if r == 13:
+        return "K"
+    return str(r)
+
+def t2_deal(t_end, res_z, res_count):
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 2)
+        flip_card(2, 0, True)
+        br = card_rank(2, 0)
+        set_stat("BASE_RANK", br)
+        if not is_solver_sim():
+            set_zone_badge(2, "top", "BASE: " + t2_rank_str(br), True)
+    k = 0
+    while k < res_count and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, res_z)
+        flip_card(res_z, zone_size(res_z) - 1, True)
+        k = k + 1
+    z = 10
+    while z <= t_end and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    if not is_solver_sim():
+        set_zone_badge(res_z, "top", "RES: " + str(zone_size(res_z)), zone_size(res_z) == 0)
+    return True
+
+def t2_eval(t_end, res_z):
+    f_cnt = 0
+    z = 2
+    while z <= 9:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    runs = 0
+    z = 10
+    while z <= t_end:
+        sz = zone_size(z)
+        k = 0
+        while k < sz - 1:
+            r1 = card_rank(z, k)
+            r2 = card_rank(z, k + 1)
+            if card_is_red(z, k) != card_is_red(z, k + 1) and (r2 == r1 - 1 or (r1 == 1 and r2 == 13)):
+                runs = runs + 1
+            k = k + 1
+        z = z + 1
+    return f_cnt * 600 - zone_size(res_z) * 180 + runs * 25 - zone_size(1) * 10 - zone_size(0) * 2
+
+def t2_pick(t_end, res_z, z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 10 and z <= t_end) or z == res_z
+
+def t2_drop(t_end, res_z, fz, fi, tz):
+    if fz == tz or not t2_pick(t_end, res_z, fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        if fsz >= 13:
+            return False
+        return card_is_red(tz, fsz - 1) != card_is_red(fz, fi) and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if fz == res_z:
+        return False
+    if tz >= 10 and tz <= t_end:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_is_red(tz, tsz - 1) == card_is_red(fz, fi):
+            return False
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    return False
+
+def t2_stock():
+    if zone_size(0) == 0:
+        return False
+    move_cards(0, zone_size(0) - 1, 1)
+    flip_card(1, zone_size(1) - 1, True)
+    return True
+
+def t2_te(t_end, res_z):
+    z = 10
+    while z <= t_end:
+        if zone_size(z) == 0:
+            if zone_size(1) > 0:
+                move_cards(1, zone_size(1) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(0) > 0:
+                move_cards(0, zone_size(0) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    if not is_solver_sim():
+        set_zone_badge(res_z, "top", "RES: " + str(zone_size(res_z)), zone_size(res_z) == 0)
+    return True
+
+def t2_status():
+    total = 0
+    z = 2
+    while z <= 9:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+# --- Blondes and Brunettes (9T 10..18, 10-card Reserve 19) ---
+def bb2_deal():
+    return t2_deal(18, 19, 10)
+def bb2_eval():
+    return t2_eval(18, 19)
+def bb2_pick(z, i):
+    return t2_pick(18, 19, z, i)
+def bb2_drop(fz, fi, tz):
+    return t2_drop(18, 19, fz, fi, tz)
+def bb2_te():
+    return t2_te(18, 19)
+
+# --- Falling Star (8T 10..17, 11-card Reserve 18) ---
+def fs2_deal():
+    return t2_deal(17, 18, 11)
+def fs2_eval():
+    return t2_eval(17, 18)
+def fs2_pick(z, i):
+    return t2_pick(17, 18, z, i)
+def fs2_drop(fz, fi, tz):
+    return t2_drop(17, 18, fz, fi, tz)
+def fs2_te():
+    return t2_te(17, 18)
+
+# --- Shady Lanes (2d columns: 2..9 Fnd alt-color up A->K, 10..13 4T alt-color down single, 14..17 4 linked Reserves) ---
+def sl_deal():
+    z = 10
+    while z <= 17 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    if not is_solver_sim():
+        r = 14
+        while r <= 17:
+            set_zone_badge(r, "top", "RES", False)
+            r = r + 1
+    return True
+def sl_eval():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 500 - zone_size(1) * 10 - zone_size(0) * 2
+def sl_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 10 and z <= 17)
+def sl_drop(fz, i, tz):
+    if fz == tz or not sl_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    if tz >= 2 and tz <= 9:
+        if fz >= 14 and fz <= 17:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_is_red(tz, fsz - 1) != card_is_red(fz, i) and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 13:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+def sl_te():
+    # Linked refill: empty tableau z (10..13) pulls from reserve z+4 (14..17); empty reserve pulls from Waste else Stock
+    z = 10
+    while z <= 13:
+        rz = z + 4
+        if zone_size(z) == 0 and zone_size(rz) > 0:
+            move_cards(rz, zone_size(rz) - 1, z)
+            flip_card(z, 0, True)
+        if zone_size(rz) == 0:
+            if zone_size(1) > 0:
+                move_cards(1, zone_size(1) - 1, rz)
+                flip_card(rz, 0, True)
+            elif zone_size(0) > 0:
+                move_cards(0, zone_size(0) - 1, rz)
+                flip_card(rz, 0, True)
+        z = z + 1
+    return True
+
 sol.define_game({
     id: "terrace",
     name: "Terrace",
@@ -128,6 +330,1359 @@ sol.define_game({
             { index: 4, name: "Terrace Reserve (11)", desc: "Top card playable to foundations or tableau." },
             { index: 5, name: "6 Tableau Columns", desc: "Build down alternating colors (wrapping K on A); any card fills empty spaces." },
             { index: 12, name: "Stock & Waste", desc: "Draw 1 card at a time (no redeals)." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "blondes_and_brunettes",
+    name: "Blondes and Brunettes",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "wrapping", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Two-deck Terrace / Queen of Italy variant. A starter card sets the wrapping foundation base rank (build up in alternating colors). Pair 9 auto-refilling tableau columns (down in alternating colors, wrapping) with a 10-card Reserve whose top card plays only to Foundations. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: bb2_eval,
+    on_deal: bb2_deal,
+    can_pick: bb2_pick,
+    can_drop: bb2_drop,
+    on_stock_click: t2_stock,
+    on_turn_end: bb2_te,
+    get_status: t2_status,
+    doc: {
+        meta: [4, "Long", 4, "Hard", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in alternating colors (wrapping K to A) from the dealt base rank.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "84 cards in Stock; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Starter card sets base rank; build up in alternating colors wrapping K to A." },
+            { index: 10, name: "Tableau (9 Columns)", desc: "Build down alternating colors (single cards, wrapping A to K); spaces auto-fill from Waste/Stock." },
+            { index: 19, name: "Reserve (10)", desc: "10 face-up cards; top card plays ONLY to Foundations." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "falling_star",
+    name: "Falling Star",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "wrapping", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Tighter two-deck Terrace cousin of Blondes and Brunettes with 8 auto-refilling tableau columns and an 11-card 'Stars' Reserve whose top card plays only to Foundations. Build 8 foundations up in alternating colors (wrapping K to A) from the starter rank. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: fs2_eval,
+    on_deal: fs2_deal,
+    can_pick: fs2_pick,
+    can_drop: fs2_drop,
+    on_stock_click: t2_stock,
+    on_turn_end: fs2_te,
+    get_status: t2_status,
+    doc: {
+        meta: [4, "Long", 4, "Hard", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in alternating colors (wrapping K to A) from the dealt base rank.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "84 cards in Stock; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Starter card sets base rank; build up in alternating colors wrapping K to A." },
+            { index: 10, name: "Tableau (8 Columns)", desc: "Build down alternating colors (single cards, wrapping A to K); spaces auto-fill from Waste/Stock." },
+            { index: 18, name: "Stars Reserve (11)", desc: "11 face-up cards; top card plays ONLY to Foundations." }
+        ]
+    }
+})
+
+sol.define_game({
+    id: "shady_lanes",
+    name: "Shady Lanes",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "alt_color_up",
+    description: "Compact two-deck patience with 4 tableau piles linked to 4 Reserve slots below them. Build 8 foundations UP in alternating colors (A to K) and tableau DOWN in alternating colors (single cards); Reserve cards play only to Tableau and auto-feed emptied lanes from Waste/Stock. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 90,
+    demo_seeds: [90],
+    eval_heuristic: sl_eval,
+    on_deal: sl_deal,
+    can_pick: sl_pick,
+    can_drop: sl_drop,
+    on_stock_click: t2_stock,
+    on_turn_end: sl_te,
+    get_status: t2_status,
+    doc: {
+        meta: [3, "Medium", 4, "Hard", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in alternating colors from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "96 cards in Stock; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in alternating colors from Ace to King." },
+            { index: 10, name: "Tableau (4 Lanes)", desc: "Build down alternating colors (single cards); empty lanes auto-fill from linked Reserve." },
+            { index: 14, name: "4 Linked Reserves", desc: "Cards play only to Tableau; emptied reserves auto-fill from Waste/Stock." }
+        ]
+    }
+})
+
+# --- General's Patience (2d Terrace: 8 Fnd up in SUIT wrap from starter, 9 Tab 10..18 down alt-color wrap, 11-card Reserve 19, Draw 1, 0 redeals) ---
+def gp_deal():
+    return t2_deal(18, 19, 11)
+
+def gp_eval():
+    f_cnt = 0
+    z = 2
+    while z <= 9:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    empty_t = 0
+    runs = 0
+    z = 10
+    while z <= 18:
+        sz = zone_size(z)
+        if sz == 0:
+            empty_t = empty_t + 1
+        elif sz > 1:
+            k = 0
+            while k < sz - 1:
+                r1 = card_rank(z, k)
+                r2 = card_rank(z, k + 1)
+                if card_is_red(z, k) != card_is_red(z, k + 1) and (r2 == r1 - 1 or (r1 == 1 and r2 == 13)):
+                    runs = runs + 1
+                k = k + 1
+        z = z + 1
+    return f_cnt * 2000 - zone_size(19) * 180 + empty_t * 100 + runs * 30 - zone_size(0)
+
+def gp_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 10 and z <= 19)
+
+def gp_drop(fz, i, tz):
+    if fz == tz or not gp_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        if fsz >= 13:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 10 and tz <= 18:
+        if fz == 19:
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_is_red(tz, tsz - 1) == card_is_red(fz, i):
+            return False
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    return False
+
+def gp_te():
+    if not is_solver_sim():
+        set_zone_badge(19, "top", "RES: " + str(zone_size(19)), zone_size(19) == 0)
+    return True
+
+sol.define_game({
+    id: "generals_patience",
+    name: "General's Patience",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "alt_color", "wrapping"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Suit-foundation sibling of Terrace (Queen of Italy). A starter card sets the wrapping suit-up Foundation base rank; 9 tableau columns build down in alternating colors (wrapping A to K, single cards) alongside an 11-card Reserve whose top plays only to Foundations. Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 63,
+    demo_seeds: [63],
+    eval_heuristic: gp_eval,
+    on_deal: gp_deal,
+    can_pick: gp_pick,
+    can_drop: gp_drop,
+    on_stock_click: t2_stock,
+    on_turn_end: gp_te,
+    get_status: t2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit (wrapping K to A) from the dealt base rank.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "83 cards in Stock; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Starter card sets base rank; build UP in suit wrapping K to A." },
+            { index: 10, name: "Tableau (9 Columns)", desc: "Build down alternating colors (single cards, wrapping A-K); any card fills empty columns." },
+            { index: 19, name: "Terrace Reserve (11)", desc: "11 face-up cards; top card plays ONLY to Foundations." }
+        ]
+    }
+})
+
+# --- The Red and the Black (2d: 8 pre-placed Aces 2..9 up alt-color, 4 Tab 10..13 down alt-color single, 4 Cells 14..17 Waste-only in, Draw 1, 0 redeals) ---
+def trb_deal():
+    f = 2
+    while zone_size(0) > 0:
+        top = zone_size(0) - 1
+        if f <= 9 and card_rank(0, top) == 1:
+            move_cards(0, top, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        else:
+            move_cards(0, top, 1)
+    while zone_size(1) > 0:
+        move_cards(1, zone_size(1) - 1, 0)
+        flip_card(0, zone_size(0) - 1, False)
+    z = 10
+    while z <= 17 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def trb_eval():
+    f_cnt = 0
+    z = 2
+    while z <= 9:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    sc = f_cnt * 300 - zone_size(1) * 5
+    z = 10
+    while z <= 13:
+        sz = zone_size(z)
+        if sz == 0:
+            sc = sc + 50
+        else:
+            i = 0
+            while i < sz - 1:
+                if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                    sc = sc + 30
+                i = i + 1
+        z = z + 1
+    z = 14
+    while z <= 17:
+        if zone_size(z) == 0:
+            sc = sc + 40
+        z = z + 1
+    return sc
+
+def trb_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 10 and z <= 17)
+
+def trb_drop(fz, i, tz):
+    if fz == tz or not trb_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    red = card_is_red(fz, i)
+    if tz >= 2 and tz <= 9:
+        if fz >= 14 and fz <= 17:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0 or fsz >= 13:
+            return False
+        return card_is_red(tz, fsz - 1) != red and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 13:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != red and card_rank(tz, tsz - 1) == r + 1
+    if tz >= 14 and tz <= 17:
+        return fz == 1 and zone_size(tz) == 0
+    return False
+
+sol.define_game({
+    id: "the_red_and_the_black",
+    name: "The Red and the Black",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "alt_color", "cells"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Two-deck alternating-color patience with 8 pre-placed Aces building UP in alternating colors, 4 tableau piles building DOWN in alternating colors, and 4 Reserve Cells (filled from Waste only, playable to Tableau). Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 9,
+    demo_seeds: [9],
+    eval_heuristic: trb_eval,
+    on_deal: trb_deal,
+    can_pick: trb_pick,
+    can_drop: trb_drop,
+    on_stock_click: t2_stock,
+    get_status: t2_status,
+    doc: {
+        meta: [3, "Medium", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 pre-seeded Ace Foundations up in alternating colors to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "88 cards in Stock after setup; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "8 pre-placed Aces; build UP in alternating colors to King." },
+            { index: 10, name: "Tableau (4 Piles)", desc: "Build down in alternating colors (single cards); any card fills empty piles." },
+            { index: 14, name: "4 Reserve Cells", desc: "Start with 1 card each; accept single cards from Waste only and play out to Tableau." }
+        ]
+    }
+})
+
+# --- Royal Aids (2d: 8 pre-placed Aces 2..9 up alt-color, 10..13 4x10 Reserves [no build], 14..15 2 Tab down alt-color, Draw 1, unlimited redeals) ---
+def ra_deal():
+    f = 2
+    while zone_size(0) > 0:
+        top = zone_size(0) - 1
+        if f <= 9 and card_rank(0, top) == 1:
+            move_cards(0, top, f)
+            flip_card(f, 0, True)
+            f = f + 1
+        else:
+            move_cards(0, top, 1)
+    while zone_size(1) > 0:
+        move_cards(1, zone_size(1) - 1, 0)
+        flip_card(0, zone_size(0) - 1, False)
+    z = 10
+    while z <= 13:
+        k = 0
+        while k < 10 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def ra_eval():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    res = zone_size(10) + zone_size(11) + zone_size(12) + zone_size(13)
+    return f * 300 - res * 25 - zone_size(1) * 3
+
+def ra_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 10 and z <= 15)
+
+def ra_drop(fz, i, tz):
+    if fz == tz or not ra_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    red = card_is_red(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0 or fsz >= 13:
+            return False
+        return card_is_red(tz, fsz - 1) != red and r == card_rank(tz, fsz - 1) + 1
+    if tz == 14 or tz == 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != red and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def ra_stock():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 1)
+        flip_card(1, zone_size(1) - 1, True)
+        return True
+    if zone_size(1) > 0:
+        while zone_size(1) > 0:
+            move_cards(1, zone_size(1) - 1, 0)
+            flip_card(0, zone_size(0) - 1, False)
+        return True
+    return False
+
+sol.define_game({
+    id: "royal_aids",
+    name: "Royal Aids",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    description: "Two-deck alternating-color patience with 8 pre-placed Aces, 4 ten-card Reserve piles, and 2 working Tableau piles building down in alternating colors. Draw 1 to Waste with unlimited redeals.",
+    decks: 2,
+    tableaus: 6,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: -1,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: ra_eval,
+    on_deal: ra_deal,
+    can_pick: ra_pick,
+    can_drop: ra_drop,
+    on_stock_click: ra_stock,
+    get_status: t2_status,
+    doc: {
+        meta: [3, "Medium", 2, "Accessible", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 pre-seeded Ace Foundations up in alternating colors to King.", "No legal moves remain across a full Stock cycle."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "56 cards in Stock after setup; draw 1 to Waste (unlimited redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "8 pre-placed Aces; build UP in alternating colors to King." },
+            { index: 10, name: "4 Reserves (10 Each)", desc: "40 open cards (no building); top cards play to Foundations or Working Piles." },
+            { index: 14, name: "2 Working Piles", desc: "Start empty; build down in alternating colors (single cards); any card fills empty piles." }
+        ]
+    }
+})
+
+# --- Step-Up (2d Terrace: 2..9 Fnd wrap alt-color up from starter, 10..22 13 Middle-Step Reserves, 23..31 9 Lower-Step Tab down alt-color wrap) ---
+def sup_deal():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 2)
+        flip_card(2, 0, True)
+        set_stat("BASE_RANK", card_rank(2, 0))
+    z = 10
+    while z <= 31 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def sup_has_empty_mid():
+    z = 10
+    while z <= 22:
+        if zone_size(z) == 0:
+            return True
+        z = z + 1
+    return False
+
+def sup_eval():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 300 - zone_size(1) * 5 - zone_size(0) * 2
+
+def sup_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 10 and z <= 31)
+
+def sup_drop(fz, i, tz):
+    if fz == tz or not sup_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    red = card_is_red(fz, i)
+    if tz >= 2 and tz <= 9:
+        if fz >= 23 and not sup_has_empty_mid():
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        if fsz >= 13:
+            return False
+        return card_is_red(tz, fsz - 1) != red and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 10 and tz <= 22:
+        return fz >= 23 and zone_size(tz) == 0
+    if tz >= 23 and tz <= 31:
+        if fz >= 10 and fz <= 22:
+            return False
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return card_is_red(tz, tsz - 1) != red and r == exp
+    return False
+
+sol.define_game({
+    id: "step_up",
+    name: "Step-Up",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "alt_color", "wrapping"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Three-tier two-deck patience. Build 8 Upper-Step foundations UP in alternating colors (wrapping K-A) from a starter card via 13 Middle-Step Reserves and 9 Lower-Step columns building down in alternating colors (wrapping A-K). Draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 22,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 17,
+    demo_seeds: [17],
+    eval_heuristic: sup_eval,
+    on_deal: sup_deal,
+    can_pick: sup_pick,
+    can_drop: sup_drop,
+    on_stock_click: t2_stock,
+    get_status: t2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Upper-Step Foundations up in alternating colors (wrapping K-A) from the starter rank.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "81 cards in Stock; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Upper Step (8 Foundations)", desc: "Starter card sets base rank; build UP in alternating colors wrapping K-A." },
+            { index: 10, name: "Middle Step (13 Reserves)", desc: "No building; play to Upper Step; empty slots accept cards stepped up from Lower Step." },
+            { index: 23, name: "Lower Step (9 Columns)", desc: "Build down alternating colors wrapping A-K (single cards); step up to Middle Step or Foundations when a Middle slot is open." }
+        ]
+    }
+})
+
+# --- Signora (2d Terrace with 9 Tableau columns 10..18 dealt 1 each + 11-card Reserve 19) ---
+def sig_deal():
+    return t2_deal(18, 19, 11)
+
+def sig_eval():
+    return t2_eval(18, 19)
+
+def sig_pick(z, i):
+    return t2_pick(18, 19, z, i)
+
+def sig_drop(fz, fi, tz):
+    return t2_drop(18, 19, fz, fi, tz)
+
+def sig_te():
+    return t2_te(18, 19)
+
+sol.define_game({
+    id: "signora",
+    name: "Signora",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "alt_color", "wrapping"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Generous two-deck Terrace: 11-card Terrace reserve, dynamic starter base rank (alternating-color wrapping Foundations), and all 9 Tableau columns dealt 1 card at the start.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5, 13, 2026],
+    eval_heuristic: sig_eval,
+    on_deal: sig_deal,
+    can_pick: sig_pick,
+    can_drop: sig_drop,
+    on_stock_click: t2_stock,
+    on_turn_end: sig_te,
+    get_status: t2_status,
+    doc: {
+        meta: [4, "Long", 2, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in alternating colors (wrapping K-A) from the starter base rank.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "83 cards in Stock after setup; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Starter card sets base rank; build UP in alternating colors wrapping K-A." },
+            { index: 10, name: "Tableau Columns (1-9)", desc: "All 9 columns start with 1 face-up card; build down alternating colors wrapping A-K; empty columns auto-refill from Waste/Stock." },
+            { index: 19, name: "Terrace Reserve (11 Cards)", desc: "11-card reserve; top card plays directly to Foundations only." }
+        ]
+    }
+})
+
+# --- Mamy Susan (2d Forty Thieves/Terrace hybrid: 0 Stock 58, 1 Waste, 2..9 Fnd A->K suit, 10..19 10x4 Tab alt-color single, 20 6-card Reserve to Fnd only) ---
+def msus_deal():
+    k = 0
+    while k < 6 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 20)
+        flip_card(20, zone_size(20) - 1, k == 5)
+        k = k + 1
+    z = 10
+    while z <= 19:
+        c = 0
+        while c < 4 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            c = c + 1
+        z = z + 1
+    if not is_solver_sim():
+        set_zone_badge(20, "top", "RES: " + str(zone_size(20)), zone_size(20) == 0)
+    return True
+
+def msus_eval():
+    f_cnt = 0
+    z = 2
+    while z <= 9:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    score = f_cnt * 320 - zone_size(20) * 120 - zone_size(1) * 8 - zone_size(0) * 2
+    z = 10
+    while z <= 19:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 65
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 25
+            i = i + 1
+        z = z + 1
+    return score
+
+def msus_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 10 and z <= 20)
+
+def msus_drop(fz, i, tz):
+    if fz == tz or not msus_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if fz == 20:
+        return False
+    if tz >= 10 and tz <= 19:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def msus_te():
+    sz = zone_size(20)
+    if sz > 0 and not card_face_up(20, sz - 1):
+        flip_card(20, sz - 1, True)
+    if not is_solver_sim():
+        set_zone_badge(20, "top", "RES: " + str(zone_size(20)), zone_size(20) == 0)
+    return True
+
+sol.define_game({
+    id: "mamy_susan",
+    name: "Mamy Susan",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "alt_color", "single_card"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Forty Thieves meets Terrace: 10 open columns of 4 building down in alternating colors (single cards, any card to empty), a 6-card Reserve playing to Foundations only, and Draw-1 Stock with no redeals.",
+    decks: 2,
+    tableaus: 11,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 22,
+    demo_seeds: [22, 32, 35],
+    eval_heuristic: msus_eval,
+    on_deal: msus_deal,
+    can_pick: msus_pick,
+    can_drop: msus_drop,
+    on_stock_click: t2_stock,
+    on_turn_end: msus_te,
+    get_status: t2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "58 cards in Stock; draw 1 to Waste (no redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (10x4 Open)", desc: "10 columns of 4 face-up cards; build down alternating colors (single cards); any card fills spaces." },
+            { index: 20, name: "6-Card Reserve", desc: "6 cards (only top face-up); top card plays to Foundations only." }
+        ]
+    }
+})
+
+# --- Empress of Italy (4d Terrace by Thomas Warfield: 0 Stock 177, 1 Waste, 2..17 16 alt-color wrap Fnd, 18..28 11 Tab x1, 29 19-card Reserve) ---
+def eoi_deal():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 2)
+        flip_card(2, 0, True)
+        br = card_rank(2, 0)
+        set_stat("BASE_RANK", br)
+        if not is_solver_sim():
+            set_zone_badge(2, "top", "BASE: " + t2_rank_str(br), True)
+    k = 0
+    while k < 19 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 29)
+        flip_card(29, zone_size(29) - 1, True)
+        k = k + 1
+    z = 18
+    while z <= 28 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    if not is_solver_sim():
+        set_zone_badge(29, "top", "RES: " + str(zone_size(29)), zone_size(29) == 0)
+    return True
+
+def eoi_eval():
+    f_cnt = 0
+    z = 2
+    while z <= 17:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    runs = 0
+    z = 18
+    while z <= 28:
+        sz = zone_size(z)
+        k = 0
+        while k < sz - 1:
+            r1 = card_rank(z, k)
+            r2 = card_rank(z, k + 1)
+            if card_is_red(z, k) != card_is_red(z, k + 1) and (r2 == r1 - 1 or (r1 == 1 and r2 == 13)):
+                runs = runs + 1
+            k = k + 1
+        z = z + 1
+    return f_cnt * 600 - zone_size(29) * 180 + runs * 25 - zone_size(1) * 10 - zone_size(0) * 2
+
+def eoi_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 18 and z <= 28) or z == 29
+
+def eoi_drop(fz, fi, tz):
+    if fz == tz or not eoi_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    if tz >= 2 and tz <= 17:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        if fsz >= 13:
+            return False
+        return card_is_red(tz, fsz - 1) != card_is_red(fz, fi) and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if fz == 29:
+        return False
+    if tz >= 18 and tz <= 28:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_is_red(tz, tsz - 1) == card_is_red(fz, fi):
+            return False
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    return False
+
+def eoi_te():
+    z = 18
+    while z <= 28:
+        if zone_size(z) == 0:
+            if zone_size(1) > 0:
+                move_cards(1, zone_size(1) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(0) > 0:
+                move_cards(0, zone_size(0) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    if not is_solver_sim():
+        set_zone_badge(29, "top", "RES: " + str(zone_size(29)), zone_size(29) == 0)
+    return True
+
+def eoi_status():
+    total = 0
+    z = 2
+    while z <= 17:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 208:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "empress_of_italy",
+    name: "Empress of Italy",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "four_deck", "reserve", "alt_color", "wrapping"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Four-deck expansion of Terrace / Queen of Italy by Thomas Warfield: 16 alternating-color wrapping Foundations from a dealt base rank, 11 Tableau columns (auto-refilling), and a 19-card Terrace Reserve playing to Foundations only.",
+    decks: 4,
+    tableaus: 12,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: eoi_eval,
+    on_deal: eoi_deal,
+    can_pick: eoi_pick,
+    can_drop: eoi_drop,
+    on_stock_click: t2_stock,
+    on_turn_end: eoi_te,
+    get_status: eoi_status,
+    doc: {
+        meta: [5, "Epic", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 16 Foundations up in alternating colors (wrapping K->A) from the starter base rank (208 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "177 cards in Stock after setup; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-16)", desc: "Starter card sets base rank; build UP in alternating colors wrapping K->A (13 cards each)." },
+            { index: 18, name: "Tableau Columns (1-11)", desc: "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock." },
+            { index: 29, name: "Terrace Reserve (19 Cards)", desc: "19-card face-up reserve; top card plays directly to Foundations only." }
+        ]
+    }
+})
+
+# --- Wood (2d Terrace cousin: 8 Tableau cols 10..17 + 10-card Terrace Reserve 18, alt-color wrap Fnd, 0 redeals) ---
+def wd_deal():
+    return t2_deal(17, 18, 10)
+def wd_eval():
+    return t2_eval(17, 18)
+def wd_pick(z, i):
+    return t2_pick(17, 18, z, i)
+def wd_drop(fz, fi, tz):
+    return t2_drop(17, 18, fz, fi, tz)
+def wd_te():
+    return t2_te(17, 18)
+
+sol.define_game({
+    id: "wood",
+    name: "Wood",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "alt_color", "wrapping"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Two-deck Terrace cousin with 8 auto-refilling Tableau columns, 8 alternating-color wrapping Foundations from a dealt base rank, and a 10-card foundation-only Reserve.",
+    decks: 2,
+    tableaus: 9,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 5,
+    demo_seeds: [5, 13, 37],
+    eval_heuristic: wd_eval,
+    on_deal: wd_deal,
+    can_pick: wd_pick,
+    can_drop: wd_drop,
+    on_stock_click: t2_stock,
+    on_turn_end: wd_te,
+    get_status: t2_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in alternating colors (wrapping K-A) from the starter base rank (104 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "85 cards in Stock after setup; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Starter card sets base rank; build UP in alternating colors wrapping K-A." },
+            { index: 10, name: "Tableau Columns (1-8)", desc: "8 columns (1 card each); build down alternating colors wrapping A-K; empty columns auto-refill from Waste/Stock." },
+            { index: 18, name: "Terrace Reserve (10 Cards)", desc: "10-card reserve; top card plays directly to Foundations only." }
+        ]
+    }
+})
+
+
+
+# =============================================================================
+# Admiral's Patience (4 Decks General's Patience / Terrace: 2..17 16 Suit-Up Wrap Fnd,
+#                     18..28 11 Tableau cols alt-color wrap, 29 19-card Terrace Reserve)
+# =============================================================================
+
+def adm_drop(fz, fi, tz):
+    if fz == tz or not eoi_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    s = card_suit(fz, fi)
+    if tz >= 2 and tz <= 17:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        if fsz >= 13:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if fz == 29:
+        return False
+    if tz >= 18 and tz <= 28:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_is_red(tz, tsz - 1) == card_is_red(fz, fi):
+            return False
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    return False
+
+sol.define_game({
+    id: "admirals_patience",
+    name: "Admiral's Patience",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "four_deck", "reserve", "same_suit", "wrapping"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "canfield_wrap",
+    wrap_ranks: True,
+    description: "Four-deck General's Patience (Terrace with same-suit wrapping Foundations). 16 suit-up wrapping Foundations from a dealt base rank, 11 auto-refilling Tableau columns, and a 19-card Terrace Reserve.",
+    decks: 4,
+    tableaus: 12,
+    foundations: 16,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: eoi_eval,
+    on_deal: eoi_deal,
+    can_pick: eoi_pick,
+    can_drop: adm_drop,
+    on_stock_click: t2_stock,
+    on_turn_end: eoi_te,
+    get_status: eoi_status,
+    doc: {
+        meta: [5, "Epic", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 16 Foundations up in SUIT (wrapping K->A) from the starter base rank (208 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "177 cards in Stock after setup; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-16)", desc: "Starter card sets base rank; build UP in suit wrapping K->A (13 cards each)." },
+            { index: 18, name: "Tableau Columns (1-11)", desc: "11 columns starting with 1 face-up card; build down alternating colors wrapping A->K; empty columns auto-refill." },
+            { index: 29, name: "Terrace Reserve (19 Cards)", desc: "19-card face-up reserve; top card plays directly to Foundations only." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Bastille Day (2 Decks: 0 Stock, 1 Waste, 2..9 8 Foundations A->K,
+#               10..17 8 Tableau cols of 4 (3 down, 1 up), 18 9-card Reserve,
+#               19 12-card Bastille (4 cards + 8 Kings face-down))
+# =============================================================================
+
+def bday_deal():
+    # First extract 4 cards + all 8 Kings into Bastille (zone 19), face-down
+    k = 0
+    while k < 4 and zone_size(0) > 0:
+        i = zone_size(0) - 1
+        while i >= 0 and card_rank(0, i) == 13:
+            i = i - 1
+        if i >= 0:
+            extract_card(0, i, 19)
+            flip_card(19, zone_size(19) - 1, False)
+        k = k + 1
+    i = zone_size(0) - 1
+    while i >= 0:
+        if card_rank(0, i) == 13:
+            extract_card(0, i, 19)
+            flip_card(19, zone_size(19) - 1, False)
+        i = i - 1
+    # Deal 8 tableau columns of 4 (3 down, 1 up)
+    z = 10
+    while z <= 17:
+        k = 0
+        while k < 4 and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, k, k == 3)
+            k = k + 1
+        z = z + 1
+    # Deal 9 face-up cards to Reserve (18)
+    k = 0
+    while k < 9 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 18)
+        flip_card(18, zone_size(18) - 1, True)
+        k = k + 1
+    return True
+
+def bday_eval():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 260 - zone_size(19) * 20 - zone_size(18) * 10 - zone_size(0)
+
+def bday_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    if z == 1 or z == 18:
+        return i == sz - 1
+    if z >= 10 and z <= 17:
+        if not card_face_up(z, i):
+            return False
+        if i == sz - 1:
+            return True
+        k = i
+        while k < sz - 1:
+            if card_is_red(z, k) == card_is_red(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+                return False
+            k = k + 1
+        return True
+    return False
+
+def bday_drop(fz, i, tz):
+    if fz == tz or not bday_pick(fz, i):
+        return False
+    sz = zone_size(fz)
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != sz - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def bday_te():
+    z = 10
+    while z <= 17:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    if zone_size(18) == 0 and zone_size(19) > 0:
+        move_cards(19, zone_size(19) - 1, 18)
+        flip_card(18, 0, True)
+    return True
+
+def bday_status():
+    f = 0
+    z = 2
+    while z <= 9:
+        f = f + zone_size(z)
+        z = z + 1
+    if f == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "bastille_day",
+    name: "Bastille Day",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "two_deck", "reserve", "alt_color"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck historical patience where all 8 Kings sit atop 4 hidden cards in the Bastille stack. Clear the 9-card Reserve to liberate the Bastille one card at a time; 8 columns of 4 (3 down, 1 up), draw 1, 0 redeals.",
+    decks: 2,
+    tableaus: 10,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: bday_eval,
+    on_deal: bday_deal,
+    can_pick: bday_pick,
+    can_drop: bday_drop,
+    on_stock_click: t2_stock,
+    on_turn_end: bday_te,
+    get_status: bday_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "51 cards in Stock; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (1-8)", desc: "8 columns of 4 (3 down, 1 up); build down alternating colors; ordered runs move; any card fills empty." },
+            { index: 18, name: "Reserve (9 Cards)", desc: "Top card plays to Tableau or Foundations; once empty, cards from the Bastille auto-deal here one by one." },
+            { index: 19, name: "The Bastille (12 Cards)", desc: "8 face-down Kings atop 4 cards; unlocks once the Reserve is cleared." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Madame (3 Decks Terrace: 0 Stock, 1 Waste, 2..13 12 Alt-Color Wrap Foundations,
+#         14..23 10 Auto-Refilling Tableau cols, 24 15-card Terrace Reserve, 0 redeals)
+# =============================================================================
+
+def mdm_deal():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 2)
+        flip_card(2, 0, True)
+        set_stat("BASE_RANK", card_rank(2, 0))
+    z = 14
+    while z <= 23 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, 0, True)
+        z = z + 1
+    k = 0
+    while k < 15 and zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 24)
+        flip_card(24, k, True)
+        k = k + 1
+    return True
+
+def mdm_eval():
+    f = 0
+    z = 2
+    while z <= 13:
+        f = f + zone_size(z)
+        z = z + 1
+    return f * 300 - zone_size(24) * 35 - zone_size(0) - zone_size(1) * 2
+
+def mdm_pick(z, i):
+    sz = zone_size(z)
+    if sz == 0 or i != sz - 1:
+        return False
+    return z == 1 or (z >= 14 and z <= 24)
+
+def mdm_drop(fz, fi, tz):
+    if fz == tz or not mdm_pick(fz, fi):
+        return False
+    r = card_rank(fz, fi)
+    if tz >= 2 and tz <= 13:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        if fsz >= 13:
+            return False
+        return card_is_red(tz, fsz - 1) != card_is_red(fz, fi) and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if fz == 24:
+        return False
+    if tz >= 14 and tz <= 23:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        if card_is_red(tz, tsz - 1) == card_is_red(fz, fi):
+            return False
+        tr = card_rank(tz, tsz - 1)
+        exp = tr - 1
+        if exp == 0:
+            exp = 13
+        return r == exp
+    return False
+
+def mdm_te():
+    z = 14
+    while z <= 23:
+        if zone_size(z) == 0:
+            if zone_size(1) > 0:
+                move_cards(1, zone_size(1) - 1, z)
+                flip_card(z, 0, True)
+            elif zone_size(0) > 0:
+                move_cards(0, zone_size(0) - 1, z)
+                flip_card(z, 0, True)
+        z = z + 1
+    return True
+
+def mdm_status():
+    f = 0
+    z = 2
+    while z <= 13:
+        f = f + zone_size(z)
+        z = z + 1
+    if f == 156:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "madame",
+    name: "Madame",
+    family: "Terrace",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "three_deck", "reserve", "alt_color", "wrapping"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "custom",
+    wrap_ranks: True,
+    description: "Three-deck Terrace (156 cards): 12 alternating-color wrapping Foundations from a dealt base rank, 10 auto-refilling Tableau columns, and a 15-card Terrace Reserve playing to Foundations only.",
+    decks: 3,
+    tableaus: 11,
+    foundations: 12,
+    freecells: 0,
+    tableau_deal_counts: [0,0,0,0,0,0,0,0,0,0,0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "waste_draw_1",
+    stock_deal_count: 1,
+    max_redeals: 0,
+    demo_seed: 1,
+    demo_seeds: [1],
+    eval_heuristic: mdm_eval,
+    on_deal: mdm_deal,
+    can_pick: mdm_pick,
+    can_drop: mdm_drop,
+    on_stock_click: t2_stock,
+    on_turn_end: mdm_te,
+    get_status: mdm_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 12 Foundations up in alternating colors (wrapping K->A) from the starter base rank (156 cards).", "Stock is exhausted and no legal moves remain."],
+        zones: [
+            { index: 0, name: "Stock & Waste", desc: "130 cards in Stock; draw 1 to Waste (0 redeals)." },
+            { index: 2, name: "Foundations (1-12)", desc: "Starter card sets base rank; build UP in alternating colors wrapping K->A." },
+            { index: 14, name: "Tableau (10 Columns)", desc: "Build down alternating colors wrapping A->K; empty columns auto-refill from Waste/Stock." },
+            { index: 24, name: "Terrace Reserve (15 Cards)", desc: "15-card face-up reserve; top card plays directly to Foundations only." }
         ]
     }
 })

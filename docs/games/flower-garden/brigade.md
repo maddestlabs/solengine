@@ -24,8 +24,9 @@ video: null
 | **Eatscript Source** | [games/flower_garden.eats](../../../games/flower_garden.eats) |
 | **Play Online** | [Play Brigade](https://solitaireengine.org/?game=brigade) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Flower Garden with 4 Aces pre-placed, 7 open columns of 5 (35), and a 13-card reserve `[Parlett1979]`, `[MoreheadMottSmith1949]`.
 
 ## 2. Solver Considerations

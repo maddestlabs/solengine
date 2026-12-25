@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/beleaguered_castle.eats](../../../games/beleaguered_castle.eats) |
 | **Play Online** | [Play Raglan](https://solitaireengine.org/?game=raglan) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Open-board cousin of King Albert with 4 Aces pre-placed, 9 columns (`7,7,7,6,5,4,3,2,1`), and a 6-card face-up Reserve `[Parlett1979]`, `[SolitaireForever2]`.
 
 ## 2. Solver Considerations

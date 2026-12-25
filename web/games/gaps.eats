@@ -488,3 +488,328 @@ sol.define_game({
         ]
     }
 })
+
+# --- House of Commons (Stripped 40-card Montana: 2..10 + 4 Aces removed as gaps, 4x10 grid 1..40, Stock 41, 1 redeal) ---
+def hoc_row_locked_len(row):
+    base = 1 + row * 10
+    if zone_size(base) == 0 or card_rank(base, 0) != 2:
+        return 0
+    suit = card_suit(base, 0)
+    locked = 1
+    c = 1
+    while c < 9:
+        z = base + c
+        if zone_size(z) == 0 or card_suit(z, 0) != suit or card_rank(z, 0) != c + 2:
+            return locked
+        locked = locked + 1
+        c = c + 1
+    return locked
+
+def hoc_refresh_badges():
+    if not is_solver_sim():
+        redeals = get_stat("REDEALS_LEFT", 0)
+        set_zone_badge(41, "top", "REDEALS: " + str(redeals), redeals > 0)
+    return True
+
+def hoc_on_deal():
+    z = 1
+    while z <= 40:
+        if zone_size(z) > 0 and card_rank(z, 0) == 1:
+            move_cards(z, 0, 0)
+            flip_card(0, zone_size(0) - 1, True)
+        z = z + 1
+    set_stat("REDEALS_LEFT", 1)
+    hoc_refresh_badges()
+    return True
+
+def hoc_eval():
+    score = (hoc_row_locked_len(0) + hoc_row_locked_len(1) + hoc_row_locked_len(2) + hoc_row_locked_len(3)) * 250
+    z = 1
+    while z <= 40:
+        if zone_size(z) == 0:
+            col = (z - 1) % 10
+            if col == 0:
+                score = score + 45
+            else:
+                lz = z - 1
+                if zone_size(lz) > 0 and card_rank(lz, 0) < 10:
+                    score = score + 35
+        z = z + 1
+    return score + get_stat("REDEALS_LEFT", 0) * 15
+
+def hoc_pick(z, i):
+    return z >= 1 and z <= 40 and zone_size(z) > 0 and i == 0
+
+def hoc_drop(fz, i, tz):
+    if fz == tz or not hoc_pick(fz, i):
+        return False
+    if tz < 1 or tz > 40 or zone_size(tz) != 0:
+        return False
+    col = (tz - 1) % 10
+    r = card_rank(fz, 0)
+    s = card_suit(fz, 0)
+    if col == 0:
+        return r == 2
+    lz = tz - 1
+    if zone_size(lz) == 0:
+        return False
+    lr = card_rank(lz, 0)
+    if lr >= 10:
+        return False
+    return card_suit(lz, 0) == s and r == lr + 1
+
+def hoc_redeal():
+    redeals = get_stat("REDEALS_LEFT", 0)
+    if redeals <= 0:
+        return False
+    l0 = hoc_row_locked_len(0)
+    l1 = hoc_row_locked_len(1)
+    l2 = hoc_row_locked_len(2)
+    l3 = hoc_row_locked_len(3)
+    row = 0
+    while row < 4:
+        base = 1 + row * 10
+        c = l0
+        if row == 1:
+            c = l1
+        elif row == 2:
+            c = l2
+        elif row == 3:
+            c = l3
+        while c < 10:
+            z = base + c
+            if zone_size(z) > 0:
+                move_cards(z, 0, 41)
+            c = c + 1
+        row = row + 1
+    if zone_size(41) == 0:
+        return False
+    shuffle_zone(41)
+    row = 0
+    while row < 4:
+        base = 1 + row * 10
+        c = l0 + 1
+        if row == 1:
+            c = l1 + 1
+        elif row == 2:
+            c = l2 + 1
+        elif row == 3:
+            c = l3 + 1
+        while c < 10 and zone_size(41) > 0:
+            z = base + c
+            move_cards(41, zone_size(41) - 1, z)
+            flip_card(z, 0, True)
+            c = c + 1
+        row = row + 1
+    set_stat("REDEALS_LEFT", redeals - 1)
+    hoc_refresh_badges()
+    return True
+
+def hoc_status():
+    if hoc_row_locked_len(0) + hoc_row_locked_len(1) + hoc_row_locked_len(2) + hoc_row_locked_len(3) == 36:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "house_of_commons",
+    name: "House of Commons",
+    family: "Gaps",
+    category: "POPULAR",
+    mechanic: "sequence",
+    visibility: "open",
+    tags: ["classic", "grid", "gaps", "piquet", "single_deck"],
+    layout: "grid",
+    grid_cols: 10,
+    foundation_mode: "custom",
+    description: "Stripped-deck Montana (Gaps) played with cards 2 through 10 only (J, Q, K excluded; 4 Aces removed to open gaps). Arrange all 4 suits 2 to 10 across 4 rows of 10 with 1 shuffle redeal.",
+    decks: 1,
+    exclude_ranks: [11, 12, 13],
+    tableaus: 40,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 1,
+    demo_seed: 41,
+    demo_seeds: [41],
+    eval_heuristic: hoc_eval,
+    on_deal: hoc_on_deal,
+    can_pick: hoc_pick,
+    can_drop: hoc_drop,
+    on_stock_click: hoc_redeal,
+    get_status: hoc_status,
+    doc: {
+        meta: [2, "Quick", 2, "Accessible", 3, "Tactical"],
+        aliases: [],
+        goal: ["Arrange all 4 suits in 2-to-10 ascending order across the 4x10 grid.", "Redeal is used and all 4 gaps sit behind 10s or other gaps."],
+        zones: [
+            { index: 0, name: "Removed Aces", desc: "4 Aces extracted on deal to open the initial 4 gaps." },
+            { index: 1, name: "4x10 Grid", desc: "Fill each gap with the next card in suit after its left neighbor (Twos fill leftmost gaps)." },
+            { index: 41, name: "Redeal", desc: "Click once to gather and reshuffle all unlocked cards (1 redeal)." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Free Parking (Montana / Gaps where cards may also move into a gap to the LEFT
+#               of a same-suit card one rank higher)
+# =============================================================================
+
+def fp_can_drop(from_z, i, to_z):
+    if from_z == to_z or from_z < 1 or from_z > 52 or zone_size(from_z) == 0 or i != 0:
+        return False
+    if to_z < 1 or to_z > 52 or zone_size(to_z) != 0:
+        return False
+    col = (to_z - 1) % 13
+    r = card_rank(from_z, 0)
+    s = card_suit(from_z, 0)
+    if col == 0 and r == 2:
+        return True
+    if col > 0:
+        left_z = to_z - 1
+        if zone_size(left_z) > 0:
+            lr = card_rank(left_z, 0)
+            if lr < 13 and card_suit(left_z, 0) == s and r == lr + 1:
+                return True
+    if col < 12:
+        right_z = to_z + 1
+        if zone_size(right_z) > 0:
+            rr = card_rank(right_z, 0)
+            if rr > 2 and card_suit(right_z, 0) == s and r == rr - 1:
+                return True
+    return False
+
+sol.define_game({
+    id: "free_parking",
+    name: "Free Parking",
+    family: "Gaps",
+    category: "POPULAR",
+    mechanic: "sorting",
+    visibility: "open",
+    tags: ["classic", "open", "grid", "gaps", "redeal", "single_deck"],
+    layout: "grid",
+    grid_cols: 13,
+    description: "Bidirectional Montana / Gaps (2 redeals): fill a gap either with the next higher same-suit card to the right OR the next lower same-suit card to the left!",
+    decks: 1,
+    tableaus: 52,
+    foundations: 1,
+    freecells: 0,
+    tableau_deal_counts: [1,1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,1,1,1,1,1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 1,
+    max_redeals: 2,
+    demo_seed: 21,
+    demo_seeds: [21, 29, 37],
+    eval_heuristic: gaps_eval,
+    on_deal: gaps_on_deal,
+    can_pick: gaps_can_pick,
+    can_drop: fp_can_drop,
+    on_stock_click: gaps_redeal,
+    get_status: gaps_status,
+    doc: {
+        meta: [2, "Quick", 2, "Low Luck", 3, "Tactical"],
+        aliases: [],
+        goal: ["Arrange all 4 suits in ascending 2-to-King rows across the 4x13 grid.", "All 2 redeals are exhausted with no legal gap moves."],
+        zones: [
+            { index: 1, name: "4x13 Grid", desc: "Fill any gap with the same-suit card +1 higher than its left neighbor OR -1 lower than its right neighbor (2s fill col 1)." },
+            { index: 53, name: "Redeal (2 Left)", desc: "Click to shuffle all unlocked cards and re-deal leaving a gap after each locked sequence." }
+        ]
+    }
+})
+
+
+# =============================================================================
+# Spaces and Aces (1 Deck 4x14 Open Montana without Redeals; Aces stay in play!)
+# Zone Map (layout: "grid", foundations: 0, tableaus: 56, grid_cols: 14, stock: none):
+#   0..55 : 4 rows x 14 cols; col 0 starts empty (accepts Aces), cols 1..13 hold all 52 cards
+# =============================================================================
+
+def saa_row_locked(row):
+    base = row * 14
+    if zone_size(base) == 0 or card_rank(base, 0) != 1:
+        return 0
+    s = card_suit(base, 0)
+    c = 1
+    while c < 13:
+        z = base + c
+        if zone_size(z) == 0 or card_suit(z, 0) != s or card_rank(z, 0) != c + 1:
+            return c
+        c = c + 1
+    return 13
+
+def saa_eval():
+    return (saa_row_locked(0) + saa_row_locked(1) + saa_row_locked(2) + saa_row_locked(3)) * 200
+
+def saa_pick(z, i):
+    if z < 0 or z > 55 or zone_size(z) == 0 or i != 0:
+        return False
+    row = math.floor(z / 14)
+    col = z % 14
+    if col < saa_row_locked(row):
+        return False
+    return True
+
+def saa_drop(fz, i, tz):
+    if fz == tz or not saa_pick(fz, i) or tz < 0 or tz > 55 or zone_size(tz) != 0:
+        return False
+    col = tz % 14
+    r = card_rank(fz, 0)
+    s = card_suit(fz, 0)
+    if col == 0:
+        return r == 1
+    lz = tz - 1
+    if zone_size(lz) == 0:
+        return False
+    lr = card_rank(lz, 0)
+    if lr >= 13:
+        return False
+    return card_suit(lz, 0) == s and r == lr + 1
+
+def saa_status():
+    total = saa_row_locked(0) + saa_row_locked(1) + saa_row_locked(2) + saa_row_locked(3)
+    if total == 52:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "spaces_and_aces",
+    name: "Spaces and Aces",
+    family: "Gaps",
+    category: "POPULAR",
+    mechanic: "sorting",
+    visibility: "open",
+    tags: ["classic", "open", "grid", "gaps", "pure_skill", "single_deck"],
+    layout: "grid",
+    grid_cols: 14,
+    description: "No-redeal 4x14 Montana where all 4 Aces remain in play! Start each row with an Ace in column 1 and build ascending same-suit rows A through K with 0 redeals.",
+    decks: 1,
+    tableaus: 56,
+    foundations: 0,
+    freecells: 0,
+    tableau_deal_counts: [0,1,1,1,1,1,1,1,1,1,1,1,1,1, 0,1,1,1,1,1,1,1,1,1,1,1,1,1, 0,1,1,1,1,1,1,1,1,1,1,1,1,1, 0,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 18,
+    demo_seeds: [18, 26, 42],
+    eval_heuristic: saa_eval,
+    can_pick: saa_pick,
+    can_drop: saa_drop,
+    get_status: saa_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Arrange all 4 suits in ascending Ace-to-King rows across columns 1-13 (52 cards).", "All 4 gaps sit to the right of Kings with no legal moves."],
+        zones: [
+            { index: 0, name: "4x14 Grid", desc: "Col 1 starts empty for Aces; fill any gap with the same-suit card +1 higher than its left neighbor. No redeals." }
+        ]
+    }
+})

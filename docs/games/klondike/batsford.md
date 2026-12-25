@@ -36,6 +36,7 @@ Classic difficult two-deck Klondike variant known for its 3-King reserve pile `[
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Stock (`0`):** 49 cards face-down.
 - **Waste (`1`):** Empty.

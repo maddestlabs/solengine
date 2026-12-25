@@ -36,6 +36,7 @@ Classic 8-column Forty Thieves cousin allowing any-suit downward building `[Parl
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 2 standard 52-card decks (104 cards).
 - **Stock (`0`):** 72 cards face-down.

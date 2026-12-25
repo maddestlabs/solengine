@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/forty_thieves.eats](../../../games/forty_thieves.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck *Forty Thieves* cousin: 10 columns of 4 (3 down, 1 up), alternating-color ordered runs, draw 1, 0 redeals. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

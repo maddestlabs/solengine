@@ -184,24 +184,45 @@ class SolLiteApp {
   }
 
   async selectGame(gameId, seed = null, opts = {}) {
-    const entry = this.manifest.find((g) => g.id === gameId);
-    const file = opts.file || (entry && entry.file) || '';
-    if (file) this.currentFile = file;
+    let entry = this.manifest.find((g) => g.id === gameId);
+    let file = opts.file || (entry && entry.file) || '';
 
-    if (file && !this.loadedFiles.has(file)) {
-      if (!this.embedMode) this._showToast(`Loading ${(entry && entry.name) || gameId}\u2026`);
+    const tryLoadFile = async (candidateFile) => {
+      if (!candidateFile) return false;
+      if (this.loadedFiles.has(candidateFile)) return true;
       try {
-        const resp = await fetch(`./games/${file}`);
+        const resp = await fetch(`./games/${candidateFile}`);
         if (resp.ok) {
           const src = await resp.text();
-          this.api.loadEats(src, `games/${file}`);
-          this.loadedFiles.add(file);
+          this.api.loadEats(src, `games/${candidateFile}`);
+          this.loadedFiles.add(candidateFile);
+          return true;
         }
       } catch (err) {
-        console.warn('Failed to fetch game file:', err);
+        console.warn('Failed to fetch game file:', candidateFile, err);
       }
-      this._hideToast();
+      return false;
+    };
+
+    if (!this.embedMode && file && !this.loadedFiles.has(file)) {
+      this._showToast(`Loading ${(entry && entry.name) || gameId}\u2026`);
     }
+
+    let loaded = await tryLoadFile(file);
+    if (!loaded) {
+      // Fallback: if ?file= was stale or omitted, load manifest.json and resolve by gameId
+      if (this.manifest.length === 0) {
+        await this._loadManifest();
+      }
+      entry = this.manifest.find((g) => g.id === gameId);
+      const manifestFile = (entry && entry.file) || '';
+      if (manifestFile && manifestFile !== file) {
+        file = manifestFile;
+        loaded = await tryLoadFile(file);
+      }
+    }
+    if (file && loaded) this.currentFile = file;
+    this._hideToast();
 
     let useSeed;
     if (seed != null) {

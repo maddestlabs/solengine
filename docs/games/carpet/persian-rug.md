@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 (104 cards) |
 | **Eatscript Source** | [games/carpet.eats](../../../games/carpet.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 Pre-seed 4 Aces and 4 Kings, deal 64 cards into the 8×8 woven rug (`8..71`), and deal the remaining 32 cards into 8 open reserve piles of 4 (`72..79`) `[GoodsolPGS]`. Build ±1 by suit on reserves; any free card fills an empty reserve.
 
 ## Solver Considerations

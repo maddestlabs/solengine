@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/algerian.eats](../../../games/algerian.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck *Algerian* cousin with six 6-card reserves that each convert into a single-card free cell once emptied. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

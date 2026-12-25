@@ -1,4 +1,5 @@
 #include "solengine/script_rule_engine.hpp"
+#include "solengine/victory_anim_registry.hpp"
 #include "solengine/campaign_store.hpp"
 #include "solengine/card_layout_codec.hpp"
 #include "solengine/game_definition.hpp"
@@ -309,7 +310,7 @@ bool ScriptRuleEngine::loadScriptForGame(const std::string& source, const std::s
         });
     for (const char* m : {"define_theme", "set_theme", "create_theme", "define_deck", "set_deck",
                           "set_emsh_deck", "set_background", "set_corner_radius", "define_ambience", "define_sound_pack",
-                          "define_postfx", "set_postfx", "define_preset", "define_series",
+                          "define_postfx", "set_postfx", "define_preset", "define_series", "define_victory_anim",
                           "get_setting", "set_setting", "list_settings"}) {
         evaluator_.registerMemberFunction("sol", m, noopFn);
     }
@@ -1136,32 +1137,60 @@ void ScriptRuleEngine::registerHostApi() {
         return Value(true);
     });
 
-    auto parseVictoryStage = [](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) -> VictoryStageSpec {
-        VictoryStageSpec spec{};
+    auto appendVictoryStages = [this](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs,
+                                      std::vector<VictoryStageSpec>& outStages) {
+        if (!args.empty() && args[0].isDict()) {
+            const auto& d = args[0];
+            const std::string refKey = d.hasKey("anim")
+                ? d.get("anim").asString()
+                : (d.hasKey("preset") ? d.get("preset").asString() : std::string{});
+            if (!refKey.empty()) {
+                if (const auto* ref = VictoryAnimRegistry::instance().find(refKey)) {
+                    const float delayOffset = std::max(0.0f, d.get("delay", Value(0.0)).asFloat(0.0f));
+                    const bool hasDur = d.hasKey("duration");
+                    const float durOverride = std::max(0.0f, d.get("duration", Value(0.0)).asFloat(0.0f));
+                    for (auto s : ref->choreography.stages) {
+                        s.delay += delayOffset;
+                        if (hasDur) s.duration = durOverride;
+                        outStages.push_back(s);
+                    }
+                    return;
+                }
+            }
+            VictoryStageSpec spec{};
+            if (parseVictoryStageFromDict(d, spec)) {
+                outStages.push_back(spec);
+            }
+            return;
+        }
+
         const std::string typeStr = eatsbits::eatscript::resolveArg(args, kwargs, 0, "type", Value("cascade_bounce")).asString();
-        if (typeStr == "figure_eight" || typeStr == "figure8") {
-            spec.type = VictoryAnimType::FigureEight;
-        } else if (typeStr == "spiral_vortex" || typeStr == "spiral") {
-            spec.type = VictoryAnimType::SpiralVortex;
-        } else if (typeStr == "orbit_ring" || typeStr == "orbit") {
-            spec.type = VictoryAnimType::OrbitRing;
-        } else if (typeStr == "fireworks" || typeStr == "firework_burst") {
-            spec.type = VictoryAnimType::Fireworks;
-        } else if (typeStr == "deck_drop" || typeStr == "deckdrop" || typeStr == "scatter_vacuum") {
-            spec.type = VictoryAnimType::DeckDrop;
-        } else {
-            spec.type = VictoryAnimType::CascadeBounce;
+        const bool hasStageOverrides = (args.size() > 1) ||
+            std::any_of(kwargs.begin(), kwargs.end(), [](const auto& kv) {
+                return kv.first != "type" && kv.first != "delay" && kv.first != "duration";
+            });
+        if (!hasStageOverrides) {
+            if (const auto* ref = VictoryAnimRegistry::instance().find(typeStr)) {
+                if (ref->isScripted()) {
+                    victoryChoreography_.scriptedAnimId = ref->id;
+                    return;
+                }
+                const float delayOffset = std::max(0.0f, eatsbits::eatscript::resolveArg(args, kwargs, 2, "delay", Value(0.0)).asFloat(0.0f));
+                const bool hasDur = kwargs.find("duration") != kwargs.end();
+                const float durOverride = hasDur ? std::max(0.0f, kwargs.at("duration").asFloat(0.0f)) : 0.0f;
+                for (auto s : ref->choreography.stages) {
+                    s.delay += delayOffset;
+                    if (hasDur) s.duration = durOverride;
+                    outStages.push_back(s);
+                }
+                return;
+            }
         }
 
+        VictoryStageSpec spec{};
+        spec.type = parseVictoryAnimType(typeStr);
         const std::string srcStr = eatsbits::eatscript::resolveArg(args, kwargs, 1, "source", Value("foundation")).asString();
-        if (srcStr == "all_piles" || srcStr == "all") {
-            spec.source = VictoryCardSource::AllPiles;
-        } else if (srcStr == "synthetic_deck" || srcStr == "deck" || srcStr == "synthetic") {
-            spec.source = VictoryCardSource::SyntheticDeck;
-        } else {
-            spec.source = VictoryCardSource::Foundation;
-        }
-
+        spec.source = parseVictoryCardSource(srcStr);
         spec.delay = std::max(0.0f, eatsbits::eatscript::resolveArg(args, kwargs, 2, "delay", Value(0.0)).asFloat(0.0f));
         spec.duration = std::max(0.0f, eatsbits::eatscript::resolveArg(args, kwargs, 3, "duration", Value(0.0)).asFloat(0.0f));
         spec.stagger = std::max(0.0f, eatsbits::eatscript::resolveArg(args, kwargs, 4, "stagger", Value(0.08)).asFloat(0.08f));
@@ -1173,7 +1202,11 @@ void ScriptRuleEngine::registerHostApi() {
         spec.count = std::max(0, eatsbits::eatscript::resolveArg(args, kwargs, 10, "count", Value(0)).asInt(0));
         spec.burstCount = std::clamp(eatsbits::eatscript::resolveArg(args, kwargs, 11, "burst_count", Value(13)).asInt(13), 1, 52);
         spec.loop = eatsbits::eatscript::resolveArg(args, kwargs, 12, "loop", Value(true)).asBoolean(true);
-        return spec;
+        spec.trail = eatsbits::eatscript::resolveArg(args, kwargs, 13, "trail", Value(false)).asBoolean(false);
+        spec.trailLength = std::clamp(eatsbits::eatscript::resolveArg(args, kwargs, 14, "trail_length", Value(6)).asInt(6), 1, 16);
+        spec.trailSpacing = std::clamp(eatsbits::eatscript::resolveArg(args, kwargs, 15, "trail_spacing", Value(0.045)).asFloat(0.045f), 0.015f, 0.25f);
+        spec.trailAlpha = std::clamp(eatsbits::eatscript::resolveArg(args, kwargs, 16, "trail_alpha", Value(0.42)).asFloat(0.42f), 0.05f, 1.0f);
+        outStages.push_back(spec);
     };
 
     evaluator_.registerFunction("victory_clear_stages", [this](const std::vector<Value>&, const std::map<std::string, Value>&) -> Value {
@@ -1181,14 +1214,14 @@ void ScriptRuleEngine::registerHostApi() {
         return Value(true);
     });
 
-    evaluator_.registerFunction("victory_add_stage", [this, parseVictoryStage](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) -> Value {
-        victoryChoreography_.stages.push_back(parseVictoryStage(args, kwargs));
+    evaluator_.registerFunction("victory_add_stage", [this, appendVictoryStages](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) -> Value {
+        appendVictoryStages(args, kwargs, victoryChoreography_.stages);
         return Value(true);
     });
 
-    evaluator_.registerFunction("doc_victory_anim", [this, parseVictoryStage](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) -> Value {
+    evaluator_.registerFunction("doc_victory_anim", [this, appendVictoryStages](const std::vector<Value>& args, const std::map<std::string, Value>& kwargs) -> Value {
         victoryChoreography_.clear();
-        victoryChoreography_.stages.push_back(parseVictoryStage(args, kwargs));
+        appendVictoryStages(args, kwargs, victoryChoreography_.stages);
         return Value(true);
     });
 

@@ -38,6 +38,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 ### Setup & Deal
 - **Deck(s):** 1 standard 52-card deck (4 suits).
 - **Zones:**

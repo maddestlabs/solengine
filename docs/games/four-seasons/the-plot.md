@@ -23,7 +23,9 @@ video: null
 | **Decks** | 2 |
 | **Eatscript Source** | [games/four_seasons.eats](../../../games/four_seasons.eats) |
 
-## Overview & Rules
+## Formal Rules
+
+<GameLayoutDiagram />
 2-deck patience: finish Foundation 1 to 13 cards before unlocking the other 7 suitless wrapping foundations. `[Parlett1979]`, `[BVSSolitaire]`.
 
 ## Solver Considerations

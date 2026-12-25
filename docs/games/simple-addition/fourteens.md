@@ -36,6 +36,7 @@ video: null
 
 ## 2. Formal Rules
 
+<GameLayoutDiagram />
 - **Deal:** All 52 cards dealt face-up into **12 columns** (4 columns of 5 cards + 8 columns of 4 cards).
 - **Pairing:** Clear any two exposed column top cards whose ranks sum to **14**.
 - **Victory:** Clear all 52 cards.

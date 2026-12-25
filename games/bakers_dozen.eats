@@ -369,3 +369,495 @@ sol.define_game({
     }
 })
 
+# --- Board Patience (1d open: 2..5 Fnd wrap suit-up from starter, 6..15 10 cols [5x9, 6] up/down alt-color wrap, single card, any on empty) ---
+def bp_deal():
+    if zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, 2)
+        flip_card(2, 0, True)
+        set_stat("BASE_RANK", card_rank(2, 0))
+    z = 6
+    while z <= 15:
+        cnt = 5
+        if z == 15:
+            cnt = 6
+        k = 0
+        while k < cnt and zone_size(0) > 0:
+            move_cards(0, zone_size(0) - 1, z)
+            flip_card(z, zone_size(z) - 1, True)
+            k = k + 1
+        z = z + 1
+    return True
+
+def bp_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 250
+    z = 6
+    while z <= 15:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 60
+        else:
+            i = 0
+            while i < sz - 1:
+                if card_is_red(z, i) != card_is_red(z, i + 1):
+                    r1 = card_rank(z, i)
+                    r2 = card_rank(z, i + 1)
+                    if r2 == (r1 % 13) + 1 or r1 == (r2 % 13) + 1:
+                        score = score + 30
+                i = i + 1
+        z = z + 1
+    return score
+
+def bp_pick(z, i):
+    if z < 6 or z > 15:
+        return False
+    sz = zone_size(z)
+    return sz > 0 and i == sz - 1
+
+def bp_drop(fz, i, tz):
+    if fz == tz or not bp_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == get_stat("BASE_RANK", 1)
+        if fsz >= 13:
+            return False
+        return card_suit(tz, fsz - 1) == s and r == (card_rank(tz, fsz - 1) % 13) + 1
+    if tz >= 6 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        top_r = card_rank(tz, tsz - 1)
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and (r == (top_r % 13) + 1 or top_r == (r % 13) + 1)
+    return False
+
+sol.define_game({
+    id: "board_patience",
+    name: "Board Patience",
+    family: "Baker's Dozen",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "single_deck", "wrapping", "no_stock"],
+    layout: "columns",
+    tableau_build: "alt_color_updown",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "canfield_wrap",
+    wrap_ranks: True,
+    description: "Open single-deck Baker's Dozen cousin. One starter card sets the wrapping suit-up Foundation base rank; 10 open columns (nine of 5, one of 6) build up or down in alternating colors wrapping A to K (single cards, any card fills spaces).",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    max_redeals: 0,
+    demo_seed: 9,
+    demo_seeds: [9],
+    eval_heuristic: bp_eval,
+    on_deal: bp_deal,
+    can_pick: bp_pick,
+    can_drop: bp_drop,
+    get_status: gm_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit (wrapping K to A) from the dealt base rank.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Starter card sets base rank; build up in suit wrapping K to A." },
+            { index: 6, name: "Tableau (10 Columns)", desc: "Nine columns of 5 + one of 6, all face-up; build UP or DOWN in alternating colors wrapping A-K (single cards); any card fills spaces." }
+        ]
+    }
+})
+
+# --- Vineyard (Peter Voke's 1d open 10-col Baker's Dozen: 2..5 Fnd, 6..15 10 open cols [6,6,5x8], alt-color single, any to empty) ---
+def vin_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 220
+    z = 6
+    while z <= 15:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 75
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 20
+            i = i + 1
+        z = z + 1
+    return score
+
+def vin_pick(z, i):
+    sz = zone_size(z)
+    return z >= 6 and z <= 15 and sz > 0 and i == sz - 1
+
+def vin_drop(fz, i, tz):
+    if fz == tz or not vin_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 15:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+sol.define_game({
+    id: "vineyard",
+    name: "Vineyard",
+    family: "Baker's Dozen",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "single_deck", "alt_color", "single_card", "no_stock", "pure_skill"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Peter Voke's open 10-column Baker's Dozen variant (two 6s and eight 5s): build down in alternating colors one card at a time; any card fills empty columns.",
+    decks: 1,
+    tableaus: 10,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [6, 6, 5, 5, 5, 5, 5, 5, 5, 5],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 6,
+    demo_seeds: [6, 22, 35],
+    eval_heuristic: vin_eval,
+    can_pick: vin_pick,
+    can_drop: vin_drop,
+    get_status: gm_status,
+    doc: {
+        meta: [2, "Quick", 1, "Pure Skill", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (10 Open Columns)", desc: "Two columns of 6 and eight of 5, all face-up; build down alternating colors (single cards); any card fills empty spaces." }
+        ]
+    }
+})
+
+# --- Strata (2d open: 0 Redeal [2 shuffled redeals], 2..9 8 Fnd, 10..17 8x13 open Tab alt-color single, any to empty) ---
+def strt_eval():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    score = f_cnt * 280
+    z = 10
+    while z <= 17:
+        sz = zone_size(z)
+        if sz == 0:
+            score = score + 85
+        i = 0
+        while i < sz - 1:
+            if card_is_red(z, i) != card_is_red(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 20
+            i = i + 1
+        z = z + 1
+    return score
+
+def strt_pick(z, i):
+    sz = zone_size(z)
+    return z >= 10 and z <= 17 and sz > 0 and i == sz - 1
+
+def strt_drop(fz, i, tz):
+    if fz == tz or not strt_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 17:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return True
+        return card_is_red(tz, tsz - 1) != card_is_red(fz, i) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def strt_redeal():
+    rd = get_stat("REDEALS", 0)
+    if rd >= 2:
+        return False
+    z = 17
+    while z >= 10:
+        while zone_size(z) > 0:
+            move_cards(z, zone_size(z) - 1, 0)
+        z = z - 1
+    if zone_size(0) == 0:
+        return False
+    shuffle_zone(0)
+    z = 10
+    while zone_size(0) > 0:
+        move_cards(0, zone_size(0) - 1, z)
+        flip_card(z, zone_size(z) - 1, True)
+        z = z + 1
+        if z > 17:
+            z = 10
+    set_stat("REDEALS", rd + 1)
+    return True
+
+def strt_status():
+    f_cnt = 0
+    f = 2
+    while f <= 9:
+        f_cnt = f_cnt + zone_size(f)
+        f = f + 1
+    if f_cnt == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "strata",
+    name: "Strata",
+    family: "Baker's Dozen",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "open", "two_deck", "alt_color", "single_card", "pure_skill"],
+    layout: "columns",
+    tableau_build: "alt_color",
+    empty_tableau: "any",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Two-deck open Baker's Dozen across 8 deep columns of 13 cards: build down in alternating colors one card at a time, any card fills empty columns, with 2 shuffled redeals.",
+    decks: 2,
+    tableaus: 8,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [13, 13, 13, 13, 13, 13, 13, 13],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "custom",
+    stock_deal_count: 0,
+    max_redeals: 2,
+    demo_seed: 2026,
+    demo_seeds: [2026],
+    eval_heuristic: strt_eval,
+    can_pick: strt_pick,
+    can_drop: strt_drop,
+    on_stock_click: strt_redeal,
+    get_status: strt_status,
+    doc: {
+        meta: [4, "Long", 2, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King.", "No legal moves remain after 2 shuffled redeals."],
+        zones: [
+            { index: 0, name: "Shuffled Redeal (2)", desc: "Click to gather, shuffle, and re-deal remaining tableau cards across the 8 columns (up to 2 redeals)." },
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (8x13 Open)", desc: "All 104 cards face-up; build down alternating colors (single cards); any card fills empty columns." }
+        ]
+    }
+})
+
+# --- Lucky Thirteen (1d: 2..5 Fnd, 6..18 13x4 Tab [only top face-up], down any suit, single card, empty cannot fill) ---
+def l13_eval():
+    score = (zone_size(2) + zone_size(3) + zone_size(4) + zone_size(5)) * 260
+    z = 6
+    while z <= 18:
+        sz = zone_size(z)
+        i = 0
+        while i < sz:
+            if not card_face_up(z, i):
+                score = score - 25
+            i = i + 1
+        z = z + 1
+    return score
+
+def l13_pick(z, i):
+    sz = zone_size(z)
+    return z >= 6 and z <= 18 and sz > 0 and i == sz - 1 and card_face_up(z, i)
+
+def l13_drop(fz, i, tz):
+    if fz == tz or not l13_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 5:
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 6 and tz <= 18:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        return card_face_up(tz, tsz - 1) and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def l13_te():
+    z = 6
+    while z <= 18:
+        sz = zone_size(z)
+        if sz > 0 and not card_face_up(z, sz - 1):
+            flip_card(z, sz - 1, True)
+        z = z + 1
+    return True
+
+sol.define_game({
+    id: "lucky_thirteen",
+    name: "Lucky Thirteen",
+    family: "Baker's Dozen",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "half_open",
+    tags: ["classic", "single_deck", "any_suit", "single_card", "no_stock"],
+    layout: "columns",
+    tableau_build: "any_suit",
+    empty_tableau: "none",
+    move_group: "single",
+    foundation_mode: "suit_up",
+    description: "Hidden-card Baker's Dozen: 13 columns of 4 (only top card face-up), build down regardless of suit one card at a time; empty spaces cannot be filled.",
+    decks: 1,
+    tableaus: 13,
+    foundations: 4,
+    freecells: 0,
+    tableau_deal_counts: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    tableau_all_face_up: False,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 364,
+    demo_seeds: [364, 429, 463],
+    eval_heuristic: l13_eval,
+    can_pick: l13_pick,
+    can_drop: l13_drop,
+    on_turn_end: l13_te,
+    get_status: gm_status,
+    doc: {
+        meta: [2, "Quick", 3, "Moderate", 3, "Tactical"],
+        aliases: [],
+        goal: ["Build all 4 Foundations up in suit from Ace to King.", "No legal moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-4)", desc: "Build up in suit from Ace to King." },
+            { index: 6, name: "Tableau (13x4 Columns)", desc: "Only top card face-up; build down regardless of suit (single cards); empty spaces cannot be filled." }
+        ]
+    }
+})
+
+# --- Cromwell (2d open 26x4 columns by Charles Jewell: down in suit, move same-suit runs, empty cannot be filled) ---
+def crmw_eval():
+    f_cnt = 0
+    z = 2
+    while z <= 9:
+        f_cnt = f_cnt + zone_size(z)
+        z = z + 1
+    score = f_cnt * 280
+    z = 10
+    while z <= 35:
+        sz = zone_size(z)
+        i = 0
+        while i < sz - 1:
+            if card_suit(z, i) == card_suit(z, i + 1) and card_rank(z, i) == card_rank(z, i + 1) + 1:
+                score = score + 35
+            i = i + 1
+        z = z + 1
+    return score
+
+def crmw_pick(z, i):
+    if z < 10 or z > 35:
+        return False
+    sz = zone_size(z)
+    if sz == 0 or i < 0 or i >= sz:
+        return False
+    k = i
+    while k < sz - 1:
+        if card_suit(z, k) != card_suit(z, k + 1) or card_rank(z, k) != card_rank(z, k + 1) + 1:
+            return False
+        k = k + 1
+    return True
+
+def crmw_drop(fz, i, tz):
+    if fz == tz or not crmw_pick(fz, i):
+        return False
+    r = card_rank(fz, i)
+    s = card_suit(fz, i)
+    if tz >= 2 and tz <= 9:
+        if i != zone_size(fz) - 1:
+            return False
+        fsz = zone_size(tz)
+        if fsz == 0:
+            return r == 1
+        return card_suit(tz, fsz - 1) == s and r == card_rank(tz, fsz - 1) + 1
+    if tz >= 10 and tz <= 35:
+        tsz = zone_size(tz)
+        if tsz == 0:
+            return False
+        return card_suit(tz, tsz - 1) == s and card_rank(tz, tsz - 1) == r + 1
+    return False
+
+def crmw_status():
+    total = 0
+    z = 2
+    while z <= 9:
+        total = total + zone_size(z)
+        z = z + 1
+    if total == 104:
+        return "victory"
+    return "playing"
+
+sol.define_game({
+    id: "cromwell",
+    name: "Cromwell",
+    family: "Baker's Dozen",
+    category: "POPULAR",
+    mechanic: "building",
+    visibility: "open",
+    tags: ["classic", "two_deck", "open", "same_suit", "no_stock"],
+    layout: "columns",
+    tableau_build: "same_suit",
+    empty_tableau: "none",
+    move_group: "ordered",
+    foundation_mode: "suit_up",
+    description: "Two-deck open puzzle by Charles Jewell: all 104 cards dealt into 26 open columns of 4; build down in suit moving ordered same-suit runs; empty columns cannot be filled.",
+    decks: 2,
+    tableaus: 26,
+    foundations: 8,
+    freecells: 0,
+    tableau_deal_counts: [4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4],
+    tableau_all_face_up: True,
+    foundation_starter_card: False,
+    stock_deal_mode: "none",
+    stock_deal_count: 0,
+    max_redeals: 0,
+    demo_seed: 29,
+    demo_seeds: [29, 30, 34],
+    eval_heuristic: crmw_eval,
+    can_pick: crmw_pick,
+    can_drop: crmw_drop,
+    get_status: crmw_status,
+    doc: {
+        meta: [4, "Long", 3, "Moderate", 4, "Strategic"],
+        aliases: [],
+        goal: ["Build all 8 Foundations up in suit from Ace to King (104 cards).", "No legal same-suit moves remain."],
+        zones: [
+            { index: 2, name: "Foundations (1-8)", desc: "Build up in suit from Ace to King." },
+            { index: 10, name: "Tableau (26x4 Open)", desc: "All 104 cards open; build down in suit (ordered runs move); empty spaces cannot be filled." }
+        ]
+    }
+})
+
+
+
+

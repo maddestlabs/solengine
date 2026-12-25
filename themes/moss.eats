@@ -8,8 +8,8 @@ sol.define_theme({
     description: "Rich coastal velvety moss hummocks, earthy peat substrate, and organic lichen flora",
     version: 3,
     procedural: true,
-    lacquer: 0.20,
-    relief_bump: 2.4,
+    roughness: 0.92,
+    relief: 2.4,
     option_label: "Shade",
     options: [
         { id: "highland",      name: "Highland Green", u: [0.38, 0.48, 0.18, 1.0] },

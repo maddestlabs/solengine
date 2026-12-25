@@ -29,8 +29,9 @@ video: null
 | **Eatscript Source** | [games/beleaguered_castle.eats](../../../games/beleaguered_castle.eats) |
 | **Play Online** | [Play Citadel](https://solitaireengine.org/?game=citadel) |
 
-## 1. Overview & Rules
+## 1. Formal Rules
 
+<GameLayoutDiagram />
 Forgiving Beleaguered Castle: all 4 Aces start on Foundations, and any card dealt that immediately fits onto a Foundation jumps straight there `[MoreheadMottSmith1949]`, `[Parlett1979]`.
 
 ## 2. Solver Considerations
